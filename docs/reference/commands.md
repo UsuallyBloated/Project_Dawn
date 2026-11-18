@@ -109,7 +109,7 @@ if the wilds misbehave. To see the roam map and each region's room while authori
 
 ## 3. In-game chat commands
 
-Run by `scripts/hud_chat_commands.gd`: two lookup tables, one function per command, every command held by `tools/check_chat_commands.gd`. Press Enter to open chat, type the command.
+Run by `scripts/hud_chat_commands.gd`: two lookup tables, one function per command, every command held by `tools/check_chat_commands.gd`. Press Enter to open chat, type the command. The group, loot, auto-split and PvP commands print nothing of their own: the server answers with the line ("You invite X to join your group.", "X has been removed from the group.", "PvP override: on") when it has done the thing, or with the reason it did not.
 
 ### Movement / state
 | Command | Effect |
