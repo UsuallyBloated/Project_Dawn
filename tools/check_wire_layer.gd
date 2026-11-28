@@ -18,11 +18,16 @@ const SIGNALS: Array[String] = ["time_of_day", "kick_retry_after", "entity_repla
 	"skill_fail", "faction_update", "alignment_update"]
 const METHODS: Array[String] = ["rtt_ms", "packet_loss", "send_dev_despawn_enemies",
 	"send_memorize_start", "send_memorize_finish", "send_forget_spell", "send_seed_spell_gems", "send_use_skill",
-	"send_stop_song", "send_consider", "send_dev_set_faction", "send_dev_fling"]
+	"send_stop_song", "send_consider", "send_dev_set_faction", "send_dev_fling", "send_bank_move_item"]
 # Signals whose argument count grew: Net's handler takes the new count, so a
 # DLL emitting the old one fails at every emit. PD_W0031 gave group_roster the
-# members' levels and classes.
-const SIGNAL_ARGS: Dictionary = {"group_roster": 7}
+# members' levels and classes; PD_W0032 gave bank_item_snapshot what the bags
+# banked in a vault hold.
+const SIGNAL_ARGS: Dictionary = {"group_roster": 7, "bank_item_snapshot": 8}
+# Methods whose argument count grew: Net calls with the new count, so an older
+# DLL fails at the call. PD_W0032 gave send_bank_withdraw_item the inner slot
+# of a banked bag.
+const METHOD_ARGS: Dictionary = {"send_bank_withdraw_item": 3}
 
 
 func _init() -> void:
@@ -48,6 +53,16 @@ func _init() -> void:
 		print("%s  method %s" % ["OK     " if ok else "MISSING", method])
 		if not ok:
 			missing.append("method " + method)
+	for method in METHOD_ARGS:
+		var want: int = METHOD_ARGS[method]
+		var got := -1
+		for info in client.get_method_list():
+			if info["name"] == method:
+				got = (info["args"] as Array).size()
+		var ok := got == want
+		print("%s  method %s takes %d arguments (DLL: %d)" % ["OK     " if ok else "STALE  ", method, want, got])
+		if not ok:
+			missing.append("method %s arguments" % method)
 	if missing.is_empty():
 		# Unconnected, the getters must answer 0 rather than error.
 		print("rtt_ms() unconnected = %s, packet_loss() unconnected = %s" % [
