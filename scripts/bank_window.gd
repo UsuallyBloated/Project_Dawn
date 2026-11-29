@@ -7,9 +7,12 @@ extends DraggablePanel
 # CoinsUpdate (wallet) + BankSnapshot (bank) fans to refresh the displays — no
 # optimistic local mutation. Mirrors vendor_window.gd's imperative build +
 # DraggablePanel base. Slice 2 adds the "Items" tab: a 10-slot per-character
-# vault + 2 account-shared slots, with right-click quick-transfer; since
-# 2026-10-30 a click on a vault slot while holding an item deposits what is
-# held (EQ's drop-on-the-banker), into whichever vault was clicked.
+# vault + 2 account-shared slots, with right-click quick-transfer. Since
+# PD_W0032 a vault cell follows the cursor grammar of every inventory slot: a
+# left click lifts what it holds into an empty hand, or places what is held
+# into it (an empty cell takes it, the same item merges, a different one
+# swaps), and a bag rests in the vault with its contents; a right click on a
+# banked bag opens a window on it (VaultBagWindow).
 # See docs/concepts/world/currency.md.
 
 const SLOT := 48
@@ -25,15 +28,14 @@ var _amount_spins: Array[SpinBox] = []   # parallel to [Platinum, Gold, Silver, 
 # entry spinboxes. A rejected action disarms it so the amounts survive for retry.
 var _pending_clear := false
 
-# A deposit of the held item was asked of the server (`shared` names the
-# vault). The window holds no state about it: the server's cursor delta
-# empties the hand and its vault snapshot repaints the cells.
-signal held_deposit_requested(shared: bool)
-
 # PD_W0016 — Banker slice 2 item-vault UI (the "Items" tab). Cell panels render
 # from BankerManager's cache; the Personal/Shared toggle picks the deposit target.
 var _personal_cells: Array = []
 var _shared_cells: Array = []
+# Open windows on banked bags, keyed by [shared, vault slot]. A window never
+# outlives its bag's place in the vault (_close_orphaned_bag_windows) or the
+# bank window being open.
+var _bag_windows: Dictionary = {}
 
 func _ready() -> void:
 	_build_ui()
@@ -42,9 +44,7 @@ func _ready() -> void:
 	BankerManager.banker_closed.connect(func(): visible = false)
 	BankerManager.vault_changed.connect(_refresh_vault)
 	Net.world_bank_rejected.connect(_on_bank_rejected)
-	# Keep BankerManager.bank_is_open in sync so the inventory/bag right-click
-	# quick-transfer deposits only while this window is open.
-	visibility_changed.connect(func(): BankerManager.bank_is_open = visible)
+	visibility_changed.connect(_on_visibility_changed)
 
 func open_for(banker_name: String) -> void:
 	_title_lbl.text = banker_name
@@ -60,7 +60,7 @@ func open_for(banker_name: String) -> void:
 # rows, deposit and withdraw spins and the exchange row, the Items tab with
 # the deposit target and the two vault grids); this script fills the chips,
 # the spins, the vault cells and wires the buttons.
-const ITEMS_HINT := "Right-click a vault item to withdraw it. With the bank open, right-click an item in your bags to deposit it, or click a vault slot while holding one."
+const ITEMS_HINT := "Left-click a vault slot to pick up or place an item. Right-click to withdraw an item, open a banked bag, or deposit from your bags."
 
 @onready var _title_lbl: Label = $Root/Header/TitleLbl
 @onready var _close_btn: Button = $Root/Header/CloseBtn
@@ -160,15 +160,7 @@ func _wire_target_button(b: Button, group: ButtonGroup, shared: bool) -> void:
 func _make_vault_cell(shared: bool, slot: int) -> Panel:
 	var cell := Panel.new()
 	cell.custom_minimum_size = Vector2(SLOT, SLOT)
-	# Personal slots use the normal border; shared slots a cool blue so the
-	# account-shared (cross-character) slots read as clearly different.
-	var border: Color = Color(0.40, 0.55, 0.75) if shared else UITheme.C_BORDER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UITheme.C_SLOT_BG
-	sb.border_color = border
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	cell.add_theme_stylebox_override("panel", sb)
+	_style_vault_cell(cell, shared, false)
 
 	var icon := TextureRect.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -213,38 +205,79 @@ func _make_vault_cell(shared: bool, slot: int) -> Panel:
 	cell.gui_input.connect(_on_vault_cell_input.bind(shared, slot))
 	return cell
 
+# Personal slots use the normal border; shared slots a cool blue so the
+# account-shared (cross-character) slots read as clearly different. A banked
+# bag whose window is open gets the brass border an open carried bag has.
+func _style_vault_cell(cell: Panel, shared: bool, open_bag: bool) -> void:
+	var border: Color = Color(0.40, 0.55, 0.75) if shared else UITheme.C_BORDER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UITheme.C_SLOT_BG
+	sb.border_color = Color(0.8, 0.7, 0.3) if open_bag else border
+	sb.set_border_width_all(2 if open_bag else 1)
+	sb.set_corner_radius_all(3)
+	cell.add_theme_stylebox_override("panel", sb)
+
+# The same mouse grammar as a bag cell: a left click lifts into an empty hand
+# or places what is held (BankerManager.click_cell sends it, the server
+# decides between a move, a merge and a swap), a right click opens a banked
+# bag or quick-withdraws anything else (holding something or not: the
+# withdrawal goes to the bags, never the hand).
 func _on_vault_cell_input(event: InputEvent, shared: bool, slot: int) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
 		return
-	# Holding an item, a left click on any cell of a vault puts the item in
-	# that vault (the cell itself does not matter: the server merges into a
-	# same-item stack first, then takes a free slot).
-	if event.button_index == MOUSE_BUTTON_LEFT and Inventory.cursor_slot != null:
-		deposit_held_into(shared)
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		BankerManager.click_cell(shared, slot)
 		get_viewport().set_input_as_handled()
-		return
-	if event.button_index == MOUSE_BUTTON_RIGHT:
-		Net.broadcast_bank_withdraw_item(shared, slot)
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		var entry = BankerManager.vault_cell(shared, slot)
+		if entry != null and entry["item"].type == ItemData.Type.BAG:
+			_toggle_bag(shared, slot, entry["item"])
+		else:
+			BankerManager.quick_withdraw(shared, slot)
 		get_viewport().set_input_as_handled()
 
-# Deposit what the cursor holds into the personal (false) or the shared (true)
-# vault. The server places it and its cursor delta empties the hand; the
-# refusals it would send (no banker in reach, a full vault, a bag) arrive as
-# BankRejected, except the bag, which no vault takes and so is refused here
-# with the bank's own line before anything is sent. Returns whether a request
-# went out.
-func deposit_held_into(shared: bool) -> bool:
-	var held = Inventory.cursor_slot
-	if held == null:
-		return false
-	if held["item"].type == ItemData.Type.BAG:
-		CombatLog.add_line("Bags can't go in the bank vault.", CombatLog.MsgType.INFO)
-		return false
-	Net.broadcast_bank_store_item(NetProtocol.INV_LOCATION_CURSOR, 0, shared)
-	held_deposit_requested.emit(shared)
-	return true
+# ── Banked bags ───────────────────────────────────────────────────────────────
+
+func _toggle_bag(shared: bool, slot: int, bag_item: ItemData) -> void:
+	var key := [shared, slot]
+	var win: VaultBagWindow = _bag_windows.get(key)
+	if win != null:
+		win.visible = not win.visible
+	else:
+		# Beside this window under the HUD, as a carried bag's window is beside
+		# the inventory's, so it can come to the front over the bank.
+		win = VaultBagWindow.new()
+		get_parent().add_child(win)
+		tree_exiting.connect(win.queue_free)
+		win.init_vault_bag(shared, slot, bag_item)
+		win.position = global_position + Vector2(size.x + 8, slot * 12)
+		win.visibility_changed.connect(_refresh_vault.bind(shared))
+		_bag_windows[key] = win
+	_refresh_vault(shared)
+
+# A window is keyed by the vault slot, not by the bag: close any whose slot no
+# longer holds a bag (the bag was lifted out or swapped for something else).
+func _close_orphaned_bag_windows() -> void:
+	for key in _bag_windows.keys():
+		var entry = BankerManager.vault_cell(key[0], key[1])
+		if entry == null or entry["item"].type != ItemData.Type.BAG:
+			_bag_windows[key].queue_free()
+			_bag_windows.erase(key)
+
+func _bag_is_open(shared: bool, slot: int) -> bool:
+	var win: VaultBagWindow = _bag_windows.get([shared, slot])
+	return win != null and win.visible
+
+func _on_visibility_changed() -> void:
+	# Keep BankerManager.bank_is_open in sync so the inventory/bag right-click
+	# quick-transfer deposits only while this window is open.
+	BankerManager.bank_is_open = visible
+	if not visible:
+		for win in _bag_windows.values():
+			win.visible = false
 
 func _refresh_vault(shared: bool) -> void:
+	_close_orphaned_bag_windows()
 	var cells: Array = _shared_cells if shared else _personal_cells
 	var arr: Array = BankerManager.get_vault(shared)
 	for i in cells.size():
@@ -267,10 +300,13 @@ func _refresh_vault(shared: bool) -> void:
 			name_lbl.visible = item.icon == null
 			name_lbl.text = item.item_name
 			count.text = str(entry["count"]) if entry["count"] > 1 else ""
-			cell.tooltip_text = "%s%s\nRight-click to withdraw." % [
+			var is_bag: bool = item.type == ItemData.Type.BAG
+			cell.tooltip_text = "%s%s\nLeft-click to pick up. Right-click to %s." % [
 				item.item_name,
 				" x%d" % int(entry["count"]) if int(entry["count"]) > 1 else "",
+				"open" if is_bag else "withdraw",
 			]
+		_style_vault_cell(cell, shared, entry != null and _bag_is_open(shared, i))
 
 # ── Display refresh ───────────────────────────────────────────────────────────
 
