@@ -51,6 +51,7 @@ func stand() -> void:
 # Each row: [what is typed, the lines that come back as "TYPE|text"]. A String
 # row is a step for the runner: "@sender <name>" puts a tell sender on file,
 # "@no_senders" clears them, "@leader on|off" sets group leadership,
+# "@invited" puts a group invitation on file, "@grouped" puts us in a group,
 # "@languages on|off" gives the character two languages or none.
 const TABLE := [
 	# ── The channels (ChatChannel hands each on in one canonical form) ────
@@ -140,10 +141,10 @@ const TABLE := [
 	["/items sword", ["INFO|Items matching 'sword' (*", REST]],
 	["/items", ["INFO|Usage: /items <substring> (registry has *"]],
 	["/itemsfoo", [UNKNOWN % "/itemsfoo"]],
-	["/damage 5", ["INFO|Dev damage self: 5"]],
+	["/damage 5", ["INFO|Requested 5 damage to yourself from the server."]],
 	["/damage x", ["INFO|Usage: /damage <amount>"]],
 	["/damage", ["INFO|Usage: /damage <amount>"]],
-	["/heal 5", ["INFO|Dev heal self: 5"]],
+	["/heal 5", ["INFO|Requested a heal of 5 from the server."]],
 	["/heal x", ["INFO|Usage: /heal <amount>"]],
 	["/heal", ["INFO|Usage: /heal <amount>"]],
 	["/testpanel", ["INFO|Test Panel unavailable (GM: no).*"]],
@@ -152,13 +153,13 @@ const TABLE := [
 	["/fly 50", ["INFO|Flight is not available."]],
 	["/fly off", ["INFO|Flight is not available."]],
 
-	# ── Toggles ───────────────────────────────────────────────────────────
-	["/pvp", ["INFO|PvP override: on"]],
-	["/pvp on", ["INFO|PvP override: on"]],
-	["/pvp off", ["INFO|PvP override: off"]],
-	["/autosplit", ["INFO|Auto-split loot: on"]],
-	["/autosplit on", ["INFO|Auto-split loot: on"]],
-	["/autosplit off", ["INFO|Auto-split loot: off"]],
+	# ── Toggles (the server answers; nothing is said here) ────────────────
+	["/pvp", []],
+	["/pvp on", []],
+	["/pvp off", []],
+	["/autosplit", []],
+	["/autosplit on", []],
+	["/autosplit off", []],
 
 	# ── Groups and loot ───────────────────────────────────────────────────
 	"@leader off",
@@ -168,17 +169,24 @@ const TABLE := [
 	["/loot ffa", ["INFO|Only the group leader can set the loot mode."]],
 	["/loot freeforall", ["INFO|Only the group leader can set the loot mode."]],
 	["/invite", ["INFO|Usage: /invite <character name> — or target a player first."]],
-	["/invite Bob", ["INFO|Invited Bob to your group."]],
+	# A group command that is sent says nothing: the server answers.
+	["/invite Bob", []],
 	["/accept", ["INFO|No pending group invite."]],
 	["/accept invite", ["INFO|No pending group invite."]],
+	"@invited",
+	["/accept", []],
+	["/accept", ["INFO|No pending group invite."]],
 	["/leave", ["INFO|You aren't in a group."]],
 	["/leave group", ["INFO|You aren't in a group."]],
+	"@grouped",
+	["/leave", []],
+	["/leave", ["INFO|You aren't in a group."]],
 	["/kick Bob", ["INFO|Only the group leader can kick."]],
 	["/kick", ["INFO|Usage: /kick <character name>"]],
 	"@leader on",
-	["/loot ffa", ["INFO|Loot mode set to Free-for-all."]],
-	["/loot rr", ["INFO|Loot mode set to Round Robin."]],
-	["/kick Bob", ["INFO|Kicked Bob from the group."]],
+	["/loot ffa", []],
+	["/loot rr", []],
+	["/kick Bob", []],
 	"@leader off",
 
 	# ── The link and the build ────────────────────────────────────────────
@@ -295,6 +303,10 @@ func _step(step: String) -> void:
 			_log._tell_senders.clear()
 		"@leader":
 			root.get_node("/root/GroupManager").is_leader = parts[1] == "on"
+		"@invited":
+			root.get_node("/root/GroupManager").pending_invite_from = 5
+		"@grouped":
+			root.get_node("/root/GroupManager").in_group = true
 		"@languages":
 			var languages := root.get_node("/root/Languages")
 			languages.skills = {"Common": 100, "Elvish": 25} if parts[1] == "on" else {}
@@ -379,9 +391,10 @@ func _silent_commands() -> void:
 	_check(console.visible == console_was, "/console again puts it back")
 
 # The two lookup tables themselves (hud_chat_commands.gd). A command that
-# prints nothing with no world to act on (the pet commands, /camp cancel,
-# /stopsong) cannot be told from its neighbour by what comes back, so those
-# are held by the function their key names.
+# prints nothing here (the pet commands, /camp cancel, /stopsong, and the
+# commands whose success the server announces) cannot be told from its
+# neighbour by what comes back, so those are held by the function their key
+# names.
 const SILENT_HANDLERS := {
 	"/camp cancel": "_cmd_camp_cancel",
 	"/pet follow": "_cmd_pet_follow",
@@ -392,6 +405,15 @@ const SILENT_HANDLERS := {
 	"/pet attack": "_cmd_pet_attack",
 	"/pet back": "_cmd_pet_back",
 	"/stopsong": "_cmd_stopsong",
+	"/pvp": "_cmd_pvp", "/pvp on": "_cmd_pvp", "/pvp off": "_cmd_pvp",
+	"/autosplit": "_cmd_autosplit", "/autosplit on": "_cmd_autosplit",
+	"/autosplit off": "_cmd_autosplit",
+	"/loot rr": "_cmd_loot_set", "/loot roundrobin": "_cmd_loot_set",
+	"/loot ffa": "_cmd_loot_set", "/loot freeforall": "_cmd_loot_set",
+	"/accept": "_cmd_accept", "/accept invite": "_cmd_accept",
+	"/leave": "_cmd_leave", "/leave group": "_cmd_leave",
+	"/invite": "_cmd_invite",
+	"/kick": "_cmd_kick",
 }
 
 func _tables_are_sound() -> void:
@@ -400,7 +422,7 @@ func _tables_are_sound() -> void:
 	var with_args: Dictionary = commands._with_args
 	var wrong: Array[String] = []
 	for key in SILENT_HANDLERS:
-		var handler: Callable = exact.get(key, Callable())
+		var handler: Callable = exact.get(key, with_args.get(key, Callable()))
 		if not handler.is_valid() or String(handler.get_method()) != SILENT_HANDLERS[key]:
 			wrong.append(key)
 	_check(wrong.is_empty(), "each command that prints nothing is run by its own function%s"

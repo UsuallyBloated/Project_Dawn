@@ -178,8 +178,8 @@ func _on_action_pressed() -> void:
 	var nm: String = target.player_name
 	if nm == "":
 		return
+	# The server says "You invite X to join your group." once it has.
 	GroupManager.invite_player_by_name(nm)
-	CombatLog.add_line("Invited %s to your group." % nm, CombatLog.MsgType.INFO)
 
 func _on_member_row_input(event: InputEvent, peer_id: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:

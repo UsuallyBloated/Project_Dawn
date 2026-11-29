@@ -5,6 +5,9 @@ extends Node
 # hud.gd builds it and hands it the few HUD pieces a command needs (setup,
 # set_player). A command only prints from local state or asks the server,
 # which judges every request itself; nothing decided here is trusted.
+# A command does not announce its own success: where the server does the
+# thing (the group, loot, auto-split and PvP commands) the server says so,
+# when it has; a line printed here on sending would be a guess.
 #
 # To add a command: write `_cmd_<name>(text, lower)`, give it a key in one of
 # the two tables in _init, and add its rows to tools/check_chat_commands.gd
@@ -364,22 +367,20 @@ func _cmd_give(text: String, _lower: String) -> void:
 
 # The PvP toggle. Both the attacker and the target need /pvp on before
 # the server lets one hurt the other. A plain player toggle until PvP
-# flagging is designed.
+# flagging is designed. The server answers "PvP override: on|off".
 func _cmd_pvp(_text: String, lower: String) -> void:
-	var on := lower != "/pvp off"
-	Net.broadcast_pvp_toggle(on)
-	CombatLog.add_line("PvP override: %s" % ("on" if on else "off"), CombatLog.MsgType.INFO)
+	Net.broadcast_pvp_toggle(lower != "/pvp off")
 
 # Per-player loot auto-split. /autosplit off keeps coin you loot for
 # yourself instead of splitting it among the nearby group in Round
-# Robin. See docs/design/group_loot_and_coin.md.
+# Robin. See docs/design/group_loot_and_coin.md. The server answers
+# "Auto-split loot: on|off" and tells the group-mates.
 func _cmd_autosplit(_text: String, lower: String) -> void:
-	var split_on := lower != "/autosplit off"
-	Net.broadcast_autosplit(split_on)
-	CombatLog.add_line("Auto-split loot: %s" % ("on" if split_on else "off"), CombatLog.MsgType.INFO)
+	Net.broadcast_autosplit(lower != "/autosplit off")
 
 # Group loot distribution mode. Bare /loot reports the current mode;
-# /loot rr | ffa sets it (leader only). See group_loot_and_coin.md.
+# /loot rr | ffa asks the server to set it (leader only), and the server
+# answers "Loot mode set to ...". See group_loot_and_coin.md.
 func _cmd_loot(_text: String, _lower: String) -> void:
 	CombatLog.add_line("Loot mode: %s. Leader: /loot rr or /loot ffa." % GroupManager.loot_mode_name(), CombatLog.MsgType.INFO)
 
@@ -388,9 +389,7 @@ func _cmd_loot_set(_text: String, lower: String) -> void:
 		CombatLog.add_line("Only the group leader can set the loot mode.", CombatLog.MsgType.INFO)
 		return
 	var ffa := lower == "/loot ffa" or lower == "/loot freeforall"
-	var mode := GroupManager.LOOT_FREE_FOR_ALL if ffa else GroupManager.LOOT_ROUND_ROBIN
-	GroupManager.set_loot_mode(mode)
-	CombatLog.add_line("Loot mode set to %s." % ("Free-for-all" if ffa else "Round Robin"), CombatLog.MsgType.INFO)
+	GroupManager.set_loot_mode(GroupManager.LOOT_FREE_FOR_ALL if ffa else GroupManager.LOOT_ROUND_ROBIN)
 
 # Round trip to the world server, from the wire layer's own ack timing (the
 # UDP path the game plays on, smoothed), with renet's packet-loss estimate.
@@ -487,17 +486,20 @@ func _cmd_console(_text: String, _lower: String) -> void:
 	_toggle_debug_console.call()
 
 # Dev command: damage yourself by an amount, through the server (a dev
-# command there, ignored for a plain account). For testing regen and
-# death.
+# command there, ignored for a plain account, and never answered either
+# way, so the line here says what was asked, not what happened). For
+# testing regen and death.
 func _cmd_damage(text: String, _lower: String) -> void:
 	var arg := text.substr("/damage ".length()).strip_edges()
 	if not arg.is_valid_int():
 		CombatLog.add_line("Usage: /damage <amount>", CombatLog.MsgType.INFO)
 		return
 	Net.broadcast_damage_self(int(arg))
-	CombatLog.add_line("Dev damage self: %s" % arg, CombatLog.MsgType.INFO)
+	CombatLog.add_line("Requested %s damage to yourself from the server." % arg, CombatLog.MsgType.INFO)
 
-# The group commands. The server resolves each.
+# The group commands. The server resolves each and says what happened ("You
+# invite X to join your group.", "X has been removed from the group.", or
+# why not); nothing here announces a success.
 func _cmd_invite(text: String, lower: String) -> void:
 	var target_name := ""
 	if lower.begins_with("/invite "):
@@ -511,21 +513,18 @@ func _cmd_invite(text: String, lower: String) -> void:
 		CombatLog.add_line("Usage: /invite <character name> — or target a player first.", CombatLog.MsgType.INFO)
 		return
 	GroupManager.invite_player_by_name(target_name)
-	CombatLog.add_line("Invited %s to your group." % target_name, CombatLog.MsgType.INFO)
 
 func _cmd_accept(_text: String, _lower: String) -> void:
 	if GroupManager.pending_invite_from == 0:
 		CombatLog.add_line("No pending group invite.", CombatLog.MsgType.INFO)
 		return
 	GroupManager.accept_invite()
-	CombatLog.add_line("Accepted the group invite.", CombatLog.MsgType.INFO)
 
 func _cmd_leave(_text: String, _lower: String) -> void:
 	if not GroupManager.in_group:
 		CombatLog.add_line("You aren't in a group.", CombatLog.MsgType.INFO)
 		return
 	GroupManager.leave_group()
-	CombatLog.add_line("You left the group.", CombatLog.MsgType.INFO)
 
 func _cmd_kick(text: String, _lower: String) -> void:
 	var target_name := text.substr("/kick ".length()).strip_edges()
@@ -536,17 +535,17 @@ func _cmd_kick(text: String, _lower: String) -> void:
 		CombatLog.add_line("Only the group leader can kick.", CombatLog.MsgType.INFO)
 		return
 	GroupManager.kick_member_by_name(target_name)
-	CombatLog.add_line("Kicked %s from the group." % target_name, CombatLog.MsgType.INFO)
 
 # Dev command: heal yourself by an amount, through the server (a dev
-# command there, ignored for a plain account).
+# command there, ignored for a plain account and never answered, so the
+# line says what was asked).
 func _cmd_heal(text: String, _lower: String) -> void:
 	var arg := text.substr("/heal ".length()).strip_edges()
 	if not arg.is_valid_int():
 		CombatLog.add_line("Usage: /heal <amount>", CombatLog.MsgType.INFO)
 		return
 	Net.broadcast_heal_self(int(arg))
-	CombatLog.add_line("Dev heal self: %s" % arg, CombatLog.MsgType.INFO)
+	CombatLog.add_line("Requested a heal of %s from the server." % arg, CombatLog.MsgType.INFO)
 
 # Dev command: list the items whose name matches a substring, giving
 # nothing. Pairs with /give.
