@@ -8,7 +8,9 @@ opens a banked bag.
 
 **Build prerequisite: both sides together.** The server from the merged `feat/vault-grammar`
 (wire `PD_W0032`, migration `0020`) AND the export with the rebuilt `gdext_net.dll`. An older
-client cannot read the new vault snapshot. One seat, plus a second character on the same account
+client cannot read the new vault snapshot. Both halves are merged with the command
+confirmations on `bump/dec` in both repos, so the one redeploy and the one export carry this
+sheet and `command_confirm_checklist.md` together. One seat, plus a second character on the same account
 for section 4.
 
 | Thing | Where to look | Notes |

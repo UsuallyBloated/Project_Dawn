@@ -7,7 +7,9 @@ done the thing**. A command that did not work gets the server's refusal and no s
 
 **Build prerequisite: both sides together.** A client export from `feat/command-confirm`
 (or from the deploy branch once it is merged) AND the server redeployed from the same
-branch. An older client on this server prints both its own line and the server's; this client
+branch. Both halves are merged with the vault grammar on `bump/dec` in both repos (prepared
+2026-11-28), so they reach the deploy branches in the December bump, with
+`vault_grammar_checklist.md`. An older client on this server prints both its own line and the server's; this client
 on an older server prints nothing for these commands.
 
 | Command | The line, and when it comes |

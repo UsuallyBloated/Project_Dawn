@@ -34,9 +34,11 @@ Held by: `moves_never_create_or_destroy_items`, `save_corpse_strips_the_owner_in
 `trade_commits_atomically_and_pays_both_sides`, `a_dropped_item_leaves_the_droppers_saved_inventory_at_once`,
 `a_picked_up_drop_is_saved_on_the_picker_at_once`, `a_death_after_an_unsaved_bank_withdrawal_leaves_the_item_in_one_place`,
 `a_traded_bank_withdrawal_leaves_the_givers_saved_vault`,
-`vault_clicks_never_create_or_destroy_items` (on feat/vault-grammar),
-`a_bag_taken_out_of_the_vault_is_in_one_place_after_a_crash` (on feat/vault-grammar),
-`migration_0020_keeps_every_vault_row_and_then_holds_a_bags_contents` (on feat/vault-grammar)
+`vault_clicks_never_create_or_destroy_items`,
+`a_bag_taken_out_of_the_vault_is_in_one_place_after_a_crash`,
+`migration_0020_keeps_every_vault_row_and_then_holds_a_bags_contents`,
+`random_bank_sittings_never_make_or_lose_an_item` (the bank step under random clicks: nothing
+made or lost, and every changed store marked for saving)
 
 ### I2. Every change to what a character holds is in the ledger, and the books balance
 A server-made change to items or coin writes its ledger row inside the same transaction
@@ -46,7 +48,9 @@ fact.
 Held by: `rows_ride_the_store_transaction_and_the_check_names_a_dupe_and_a_loss`,
 `the_ledger_records_a_sale_a_purchase_a_drop_and_a_pickup_and_balances`, `the_ledger_records_the_bank_and_balances`,
 `a_trade_writes_both_sides_of_the_ledger_and_balances`, `a_death_and_the_corpse_loot_keep_the_books_balanced`,
-`a_click_on_a_vault_cell_lifts_places_merges_and_swaps` (on feat/vault-grammar)
+`a_click_on_a_vault_cell_lifts_places_merges_and_swaps`,
+`random_bank_sittings_never_make_or_lose_an_item` (each bank tick's rows are exactly what
+crossed into and out of each vault)
 
 ### I3. An offered item is locked until the trade ends
 Nothing in a trade leaves its owner until the one commit, every edit clears both accepts,
@@ -71,8 +75,8 @@ it, make another).
 Held by: `a_new_character_is_born_dressed_and_the_kit_cannot_leave`, `every_class_can_wear_its_kit`,
 `the_starting_kit_comes_back_off_its_owners_corpse`, `no_one_is_born_encumbered`,
 `a_fresh_character_holds_only_its_starting_kit`, `probe_no_drop.gd`,
-`the_shared_vault_refuses_a_bag_carrying_no_drop` (on feat/vault-grammar),
-`the_shared_vault_takes_no_no_drop_item_loose_or_inside_a_bag` (on feat/vault-grammar)
+`the_shared_vault_refuses_a_bag_carrying_no_drop`,
+`the_shared_vault_takes_no_no_drop_item_loose_or_inside_a_bag`
 
 ### I6. A shot costs an arrow, and the server takes it
 Ammunition goes in the ammo slot and nowhere else, nothing else goes there, and every bow
@@ -91,13 +95,13 @@ contents along; the quick withdraw refuses one. Why: contents left behind are de
 contents copied are a dupe, and a bag inside a bag is a place no window can reach.
 Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its_contents`,
 `a_granted_bag_never_lands_inside_a_bag`,
-`vault_clicks_never_create_or_destroy_items` (on feat/vault-grammar),
-`a_bag_moves_between_the_hand_and_the_vault_with_its_contents` (on feat/vault-grammar),
-`two_bags_swap_with_their_own_contents` (on feat/vault-grammar),
-`a_bag_never_goes_inside_a_banked_bag` (on feat/vault-grammar),
-`the_quick_withdraw_never_takes_a_bag` (on feat/vault-grammar),
-`a_bag_lifted_out_of_the_vault_dies_with_its_holder` (on feat/vault-grammar),
-`a_bag_is_banked_with_what_it_holds_and_comes_back_whole` (on feat/vault-grammar)
+`vault_clicks_never_create_or_destroy_items`,
+`a_bag_moves_between_the_hand_and_the_vault_with_its_contents`,
+`two_bags_swap_with_their_own_contents`,
+`a_bag_never_goes_inside_a_banked_bag`,
+`the_quick_withdraw_never_takes_a_bag`,
+`a_bag_lifted_out_of_the_vault_dies_with_its_holder`,
+`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`
 
 ## Saving and leaving
 
@@ -150,7 +154,7 @@ everything else (loot, inventory, combat, casting) is refused. Why: a dead playe
 their own corpse before respawning voided the corpse run.
 Held by: `dead_players_cannot_loot_or_touch_inventory`, `a_dead_caster_casts_nothing`,
 `respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`,
-`a_vault_click_needs_a_banker_in_reach_and_a_living_hand` (on feat/vault-grammar)
+`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
 
 ## What the client may and may not decide
 
@@ -189,7 +193,7 @@ for far, offline and never-existed targets read the same. Why: naming an id from
 world, or a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
 `one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
-`a_vault_click_needs_a_banker_in_reach_and_a_living_hand` (on feat/vault-grammar)
+`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
 
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a

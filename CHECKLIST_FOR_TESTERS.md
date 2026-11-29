@@ -39,7 +39,7 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 
 ## 3. Together
 
-- [ ] **11. `/invite Name` (or target them and press Invite on the group panel)** → their panel reads GROUP (Invited); they press the button or type `/accept` → both of you see each other's health, mana and stamina bars, and each other's level and class beside the name (like "12 WAR"). notes:
+- [ ] **11. `/invite Name` (or target them and press Invite on the group panel)** → you are told "You invite Name to join your group." and their panel reads GROUP (Invited); they press the button or type `/accept` → both of you see each other's health, mana and stamina bars, and each other's level and class beside the name (like "12 WAR"). notes:
 - [ ] **12. Kill something as a group** → each of you gets an XP line. With `/autosplit on`, looted coin splits across the group. notes:
 - [ ] **13. `/g hello`, then `/tell Name hi`** → the group line reaches the group, the tell reaches only them, and their `/r` answers you. notes:
 - [ ] **14. Jump where a friend can see you, up close and from far off** → they see the hop, as far away as they can see your body at all. notes:
@@ -49,6 +49,7 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 ## 4. The bank and the merchants
 
 - [ ] **17. Right-click Thalia Mourne (the banker, east end of the row). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
+- [ ] **17b. Left-click an item in the vault, then left-click a different vault slot. Then pick up a pouch with something in it and left-click a vault slot; right-click the banked pouch** → the item rides your cursor and lands in the slot you clicked; the pouch goes in with what it holds, and the right-click opens it. notes:
 - [ ] **18. Leave something in the vault, Quit Game (Esc), log back in** → it is still in the vault, and you are standing where you quit. notes:
 - [ ] **19. Sell a drop to Elara (Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
 

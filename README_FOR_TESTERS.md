@@ -217,6 +217,11 @@ box per step.** The loose version, if you would rather roam:
 - **Die on purpose**, then do the corpse run. Check your gear all came back.
 - **Fill your bags**, use the bank, trade, buy from vendors, and see if any coin or item
   count goes wrong.
+- **The bank changed in this build.** A vault slot now works like a bag slot: left-click
+  lifts an item onto your cursor or places the one you hold, onto a filled slot it merges
+  or swaps. A pouch can be banked with everything in it (pick it up and click a vault
+  slot), and a right-click on a banked pouch opens it. Try to make something double or
+  vanish.
 - **Take a quest to completion** and check the reward actually arrives.
 - **Log out and back in** after anything significant, and confirm the world remembered.
 - **Pets and charms changed this week**: send a pet in alone and let it die, charm something
