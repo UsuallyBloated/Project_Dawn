@@ -723,7 +723,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   load give back. `random_bank_sittings_never_make_or_lose_an_item` runs in every `cargo test`
   (4,000 sittings, about 70,000 bank ticks), `fuzz/fuzz_targets/bank_sitting.rs` is the
   coverage-guided version, and twelve planted faults were each caught; it found nothing in the
-  vault's code. Bump day is then a fast-forward of both deploy branches, the export and the
+  vault's code. An hour of that fuzzing in WSL on the merged server (25.3 million bank
+  sittings, 32.0 million handled messages, 11.8 million decoded ones): no crash. Bump day is then a fast-forward of both deploy branches, the export and the
   redeploy (a `world.db` backup first), on the user's go and their yes on migration `0020`.
   Not on `bump/dec`: removing the three dead wire intents, still the user's call.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by

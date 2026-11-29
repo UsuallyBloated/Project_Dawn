@@ -70,12 +70,22 @@ merged by itself and `check_chat_commands.gd` holds both. Local branches, not pu
 Three targets for an hour each, side by side on the 24 cores: `bank_sitting` (14 jobs),
 `handle_arbitrary` (7) and `decode_and_handle` (2).
 
-**Still running when this was written** (11 minutes in: 8.2 million sittings, 5.1 million
-handled messages and 2.3 million decoded ones, no crash, no timeout). The logs are in WSL,
-`~/fuzz/dec_bank_sitting.log`, `~/fuzz/dec_handle_arbitrary.log` and
-`~/fuzz/dec_decode_and_handle.log`; a finding would be a file under
-`~/fuzz/server/fuzz/artifacts/<target>/`. The world tests' last run on the final tip waits for
-it to finish.
+07:00 to 08:00 UTC, **no crash, no timeout and no out-of-memory on any of the three**:
+
+| Target | Inputs | Edges covered | Corpus kept |
+|---|---|---|---|
+| `bank_sitting` | 25.3 million sittings (each up to 64 steps) | 5,255 | 3,261 |
+| `handle_arbitrary` | 32.0 million messages | 5,191 | 758 |
+| `decode_and_handle` | 11.8 million byte strings | 6,467 | 982 |
+
+The bank target's coverage was still creeping at the end (5,221 at seven minutes, 5,255 at the
+hour), so a longer run would not be wasted there; the two handler targets were flat. The logs
+are in WSL (`~/fuzz/dec_bank_sitting.log`, `~/fuzz/dec_handle_arbitrary.log`,
+`~/fuzz/dec_decode_and_handle.log`); a finding would have been a file under
+`~/fuzz/server/fuzz/artifacts/<target>/`, and there is none.
+
+After it finished, the whole server suite once more on the final tip `6fe7081`: 499 unit, 208
+world, the migration, ledger, persistence and auth tests, all green.
 
 ## Bump day, on the user's go
 
@@ -112,8 +122,13 @@ migrated database, so there is no rolling back to `9a7c3ba` without restoring th
 
 ## Notes for the next session
 
-- The integration suite was not run while the fuzzers held every core; its final run on
-  `6fe7081` is recorded under the fuzz hour above.
+- The integration suite was not run while the fuzzers held every core (its timing tests would
+  have been starved); its final run on `6fe7081` came after, and is recorded under the fuzz
+  hour above.
+- The client's `bump/dec` had the deploy branch (tonight's records) merged into it last, so it
+  was 0 behind when the night ended and the bump is a fast-forward; its tip is therefore one
+  merge past the `546cab3` named above. Records written later put it behind again: merge the
+  deploy branch into it first.
 - `fuzz/Cargo.lock` had fallen behind the server crate (the `sha2` dependency of 11-04); it is
   caught up in `971936f`.
 - Read while building the soak, no change needed: a trade offer never names the hand (a
