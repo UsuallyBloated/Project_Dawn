@@ -707,6 +707,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   holds four as CRLF), and the hosting branch places `BankMoveItem` in `intent_class`. Rules I1,
   I2, I5, X2, A4 and a new I7 (a bag moves with what it holds, and never goes inside a bag) in
   `docs/reference/invariants.md` on the client branch.
+  **PREPARED FOR THE BUMP 2026-11-28 (night; the user, heading to bed: "Anything you want to
+  knock out?"): merged with the command confirmations on `bump/dec` in both repos** (server
+  `6fe7081` in `F:\Projects\server-bump`, client `546cab3` in `F:\Projects\Project_Dawn-bump`;
+  local branches, not pushed, nothing on the deploy branches, deployed or exported; session
+  note `session_2026_11_29_bump_dec_prepared.md`, which has the bump-day steps). All four
+  merges clean; fmt, clippy, the server suite (499 unit, 208 world), the DLL from the merged
+  server, all 21 client checks, all 31 probes and a scratch export that boots and passes the
+  vault probe from inside are green on the pair; the rules' branch tags are dropped and the
+  tester README and checklist cover the new clicks, on the client bump branch. **The bank
+  soak, built the same night** (server `971936f`): the handler fuzz only queues a bank intent,
+  so the item-vault step itself now runs under random sittings at the banker (any slot numbers
+  and location strings), each tick held to four rules: no item made or lost, every changed
+  store marked for saving, the ledger rows exactly what crossed, each vault what a save and a
+  load give back. `random_bank_sittings_never_make_or_lose_an_item` runs in every `cargo test`
+  (4,000 sittings, about 70,000 bank ticks), `fuzz/fuzz_targets/bank_sitting.rs` is the
+  coverage-guided version, and twelve planted faults were each caught; it found nothing in the
+  vault's code. An hour of that fuzzing in WSL on the merged server (25.3 million bank
+  sittings, 32.0 million handled messages, 11.8 million decoded ones): no crash. Bump day is then a fast-forward of both deploy branches, the export and the
+  redeploy (a `world.db` backup first), on the user's go and their yes on migration `0020`.
+  Not on `bump/dec`: removing the three dead wire intents, still the user's call.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -4725,7 +4745,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   online, which "isn't online." already told apart). **Flagged:** the others in a group still
   get no line when someone joins, leaves or is removed (their panel changes; EQ told them),
   not asked for and not built; `GroupManager.leave_group` still clears the panel before the
-  server answers.
+  server answers. **Merged onto `bump/dec` in both repos 2026-11-28 (night) with the vault
+  grammar** (clean merges; the flight client's `/fly` arm and its check rows intact; the suite,
+  the 21 checks and the probes green on the pair), so both halves reach the deploy branches in
+  one fast-forward on the bump day; the vault entry under Multiplayer / networking has the
+  detail.
 - [ ] **Other players' levels** *(user 2026-11-02, `overnight_2026_11_01_checklist.md` §3:
   "We cant currently see eachother's levels in game")*. Read in the code, not yet designed: the
   group panel seeds every member at level 0 (`GroupManager`, the row's "Lv %d"; `GroupState`
