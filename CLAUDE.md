@@ -4054,6 +4054,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and the mesh raised 0.9 m and the name label to 2 m in the three scenes, so an NPC stands on
   the node origin as a player does; `tools/probe_npc_capsule_stand.gd` (12 checks) fails on the
   old scenes. Nothing on the server or the wire.
+- [ ] **The edge of the plate is held for a flier and for nobody on foot** *(user, 2026-11-30,
+  on the GM death behind the 15th corpse at the 19:02 boot: "I ran off the side of the map.
+  also something that we might need to look into")*. Read in the code the same evening, nothing
+  built. The mesh ends 2,000 m from the middle; past it `Terrain::ground` is the floor (y = 0),
+  on the client too (its `Floor` is an endless plane). The movement step holds a body to the
+  plate only in its flight branch (`tick/movement.rs`, `clamp_to_plate`); on foot and in the air
+  nothing does, so a step past the edge is an ordinary downhill step and the fall rule takes it
+  from there: from the mountains' height that is a lethal fall, and the corpse lies on the floor
+  outside the plate, where a flier cannot follow (flight is held to the plate). **Only a GM can
+  get there:** flight crosses the mountains, and `nobody_walks_out_of_the_zone` holds everyone
+  on foot inside the two basins. So no player path and no exploit, but a body can stand, die and
+  leave a corpse on ground that is not part of the map. Also read, not tried in play: a flier
+  who ends flight at the edge and drifts outward during the harmless drop lands outside alive.
+  **Proposed:** hold every body to the plate. The walking and falling branches pass their XZ
+  through `clamp_to_plate` as flight does, the client's body the same (or a GM's body
+  rubber-bands at the edge until the next zip), rule A5 gains the sentence, and a test walks and
+  falls at the edge. It also means a gap in the mountains, if a terrain edit ever left one,
+  would stop a player at the edge instead of dropping them to a corpse nobody can reach. Waits
+  on the go. Not confirmed from the journal: the lines for 18:38 to 18:41 UTC were not pasted;
+  the timing says flight (the town to the edge is 2 km, and the logout came under three minutes
+  after the last pasted line). The GM's corpse (char 58) lies out there until its 7 days run out.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);

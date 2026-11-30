@@ -312,7 +312,12 @@ pasted the journal.
   warnings.
 - `loaded persisted corpses count=15`, one more than at 16:30. A player died between the end
   of the 18:38 paste and the 18:40 logout; only the GM was online. The books balance after
-  it. The lines for that death were not in either paste.
+  it. The lines for that death were not in either paste. The user, later: "that was me that
+  died. I ran off the side of the map. also something that we might need to look into". Read
+  in the code that evening: the plate's edge is held for a flier and for nobody on foot or in
+  the air, so a GM who lands on the edge mountains can step off the mesh and fall to the
+  floor at y = 0. Only a GM can reach it. The finding and the proposed fix (hold every body to
+  the plate, both sides) are a To-Do entry under World systems; nothing built.
 - The new line, seen on the host at 19:05:45 UTC after one login from the old launcher:
   `INFO projectdawn_server::auth: Login refused: the client is out of date ip=<the dev box's
   tailnet address> client=0.1.0 min_client=0.3.0 unlogged_before=0`. The address is the one
