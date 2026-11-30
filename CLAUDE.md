@@ -727,6 +727,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   sittings, 32.0 million handled messages, 11.8 million decoded ones): no crash. Bump day is then a fast-forward of both deploy branches, the export and the
   redeploy (a `world.db` backup first), on the user's go and their yes on migration `0020`.
   Not on `bump/dec`: removing the three dead wire intents, still the user's call.
+  **Migration `0020` APPROVED and the three dead wire messages REMOVED 2026-11-29 (user: "yes
+  to the migration, remove the dead wire messages")**: `CancelCast`, `StackAll` and
+  `TurnInQuest` are out of `ClientWorldMsg` and the client's tag mirror (server `b79e05e`,
+  tip `0e2ae0e`; client `b8ff8a5`; on `bump/dec`, local only; the session note's morning
+  section). A removal
+  from the middle of the enum, so every client message after `UseSkill` moved up; it rides the
+  unshipped PD_W0032 and the DLL is rebuilt from it. Green on the pair again: fmt, clippy, 499
+  unit and 208 world tests, all 21 client checks, all 31 probes. **Found reading for it: the
+  R720 does not refuse an old zip** (the wire id is not a gate; the gate is the auth minimum
+  client version, and the host still runs `min_client=0.1.0`). After the removal an old zip
+  fails closed: it logs in and never gets into the world (its `EnterWorld` is misread and
+  dropped, and every item, coin, bank, vendor, trade and group intent is ignored outside the
+  world; worked out message by message, since a dragged item would otherwise have read as
+  `DestroyItem`), with no message. `CLIENT_VERSION` is 0.3.0 on the client branch; for a clear refusal at login the
+  host's minimum must be 0.3.0 too, by a compiled floor in the server or by
+  `PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` in the host's `.env` on bump day (the user's call;
+  the `.env` line is in the bump-day steps until then). The bump now waits only on the
+  user's go for a day.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -1244,7 +1262,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   health` row is that reading; a per-step breakdown in the line only if it has climbed. **The
   assessment's list is finished; R5 was then executed on the user's call on `feat/ui-theme` (the
   UI theme entry it carries).** The three
-  dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) come off at the next bump.
+  dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) came off on `bump/dec` on
+  2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
+  networking has the detail) and reach the deploy branches with the December bump.
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying

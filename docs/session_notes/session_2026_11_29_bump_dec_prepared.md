@@ -10,8 +10,8 @@ deployed or exported for sending. **The zip to send is still `ade04e1` and the R
 
 | | Branch | Worktree | Tip |
 |---|---|---|---|
-| Server | `bump/dec` | `F:\Projects\server-bump` | `6fe7081` |
-| Client | `bump/dec` | `F:\Projects\Project_Dawn-bump` | `546cab3` |
+| Server | `bump/dec` | `F:\Projects\server-bump` | `6fe7081` at the end of the night; `0e2ae0e` since the morning (below) |
+| Client | `bump/dec` | `F:\Projects\Project_Dawn-bump` | `546cab3` at the end of the night; `3abbf3b` plus a merge of these records since the morning |
 
 Each is the deploy tip (server `9a7c3ba`, client `242b7ae`) plus `feat/command-confirm` plus
 `feat/vault-grammar`. All four merges were clean; on the client the one place two branches met,
@@ -87,10 +87,66 @@ are in WSL (`~/fuzz/dec_bank_sitting.log`, `~/fuzz/dec_handle_arbitrary.log`,
 After it finished, the whole server suite once more on the final tip `6fe7081`: 499 unit, 208
 world, the migration, ledger, persistence and auth tests, all green.
 
+## The morning: migration 0020 approved, the three dead wire messages removed
+
+The user, on the morning report: "yes to the migration, remove the dead wire messages".
+
+- **Migration `0020` is approved.** The bump now waits only on the user's go for a day.
+- **The three messages are gone**, on `bump/dec` in both repos, local only (server `b79e05e`,
+  client `b8ff8a5`): `CancelCast`, `StackAll` and `TurnInQuest` out of `ClientWorldMsg` (86
+  variants to 83), their tag constants out of `scripts/net/protocol.gd`, three lines out of the
+  design sketch in `server_design.md`. Nothing sent or handled them. The five other intents
+  with no handler (`Interact`, `DialogueResponse`, `StartCombine`, `StartMining`,
+  `StartSkinning`) stay: unfinished, not dead.
+- **It is a removal from the middle of the enum, not an append.** Every client message after
+  `UseSkill` moved up by one, two or three places (`MoveItem` 34 to 31, `EnterWorld` 41 to 38,
+  `BankMoveItem` 85 to 82). It rides the unshipped PD_W0032; the DLL was rebuilt from the new
+  tip (`server-bump/target-gdext/release/gdext_net.dll`, md5 `4cc5cb5d...`) and copied into
+  the client worktree. Any PD_W0032 DLL built before it is wrong for this server: the vault
+  worktree's (a pair with its own server branch, so left alone) and last night's scratch
+  export, which is deleted.
+- **Found reading for it: the server has never refused an old zip.** The world protocol id is
+  not a gate. The DLL never reads `WORLD_PROTOCOL_ID`; it takes the id from the connect token
+  the server mints, so any client connects (the note in `protocol/src/world.rs` has said so
+  since PD_W0025, and `net.gd` and `protocol.gd` say it too). The one refusal is the auth
+  service's minimum client version, and the R720 still runs `min_client=0.1.0` (its boot lines
+  of 10-25 and 11-09; the Oct 22 ask to set 0.2.0 in the host's `.env` was never done). So
+  "PD_W00NN refuses the old zip", written on several bumps' records and in my own notes, was
+  untrue: an old zip logged in and whatever its wire layer still shared with the server worked.
+- **After this removal an old zip fails closed**, read in the code before the edit. Its
+  `EnterWorld` byte (old place 41) is `CastFailBroadcast` on the new server, which needs a
+  string, fails to decode and is dropped, so the connection never becomes `in_world`; every
+  item, coin, bank, vendor, trade and group arm returns at once outside the world. The arms
+  that gate on a finished `Connect` instead (the quest three, sit and stand, camp, respawn,
+  the PvP and auto-split toggles) were each checked against what a stale client's bytes land
+  on, and none matters: they fail to decode, or land on a dev-gated arm, or stand or camp a
+  character that is not in the world (a stale bank deposit reads as `Camp`, a stale chat line
+  as `Stand`). Had it got in, a dragged item (`MoveItem`, old place 34) would
+  have read as `DestroyItem` of four to six of the stack, which is why this was worked out
+  first. The server's wire note says so (`0e2ae0e`, a comment-only commit after the removal). The other way round is the same:
+  this client's `EnterWorld` (place 38) is `EquipItem` on the server live today and fails to
+  decode, so the new zip cannot get into the old world either.
+- **It fails closed with no message**: the old zip logs in, picks a character and sits at a
+  world that never loads. `CLIENT_VERSION` is 0.3.0 on the client branch (it refuses nothing
+  by itself); for a clear "update your game" at login the host's minimum must be 0.3.0 too.
+  Two ways, put to the user: the server compiles the minimum in, so the host's setting can
+  only raise it (about ten lines and a test, nothing to remember on the R720), or
+  `PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` goes into `/opt/projectdawn/.env` on bump day. Until
+  they pick, the `.env` line is in the bump-day steps below.
+- **Verified on the pair again**: `cargo fmt --check` and clippy clean (also with the fuzzing
+  feature); 499 unit tests, 208 world tests, the migration, ledger, persistence and auth
+  tests; all 21 client checks with `-ServerRoot F:\Projects\server-bump`; all 31 probes; a
+  headless boot with no script error. Ten minutes of the three fuzz targets in WSL on `b79e05e`, the new
+  layout: 2.0 million bank sittings, 3.0 million handled messages, 1.4 million decoded ones,
+  no crash, timeout or out-of-memory, no artifact.
+- The two sheets' prerequisite lines on the client branch (`3abbf3b`) now say what an older
+  client meets on the bump's server; they had said it could not read the vault snapshot, and
+  that it would print each confirmation twice.
+
 ## Bump day, on the user's go
 
-Needs first: a yes on migration `0020` (forward-only: an older binary refuses to boot on the
-migrated database, so there is no rolling back to `9a7c3ba` without restoring the backup).
+Migration `0020` was approved on 11-29. It is forward-only: an older binary refuses to boot on
+the migrated database, so there is no rolling back to `9a7c3ba` without restoring the backup.
 
 1. If either deploy branch has moved, merge it into `bump/dec` and re-run the suite and the
    checks. Otherwise both deploy branches `merge --ff-only bump/dec`, pushed by name.
@@ -101,23 +157,28 @@ migrated database, so there is no rolling back to `9a7c3ba` without restoring th
    stamp line), the zip.
 4. On the R720, everyone logged out: the usual pull and build, `systemctl stop`, **the
    `world.db` backup** (`backup.sh`, the line in `server_operations.md`, "Backups"), the `cp`,
-   `systemctl start`. The boot shows `dev_cmds=false`, the new `build=`, no migration error and
-   `ledger check mismatches=0`.
-5. The new zip to the testers in the same hour (PD_W0032 refuses the old one).
+   **`PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` into `/opt/projectdawn/.env`** (unless the server
+   has the compiled minimum by then), `systemctl start`. The boot shows `dev_cmds=false`, the
+   new `build=`, `min_client=0.3.0`, no migration error and `ledger check mismatches=0`.
+5. The new zip to the testers in the same hour: an old zip cannot get into the world on the
+   new server, and the new zip cannot get into the old one.
 6. `vault_grammar_checklist.md` (40 rows, one seat plus a second character on the account) and
    `command_confirm_checklist.md` (26 rows, two seats).
-7. Afterwards: `feat/public-hosting` merges the deploy branch forward and places
-   `BankMoveItem` in `intent_class`; the feature branches and their worktrees can go.
+7. Afterwards: `feat/public-hosting` merges the deploy branch forward, places
+   `BankMoveItem` in `intent_class` and drops the three removed messages' arms from it
+   (`handlers.rs` there names `StackAll`, `CancelCast` and `TurnInQuest`, so the merge will
+   not compile until it does); the feature branches and their worktrees can go.
 
 ## Still the user's
 
-- Migration `0020`: yes or no.
+- Migration `0020`: **yes, 2026-11-29.**
 - The four calls made in the vault build (a bag moves by hand only; a carried bag opens on a
   right click at the bank; a stale click is corrected with no chat line; the migration's
   number).
-- The three dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`): not removed on
-  `bump/dec`. The To-Do says they come off at the next bump; I asked alongside the vault
-  offer and was not answered, so they stay until the user says.
+- The three dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`): **removed on
+  `bump/dec`, 2026-11-29**, on the user's word.
+- How an old zip is turned away at login: a compiled minimum in the server, or the host's
+  `.env` line (the morning section).
 - When.
 
 ## Notes for the next session
