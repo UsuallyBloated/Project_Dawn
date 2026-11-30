@@ -116,7 +116,9 @@ Confirmed that evening from a listing of `/data/projectdawn-backups/`:
 start and the same size as the 04:00 nightly, so it is the database as it was before `0020`.
 The nightly files run back to 11-23 (7 days kept). The prune deletes `world-*.db` older than
 7 days, so this one goes on about 12-08 unless it is copied to a name that does not start
-with `world-`.
+with `world-`. The user copied it the same evening to
+`/data/projectdawn-backups/pre-0020-20261130.db` (the `cp` returned with no error), which the
+prune leaves alone.
 
 The zip to send is `ProjectDawn-alpha-05ccfdd.zip`; `ade04e1` is refused at login from now on.
 

@@ -216,6 +216,10 @@ Every GM account can spawn mobs, grant XP and give themselves items.
 Automatic at **04:00 daily** into `/data/projectdawn-backups`, 7 days retained, on a
 different physical array from the live database.
 
+The prune only removes files named `world-*.db`. One file there is kept by hand under
+another name: `pre-0020-20261130.db`, the database as it was just before the forward-only
+migration `0020` (2026-11-30). Delete it once nobody would go back that far.
+
 **Check they are happening:**
 
 ```
