@@ -779,6 +779,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   tester in the same hour. Until the redeploy the R720 runs `9a7c3ba` and only `ade04e1` gets
   into its world; after it only `05ccfdd` logs in. Then `vault_grammar_checklist.md` (41 rows)
   and `command_confirm_checklist.md` (26 rows, two seats).
+  **DEPLOYED 2026-11-30 14:09 UTC** (R720 boot line `build="429f373" min_client=0.3.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f569ade0c331
+  obstacles=45620 prisms (30512 walk, 32976 sight), hash c4df3370b3ca`; nobody online at the
+  stop, `saved=0 unsaved=0`; no migration error, 14 corpses loaded, `ledger check
+  mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning, so
+  that line can come out). The zip to send is `05ccfdd`; `ade04e1` is refused at login from
+  now on. Both sheets are runnable.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -4805,8 +4812,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the 21 checks and the probes green on the pair), so both halves reach the deploy branches in
   one fast-forward on the bump day; the vault entry under Multiplayer / networking has the
   detail. **On the deploy branches since the December bump, 2026-11-30** (server `429f373`,
-  client `05ccfdd`, the zip `ProjectDawn-alpha-05ccfdd.zip`), pending the R720 redeploy;
-  `command_confirm_checklist.md` runs on that pair.
+  client `05ccfdd`, the zip `ProjectDawn-alpha-05ccfdd.zip`), **deployed the same day** (R720
+  boot line `build="429f373" dev_cmds=false`, 14:09 UTC); `command_confirm_checklist.md` is
+  runnable now on that pair.
 - [ ] **Other players' levels** *(user 2026-11-02, `overnight_2026_11_01_checklist.md` §3:
   "We cant currently see eachother's levels in game")*. Read in the code, not yet designed: the
   group panel seeds every member at level 0 (`GroupManager`, the row's "Lv %d"; `GroupState`

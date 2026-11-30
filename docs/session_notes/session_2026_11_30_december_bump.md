@@ -1,8 +1,8 @@
 # Session 2026-11-30: the December bump
 
 The user: "Go ahead with the bump". Everything that was prepared on `bump/dec`
-(`session_2026_11_29_bump_dec_prepared.md`) is now on the deploy branches and in a zip. The
-R720 redeploy is the user's and has not happened yet.
+(`session_2026_11_29_bump_dec_prepared.md`) is now on the deploy branches, in a zip, and live
+on the R720 since 14:09 UTC the same day.
 
 ## What moved
 
@@ -11,7 +11,7 @@ R720 redeploy is the user's and has not happened yet.
 | Server deploy branch | `9a7c3ba` | `429f373`, pushed |
 | Client deploy branch | `94e8831` | `05ccfdd`, pushed |
 | The zip to send | `ade04e1` | `builds/ProjectDawn-alpha-05ccfdd.zip` (41,825,672 bytes) |
-| The R720 | `9a7c3ba` | `9a7c3ba` until the redeploy |
+| The R720 | `9a7c3ba` | `429f373` since 14:09 UTC (see "Deployed") |
 
 Neither deploy branch had moved since the pair was verified, so both were a
 `merge --ff-only bump/dec`, pushed by name.
@@ -93,6 +93,26 @@ before the start.
   build."
 
 So the zip goes to the testers in the same hour as the redeploy, not before.
+
+## Deployed
+
+The user redeployed the same day and pasted the journal:
+
+- The stop, 14:08:07 UTC: `stop signal: saving everyone and closing the world connections=0
+  pending_saves=0`, then `world closed saved=0 unsaved=0`. Nobody was online. The old process
+  had run 4 days 21 hours.
+- The start, 14:09:06 UTC: `starting projectdawn-server build="429f373" ... min_client=0.3.0
+  dev_cmds=false rate_limit=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash
+  f569ade0c331 obstacles=45620 prisms (30512 walk, 32976 sight), hash c4df3370b3ca`.
+- No migration error (the server does not start past a failed one), `loaded persisted corpses
+  count=14`, `ledger swept ... carried=82 deleted=112`, `ledger check mismatches=0`.
+- Two warnings, both expected: `PROJECTDAWN_MIN_CLIENT_VERSION is below the minimum this build
+  compiles in ... asked=0.1.0 in_force=0.3.0` (the host's `.env` line can come out), and the
+  `PD_NO_RATE_LIMIT=1` notice (the user's tailnet decision of 2026-09-17).
+
+The paste was the journal only, so the backup's `backup complete` line was not seen here.
+
+The zip to send is `ProjectDawn-alpha-05ccfdd.zip`; `ade04e1` is refused at login from now on.
 
 ## Then
 
