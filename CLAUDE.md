@@ -1307,7 +1307,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   twice); **R6 re-analyzed 2026-11-18 (the assessment's §12): a rule whose first step is a reading, not
   code.** The health line has not been read since the 4 km zone, the roamers and the obstacle rule
   landed (last: 11-11, median 0.5 ms, worst 19.1 ms, two players); the wildlife sheet's `world
-  health` row is that reading; a per-step breakdown in the line only if it has climbed. **The
+  health` row is that reading; a per-step breakdown in the line only if it has climbed. **A
+  first reading, 2026-11-30** (the December build on the R720, one GM flying the zone, 124
+  mobs by day and 138 after dusk): median 0.4 ms, 99th percentile 0.5 to 2.9 ms, worst
+  13.1 ms, `over_budget=0` in all six windows. Not climbed. One player only, so the wildlife
+  sheet's row with everyone online still stands. **The
   assessment's list is finished; R5 was then executed on the user's call on `feat/ui-theme` (the
   UI theme entry it carries).** The three
   dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) came off on `bump/dec` on

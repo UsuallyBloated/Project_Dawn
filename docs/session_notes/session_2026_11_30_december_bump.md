@@ -247,6 +247,33 @@ vault sheet's row for the previous zip, which would read 0.2.0 (every zip from t
 bump to `ade04e1` carried 0.2.0, checked in git). The launcher is refused from now on; the
 game has had its own login since, so nothing a tester holds depends on it.
 
+## The new zip gets in, and the first health reading with the wildlife live
+
+The user then logged in with the game's own login on the `05ccfdd` zip and pasted the journal
+(18:32 to 18:38 UTC, one GM, GBKJN, char 58, flying the zone).
+
+- `client connected (transport) ... char_id=58 account_id=2` at 18:32:03: version 0.3.0 is
+  admitted and the world door opens on the new wire. This is the other half of the refusal.
+- GM flight at 25, 100 and 10 m/s, each toggle logged with its position; `fly off` from 30,
+  98 and 232 m with no damage and no death, as designed (`fall::harmless_drop`);
+  `slope_refusals=0` throughout.
+- `world health`, six windows: median 0.4 ms, 99th percentile 0.5 to 2.9 ms, worst 13.1 ms
+  (the login's window), `over_budget=0` in all, checkpoints 2.4 to 5.2 ms. The last reading
+  was 11-11 (median 0.5 ms, worst 19.1 ms, 54 mobs, two players), before the 4 km zone, the
+  wildlife and the obstacle rule. It has not climbed. One player, so the wildlife sheet's row
+  (`world health` with everyone online) is not this.
+- `enemies_alive=124` (54 camp spawns and the 70 day animals), then `138` in the 18:38 line:
+  the 14 night animals arriving at dusk, the design's numbers exactly.
+- `enemy position fan sent=339` to `1108` a minute for 124 to 138 mobs and one player;
+  `rtt_ms=50.0 packet_loss=0.0`.
+
+Also read from it: the launcher's refused login an hour or two earlier left no line. The
+auth service logs a refusal at debug (`auth/mod.rs`, `auth error`), and only a throttled
+attempt at info. So when a tester says they cannot log in with an old zip, the journal shows
+nothing. Suggested to the user, not built: one info line for a version refusal (peer, the
+client's version, the minimum), rate-limited, since the version check runs before the login
+limiter and an unthrottled line would let anyone flood the journal on a public host.
+
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
