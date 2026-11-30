@@ -803,9 +803,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and a run against the real binary; 756 tests green. No migration and no client change, so it
   rode an ordinary redeploy. **DEPLOYED 2026-11-30 19:02 UTC** (R720 boot line
   `build="2c66c8d" min_client=0.3.0 dev_cmds=false`, the same terrain and obstacle hashes, nobody
-  online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check mismatches=0`); the
-  line itself has not been seen in the host's journal yet (it needs one login from an old
-  client). The branches `bump/dec`, `feat/vault-grammar` and
+  online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check mismatches=0`). **Seen on
+  the host at 19:05:45 UTC:** one login from the old launcher wrote `Login refused: the client is
+  out of date ip=<the dev box's tailnet address> client=0.1.0 min_client=0.3.0
+  unlogged_before=0`. The branches `bump/dec`, `feat/vault-grammar` and
   `feat/command-confirm` and their six worktrees were removed the same day (user: "remove the
   branches"; all merged, none ever pushed), so the worktree paths above are history.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by

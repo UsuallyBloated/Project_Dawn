@@ -313,7 +313,10 @@ pasted the journal.
 - `loaded persisted corpses count=15`, one more than at 16:30. A player died between the end
   of the 18:38 paste and the 18:40 logout; only the GM was online. The books balance after
   it. The lines for that death were not in either paste.
-- The new line has not been seen on the host yet: it takes one login from an old client.
+- The new line, seen on the host at 19:05:45 UTC after one login from the old launcher:
+  `INFO projectdawn_server::auth: Login refused: the client is out of date ip=<the dev box's
+  tailnet address> client=0.1.0 min_client=0.3.0 unlogged_before=0`. The address is the one
+  the SSH banner names as the last login's source, so the line identifies the machine.
 
 ## Then
 
