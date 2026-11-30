@@ -362,3 +362,17 @@ Why: Godot is right-handed, so a world with north at +Z is the map's mirror imag
 stood that way until 2026-11-14). A half-mirrored pair, the client's ground one way and the
 server's camps the other, puts every mob where the zone shows nothing.
 Held by: `check_compass.gd`
+
+### L4. A build that speaks an older wire is turned away at login
+The server compiles in the oldest client version it lets log in; the host's setting can raise
+it and never lower it; the client's own version is held equal to it. A change to a wire enum
+that is not a pure append raises both.
+Why: the world protocol id refuses nobody (the client takes it from the connect token the
+server mints), and the host ran at a minimum of 0.1.0 for a month while the records said old
+builds were refused. Since three messages came out of the middle of the client's wire enum
+(2026-11-29), an older build's dragged item would read as a destroy if it ever got into the
+world; it cannot (its `EnterWorld` is misread and dropped), and this rule is what tells the
+player why instead of leaving them at a world that never loads.
+Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
+`the_compiled_minimum_is_above_the_last_build_with_the_old_wire_enum`,
+`the_compiled_minimum_turns_the_previous_build_away_at_login`, `check_constant_lockstep.gd`

@@ -8,9 +8,10 @@ opens a banked bag.
 
 **Build prerequisite: both sides together.** The server from the merged `feat/vault-grammar`
 (wire `PD_W0032`, migration `0020`) AND the export with the rebuilt `gdext_net.dll`. An older
-client cannot get into the world on this server at all, and this client cannot get in on an
-older server (three never-used wire messages were removed in the same bump, 2026-11-29, so
-the two no longer agree about any message after the first few). Both halves are merged with the command
+client is refused at login ("this copy of the game is out of date": the server compiles in
+a minimum client version of 0.3.0 since this bump), and this client cannot get into the
+world on an older server (three never-used wire messages were removed in the same bump,
+2026-11-29, so the two no longer agree about any message after the first few). Both halves are merged with the command
 confirmations on `bump/dec` in both repos, so the one redeploy and the one export carry this
 sheet and `command_confirm_checklist.md` together. One seat, plus a second character on the same account
 for section 4.
@@ -23,7 +24,8 @@ for section 4.
 | The ledger | `admin_report` | `bank_in` / `bank_out` rows, one per stack that crossed; the check card must read balanced |
 
 ## Setup
-- [ ] **(Operator) Redeploy from the merged branch**: `systemctl stop`, back up `world.db`, `cp`, `systemctl start`. Boot line reads the new `build=` and `dev_cmds=false`; the journal shows no migration error and `ledger check mismatches=0`. notes:
+- [ ] **(Operator) Redeploy from the merged branch**: `systemctl stop`, back up `world.db`, `cp`, `systemctl start`. Boot line reads the new `build=`, `dev_cmds=false` and `min_client=0.3.0`; the journal shows no migration error and `ledger check mismatches=0`. (A warning that `PROJECTDAWN_MIN_CLIENT_VERSION is below the minimum this build compiles in` means the host's `.env` still names an older version: harmless, and the line can come out.) notes:
+- [ ] **Launch the previous zip (`ade04e1`) and log in** → refused on the login screen: `Error (version_mismatch): this copy of the game is out of date (version 0.2.0; the server needs 0.3.0 or newer). Please get the newest build.` No character list. notes:
 - [ ] **(Operator) What was in a vault before the redeploy is still there** (migration 0020 rebuilds both vault tables): open the bank on a character that had banked items. notes:
 - [ ] The new export (`/version`), a GM character beside Thalia Mourne with: two stacks of loaves (one small, one near 20), a sword, **two Small Pouches** (one holding a potion and a few loaves), and the starting kit's NO DROP shirt. notes:
 

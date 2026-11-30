@@ -283,6 +283,9 @@ feels wrong. We want all of it.
 **Cannot reach the server / login fails immediately.** Tailscale is almost certainly not
 connected. Check the tray icon and re-run the `ping` from Step 0.
 
+**Login says "this copy of the game is out of date".** You are running an older zip than the
+server needs. Get the newest build; nothing is wrong with your account or your characters.
+
 **Login and character select work, then Enter World hangs.** That is the network path for
 the game world specifically. Report it, and mention that login worked, which narrows it down
 a lot.

@@ -6,11 +6,13 @@ extends RefCounted
 # World types are bincode over UDP — only tags and enums are mirrored here;
 # bincode ser/deser ships with the future net adapter (GDExtension shim).
 
-# Sent with every Login; the auth server refuses anything below its
-# PROJECTDAWN_MIN_CLIENT_VERSION. The world protocol id does NOT refuse an old
-# client (the client takes it from the server's connect token), so this is the
-# one lever that makes a protocol bump a real cut-over: raise it here, then set
-# the minimum to match on the host when the new build ships.
+# Sent with every Login; the auth server refuses anything below its minimum,
+# which is compiled into it (config.rs MIN_CLIENT_VERSION; the host's
+# PROJECTDAWN_MIN_CLIENT_VERSION can raise it, never lower it). The world
+# protocol id does NOT refuse an old client (the client takes it from the
+# server's connect token), so this pair is the one lever that makes a protocol
+# bump a real cut-over: raise both together whenever a wire change is not a
+# pure append. tools/check_constant_lockstep.gd holds the two equal.
 # 0.3.0 with PD_W0032 (2026-11-29): three never-sent client messages were
 # removed from the middle of the wire enum, so an older wire layer and this
 # server disagree about every message from UseConsumable onward.

@@ -9,9 +9,10 @@ done the thing**. A command that did not work gets the server's refusal and no s
 (or from the deploy branch once it is merged) AND the server redeployed from the same
 branch. Both halves are merged with the vault grammar on `bump/dec` in both repos (prepared
 2026-11-28), so they reach the deploy branches in the December bump, with
-`vault_grammar_checklist.md`. An older client cannot get into the world on the bump's server, and this client cannot
-get in on an older server (three never-used wire messages were removed in the same bump,
-2026-11-29), so the pair is the only way to run this sheet.
+`vault_grammar_checklist.md`. An older client is refused at login by the bump's server (its minimum client version is
+0.3.0), and this client cannot get into the world on an older server (three never-used wire
+messages were removed in the same bump, 2026-11-29), so the pair is the only way to run this
+sheet.
 
 | Command | The line, and when it comes |
 |---|---|

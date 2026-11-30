@@ -2,8 +2,8 @@ extends SceneTree
 
 # Constant lockstep check: compares single values the client and the server
 # each hold for the same rule (the day length, carry weight, the spell bar,
-# Bard song timing, res sickness, run speed, the global cooldown) and prints
-# where they disagree. The server decides each rule; the client copy draws it
+# Bard song timing, res sickness, run speed, the global cooldown, the client
+# version the server will let log in) and prints where they disagree. The server decides each rule; the client copy draws it
 # (a sky, a weight bar, a gem count, a countdown), so a value that moves on one
 # side alone shows the player something the server is not doing.
 #
@@ -32,6 +32,10 @@ const DEFAULT_SERVER_SRC := "F:/Projects/server/crates/projectdawn-server/src"
 # ignoring sign (the client's gravity points down, the server's is a rate).
 const PAIRS := [
 	# server file,         server constant,           client script,                     client constant,          relation
+	# The cut-over lever: the oldest client the server lets log in, and what
+	# this client says it is. Equal, so neither can be raised alone: a server
+	# raised alone refuses the export, a client raised alone refuses nobody.
+	["config.rs",           "MIN_CLIENT_VERSION",      "res://scripts/net/protocol.gd",    "CLIENT_VERSION",         "eq"],
 	["world/clock.rs",      "DAY_LENGTH_SECS",         "res://autoloads/time_of_day.gd",   "DAY_DURATION",           "eq"],
 	["world/clock.rs",      "NIGHT_START_HOUR",        "res://autoloads/time_of_day.gd",   "NIGHT_START_HOUR",       "eq"],
 	["world/clock.rs",      "NIGHT_END_HOUR",          "res://autoloads/time_of_day.gd",   "NIGHT_END_HOUR",         "eq"],
