@@ -270,9 +270,33 @@ The user then logged in with the game's own login on the `05ccfdd` zip and paste
 Also read from it: the launcher's refused login an hour or two earlier left no line. The
 auth service logs a refusal at debug (`auth/mod.rs`, `auth error`), and only a throttled
 attempt at info. So when a tester says they cannot log in with an old zip, the journal shows
-nothing. Suggested to the user, not built: one info line for a version refusal (peer, the
-client's version, the minimum), rate-limited, since the version check runs before the login
-limiter and an unthrottled line would let anyone flood the journal on a public host.
+nothing. Suggested to the user: one info line for a version refusal (peer, the client's
+version, the minimum), rate-limited, since the version check runs before the login limiter
+and an unthrottled line would let anyone flood the journal on a public host. Built the same
+evening; next section.
+
+## The journal line for an out-of-date login
+
+The user: "go ahead and add the log line". Server `2c66c8d` on the deploy branch, pushed;
+**not on the R720**, which runs `429f373` until its next redeploy (no migration, no client
+change, so it can ride any redeploy).
+
+- `auth/mod.rs`: at the version check, `Login refused: the client is out of date` at info
+  with `ip`, `client`, `min_client` and `unlogged_before`.
+- A budget of its own, `RefusalLogBudget`: ten lines a minute for the whole service (not per
+  address, so cycling addresses buys nothing), the rest counted and reported as
+  `unlogged_before` on the next line written.
+- It logs the parsed version, never the client's string. The parser ignores everything after
+  a `-` or `+`, so the raw string can carry a line break and a forged log line.
+- Unit test `refused_version_lines_are_bounded_and_the_unwritten_are_counted`, failing with
+  the budget disabled. The whole suite on the deploy checkout: 756 tests, none failed.
+- Against the real binary on a scratch database (throwaway key, local ports): thirteen old
+  logins wrote ten lines; a version string carrying a forged line was logged as
+  `client=0.2.0` with no forged text in the log; a current client with a wrong password wrote
+  no line; the first line after the window rolled over read `unlogged_before=3`.
+- Merged forward to `feat/public-hosting` (`45059e1`, pushed, 0 behind; one conflict, both
+  sections kept; fmt, clippy and the whole suite there, 780 tests).
+- The runbook's `min_client` paragraph and its triage table name the line.
 
 ## Then
 
