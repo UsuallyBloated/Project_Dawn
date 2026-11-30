@@ -2111,6 +2111,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   an auth smoke test over the wire; fmt and clippy clean; the suite green on the branch at `f12052c` (423 unit, 185 world, 11 auth, 5 persistence, 3 ledger); its first run failed one world test, the bank ledger test, on a fixed 300 ms sleep before reading the table under the whole suite's load (it passes alone), so the deploy branch's `cef31f0` (test code only, merged forward) has the eight ledger reads poll for their rows (`ledger_rows_at_least`, 50 ms steps, five seconds at most) instead. Two rows in
   `public_hosting_checklist.md` §4. Still off the deploy branches until cutover; the audit's
   hosting-branch list is closed with this.
+  **MERGED ACROSS THE DECEMBER BUMP 2026-11-30** (both repos 0 behind the deploy branches,
+  pushed: server `6081df4`, client `142d849`). `BankMoveItem` draws on the inventory budget in
+  `intent_class` and the three removed messages' arms are out of it; one conflict, in the auth
+  smoke tests' server starter; fmt and clippy clean, the suite green (778 tests: 516 unit, 12
+  auth, 210 world), all 22 client checks green on the pair. **Found by rehearsing the cutover:
+  this branch's build refused to boot on the host's database.** The 11-06 merge had reworded a
+  comment in `0013_hunger.sql`, and sqlx checksums a migration by its bytes ("migration 13 was
+  previously applied but has been modified"); every hosting test runs on a fresh database, so
+  nothing had caught it. Restored to the deploy branch's bytes (`6081df4`); the fixed build
+  boots on a copy of a database at `0020` and applies `0018` and `0019` after it, vault rows
+  kept. It failed closed (no data at risk), but cutover day would have met it. **Open
+  (user):** a test on the deploy branch that pins the hash of every shipped migration, so an
+  edit to one fails `cargo test` on every branch; recommended, not built.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll

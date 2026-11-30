@@ -114,13 +114,46 @@ The paste was the journal only, so the backup's `backup complete` line was not s
 
 The zip to send is `ProjectDawn-alpha-05ccfdd.zip`; `ade04e1` is refused at login from now on.
 
+## The public-hosting branch, merged forward
+
+Done after the boot was confirmed. Both repos' `feat/public-hosting` are 0 behind the deploy
+branches and pushed: server `6081df4`, client `142d849`.
+
+- Server: one conflict, in `tests/auth_smoke.rs` (the branch's starter takes a policy, the
+  deploy branch's takes a minimum client version; both are now thin wrappers over one
+  `start_server_full`). `intent_class` places `BankMoveItem` on the inventory budget and no
+  longer names the three removed messages. `config.rs` merged with no conflict. fmt and clippy
+  clean; 778 tests, none failed (516 unit, 12 auth, 210 world).
+- Client: no conflict, and `CLIENT_VERSION` was already 0.3.0 from the merge (the branch had
+  never changed that line). The DLL from `server-bump`, a headless import, then all 22 checks
+  green with `-ServerRoot F:\Projects\server-hosting`.
+
+### Found: the hosting build refused to boot on the host's database
+
+The cutover was rehearsed by booting the merged hosting build on the copy of the dev database
+that the deploy build had just taken to migration `0020`, which is the R720's state now. It
+stopped with `Error: migration 13 was previously applied but has been modified`.
+
+- Cause: the 11-06 merge across the November bump (`df46291`) reworded a comment in
+  `migrations/0013_hunger.sql` to explain the invites migration's renumbering. sqlx checksums
+  each migration by its bytes, and the R720 applied `0013` from the deploy branch's file on
+  2026-10-13.
+- Why nothing caught it: every test on the branch migrates a fresh database.
+- It fails closed: the server stops before touching anything. But cutover day would have met
+  it with the old build already stopped.
+- Fix (`6081df4`): the file is the deploy branch's bytes again; the two branches' `migrations/`
+  now differ only by `0018` and `0019`.
+- After the fix: the build boots on the same copy, applies `0018` and `0019` after `0020`
+  (sqlx takes an unapplied lower number without complaint), keeps the 24 vault rows,
+  `integrity_check` ok, `ledger check mismatches=0`; the suite is green again on `6081df4`.
+
+Recommended and not built (the user's call, since it goes on the deploy branch): a test that
+pins the hash of every shipped migration, so an edit to one fails `cargo test` on every branch.
+
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
 - `command_confirm_checklist.md` (26 rows, two seats).
-- `feat/public-hosting` merges the deploy branch forward: it places `BankMoveItem` in
-  `intent_class`, drops the three removed messages' arms, resolves the small `config.rs`
-  conflict and raises its client version to 0.3.0.
 - The branches `bump/dec`, `feat/vault-grammar` and `feat/command-confirm` and their
   worktrees are now behind the deploy branches and can go.
 
