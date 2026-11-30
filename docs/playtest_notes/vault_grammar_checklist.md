@@ -16,6 +16,9 @@ confirmations on `bump/dec` in both repos, so the one redeploy and the one expor
 sheet and `command_confirm_checklist.md` together. One seat, plus a second character on the same account
 for section 4.
 
+**The pair (the December bump, 2026-11-30):** the R720 on `build="429f373"` and the zip
+`ProjectDawn-alpha-05ccfdd.zip` (`/version` reads `05ccfdd`).
+
 | Thing | Where to look | Notes |
 |---|---|---|
 | A click on a vault slot | journal: `bank move item ... to_cursor=true/false banked=N taken=N` | `banked` and `taken` count the stacks that crossed, a bag's contents included |

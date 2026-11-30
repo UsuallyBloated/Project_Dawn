@@ -202,7 +202,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0024** (`crates/protocol`); the client
+  protocol is **PD_W0032** (`crates/protocol`; since the December bump, 2026-11-30); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -763,6 +763,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   a message for honest stale builds, not a control; a client that lies about it meets the
   world's door as before. `vault_grammar_checklist.md` gains a row for the previous zip being
   refused (41 rows).
+  **THE DECEMBER BUMP MERGED, PUSHED AND EXPORTED 2026-11-30 (user: "Go ahead with the bump"),
+  pending the R720 redeploy and the playtest** (session note
+  `session_2026_11_30_december_bump.md`). Neither deploy branch had moved, so both
+  fast-forwarded to `bump/dec` and were pushed by name: server `429f373`, client `05ccfdd`. On
+  the deploy checkouts: the whole server suite (754 tests, none failed), all 21 client checks.
+  The zip `builds/ProjectDawn-alpha-05ccfdd.zip` (stamped `05ccfdd`, a release export, DLL
+  `48848375`) replaces `ade04e1`; unpacked, it boots clean headless and passes the vault probe
+  and the wire-layer check from inside. Rehearsed: the final server on a copy of the dev
+  database (at migration 11, 24 vault rows) applied every migration through `0020`, kept the
+  24 rows, and booted to `min_client=0.3.0 dev_cmds=false` with `ledger check mismatches=0`.
+  **Left, the user's:** the redeploy with everyone logged out (stop, the `world.db` backup,
+  the copy, start; the boot line must read `build="429f373"`, `min_client=0.3.0`,
+  `dev_cmds=false`, no migration error, `ledger check mismatches=0`), then the zip to every
+  tester in the same hour. Until the redeploy the R720 runs `9a7c3ba` and only `ade04e1` gets
+  into its world; after it only `05ccfdd` logs in. Then `vault_grammar_checklist.md` (41 rows)
+  and `command_confirm_checklist.md` (26 rows, two seats).
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -1282,7 +1298,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   UI theme entry it carries).** The three
   dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) came off on `bump/dec` on
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
-  networking has the detail) and reach the deploy branches with the December bump.
+  networking has the detail) and reached the deploy branches with the December bump on
+  2026-11-30 (server `429f373`).
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying
@@ -4787,7 +4804,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   grammar** (clean merges; the flight client's `/fly` arm and its check rows intact; the suite,
   the 21 checks and the probes green on the pair), so both halves reach the deploy branches in
   one fast-forward on the bump day; the vault entry under Multiplayer / networking has the
-  detail.
+  detail. **On the deploy branches since the December bump, 2026-11-30** (server `429f373`,
+  client `05ccfdd`, the zip `ProjectDawn-alpha-05ccfdd.zip`), pending the R720 redeploy;
+  `command_confirm_checklist.md` runs on that pair.
 - [ ] **Other players' levels** *(user 2026-11-02, `overnight_2026_11_01_checklist.md` §3:
   "We cant currently see eachother's levels in game")*. Read in the code, not yet designed: the
   group panel seeds every member at level 0 (`GroupManager`, the row's "Lv %d"; `GroupState`

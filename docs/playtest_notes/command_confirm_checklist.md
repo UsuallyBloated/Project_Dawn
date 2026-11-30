@@ -14,6 +14,9 @@ branch. Both halves are merged with the vault grammar on `bump/dec` in both repo
 messages were removed in the same bump, 2026-11-29), so the pair is the only way to run this
 sheet.
 
+**The pair (the December bump, 2026-11-30):** the R720 on `build="429f373"` and the zip
+`ProjectDawn-alpha-05ccfdd.zip` (`/version` reads `05ccfdd`).
+
 | Command | The line, and when it comes |
 |---|---|
 | `/invite <name>` (or the group panel's Invite) | "You invite `<Name>` to join your group." once the invitation has gone out, under the invitee's real name |
