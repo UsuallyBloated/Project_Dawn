@@ -79,5 +79,15 @@ Diagnostics: the HUD's "Flying N m/s" line at the top of the screen; `/loc` for 
 - [ ] **Fly low at 100 m/s straight into the foot of the mountains (or any steep hillside), let go once the body has ridden up the face, and type `/loc`** → the body follows the ground up with its feet on it, and when it stops it stays where it is: no drop of several metres a moment later, and `/loc` reads the same height before and after. notes:
 - [ ] **In flight, open the chat line and type `wasd` and a space, then close it** → the letters go to the chat line, the body glides to rest and does not climb; flight keys work again once the line is closed. notes:
 
+## 10 — The plate's edge (added 2026-11-30; needs the R720 on `e3d0407` or later)
+The server half works on any zip. The body's own half is in a zip from client `e34f5df` or
+later: on `05ccfdd` the body may be seen stepping out at the edge and snapping back, which is
+the server holding it.
+- [ ] **Fly to any edge of the map, come down onto the mountain top there, `/fly off`, and run straight at the edge** → the body stops at the edge and stays standing on the mountain; no fall, no "You hit the ground" line. notes:
+- [ ] **Still on foot at the edge, run at it at an angle** → the body slides along the edge and never past it. notes:
+- [ ] **`/loc` while pressed against the edge** → one of the first two numbers reads 2000.0 or -2000.0, never more. notes:
+- [ ] **Fly to the edge high above the mountains, `/fly off` there, and hold W outward all the way down** → the body comes down at the edge, on the mountain, unhurt (the drop from `/fly off` costs nothing); it does not land on flat ground below the map. notes:
+- [ ] **The journal for the sitting** → no `fall damage` line from the edge runs and no death; `/fly` again lifts you away from the edge. notes:
+
 ## Notes / observations
 -

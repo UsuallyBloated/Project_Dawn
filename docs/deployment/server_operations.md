@@ -117,6 +117,12 @@ server compiles its own minimum in (0.3.0 then) and `PROJECTDAWN_MIN_CLIENT_VERS
 of the boot log, and can simply be deleted. An older zip is told at login that it is out of
 date. Before that bump the line read `min_client=0.1.0` and no build was ever refused.
 
+From the build after `429f373` (server `2c66c8d` or later) a refused old client also leaves a
+line in the journal: `Login refused: the client is out of date ip=<their address>
+client=<their version> min_client=0.3.0 unlogged_before=0`. At most ten of these are written a
+minute; `unlogged_before` on a line counts the ones that were not. On `429f373` itself a
+refused login leaves no line at all.
+
 | Field | Must read | If it does not |
 |---|---|---|
 | `dev_cmds` | `false` | **Every player has `/give`, mob spawning and instant levels.** Stop the server. |
@@ -215,6 +221,10 @@ Every GM account can spawn mobs, grant XP and give themselves items.
 
 Automatic at **04:00 daily** into `/data/projectdawn-backups`, 7 days retained, on a
 different physical array from the live database.
+
+The prune only removes files named `world-*.db`. One file there is kept by hand under
+another name: `pre-0020-20261130.db`, the database as it was just before the forward-only
+migration `0020` (2026-11-30). Delete it once nobody would go back that far.
 
 **Check they are happening:**
 
@@ -370,6 +380,7 @@ Their account appears in the list without a `[GM]` tag.
 |---|---|
 | Nobody can connect at all | `systemctl status projectdawn`. Then whether your Tailscale is up. |
 | One person cannot connect, others can | Their Tailscale, not your server. |
+| Someone is refused at login as "out of date" | They are on an old zip; send the newest. `journalctl -u projectdawn --since "1 hour ago" --no-pager \| grep "Login refused"` shows their address and version (server `2c66c8d` or later; an older server logs nothing for it). |
 | Login works, Enter World hangs | `world_endpoint` in the startup line, then UDP 7777. **UDP failures are silent**, so suspect this before anything else. |
 | Login succeeds then the world handshake fails for everyone | Clock drift. ConnectTokens live 30 s and the client validates against its own clock. `timedatectl status` wants NTP active and synchronized. |
 | Service restarting over and over | Bad config. `sudo systemctl stop projectdawn` **first**, then read the log. `Restart=on-failure` fills the journal faster than you can read it. |

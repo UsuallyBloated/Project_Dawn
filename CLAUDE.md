@@ -31,7 +31,10 @@ A multiplayer MMORPG inspired by classic EverQuest-era games. **Two repos:** a G
   it works regardless — which masked this.)
 - Test:  `cargo test`                       (~30s including build)
 - Build: `cargo build --release`
-- DB:    SQLite `world.db`; `sqlx` auto-applies migrations on first boot
+- DB:    SQLite `world.db`; `sqlx` auto-applies migrations on first boot. **Never edit a
+  migration that has shipped, not even a comment** (sqlx checksums the bytes and the server
+  then refuses the host's database; rule S5 in `docs/reference/invariants.md`). A change goes
+  in a new migration, which adds its line to `SHIPPED_CHECKSUMS` in `tests/migrations.rs`.
 - Dev helper: `scripts/dev-run.sh` (sources `.env` — put `PD_DEV_CMDS=1` there)
 - **Windows run wrapper: `scripts/run-server.ps1`** — `.\scripts\run-server.ps1` (dev commands
   OFF, the hosted / GM-playtest mode) or `.\scripts\run-server.ps1 -Dev` (`PD_DEV_CMDS=1`, dev for
@@ -785,7 +788,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   stop, `saved=0 unsaved=0`; no migration error, 14 corpses loaded, `ledger check
   mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning, so
   that line can come out). The zip to send is `05ccfdd`; `ade04e1` is refused at login from
-  now on. Both sheets are runnable.
+  now on. Both sheets are runnable. The host was rebooted for OS updates at 16:30 UTC the same
+  day and came back by itself on the same build with the same boot line (`build="429f373"
+  dev_cmds=false`, `ledger check mismatches=0`). **Both halves of the minimum seen on the host
+  that evening:** an old client (the standalone launcher, 0.1.0) was refused with the line, and
+  the `05ccfdd` zip logged in and entered the world. **A refused old client now leaves a
+  journal line, BUILT AND DEPLOYED 2026-11-30 (user: "go ahead and add the log line")**
+  (server `2c66c8d` on the deploy branch, pushed; hosting `45059e1`): `Login refused:
+  the client is out of date ip=... client=... min_client=... unlogged_before=...` at info, where
+  the auth service logged every refusal at debug and the operator saw nothing. Ten lines a
+  minute for the whole service, the rest counted (the version check runs before the login
+  limiter, so an unbounded line would let anyone who reaches the port flood the journal); the
+  parsed version is logged, never the client's string, which can carry a line break. Unit test
+  and a run against the real binary; 756 tests green. No migration and no client change, so it
+  rode an ordinary redeploy. **DEPLOYED 2026-11-30 19:02 UTC** (R720 boot line
+  `build="2c66c8d" min_client=0.3.0 dev_cmds=false`, the same terrain and obstacle hashes, nobody
+  online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check mismatches=0`). **Seen on
+  the host at 19:05:45 UTC:** one login from the old launcher wrote `Login refused: the client is
+  out of date ip=<the dev box's tailnet address> client=0.1.0 min_client=0.3.0
+  unlogged_before=0`. The branches `bump/dec`, `feat/vault-grammar` and
+  `feat/command-confirm` and their six worktrees were removed the same day (user: "remove the
+  branches"; all merged, none ever pushed), so the worktree paths above are history.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -1300,7 +1323,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   twice); **R6 re-analyzed 2026-11-18 (the assessment's §12): a rule whose first step is a reading, not
   code.** The health line has not been read since the 4 km zone, the roamers and the obstacle rule
   landed (last: 11-11, median 0.5 ms, worst 19.1 ms, two players); the wildlife sheet's `world
-  health` row is that reading; a per-step breakdown in the line only if it has climbed. **The
+  health` row is that reading; a per-step breakdown in the line only if it has climbed. **A
+  first reading, 2026-11-30** (the December build on the R720, one GM flying the zone, 124
+  mobs by day and 138 after dusk): median 0.4 ms, 99th percentile 0.5 to 2.9 ms, worst
+  13.1 ms, `over_budget=0` in all six windows. Not climbed. One player only, so the wildlife
+  sheet's row with everyone online still stands. **The
   assessment's list is finished; R5 was then executed on the user's call on `feat/ui-theme` (the
   UI theme entry it carries).** The three
   dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) came off on `bump/dec` on
@@ -2111,6 +2138,31 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   an auth smoke test over the wire; fmt and clippy clean; the suite green on the branch at `f12052c` (423 unit, 185 world, 11 auth, 5 persistence, 3 ledger); its first run failed one world test, the bank ledger test, on a fixed 300 ms sleep before reading the table under the whole suite's load (it passes alone), so the deploy branch's `cef31f0` (test code only, merged forward) has the eight ledger reads poll for their rows (`ledger_rows_at_least`, 50 ms steps, five seconds at most) instead. Two rows in
   `public_hosting_checklist.md` §4. Still off the deploy branches until cutover; the audit's
   hosting-branch list is closed with this.
+  **MERGED ACROSS THE DECEMBER BUMP 2026-11-30** (both repos 0 behind the deploy branches,
+  pushed: server `6081df4`, client `142d849`). `BankMoveItem` draws on the inventory budget in
+  `intent_class` and the three removed messages' arms are out of it; one conflict, in the auth
+  smoke tests' server starter; fmt and clippy clean, the suite green (778 tests: 516 unit, 12
+  auth, 210 world), all 22 client checks green on the pair. **Found by rehearsing the cutover:
+  this branch's build refused to boot on the host's database.** The 11-06 merge had reworded a
+  comment in `0013_hunger.sql`, and sqlx checksums a migration by its bytes ("migration 13 was
+  previously applied but has been modified"); every hosting test runs on a fresh database, so
+  nothing had caught it. Restored to the deploy branch's bytes (`6081df4`); the fixed build
+  boots on a copy of a database at `0020` and applies `0018` and `0019` after it, vault rows
+  kept. It failed closed (no data at risk), but cutover day would have met it. **The guard
+  BUILT the same day (user: "yes to the test")**: server `df9a343` on the deploy branch,
+  pushed, test code only, no redeploy. `every_shipped_migration_keeps_its_bytes`
+  (`tests/migrations.rs`) holds the files on disk and the copy embedded in the build to a
+  table of SHA-384 hashes, the values sqlx stores, and fails on an edited migration, a deleted
+  one, or a new one with no line; three planted faults caught, the 17 hashes equal the
+  checksums a migrated database stores, 755 tests green. **A new migration adds its line to
+  that table in the same commit.** Merged forward here (`cb01f30`) with the lines for `0018`
+  and `0019`. Rule S5 in `docs/reference/invariants.md`.
+  **Seen 2026-11-30 in a listing of the host's backups, for the cutover list:** the files in
+  `/data/projectdawn-backups` are mode 644 and the directory is listable by the operator's own
+  account, while the live database is behind `/opt/projectdawn` (750, the service account's).
+  A backup holds what the live database does (password hashes, and session tokens until the
+  hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
+  `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll
@@ -4002,6 +4054,54 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and the mesh raised 0.9 m and the name label to 2 m in the three scenes, so an NPC stands on
   the node origin as a player does; `tools/probe_npc_capsule_stand.gd` (12 checks) fails on the
   old scenes. Nothing on the server or the wire.
+- [ ] **The edge of the plate is held for a flier and for nobody on foot** *(user, 2026-11-30,
+  on the GM death behind the 15th corpse at the 19:02 boot: "I ran off the side of the map.
+  also something that we might need to look into")*. Read in the code the same evening, nothing
+  built. The mesh ends 2,000 m from the middle; past it `Terrain::ground` is the floor (y = 0),
+  on the client too (its `Floor` is an endless plane). The movement step holds a body to the
+  plate only in its flight branch (`tick/movement.rs`, `clamp_to_plate`); on foot and in the air
+  nothing does, so a step past the edge is an ordinary downhill step and the fall rule takes it
+  from there: from the mountains' height that is a lethal fall, and the corpse lies on the floor
+  outside the plate, where a flier cannot follow (flight is held to the plate). **Only a GM can
+  get there:** flight crosses the mountains, and `nobody_walks_out_of_the_zone` holds everyone
+  on foot inside the two basins. So no player path and no exploit, but a body can stand, die and
+  leave a corpse on ground that is not part of the map. Also read, not tried in play: a flier
+  who ends flight at the edge and drifts outward during the harmless drop lands outside alive.
+  **Proposed:** hold every body to the plate. The walking and falling branches pass their XZ
+  through `clamp_to_plate` as flight does, the client's body the same (or a GM's body
+  rubber-bands at the edge until the next zip), rule A5 gains the sentence, and a test walks and
+  falls at the edge. It also means a gap in the mountains, if a terrain edit ever left one,
+  would stop a player at the edge instead of dropping them to a corpse nobody can reach. Waits
+  on the go. Not confirmed from the journal: the lines for 18:38 to 18:41 UTC were not pasted;
+  the timing says flight (the town to the edge is 2 km, and the logout came under three minutes
+  after the last pasted line). The GM's corpse (char 58) lies out there until its 7 days run out.
+  **BUILT 2026-11-30 (user: "go ahead, build it"), pending the redeploy, the next zip and the
+  playtest** (server `e3d0407` on the deploy branch, pushed, hosting `d16ed7e`; client
+  `e34f5df` on the deploy branch; `gm_flight_checklist.md` section 10, 5 rows; no wire change,
+  no DLL, no migration, so the server half is an ordinary redeploy whose boot line reads
+  `build="e3d0407"`). `Terrain::hold_to_plate`: a body that stands on the plate stays on it. A
+  walking step that would carry it off ends at the edge and what is left of it runs along the
+  edge, under the same slope rule as any step (`player_step`); a falling body is held the same
+  way and comes down at the edge, on the map (the airborne branch of `tick/movement.rs`, a
+  slide down a face or a turn round a trunk included); a step turned past the edge by a solid
+  is not taken. The edge holds from the inside only: a body already off the plate is left
+  alone and nothing is ever moved onto it. A hold is no slope refusal and is not counted as
+  one. The client's body does the same on each frame's movement (`player.gd`
+  `_hold_to_plate`), so it stops at the edge without being pulled back; that half rides the
+  next zip, and until then a GM on the `05ccfdd` zip sees the body step out at the edge and
+  snap back while the server holds it. Tests, each failing with the hold disabled: three unit
+  tests on the rule, `nobody_steps_off_the_plate` (3,924 walkers round the compiled plate's
+  edge with the real step), two with a real client on a raised ground of their own (a walk to
+  the edge ends there unhurt and slides along it; a 30 m fall toward the edge lands on the
+  plate), and `tools/probe_plate_edge.gd` (9 checks, 7 failing with the body's hold off). 763
+  server tests, fmt and clippy clean, all 21 client checks green. **The test harness's default
+  ground went from 400 m to the zone's 4 km** (flat): six camp-walking tests start at x = -200
+  and walk to the Bonepile's spawn at -216, across the old test plate's edge. Rule A5 has the
+  sentence. **Flagged:** a body that comes to rest on a face too steep to stand on at the very
+  edge, the face falling away outward, has nowhere to slide and stays there until it flies or
+  ports (a GM-only spot; `/fly` gets out); a mob a GM dev-spawns past the edge is not held
+  (mobs are not); a body already off the plate (none but that corpse's owner, who respawns at
+  the bind) is not pulled in.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
