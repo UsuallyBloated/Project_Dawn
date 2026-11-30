@@ -7,41 +7,35 @@ extends DraggablePanel
 # CoinsUpdate (wallet) + BankSnapshot (bank) fans to refresh the displays — no
 # optimistic local mutation. Mirrors vendor_window.gd's imperative build +
 # DraggablePanel base. Slice 2 adds the "Items" tab: a 10-slot per-character
-# vault + 2 account-shared slots, with right-click quick-transfer; since
-# 2026-10-30 a click on a vault slot while holding an item deposits what is
-# held (EQ's drop-on-the-banker), into whichever vault was clicked.
+# vault + 2 account-shared slots, with right-click quick-transfer. Since
+# PD_W0032 a vault cell follows the cursor grammar of every inventory slot: a
+# left click lifts what it holds into an empty hand, or places what is held
+# into it (an empty cell takes it, the same item merges, a different one
+# swaps), and a bag rests in the vault with its contents; a right click on a
+# banked bag opens a window on it (VaultBagWindow).
 # See docs/concepts/world/currency.md.
 
-const W := 460.0
-const H := 560.0
 const SLOT := 48
 
 # Tier indices match the server's BankExchange (0 = copper … 3 = platinum).
 const TIER_NAMES := ["Copper", "Silver", "Gold", "Platinum"]
 
-var _title_lbl: Label = null
 var _wallet_chips: Array = []   # per-tier clickable coin chips (right-click deposits)
 var _bank_chips: Array = []     # per-tier clickable coin chips (right-click withdraws)
 var _amount_spins: Array[SpinBox] = []   # parallel to [Platinum, Gold, Silver, Copper]
-var _from_opt: OptionButton = null
-var _to_opt: OptionButton = null
-var _qty_spin: SpinBox = null
 
 # Armed by a deposit/withdraw send; the confirming BankSnapshot fan clears the
 # entry spinboxes. A rejected action disarms it so the amounts survive for retry.
 var _pending_clear := false
 
-# A deposit of the held item was asked of the server (`shared` names the
-# vault). The window holds no state about it: the server's cursor delta
-# empties the hand and its vault snapshot repaints the cells.
-signal held_deposit_requested(shared: bool)
-
 # PD_W0016 — Banker slice 2 item-vault UI (the "Items" tab). Cell panels render
 # from BankerManager's cache; the Personal/Shared toggle picks the deposit target.
 var _personal_cells: Array = []
 var _shared_cells: Array = []
-var _personal_btn: Button = null
-var _shared_btn: Button = null
+# Open windows on banked bags, keyed by [shared, vault slot]. A window never
+# outlives its bag's place in the vault (_close_orphaned_bag_windows) or the
+# bank window being open.
+var _bag_windows: Dictionary = {}
 
 func _ready() -> void:
 	_build_ui()
@@ -50,9 +44,7 @@ func _ready() -> void:
 	BankerManager.banker_closed.connect(func(): visible = false)
 	BankerManager.vault_changed.connect(_refresh_vault)
 	Net.world_bank_rejected.connect(_on_bank_rejected)
-	# Keep BankerManager.bank_is_open in sync so the inventory/bag right-click
-	# quick-transfer deposits only while this window is open.
-	visibility_changed.connect(func(): BankerManager.bank_is_open = visible)
+	visibility_changed.connect(_on_visibility_changed)
 
 func open_for(banker_name: String) -> void:
 	_title_lbl.text = banker_name
@@ -62,86 +54,79 @@ func open_for(banker_name: String) -> void:
 	_refresh_vault(true)
 	visible = true
 
-# ── UI construction ───────────────────────────────────────────────────────────
+# ── UI construction ──────────────────────────────────────
+
+# The frame is scenes/bank_window.tscn (header, the Coins tab with its coin
+# rows, deposit and withdraw spins and the exchange row, the Items tab with
+# the deposit target and the two vault grids); this script fills the chips,
+# the spins, the vault cells and wires the buttons.
+const ITEMS_HINT := "Left-click a vault slot to pick up or place an item. Right-click to withdraw an item, open a banked bag, or deposit from your bags."
+
+@onready var _title_lbl: Label = $Root/Header/TitleLbl
+@onready var _close_btn: Button = $Root/Header/CloseBtn
+@onready var _tabs: TabContainer = $Root/Tabs
+@onready var _wallet_row: HBoxContainer = $Root/Tabs/Coins/WalletRow
+@onready var _bank_row: HBoxContainer = $Root/Tabs/Coins/BankRow
+@onready var _spins_row: HBoxContainer = $Root/Tabs/Coins/SpinsRow
+@onready var _deposit_btn: Button = $Root/Tabs/Coins/BtnRow/DepositBtn
+@onready var _withdraw_btn: Button = $Root/Tabs/Coins/BtnRow/WithdrawBtn
+@onready var _qty_spin: SpinBox = $Root/Tabs/Coins/ExRow/QtySpin
+@onready var _from_opt: OptionButton = $Root/Tabs/Coins/ExRow/FromOpt
+@onready var _to_opt: OptionButton = $Root/Tabs/Coins/ExRow/ToOpt
+@onready var _exchange_btn: Button = $Root/Tabs/Coins/ExRow/ExchangeBtn
+@onready var _personal_btn: Button = $Root/Tabs/Items/TgtRow/PersonalBtn
+@onready var _shared_btn: Button = $Root/Tabs/Items/TgtRow/SharedBtn
+@onready var _personal_grid: GridContainer = $Root/Tabs/Items/PersonalGrid
+@onready var _shared_grid: GridContainer = $Root/Tabs/Items/SharedGrid
+@onready var _items_hint: Label = $Root/Tabs/Items/ItemsHint
 
 func _build_ui() -> void:
-	size = Vector2(W, H)
-	var vp := get_viewport_rect().size
-	position = Vector2((vp.x - W) * 0.5, (vp.y - H) * 0.5)
+	_close_btn.pressed.connect(func(): visible = false)
 
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = UITheme.C_WINDOW_BG
-	bg.border_color = UITheme.C_BORDER
-	bg.set_border_width_all(2)
-	bg.set_corner_radius_all(4)
-	add_theme_stylebox_override("panel", bg)
+	# Coins: per-tier clickable coin chips. Right-click a Carried tier to
+	# deposit it, a Bank tier to withdraw it (whole tier; the buttons below do
+	# exact amounts).
+	_wallet_chips = _build_coin_chips(_wallet_row, false)
+	_bank_chips = _build_coin_chips(_bank_row, true)
 
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 8; root.offset_top = 8
-	root.offset_right = -8; root.offset_bottom = -8
-	root.add_theme_constant_override("separation", 6)
-	add_child(root)
+	# One spinbox per tier, ordered Platinum to Copper to read like a price.
+	for tier_label in ["P", "G", "S", "C"]:
+		var col := VBoxContainer.new()
+		var lbl := Label.new()
+		lbl.text = tier_label
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 11)
+		col.add_child(lbl)
+		var spin := SpinBox.new()
+		spin.min_value = 0
+		spin.max_value = 1_000_000_000
+		spin.step = 1
+		spin.custom_minimum_size = Vector2(80, 0)
+		col.add_child(spin)
+		_amount_spins.append(spin)
+		_spins_row.add_child(col)
+	_deposit_btn.pressed.connect(_do_deposit)
+	_withdraw_btn.pressed.connect(_do_withdraw)
 
-	_build_header(root)
+	for i in TIER_NAMES.size():
+		_from_opt.add_item(TIER_NAMES[i], i)
+		_to_opt.add_item(TIER_NAMES[i], i)
+	_from_opt.select(0)  # Copper
+	_to_opt.select(1)  # Silver
+	_exchange_btn.pressed.connect(_do_exchange)
 
-	# Coins (slice 1) and Items (slice 2) live on separate tabs. Coins stays the
-	# default tab so the _pending_clear deposit/withdraw flow is on the visible
-	# tab when the window opens.
-	var tabs := TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(tabs)
+	# Items: which vault a right-click quick-transfer deposits to, then the
+	# two vault grids.
+	var group := ButtonGroup.new()
+	_wire_target_button(_personal_btn, group, false)
+	_wire_target_button(_shared_btn, group, true)
+	_personal_cells = _fill_vault_grid(_personal_grid, false, BankerManager.BANK_VAULT_SLOTS)
+	_shared_cells = _fill_vault_grid(_shared_grid, true, BankerManager.ACCOUNT_VAULT_SLOTS)
+	_items_hint.text = ITEMS_HINT
 
-	var coins_tab := VBoxContainer.new()
-	coins_tab.name = "Coins"
-	coins_tab.add_theme_constant_override("separation", 6)
-	tabs.add_child(coins_tab)
-	_build_balances(coins_tab)
-	coins_tab.add_child(HSeparator.new())
-	_build_deposit_withdraw(coins_tab)
-	coins_tab.add_child(HSeparator.new())
-	_build_exchange(coins_tab)
-
-	var items_tab := VBoxContainer.new()
-	items_tab.name = "Items"
-	items_tab.add_theme_constant_override("separation", 6)
-	tabs.add_child(items_tab)
-	_build_items(items_tab)
-
-	tabs.current_tab = 0
-
-func _build_header(parent: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
-
-	_title_lbl = Label.new()
-	_title_lbl.text = "Bank"
-	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_lbl.add_theme_color_override("font_color", UITheme.C_TITLE)
-	_title_lbl.add_theme_font_size_override("font_size", 14)
-	row.add_child(_title_lbl)
-
-	var close := Button.new()
-	close.text = "✕"
-	close.flat = true
-	close.add_theme_color_override("font_color", UITheme.C_TEXT)
-	close.pressed.connect(func(): visible = false)
-	row.add_child(close)
-
-func _build_balances(parent: VBoxContainer) -> void:
-	# Per-tier clickable coin chips. Right-click a Carried tier to deposit it, a
-	# Bank tier to withdraw it (whole tier; the buttons below do exact amounts).
-	var w_row := HBoxContainer.new()
-	w_row.add_theme_constant_override("separation", 8)
-	parent.add_child(w_row)
-	w_row.add_child(_make_section_label("Carried:"))
-	_wallet_chips = _build_coin_chips(w_row, false)
-
-	var b_row := HBoxContainer.new()
-	b_row.add_theme_constant_override("separation", 8)
-	parent.add_child(b_row)
-	b_row.add_child(_make_section_label("Bank:"))
-	_bank_chips = _build_coin_chips(b_row, true)
+	# Coins stays the default tab so the _pending_clear deposit/withdraw flow
+	# is on the visible tab when the window opens.
+	_tabs.current_tab = 0
 
 func _build_coin_chips(row: HBoxContainer, is_bank: bool) -> Array:
 	var chips: Array = []
@@ -157,159 +142,25 @@ func _build_coin_chips(row: HBoxContainer, is_bank: bool) -> Array:
 		chips.append({"label": chip, "tier": tier})
 	return chips
 
-func _build_deposit_withdraw(parent: VBoxContainer) -> void:
-	var hdr := _make_section_label("Deposit / Withdraw")
-	parent.add_child(hdr)
 
-	# One spinbox per tier, ordered Platinum → Copper to read like a price.
-	var spins_row := HBoxContainer.new()
-	spins_row.add_theme_constant_override("separation", 6)
-	spins_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	parent.add_child(spins_row)
-	for tier_label in ["P", "G", "S", "C"]:
-		var col := VBoxContainer.new()
-		var lbl := Label.new()
-		lbl.text = tier_label
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_color_override("font_color", UITheme.C_TEXT)
-		lbl.add_theme_font_size_override("font_size", 11)
-		col.add_child(lbl)
-		var spin := SpinBox.new()
-		spin.min_value = 0
-		spin.max_value = 1_000_000_000
-		spin.step = 1
-		spin.custom_minimum_size = Vector2(80, 0)
-		col.add_child(spin)
-		_amount_spins.append(spin)
-		spins_row.add_child(col)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 6)
-	parent.add_child(btn_row)
-	var dep := Button.new()
-	dep.text = "Deposit"
-	dep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dep.pressed.connect(_do_deposit)
-	btn_row.add_child(dep)
-	var wd := Button.new()
-	wd.text = "Withdraw"
-	wd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wd.pressed.connect(_do_withdraw)
-	btn_row.add_child(wd)
-
-func _build_exchange(parent: VBoxContainer) -> void:
-	parent.add_child(_make_section_label("Exchange coin (free)"))
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	parent.add_child(row)
-
-	_qty_spin = SpinBox.new()
-	_qty_spin.min_value = 1
-	_qty_spin.max_value = 1_000_000_000
-	_qty_spin.value = 100
-	_qty_spin.custom_minimum_size = Vector2(96, 0)
-	row.add_child(_qty_spin)
-
-	_from_opt = OptionButton.new()
-	for i in TIER_NAMES.size():
-		_from_opt.add_item(TIER_NAMES[i], i)
-	_from_opt.select(0)  # Copper
-	row.add_child(_from_opt)
-
-	var arrow := Label.new()
-	arrow.text = "to"
-	arrow.add_theme_color_override("font_color", UITheme.C_TEXT)
-	row.add_child(arrow)
-
-	_to_opt = OptionButton.new()
-	for i in TIER_NAMES.size():
-		_to_opt.add_item(TIER_NAMES[i], i)
-	_to_opt.select(1)  # Silver
-	row.add_child(_to_opt)
-
-	var ex := Button.new()
-	ex.text = "Exchange"
-	ex.pressed.connect(_do_exchange)
-	row.add_child(ex)
-
-	var hint := Label.new()
-	hint.text = "100 copper = 1 silver. Up-conversions take whole multiples; any remainder stays put."
-	hint.add_theme_color_override("font_color", UITheme.C_TEXT)
-	hint.add_theme_font_size_override("font_size", 10)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(hint)
-
-func _make_section_label(text: String) -> Label:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", UITheme.C_TEXT)
-	lbl.add_theme_font_size_override("font_size", 12)
-	return lbl
-
-# ── Items tab (slice 2) ────────────────────────────────────────────────────────
-
-func _build_items(parent: VBoxContainer) -> void:
-	# Deposit-target toggle: which vault a right-click quick-transfer deposits to.
-	var tgt_row := HBoxContainer.new()
-	tgt_row.add_theme_constant_override("separation", 6)
-	parent.add_child(tgt_row)
-	tgt_row.add_child(_make_section_label("Deposit to:"))
-	var group := ButtonGroup.new()
-	_personal_btn = _make_target_button("Personal", group, false)
-	_shared_btn = _make_target_button("Shared", group, true)
-	_personal_btn.button_pressed = true
-	tgt_row.add_child(_personal_btn)
-	tgt_row.add_child(_shared_btn)
-
-	parent.add_child(_make_section_label("Bank vault (this character)"))
-	_personal_cells = _build_vault_grid(parent, false, BankerManager.BANK_VAULT_SLOTS)
-
-	parent.add_child(_make_section_label("Shared vault (all your characters)"))
-	_shared_cells = _build_vault_grid(parent, true, BankerManager.ACCOUNT_VAULT_SLOTS)
-
-	var hint := Label.new()
-	hint.text = "Right-click a vault item to withdraw it. With the bank open, right-click an item in your bags to deposit it, or click a vault slot while holding one."
-	hint.add_theme_color_override("font_color", UITheme.C_TEXT)
-	hint.add_theme_font_size_override("font_size", 10)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(hint)
-
-func _build_vault_grid(parent: VBoxContainer, shared: bool, count: int) -> Array:
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
+func _fill_vault_grid(grid: GridContainer, shared: bool, count: int) -> Array:
 	var cells: Array = []
 	for i in count:
 		var cell := _make_vault_cell(shared, i)
 		grid.add_child(cell)
 		cells.append(cell)
-	parent.add_child(grid)
 	return cells
 
-func _make_target_button(text: String, group: ButtonGroup, shared: bool) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.toggle_mode = true
+func _wire_target_button(b: Button, group: ButtonGroup, shared: bool) -> void:
 	b.button_group = group
 	b.toggled.connect(func(on: bool):
 		if on:
 			BankerManager.deposit_to_shared = shared)
-	return b
 
 func _make_vault_cell(shared: bool, slot: int) -> Panel:
 	var cell := Panel.new()
 	cell.custom_minimum_size = Vector2(SLOT, SLOT)
-	# Personal slots use the normal border; shared slots a cool blue so the
-	# account-shared (cross-character) slots read as clearly different.
-	var border: Color = Color(0.40, 0.55, 0.75) if shared else UITheme.C_BORDER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UITheme.C_SLOT_BG
-	sb.border_color = border
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	cell.add_theme_stylebox_override("panel", sb)
+	_style_vault_cell(cell, shared, false)
 
 	var icon := TextureRect.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -354,38 +205,79 @@ func _make_vault_cell(shared: bool, slot: int) -> Panel:
 	cell.gui_input.connect(_on_vault_cell_input.bind(shared, slot))
 	return cell
 
+# Personal slots use the normal border; shared slots a cool blue so the
+# account-shared (cross-character) slots read as clearly different. A banked
+# bag whose window is open gets the brass border an open carried bag has.
+func _style_vault_cell(cell: Panel, shared: bool, open_bag: bool) -> void:
+	var border: Color = Color(0.40, 0.55, 0.75) if shared else UITheme.C_BORDER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UITheme.C_SLOT_BG
+	sb.border_color = Color(0.8, 0.7, 0.3) if open_bag else border
+	sb.set_border_width_all(2 if open_bag else 1)
+	sb.set_corner_radius_all(3)
+	cell.add_theme_stylebox_override("panel", sb)
+
+# The same mouse grammar as a bag cell: a left click lifts into an empty hand
+# or places what is held (BankerManager.click_cell sends it, the server
+# decides between a move, a merge and a swap), a right click opens a banked
+# bag or quick-withdraws anything else (holding something or not: the
+# withdrawal goes to the bags, never the hand).
 func _on_vault_cell_input(event: InputEvent, shared: bool, slot: int) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
 		return
-	# Holding an item, a left click on any cell of a vault puts the item in
-	# that vault (the cell itself does not matter: the server merges into a
-	# same-item stack first, then takes a free slot).
-	if event.button_index == MOUSE_BUTTON_LEFT and Inventory.cursor_slot != null:
-		deposit_held_into(shared)
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		BankerManager.click_cell(shared, slot)
 		get_viewport().set_input_as_handled()
-		return
-	if event.button_index == MOUSE_BUTTON_RIGHT:
-		Net.broadcast_bank_withdraw_item(shared, slot)
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		var entry = BankerManager.vault_cell(shared, slot)
+		if entry != null and entry["item"].type == ItemData.Type.BAG:
+			_toggle_bag(shared, slot, entry["item"])
+		else:
+			BankerManager.quick_withdraw(shared, slot)
 		get_viewport().set_input_as_handled()
 
-# Deposit what the cursor holds into the personal (false) or the shared (true)
-# vault. The server places it and its cursor delta empties the hand; the
-# refusals it would send (no banker in reach, a full vault, a bag) arrive as
-# BankRejected, except the bag, which no vault takes and so is refused here
-# with the bank's own line before anything is sent. Returns whether a request
-# went out.
-func deposit_held_into(shared: bool) -> bool:
-	var held = Inventory.cursor_slot
-	if held == null:
-		return false
-	if held["item"].type == ItemData.Type.BAG:
-		CombatLog.add_line("Bags can't go in the bank vault.", CombatLog.MsgType.INFO)
-		return false
-	Net.broadcast_bank_store_item(NetProtocol.INV_LOCATION_CURSOR, 0, shared)
-	held_deposit_requested.emit(shared)
-	return true
+# ── Banked bags ───────────────────────────────────────────────────────────────
+
+func _toggle_bag(shared: bool, slot: int, bag_item: ItemData) -> void:
+	var key := [shared, slot]
+	var win: VaultBagWindow = _bag_windows.get(key)
+	if win != null:
+		win.visible = not win.visible
+	else:
+		# Beside this window under the HUD, as a carried bag's window is beside
+		# the inventory's, so it can come to the front over the bank.
+		win = VaultBagWindow.new()
+		get_parent().add_child(win)
+		tree_exiting.connect(win.queue_free)
+		win.init_vault_bag(shared, slot, bag_item)
+		win.position = global_position + Vector2(size.x + 8, slot * 12)
+		win.visibility_changed.connect(_refresh_vault.bind(shared))
+		_bag_windows[key] = win
+	_refresh_vault(shared)
+
+# A window is keyed by the vault slot, not by the bag: close any whose slot no
+# longer holds a bag (the bag was lifted out or swapped for something else).
+func _close_orphaned_bag_windows() -> void:
+	for key in _bag_windows.keys():
+		var entry = BankerManager.vault_cell(key[0], key[1])
+		if entry == null or entry["item"].type != ItemData.Type.BAG:
+			_bag_windows[key].queue_free()
+			_bag_windows.erase(key)
+
+func _bag_is_open(shared: bool, slot: int) -> bool:
+	var win: VaultBagWindow = _bag_windows.get([shared, slot])
+	return win != null and win.visible
+
+func _on_visibility_changed() -> void:
+	# Keep BankerManager.bank_is_open in sync so the inventory/bag right-click
+	# quick-transfer deposits only while this window is open.
+	BankerManager.bank_is_open = visible
+	if not visible:
+		for win in _bag_windows.values():
+			win.visible = false
 
 func _refresh_vault(shared: bool) -> void:
+	_close_orphaned_bag_windows()
 	var cells: Array = _shared_cells if shared else _personal_cells
 	var arr: Array = BankerManager.get_vault(shared)
 	for i in cells.size():
@@ -408,10 +300,13 @@ func _refresh_vault(shared: bool) -> void:
 			name_lbl.visible = item.icon == null
 			name_lbl.text = item.item_name
 			count.text = str(entry["count"]) if entry["count"] > 1 else ""
-			cell.tooltip_text = "%s%s\nRight-click to withdraw." % [
+			var is_bag: bool = item.type == ItemData.Type.BAG
+			cell.tooltip_text = "%s%s\nLeft-click to pick up. Right-click to %s." % [
 				item.item_name,
 				" x%d" % int(entry["count"]) if int(entry["count"]) > 1 else "",
+				"open" if is_bag else "withdraw",
 			]
+		_style_vault_cell(cell, shared, entry != null and _bag_is_open(shared, i))
 
 # ── Display refresh ───────────────────────────────────────────────────────────
 

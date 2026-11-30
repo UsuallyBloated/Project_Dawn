@@ -112,7 +112,8 @@ This is the single biggest thing to know before you play.
   can be climbed, stood on or jumped over yet, a low fence included. Monsters are stopped by
   the same things; one that cannot get to you `evades` your attacks until it can, or gives
   up and walks home. This is new, so **do** report anything you get stuck on, pulled through
-  or pulled back at, with a `/loc`.
+  or pulled back at, with a `/loc`. Grass blocks nothing. Bones are solid piece by piece: you
+  step over the low ones and a small skeleton, but a big skeleton's ribs stop you.
 - **You need food and water.** Hunger and thirst tick down slowly (a loaf of bread lasts
   about 48 minutes, a flask of water about 36), and the game eats and drinks from your bags
   on its own, so keep some in them. Out of food your health stops regenerating, out of
@@ -137,11 +138,12 @@ This is the single biggest thing to know before you play.
 | **F2** to **F6** | Target group member 1 to 5 |
 | **Q** | Toggle auto-attack |
 | **Enter** | Open chat input |
+| **/** | Open chat input with the slash already typed, ready for a command |
 | **C / I / P / K / B / J** | Character / Inventory / Paperdoll / Tradeskill / Spellbook / Quest Journal |
 | **Esc** | Options menu |
 
-Rebindable in **Options > Keybinds**, except Enter, Numpad Enter and Escape, which the chat
-and menu systems own.
+Rebindable in **Options > Keybinds**, except Enter, Numpad Enter, the slash key and Escape,
+which the chat and menu systems own.
 
 ---
 
@@ -199,6 +201,11 @@ box per step.** The loose version, if you would rather roam:
 - **Die on purpose**, then do the corpse run. Check your gear all came back.
 - **Fill your bags**, use the bank, trade, buy from vendors, and see if any coin or item
   count goes wrong.
+- **The bank changed in this build.** A vault slot now works like a bag slot: left-click
+  lifts an item onto your cursor or places the one you hold, onto a filled slot it merges
+  or swaps. A pouch can be banked with everything in it (pick it up and click a vault
+  slot), and a right-click on a banked pouch opens it. Try to make something double or
+  vanish.
 - **Take a quest to completion** and check the reward actually arrives.
 - **Log out and back in** after anything significant, and confirm the world remembered.
 - **Pets and charms changed this week**: send a pet in alone and let it die, charm something
@@ -264,6 +271,9 @@ when it does, and comes back within a minute).
 
 **"That invite code is not valid."** Codes are long and easy to mistype; paste it. A code
 works exactly once, so if you already registered with it, use **Login** instead.
+
+**Login says "this copy of the game is out of date".** You are running an older zip than the
+server needs. Get the newest build; nothing is wrong with your account or your characters.
 
 **Login and character select work, then Enter World hangs.** That is the network path for
 the game world specifically. Report it, and mention that login worked, which narrows it down

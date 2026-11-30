@@ -1,13 +1,13 @@
 extends SceneTree
 # Headless probe for the held-item bank and vendor interactions (2026-10-30,
-# PD_W0029). The bank window deposits what the cursor holds into the vault a
-# cell of which was clicked, refuses a held bag before anything is sent (the
-# bank's own line) and asks nothing with an empty hand; the vendor window's
-# SELL list leads with the item in hand, labelled as such and sold from the
-# cursor, lists nothing extra with an empty hand or a held item the merchant
-# would not take, and selling it describes the request. On the old code a
-# click on a vault cell while holding did nothing and the held item was
-# nowhere in the sell list. Exits 1 on any miss. Run:
+# PD_W0029). A click on a vault cell while holding asks the server to place
+# the held stack in THAT cell of that vault (since PD_W0032, the cursor
+# grammar; a held bag goes too, with its contents) and asks nothing with an
+# empty hand on an empty cell; tools/probe_vault_grammar.gd has the vault's
+# rules in full. The vendor window's SELL list leads with the item in hand,
+# labelled as such and sold from the cursor, lists nothing extra with an empty
+# hand or a held item the merchant would not take, and selling it describes
+# the request. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_held_item_bank_vendor.gd
 
 var _fails: int = 0
@@ -42,42 +42,39 @@ func _run() -> void:
 	await process_frame
 
 	# ── The bank ────────────────────────────────────────────────────────────
-	var bank = load("res://scripts/bank_window.gd").new()
+	var bank = load("res://scenes/bank_window.tscn").instantiate()
 	hud.add_child(bank)
 	await process_frame
+	var banker = root.get_node("/root/BankerManager")
+	# Every placement asked of the server, as [shared, vault slot].
 	var asked: Array = []
-	bank.held_deposit_requested.connect(func(shared: bool) -> void: asked.append(shared))
-
-	inv.cursor_slot = null
-	_check(not bank.deposit_held_into(false), "an empty hand deposits nothing")
-	inv.cursor_slot = {"item": bread, "count": 3}
-	_check(bank.deposit_held_into(false), "held loaves are asked into the personal vault")
-	_check(bank.deposit_held_into(true), "or into the shared one")
-	_check(asked == [false, true], "each request names its vault (%s)" % [asked])
-	inv.cursor_slot = {"item": pouch, "count": 1}
-	_check(not bank.deposit_held_into(false), "a held bag is refused before anything is sent")
-	_check(lines.has("Bags can't go in the bank vault."), "with the bank's own line (%s)" % [lines])
-	_check(asked.size() == 2, "and asks nothing")
-
-	# The click path: a left click on a shared-vault cell while holding asks
-	# the shared vault; a right click still withdraws (and asks no deposit).
-	inv.cursor_slot = {"item": bread, "count": 3}
+	banker.vault_move_requested.connect(func(shared: bool, slot: int, _inner: int, to_cursor: bool) -> void:
+		if not to_cursor:
+			asked.append([shared, slot]))
 	var left := InputEventMouseButton.new()
 	left.button_index = MOUSE_BUTTON_LEFT
 	left.pressed = true
-	bank._on_vault_cell_input(left, true, 1)
-	_check(asked.size() == 3 and asked[2] == true, "a left click on a shared cell while holding deposits there")
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true
-	bank._on_vault_cell_input(right, false, 0)
-	_check(asked.size() == 3, "a right click asks no deposit")
+
 	inv.cursor_slot = null
 	bank._on_vault_cell_input(left, false, 0)
-	_check(asked.size() == 3, "a left click with an empty hand asks nothing")
+	_check(asked.is_empty(), "an empty hand on an empty cell asks nothing")
+	inv.cursor_slot = {"item": bread, "count": 3}
+	bank._on_vault_cell_input(left, false, 4)
+	bank._on_vault_cell_input(left, true, 1)
+	_check(asked == [[false, 4], [true, 1]], "held loaves are placed in the cell clicked, of the vault clicked (%s)" % [asked])
+	inv.cursor_slot = {"item": pouch, "count": 1}
+	bank._on_vault_cell_input(left, false, 2)
+	_check(asked.size() == 3 and asked[2] == [false, 2], "a held bag goes into the vault too")
+	_check(not lines.has("Bags can't go in the bank vault."), "with no refusal (%s)" % [lines])
+	bank._on_vault_cell_input(right, false, 0)
+	_check(asked.size() == 3, "a right click asks no placement")
+	inv.cursor_slot = null
 
 	# ── The merchant ────────────────────────────────────────────────────────
-	var vendor = load("res://scripts/vendor_window.gd").new()
+	var vendor = load("res://scenes/vendor_window.tscn").instantiate()
 	hud.add_child(vendor)
 	await process_frame
 	vendor.open_for("Brom", "no_such_vendor_type")

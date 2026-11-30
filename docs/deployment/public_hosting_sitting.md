@@ -163,8 +163,12 @@ the operator's machine gets one line in `C:\Windows\System32\drivers\etc\hosts`:
 ## 6. Cutover for the testers (the announced evening)
 
 - Send each tester the new zip and their invite code, and the one-line server name.
-- Raise `PROJECTDAWN_MIN_CLIENT_VERSION` in `.env` to the new client's version and restart
-  (the October 9 zip is then refused at login with a clear line).
+- The older zips must be refused at login with a clear line. Since the December 2026 bump the
+  server compiles its minimum client version in (`config.rs` `MIN_CLIENT_VERSION`, held equal
+  to the client's `CLIENT_VERSION` by `check_constant_lockstep.gd`), so the cutover build
+  raises that pair on the hosting branch and nothing is typed on the host; the `.env` line
+  `PROJECTDAWN_MIN_CLIENT_VERSION` can only raise the minimum further. Confirm `min_client=`
+  on the boot line.
 - In the Tailscale admin console, remove the machine shares for the four testers. Your own
   node stays: SSH rides it.
 - Run `docs/playtest_notes/public_hosting_checklist.md` with one tester outside the house.

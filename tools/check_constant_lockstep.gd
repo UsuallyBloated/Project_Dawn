@@ -2,8 +2,8 @@ extends SceneTree
 
 # Constant lockstep check: compares single values the client and the server
 # each hold for the same rule (the day length, carry weight, the spell bar,
-# Bard song timing, res sickness, run speed, the global cooldown) and prints
-# where they disagree. The server decides each rule; the client copy draws it
+# Bard song timing, res sickness, run speed, the global cooldown, the client
+# version the server will let log in) and prints where they disagree. The server decides each rule; the client copy draws it
 # (a sky, a weight bar, a gem count, a countdown), so a value that moves on one
 # side alone shows the player something the server is not doing.
 #
@@ -32,6 +32,10 @@ const DEFAULT_SERVER_SRC := "F:/Projects/server/crates/projectdawn-server/src"
 # ignoring sign (the client's gravity points down, the server's is a rate).
 const PAIRS := [
 	# server file,         server constant,           client script,                     client constant,          relation
+	# The cut-over lever: the oldest client the server lets log in, and what
+	# this client says it is. Equal, so neither can be raised alone: a server
+	# raised alone refuses the export, a client raised alone refuses nobody.
+	["config.rs",           "MIN_CLIENT_VERSION",      "res://scripts/net/protocol.gd",    "CLIENT_VERSION",         "eq"],
 	["world/clock.rs",      "DAY_LENGTH_SECS",         "res://autoloads/time_of_day.gd",   "DAY_DURATION",           "eq"],
 	["world/clock.rs",      "NIGHT_START_HOUR",        "res://autoloads/time_of_day.gd",   "NIGHT_START_HOUR",       "eq"],
 	["world/clock.rs",      "NIGHT_END_HOUR",          "res://autoloads/time_of_day.gd",   "NIGHT_END_HOUR",         "eq"],
@@ -58,6 +62,11 @@ const PAIRS := [
 	["world/fall.rs",       "GRAVITY",                 "res://scripts/player.gd",          "GRAVITY",                "magnitude"],
 	["world/fall.rs",       "FLOOR_MAX_ANGLE_DEG",     "res://scripts/player.gd",          "FLOOR_MAX_ANGLE_DEG",    "eq"],
 	["world/fall.rs",       "FLOOR_SNAP_LENGTH",       "res://scripts/player.gd",          "FLOOR_SNAP_LENGTH",      "eq"],
+	["world/mod.rs",        "DEFAULT_FLY_SPEED",       "res://scripts/player.gd",          "DEFAULT_FLY_SPEED",      "eq"],
+	["world/mod.rs",        "MIN_FLY_SPEED",           "res://scripts/player.gd",          "MIN_FLY_SPEED",          "eq"],
+	["world/mod.rs",        "MAX_FLY_SPEED",           "res://scripts/player.gd",          "MAX_FLY_SPEED",          "eq"],
+	["world/mod.rs",        "FLY_BOOST",               "res://scripts/player.gd",          "FLY_BOOST",              "eq"],
+	["world/mod.rs",        "FLY_CEILING",             "res://scripts/player.gd",          "FLY_CEILING",            "eq"],
 	["world/mod.rs",        "GLOBAL_COOLDOWN",         "res://autoloads/spells.gd",        "GLOBAL_COOLDOWN_SECS",   "client_longer"],
 	["world/terrain.rs",    "LOS_HEIGHT",              "res://autoloads/spells.gd",        "LOS_HEIGHT",             "eq"],
 	["world/terrain.rs",    "LOS_HEIGHT",              "res://tools/export_terrain.gd",    "LOS_HEIGHT",             "eq"],

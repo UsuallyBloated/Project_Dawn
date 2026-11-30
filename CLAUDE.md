@@ -202,7 +202,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0024** (`crates/protocol`); the client
+  protocol is **PD_W0032** (`crates/protocol`; since the December bump, 2026-11-30); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -337,7 +337,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    regenerate the planner's week-by-week detail: `python tools/schedule_detail.py` (edit
    `docs/schedule_detail.toml` first if a row needs to move), commit the plan file with both
    outputs, and republish the page at the link recorded in the plan file. The detail carries
-   dates and dependencies only, never status.
+   dates and dependencies only, never status. In the same sessions, sync the Trello board
+   with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
+   from the To-Do, never edited by hand). If its token has expired, say so and move on.
 5. Run a review pass (`/code-review`) if the session touches 5+ files or a core system
    (combat, inventory, spells, PlayerStats, networking).
 6. **Tick only on playtest evidence.** An item earns `[x]` when a filled checklist in
@@ -399,7 +401,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 ## Where things are documented
 
 - **Current plan, dates & sequencing** → `docs/schedule.md` — the push to a playable friends
-  build (target **2026-11-19**, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
+  build (target **paused since 2026-11-19**, the friends busy that evening and no new date set; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
   are measured against. **There is one checkbox list in this project and it's the To-Do below.**
   The schedule holds no boxes: its per-phase bullets are the plan, and its status table is just a
   progress readout of what the To-Do already says. (Restructured 2026-09-09: the schedule's
@@ -668,6 +670,122 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   encumbrance, every vault move (store, withdraw, lift, swap) through the placer in one
   transaction with the ledger rows, the death strip and the NO DROP rule unchanged (a banked bag
   is the owner's, like the vault), and the bank window opening a banked bag.
+  **BUILT 2026-11-28 (user, asked what could be built unattended: "1 sounds good, go ahead") on
+  `feat/vault-grammar` in BOTH repos, pending the merge, the export and the redeploy together,
+  and the playtest** (server `127f11f` in `F:\Projects\server-vault`, client `b3b4223` in
+  `F:\Projects\Project_Dawn-vault`, committed locally, not pushed, nothing deployed or exported;
+  `vault_grammar_checklist.md`, 40 rows, on the client branch; session note
+  `session_2026_11_28_vault_grammar.md`). Wire `PD_W0032`: `BankMoveItem { shared, vault_slot,
+  inner_slot, to_cursor }` appended last (one click on a vault cell, or on an inner slot of a
+  bag banked in one), a trailing `inner_slot` on `BankWithdrawItem`, a trailing `bag_entries` on
+  `BankItemSnapshot`. `ItemVault` holds a bags map keyed by vault slot and knows whether it is
+  the shared vault (`VaultKind`), so the NO DROP rule is the vault's own on every way in, a
+  bag's contents included; `ItemVault::cursor_move` is the click (lift, place, a capped merge
+  or a swap, a bag with its contents; every refusal decided before anything moves); the
+  vault's placer fills banked bags after the vault's own slots; a bag leaves a vault only by
+  the hand. **Migration `0020_bank_bag_contents.sql`, forward-only** (both vault tables rebuilt
+  with a `bag_slot` key column; an older binary refuses to boot on the migrated database, so
+  the redeploy starts with a `world.db` backup). Client: `BankerManager` mirrors the banked
+  bags and owns the click rules; a left click on a vault slot lifts or places, a right click
+  opens a banked bag (`VaultBagWindow`) or withdraws; with the bank open a carried bag opens on
+  a right click (it used to be sent as a deposit and refused). Tests: a property test of random
+  clicks and moves between the bags, the hand and both vaults (totals conserved, the vaults
+  sound, a refused click changing nothing; 30,000 cases), seventeen unit tests, six end-to-end tests (the
+  click law with its ledger rows, a bag banked and brought back across a relog, NO DROP in a
+  bag refused by the shared vault, the banker and dead gates, a death holding a bag lifted from
+  the vault, a crash after one), the migration on a database that already has vault rows; a
+  dry run on a copy of the dev `world.db`; fourteen planted faults each caught;
+  `tools/probe_vault_grammar.gd` (46 checks); all 21 client checks green against the branch.
+  Reviewed (`/code-review`, eight findings, no dupe or exploit, seven fixed; the one left is a
+  known limit: two clicks inside one 50 ms tick are applied by kind, not in the order sent).
+  **Calls made in the build, the user's to overrule:** a bag moves by hand only (a right click
+  on a banked bag opens it, and the quick deposit and withdraw refuse a bag); a stale click
+  (the second of a double click) is corrected without a chat line; the migration is numbered
+  0020 so the hosting branch's 0018 and 0019 stand; the command confirmations and the three
+  dead wire intents are NOT on this branch. **At the merge:** each Windows server checkout
+  re-checks-out `migrations/` once (the branch pins them to LF and tests it; the main checkout
+  holds four as CRLF), and the hosting branch places `BankMoveItem` in `intent_class`. Rules I1,
+  I2, I5, X2, A4 and a new I7 (a bag moves with what it holds, and never goes inside a bag) in
+  `docs/reference/invariants.md` on the client branch.
+  **PREPARED FOR THE BUMP 2026-11-28 (night; the user, heading to bed: "Anything you want to
+  knock out?"): merged with the command confirmations on `bump/dec` in both repos** (server
+  `6fe7081` in `F:\Projects\server-bump`, client `546cab3` in `F:\Projects\Project_Dawn-bump`;
+  local branches, not pushed, nothing on the deploy branches, deployed or exported; session
+  note `session_2026_11_29_bump_dec_prepared.md`, which has the bump-day steps). All four
+  merges clean; fmt, clippy, the server suite (499 unit, 208 world), the DLL from the merged
+  server, all 21 client checks, all 31 probes and a scratch export that boots and passes the
+  vault probe from inside are green on the pair; the rules' branch tags are dropped and the
+  tester README and checklist cover the new clicks, on the client bump branch. **The bank
+  soak, built the same night** (server `971936f`): the handler fuzz only queues a bank intent,
+  so the item-vault step itself now runs under random sittings at the banker (any slot numbers
+  and location strings), each tick held to four rules: no item made or lost, every changed
+  store marked for saving, the ledger rows exactly what crossed, each vault what a save and a
+  load give back. `random_bank_sittings_never_make_or_lose_an_item` runs in every `cargo test`
+  (4,000 sittings, about 70,000 bank ticks), `fuzz/fuzz_targets/bank_sitting.rs` is the
+  coverage-guided version, and twelve planted faults were each caught; it found nothing in the
+  vault's code. An hour of that fuzzing in WSL on the merged server (25.3 million bank
+  sittings, 32.0 million handled messages, 11.8 million decoded ones): no crash. Bump day is then a fast-forward of both deploy branches, the export and the
+  redeploy (a `world.db` backup first), on the user's go and their yes on migration `0020`.
+  Not on `bump/dec`: removing the three dead wire intents, still the user's call.
+  **Migration `0020` APPROVED and the three dead wire messages REMOVED 2026-11-29 (user: "yes
+  to the migration, remove the dead wire messages")**: `CancelCast`, `StackAll` and
+  `TurnInQuest` are out of `ClientWorldMsg` and the client's tag mirror (server `b79e05e`,
+  tip `0e2ae0e`; client `b8ff8a5`; on `bump/dec`, local only; the session note's morning
+  section). A removal
+  from the middle of the enum, so every client message after `UseSkill` moved up; it rides the
+  unshipped PD_W0032 and the DLL is rebuilt from it. Green on the pair again: fmt, clippy, 499
+  unit and 208 world tests, all 21 client checks, all 31 probes. **Found reading for it: the
+  R720 does not refuse an old zip** (the wire id is not a gate; the gate is the auth minimum
+  client version, and the host still runs `min_client=0.1.0`). After the removal an old zip
+  fails closed: it logs in and never gets into the world (its `EnterWorld` is misread and
+  dropped, and every item, coin, bank, vendor, trade and group intent is ignored outside the
+  world; worked out message by message, since a dragged item would otherwise have read as
+  `DestroyItem`), with no message. `CLIENT_VERSION` is 0.3.0 on the client branch; for a clear refusal at login the
+  host's minimum must be 0.3.0 too, by a compiled floor in the server or by
+  `PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` in the host's `.env` on bump day (the user's call;
+  the `.env` line is in the bump-day steps until then). The bump now waits only on the
+  user's go for a day.
+  **The compiled minimum DECIDED 2026-11-29 (user: "go with 1, build it into the server") and
+  BUILT the same day on `bump/dec`, local only** (server `429f373`, client `99028cc`; the
+  session note's third section). `config::MIN_CLIENT_VERSION` (0.3.0) is the oldest client the
+  auth service lets log in; the host's `PROJECTDAWN_MIN_CLIENT_VERSION` can raise the minimum
+  in force and never lower it, and a lower setting is overruled with a warning at boot, so the
+  bump day has nothing to type on the R720 and its boot line must read `min_client=0.3.0`. The
+  old zip is told at login: "this copy of the game is out of date (version 0.2.0; the server
+  needs 0.3.0 or newer). Please get the newest build." The client's `CLIENT_VERSION` is held
+  equal to the constant by `check_constant_lockstep.gd` (52 pairs), so a wire change that is
+  not a pure append raises both or the check fails; rule L4 in `invariants.md`. Tests: the
+  host raises and never lowers, the minimum is above the last build with the old enum, and
+  the auth service over a real socket refuses 0.2.0 with the line and admits 0.3.0; two
+  planted faults fail them, and the real binary booted with a host setting of 0.1.0 reads
+  `min_client=0.3.0` with the warning. Green on the pair: 501 unit, 5 auth and 208 world
+  tests, all 21 client checks. Exploit lens: the version is the client's own word, so this is
+  a message for honest stale builds, not a control; a client that lies about it meets the
+  world's door as before. `vault_grammar_checklist.md` gains a row for the previous zip being
+  refused (41 rows).
+  **THE DECEMBER BUMP MERGED, PUSHED AND EXPORTED 2026-11-30 (user: "Go ahead with the bump"),
+  pending the R720 redeploy and the playtest** (session note
+  `session_2026_11_30_december_bump.md`). Neither deploy branch had moved, so both
+  fast-forwarded to `bump/dec` and were pushed by name: server `429f373`, client `05ccfdd`. On
+  the deploy checkouts: the whole server suite (754 tests, none failed), all 21 client checks.
+  The zip `builds/ProjectDawn-alpha-05ccfdd.zip` (stamped `05ccfdd`, a release export, DLL
+  `48848375`) replaces `ade04e1`; unpacked, it boots clean headless and passes the vault probe
+  and the wire-layer check from inside. Rehearsed: the final server on a copy of the dev
+  database (at migration 11, 24 vault rows) applied every migration through `0020`, kept the
+  24 rows, and booted to `min_client=0.3.0 dev_cmds=false` with `ledger check mismatches=0`.
+  **Left, the user's:** the redeploy with everyone logged out (stop, the `world.db` backup,
+  the copy, start; the boot line must read `build="429f373"`, `min_client=0.3.0`,
+  `dev_cmds=false`, no migration error, `ledger check mismatches=0`), then the zip to every
+  tester in the same hour. Until the redeploy the R720 runs `9a7c3ba` and only `ade04e1` gets
+  into its world; after it only `05ccfdd` logs in. Then `vault_grammar_checklist.md` (41 rows)
+  and `command_confirm_checklist.md` (26 rows, two seats).
+  **DEPLOYED 2026-11-30 14:09 UTC** (R720 boot line `build="429f373" min_client=0.3.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f569ade0c331
+  obstacles=45620 prisms (30512 walk, 32976 sight), hash c4df3370b3ca`; nobody online at the
+  stop, `saved=0 unsaved=0`; no migration error, 14 corpses loaded, `ledger check
+  mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning, so
+  that line can come out). The zip to send is `05ccfdd`; `ade04e1` is refused at login from
+  now on. Both sheets are runnable.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -1169,8 +1287,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `5940a0b`) and **R2 re-analyzed and DONE 2026-11-18** (the assessment's §8: `apply_casts`'s
   eleven arms moved into `cast_*` functions byte for byte, the 580-line prelude untouched as
   the security property; the `handle_message` half dropped, 77 arms averaging 25 lines; server
-  `09b03ff` to `2ddfe7b`, one commit per arm, each token-compared and suite-green). The three
-  dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) come off at the next bump.
+  `09b03ff` to `2ddfe7b`, one commit per arm, each token-compared and suite-green); **R3 DONE 2026-11-18** the same way (`RemoteEntity` under the three remote bodies, `RemoteEntityManager` under the five managers, a probe first; client `5b1347a` and the commit after); **R4 re-analyzed
+  and DONE 2026-11-18** (the assessment's §10: the chat commands out of `hud.gd` into
+  `scripts/hud_chat_commands.gd` as two lookup tables and one function per command, every body
+  token-identical; `tools/check_chat_commands.gd` in `check_all.ps1` holds every command and
+  fails on one with no row; bare `/give`, `/lang`, `/kick`, `/damage`, `/heal` and `/tell` print
+  their usage; client `1cc2088` to `13b795a` and the commit after; rides the next export;
+  `feat/gm-flight`'s `/fly` arm is re-added by hand at its merge, the flight handoff says how); **R5
+  re-analyzed 2026-11-18** (the assessment's §11): a rule, not a task, nothing built (25 of 27 UI
+  scripts are code, the rule has held once in four since 06-09, a scene saves a quarter of a window
+  script with no shared seam, and every window converted before the theming pass is laid out
+  twice); **R6 re-analyzed 2026-11-18 (the assessment's §12): a rule whose first step is a reading, not
+  code.** The health line has not been read since the 4 km zone, the roamers and the obstacle rule
+  landed (last: 11-11, median 0.5 ms, worst 19.1 ms, two players); the wildlife sheet's `world
+  health` row is that reading; a per-step breakdown in the line only if it has climbed. **The
+  assessment's list is finished; R5 was then executed on the user's call on `feat/ui-theme` (the
+  UI theme entry it carries).** The three
+  dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`) came off on `bump/dec` on
+  2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
+  networking has the detail) and reached the deploy branches with the December bump on
+  2026-11-30 (server `429f373`).
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying
@@ -4152,6 +4288,49 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   player sees nothing new. The client half stays on `feat/gm-flight`: fly from the Godot
   editor in `F:\Projects\Project_Dawn-zone`, which `gm_flight_checklist.md` runs on (planner
   row v63).
+  **Client half MERGED AND EXPORTED 2026-11-25** (user, asking for better movement: "go
+  ahead"; the door's date paused, so the bump-after-the-door wait no longer held): the deploy
+  branch merged into `feat/gm-flight` (the only conflict was `hud.gd`'s `/fly` arm, re-added
+  as `_cmd_fly` in `scripts/hud_chat_commands.gd` with three rows in
+  `tools/check_chat_commands.gd`, as the flight handoff said), then the deploy branch
+  fast-forwarded to it and pushed (client `c4f5aa4`). All 21 checks green against the server
+  deploy branch, the flight probes and the obstacle, slash, theme, levels and facing probes
+  green. The zip `builds/ProjectDawn-alpha-c4f5aa4.zip`, stamped `c4f5aa4`, a release export
+  booting clean headless, the DLL unchanged, replaces `074ab5b`. Client only: the R720's
+  `9a7c3ba` already carries the server half, so no redeploy. A plain account sees nothing new
+  (every control is gated on `Net.is_gm()`, and the server refuses the `fly` line for anyone
+  else); the keybind list shows Fly Down (GM) and Fly Boost (GM) to everyone.
+  `gm_flight_checklist.md` runs on the zip now.
+  **Smoothed 2026-11-26** (user, after flying: "a little clunky... do you think you could
+  smooth it out?"; client `9d81945` on the deploy branch, pushed; client only, no wire or
+  server change; `gm_flight_checklist.md` section 8, six rows): the flight velocity eases toward
+  what the keys ask for (`scripts/fly_glide.gd`, 95% in 0.25 s toward a heading and 0.2 s toward
+  rest, so a stop glides speed / 15 m), each Move carries where the ease takes the body over the
+  next tick (the server flies a direction for one tick, so it runs the same track a tick late),
+  and flight moves the body every rendered frame in `_process` instead of the 60 Hz physics
+  step, the judder the camera showed at speed. `probe_fly_reconciler.gd` gains the ease and a
+  144 fps run through the 20 Hz server model (no snap, no Position a tick off its prediction,
+  about half the error of sending the velocity of the moment); all 21 checks green. The zip
+  `builds/ProjectDawn-alpha-9d81945.zip`, stamped `9d81945`, a release export booting clean
+  headless, the DLL unchanged, replaces `c4f5aa4`; no redeploy.
+  **Review pass 2026-11-27** (user: "Please review as Fable."; nine findings, all client only,
+  none exploitable, since the server clamps every Move and every position itself; client
+  `ade04e1` on the deploy branch, pushed; `gm_flight_checklist.md` section 9, three rows;
+  session note `session_2026_11_27_flight_review.md`): a flight speed lowered while moving (a
+  Fly button on the Test Panel with W held) no longer pulls the body back, the velocity carried
+  from the old speed being cut to what the new one can fly (`FlyGlide.carry_over`: 1.5 m left
+  of the 16 m from 100 to 10 m/s with the boost held); under 20 frames a second the Moves a
+  frame could not send are no longer banked and paid back as one a frame (`_move_due`, walking
+  and flight); a Move's recorded prediction is clamped as the server clamps the body
+  (`_fly_clamp`), so skimming into a steep face no longer leaves the body floating above where
+  the server has it (6.8 m at 100 m/s into a 72 degree face, which `/loc` then read); the
+  text-focus scan runs once a physics step, not once a frame; the body's frame step runs before
+  Net's, so a flight Move leaves in the frame that queued it. `probe_flight_toggle.gd` times
+  flight by frame time, holds the climb to a centimetre of the ease and has four new checks,
+  each failing with its fix removed; `probe_fly_reconciler.gd` runs the speed drop with and
+  without the cut. All 21 checks green. The zip `builds/ProjectDawn-alpha-ade04e1.zip`, stamped
+  `ade04e1`, a release export booting clean headless, the DLL unchanged, replaces `9d81945`; no
+  redeploy.
 
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**
@@ -4439,6 +4618,39 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Consider page calls accurate. **Open:** the page's per-band wording (its phrases change with
   the player's level band); coloured con lines in chat; a keybind; conning players; and a
   design call on whether the con colour decides XP as EQ's light blue and green did.
+- [ ] **The UI theme: dark wood and brass** *(R5 of the structure assessment, executed 2026-11-18
+  on the user's call: "lets get into R5... lets execute"; the direction chosen the same evening
+  from a list of ten: "dark wood and brass sounds good")*. **BUILT 2026-11-18 on `feat/ui-theme`
+  (worktree `F:\Projects\Project_Dawn-theme`, client only, from the deploy tip `dd9098a`) and
+  MERGED into the deploy branch 2026-11-19 (user: "lets merge"); rides the next export**
+  (session note `session_2026_11_18_r5_ui_theme.md`; assessment §11.4). One `Theme` resource,
+  `assets/ui/dark_wood_brass.tres`, is the project theme (`gui/theme/custom`): walnut fields
+  with a brass band and shadow, brass titles, amber text, brass-plate buttons, wood input
+  fields, brass tab strips; eight named variations (`WindowPanel`, `SectionPanel`, `SlotCell`,
+  `Tooltip`, `SpeechPanel`, `BarStrip`, `TitleLabel`, `CoinsLabel`); `UITheme` retuned to the
+  same palette and `tools/check_ui_theme_lockstep.gd` (in `check_all.ps1`) holding the two
+  together and failing on a variation a script names that the theme lacks. Nineteen window
+  frames moved into scenes (21 of the 27 UI scripts are scene-backed; the hotbar, Test Panel,
+  console, bag and chat windows stay code, being dynamic through and through); 564 theme
+  overrides became 323, 53 style boxes 25, the UI scripts 9,737 lines to 8,422. The net:
+  `tools/probe_window_geometry.gd` and its fixture (28 windows, 962 controls); every step at
+  zero drift but two named 2 px moves. `tools/shot_windows.gd` takes the two screenshots the
+  user saw. All 21 checks and every probe green on the branch. **Open (user):** the fields may
+  read too dark for wood (one number); the identity tints on the group, pet and track panels
+  (walnut with an accent, or as they are); real wood-grain and brass textures (two nine-slice
+  PNGs into the same Theme). No playtest sheet yet: the look is the user's eye, the geometry
+  the fixture's. **The other nine themes and a picker BUILT the same night** (user: "I would
+  like the other UI options you listed designed and the option to change added to the options
+  screen -> interface"; plan `docs/design/handoff_ui_theme_picker.md`, session note §7):
+  `data/ui_theme_palettes.gd` holds ten palettes, `tools/author_ui_themes.gd` renders them to
+  `assets/ui/themes/<id>.tres` through one template (the structural numbers agree, so one
+  geometry fixture holds for all), `UITheme` is runtime (`apply_palette`), `GameSettings.ui_theme`
+  persists the choice and `apply_ui_theme()` pours the theme into the PROJECT theme in place
+  (Controls under a CanvasLayer inherit nothing from the root window, which the first build
+  missed and the parchment screenshot caught), and Options, Interface has a UI Theme row.
+  `check_ui_theme_lockstep.gd` fails on a stale or structurally drifted theme file, a missing
+  variation in any theme, or `UITheme` off the table; `probe_ui_theme_picker.gd` covers the
+  switch. All ten shots went to the user; which to keep, retune or drop is theirs.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -4552,6 +4764,57 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **DECIDED 2026-10-07 (user): "dont make named mobs charm-immune."** Named mobs stay
   charmable; no flag. (EQ's other gate, a maximum target level on each charm rank, was
   described but not asked about and is not decided; charm today has no level cap at all.)
+- [ ] **Four chat commands say they succeeded before the server has answered** *(found
+  2026-11-18 by the review pass on R4; older than it)*. `/kick <name>` as leader prints "Kicked
+  <name> from the group." and `/invite <name>` "Invited <name> to your group." the moment they
+  send, whatever the server then decides (a name that is not in the group, or not online, gets
+  the same line, followed by the server's refusal if it sends one); `/pvp on` and `/autosplit
+  on` print their "on" line with no world connection at all. The vendor window had the same
+  fault and was changed on 2026-08-24 to describe the request, never the outcome ("Asked the
+  merchant for ..."). Display only: the server decides every one of these, so nothing here is
+  exploitable. Fix shape: word each as a request ("Asked to kick <name>."), or drop the line
+  where the server already answers with one of its own; `tools/check_chat_commands.gd` pins
+  today's wording, so its rows move with it. Client only. The user's call on the wording; not
+  built.
+  **DECIDED 2026-11-18 (user: "Can you change the success lines to send at the correct
+  time?") and BUILT the same day on `feat/command-confirm` in BOTH repos, pending the merge,
+  the export and the redeploy together, and the playtest** (server `406b10c` in
+  `F:\Projects\server-confirm`, client `524e623` in `F:\Projects\Project_Dawn-confirm`,
+  committed locally, not pushed; `command_confirm_checklist.md`, 26 rows, on the client
+  branch; session note `session_2026_11_18_command_confirm.md`). Not client only after all:
+  the server answered these commands' refusals and never their successes, so the right time
+  did not exist on the wire. Now the server says each line, to the player who gave the
+  command, when it has done the thing (the System chat line, no wire change): "You invite
+  <Name> to join your group." (EQ's line, under the invitee's own name), "You have joined the
+  group.", "You have left the group.", "<Name> has been removed from the group.", "Loot mode
+  set to Round Robin.", "Auto-split loot: on" (whether or not the flag moved; the group notice
+  to the others unchanged) and "PvP override: on"; three cases that were silent now answer
+  (inviting yourself, an accept with no open invitation, a leave with no group). The client
+  prints none of them itself (`/invite`, `/accept`, `/leave`, `/kick`, `/loot rr|ffa`,
+  `/autosplit`, `/pvp`, and the group panel's Invite button). The same fault in five more
+  places than the review named: accept, leave, the loot mode, and `/damage` and `/heal`, which
+  the server never answers by design (no oracle for a plain account) and which now say what
+  was asked ("Requested 5 damage to yourself from the server."). Tests: the integration test
+  `the_server_confirms_a_group_command_when_it_is_done` (two clients through every command,
+  each success told once to its giver, a command that did nothing given no success line),
+  failing on the previous server at its first line; 481 unit and 202 world, fmt and clippy
+  clean; `check_chat_commands.gd` 155 checks, all 20 checks and 25 probes green against the
+  server branch. **Both sides move together:** this client on the deployed server says
+  nothing for these commands, and the door zip on the new server says each line twice, so
+  neither branch is on a deploy branch; they merge at the bump after the door. Exploit lens:
+  every line goes only to the player who gave the command and names only what they already
+  named or their own group (the invitee's real spelling is of a name they typed and that is
+  online, which "isn't online." already told apart). **Flagged:** the others in a group still
+  get no line when someone joins, leaves or is removed (their panel changes; EQ told them),
+  not asked for and not built; `GroupManager.leave_group` still clears the panel before the
+  server answers. **Merged onto `bump/dec` in both repos 2026-11-28 (night) with the vault
+  grammar** (clean merges; the flight client's `/fly` arm and its check rows intact; the suite,
+  the 21 checks and the probes green on the pair), so both halves reach the deploy branches in
+  one fast-forward on the bump day; the vault entry under Multiplayer / networking has the
+  detail. **On the deploy branches since the December bump, 2026-11-30** (server `429f373`,
+  client `05ccfdd`, the zip `ProjectDawn-alpha-05ccfdd.zip`), **deployed the same day** (R720
+  boot line `build="429f373" dev_cmds=false`, 14:09 UTC); `command_confirm_checklist.md` is
+  runnable now on that pair.
 - [ ] **Other players' levels** *(user 2026-11-02, `overnight_2026_11_01_checklist.md` §3:
   "We cant currently see eachother's levels in game")*. Read in the code, not yet designed: the
   group panel seeds every member at level 0 (`GroupManager`, the row's "Lv %d"; `GroupState`
@@ -4583,6 +4846,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `54ca951`), and `group_levels_checklist.md` is runnable on it.
 - [ ] **Remaining EQ keybinds** *(`docs/concepts/controls/README.md`:179; audit 2026-09-29)*:
   F7/F8 nearest PC/NPC target, F10 UI toggle, and the rest of that list are not mirrored.
+  **The `/` key BUILT 2026-11-18, pending the next export and the playtest** (user, on being
+  asked whether the chat line's unused prefill should go: "yes i want this", EQ's "/" key;
+  client only, on the deploy branch; `tell_reply_and_inspect_click_checklist.md` §4b, 5 rows).
+  With the chat line closed, the bare `/` key opens it with the slash already typed and the
+  caret after it (`hud.gd`'s key handler, through `CombatLog.show_chat_input(prefill)`, the
+  prefill the chat line already took and nothing used since R4). With the line open, or any
+  other text field focused, the key is typed as usual; a chord on it (Shift, Ctrl, Alt) does
+  nothing. `/` joined Enter and Escape in `RESERVED_KEYS`, so no action can be bound to it.
+  `tools/probe_slash_opens_chat.gd` (11 checks, 5 failing on the old code). Nothing on the
+  server or the wire.
 - [ ] **Chat: persist the active tab per window group** *(22G chunk 4 follow-up, "small,
   ~5 minutes", 2026-05-26; audit 2026-09-29)*. Rides with the `/r` + TAB item.
   **Mostly existed already; the gap is closed 2026-10-02, pending playtest**
@@ -4593,6 +4866,36 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checkbox list, `docs/design/art_assets_checklist.md` (the one deliberate exception to
   "one checkbox list", since it is an asset manifest, not a task queue); "future zone themes"
   are deferred there per the atlas. Nothing in it is on any schedule.
+- [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
+  generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
+  `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
+  ahead!"; both deploy branches fast-forwarded, server `9a7c3ba`, client `074ab5b`; the zip
+  `builds/ProjectDawn-alpha-074ab5b.zip`, stamped `074ab5b`, a release export, which replaces
+  `a1a154e`); DEPLOYED 2026-11-25 16:08 UTC (R720 boot line `build="9a7c3ba" dev_cmds=false
+  roamers=on`, terrain hash `f569ade0c331`, `obstacles=45620 prisms (30512 walk, 32976 sight),
+  hash c4df3370b3ca`, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
+  mismatches=0`), so the zip to send is `074ab5b`; pending `scenery_models_checklist.md`**
+  (session note `session_2026_11_24_scenery_generators.md`; plan
+  `C:\Users\tyler\.claude\plans\cosmic-marinating-prism.md`). Python scripts in `tools/blender/`
+  build Geometry Nodes generators headless in Blender 5.3, every variant one row of
+  `scenery_variants.toml` (built twice, identical); `export_scenery.py` writes 83 variants to
+  `assets/models/scenery/<kind>/` as a `.glb` and a `.solids.json` each: pine and broadleaf,
+  dark and dead trees with one-piece twisted trunks (six each), twelve boulders, eight bushes,
+  eight scrub, six beast-bone piles (horns, antlers), sixteen humanoid skeletons (one per race
+  at its height, each posed), nine grass tufts. `ZoneFlora` draws them (`SceneryModels` loads
+  them): the variant from a hash of the spot, at most three per 400 m cell, the regular pine
+  variants 1 to 3 and the tall pine 4 to 6 (user), about one tree in 40 colossal (1.5 to 2.0),
+  far stand-ins fitted per variant; skeletons among the bone fields, round the four undead camps
+  and beside the roads (user). The bake: trees each trunk piece alone plus a sight-only crown
+  (the old merge would have let a small dark tree's whole canopy stop a body), bones and
+  skeletons every piece alone (user: a body steps over the low ones). `ZoneGrass` grows grass
+  round the camera from per-square dice (the same on every client), up to 0.6 tufts a square
+  metre, thin under the woods, dry on the steppe and as the hills climb, none on roads, the town,
+  fields or camp middles, faded out by 60 m (user: adjust after seeing it). 16,554 things in
+  1,021 batches; 45,620 prisms (hash `c4df3370b3ca`, was `f97d25964ce4`); `check_zone_scenery.gd`
+  gained VARIANTS and GRASS; 21 checks, 481 unit and 201 world tests green; about 1 ms a frame
+  on the dev machine in the densest spots. Not built: hand-placed poses (a skeleton against a
+  wall), ferns and mushrooms, textures (UVs are laid out for them).
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
@@ -4963,3 +5266,55 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   alone is load-sensitivity, whichever test it is.** Closing this item means making them
   deterministic (the harness waits on enemy AI reaching the player) rather than maintaining a list;
   see `server/docs/flaky_integration_tests.md`.
+
+### From the Monsters and Memories roadmap
+> Added 2026-11-22 from `docs/design/mnm_roadmap_gap_list.md` (user: "everything they've done
+> would probably be the way"). One entry per area, naming the M&M features no other entry
+> covers; the gap list says what we have today for each. A feature picked up for real gets its
+> own entry then. None is a friends-build item.
+
+- [ ] **M&M roadmap: support and safety tools**. An in-game `/bug` form; `/petition` to a GM;
+  `/report` for a player and for a chat line; `/ignore` (block a player's messages); a chat word
+  filter, and a name filter at character creation; account deletion by the player (pairs with
+  the delete/purge half of "Account admin tooling"); data export and erase, for a public host; a
+  landing page and an installer in place of the zip; a customer-service tool. Exploit lens: a
+  report or a petition is player-written text sent to the server, so it takes chat's length cap
+  and a rate limit.
+- [ ] **M&M roadmap: character creation**. Choosing a deity and a starting city; EQ's free
+  attribute points at creation; resist types (the server has no resist model, which "Proc
+  follow-ups" needs too). Racial traits sit in "Dwarf racial ability".
+- [ ] **M&M roadmap: the world**. A moon cycle and a night sky that changes; seasons (weather,
+  textures, spawns, forage); scheduled world events and the changes they leave; indoor and
+  outdoor areas with their own rules for spells and weather; hazards (lava, currents, strong
+  wind); forage and fishing tables online; non-combat animations for NPCs. Weather and water sit
+  in "Weather system".
+- [ ] **M&M roadmap: getting around**. `/stuck` (wanted more now that scenery is solid);
+  climbing; dragging a corpse (EQ's `/corpse` drag); boats; text interaction with objects (M&M's
+  "MUD objects"). Exploit lens: `/stuck` moves a player, so the server picks the spot (a nearby
+  open one, never the player's choice), and it must be no way out of a fight or a fall.
+- [ ] **M&M roadmap: items**. Light sources (held torches and lanterns, fuel, a slot, and a
+  darkness rule for them to matter); click effects on items; treasure maps; artifacts and relics
+  (one-of-a-kind items); storage placed in the world (a chest you own); consignment containers
+  (pairs with "Auction / bazaar"). Spell reagents sit in "Consumables system". Exploit lens: a
+  relic is unique, so every move, drop, trade and death path must keep it one item, held by the
+  item ledger's books.
+- [ ] **M&M roadmap: NPCs and quests**. Trainer NPCs for skills and languages ("Language system
+  wiring" needs them); merchant prices that move with faction; a faction window; NPCs that
+  remember you; NPC names unknown until you ask "Who are you?"; quest flags that gate
+  progression ("Quest and loot content plumbing", item (a)); spell scrolls and scribing in place
+  of spells learned by level.
+- [ ] **M&M roadmap: combat and PvP**. Mobs that cast and use special attacks; more mob
+  behaviour (fleeing, calling for help; wolf packs already join each other's fights); combat
+  animations; PvP arenas, PvP nametag colours, a PvP server ruleset, guild wars and PvP-flagged
+  NPCs (the "PvP flagging" entry has no plan yet).
+- [ ] **M&M roadmap: mounts, homes and rest**. Pack animals, pulled carts and vessels; player
+  and guild housing ("player-owned towns" is an idea in the social-layer entry); buildable
+  campfires and inn rooms that give a rested buff; a benefit for chatting in a tavern; non-combat
+  pets; transformations (the offline-era system was removed 2026-11-01).
+- [ ] **M&M roadmap: bigger ideas**. Monster cities (a city for the evil races, with its own
+  factions and services); playing as an NPC (M&M's "Project N"); a storyteller system where
+  trusted players run events and spawn NPCs (beyond GM tools, with its own audit and limits like
+  `gm_actions`).
+- [ ] **M&M roadmap: suspicious-pattern metrics**. Flag accounts whose kills, coin or items move
+  unusually fast, and currency outliers. The item ledger's daily balance check and the nightly
+  dupe query named in "Public-host hardening" are the start.

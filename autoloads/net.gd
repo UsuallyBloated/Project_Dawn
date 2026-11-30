@@ -247,7 +247,10 @@ signal world_bank_rejected(reason: String)
 # PD_W0016 — Banker, slice 2. Full contents of one item vault (shared = false is
 # the 10-slot personal vault, true is the 2-slot account-shared vault). Parallel
 # arrays of (slot, item_path, count) for filled slots. BankerManager caches it.
-signal world_bank_item_snapshot(shared: bool, slots: PackedInt32Array, item_paths: PackedStringArray, counts: PackedInt32Array)
+# PD_W0032: the bag_* arrays are what the bags banked in the vault hold,
+# parallel (vault slot of the bag, inner slot, item_path, count).
+signal world_bank_item_snapshot(shared: bool, slots: PackedInt32Array, item_paths: PackedStringArray, counts: PackedInt32Array,
+	bag_slots: PackedInt32Array, bag_inner_slots: PackedInt32Array, bag_item_paths: PackedStringArray, bag_counts: PackedInt32Array)
 # PD_W0017 — Camp, slice B. The server's /camp countdown state: active = true with
 # remaining_secs on start, active = false (0) on cancel. The HUD drives a countdown
 # label from this. Completion logs the player out (a disconnect), not an update here.
@@ -529,11 +532,15 @@ func is_gm() -> bool:
 # Send a Move intent. Server clamps the direction to unit length. Sequence
 # is auto-incremented; out-of-order packets are dropped server-side. `yaw` is
 # the body's facing (PD_W0029), which the server relays to peers as sent.
-func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0) -> void:
+# Returns the Move's sequence number (the one the server echoes on the Position
+# it fans for it), or -1 when nothing was sent. A GM in flight keys its
+# prediction by it (scripts/fly_reconciler.gd).
+func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0) -> int:
 	if _state != State.CONNECTED_APP:
-		return
+		return -1
 	_move_sequence += 1
 	send_move(_move_sequence, direction, jumping, yaw)
+	return _move_sequence
 
 # Track 6: Sit / Stand intents — server uses them to scale regen rates
 # server-side. Movement auto-stands on either side, so a dropped Stand
@@ -607,7 +614,7 @@ func broadcast_set_target(target_id: int) -> void:
 # `/tell` recipient; pass "" for the other channels. Server fans
 # `ChatMessage` to recipients (AOI peers for Say, every in-world peer for
 # Shout/Ooc, the single target for Tell). The sender's own echo is added
-# locally by `hud.gd`, not via the server.
+# locally by the chat commands (`hud_chat_commands.gd`), not via the server.
 func broadcast_chat(channel: int, text: String, target_name: String = "") -> void:
 	if _state != State.CONNECTED_APP:
 		return
@@ -858,6 +865,11 @@ func broadcast_gm_command(line: String) -> void:
 	if _state != State.CONNECTED_APP:
 		return
 	send_gm_command(line)
+	gm_line_sent.emit(line)
+
+# A GM line left for the server (`broadcast_gm_command`): what the headless
+# probes read, since the wire layer's own send is not observable in-process.
+signal gm_line_sent(line: String)
 
 # Track 13.3 — unequip paperdoll slot into (dst_location, dst_slot).
 # Server swaps on dst-occupied.
@@ -936,10 +948,22 @@ func broadcast_bank_store_item(src_location: String, src_slot: int, shared: bool
 		return
 	send_bank_store_item(src_location, src_slot, shared)
 
-func broadcast_bank_withdraw_item(shared: bool, vault_slot: int) -> void:
+# inner_slot >= 0 names an inner slot of the bag banked in vault_slot; -1 is
+# the vault slot itself.
+func broadcast_bank_withdraw_item(shared: bool, vault_slot: int, inner_slot: int = -1) -> void:
 	if _state != State.CONNECTED_APP:
 		return
-	send_bank_withdraw_item(shared, vault_slot)
+	send_bank_withdraw_item(shared, vault_slot, inner_slot)
+
+# PD_W0032 — one click on a vault cell in the cursor grammar: to_cursor lifts
+# the cell into the hand, otherwise the held stack is placed into it (the
+# server moves, merges or swaps). It answers with InventoryDelta for the hand
+# and a BankItemSnapshot, or BankRejected. BankerManager decides which way a
+# click goes and refuses what the server would (BankerManager.click_cell).
+func broadcast_bank_move_item(shared: bool, vault_slot: int, inner_slot: int, to_cursor: bool) -> void:
+	if _state != State.CONNECTED_APP:
+		return
+	send_bank_move_item(shared, vault_slot, inner_slot, to_cursor)
 
 # Track 6 sub-task 5 — group action wrappers. Server processes the
 # corresponding ClientWorldMsg variants, fans GroupInvited /
@@ -1436,8 +1460,9 @@ func _on_bank_snapshot(platinum: int, gold: int, silver: int, copper: int) -> vo
 func _on_bank_rejected(reason: String) -> void:
 	world_bank_rejected.emit(reason)
 
-func _on_bank_item_snapshot(shared: bool, slots: PackedInt32Array, item_paths: PackedStringArray, counts: PackedInt32Array) -> void:
-	world_bank_item_snapshot.emit(shared, slots, item_paths, counts)
+func _on_bank_item_snapshot(shared: bool, slots: PackedInt32Array, item_paths: PackedStringArray, counts: PackedInt32Array,
+		bag_slots: PackedInt32Array, bag_inner_slots: PackedInt32Array, bag_item_paths: PackedStringArray, bag_counts: PackedInt32Array) -> void:
+	world_bank_item_snapshot.emit(shared, slots, item_paths, counts, bag_slots, bag_inner_slots, bag_item_paths, bag_counts)
 
 # PD_W0017 — Camp, slice B. Relay the server's /camp countdown state to the HUD.
 # Display-only; the server is authoritative on the timer and the logout.

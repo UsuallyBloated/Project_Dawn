@@ -33,7 +33,12 @@ this: trade, log out, crash the server).
 Held by: `moves_never_create_or_destroy_items`, `save_corpse_strips_the_owner_in_the_same_transaction`,
 `trade_commits_atomically_and_pays_both_sides`, `a_dropped_item_leaves_the_droppers_saved_inventory_at_once`,
 `a_picked_up_drop_is_saved_on_the_picker_at_once`, `a_death_after_an_unsaved_bank_withdrawal_leaves_the_item_in_one_place`,
-`a_traded_bank_withdrawal_leaves_the_givers_saved_vault`
+`a_traded_bank_withdrawal_leaves_the_givers_saved_vault`,
+`vault_clicks_never_create_or_destroy_items`,
+`a_bag_taken_out_of_the_vault_is_in_one_place_after_a_crash`,
+`migration_0020_keeps_every_vault_row_and_then_holds_a_bags_contents`,
+`random_bank_sittings_never_make_or_lose_an_item` (the bank step under random clicks: nothing
+made or lost, and every changed store marked for saving)
 
 ### I2. Every change to what a character holds is in the ledger, and the books balance
 A server-made change to items or coin writes its ledger row inside the same transaction
@@ -42,7 +47,10 @@ names any account where they don't. Why: it's how a dupe or a loss gets found af
 fact.
 Held by: `rows_ride_the_store_transaction_and_the_check_names_a_dupe_and_a_loss`,
 `the_ledger_records_a_sale_a_purchase_a_drop_and_a_pickup_and_balances`, `the_ledger_records_the_bank_and_balances`,
-`a_trade_writes_both_sides_of_the_ledger_and_balances`, `a_death_and_the_corpse_loot_keep_the_books_balanced`
+`a_trade_writes_both_sides_of_the_ledger_and_balances`, `a_death_and_the_corpse_loot_keep_the_books_balanced`,
+`a_click_on_a_vault_cell_lifts_places_merges_and_swaps`,
+`random_bank_sittings_never_make_or_lose_an_item` (each bank tick's rows are exactly what
+crossed into and out of each vault)
 
 ### I3. An offered item is locked until the trade ends
 Nothing in a trade leaves its owner until the one commit, every edit clears both accepts,
@@ -58,14 +66,17 @@ Held by: `a_priced_item_no_merchant_stocks_cannot_be_bought`, `buy_item_rejected
 `buy_item_rejects_insufficient_coins`, `a_quest_turn_in_saves_its_reward_xp_with_the_completion`
 
 ### I5. A NO DROP item never leaves the character holding it
-It cannot be dropped on the ground, offered in a trade or put in the account-shared vault,
-and the starting kit that carries the tag is worth nothing to a merchant; it can be
-destroyed, banked in the character's own vault and looted back off its own corpse. Why:
-without it, a new character's free kit is a coin farm (make a character, sell or hand on
-its kit, delete it, make another).
+It cannot be dropped on the ground, offered in a trade or put in the account-shared vault
+(loose, or inside a bag: the vault itself refuses a bag for what it carries), and the
+starting kit that carries the tag is worth nothing to a merchant; it can be destroyed,
+banked in the character's own vault and looted back off its own corpse. Why: without it, a
+new character's free kit is a coin farm (make a character, sell or hand on its kit, delete
+it, make another).
 Held by: `a_new_character_is_born_dressed_and_the_kit_cannot_leave`, `every_class_can_wear_its_kit`,
 `the_starting_kit_comes_back_off_its_owners_corpse`, `no_one_is_born_encumbered`,
-`a_fresh_character_holds_only_its_starting_kit`, `probe_no_drop.gd`
+`a_fresh_character_holds_only_its_starting_kit`, `probe_no_drop.gd`,
+`the_shared_vault_refuses_a_bag_carrying_no_drop`,
+`the_shared_vault_takes_no_no_drop_item_loose_or_inside_a_bag`
 
 ### I6. A shot costs an arrow, and the server takes it
 Ammunition goes in the ammo slot and nowhere else, nothing else goes there, and every bow
@@ -75,6 +86,22 @@ its own ammo could shoot forever.
 Held by: `a_bow_shot_takes_an_arrow_and_an_empty_quiver_fires_nothing`,
 `the_quiver_gives_one_arrow_a_shot_until_empty`, `ammo_fits_the_ammo_slot_alone`,
 `probe_ammo_slot.gd`
+
+### I7. A bag moves with what it holds, and never goes inside a bag
+A bag's contents follow it wherever it rests (a bag slot, the hand, a vault slot) in the
+same step that moves the bag, and no path puts a bag inside another: not a move, not a
+swap, not the placer, not a vault. A bag leaves a vault only by the hand, which takes its
+contents along; the quick withdraw refuses one. Why: contents left behind are destroyed,
+contents copied are a dupe, and a bag inside a bag is a place no window can reach.
+Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its_contents`,
+`a_granted_bag_never_lands_inside_a_bag`,
+`vault_clicks_never_create_or_destroy_items`,
+`a_bag_moves_between_the_hand_and_the_vault_with_its_contents`,
+`two_bags_swap_with_their_own_contents`,
+`a_bag_never_goes_inside_a_banked_bag`,
+`the_quick_withdraw_never_takes_a_bag`,
+`a_bag_lifted_out_of_the_vault_dies_with_its_holder`,
+`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`
 
 ## Saving and leaving
 
@@ -126,7 +153,8 @@ A dead player can talk, respawn, accept a resurrection, manage the group and lea
 everything else (loot, inventory, combat, casting) is refused. Why: a dead player looting
 their own corpse before respawning voided the corpse run.
 Held by: `dead_players_cannot_loot_or_touch_inventory`, `a_dead_caster_casts_nothing`,
-`respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`
+`respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`,
+`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
 
 ## What the client may and may not decide
 
@@ -164,7 +192,8 @@ the server, and things a client could repeat are limited per tick or per swing. 
 for far, offline and never-existed targets read the same. Why: naming an id from across the
 world, or a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
-`one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`
+`one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
+`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
 
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a
@@ -176,7 +205,10 @@ reaches through the terrain: a spell, an arrow, an AoE's reach or an idle mob's 
 the ground drops away under a step, lands on the server's ground and costs what the height
 says, and neither a Quit nor a port mid-air gets out of the landing. And the walkable
 world is closed: the mountains outside its edge are a face at their foot all the way
-round, so nobody walks out of the zone or off the plate. Why: a modified client
+round, so nobody walks out of the zone or off the plate. A GM's flight is the one body
+not on the ground, and it is the server's too: flown by the server above its own ground, on
+the plate and under a ceiling, saved on the ground below, unseen by mobs and unable to
+fight. Why: a modified client
 that sent its own height, walked up a cliff, cast from behind a hill, or never reported a
 fall.
 Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_refused`,
@@ -186,6 +218,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_walk_off_a_ten_metre_ledge_costs_a_fifth_of_max_hp`,
 `a_quit_in_mid_air_still_takes_the_landing`,
 `a_fall_to_zero_leaves_the_corpse_where_the_body_landed`,
+`a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
 `a_diagonal_climbs_no_face`, `nobody_walks_out_of_the_zone`,
 `a_gap_in_the_mountains_is_a_way_out`,
 `a_mob_at_a_face_stops_and_gives_up`,
@@ -228,7 +261,9 @@ says nothing. Why: the tools are deliberate and essential for testing; this is w
 them from being anyone else's.
 Held by: `is_gm_gates_dev_commands`, `gm_commands_are_audited_only_when_authorized`,
 `gm_command_burst_is_recorded_whole`, `death_broadcast_is_a_dev_command`,
-`a_flung_gm_lands_for_the_formulas_damage`
+`a_flung_gm_lands_for_the_formulas_damage`,
+`a_gm_flies_where_it_steers_and_lands_unhurt`,
+`mobs_forget_a_flier_and_a_flier_cannot_fight`
 
 ## Creatures
 
@@ -327,3 +362,17 @@ Why: Godot is right-handed, so a world with north at +Z is the map's mirror imag
 stood that way until 2026-11-14). A half-mirrored pair, the client's ground one way and the
 server's camps the other, puts every mob where the zone shows nothing.
 Held by: `check_compass.gd`
+
+### L4. A build that speaks an older wire is turned away at login
+The server compiles in the oldest client version it lets log in; the host's setting can raise
+it and never lower it; the client's own version is held equal to it. A change to a wire enum
+that is not a pure append raises both.
+Why: the world protocol id refuses nobody (the client takes it from the connect token the
+server mints), and the host ran at a minimum of 0.1.0 for a month while the records said old
+builds were refused. Since three messages came out of the middle of the client's wire enum
+(2026-11-29), an older build's dragged item would read as a destroy if it ever got into the
+world; it cannot (its `EnterWorld` is misread and dropped), and this rule is what tells the
+player why instead of leaving them at a world that never loads.
+Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
+`the_compiled_minimum_is_above_the_last_build_with_the_old_wire_enum`,
+`the_compiled_minimum_turns_the_previous_build_away_at_login`, `check_constant_lockstep.gd`

@@ -103,13 +103,19 @@ misconfigurations are only visible here:
 ```
 starting projectdawn-server build="87c58fe" auth_bind=0.0.0.0:8765 world_bind=0.0.0.0:7777
   world_endpoint=100.93.108.112:7777 db=sqlite:///opt/projectdawn/world.db?mode=rwc
-  min_client=0.1.0 dev_cmds=false roamers=on
+  min_client=0.3.0 dev_cmds=false roamers=on
   terrain="400x400 cells of 10 m, floor 0, hash f569ade0c331"
   obstacles="33199 prisms (19580 walk, 31012 sight), hash f97d25964ce4"
 ```
 
 (The shape as of 2026-11-17; the `build=` sha, the terrain hash and the obstacle count change
 with each redeploy, and the To-Do entry for a deploy names the values it must read.)
+
+`min_client` is the oldest client version that may log in. Since the December 2026 bump the
+server compiles its own minimum in (0.3.0 then) and `PROJECTDAWN_MIN_CLIENT_VERSION` in
+`.env` can only raise it: a lower value there is overruled, with a warning on the next line
+of the boot log, and can simply be deleted. An older zip is told at login that it is out of
+date. Before that bump the line read `min_client=0.1.0` and no build was ever refused.
 
 | Field | Must read | If it does not |
 |---|---|---|

@@ -1,6 +1,11 @@
 extends DraggablePanel
 class_name BagWindow
 
+# The window on one carried bag: a grid of its inner slots, read from the
+# Inventory mirror, every click a MoveItem through the server's cursor slot.
+# VaultBagWindow is the same grid on a bag resting in a bank vault; it
+# replaces what the cells read (_contents) and what a click asks (_on_slot_input).
+
 const SLOT_SIZE := 48
 const COLS := 4
 
@@ -12,22 +17,22 @@ var _tooltip_label: Label = null
 
 func init_bag(p_bag_index: int) -> void:
 	bag_index = p_bag_index
-	_build_ui()
+	_build_ui(Inventory.base_slots[bag_index]["item"].item_name, Inventory.bag_contents[bag_index].size())
 	Inventory.inventory_changed.connect(_refresh)
 	_refresh()
 
-func _build_ui() -> void:
-	var bag = Inventory.base_slots[bag_index]
-	var num_slots: int = Inventory.bag_contents[bag_index].size()
+# The bag's inner slots, null or {item, count} each; empty when the bag is
+# gone. The one place the cells read from.
+func _contents() -> Array:
+	if Inventory.base_slots[bag_index] == null or Inventory.bag_contents[bag_index] == null:
+		return []
+	return Inventory.bag_contents[bag_index]
+
+func _build_ui(title_text: String, num_slots: int) -> void:
 	var cols := mini(num_slots, COLS)
 	var rows := ceili(float(num_slots) / float(cols))
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.06, 0.04, 0.95)
-	style.border_color = UITheme.C_BORDER
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	add_theme_stylebox_override("panel", style)
+	theme_type_variation = &"WindowPanel"
 
 	custom_minimum_size = Vector2(cols * SLOT_SIZE + 24, rows * SLOT_SIZE + 54)
 
@@ -42,8 +47,8 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = bag["item"].item_name
-	title.add_theme_color_override("font_color", UITheme.C_TITLE)
+	title.text = title_text
+	title.theme_type_variation = &"TitleLabel"
 	title.add_theme_font_size_override("font_size", 14)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
@@ -51,7 +56,6 @@ func _build_ui() -> void:
 	var close_btn := Button.new()
 	close_btn.text = "✕"
 	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", UITheme.C_TEXT)
 	close_btn.pressed.connect(func(): visible = false)
 	header.add_child(close_btn)
 
@@ -78,12 +82,7 @@ func _build_ui() -> void:
 func _make_slot_cell(index: int) -> Panel:
 	var cell := Panel.new()
 	cell.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-	var s := StyleBoxFlat.new()
-	s.bg_color = UITheme.C_SLOT_BG
-	s.border_color = UITheme.C_BORDER
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(2)
-	cell.add_theme_stylebox_override("panel", s)
+	cell.theme_type_variation = &"SlotCell"
 	cell.set_meta("slot_index", index)
 
 	var icon_rect := TextureRect.new()
@@ -125,13 +124,12 @@ func _make_slot_cell(index: int) -> Panel:
 	return cell
 
 func _refresh() -> void:
-	var bag = Inventory.base_slots[bag_index]
-	if bag == null:
+	var slots: Array = _contents()
+	if slots.is_empty():
 		return
-	var slots: Array = Inventory.bag_contents[bag_index]
 	for i in _slot_cells.size():
 		var cell: Panel = _slot_cells[i]
-		var slot = slots[i]
+		var slot = slots[i] if i < slots.size() else null
 		var icon_rect: TextureRect = _find_meta_child(cell, "is_icon")
 		var count_label: Label = _find_meta_child(cell, "is_count")
 		var name_label: Label = _find_meta_child(cell, "is_name")
@@ -151,7 +149,8 @@ func _refresh() -> void:
 			_set_slot_tint(cell, _rarity_slot_color(item.rarity))
 
 func _on_slot_hover(index: int) -> void:
-	var slot = Inventory.get_slot(bag_index, index)
+	var slots: Array = _contents()
+	var slot = slots[index] if index < slots.size() else null
 	if slot == null:
 		_tooltip.visible = false
 		return
