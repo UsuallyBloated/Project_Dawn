@@ -11,7 +11,10 @@ extends RefCounted
 # client (the client takes it from the server's connect token), so this is the
 # one lever that makes a protocol bump a real cut-over: raise it here, then set
 # the minimum to match on the host when the new build ships.
-const CLIENT_VERSION := "0.2.0"
+# 0.3.0 with PD_W0032 (2026-11-29): three never-sent client messages were
+# removed from the middle of the wire enum, so an older wire layer and this
+# server disagree about every message from UseConsumable onward.
+const CLIENT_VERSION := "0.3.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 
@@ -144,13 +147,11 @@ const W_SET_TARGET          := "SetTarget"
 const W_ATTACK              := "Attack"
 const W_CAST_SPELL          := "CastSpell"
 const W_USE_SKILL           := "UseSkill"
-const W_CANCEL_CAST         := "CancelCast"
 const W_MOVE_ITEM           := "MoveItem"
 const W_EQUIP_ITEM          := "EquipItem"
 const W_UNEQUIP_ITEM        := "UnequipItem"
 const W_DROP_ITEM           := "DropItem"
 const W_USE_CONSUMABLE      := "UseConsumable"
-const W_STACK_ALL           := "StackAll"
 const W_INTERACT            := "Interact"
 const W_DIALOGUE_RESPONSE   := "DialogueResponse"
 const W_BUY_ITEM            := "BuyItem"
@@ -159,7 +160,6 @@ const W_LOOT_ITEM           := "LootItem"
 const W_LOOT_ALL            := "LootAll"
 const W_ACCEPT_QUEST        := "AcceptQuest"
 const W_ABANDON_QUEST       := "AbandonQuest"
-const W_TURN_IN_QUEST       := "TurnInQuest"
 const W_START_COMBINE       := "StartCombine"
 const W_START_MINING        := "StartMining"
 const W_START_SKINNING      := "StartSkinning"
