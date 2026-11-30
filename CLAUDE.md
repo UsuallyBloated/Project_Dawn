@@ -793,15 +793,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   dev_cmds=false`, `ledger check mismatches=0`). **Both halves of the minimum seen on the host
   that evening:** an old client (the standalone launcher, 0.1.0) was refused with the line, and
   the `05ccfdd` zip logged in and entered the world. **A refused old client now leaves a
-  journal line, BUILT 2026-11-30 (user: "go ahead and add the log line"), pending the next
-  redeploy** (server `2c66c8d` on the deploy branch, pushed; hosting `45059e1`): `Login refused:
+  journal line, BUILT AND DEPLOYED 2026-11-30 (user: "go ahead and add the log line")**
+  (server `2c66c8d` on the deploy branch, pushed; hosting `45059e1`): `Login refused:
   the client is out of date ip=... client=... min_client=... unlogged_before=...` at info, where
   the auth service logged every refusal at debug and the operator saw nothing. Ten lines a
   minute for the whole service, the rest counted (the version check runs before the login
   limiter, so an unbounded line would let anyone who reaches the port flood the journal); the
   parsed version is logged, never the client's string, which can carry a line break. Unit test
   and a run against the real binary; 756 tests green. No migration and no client change, so it
-  rides any redeploy, after which the boot line reads `build="2c66c8d"`. The branches `bump/dec`, `feat/vault-grammar` and
+  rode an ordinary redeploy. **DEPLOYED 2026-11-30 19:02 UTC** (R720 boot line
+  `build="2c66c8d" min_client=0.3.0 dev_cmds=false`, the same terrain and obstacle hashes, nobody
+  online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check mismatches=0`); the
+  line itself has not been seen in the host's journal yet (it needs one login from an old
+  client). The branches `bump/dec`, `feat/vault-grammar` and
   `feat/command-confirm` and their six worktrees were removed the same day (user: "remove the
   branches"; all merged, none ever pushed), so the worktree paths above are history.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by

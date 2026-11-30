@@ -298,6 +298,23 @@ change, so it can ride any redeploy).
   sections kept; fmt, clippy and the whole suite there, 780 tests).
 - The runbook's `min_client` paragraph and its triage table name the line.
 
+### Deployed, 19:02 UTC
+
+The user redeployed (pull, build, stop, copy, start; no migration, so no backup step) and
+pasted the journal.
+
+- The stop, 19:01:58: `connections=0 pending_saves=0`, `world closed saved=0 unsaved=0`. The
+  GM had logged out cleanly at 18:40:36 (`client requested disconnect char_id=58`).
+- The start, 19:02:51: `build="2c66c8d"`, `world_endpoint=100.93.108.112:7777`,
+  `min_client=0.3.0`, `dev_cmds=false`, `roamers=on`, terrain hash `f569ade0c331`, obstacles
+  hash `c4df3370b3ca`; `wandering wildlife ... animals=84`; `ledger swept ... carried=82
+  deleted=82` (the same carry rows folded again); `ledger check mismatches=0`. The same two
+  warnings.
+- `loaded persisted corpses count=15`, one more than at 16:30. A player died between the end
+  of the 18:38 paste and the 18:40 logout; only the GM was online. The books balance after
+  it. The lines for that death were not in either paste.
+- The new line has not been seen on the host yet: it takes one login from an old client.
+
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
