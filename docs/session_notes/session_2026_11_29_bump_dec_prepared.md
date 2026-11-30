@@ -10,8 +10,8 @@ deployed or exported for sending. **The zip to send is still `ade04e1` and the R
 
 | | Branch | Worktree | Tip |
 |---|---|---|---|
-| Server | `bump/dec` | `F:\Projects\server-bump` | `6fe7081` at the end of the night; `0e2ae0e` since the morning (below) |
-| Client | `bump/dec` | `F:\Projects\Project_Dawn-bump` | `546cab3` at the end of the night; `3abbf3b` plus a merge of these records since the morning |
+| Server | `bump/dec` | `F:\Projects\server-bump` | `6fe7081` at the end of the night; `0e2ae0e` after the morning; `429f373` since the compiled minimum (below) |
+| Client | `bump/dec` | `F:\Projects\Project_Dawn-bump` | `546cab3` at the end of the night; `99028cc` plus a merge of these records since the compiled minimum |
 
 Each is the deploy tip (server `9a7c3ba`, client `242b7ae`) plus `feat/command-confirm` plus
 `feat/vault-grammar`. All four merges were clean; on the client the one place two branches met,
@@ -143,6 +143,47 @@ The user, on the morning report: "yes to the migration, remove the dead wire mes
   client meets on the bump's server; they had said it could not read the vault snapshot, and
   that it would print each confirmation twice.
 
+## The same day: the minimum client version compiled into the server
+
+The user, on the two ways to turn an old zip away: "go with 1, build it into the server".
+Built on `bump/dec` in both repos, local only (server `429f373`, client `99028cc`).
+
+- **Server.** `config::MIN_CLIENT_VERSION` (0.3.0) is the oldest client the auth service lets
+  log in. `config::effective_min_client_version` is what `Config::load` uses: the compiled
+  minimum, or the host's `PROJECTDAWN_MIN_CLIENT_VERSION` when that is higher. A lower host
+  setting is overruled and `main` warns at boot (`... is below the minimum this build compiles
+  in; the compiled minimum stands`), so a stale line in the R720's `.env` is seen and can be
+  removed; `.env.example` no longer sets one. The refusal's line is what the old launcher will
+  print after its error code: "this copy of the game is out of date (version 0.2.0; the server
+  needs 0.3.0 or newer). Please get the newest build." The provisioning example says the
+  compiled minimum instead of 0.1.0.
+- **Client.** `tools/check_constant_lockstep.gd` holds `NetProtocol.CLIENT_VERSION` equal to
+  the server's constant (52 pairs now), so a wire cut-over raises both or the check fails.
+  Rule L4 in `invariants.md` ("A build that speaks an older wire is turned away at login")
+  names it and the server's three tests. The tester README has a troubleshooting line for the
+  refusal; the vault sheet expects `min_client=0.3.0` on the boot line and gains a row for the
+  previous zip being refused (41 rows now); `server_operations.md`, `r720_host_setup.md` and
+  the hosting sitting's cutover step say the `.env` setting can only raise the minimum.
+- **What it is and is not.** The version is the client's own word: this turns an honest stale
+  build away with a message. It is not a security control; a client that lies about its
+  version meets what a stale wire layer meets and cannot get into the world. Every honest
+  launcher meets the gate after a redeploy, because the restart drops its auth socket and it
+  goes back to the login screen (`login.gd`, `_on_ws_disconnected`).
+- **Tests.** `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
+  `the_compiled_minimum_is_above_the_last_build_with_the_old_wire_enum` (unit) and
+  `the_compiled_minimum_turns_the_previous_build_away_at_login` (the auth service over a real
+  socket: 0.2.0 refused with the line, 0.3.0 logged in). Two planted faults each fail them
+  (the host's lower setting wins; the constant left at 0.2.0); a client left at 0.2.0 is DRIFT
+  in the lockstep check and a server without the constant is MISSING.
+- **The real binary**, booted three times in a scratch folder on a scratch database: host
+  setting 0.1.0 gives `min_client=0.3.0` and the warning, unset gives `min_client=0.3.0`, 0.9.0
+  gives `min_client=0.9.0`.
+- **Green on the pair**: fmt and clippy; 501 unit tests, 5 auth, 208 world, the migration,
+  ledger and persistence tests; the DLL rebuilt from `429f373` (md5 `48848375...`) and copied
+  in; all 21 client checks with `-ServerRoot F:\Projects\server-bump`.
+- **For the hosting branch's merge-forward:** `config.rs`'s `load` changed here and there, so
+  expect a small conflict; its client says 0.2.0 and must say what the server's constant says.
+
 ## Bump day, on the user's go
 
 Migration `0020` was approved on 11-29. It is forward-only: an older binary refuses to boot on
@@ -157,11 +198,13 @@ the migrated database, so there is no rolling back to `9a7c3ba` without restorin
    stamp line), the zip.
 4. On the R720, everyone logged out: the usual pull and build, `systemctl stop`, **the
    `world.db` backup** (`backup.sh`, the line in `server_operations.md`, "Backups"), the `cp`,
-   **`PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` into `/opt/projectdawn/.env`** (unless the server
-   has the compiled minimum by then), `systemctl start`. The boot shows `dev_cmds=false`, the
-   new `build=`, `min_client=0.3.0`, no migration error and `ledger check mismatches=0`.
-5. The new zip to the testers in the same hour: an old zip cannot get into the world on the
-   new server, and the new zip cannot get into the old one.
+   `systemctl start`. Nothing to type for the client version: the server compiles its minimum
+   in. The boot shows `dev_cmds=false`, the new `build=`, `min_client=0.3.0`, no migration
+   error and `ledger check mismatches=0`; a warning that `PROJECTDAWN_MIN_CLIENT_VERSION` is
+   below the compiled minimum means the host's `.env` still names an older one, harmless, and
+   the line can come out.
+5. The new zip to the testers in the same hour: an old zip is now told at login that it is out
+   of date, and the new zip cannot get into the old server's world.
 6. `vault_grammar_checklist.md` (40 rows, one seat plus a second character on the account) and
    `command_confirm_checklist.md` (26 rows, two seats).
 7. Afterwards: `feat/public-hosting` merges the deploy branch forward, places
@@ -177,8 +220,8 @@ the migrated database, so there is no rolling back to `9a7c3ba` without restorin
   number).
 - The three dead wire intents (`StackAll`, `TurnInQuest`, `CancelCast`): **removed on
   `bump/dec`, 2026-11-29**, on the user's word.
-- How an old zip is turned away at login: a compiled minimum in the server, or the host's
-  `.env` line (the morning section).
+- How an old zip is turned away at login: **the compiled minimum, built 2026-11-29** on the
+  user's word.
 - When.
 
 ## Notes for the next session

@@ -745,6 +745,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `PROJECTDAWN_MIN_CLIENT_VERSION=0.3.0` in the host's `.env` on bump day (the user's call;
   the `.env` line is in the bump-day steps until then). The bump now waits only on the
   user's go for a day.
+  **The compiled minimum DECIDED 2026-11-29 (user: "go with 1, build it into the server") and
+  BUILT the same day on `bump/dec`, local only** (server `429f373`, client `99028cc`; the
+  session note's third section). `config::MIN_CLIENT_VERSION` (0.3.0) is the oldest client the
+  auth service lets log in; the host's `PROJECTDAWN_MIN_CLIENT_VERSION` can raise the minimum
+  in force and never lower it, and a lower setting is overruled with a warning at boot, so the
+  bump day has nothing to type on the R720 and its boot line must read `min_client=0.3.0`. The
+  old zip is told at login: "this copy of the game is out of date (version 0.2.0; the server
+  needs 0.3.0 or newer). Please get the newest build." The client's `CLIENT_VERSION` is held
+  equal to the constant by `check_constant_lockstep.gd` (52 pairs), so a wire change that is
+  not a pure append raises both or the check fails; rule L4 in `invariants.md`. Tests: the
+  host raises and never lowers, the minimum is above the last build with the old enum, and
+  the auth service over a real socket refuses 0.2.0 with the line and admits 0.3.0; two
+  planted faults fail them, and the real binary booted with a host setting of 0.1.0 reads
+  `min_client=0.3.0` with the warning. Green on the pair: 501 unit, 5 auth and 208 world
+  tests, all 21 client checks. Exploit lens: the version is the client's own word, so this is
+  a message for honest stale builds, not a control; a client that lies about it meets the
+  world's door as before. `vault_grammar_checklist.md` gains a row for the previous zip being
+  refused (41 rows).
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
