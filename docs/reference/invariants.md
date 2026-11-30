@@ -217,7 +217,9 @@ reaches through the terrain: a spell, an arrow, an AoE's reach or an idle mob's 
 the ground drops away under a step, lands on the server's ground and costs what the height
 says, and neither a Quit nor a port mid-air gets out of the landing. And the walkable
 world is closed: the mountains outside its edge are a face at their foot all the way
-round, so nobody walks out of the zone or off the plate. A GM's flight is the one body
+round, so nobody walks out of the zone or off the plate. The plate's edge itself holds
+every body that stands on it, on foot and in the air: a step or a fall that would carry it
+off the map ends at the edge. A GM's flight is the one body
 not on the ground, and it is the server's too: flown by the server above its own ground, on
 the plate and under a ceiling, saved on the ground below, unseen by mobs and unable to
 fight. Why: a modified client
@@ -233,6 +235,8 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
 `a_diagonal_climbs_no_face`, `nobody_walks_out_of_the_zone`,
 `a_gap_in_the_mountains_is_a_way_out`,
+`nobody_steps_off_the_plate`, `a_walk_to_the_plates_edge_ends_at_the_edge`,
+`a_fall_toward_the_plates_edge_lands_on_the_plate`,
 `a_mob_at_a_face_stops_and_gives_up`,
 `a_mob_at_a_face_gives_up_and_walks_home`,
 `a_mob_held_below_a_face_evades_until_it_is_home`,

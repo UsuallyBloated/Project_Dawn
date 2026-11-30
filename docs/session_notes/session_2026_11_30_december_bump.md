@@ -317,14 +317,79 @@ pasted the journal.
   in the code that evening: the plate's edge is held for a flier and for nobody on foot or in
   the air, so a GM who lands on the edge mountains can step off the mesh and fall to the
   floor at y = 0. Only a GM can reach it. The finding and the proposed fix (hold every body to
-  the plate, both sides) are a To-Do entry under World systems; nothing built.
+  the plate, both sides) are a To-Do entry under World systems. Built later that evening: the
+  section "The plate's edge holds every body" below.
 - The new line, seen on the host at 19:05:45 UTC after one login from the old launcher:
   `INFO projectdawn_server::auth: Login refused: the client is out of date ip=<the dev box's
   tailnet address> client=0.1.0 min_client=0.3.0 unlogged_before=0`. The address is the one
   the SSH banner names as the last login's source, so the line identifies the machine.
 
+## The plate's edge holds every body
+
+The user: "go ahead, build it." Server `e3d0407` on the deploy branch, pushed, **not on the
+R720** (it runs `2c66c8d`); hosting `d16ed7e`; client `e34f5df` on the deploy branch,
+not exported. No wire change, no DLL rebuild, no migration.
+
+**Server.**
+
+- `Terrain::on_plate`, `leaves_plate` and `hold_to_plate` (`world/terrain.rs`). A body that
+  stands on the plate stays on it: a step that would carry it off ends at the edge
+  (`clamp_to_plate`, flight's own clamp), and what is left of the step runs along the edge.
+  The edge holds from the inside only. A body already off the plate is left alone, so the
+  hold never moves anybody onto the map in one tick, and a target that is not finite holds
+  the body where it is.
+- `player_step` holds its target before the slope rule reads it, so a held step that slides
+  along the edge onto a face is refused like any other. A hold is not a slope refusal.
+- `tick/movement.rs`: the walking branch does not take a step a solid turns past the edge;
+  the airborne branch holds the falling body's step, and again after a slide down a face or a
+  turn round a trunk. A falling body comes down at the edge, on the mesh.
+- Flight, the dead and mobs are unchanged.
+
+**Client.** `player.gd` holds the body the same way on each physics frame's whole movement
+(`_hold_to_plate`, after the blend toward the server and after a turn round a solid).
+`_fly_clamp` shares the plate arithmetic; `_fly_terrain` is `_zone_terrain`.
+
+**Tests.**
+
+- Unit: `a_step_off_the_plate_ends_at_its_edge`, `the_plates_edge_holds_from_the_inside_only`,
+  `the_plates_edge_is_on_the_mesh` (the held point has the mesh under it on the compiled
+  ground and on every test ground: one rounding step past the edge and the ground is the
+  floor, the very fall the hold prevents), and `nobody_steps_off_the_plate` (3,924 walkers
+  round the compiled plate's edge with the real step).
+- With a real client, on a raised ground of their own (`tests/world/falls.rs`):
+  `a_walk_to_the_plates_edge_ends_at_the_edge` and
+  `a_fall_toward_the_plates_edge_lands_on_the_plate`.
+- Planted faults. The hold disabled: the two rule tests, the compiled-ground test and both
+  client tests fail (the walker ended at x = -125.5 on the floor, the faller at -124.75).
+  The falling hold alone disabled: the fall test fails and the walk test passes. Only the
+  first of the falling branch's two holds removed: everything passes, so the guard after the
+  slide carries a plain fall by itself; the first one is there so the face and floor tests
+  read the ground at the edge, not the floor past it (no test pins that).
+- `tools/probe_plate_edge.gd`, 9 checks, 7 failing with the body's hold disabled (the body
+  ran to x = 23 and stood on the floor at y = 0).
+- The whole server suite: 763 passed, none failed, fmt and clippy clean. All 21 client checks
+  and the nine probes that drive the body or the ground.
+
+**Found by the suite: the harness's ground was 400 m wide.** Six camp-walking tests failed on
+the first run. They enter at x = -200, exactly the old test plate's edge, and walk to the
+Bonepile's spawn at -216, where the zone's camp file has it; with the hold they stopped at
+the edge. The default flat ground is now as wide as the zone (4 km), and the flight test
+that flies to the edge brings a 400 m plate of its own.
+
+**Flagged, not built.**
+
+- A body that comes to rest on a face too steep to stand on at the very edge, the face
+  falling away outward, has nowhere to slide and stays until it flies or ports. A GM-only
+  spot; `/fly` gets out.
+- A mob a GM dev-spawns past the edge is not held (mobs are not held; none can get there by
+  itself).
+- The GM's corpse out there cannot be reached by anyone now and expires by itself.
+- No export: the body's half is cosmetic for a GM at the edge and rides the next zip.
+
 ## Then
 
+- The R720 redeployed onto `e3d0407` (the ordinary redeploy; boot line `build="e3d0407"`,
+  `dev_cmds=false`), then `gm_flight_checklist.md` section 10.
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
 - `command_confirm_checklist.md` (26 rows, two seats).
 
