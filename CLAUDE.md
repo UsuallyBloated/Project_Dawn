@@ -31,7 +31,10 @@ A multiplayer MMORPG inspired by classic EverQuest-era games. **Two repos:** a G
   it works regardless — which masked this.)
 - Test:  `cargo test`                       (~30s including build)
 - Build: `cargo build --release`
-- DB:    SQLite `world.db`; `sqlx` auto-applies migrations on first boot
+- DB:    SQLite `world.db`; `sqlx` auto-applies migrations on first boot. **Never edit a
+  migration that has shipped, not even a comment** (sqlx checksums the bytes and the server
+  then refuses the host's database; rule S5 in `docs/reference/invariants.md`). A change goes
+  in a new migration, which adds its line to `SHIPPED_CHECKSUMS` in `tests/migrations.rs`.
 - Dev helper: `scripts/dev-run.sh` (sources `.env` — put `PD_DEV_CMDS=1` there)
 - **Windows run wrapper: `scripts/run-server.ps1`** — `.\scripts\run-server.ps1` (dev commands
   OFF, the hosted / GM-playtest mode) or `.\scripts\run-server.ps1 -Dev` (`PD_DEV_CMDS=1`, dev for
@@ -785,7 +788,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   stop, `saved=0 unsaved=0`; no migration error, 14 corpses loaded, `ledger check
   mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning, so
   that line can come out). The zip to send is `05ccfdd`; `ade04e1` is refused at login from
-  now on. Both sheets are runnable.
+  now on. Both sheets are runnable. The branches `bump/dec`, `feat/vault-grammar` and
+  `feat/command-confirm` and their six worktrees were removed the same day (user: "remove the
+  branches"; all merged, none ever pushed), so the worktree paths above are history.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
   the trade design's ledger, which explicitly has no rule "until itemization grows one"; audit
   2026-09-29)*. `ItemData` carries no binding flag; the two account-shared bank slots and the
@@ -2121,9 +2126,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   previously applied but has been modified"); every hosting test runs on a fresh database, so
   nothing had caught it. Restored to the deploy branch's bytes (`6081df4`); the fixed build
   boots on a copy of a database at `0020` and applies `0018` and `0019` after it, vault rows
-  kept. It failed closed (no data at risk), but cutover day would have met it. **Open
-  (user):** a test on the deploy branch that pins the hash of every shipped migration, so an
-  edit to one fails `cargo test` on every branch; recommended, not built.
+  kept. It failed closed (no data at risk), but cutover day would have met it. **The guard
+  BUILT the same day (user: "yes to the test")**: server `df9a343` on the deploy branch,
+  pushed, test code only, no redeploy. `every_shipped_migration_keeps_its_bytes`
+  (`tests/migrations.rs`) holds the files on disk and the copy embedded in the build to a
+  table of SHA-384 hashes, the values sqlx stores, and fails on an edited migration, a deleted
+  one, or a new one with no line; three planted faults caught, the 17 hashes equal the
+  checksums a migrated database stores, 755 tests green. **A new migration adds its line to
+  that table in the same commit.** Merged forward here (`cb01f30`) with the lines for `0018`
+  and `0019`. Rule S5 in `docs/reference/invariants.md`.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll

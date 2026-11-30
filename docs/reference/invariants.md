@@ -139,6 +139,18 @@ handler that reached any other state would let a panic leave half a change behin
 Held by: `a_panic_puts_the_connection_back_as_it_was_before_the_batch`,
 `a_panic_undoes_only_its_own_tick_and_drops_the_sender_as_cut`
 
+### S5. A migration that a host has applied keeps its bytes
+A file in the server's `migrations/` is never edited once a host has applied it, not even a
+comment, and never deleted. A change goes in a new migration, whose line is added to the
+test's table in the same commit.
+Why: sqlx checksums each migration by its bytes, and a server refuses to boot on a database
+that applied different ones. Every other test migrates a fresh database, so nothing else
+notices. On 2026-11-06 a merge on the public-hosting branch reworded a comment in the
+already-applied `0013_hunger.sql`; that build would have refused the host's database on
+cutover day, with the old build already stopped (found 2026-11-30 by rehearsing the cutover).
+Held by: `every_shipped_migration_keeps_its_bytes`,
+`every_migration_is_embedded_with_lf_line_endings`
+
 ## Death
 
 ### X1. A death stands

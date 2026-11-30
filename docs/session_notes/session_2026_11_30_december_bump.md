@@ -147,15 +147,63 @@ stopped with `Error: migration 13 was previously applied but has been modified`.
   (sqlx takes an unapplied lower number without complaint), keeps the 24 vault rows,
   `integrity_check` ok, `ledger check mismatches=0`; the suite is green again on `6081df4`.
 
-Recommended and not built (the user's call, since it goes on the deploy branch): a test that
-pins the hash of every shipped migration, so an edit to one fails `cargo test` on every branch.
+Recommended the same hour: a test that pins the hash of every shipped migration, so an edit to
+one fails `cargo test` on every branch. The user: "yes to the test". Next section.
+
+## The guard: every shipped migration is pinned to its hash
+
+Server `df9a343` on the deploy branch, pushed; test code and one paragraph in
+`server_design.md`, no server code, so the R720 needs nothing.
+
+- `every_shipped_migration_keeps_its_bytes` (`tests/migrations.rs`, which is
+  `tests/vault_migration.rs` renamed, since it now holds all three tests about the migration
+  files) holds two copies to a table of SHA-384 hashes: the files in `migrations/` as they are
+  on disk, and the copy `migrate!` embedded in the build. The hash is the value sqlx stores in
+  `_sqlx_migrations.checksum`, so the table can be read against any migrated database.
+- It fails on three things: a shipped migration whose bytes changed, a shipped migration that
+  is gone (a database that applied it refuses a build without it), and a migration with no
+  line. So a new migration adds its line in the same commit; the failure prints the line.
+- The table was checked before it was trusted: the 17 hashes equal the checksums stored in the
+  rehearsal database, whose migrations 1 to 11 were applied by builds from months ago and the
+  rest by the deployed binary. The R720 booted `429f373` on its own database this morning,
+  which is the same comparison made by sqlx itself.
+- Three planted faults, each caught and then undone: one extra space in a comment of
+  `0013_hunger.sql` (the incident itself; both copies reported it), the line for `0017`
+  removed, and a line for a version with no file.
+- Seen with the first planted fault: cargo rebuilds when an existing migration is edited (sqlx
+  emits an `include_str!` per file), so the edit failed the test on the next `cargo test` with
+  nothing else touched.
+- On the deploy checkout: fmt and clippy clean, and the whole suite, 755 tests, none failed
+  (this morning's 754 and this one: 501 unit and 1 ignored, 208 world).
+- Rule S5 in `docs/reference/invariants.md` ("A migration that a host has applied keeps its
+  bytes"), held by this test and the LF test; `check_invariants.gd` reads 30 rules, all held.
+
+Merged forward to `feat/public-hosting` the same hour (server `cb01f30`, pushed, 0 behind;
+fmt, clippy and the three migration tests run there), with the lines for `0018` and `0019`
+added in the merge. Those two have been applied on no host, so
+their lines may still change with their files until cutover; their hashes equal the ones the
+rehearsed cutover database stored.
+
+## The three merged branches, removed
+
+The user: "remove the branches". `bump/dec`, `feat/vault-grammar` and `feat/command-confirm`
+were ancestors of the deploy branch in both repos, existed on neither remote, and their six
+worktrees held nothing but ignored build output (`target/`, `.godot/`, a copied DLL). Checked
+first: `git status` empty in each, no process running from any of them, and the DLL built in
+`server-bump` already copied into the main client checkout (`addons/gdext_net/` and `builds/`,
+md5 `48848375...`).
+
+- Removed with `git worktree remove` and `git branch -d` (which refuses an unmerged branch):
+  `F:\Projects\server-bump`, `server-vault`, `server-confirm`, `Project_Dawn-bump`,
+  `Project_Dawn-vault`, `Project_Dawn-confirm`.
+- Left alone: every other branch and worktree (`feat/public-hosting`, `feat/scenery-generators`,
+  `feat/ui-theme`, `feat/gm-flight` and the older merged ones).
+- The next DLL is built from the main server checkout (`build.ps1`'s default).
 
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
 - `command_confirm_checklist.md` (26 rows, two seats).
-- The branches `bump/dec`, `feat/vault-grammar` and `feat/command-confirm` and their
-  worktrees are now behind the deploy branches and can go.
 
 ## Also
 
