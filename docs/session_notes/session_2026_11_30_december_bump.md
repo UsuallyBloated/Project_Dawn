@@ -236,6 +236,17 @@ the service account's). A backup holds everything the live database does, so the
 the runbook describes does not cover the copies. Harmless with one operator on a tailnet;
 noted on the public-host hardening entry.
 
+## The refusal, seen on the real host
+
+That evening the user logged in to the R720 with the old standalone launcher
+(`F:\Projects\launcher`, a separate Godot project from May whose `CLIENT_VERSION` was never
+raised from 0.1.0), run from the editor, and sent a screenshot: "Error (version_mismatch):
+this copy of the game is out of date (version 0.1.0; the server needs 0.3.0 or newer). Please
+get the newest build." The first sighting of the line outside the tests. It is not the
+vault sheet's row for the previous zip, which would read 0.2.0 (every zip from the October
+bump to `ade04e1` carried 0.2.0, checked in git). The launcher is refused from now on; the
+game has had its own login since, so nothing a tester holds depends on it.
+
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
