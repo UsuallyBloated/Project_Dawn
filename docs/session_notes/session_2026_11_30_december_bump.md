@@ -200,6 +200,28 @@ md5 `48848375...`).
   `feat/ui-theme`, `feat/gm-flight` and the older merged ones).
 - The next DLL is built from the main server checkout (`build.ps1`'s default).
 
+## The host rebooted, 16:30 UTC
+
+Ubuntu was asking for a restart (queued kernel updates; 62 packages pending at the login
+banner). The user rebooted by the runbook's routine maintenance and pasted the result. No
+pull, build or copy: the pin test is test code, so the binary is the one deployed at 14:09.
+
+- The service started itself at 16:30:21 UTC with the same boot line: `build="429f373"`,
+  `world_endpoint=100.93.108.112:7777`, `min_client=0.3.0`, `dev_cmds=false`, `roamers=on`,
+  terrain hash `f569ade0c331`, `obstacles=45620 prisms ... hash c4df3370b3ca`.
+- `wandering wildlife ... slots=66 animals=84`, `loaded persisted corpses count=14`, `ledger
+  check mismatches=0`.
+- `ledger swept ... carried=82 deleted=82` is this morning's 82 carry rows folded again and
+  nothing else: a carry row is stamped with the sweep's cutoff, the cutoff had moved 2 h 21 min
+  later, and no other row had aged past it (`db::fold_item_events_before`).
+- The same two warnings as this morning (the `.env` line asking for 0.1.0, still there and
+  still overruled; `PD_NO_RATE_LIMIT=1`).
+- `/data` remounted (2.2T, 6.1M used, against 2.1M when the disk was empty: about a week of
+  backups), and `/var/run/reboot-required` is gone.
+
+Not shown by the paste: the stop's `world closed` line, and whether the 62 updates were taken
+before the reboot.
+
 ## Then
 
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).

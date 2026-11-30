@@ -788,7 +788,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   stop, `saved=0 unsaved=0`; no migration error, 14 corpses loaded, `ledger check
   mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning, so
   that line can come out). The zip to send is `05ccfdd`; `ade04e1` is refused at login from
-  now on. Both sheets are runnable. The branches `bump/dec`, `feat/vault-grammar` and
+  now on. Both sheets are runnable. The host was rebooted for OS updates at 16:30 UTC the same
+  day and came back by itself on the same build with the same boot line (`build="429f373"
+  dev_cmds=false`, `ledger check mismatches=0`). The branches `bump/dec`, `feat/vault-grammar` and
   `feat/command-confirm` and their six worktrees were removed the same day (user: "remove the
   branches"; all merged, none ever pushed), so the worktree paths above are history.
 - [ ] **No-drop / no-trade item flag** *(flagged in `inventory_interaction_grammar.md` §8 and by
