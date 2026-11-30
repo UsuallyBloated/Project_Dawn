@@ -2137,6 +2137,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checksums a migrated database stores, 755 tests green. **A new migration adds its line to
   that table in the same commit.** Merged forward here (`cb01f30`) with the lines for `0018`
   and `0019`. Rule S5 in `docs/reference/invariants.md`.
+  **Seen 2026-11-30 in a listing of the host's backups, for the cutover list:** the files in
+  `/data/projectdawn-backups` are mode 644 and the directory is listable by the operator's own
+  account, while the live database is behind `/opt/projectdawn` (750, the service account's).
+  A backup holds what the live database does (password hashes, and session tokens until the
+  hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
+  `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll

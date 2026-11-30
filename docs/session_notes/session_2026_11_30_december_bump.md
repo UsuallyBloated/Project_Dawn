@@ -111,6 +111,12 @@ The user redeployed the same day and pasted the journal:
   `PD_NO_RATE_LIMIT=1` notice (the user's tailnet decision of 2026-09-17).
 
 The paste was the journal only, so the backup's `backup complete` line was not seen here.
+Confirmed that evening from a listing of `/data/projectdawn-backups/`:
+`world-20261130-140840.db`, 479,232 bytes, written at 14:08:40 UTC between the stop and the
+start and the same size as the 04:00 nightly, so it is the database as it was before `0020`.
+The nightly files run back to 11-23 (7 days kept). The prune deletes `world-*.db` older than
+7 days, so this one goes on about 12-08 unless it is copied to a name that does not start
+with `world-`.
 
 The zip to send is `ProjectDawn-alpha-05ccfdd.zip`; `ade04e1` is refused at login from now on.
 
@@ -221,6 +227,12 @@ pull, build or copy: the pin test is test code, so the binary is the one deploye
 
 Not shown by the paste: the stop's `world closed` line, and whether the 62 updates were taken
 before the reboot.
+
+Seen in the backup listing, not changed: the backup files are mode 644 in a directory the
+operator's own account can list, while the live database sits in `/opt/projectdawn` (750,
+the service account's). A backup holds everything the live database does, so the isolation
+the runbook describes does not cover the copies. Harmless with one operator on a tailnet;
+noted on the public-host hardening entry.
 
 ## Then
 
