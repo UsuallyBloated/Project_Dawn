@@ -4250,6 +4250,57 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   corpses loaded, `ledger check mismatches=0`; the host's `.env` still asks for 0.1.0 and is
   overruled with the warning, so that line can come out). The zip to send is `fb88546`;
   `05ccfdd` is refused at login from now on. `town_rebuild_checklist.md` is runnable now.
+- [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
+  like to see some more interesting terrain. some cliffs and large rocks to break up the
+  scenery for instance. I think you can tackle this. Let me know when you're ready.")*.
+  **Read 2026-12-01, nothing built; four calls wait on the user.** What the code allows today:
+  the ground is a 400 x 400 grid of 10 m cells composed from `data/terrain_features.toml`
+  (hills, rings, ridges, one rectangular plateau, cuts, rolling noise, the mountains outside
+  the edge) by `tools/author_terrain.gd`. A slope past 60 degrees is a face nobody climbs,
+  which at 10 m cells is a rise of more than 17.4 m from one grid row to the next, so **a
+  cliff made of ground is at least about 18 m high**; anything lower is a steep bank people
+  walk up. The ground shader already draws a steep triangle as bare rock
+  (`assets/materials/terrain.gdshader`). The rocks that exist are the twelve boulder models,
+  2 to 3.5 m across and scattered at half to twice that, none big enough to break a view. So
+  there are two tools. **(A) Cliffs in the ground:** escarpments, bluffs, buttes and gorges as
+  new feature kinds in the author (a scarp along a line with ramps at its ends so both levels
+  stay reachable, a butte with faces all round), 20 to 45 m high. **(B) Large rocks as
+  scenery:** crags, slabs, spires and stacked tors 6 to 25 m high from our own Blender
+  generator (`tools/blender/gen_rocks.py`), placed by hand at landmarks, in outcrop clusters,
+  and along cliff tops and feet to break the 10 m facets; each is an obstacle solid on both
+  sides (it stops a body, blocks a spell and a mob's sight, and stops the camera), and nothing
+  is stood on. A rock wall lower than 18 m can only be (B). **What it changes in play:** a
+  fall costs 2.5% of max HP a metre past the first 2 (20 m is 45%, 30 m is 70%, 42 m kills);
+  mobs have no pathfinding, so a mob below a cliff or behind a big rock tries a way round and
+  otherwise evades and walks home after 8 s (the standing rule: no kill from a perch), so
+  broken ground near a camp means more evades; sight lines break, for spells and for a mob
+  noticing you. The author's report already fails on a camp spawn or an NPC off a floor, a
+  camp the town cannot walk to, a road too steep and a way out of the zone, and the wildlife's
+  roam map is read from the ground at boot. **What it costs to ship:** new terrain and
+  obstacle hashes, the minimum client raised (rule L4), the zip and the redeploy together, no
+  SQL. **Calls (user):** (1) a sample first, one stretch of country with three or four pieces
+  and renders to look at before the whole zone (recommended); (2) new rock shapes from the
+  Blender generator rather than the boulders scaled up (recommended: scaled up they read as
+  giant pebbles); (3) how deadly: mostly cliffs of 20 to 30 m that hurt badly with a lethal
+  one rare and plain to see (recommended), or lethal ones freely; (4) whether a butte's top
+  may be reached by a ramp, as a lookout (ground only; a rock is never stood on). If rivers
+  or lakes are wanted in this zone, their beds are cut in the same pass ("Water and swimming",
+  below).
+- [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
+  user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
+  on either side: no water exists in the zone, the server knows one ground height per spot
+  and no water level, and the terrain author composes nothing below the floor at 0. What is
+  written so far: a Swimming passive with a breath meter
+  (`docs/concepts/passive_skills/utility_passive.md`: trained by time underwater, a
+  Kel`varath bonus) and a +5 Swimming racial start in `docs/design/race_stats.md`; the height
+  model's design lists water as not covered. What a design has to settle: where water is (a
+  level per lake or river reach, data the server compiles in as it does the ground), movement
+  in it (the server carrying a swimmer in 3D between the bed and the surface, as it carries a
+  flier, at a speed from the skill), breath and drowning on the server, a fall into deep
+  water (EQ: no damage, so a lethal cliff over water becomes a safe way down, on purpose or
+  not at all), what a mob does at the shore, casting and fighting while swimming, and the
+  client's water surface, underwater tint and breath bar. A wire change, both sides. Pairs
+  with the terrain entry above: river beds and lake basins are cut by the terrain author.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -4550,7 +4601,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   clock instead of failing to load. **Export note:** the DLL is hand-copied into `builds/`;
   the copy there today (09-25) predates this, so the export must take the rebuilt
   `addons/gdext_net/gdext_net.dll` with it.
-- [ ] **Weather system**; **Water & swimming** (breath/drowning); **Doors & locks** (lockpicking)
+- [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
+  entry above since 2026-12-01.)
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
@@ -4665,6 +4717,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   without the cut. All 21 checks green. The zip `builds/ProjectDawn-alpha-ade04e1.zip`, stamped
   `ade04e1`, a release export booting clean headless, the DLL unchanged, replaces `9d81945`; no
   redeploy.
+  **Found 2026-12-01 (user, flying on the `fb88546` zip: "The flying is smooth at 25 m/s but
+  gets jittery and the character model flickers at 50 m/s, 100 m/s, and when i hold ctrl while
+  on 100 m/s"), reproduced the same day; the fix is proposed and waits on the user's go.** The
+  camera's spring arm is hitting the flier's own body. Measured headless at 144 frames a
+  second, in level flight 200 m over an empty floor with nothing else in the space: with the
+  shipped arm (the 0.3 m ball of the town build) the camera sits at its full 3 m on every
+  frame at 25 m/s and is pulled in on a third of the frames at 50 m/s and on a third to all of
+  them at 100 m/s, to as little as 0.33 m from the head, at every camera pitch tried but the
+  steepest; with the body excluded from the arm (`spring_arm.add_excluded_object(get_rid())`,
+  one line in `player.gd`'s `_ready`) it is never pulled in, at any speed or pitch. The
+  camera's own shape, used before the ball, did the same at other speeds (a third of the
+  frames at 25 m/s with the camera level), so the fault is older than the town build and the
+  ball only moved where it shows. Why, as I read Godot's physics (not checked in its source):
+  flight moves the body every rendered frame by setting its position, the physics space takes
+  a kinematic body's new place only at its next step, so the capsule the arm's cast meets
+  trails the body by a step or more of travel (0.4 m at 25 m/s, 1.7 m at 100); a cast that
+  starts inside a shape ignores it, which is why standing, walking and slow flight are clean.
+  Client only, the next zip. Not shown by the probe: whether any jitter is left at 100 m/s and
+  above once the camera holds (the reconciler's own probe says no; flying on the live link is
+  the test). The probe is not in the repo yet; it becomes `tools/probe_flight_camera_arm.gd`
+  with the fix.
 
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**
@@ -5620,8 +5693,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **M&M roadmap: the world**. A moon cycle and a night sky that changes; seasons (weather,
   textures, spawns, forage); scheduled world events and the changes they leave; indoor and
   outdoor areas with their own rules for spells and weather; hazards (lava, currents, strong
-  wind); forage and fishing tables online; non-combat animations for NPCs. Weather and water sit
-  in "Weather system".
+  wind); forage and fishing tables online; non-combat animations for NPCs. Weather sits in
+  "Weather system" and water in "Water and swimming".
 - [ ] **M&M roadmap: getting around**. `/stuck` (wanted more now that scenery is solid);
   climbing; dragging a corpse (EQ's `/corpse` drag); boats; text interaction with objects (M&M's
   "MUD objects"). Exploit lens: `/stuck` moves a player, so the server picks the spot (a nearby
