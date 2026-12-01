@@ -191,7 +191,10 @@ func _build_wraith_gate() -> void:
 	# The steps under the arch: a floor, not an obstacle.
 	b.solid = false
 	for step in 3:
-		b.box(xf.translated_local(Vector3(0, 0, 0)), Vector3(span + 18.0 - step * 4.0, 0.6 * (step + 1), 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
+		# Each step stands on the one below (sunk a finger into it) and not on
+		# the ground, where three undersides would lie in one plane.
+		var foot := 0.0 if step == 0 else 0.6 * step - 0.02
+		b.box(xf.translated_local(Vector3(0, foot, 0)), Vector3(span + 18.0 - step * 4.0, 0.6 * (step + 1) - foot, 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
 	b.solid = true
 	for i in 6:
 		var p := at + Vector2(rng.randf_range(-34, 34), rng.randf_range(-44, 44))
@@ -286,7 +289,9 @@ func _build_raider_camp() -> void:
 	var w := LowPoly.new(153)
 	var wagon := stand(ZoneLayout.WAGON_WRECK, 0.7) * Transform3D(Basis(Vector3(0, 0, 1), 0.38), Vector3(0, 0.4, 0))
 	w.box(wagon, Vector3(2.0, 0.9, 4.0), ZoneProps.TIMBER_PALE)
-	w.box(wagon.translated_local(Vector3(0, 0, 3.0)), Vector3(0.14, 0.14, 2.4), ZoneProps.TIMBER)
+	# The pole leaves the bed part way up its end, not along its underside
+	# (which the two would share where they overlap).
+	w.box(wagon.translated_local(Vector3(0, 0.3, 3.0)), Vector3(0.14, 0.14, 2.4), ZoneProps.TIMBER)
 	for wheel in [Vector3(1.15, 0.3, -1.3), Vector3(1.15, 0.3, 1.3)]:
 		w.column(wagon.translated_local(wheel) * Transform3D(Basis(Vector3(0, 0, 1), -PI * 0.5), Vector3.ZERO), 0.75, 0.75, 0.16, 8, ZoneProps.TIMBER)
 	w.column(stand(ZoneLayout.WAGON_WRECK + Vector2(2.6, -1.2), 0.2, 0.08) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.75, 0.75, 0.16, 8, ZoneProps.TIMBER)

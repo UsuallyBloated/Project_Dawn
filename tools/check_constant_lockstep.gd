@@ -36,6 +36,8 @@ const PAIRS := [
 	# this client says it is. Equal, so neither can be raised alone: a server
 	# raised alone refuses the export, a client raised alone refuses nobody.
 	["config.rs",           "MIN_CLIENT_VERSION",      "res://scripts/net/protocol.gd",    "CLIENT_VERSION",         "eq"],
+	# The town wall: the server's gate test walks it where the client draws it.
+	["world/obstacles_content.rs", "TOWN_WALL_HALF",   "res://data/zone_layout.gd",        "TOWN_HALF",              "eq"],
 	["world/clock.rs",      "DAY_LENGTH_SECS",         "res://autoloads/time_of_day.gd",   "DAY_DURATION",           "eq"],
 	["world/clock.rs",      "NIGHT_START_HOUR",        "res://autoloads/time_of_day.gd",   "NIGHT_START_HOUR",       "eq"],
 	["world/clock.rs",      "NIGHT_END_HOUR",          "res://autoloads/time_of_day.gd",   "NIGHT_END_HOUR",         "eq"],

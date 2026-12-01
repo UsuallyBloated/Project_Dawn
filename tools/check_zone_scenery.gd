@@ -32,7 +32,10 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
-const TOWN_PIECES := ["Walls", "Houses", "Square", "Farms", "Barn", "Mill", "MillSails"]
+const TOWN_PIECES := [
+	"Walls", "Signposts", "Houses", "Square", "Services", "ServicesFit", "Inn", "InnFit", "InnGarden",
+	"Yards", "LampPosts", "Windows", "Lanterns", "Fires", "Farms", "Barn", "Mill", "MillSails",
+]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
 	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost", "Bonepile",
@@ -40,7 +43,9 @@ const LANDMARK_PIECES := [
 ]
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
-const MAX_LIGHTS := 24
+# (28 since the town's walk-in buildings: a room under a roof needs a light of
+# its own. A light is dropped past 190 m, so no view holds them all.)
+const MAX_LIGHTS := 28
 const MAX_SMOKE := 16
 const MAX_SET_PIECE_TRIANGLES := 200000
 const MAX_FLORA_BATCHES := 3500

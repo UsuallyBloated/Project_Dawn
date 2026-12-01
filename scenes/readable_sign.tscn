@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/readable_sign.gd" id="1"]
+
+[node name="ReadableSign" type="Area3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+text = "Sign"
+font_size = 20
+outline_size = 6
+modulate = Color(0.93, 0.87, 0.68, 1)
+outline_modulate = Color(0, 0, 0, 1)
+billboard = 1
+no_depth_test = false

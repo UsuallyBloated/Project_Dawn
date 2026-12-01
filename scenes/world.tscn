@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=4 uid="uid://h1lkpabnydg3"]
+[gd_scene load_steps=20 format=4 uid="uid://h1lkpabnydg3"]
 
 [ext_resource type="Script" uid="uid://td3xlala4836" path="res://scripts/player.gd" id="1_a202f"]
 [ext_resource type="PackedScene" uid="uid://bm4x7kpqr2n5" path="res://scenes/hud.tscn" id="2_hudsc"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/zone/zone_town.gd" id="11_town"]
 [ext_resource type="Script" path="res://scripts/zone/zone_landmarks.gd" id="12_landmarks"]
 [ext_resource type="Script" path="res://scripts/zone/zone_grass.gd" id="16_grass"]
+[ext_resource type="Script" path="res://scripts/zone/zone_readables.gd" id="17_readables"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_1"]
 rayleigh_color = Color(0.35, 0.48, 0.62, 1)
@@ -87,6 +88,9 @@ script = ExtResource("11_town")
 [node name="Landmarks" type="Node3D" parent="."]
 script = ExtResource("12_landmarks")
 
+[node name="Readables" type="Node3D" parent="."]
+script = ExtResource("17_readables")
+
 [node name="Players" type="Node3D" parent="."]
 
 [node name="HUD" parent="." instance=ExtResource("2_hudsc")]
@@ -98,35 +102,35 @@ script = ExtResource("5_hotbar")
 script = ExtResource("6_levelup")
 
 [node name="GeneralMerchant" parent="." instance=ExtResource("13_dialog")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0, -5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.2, 0, -6)
 npc_name = "Elara"
 npc_title = "General Merchant"
 vendor_name = "Elara — General Merchant"
 vendor_type = "General Merchant"
 
 [node name="Provisioner" parent="." instance=ExtResource("13_dialog")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9, 0, 11.9)
 npc_name = "Brom"
 npc_title = "Provisioner"
 vendor_name = "Brom — Provisioner"
 vendor_type = "Provisioner"
 
 [node name="AldricTheGuard" parent="." instance=ExtResource("13_dialog")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, 0, -5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.9, 0, 5.9)
 npc_name = "Aldric the Guard"
 npc_title = "Town Watch"
 
 [node name="SisterMaelis" parent="." instance=ExtResource("13_dialog")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2, 0, -5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.6, 0, -11.4)
 npc_name = "Sister Maelis"
 npc_title = "Soul Binder"
 
 [node name="ThaliaTheBanker" parent="." instance=ExtResource("14_banker")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 11, 0, -5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 11.9, 0, -6.8)
 banker_name = "Thalia Mourne — Banker"
 
 [node name="Blacksmith" parent="." instance=ExtResource("10_vendor")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 0, -5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.6, 0, -11.6)
 vendor_name = "Hadrik — Blacksmith"
 vendor_type = "Blacksmith"
 

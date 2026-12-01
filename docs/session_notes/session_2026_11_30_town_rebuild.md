@@ -1,0 +1,281 @@
+# Session 2026-11-30: the town rebuilt smaller, walk-in buildings, things to read, night lamps, thinner grass, and a z-fighting check
+
+**Built on `feat/town-rebuild` in both repos** (worktrees `F:\Projects\Project_Dawn-town` and
+`F:\Projects\server-town`, each from the deploy tip: client `6c74557`, server `2c66c8d`).
+Committed locally, not pushed, not merged, nothing exported or deployed. Both sides ship
+together: a server redeploy and a new zip. No wire change, no migration, no SQL.
+
+After the merge the R720's boot line must read
+`obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`
+(it was 45,620 prisms, hash `c4df3370b3ca`). The terrain is untouched: `hash f569ade0c331`.
+
+Checklist: `docs/playtest_notes/town_rebuild_checklist.md` (56 rows, one seat with a GM for
+most, two seats for section 8).
+
+## 1. What was asked
+
+The user, after a research pass on the map, the town and the world layout:
+
+> "I would like the size of the town reduced. If you think of something to make the town
+> interesting to interact with or navigate, tell me about it. I would the amount of those
+> grass assets greatly reduced also."
+
+I proposed a size and five ideas; the answers:
+
+- Town size: "Your rec 100m sounds good" (wall to wall; it was 180 m).
+- NPCs each at their own place round the square: "NPCs around town would be awesome."
+- A lopsided layout with a landmark at each gate: "this sounds good".
+- Walk-in buildings: "yes, walk in buildings would be cool. rooms and floors? cant wait to
+  see wha tyou come up with."
+- A notice board and readable signposts: "this might be cool. show it to me".
+- Lamps and windows lit from dusk to dawn: "this sounds cool. lets see it".
+- And: "There is a term in 3D modeling 'Z fighting' when two faces occupy the same space
+  (please confirm). Can we make note of this and keep it in mind when building?"
+
+Two readings I told the user before building, neither objected to in that message (they
+were stated as I started, so they are mine until the user confirms):
+
+- **NPCs stay within 15 m of the arrival point.** The server serves a player within
+  `NPC_SERVICE_RANGE` (15 m) of an NPC, a server test holds every town NPC within that of
+  the starter spawn, and the integration tests trade from spawn. So everyone keeps a place
+  ON the square; spreading them further is a server rule change and a batch of tests.
+- **Rooms, no upstairs.** The server knows one ground height per spot (the reason nothing
+  can be stood on), so a walkable second storey is a server feature of its own.
+
+## 2. The town
+
+`ZoneLayout.TOWN_HALF` 90 to 50. The wall, its four mid-side gates, the corner towers and the
+watchtower (east wall, by the gate) are the same props at the new size. Inside, nothing is
+mirrored from quarter to quarter any more.
+
+**The square** (about 19 m across, the arrival point at its middle, kept open) and round it:
+
+| Side | Place | Who | Notes |
+|---|---|---|---|
+| East | The bank, 12.4 x 12 m, walk-in | Thalia `(11.9, 6.8)` | open front under two pillars, the counter across it, the way in round its south end; a strongroom behind an inside wall, a round vault door on its east wall |
+| North (east of the street) | The shrine garden, low walls, open to the square | Sister Maelis `(6.6, 11.4)` | the shrine stone under a slate canopy, a candle |
+| North (west of the street) | The smithy, 11.9 x 8.8 m, walk-in | Hadrik `(-6.6, 11.6)` | open front, forge and chimney on the back wall, a store room |
+| West | The market: a stall under a striped awning | Elara `(-12.2, 6.0)` | her cart, crates, barrels |
+| South (east of the street) | The shop, 11.9 x 10 m, walk-in | Brom `(6.9, -11.9)` | counter across the open front, a store room with the cellar's hatch, a back door |
+| East (south of the street) | The guard post: a lean-to, a brazier, the Watch's banner | Aldric `(10.9, -5.9)` | on the street to the tower gate |
+| South (west of the street) | The inn, 15.9 x 14 m, walk-in | nobody yet | common room with hearth and bar, three bedrooms, kitchen, back passage; three outside doors |
+
+Positions are map points (x east, z north). The six stand 12.4 to 13.8 m from the arrival
+point. `ZoneTown.SERVICE_SPOTS` holds them; the NPC nodes in `scenes/world.tscn` and the
+server's `npcs.toml` carry the same places in world coordinates (z negated), and
+`check_terrain_lockstep.gd` holds those two together.
+
+Beyond the square: eighteen closed houses (`ZoneTown.HOUSES`, hand-placed: twelve on the four
+streets, six on the lanes behind), a different yard in each quarter (the Watch's drill yard
+under the tower, kitchen gardens, the stable and its fenced paddock, the inn's yard and a
+washing line), a lane inside the wall, and lamp posts.
+
+**Roads** start at the square's edge and run out through their gates, so a street and its
+road are one painted line (`SQUARE_EDGE`, and `GATE_RUNOUT` keeps a road on its gate's line
+for 14 m before its first bend, so corner-cutting does not pull the paint across a pier).
+The milestones (every 250 m from a road's start) moved with that.
+
+Ground paint: "the town" patch radius 132 to 76, "the square" 24 to 14. `TOWN_CLEARING`
+(nothing planted, no grass) 150 to 110, so trees come 40 m closer and the smaller town does
+not sit in a bare disc. The terrain's flat radius stays 150 m, so no height changed.
+
+## 3. Walk-in buildings
+
+New: `scripts/zone/zone_building.gd` (`ZoneBuilding`). A building is written on the map,
+axis-aligned: a footprint, then `walls([...openings])`, `roof()`, `floor_slab()`,
+`partition()`, and furniture (`counter`, `table`, `bench`, `bed`, `shelves`, `chest`, `rug`,
+`hearth`, `pane`, `post`, `tie_beams`). Walls are separate boxes that meet end to face, so
+the obstacle bake (every solid's own outline) leaves each doorway open. Nothing in the bake
+or the obstacle rule changed:
+
+- A wall, a counter, a table top, a bed and a hearth's cheeks are walk prisms.
+- A lintel, a roof and a tie beam start more than 1 m up (`WALK_REACH`), so a body passes
+  under them; they are sight prisms above head height and block no sight line on flat ground.
+- A floor, a rug, table legs and a chimney breast are drawn only (`solid = false`).
+- A counter is 1 m high: it stops a body and blocks no line of sight (the line is at 1.2 m).
+
+Doorways are 1.3 to 2.0 m (a body is 0.8 m across); each counter leaves a 1.6 m way round one
+end; the inn's back passage is kept clear of clutter because four doors open onto it.
+
+**The camera.** `ZoneCameraBlockers` took only walk prisms at least 4 square metres from
+above and 2.5 m tall, so a 0.4 m wall and every roof were missing: indoors the camera would
+have left the room. `LowPoly.blocks_camera` (set by `ZoneBuilding` round walls, inside walls
+and roofs) records those solids, `ZoneDressing.camera_volumes()` carries them, and the
+blockers add one convex shape each (82 of them). Client-only, on the camera's own layer.
+
+**Light.** A roof shades its room, so each walk-in building has a light of its own (the
+forge, the inn's hearth, a hung lamp in the bank and the shop, one light for the three
+bedrooms' candles: a light without shadows passes the inside walls). The scenery check's
+light budget went from 24 to 28; the zone has 25.
+
+## 4. Things to read
+
+`ZoneLayout.READABLES`: the notice board (north-west corner of the square) and the signpost
+outside each gate. `zone_town.gd` draws them; `scripts/zone/zone_readables.gd` (a `Readables`
+node in `world.tscn`, apart from the dressing nodes because a click box is a collision shape
+and invariant L2 allows none under Town or Landmarks) stands a `ReadableSign` at each
+(`scripts/readable_sign.gd`, `scenes/readable_sign.tscn`: an Area3D, a box, a floating name).
+`Targeting.interact_at` opens a sign's text in the dialogue window on a right-click within
+6 m and never targets it; a left-click does nothing.
+
+The texts are dialogue trees in `data/dialogue_definitions.gd` under the signs' names. The
+board has four bills: the Watch's bounties (Aldric's five quests and where each is), Brom's
+bill (his four), warnings (the three named mobs nobody pays for, the Ossuary, the Wraith
+Gate, the shut doors) and a plan of the town. Each signpost says what lies down its road.
+Every direction and distance was read off `zone_layout.gd` (a mile is 1,600 m). The board
+gives nothing: work is still taken from Aldric and Brom, and the server is told nothing.
+
+Also corrected: Sister Maelis said the unbound "return to the town gate"; they return to the
+town square.
+
+## 5. Night
+
+`ZoneDressing.add_night_glow` and `add_night_light`: a lamp's glass, a window's pane and a
+lamp post's light follow `TimeOfDay.night_factor()` (the server's hour: dusk 19:00 to 21:00,
+night to 05:00, dawn to 07:00). By day lanterns are dull and windows read as dark glass; at
+night twelve lamp posts glow (eight carry a light: four round the square, one inside each
+gate) and every window is lit. Fires burn all day. The clock is looked up by path, since the
+dressing scripts are also built by tools with no autoloads; with no clock it is day, and in
+the editor the lamps are shown lit.
+
+## 6. Grass
+
+`GRASS_PER_M2` 0.6 to 0.1. A square's throws are in a fixed order, so the tufts left are a
+sixth of those there before, in the same places. Client-only. I read "those grass assets" as
+the tufts; bushes and scrub are untouched.
+
+## 7. Z-fighting
+
+Confirmed to the user: two visible faces in one plane, overlapping, flicker because the depth
+buffer cannot order them. Saved as a standing feedback memory; the rule is in `low_poly.gd`'s
+header and `zone_building.gd`'s (walls meet end to face, beams and panes stand `PROUD`, the
+floor is `FLOOR_LIFT` above the ground and starts under it).
+
+**New check: `tools/check_zone_zfight.gd`** (in `check_all.ps1`, about a second). With
+`LowPoly.record_faces` on, every primitive keeps its triangles; the check reports two faces
+of different solids that look the same way, lie within 8 mm of one plane and overlap by 40
+square centimetres or more where no solid covers the place, and any face that looks up and
+lies in the terrain. Faces that meet back to back (a box on a box) are hidden by the bodies
+and are not reported; nor is an underside within 1.5 m of the ground.
+
+Its first run found 6,336 places, nearly all older than this session:
+
+| Where | What | Fix |
+|---|---|---|
+| Farm fences (5,746) | each 3 m stretch built a post at both ends, so every joint and corner had two posts in one place | `ZoneProps.fence(first_post)`, `_fence_run(joined)` |
+| Tower tops, the watchtower | the shaft's top and its belt's top in one plane | the shaft stops 5 cm under |
+| Gate lintels | flush with the piers they reach into | the lintel is 12 cm thinner |
+| Lookout rails and roof posts (both gnoll camps, the bandits) | rails crossing at corners; posts starting on the platform's underside | two rails stand between the other two; posts start inside the platform |
+| Arches (Wraith Gate, Ossuary) | overlapping stones all one depth, and the piers' | neighbours alternate 0.95 and 0.9 of the pier's depth |
+| Wraith Gate steps | three boxes all starting on the ground | each stands on the one below |
+| Wagon wreck | the pole along the bed's underside | it leaves the bed part way up |
+| Mine, this session | a tie beam's end in an open front's plate; hay bales overlapping at one height | the beam sits 3 cm lower; the bales are apart |
+
+It now reports zero. Two things I got wrong on the way and fixed in the check: a plane's
+offset from the world's origin is not exact two kilometres out in 32-bit floats (a false hit
+at the east door, and misses), so the gap is measured from one face's corner to the other's;
+and one sample point is not enough (a rug hid the middle of a floor that showed all round
+it), so an overlap's corners are tried too.
+
+Not covered: the planted flora's models (the Blender generators) and anything against a
+sloping terrain triangle.
+
+## 8. Server (`feat/town-rebuild`, `F:\Projects\server-town`)
+
+- `data/npcs.toml`: the six positions.
+- `data/obstacles.bin`: re-exported.
+- `data/safe_areas.toml`: the town's radius 60 to 45, so it stays inside the walls. (A
+  group-mate can be bound only inside it; Succor and Evacuate arrive at its middle.)
+- `src/world/obstacles_content.rs`: the gate test's wall line is `TOWN_WALL_HALF` (50), held
+  to the client's `ZoneLayout.TOWN_HALF` by a new pair in `check_constant_lockstep.gd`.
+- `src/world/npcs.rs`: two unit tests read Brom's and Thalia's positions from the table
+  instead of the old row's coordinates.
+
+No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte what it was.
+
+## 9. Tests and checks
+
+- Server: 502 unit, 208 world, every other target green; `fmt` and `clippy -D warnings`
+  clean. One failure on the first run (`a_priced_item_nobody_stocks_is_sold_nowhere`, which
+  stood a buyer at Brom's old spot), fixed as above.
+- Client: all 22 checks green against the server worktree
+  (`.\tools\check_all.ps1 -ServerRoot F:\Projects\server-town`), the new z-fighting check
+  among them.
+- **New `tools/probe_town.gd`** (65 checks): a flood walk with the shipped obstacle file
+  reaches every room of the four buildings, the paddock, the spot beside each of the six
+  and the road outside each gate; each of the six has a node at its spot, on free ground,
+  inside the service range; the camera's blockers include the inn's roof and its 0.4 m front
+  wall; five signs are there with their texts and are not targets; the lamps are lit by
+  night and out by day.
+- **New `tools/draw_town_plan.gd`**: a north-up plan of the town drawn from the bake (what
+  stops a body, what is only overhead, where everyone stands, the 15 m range).
+- Planted faults, each caught and then removed: a floor laid on the ground (8 places, every
+  floor); `PROUD` at zero and a rug at the floor's height (362 places); a bedroom door 0.7 m
+  wide (the probe: `a body walks from the square to the inn's second bedroom`).
+- Existing probes rerun green: `probe_zone_world_loads`, `probe_obstacle_walk`,
+  `probe_terrain_stand`, `probe_npc_capsule_stand`, `probe_cast_sight`.
+- Looked at: twenty-odd renders from `shoot_zone.gd` (day, night, from above, inside every
+  walk-in building).
+
+## 10. Exploit lens
+
+- The layout is the server's own compiled data; a modified client walks the server's walls.
+- The service range is unchanged, and nobody moved out of it. The safe area shrank.
+- No pocket: the server's pocket test passes on the new obstacles, and the probe walks into
+  every room. A character saved where a house now stands is stood clear at login (the
+  existing placement rule), so no SQL.
+- A wall blocks every spell, heals too; a counter and a roof block none. A mob that cannot
+  reach a player indoors evades and goes home, as at any wall. The nearest camp is 180 m off
+  and wildlife keeps 150 m from the middle.
+- Reading a sign is client-only. A sign is not a target, cannot be traded with and is not
+  an NPC to the server.
+- The camera's blockers and the lamps are drawn-side only.
+
+## 11. Not built, and flagged
+
+- **No upstairs** (section 1).
+- **The eighteen houses are still closed boxes.** `ZoneBuilding` would open any of them.
+- **Windows are panes, not holes**: nothing is seen or cast through one.
+- **Mobs have no pathfinder**, so one led into the inn would lose a player among the rooms
+  and evade. Nobody has walked a mob into town yet.
+- **The dialogue window with a 550-character text** (the Watch's bill) fits by my arithmetic
+  and has not been seen in the game. A checklist row asks.
+- **An unshadowed indoor light shines through its walls**, so a lit room glows a little on
+  the ground outside at night.
+- **Wildlife's clearance is still 150 m** (`ROAM_TOWN_CLEARANCE`), now 100 m from the walls
+  where it was 60. The flat ground is still 150 m too. Either can come in; the second
+  changes the terrain file.
+- **House count** (eighteen) and **grass share** (a sixth) are my numbers.
+- **The old screenshot viewpoints** in `shoot_zone.gd` for the town still point at the old
+  layout's landmarks; they frame the new town loosely. Custom shots work.
+
+## 12. How it ships
+
+1. Merge `feat/town-rebuild` into both deploy branches. (On 2026-11-30 another session had
+   uncommitted work in both main checkouts: the plate-edge fix, in `player.gd`,
+   `terrain_mesh.gd` and the server's movement step. This branch touches none of those
+   files; merge after that work is committed.)
+2. `.\tools\check_all.ps1` on the merged pair; `cargo test`.
+3. Export the zip; redeploy the R720 (the usual stop, copy, start). Boot line as at the top.
+4. Send the zip in the same hour. Run `town_rebuild_checklist.md`.
+5. At the merge: the planner's detail (`tools/schedule_detail.py`) and the Trello board, kept
+   off this branch because the other session writes them too.
+
+## 13. Files
+
+Client, new: `scripts/zone/zone_building.gd`, `scripts/zone/zone_readables.gd`,
+`scripts/readable_sign.gd`, `scenes/readable_sign.tscn`, `tools/check_zone_zfight.gd`,
+`tools/probe_town.gd`, `tools/draw_town_plan.gd`, this note, the checklist.
+
+Client, changed: `data/zone_layout.gd`, `scripts/zone/zone_town.gd` (rewritten above the
+farms), `scripts/zone/zone_props.gd`, `scripts/zone/zone_dressing.gd`,
+`scripts/zone/low_poly.gd`, `scripts/zone/zone_camera_blockers.gd`,
+`scripts/zone/zone_landmarks.gd` (two z-fighting fixes), `autoloads/targeting.gd`,
+`data/dialogue_definitions.gd`, `scenes/world.tscn` (six NPC transforms, the Readables node),
+`data/zone_obstacles.bin`, `assets/textures/environment/zone_paint.png`,
+`tools/check_zone_scenery.gd`, `tools/check_constant_lockstep.gd`,
+`tools/check_nameplates.gd`, `README_FOR_TESTERS.md`, `docs/reference/commands.md`,
+`docs/reference/invariants.md`, `docs/design/obstacle_collision.md`, `CLAUDE.md`.
+
+Server, changed: `data/npcs.toml`, `data/obstacles.bin`, `data/safe_areas.toml`,
+`src/world/obstacles_content.rs`, `src/world/npcs.rs`.

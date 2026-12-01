@@ -122,13 +122,23 @@ This is the single biggest thing to know before you play.
 - **The world is big now.** The nearest monsters are under a minute's run from the town
   gates, the furthest five or six minutes, and a road leaves each gate. Bind your soul with Sister
   Maelis before you go far: a death far out is a long walk back to your corpse.
+- **The town is small, and everyone you need is on its square.** You arrive in the middle
+  of it. Thalia's bank is on the east side, Sister Maelis' shrine garden and Hadrik's forge
+  on the north, Elara's stall on the west, Brom's shop and the inn on the south, and Aldric
+  the Guard stands by the street to the east gate. **You can walk into the bank, the forge,
+  the shop and the inn**: they have doorways and rooms (no upstairs). **Right-click the
+  notice board** on the square to read who is paying for what and where it is, and the
+  **signpost outside each gate** for what lies down that road. Lamps and windows light at
+  dusk and go dark at dawn.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
-  the town's gates. They also block spells and arrows: a cast at something behind a tree or
+  the town's gates and a building's doorways. They also block spells and arrows: a cast at something behind a tree or
   a house says `You cannot see your target.` and costs nothing, so step to one side. Nothing
   can be climbed, stood on or jumped over yet, a low fence included. Monsters are stopped by
   the same things; one that cannot get to you `evades` your attacks until it can, or gives
   up and walks home. This is new, so **do** report anything you get stuck on, pulled through
-  or pulled back at, with a `/loc`. Grass blocks nothing. Bones are solid piece by piece: you
+  or pulled back at, with a `/loc`. Inside a building the camera stays in the room with
+  you; say so if it ever ends up outside a wall, and where. Grass blocks nothing (and
+  there is far less of it than there was). Bones are solid piece by piece: you
   step over the low ones and a small skeleton, but a big skeleton's ribs stop you.
 - **You need food and water.** Hunger and thirst tick down slowly (a loaf of bread lasts
   about 48 minutes, a flask of water about 36), and the game eats and drinks from your bags

@@ -203,6 +203,11 @@ above and 2.5 m tall (630 of them: walls, towers, houses, tents, great rocks; no
 physics layer 5. The spring arm reads that layer. The player's body does not, and click
 rays do not, so targeting is unchanged.
 
+Since 2026-11-30 it also takes the solids a builder marked `blocks_camera`
+(`ZoneDressing.camera_volumes`): the walls, inside walls and roofs of the buildings a body
+walks into, which are too thin (0.4 m) or too high off the ground to be big walk prisms.
+Without them the camera left the room.
+
 ### 4.9 What is not built
 
 - **Standing on things, hopping over low ones.** The data carries every solid's real base
@@ -210,7 +215,11 @@ rays do not, so targeting is unchanged.
   floors), not a rebuild. It changes core movement and every rock becomes somewhere a mob
   cannot follow, so it wants its own design.
 - **A pathfinder.** Mobs go round what one wall-follow gets them round.
-- **Interiors.** A house is solid.
+- **Interiors.** A house is solid. *(Since 2026-11-30 the bank, the smithy, the shop and the
+  inn are walked into: `scripts/zone/zone_building.gd` builds a building wall by wall, so the
+  bake's own rule (every solid's outline) leaves the doorways open. Nothing in the bake or
+  the rule changed. The closed houses are still boxes, and there is no upstairs: that is the
+  first item above.)*
 
 ---
 

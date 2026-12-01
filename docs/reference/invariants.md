@@ -358,7 +358,8 @@ client and the server; the rule that turns a step aside at them is written once 
 side, and the client's copy gives the server's answers. What stops the client's body is that
 rule on that data and nothing else: no scenery node is a physics body the player's body
 reads (the one set of physics shapes made from the scenery, the camera's blockers, is on a
-layer of its own). Why: the client sends a direction and the server moves the player; a
+layer of its own; a notice board's or a signpost's click box is an area a click reads and no
+body stops at, and it lives under its own node, not the scenery's). Why: the client sends a direction and the server moves the player; a
 wall that stopped the client's body and not the server's, or stood in a different place,
 would leave the player drawn in one place and standing in another, and the next correction
 would pull them through it.

@@ -10,11 +10,21 @@ extends Node3D
 # zone's obstacle data (zone_obstacles.gd), exported from the solids every
 # piece added through `add_piece` recorded (`volumes()`); a glow (fire, magic
 # light) is added through `add_glow` and stands in nobody's way.
+#
+# Night: a lamp or a window is added through `add_night_glow` and
+# `add_night_light`, and follows the game's clock (TimeOfDay.night_factor, the
+# server's hour): dark by day, lit from dusk to dawn.
 
 const SMOKE_COLOR := Color(0.62, 0.60, 0.57, 0.30)
 # Lights are dropped past this distance, fading over the stretch before it.
 const LIGHT_FADE_BEGIN := 140.0
 const LIGHT_FADE_LENGTH := 50.0
+# The clock is read by path (see _ready's note on autoloads). How far the
+# night must move before the lamps are touched again.
+const CLOCK_PATH := "/root/TimeOfDay"
+const NIGHT_STEP := 0.01
+# In the editor, where no clock runs, the lamps are shown lit.
+const EDITOR_NIGHT := 1.0
 
 @export var terrain_path := NodePath("../TerrainMesh")
 
@@ -25,6 +35,16 @@ var _smoke_mesh: QuadMesh
 var _clock := 0.0
 # The solids of every piece added so far (LowPoly.volumes), in this node's space.
 var _volumes: Array = []
+# The solids that stop the camera whatever their size (LowPoly.camera_volumes).
+var _camera_volumes: Array = []
+# Tools only (LowPoly.record_faces): [piece name, a primitive's triangles,
+# whether they close a solid] for every primitive drawn.
+var _faces: Array = []
+# [material, energy by day, energy by night] for every lamp and window mesh,
+# and [light, energy by night] for every lamp's light.
+var _night_glows: Array = []
+var _night_lights: Array = []
+var _night := -1.0
 
 
 func _ready() -> void:
@@ -37,6 +57,7 @@ func _ready() -> void:
 		return
 	var started := Time.get_ticks_msec()
 	_build()
+	_apply_night(EDITOR_NIGHT if Engine.is_editor_hint() else _night_now())
 	# The log autoload is looked up, never named: this script is also compiled
 	# by tools that run before the autoloads exist, and in the editor, where
 	# they never do.
@@ -55,7 +76,20 @@ func volumes() -> Array:
 	return _volumes
 
 
+# The solids the camera stops at whatever their size (zone_camera_blockers.gd).
+func camera_volumes() -> Array:
+	return _camera_volumes
+
+
+# Every primitive drawn, for tools/check_zone_zfight.gd (see `_faces`).
+func faces() -> Array:
+	return _faces
+
+
 func _process(delta: float) -> void:
+	var night := _night_now()
+	if absf(night - _night) >= NIGHT_STEP:
+		_apply_night(night)
 	if _flames.is_empty():
 		return
 	_clock += delta
@@ -96,6 +130,8 @@ func add_piece(b: LowPoly, piece_name: String, range_end: float = 0.0) -> MeshIn
 	var mi := b.instance(piece_name, range_end)
 	add_child(mi)
 	_volumes.append_array(b.volumes())
+	_camera_volumes.append_array(b.camera_volumes())
+	_keep_faces(b, piece_name)
 	return mi
 
 
@@ -105,7 +141,64 @@ func add_glow(b: LowPoly, piece_name: String, energy: float, range_end: float = 
 		return null
 	var mi := b.instance(piece_name, range_end, energy)
 	add_child(mi)
+	_keep_faces(b, piece_name)
 	return mi
+
+
+func _keep_faces(b: LowPoly, piece_name: String) -> void:
+	for f in b.faces():
+		_faces.append([piece_name, f[0], f[1]])
+
+
+# --- Night ---------------------------------------------------------------
+
+# How far into the night the game's clock is: 0 by day, 1 in the dark, between
+# through dusk and dawn. 0 where no clock runs (a tool).
+func _night_now() -> float:
+	var clock := get_node_or_null(CLOCK_PATH)
+	if clock == null or not clock.has_method("night_factor"):
+		return 0.0
+	return clampf(clock.night_factor(), 0.0, 1.0)
+
+
+func _apply_night(night: float) -> void:
+	_night = night
+	for g in _night_glows:
+		(g[0] as ShaderMaterial).set_shader_parameter("energy", lerpf(g[1], g[2], night))
+	for l in _night_lights:
+		var light: OmniLight3D = l[0]
+		light.visible = night > 0.02
+		# A flickering lamp's base energy is what the flicker reads.
+		l[2][1] = float(l[1]) * night
+		light.light_energy = l[2][1]
+
+
+# Adds a builder's mesh as a lamp or a window: it glows `night_energy` in the
+# dark and `day_energy` by day (a little, so a window reads as dark glass and
+# not as a hole), following the clock.
+func add_night_glow(b: LowPoly, piece_name: String, day_energy: float, night_energy: float, range_end: float = 0.0) -> MeshInstance3D:
+	if b.is_empty():
+		return null
+	var mi := b.instance(piece_name, range_end, night_energy)
+	# Its own material: the shared glow materials are one per energy.
+	var mat := ShaderMaterial.new()
+	mat.shader = LowPoly.GLOW_SHADER
+	mat.set_shader_parameter("energy", night_energy)
+	mi.material_override = mat
+	add_child(mi)
+	_keep_faces(b, piece_name)
+	_night_glows.append([mat, day_energy, night_energy])
+	return mi
+
+
+# A lamp's light: `add_light`, lit only at night.
+func add_night_light(pos: Vector3, color: Color, energy: float, reach: float, flicker: bool = false) -> OmniLight3D:
+	var light := add_light(pos, color, energy, reach, flicker)
+	# The flicker's own entry (so the night can dim what it flickers round), or
+	# a stand-in of the same shape for a steady lamp.
+	var flame: Array = _flames[_flames.size() - 1] if flicker else [light, energy, 0.0]
+	_night_lights.append([light, energy, flame])
+	return light
 
 
 # A light with no shadow, dropped at a distance; `flicker` makes it a fire's.

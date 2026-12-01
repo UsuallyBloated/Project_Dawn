@@ -55,8 +55,17 @@ static func yaw_to_world(yaw: float) -> float:
 	return PI - yaw
 
 
-# The town wall's line: a square this far from the origin on each side.
-const TOWN_HALF := 90.0
+# The town wall's line: a square this far from the origin on each side (100 m
+# wall to wall since 2026-11-30; it was 180). LOCKSTEP by hand with the
+# server's gate test (`world/obstacles_content.rs`, the wall it walks) and its
+# safe area (`data/safe_areas.toml`, which stays inside the walls).
+const TOWN_HALF := 50.0
+# Where the four streets meet the square: each road is painted from here out
+# through its gate, so the street and the road are one line.
+const SQUARE_EDGE := 10.0
+# Just outside a gate: a road keeps to its gate's line this far out before it
+# bends, so the rounding of the first bend does not pull it across a pier.
+const GATE_RUNOUT := TOWN_HALF + 14.0
 
 # --- The edge ------------------------------------------------------------------
 
@@ -111,22 +120,22 @@ const ROADS := [
 	{"name": "the east road", "width": 7.0, "points": [
 		# Past the raiders' wagon wreck, south of the Spider Copse, then along
 		# under the Wraith Gate cliff and round the plateau's ramp to the door.
-		Vector2(90, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
+		Vector2(SQUARE_EDGE, 0), Vector2(TOWN_HALF, 0), Vector2(GATE_RUNOUT, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
 		Vector2(1120, -300), Vector2(1300, -400), Vector2(1390, -640), Vector2(1620, -760), EAST_DOOR]},
 	{"name": "the north road", "width": 6.0, "points": [
 		# East of Bat Hollow, straight through the pass (it is 60 m wide), then
 		# east round the Broken Crypt's bowl and up the arm to the door.
-		Vector2(0, 90), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(0, 730), Vector2(0, 770),
+		Vector2(0, SQUARE_EDGE), Vector2(0, TOWN_HALF), Vector2(0, GATE_RUNOUT), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(0, 730), Vector2(0, 770),
 		Vector2(0, 1030), Vector2(40, 1046), Vector2(150, 1070), Vector2(265, 1160), Vector2(305, 1260),
 		Vector2(245, 1420), Vector2(100, 1540), Vector2(0, 1660), NORTH_DOOR]},
 	{"name": "the barrow track", "width": 4.0, "points": [
 		# Out by the farm lane, north of the bone fields, up the hills to the overlook.
-		Vector2(-90, 0), Vector2(-170, -38), Vector2(-260, -50), Vector2(-450, -34), Vector2(-640, 60), Vector2(-800, 200),
+		Vector2(-SQUARE_EDGE, 0), Vector2(-TOWN_HALF, 0), Vector2(-GATE_RUNOUT, 0), Vector2(-170, -38), Vector2(-260, -50), Vector2(-450, -34), Vector2(-640, 60), Vector2(-800, 200),
 		Vector2(-960, 290), Vector2(-1130, 330), Vector2(-1270, 300), OVERLOOK]},
 	{"name": "the south road", "width": 5.0, "points": [
 		# By the mill, west of Rotfang's rocks, then round the foot of the war
 		# camp's shelf (the gnolls look down on it) to the door.
-		Vector2(0, -90), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
+		Vector2(0, -SQUARE_EDGE), Vector2(0, -TOWN_HALF), Vector2(0, -GATE_RUNOUT), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
 		Vector2(-170, -880), Vector2(-40, -1050), Vector2(150, -1180), Vector2(310, -1320), Vector2(370, -1500),
 		Vector2(310, -1650), Vector2(190, -1740), Vector2(115, -1800), SOUTH_DOOR]},
 ]
@@ -182,10 +191,10 @@ const GROUND_PATCHES := [
 		"feather": 60.0, "strength": 0.85, "mottle": 0.4},
 	{"name": "the plateau", "rect": Rect2(1450, -450, 480, 800), "color": COLOR_PLATEAU_STONE,
 		"feather": 30.0, "strength": 0.7, "mottle": 0.5},
-	{"name": "the town", "center": Vector2(0, 0), "radius": 132.0, "color": COLOR_TOWN_GROUND,
-		"feather": 30.0, "strength": 0.9, "mottle": 0.2},
-	{"name": "the square", "center": Vector2(3, 0), "radius": 24.0, "color": COLOR_COBBLE,
-		"feather": 5.0, "strength": 0.9, "mottle": 0.5},
+	{"name": "the town", "center": Vector2(0, 0), "radius": 76.0, "color": COLOR_TOWN_GROUND,
+		"feather": 22.0, "strength": 0.9, "mottle": 0.2},
+	{"name": "the square", "center": Vector2(0, 0), "radius": 14.0, "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.9, "mottle": 0.5},
 ]
 
 # --- Sites -------------------------------------------------------------------------
@@ -297,8 +306,9 @@ const SCATTER := [
 # that: [the share, 0 to 1, and whether it is dry (straw-coloured)]. A patch's
 # share fades in over its feather. It grows only where the flora may (none on
 # the roads, the fields, the town or the mountains) and on no ground steeper
-# than the flora's.
-const GRASS_PER_M2 := 0.6
+# than the flora's. (0.6 until 2026-11-30, when the user asked for far less;
+# the tufts left are a sixth of those there before, in the same places.)
+const GRASS_PER_M2 := 0.1
 const GRASS_PATCHES := {
 	"the Greywood": [0.2, false],
 	"the wood's edge": [0.6, false],
@@ -335,8 +345,26 @@ const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
 ]
-# Nor inside the town's walls and the fields' fences.
-const TOWN_CLEARING := 150.0
+# Nor inside the town's walls, nor on the open ground just outside them (the
+# wall's corners are 71 m from the middle).
+const TOWN_CLEARING := 110.0
+
+# --- Things to read -------------------------------------------------------------
+
+# The notice board in the square and the signpost outside each gate: each is
+# drawn by zone_town.gd and made readable by zone_readables.gd (a right-click
+# opens its text, a dialogue tree in data/dialogue_definitions.gd under the
+# same name). "at" is a map point, "yaw" the way its face looks (a map yaw),
+# "size" the box a click lands on (wide, tall, deep), "label" how high its name
+# floats.
+const NOTICE_BOARD := Vector2(-6.6, 6.4)
+const READABLES := [
+	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.6, 2.4, 0.5), "label": 2.9},
+	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
+	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
+	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
+	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
+]
 
 # How many times a basin's corners are cut into a curve.
 const BASIN_ROUNDING := 3

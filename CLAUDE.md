@@ -258,7 +258,8 @@ Keep the main model for design, code, and any exploit or verification work.
 
 ### UI conventions
 - **Right-click is the interact verb everywhere**: use/open in inventory, and (as a tap) talk /
-  loot / mine / bank on world objects; **left-click only targets**. Free mouse to click UI
+  loot / mine / bank / read (a notice board, a signpost) on world objects; **left-click only
+  targets**. Free mouse to click UI
   (skill/spell buttons); hold **right-click** (drag) to engage camera
   control. Tab targeting; full HUD overlay; inventory with paperdoll; equipment system.
 
@@ -4020,6 +4021,70 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   dev_cmds=false roamers=on`, `obstacles=33199 prisms (19580 walk, 31012 sight), hash
   f97d25964ce4`, nobody online at the stop, `saved=0 unsaved=0`, `ledger check mismatches=0`);
   the zip to send is `a1a154e`, and `obstacle_collision_checklist.md` is runnable now.
+- [ ] **The town rebuilt smaller, with walk-in buildings, things to read and night lamps; the
+  grass thinned** *(user, 2026-11-30: "I would like the size of the town reduced. If you think
+  of something to make the town interesting to interact with or navigate, tell me about it. I
+  would the amount of those grass assets greatly reduced also."; then, on the size and five
+  ideas put to them: "Your rec 100m sounds good", "NPCs around town would be awesome", "this
+  sounds good" (a lopsided layout), "yes, walk in buildings would be cool. rooms and floors?",
+  "this might be cool. show it to me" (a notice board and signposts), "this sounds cool. lets
+  see it" (lamps at dusk))*. **BUILT 2026-11-30 on `feat/town-rebuild` in BOTH repos, pending
+  the merge, the export and the redeploy together, and the playtest** (worktrees
+  `F:\Projects\Project_Dawn-town` and `F:\Projects\server-town`, committed locally, not
+  pushed, nothing merged, exported or deployed; `town_rebuild_checklist.md`, 56 rows; session
+  note `session_2026_11_30_town_rebuild.md`; no wire change, no migration, no SQL; **the boot
+  line must read `obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`**, the
+  terrain unchanged at `hash f569ade0c331`). **The town** is 100 m wall to wall
+  (`ZoneLayout.TOWN_HALF` 90 to 50; the same wall, four mid-side gates and watchtower), nothing
+  mirrored from quarter to quarter. A new arrival stands in the middle of a small square with
+  everyone who serves them on it, each at their own place and all 12.4 to 13.8 m from the
+  arrival point (the server's `NPC_SERVICE_RANGE` is 15 m and a server test holds every town
+  NPC inside it of the spawn, so nobody moved further; spreading them wider is a server rule
+  change, not built): Thalia's bank east, Sister Maelis' walled shrine garden and Hadrik's
+  smithy north, Elara's stall west, Brom's shop and the inn south, Aldric's guard post on the
+  street to the tower gate. Eighteen closed houses on the streets and the lanes behind, a
+  different yard in each quarter, a lane inside the wall. Roads are painted from the square
+  out through their gates; trees and grass come to 110 m (was 150); the flat ground is
+  unchanged, so no height moved. **Walk-in buildings** (`scripts/zone/zone_building.gd`): the
+  bank (counter across an open front, a strongroom), the smithy (open front, forge, a store),
+  the shop (counter, a store room, a back door) and the inn (common room with a hearth and a
+  bar, three bedrooms, a kitchen, a back passage, three outside doors) are built wall by wall,
+  so the obstacle bake's own rule leaves the doorways open; nothing in the bake or the
+  obstacle rule changed. Rooms, **no upstairs** (the server knows one ground height per
+  spot). The camera is held indoors: the blockers took only big solids, so a builder now marks
+  a walk-in building's thin walls and roof (`LowPoly.blocks_camera`). **Things to read**
+  (`ZoneLayout.READABLES`, `scripts/readable_sign.gd`, `scripts/zone/zone_readables.gd`): a
+  right-click within 6 m on the notice board or the signpost outside a gate opens its text in
+  the dialogue window (the Watch's bounties and Brom's bill with where each is, warnings, a
+  plan of the town; what lies down each road); a sign is never a target, and reading is
+  client-only and gives nothing. **Night**: lamp posts, lanterns and windows follow
+  `TimeOfDay.night_factor()` (dull by day, lit from dusk to dawn); fires burn all day.
+  **Grass**: `GRASS_PER_M2` 0.6 to 0.1, the tufts left a sixth of those there before, in the
+  same places. **Z-fighting** (user, the same day: "Can we make note of this and keep it in
+  mind when building?"): the rule is in `low_poly.gd`'s header, and a new
+  `tools/check_zone_zfight.gd` (in `check_all.ps1`) reports two faces of different solids
+  drawn in one plane, or a face lying in the terrain; its first run found 6,336 places, nearly
+  all older than the session (two fence posts at every joint and corner, tower tops, gate
+  lintels, lookout rails, the arches' stones, the Wraith Gate's steps), all fixed, and it
+  reads zero. Server: the six positions in `npcs.toml`, the re-exported `obstacles.bin`, the
+  town's safe area 60 to 45 m so it stays inside the walls, the gate test's wall as
+  `TOWN_WALL_HALF` (a new lockstep pair with `ZoneLayout.TOWN_HALF`), two unit tests reading
+  positions from the table. Tests: 502 unit and 208 world, fmt and clippy clean; all 22
+  client checks; a new `tools/probe_town.gd` (65 checks: a body walks from the square into
+  every room, to each of the six and out of each gate with the shipped obstacle file; the
+  camera's blockers; the signs; the lamps); three planted faults each caught (a floor laid on
+  the ground, flush beams and a rug, a door too narrow). `tools/draw_town_plan.gd` draws the
+  town from the bake. Exploit lens: the layout is the server's compiled data; the service
+  range is unchanged and the safe area smaller; no pocket (the server's test, and the probe);
+  a character saved where a house now stands is stood clear at login; a wall blocks every
+  spell and a counter none; a mob that cannot reach a player indoors evades. **My numbers, the
+  user's to change:** eighteen houses, grass at a sixth. **Flagged, not built:** the closed
+  houses are still boxes; windows are panes, not holes; wildlife still keeps 150 m from the
+  middle and the flat ground is still 150 m (either can come in); an indoor light shines
+  through its walls a little at night; the 550-character bill has not been seen in the real
+  dialogue window. **At the merge:** another session had uncommitted work in both main
+  checkouts on 2026-11-30 (the plate-edge fix; no file in common with this branch), so merge
+  after it; the planner's detail and the Trello board are regenerated then.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

@@ -626,7 +626,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"explain": {
-			"text": "Bind your soul here and this ground will call you back. Fall anywhere in the world and you will rise here instead, whole enough to walk. Leave it unbound and you return to the town gate, as all the unbound do.",
+			"text": "Bind your soul here and this ground will call you back. Fall anywhere in the world and you will rise here instead, whole enough to walk. Leave it unbound and you return to the town square, as all the unbound do.",
 			"responses": [
 				{"text": "Then bind me here.", "action": "bind_soul", "goto": "bound"},
 				{"text": "I will think on it.", "action": "close"}
@@ -636,6 +636,95 @@ const ALL: Dictionary = {
 			"text": "It is done. However far you wander, however badly it ends, this is where you will open your eyes.",
 			"responses": [
 				{"text": "My thanks.", "action": "close"}
+			]
+		}
+	},
+
+	# Things to read, not people: the notice board in the square and the
+	# signpost outside each gate (scripts/readable_sign.gd; placed from
+	# ZoneLayout.READABLES, whose names are the keys here). Reading is
+	# client-only and gives nothing: the board says who pays for what and where
+	# it is, and the work is still taken from Aldric and Brom. Every direction
+	# and distance below is read off data/zone_layout.gd (a mile is 1,600 m);
+	# a camp or a road that moves there moves here.
+	"Notice Board": {
+		"npc_title": "The town square",
+		"root": {
+			"text": "Bills are nailed three deep under the board's little roof: the Watch's bounties, a provisioner's wants, warnings in a traveller's hand, and a plan of the town drawn small.",
+			"responses": [
+				{"text": "Read the Watch's bounties.", "goto": "watch"},
+				{"text": "Read the provisioner's bill.", "goto": "brom"},
+				{"text": "Read the warnings.", "goto": "warnings"},
+				{"text": "Look at the plan of the town.", "goto": "town"},
+				{"text": "Step away.", "action": "close"}
+			]
+		},
+		"watch": {
+			"text": "BY ORDER OF THE WATCH. Coin is paid for wolves, the pack that runs south of the east road a quarter mile out. For the restless dead, wherever bones walk: the Bonepile west of the walls is nearest. For Rotfang the Feared, who dens in the old rocks south of the mill and has killed three hunters. For the champions of the Broken Crypt, through the pass in the Greywood ridge. For the thing called the Undying, in the Sunken Barrow under the western hills. See Aldric the Guard at his post on the square. He gives each task to those he judges ready for it.",
+			"responses": [
+				{"text": "Read something else.", "goto": "root"},
+				{"text": "Step away.", "action": "close"}
+			]
+		},
+		"brom": {
+			"text": "WANTED BY BROM, PROVISIONER. Rats killed in the warrens beyond the north-east wall. Gnoll raiders driven off the flats east of town. The bandits who take a toll on the road, at their outpost in the hills to the north-west. Spiders, in the copse east of the flats, for their silk. Brom pays at his shop on the south side of the square.",
+			"responses": [
+				{"text": "Read something else.", "goto": "root"},
+				{"text": "Step away.", "action": "close"}
+			]
+		},
+		"warnings": {
+			"text": "In a traveller's hand, and no coin offered. Sable the Dark keeps a roost above Bat Hollow, under the ridge, north and a little west. Something old lives under the webs of the Spider Copse; the trappers call it the Ancient Crawler. Greth Bonecrusher holds the gnoll war camp at the end of the south road, a mile out. The Ossuary on the western crest and the Wraith Gate on the eastern cliff are not places to go alone. The roads are shut at all three doors.",
+			"responses": [
+				{"text": "Read something else.", "goto": "root"},
+				{"text": "Step away.", "action": "close"}
+			]
+		},
+		"town": {
+			"text": "North of the square: Hadrik's forge, and the shrine garden where Sister Maelis binds souls. East: Thalia Mourne's bank, and the Watch's post on the street to the tower gate. South: Brom's shop, and the inn. West: Elara's stall. A gate at the end of each street, a road beyond each gate, and a signpost on every road.",
+			"responses": [
+				{"text": "Read something else.", "goto": "root"},
+				{"text": "Step away.", "action": "close"}
+			]
+		}
+	},
+
+	"East Road Signpost": {
+		"npc_title": "Signpost",
+		"root": {
+			"text": "EAST ROAD. Wolves run south of the road, a quarter mile out. The Gnoll Flats, a third of a mile: the raiders camp north of the road, past a wrecked wagon. The Spider Copse, three quarters of a mile, north of the road. The road ends at a rockslide, under the cliff the Wraith Gate stands on.",
+			"responses": [
+				{"text": "Step away.", "action": "close"}
+			]
+		}
+	},
+
+	"North Road Signpost": {
+		"npc_title": "Signpost",
+		"root": {
+			"text": "NORTH ROAD. Rats, in the warrens east of the road, close under the walls. Bat Hollow, a third of a mile, west of the road. The pass through the Greywood ridge, half a mile. Beyond the pass, the Greywood, and the Broken Crypt in it. The road ends at fallen trees.",
+			"responses": [
+				{"text": "Step away.", "action": "close"}
+			]
+		}
+	},
+
+	"West Track Signpost": {
+		"npc_title": "Signpost",
+		"root": {
+			"text": "WEST TRACK. The farms. The Bonepile, north of the track and close by. The Boar Thicket, to the south-west. The track climbs past the bone fields to an overlook in the western hills, most of a mile out. The Sunken Barrow lies below the overlook and the Ossuary above it.",
+			"responses": [
+				{"text": "Step away.", "action": "close"}
+			]
+		}
+	},
+
+	"South Road Signpost": {
+		"npc_title": "Signpost",
+		"root": {
+			"text": "SOUTH ROAD. The mill, a quarter mile. The old rocks beyond it, half a mile: dire wolves den there. The gnoll war camp, a mile, on its shelf above the road. The road ends at the gnolls' stakes.",
+			"responses": [
+				{"text": "Step away.", "action": "close"}
 			]
 		}
 	}

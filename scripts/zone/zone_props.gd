@@ -86,7 +86,9 @@ static func wall(b: LowPoly, a: Vector3, c: Vector3, height: float, thick: float
 # A square tower `w` wide: a shaft, a wider belt at its head, battlements, and
 # a pointed roof `roof_h` high (0 for an open top).
 static func tower(b: LowPoly, xf: Transform3D, w: float, height: float, roof_h: float, roof: Color = ROOF_SLATE, color: Color = STONE_WALL) -> void:
-	b.box(xf, Vector3(w, height, w), color)
+	# The shaft stops a little under the belt's top: the belt covers it, and
+	# the two tops would otherwise lie in one plane.
+	b.box(xf, Vector3(w, height - 0.05, w), color)
 	b.box(_up(xf, height - 1.6), Vector3(w + 0.9, 1.6, w + 0.9), color.darkened(0.06))
 	for i in 4:
 		var side := Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
@@ -117,7 +119,9 @@ static func gate(b: LowPoly, xf: Transform3D, opening: float, clear: float, dept
 			xf * Vector3(inner - sx * 2.2, clear, depth * 0.5 + 0.02), STONE_WALL.darkened(0.12))
 		# A door leaf, swung open against the pier.
 		b.box(_off(xf, Vector3(sx * (opening * 0.5 - 0.12), 0, -depth * 0.5 - opening * 0.24), PI * 0.5), Vector3(opening * 0.48, clear - 0.4, 0.22), TIMBER)
-	b.box(_up(xf, clear), Vector3(opening + 0.2, top - clear, depth), STONE_WALL.darkened(0.04))
+	# The lintel reaches into both piers, so it is thinner than they are: set
+	# back from their faces, it shares none with them.
+	b.box(_up(xf, clear), Vector3(opening + 0.2, top - clear, depth - 0.12), STONE_WALL.darkened(0.04))
 	for k in [-0.33, 0.0, 0.33]:
 		b.box(_off(xf, Vector3(k * opening, top, -depth * 0.3)), Vector3(1.4, 0.9, depth * 0.3), STONE_WALL)
 
@@ -190,14 +194,19 @@ static func grave(b: LowPoly, xf: Transform3D, lean: float) -> void:
 	b.box(_off(xf, Vector3(0, 0, -1.1)), Vector3(0.9, 0.18, 1.9), Color(0.30, 0.25, 0.20))
 
 
-# A fence of posts and two rails from `a` to `c` (both on the ground).
-static func fence(b: LowPoly, a: Vector3, c: Vector3) -> void:
+# A fence of posts and two rails from `a` to `c` (both on the ground). A
+# stretch that carries on from another leaves out its `first_post`: the other
+# stretch's last post stands there already, and two posts in one place are
+# every face drawn twice.
+static func fence(b: LowPoly, a: Vector3, c: Vector3, first_post: bool = true) -> void:
 	var along := c - a
 	var length := Vector2(along.x, along.z).length()
 	if length < 0.5:
 		return
 	var posts := maxi(2, int(length / 3.0) + 1)
 	for i in posts:
+		if i == 0 and not first_post:
+			continue
 		b.box(LowPoly.at(a.lerp(c, float(i) / (posts - 1))), Vector3(0.14, 1.15, 0.14), TIMBER_PALE)
 	var yaw := atan2(-along.z, along.x)
 	for y in [0.45, 0.9]:
@@ -255,12 +264,16 @@ static func lookout(b: LowPoly, xf: Transform3D, height: float) -> void:
 			b.column(xf * LowPoly.leaning(Vector3(sx * 1.5, 0, sz * 1.5), atan2(-sz, sx), 0.0), 0.14, 0.12, height, 4, TIMBER)
 	b.box(_up(xf, height), Vector3(3.6, 0.2, 3.6), TIMBER_PALE)
 	for i in 4:
+		# Two rails run the full width and the other two stand between them, so
+		# no two cross at a corner.
 		var side := Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
-		b.box(xf * side * LowPoly.at(Vector3(0, height + 0.9, 1.75)), Vector3(3.6, 0.1, 0.1), TIMBER)
+		b.box(xf * side * LowPoly.at(Vector3(0, height + 0.9, 1.75)), Vector3(3.6 if i % 2 == 0 else 3.4, 0.1, 0.1), TIMBER)
 	b.column(_off(_up(xf, height + 2.2), Vector3.ZERO, PI * 0.25), 2.9, 0.0, 1.5, 4, ROOF_THATCH)
+	# The roof's posts start inside the platform's thickness, not on its
+	# underside, which they would share.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			b.box(_off(xf, Vector3(sx * 1.6, height, sz * 1.6)), Vector3(0.12, 2.3, 0.12), TIMBER)
+			b.box(_off(xf, Vector3(sx * 1.6, height + 0.1, sz * 1.6)), Vector3(0.12, 2.2, 0.12), TIMBER)
 	# The ladder.
 	b.box(xf * LowPoly.leaning(Vector3(0, 0, -1.9), 0.0, 0.16), Vector3(0.7, height + 0.2, 0.08), TIMBER_PALE)
 
@@ -278,7 +291,10 @@ static func arch(b: LowPoly, xf: Transform3D, span: float, pier_h: float, thick:
 	for i in stones:
 		var a := PI * (i + 0.5) / stones
 		var base := Vector3(cos(a) * r, pier_h + sin(a) * r, 0)
-		b.box(xf * Transform3D(Basis(Vector3(0, 0, 1), a - PI * 0.5), base), Vector3(seg, thick, depth), color.darkened(0.03 * (i % 2)))
+		# Each stone overlaps its neighbours along the curve, so no two
+		# neighbours (nor a stone and its pier) are as deep as each other:
+		# their faces would lie in one plane where they overlap.
+		b.box(xf * Transform3D(Basis(Vector3(0, 0, 1), a - PI * 0.5), base), Vector3(seg, thick, depth * (0.95 if i % 2 == 0 else 0.9)), color.darkened(0.03 * (i % 2)))
 
 
 # A tall thin spire, snapped off at a slant if `broken`.
@@ -288,3 +304,134 @@ static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, col
 	else:
 		b.column(xf, radius, radius * 0.5, height * 0.62, 6, color)
 		b.column(_up(xf, height * 0.62), radius * 0.5, 0.0, height * 0.38, 6, color.lightened(0.04))
+
+
+# --- The town's furniture --------------------------------------------------
+
+const IRON := Color(0.2, 0.2, 0.22)
+const WATER := Color(0.22, 0.34, 0.42)
+const EARTH := Color(0.30, 0.23, 0.16)
+const LEAF := Color(0.26, 0.42, 0.18)
+
+# A lamp post `height` tall: a post, an arm along +x and a lantern under its
+# end. The lantern's glass goes into `lamp` (a glow builder, lit at night).
+# Returns where the lantern hangs, for a light.
+static func lamp_post(b: LowPoly, lamp: LowPoly, xf: Transform3D, height: float = 3.4) -> Vector3:
+	b.box(xf, Vector3(0.16, height, 0.16), TIMBER)
+	b.box(_off(xf, Vector3(0.38, height - 0.32, 0)), Vector3(0.9, 0.1, 0.1), TIMBER)
+	var hang := Vector3(0.72, height - 0.78, 0)
+	lamp.box(_off(xf, hang), Vector3(0.24, 0.36, 0.24), FLAME_CORE)
+	# A cap over the glass and a plate under it, both wider than it is.
+	b.column(_off(xf, hang + Vector3(0, 0.36, 0), PI * 0.25), 0.2, 0.04, 0.16, 4, IRON)
+	b.box(_off(xf, hang + Vector3(0, -0.06, 0)), Vector3(0.3, 0.06, 0.3), IRON)
+	return xf * (hang + Vector3(0, 0.18, 0))
+
+
+# A notice board facing -z: two posts, a board between them under a little
+# roof, and the notices pinned to it (each sunk a little into the board and
+# standing proud of it, none over another).
+static func notice_board(b: LowPoly, xf: Transform3D) -> void:
+	for sx in [-1.0, 1.0]:
+		b.box(_off(xf, Vector3(sx * 1.05, 0, 0)), Vector3(0.16, 2.3, 0.16), TIMBER)
+	b.box(_off(xf, Vector3(0, 0.85, 0)), Vector3(1.94, 1.25, 0.08), TIMBER_PALE)
+	b.gable(xf * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 2.3, 0)), Vector3(0.7, 0.3, 2.6), ROOF_THATCH)
+	var notices := [
+		[-0.62, 1.42, 0.5, 0.56, CANVAS], [0.0, 1.5, 0.44, 0.5, CANVAS.lightened(0.12)], [0.58, 1.36, 0.52, 0.62, CANVAS.darkened(0.08)],
+		[-0.56, 0.95, 0.42, 0.36, CANVAS.darkened(0.14)], [0.02, 0.98, 0.5, 0.4, CANVAS], [0.6, 0.94, 0.4, 0.32, CANVAS.lightened(0.08)],
+	]
+	for n in notices:
+		b.box(_off(xf, Vector3(n[0], n[1], -0.048)), Vector3(n[2], n[3], 0.03), n[4])
+	# A red seal on the Watch's bill.
+	b.box(_off(xf, Vector3(-0.62, 1.48, -0.062)), Vector3(0.1, 0.1, 0.02), BANNER_RED)
+
+
+# The well: a stone ring, two posts and a small roof over the winch.
+static func well(b: LowPoly, xf: Transform3D) -> void:
+	b.column(xf, 1.4, 1.4, 0.9, 8, STONE_DARK, SHADOW)
+	for sx in [-1.0, 1.0]:
+		b.box(_off(xf, Vector3(sx * 1.3, 0, 0)), Vector3(0.18, 2.6, 0.18), TIMBER)
+	b.gable(_up(xf, 2.6), Vector3(3.4, 0.9, 2.0), ROOF_THATCH)
+	b.column(xf * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(1.2, 2.2, 0)), 0.09, 0.09, 2.4, 5, TIMBER_PALE)
+
+
+# A handcart, its shafts along -z.
+static func cart(b: LowPoly, xf: Transform3D) -> void:
+	b.box(_off(xf, Vector3(0, 0.6, 0)), Vector3(1.3, 0.12, 2.2), TIMBER_PALE)
+	for sx in [-1.0, 1.0]:
+		b.box(_off(xf, Vector3(sx * 0.62, 0.72, 0)), Vector3(0.06, 0.4, 2.2), TIMBER)
+		# A wheel: a short column on its side, outside the bed.
+		b.column(xf * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(sx * 0.78 + 0.05, 0.55, 0.2)), 0.55, 0.55, 0.1, 9, TIMBER)
+		b.box(xf * LowPoly.leaning(Vector3(sx * 0.5, 0.62, -1.1), 0.0, -1.35), Vector3(0.07, 1.5, 0.07), TIMBER)
+	b.box(_off(xf, Vector3(0, 0.72, 1.07)), Vector3(1.18, 0.4, 0.06), TIMBER)
+
+
+# A stack of split logs along x.
+static func woodpile(b: LowPoly, xf: Transform3D, length: float = 2.0) -> void:
+	var r := 0.17
+	for row in 3:
+		for k in 4 - row:
+			var z := (k - (3 - row) * 0.5) * r * 2.05
+			b.column(xf * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(length * 0.5, r + row * r * 1.78, z)), r, r, length, 6, TIMBER_PALE.darkened(0.06 * row))
+
+
+# A pell: the post a guard practises cuts on.
+static func training_post(b: LowPoly, xf: Transform3D) -> void:
+	b.column(xf, 0.15, 0.13, 1.9, 6, TIMBER)
+	b.box(_off(xf, Vector3(0, 1.25, 0)), Vector3(1.3, 0.1, 0.1), TIMBER)
+	b.blob(_up(xf, 2.05), Vector3(0.24, 0.26, 0.24), 0.12, ROOF_THATCH)
+
+
+# An anvil on its block.
+static func anvil(b: LowPoly, xf: Transform3D) -> void:
+	b.column(xf, 0.32, 0.28, 0.5, 7, TIMBER)
+	b.box(_up(xf, 0.5), Vector3(0.78, 0.2, 0.26), IRON)
+	b.box(_off(xf, Vector3(0.1, 0.7, 0)), Vector3(0.5, 0.1, 0.34), IRON.lightened(0.1))
+
+
+# A trough of water, long along z.
+static func trough(b: LowPoly, xf: Transform3D, length: float = 1.8) -> void:
+	b.box(xf, Vector3(0.7, 0.5, length), TIMBER)
+	var was := b.solid
+	b.solid = false
+	b.box(_up(xf, 0.5), Vector3(0.56, 0.03, length - 0.14), WATER)
+	b.solid = was
+
+
+# A rack of spears along x.
+static func weapon_rack(b: LowPoly, xf: Transform3D) -> void:
+	for sx in [-1.0, 1.0]:
+		b.box(_off(xf, Vector3(sx * 0.8, 0, 0)), Vector3(0.1, 1.3, 0.1), TIMBER)
+	b.box(_off(xf, Vector3(0, 1.1, 0)), Vector3(1.8, 0.08, 0.08), TIMBER_PALE)
+	b.box(_off(xf, Vector3(0, 0.25, 0)), Vector3(1.8, 0.08, 0.08), TIMBER_PALE)
+	for k in 4:
+		var x := -0.6 + k * 0.4
+		b.column(xf * LowPoly.leaning(Vector3(x, 0.02, 0.22), PI, 0.1), 0.03, 0.03, 2.2, 4, TIMBER_PALE)
+		b.cone(xf * LowPoly.leaning(Vector3(x, 0.02, 0.22), PI, 0.1) * LowPoly.at(Vector3(0, 2.2, 0)), 0.07, 0.3, 4, IRON.lightened(0.25))
+
+
+static func hay_bale(b: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+	b.box(xf, Vector3(1.2, 0.75, 0.8) * s, ROOF_THATCH)
+
+
+# A kitchen garden bed `w` by `d`: turned earth and rows of green, drawn only
+# (it starts under the ground and ends above it, so it shares no face with it).
+static func garden_bed(b: LowPoly, xf: Transform3D, w: float, d: float) -> void:
+	var was := b.solid
+	b.solid = false
+	b.box(_up(xf, -0.1), Vector3(w, 0.2, d), EARTH)
+	var rows := maxi(1, int(d / 0.8))
+	for r in rows:
+		var z := -d * 0.5 + (r + 0.5) * d / rows
+		var plants := maxi(2, int(w / 0.7))
+		for k in plants:
+			var x := -w * 0.5 + (k + 0.5) * w / plants
+			b.blob(_off(xf, Vector3(x, 0.24, z)), Vector3(0.2, 0.18, 0.2), 0.2, LEAF)
+	b.solid = was
+
+
+# A sign hung from a bracket on a wall: the bracket reaches out along -z from
+# the transform (which is on the wall's face, at the bracket's height).
+static func hanging_sign(b: LowPoly, xf: Transform3D, color: Color) -> void:
+	b.box(_off(xf, Vector3(0, 0, -0.55)), Vector3(0.08, 0.08, 1.2), IRON)
+	b.box(_off(xf, Vector3(0, -0.85, -0.7)), Vector3(0.06, 0.7, 0.8), color)
+	b.box(_off(xf, Vector3(0, -0.15, -0.7)), Vector3(0.03, 0.15, 0.03), IRON)
