@@ -37,8 +37,8 @@ const SHOTS := [
 	["c_sunken_barrow", Vector3(-1300, 3.0, 40), Vector3(-1600, 0, 60)],
 	["d_wraith_gate", Vector3(1300, 2.0, 150), Vector3(1506, 76, 40)],
 	# The town.
-	["town_square", Vector3(-26, 1.8, 14), Vector3(30, 6, -24)],
-	["town_from_above", Vector3(-150, 110, 170), Vector3(0, 0, 0)],
+	["town_square", Vector3(0, 1.7, 0), Vector3(0, 2.2, -12)],
+	["town_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
 	["town_west_farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
 	# Camps and set pieces.
 	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],
