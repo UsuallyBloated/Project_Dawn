@@ -4140,6 +4140,37 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   on the go. Not confirmed from the journal: the lines for 18:38 to 18:41 UTC were not pasted;
   the timing says flight (the town to the edge is 2 km, and the logout came under three minutes
   after the last pasted line). The GM's corpse (char 58) lies out there until its 7 days run out.
+  **BUILT 2026-11-30 (user: "go ahead, build it"), pending the redeploy, the next zip and the
+  playtest** (server `e3d0407` on the deploy branch, pushed, hosting `d16ed7e`; client
+  `e34f5df` on the deploy branch; `gm_flight_checklist.md` section 10, 5 rows; no wire change,
+  no DLL, no migration, so the server half is an ordinary redeploy whose boot line reads
+  `build="e3d0407"`). `Terrain::hold_to_plate`: a body that stands on the plate stays on it. A
+  walking step that would carry it off ends at the edge and what is left of it runs along the
+  edge, under the same slope rule as any step (`player_step`); a falling body is held the same
+  way and comes down at the edge, on the map (the airborne branch of `tick/movement.rs`, a
+  slide down a face or a turn round a trunk included); a step turned past the edge by a solid
+  is not taken. The edge holds from the inside only: a body already off the plate is left
+  alone and nothing is ever moved onto it. A hold is no slope refusal and is not counted as
+  one. The client's body does the same on each frame's movement (`player.gd`
+  `_hold_to_plate`), so it stops at the edge without being pulled back; that half rides the
+  next zip, and until then a GM on the `05ccfdd` zip sees the body step out at the edge and
+  snap back while the server holds it. Tests, each failing with the hold disabled: three unit
+  tests on the rule, `nobody_steps_off_the_plate` (3,924 walkers round the compiled plate's
+  edge with the real step), two with a real client on a raised ground of their own (a walk to
+  the edge ends there unhurt and slides along it; a 30 m fall toward the edge lands on the
+  plate), and `tools/probe_plate_edge.gd` (9 checks, 7 failing with the body's hold off). 763
+  server tests, fmt and clippy clean, all 21 client checks green. **The test harness's default
+  ground went from 400 m to the zone's 4 km** (flat): six camp-walking tests start at x = -200
+  and walk to the Bonepile's spawn at -216, across the old test plate's edge. Rule A5 has the
+  sentence. **Flagged:** a body that comes to rest on a face too steep to stand on at the very
+  edge, the face falling away outward, has nowhere to slide and stays there until it flies or
+  ports (a GM-only spot; `/fly` gets out); a mob a GM dev-spawns past the edge is not held
+  (mobs are not); a body already off the plate (none but that corpse's owner, who respawns at
+  the bind) is not pulled in. **DEPLOYED 2026-11-30 22:23 UTC** (R720 boot line
+  `build="e3d0407" min_client=0.3.0 dev_cmds=false roamers=on`, the same terrain and obstacle
+  hashes, nobody online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check
+  mismatches=0`); `gm_flight_checklist.md` section 10 is runnable now, the server's half on
+  any zip.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);

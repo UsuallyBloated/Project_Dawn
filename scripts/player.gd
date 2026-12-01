@@ -553,6 +553,15 @@ func _physics_process(delta: float) -> void:
 		var blend_z := lerpf(global_position.z, _server_pos_target.z, blend)
 		global_position = Vector3(blend_x, global_position.y, blend_z)
 
+	# The plate's edge. The server holds a body that stands on the plate to it
+	# (world/terrain.rs `hold_to_plate`): no step, fall or turn round a tree
+	# carries it past the mesh, where the ground is the floor far below. The
+	# body here is held the same way on the frame's whole movement, or it would
+	# walk on off the mesh, begin to fall, and be pulled back each time the
+	# server said where it really was.
+	var terrain := _zone_terrain()
+	global_position = _hold_to_plate(frame_start, global_position, terrain)
+
 	# What stands on the ground. The frame's whole movement (the step above and
 	# the blend, which pulls in a straight line that can cut through a trunk)
 	# is judged by the server's own rule: turned aside or stopped at a tree, a
@@ -562,7 +571,8 @@ func _physics_process(delta: float) -> void:
 	if _obstacles != null:
 		var held := _obstacles.resolve(frame_start, Vector2(global_position.x, global_position.z), ZoneObstacles.BODY_RADIUS)
 		if _obstacles.last_deflected:
-			global_position = Vector3(held.x, global_position.y, held.y)
+			global_position = _hold_to_plate(frame_start,
+				Vector3(held.x, global_position.y, held.y), terrain)
 
 # Whether a Move is due: one per server tick (20 Hz), whatever the frame rate.
 # What is left over after a send is carried, so the average rate stays exact
@@ -701,7 +711,7 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 
 	var flown := FlyGlide.advance(_fly_vel, target, delta)
 	_fly_vel = flown[1]
-	var terrain := _fly_terrain()
+	var terrain := _zone_terrain()
 	var wanted: Vector3 = global_position + flown[0]
 	var p := _fly_clamp(wanted, terrain)
 	# Held at the plate's edge, the ground or the ceiling, the velocity into it
@@ -747,16 +757,41 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 	if descending and p.y <= ground + 0.01:
 		stop_flight()
 
-func _fly_terrain() -> TerrainMesh:
+# The zone's ground, found by its group; null in a scene that has none.
+func _zone_terrain() -> TerrainMesh:
 	return get_tree().get_first_node_in_group(TerrainMesh.GROUP) as TerrainMesh
 
-# Where a flier may be: on the plate, above the ground under that spot and
-# below the ceiling, the server's own clamps in the server's order.
-func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
+# Whether a world point is on the plate: within the terrain mesh's extent, its
+# edge included (the server's `Terrain::on_plate`). No terrain, no plate.
+func _on_plate(terrain: TerrainMesh, x: float, z: float) -> bool:
+	if terrain == null:
+		return false
+	var extent: float = terrain.grid_size * terrain.cell_size
+	var lx := x - terrain.global_position.x + extent * 0.5
+	var lz := z - terrain.global_position.z + extent * 0.5
+	return lx >= 0.0 and lx <= extent and lz >= 0.0 and lz <= extent
+
+# The nearest point on the plate, the height kept (`Terrain::clamp_to_plate`).
+func _clamp_to_plate(p: Vector3, terrain: TerrainMesh) -> Vector3:
 	if terrain != null:
 		var half: float = terrain.grid_size * terrain.cell_size * 0.5
 		p.x = clampf(p.x, terrain.global_position.x - half, terrain.global_position.x + half)
 		p.z = clampf(p.z, terrain.global_position.z - half, terrain.global_position.z + half)
+	return p
+
+# Where a body that stood at `from` (its XZ) may be when its frame asks for
+# `p`: at the plate's edge if the frame would carry it off the plate, what is
+# left of the movement running along the edge (`Terrain::hold_to_plate`). The
+# edge holds from the inside only: a body already off the plate is left alone.
+func _hold_to_plate(from: Vector2, p: Vector3, terrain: TerrainMesh) -> Vector3:
+	if not _on_plate(terrain, from.x, from.y) or _on_plate(terrain, p.x, p.z):
+		return p
+	return _clamp_to_plate(p, terrain)
+
+# Where a flier may be: on the plate, above the ground under that spot and
+# below the ceiling, the server's own clamps in the server's order.
+func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
+	p = _clamp_to_plate(p, terrain)
 	var ground := _ground_of(terrain, p.x, p.z)
 	p.y = clampf(p.y, ground, maxf(FLY_CEILING, ground))
 	return p
@@ -764,7 +799,7 @@ func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
 # The ground under a world point: the zone's TerrainMesh where there is one
 # (its `height_at` is local to the node), the floor at 0 otherwise.
 func _fly_ground_at(x: float, z: float) -> float:
-	return _ground_of(_fly_terrain(), x, z)
+	return _ground_of(_zone_terrain(), x, z)
 
 func _ground_of(terrain: TerrainMesh, x: float, z: float) -> float:
 	if terrain == null:
