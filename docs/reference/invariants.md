@@ -274,6 +274,28 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_line_from_inside_a_crown_sees_out_and_other_solids_still_block`,
 `a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`
 
+### A7. Water is the server's
+Where water is, and what it does to a body, is the server's own (`data/waters.toml`, held to
+the client's `ZoneLayout.WATERS` by `tools/check_water_lockstep.gd`). A body in water deeper
+than its draft is carried by the server between the bed and the floating height at a
+swimmer's share of its run speed: no vertical a client sends puts it above the one or under
+the other, and on dry ground a vertical moves nobody. Deep water catches a fall at no cost
+and shallow water catches nothing. A land creature never stands in swimming depth: its step
+there is refused as a step up a face is, so it evades at a shore as below a cliff, and the
+water is an escape and never a place to kill from; nothing roams or is put there. Water is a
+road (a swimmer lands wherever the ground rises gently out of it), so the walk that proves
+nobody leaves the zone swims too, and a water is closed at the edge of its reach. Why: a
+modified client that sent its own depth or walked the bed at a run, a lake that was a free
+perch over every mob on its shore, and a shore that was a way onto ground the walkers'
+proof never looked at.
+Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
+`a_swimmer_dives_to_the_bed_and_rises_to_the_surface_and_no_further`,
+`deep_water_catches_a_fall_and_shallow_water_does_not`, `a_swimmer_walks_out_up_a_bank`,
+`a_land_mob_stops_at_swimming_depth_and_evades_there`, `a_pet_swims_where_a_land_mob_does_not`,
+`swimming_depth_is_never_roamable`,
+`every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
+`a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and
