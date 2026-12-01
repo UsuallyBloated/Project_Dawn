@@ -4384,6 +4384,55 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   nothing; land mobs stop at the shore and evade, pets swim with their owner; fighting and
   casting allowed, no sitting; corpses sink; slice 1 (swimming without air, no wire change)
   ships with the terrain and slice 2 (air, drowning, the skill) at the next bump day.
+  **SLICE 1 BUILT 2026-12-01 on `feat/terrain-sample` in BOTH repos, pending the merge, the
+  export and the redeploy together, and the playtest** (server `50cad77` in
+  `F:\Projects\server-terrain`, client `6db0268` in `F:\Projects\Project_Dawn-terrain`,
+  committed locally, not pushed, nothing merged, exported or deployed;
+  `terrain_and_swimming_checklist.md`, 31 rows, on the client branch; no wire change, no
+  migration). **Server:** `data/waters.toml` and `world/water.rs` (a level over whatever
+  ground lies below it within reach of a centre; `FLOAT_DRAFT` 1.3 m, `CUSHION_DEPTH` 2 m,
+  `SWIM_SPEED_SHARE` 0.35), carried by the terrain (`Terrain::water_level`, `float_height`;
+  the compiled ground has the compiled waters, a test's ground has none unless it asks). The
+  movement step has a swimming branch: a body at or under the floating height over water
+  deeper than its draft is carried in three dimensions at 35% of its run speed, clamped
+  between the bed and the floating height whatever vertical is sent; a walker stepping into
+  swimming depth is afloat; a fall that reaches 2 m or more of water ends afloat at no cost
+  and shallower water catches nothing; ground standing above a swimmer is climbed by the
+  slope rule or holds it (a face is a wall from the water too); leaving over low ground is a
+  fall like any other. The Move handler keeps a swimmer's vertical (clamped to one length)
+  and still zeroes everyone else's; Sit is refused with "You cannot sit while swimming."
+  A land mob's step into swimming depth is refused exactly as a step up a face is, so the
+  stuck clock and the evade rule hold at a shore; a pet is carried at the floating height;
+  the roam map leaves swimming depth out; the zone's walk-out test reads a vertex under
+  swimming depth at the floating height (water is a road). **Client:** the body predicts the
+  same step (`player.gd` `_swim_step`, position by position as the server takes it, with no
+  collider in the way), forward follows the camera's pitch and the jump key rises, the
+  depth is blended to the server's word, sitting is refused; `ZoneWater` washes the screen
+  under a surface; `ZoneLayout.FLOAT_DRAFT`, `WATER_REACH`, `float_height_over`; five new
+  constant pairs and `tools/check_water_lockstep.gd` (23 checks now); the terrain author's
+  report has a water section (a lake matches its water, has swimming depth, is closed at
+  the edge of its reach, nothing that stands is put in it) and its walk swims. **Tests:**
+  twelve server unit tests and one end to end with a real client (walk in, float at 7.7 m
+  over a bed at 4 m, dive to the bed, rise, sit refused), the suite 523 unit and 211 world,
+  fmt and clippy clean; three planted faults each caught (no clamp between bed and surface,
+  a mob allowed into swimming depth, any water catching a fall); `tools/probe_swimming.gd`,
+  12 checks on the real body; all 23 client checks and the flight, plate-edge and town
+  probes green against the server branch; rule A7 in `invariants.md` on the branch.
+  **Exploit lens, as built:** the server takes every swim step itself; a forged vertical is
+  ignored on land and clamped in water; speed is the server's; a mob held at the shore is
+  evading after a second, so nothing is killed from the water; a swimmer cannot climb what a
+  walker cannot. **Not built, by the plan:** air, drowning and the Swimming skill (slice 2),
+  so nobody drowns yet and everyone swims at the skill-less 35%; corpses and bags do not
+  sink (a body that dies afloat leaves its corpse where it died). **Flagged:** a login while
+  afloat comes back on the bed and swims up (harmless without air; slice 2 must save the
+  depth); a charmed mob released in deep water cannot step out, evades, and warps home when
+  its stuck clock runs out (the design's "handed back at the nearest shore" is not built);
+  other players see a swimmer's body riding low with no swimming pose; the surface is not
+  drawn from below (under water you see the tinted sky); the walk soak has no water in its
+  random grounds yet; the client's body is a point in the water (it can come closer to an
+  underwater rock face than its capsule would on land). **To ship with the terrain:** raise
+  the minimum client on both sides (rule L4), merge both branches, export and redeploy
+  together.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

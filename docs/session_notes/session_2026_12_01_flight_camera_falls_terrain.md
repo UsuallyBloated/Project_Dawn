@@ -163,3 +163,43 @@ summaries); Allakhazam's EQ Swimming page gave the shape without numbers; warcra
 gave WoW's numbers (67% of run speed; 60 seconds of air in the original game; a mob that
 cannot swim evades at the shore); the SWG wiki page refused the reader and a search found
 nothing.
+
+## 7. Swimming, slice 1, built
+
+The user: "yes to all" (the nine decisions, each as recommended). Built on
+`feat/terrain-sample` in both worktrees, after merging the deploy branches in (the fall rule,
+the flight camera): server `50cad77`, client `7e626ca` and `6db0268`. Local only.
+
+**Server** (`F:\Projects\server-terrain`): `data/waters.toml`, `world/water.rs`
+(`Waters`, `level_over`, `float_height`, the four constants), `Terrain::with_waters` /
+`water_level` / `float_height` (the compiled ground carries the compiled waters);
+`PerConnection.swimming`; the Move handler's swimmer arm and the Sit refusal;
+`tick/movement.rs`: `run_speed`, the swimming branch, the water catch in the falling branch,
+the float on walking into swimming depth; `Entity::step_on`'s water rule (a land mob refused,
+a pet carried); `RoamMap::build` leaving swimming depth out; `terrain_content.rs`'s walk
+reading water as a road; a `still water` log line at boot.
+
+**Client** (`F:\Projects\Project_Dawn-terrain`): `player.gd` (`is_swimming`,
+`_swim_step`, swim-where-you-look, the depth blended to the server's, the sit refusal);
+`ZoneWater`'s wash under a surface; `ZoneLayout.FLOAT_DRAFT`, `float_height_over`;
+`check_water_lockstep.gd`, five constant pairs; the author's `_report_water` and
+`_swum_heights`; `probe_swimming.gd`; rule A7; `terrain_and_swimming_checklist.md` (31 rows).
+
+**What the client probe caught in my first cut:** the body followed the lake's bed down
+(the floor snap of `move_and_slide`) instead of floating, and could not climb out (its
+capsule met the bank while a clamp held it down). The swim step is now position by position,
+as the server's is.
+
+**What the auto-mode classifier caught:** a planted-fault command of mine ended in
+`git checkout -- data/zone_layout.gd`, which would have thrown away uncommitted work in that
+file. Planted faults now run only on a committed tree and are reverted by the reverse edit.
+
+**Checked:** server fmt and clippy clean, 523 unit and 211 world tests; planted faults (no
+clamp, a mob in swimming depth, any water catching a fall) each caught; all 23 client checks
+against the server branch; `probe_swimming` 12, `probe_flight_toggle` 27,
+`probe_fly_reconciler` 26, `probe_flight_camera_arm` 9, `probe_plate_edge` 9, `probe_town`
+79; the author's report clean with its water section; one render from under the tarn's
+surface looked at (the wash shows; the surface is not drawn from below).
+
+**To ship:** raise the minimum client on both sides, merge both branches into the deploy
+branches, export, redeploy; then the checklist.

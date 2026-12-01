@@ -246,3 +246,24 @@ for swimming (none: EverQuest had none that I could confirm).
 - [Project 1999 wiki: Everlasting Breath](https://wiki.project1999.com/Everlasting_Breath)
 - [Warcraft Wiki: Swimming](https://warcraft.wiki.gg/wiki/Swimming)
 - [Warcraft Wiki: Breath](https://warcraft.wiki.gg/wiki/Breath)
+
+## As built: slice 1 (2026-12-01)
+
+On `feat/terrain-sample` in both repos (server `50cad77`, client `6db0268`), local, pending
+the merge with the terrain. Built as designed, with these notes:
+
+- **Neutral in the water.** A swimmer holds its depth when nothing is asked of it; it does
+  not drift up. A body that walks in or falls in comes to rest at the floating height.
+- **Speed is the skill-less 35% for everyone** until slice 2 brings the skill.
+- **The body is a point in the water** on both sides (the server always was): the client's
+  swim step moves the body by position, as the server does, and asks the ground and the
+  obstacle rule, not its collider.
+- **A charm ending in deep water** leaves the mob where it is; it cannot step, so it evades
+  and warps home when its stuck clock runs out. The design's "handed back at the nearest
+  shore" is not built.
+- **A login afloat** comes back on the bed and swims up. Harmless without air; slice 2 saves
+  the depth.
+- **Corpses float** where the body died until slice 2 sinks them.
+- **The author's report** holds a new rule the design did not name: a water must be closed
+  at the edge of its reach (no ground below its level there), or its surface would stop in
+  mid-air.
