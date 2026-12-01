@@ -145,6 +145,8 @@ func grow_cell(cell: Vector2i) -> Node3D:
 		if slope > ZoneFlora.MAX_SLOPE or _flora.is_blocked(p):
 			continue
 		var ground := _terrain.height_at(w.x, w.y)
+		if ZoneLayout.water_level_over(p, ground) > -INF:
+			continue
 		var high := clampf(ground / TINT_TOP, 0.0, 1.0)
 		var rock := smoothstep(ROCK_FROM, ROCK_FULL, 1.0 / sqrt(1.0 + slope * slope))
 		if keep >= share.x * lerpf(1.0, HIGH_SHARE, high) * (1.0 - rock):

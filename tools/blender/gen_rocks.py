@@ -4,6 +4,7 @@
 # listed in scenery_variants.toml (laid out in a row, 6 m apart):
 #
 #   blender --background --factory-startup --python tools/blender/gen_rocks.py -- boulder <out.blend>
+#   blender --background --factory-startup --python tools/blender/gen_rocks.py -- crag <out.blend>
 #
 # The .blend can be opened in Blender: each variant's modifier shows the sliders
 # and the Seed. The game never reads it; export_scenery.py makes the .glb files.
@@ -11,6 +12,9 @@
 # A boulder is one convex solid (a convex hull), so the obstacle bake's solid
 # for it is the rock itself. It carries "part" (0), "Col" (a flat placeholder
 # colour, lighter on faces that look up) and "UVMap".
+#
+# A crag is the same solid at the size of a house or a tower: the large rocks
+# that break a view (2026-12-01), placed by hand and in outcrops.
 #
 # Size and origin follow the placeholder boulder in scripts/zone/zone_flora.gd
 # (about 2.5 x 2.1 x 1.7 m, its lowest point 0.3 m under the origin), because
@@ -31,7 +35,7 @@ STONE = (0.47, 0.46, 0.44, 1.0)
 MAX_CUTS = 8
 
 
-def build_boulder():
+def build_boulder(name="PD Boulder", size=(2.5, 2.1, 1.7), size_max=12.0, bury_default=0.3, bury_max=3.0):
     """A fractured block. Random points are scattered over a shape between a
     ball and a box (Squareness), pushed in and out a little (Lumpiness), cut
     by up to eight random planes and a flat base, then wrapped in a convex
@@ -40,12 +44,12 @@ def build_boulder():
 
     The shape is made in a unit space (a ball of radius 1) and stretched to
     Length, Width and Height last; stretching keeps a flat face flat."""
-    g = sn.Graph("PD Boulder")
+    g = sn.Graph(name)
     seed = g.slider("Seed", "INT", 1)
-    length = g.slider("Length", "FLOAT", 2.5, 0.3, 12.0)
-    width = g.slider("Width", "FLOAT", 2.1, 0.3, 12.0)
-    height = g.slider("Height", "FLOAT", 1.7, 0.2, 12.0)
-    bury = g.slider("Bury", "FLOAT", 0.3, 0.0, 3.0)
+    length = g.slider("Length", "FLOAT", size[0], 0.3, size_max)
+    width = g.slider("Width", "FLOAT", size[1], 0.3, size_max)
+    height = g.slider("Height", "FLOAT", size[2], 0.2, size_max)
+    bury = g.slider("Bury", "FLOAT", bury_default, 0.0, bury_max)
     points = g.slider("Points", "INT", 36, 8, 80)
     squareness = g.slider("Squareness", "FLOAT", 0.4, 0.0, 1.0)
     lumpiness = g.slider("Lumpiness", "FLOAT", 0.12, 0.0, 0.5)
@@ -131,8 +135,16 @@ def build_boulder():
     return g.finish(rock)
 
 
-BUILDERS = {"boulder": build_boulder}
-SPACING = {"boulder": 6.0}
+def build_crag():
+    """A crag: the boulder's fractured block at the size of a house or a
+    tower (6 to 25 m), one convex solid like it, so a body walks round it and
+    a spell does not pass through it. Stood deeper in the ground than a
+    boulder (Bury), since it is set on slopes and at the feet of cliffs."""
+    return build_boulder("PD Crag", (9.0, 7.0, 12.0), 40.0, 1.2, 8.0)
+
+
+BUILDERS = {"boulder": build_boulder, "crag": build_crag}
+SPACING = {"boulder": 6.0, "crag": 30.0}
 
 # Run as a script it builds a kind; export_scenery.py imports BUILDERS instead.
 if __name__ == "__main__":

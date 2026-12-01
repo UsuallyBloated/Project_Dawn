@@ -47,6 +47,10 @@ const PINE_GREEN := Color(0.14, 0.27, 0.17)
 const LEAF_GREEN := Color(0.28, 0.40, 0.17)
 const DARK_LEAF := Color(0.14, 0.20, 0.15)
 const BONE := Color(0.84, 0.81, 0.70)
+# How dark a crag is drawn, lowest to highest: the models carry the boulders'
+# pale stone, and a crag stands against the ground's own rock (the cliffs'
+# darker grey, assets/materials/terrain.gdshader), so it is brought down to it.
+const CRAG_TINT := Vector2(0.70, 0.84)
 
 # What grows. `model` is the folder its variants are in and `variants` which of
 # them it draws; `scale` is the range of sizes; `near` is how far the model is
@@ -73,6 +77,11 @@ const KINDS := {
 		"near": 460.0, "sink": 0.05, "bake": "merge"},
 	"boulder": {"model": "boulder", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "scale": Vector2(0.5, 2.0),
 		"near": 1000.0, "sink": 0.25, "tumble": true, "bake": "merge"},
+	# The large rocks (tools/blender/gen_rocks.py's crags, 7 to 19 m high):
+	# stood by hand from ZoneLayout.ROCKS, never scattered, each with its own
+	# variant, turn and size, and seen from across the zone.
+	"crag": {"model": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
+		"near": 2600.0, "sink": 0.5, "bake": "merge", "stood": true},
 	"bones": {"model": "bones", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15),
 		"near": 520.0, "sink": 0.05, "bake": "pieces"},
 	"skeleton": {"model": "skeleton", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
@@ -120,6 +129,7 @@ func build() -> void:
 	var planted := 0
 	for region in ZoneLayout.SCATTER:
 		planted += _scatter(region, terrain, clump, buckets)
+	planted += _stand_rocks(terrain, buckets)
 	for key in buckets:
 		_emit(key, buckets[key], terrain)
 	# The log autoload is looked up, never named: this script is also compiled
@@ -256,6 +266,8 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		var w := ZoneLayout.to_world_xz(p)
 		if terrain.slope_at(w.x, w.y) > MAX_SLOPE:
 			continue
+		if ZoneLayout.water_level_over(p, terrain.height_at(w.x, w.y)) > -INF:
+			continue
 		var kind: String = names[names.size() - 1]
 		for k in totals.size():
 			if throw <= totals[k]:
@@ -284,6 +296,34 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		bucket["tint"].append(Color(tint + warm, tint, tint - warm))
 		planted += 1
 	return planted
+
+
+# The rocks stood by hand (ZoneLayout.ROCKS): each a crag variant at a map
+# point, with its turn (a map yaw, degrees) and its size. They go into the same
+# batches as everything scattered, so the obstacle bake and the tools read them
+# the same way.
+func _stand_rocks(terrain: TerrainMesh, buckets: Dictionary) -> int:
+	var info: Dictionary = KINDS["crag"]
+	var stood := 0
+	for rock in ZoneLayout.ROCKS:
+		var w := ZoneLayout.to_world_xz(rock["at"])
+		var s: float = rock.get("scale", 1.0)
+		var basis := Basis(Vector3.UP, ZoneLayout.yaw_to_world(deg_to_rad(float(rock.get("yaw", 0.0))))).scaled(Vector3(s, s, s))
+		var ground := terrain.height_at(w.x, w.y) - float(info["sink"]) * s - float(rock.get("sink", 0.0))
+		var cell := Vector2i(int(floor(w.x / CELL)), int(floor(w.y / CELL)))
+		var key := "%d,%d,crag" % [cell.x, cell.y]
+		if not buckets.has(key):
+			buckets[key] = {"cell": cell, "kind": "crag", "variants": {}}
+		var by_variant: Dictionary = buckets[key]["variants"]
+		var variant: int = rock["variant"]
+		if not by_variant.has(variant):
+			by_variant[variant] = {"xf": [], "tint": PackedColorArray()}
+		# A steady tint from where it stands, so two crags side by side differ.
+		var tint := CRAG_TINT.x + float(posmod(spot_hash(w), 1000)) / 1000.0 * (CRAG_TINT.y - CRAG_TINT.x)
+		by_variant[variant]["xf"].append(Transform3D(basis, Vector3(w.x, ground, w.y)))
+		by_variant[variant]["tint"].append(Color(tint + 0.01, tint, tint - 0.015))
+		stood += 1
+	return stood
 
 
 # The scale a planted thing grows to from its size throw (0 to 1).

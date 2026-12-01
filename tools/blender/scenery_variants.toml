@@ -202,6 +202,86 @@ Squareness = 0.75
 Cuts = 3
 "Cut Depth" = 0.5
 
+# Crags: the large rocks that break a view (2026-12-01). One convex solid
+# each, 7 to 20 m high; ZoneFlora scales them 0.8 to 1.25.
+
+# A tall rough block
+[[crag]]
+variant = 1
+Seed = 2101
+Length = 9.0
+Width = 7.5
+Height = 14.0
+Squareness = 0.55
+Cuts = 6
+"Cut Depth" = 0.35
+"Cut Tilt" = 0.3
+Lumpiness = 0.1
+
+# A leaning spire
+[[crag]]
+variant = 2
+Seed = 2202
+Length = 5.5
+Width = 4.8
+Height = 19.0
+Squareness = 0.5
+Cuts = 7
+"Cut Depth" = 0.4
+"Cut Tilt" = -0.5
+Lumpiness = 0.08
+
+# A broad shoulder of rock
+[[crag]]
+variant = 3
+Seed = 2303
+Length = 17.0
+Width = 11.0
+Height = 9.0
+Squareness = 0.6
+Cuts = 6
+"Cut Depth" = 0.3
+"Cut Tilt" = 0.5
+Lumpiness = 0.12
+
+# A fin: a slab stood on edge
+[[crag]]
+variant = 4
+Seed = 2404
+Length = 15.0
+Width = 4.5
+Height = 12.0
+Squareness = 0.75
+Cuts = 5
+"Cut Depth" = 0.3
+"Cut Tilt" = 0.7
+Lumpiness = 0.06
+
+# A great boulder
+[[crag]]
+variant = 5
+Seed = 2505
+Length = 11.0
+Width = 9.5
+Height = 7.5
+Squareness = 0.25
+Cuts = 4
+"Cut Depth" = 0.25
+Lumpiness = 0.14
+
+# A split tower, square shouldered
+[[crag]]
+variant = 6
+Seed = 2606
+Length = 8.0
+Width = 7.0
+Height = 16.5
+Squareness = 0.85
+Cuts = 8
+"Cut Depth" = 0.45
+"Cut Tilt" = 0.2
+Lumpiness = 0.05
+
 # Broadleaves: six deciduous trees, from the placeholder's size (about 9 m)
 # up to a giant; ZoneFlora's scale narrows to about 0.85 to 1.15 around them.
 

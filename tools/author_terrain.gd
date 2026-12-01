@@ -76,6 +76,11 @@ const EDGE_CLEARANCE_M := 60.0
 # A road steeper than this, or closer to a camp than ROAD_CAMP_WARN_M, is worth a look.
 const ROAD_WARN_DEG := 20.0
 const ROAD_CAMP_WARN_M := 80.0
+# How long the wander of a scarp's line is, metres, and the ring a butte's or a
+# lake's outline is read round (its circumference is about four of the crest
+# noise's wavelengths, so an outline has about four lobes).
+const SCARP_BEND_WAVELENGTH := 240.0
+const OUTLINE_RING := 60.0
 
 const TERRAIN_NODE_HEADER := "[node name=\"TerrainMesh\" type=\"Node3D\" parent=\".\"]"
 
@@ -412,7 +417,8 @@ static func make_noises(features: Dictionary) -> Dictionary:
 		crag_wavelength = float(f.get("crag_wavelength", crag_wavelength))
 		range_wavelength = float(f.get("range_wavelength", range_wavelength))
 	return {"layers": layers, "varies": varies, "crest": _noise(101, 95.0, 2),
-		"peaks": _noise(202, crag_wavelength, 3), "ranges": _noise(203, range_wavelength, 2)}
+		"peaks": _noise(202, crag_wavelength, 3), "ranges": _noise(203, range_wavelength, 2),
+		"scarp": _noise(404, SCARP_BEND_WAVELENGTH, 2)}
 
 
 static func height_at(features: Dictionary, noises: Dictionary, p: Vector2, half: float) -> float:
@@ -430,6 +436,10 @@ static func height_at(features: Dictionary, noises: Dictionary, p: Vector2, half
 			h += float(f["height"]) * smoothstep01(t)
 	for f in features.get("ridge", []):
 		h += _ridge_height(f, noises, p)
+	for f in features.get("scarp", []):
+		h += _scarp_height(f, noises, p)
+	for f in features.get("butte", []):
+		h += _butte_height(f, noises, p)
 	# The plateau and the cut set heights outright, so they shape the ground
 	# before the rolling ground is laid over everything: the plateau's cliff
 	# keeps its height above the ground at its foot, and the pass's floor
@@ -445,6 +455,10 @@ static func height_at(features: Dictionary, noises: Dictionary, p: Vector2, half
 		elif wall > 0.0:
 			h = minf(h, float(f["floor"]) + (d - half_width) * wall)
 	h += rolling_at(features, noises, p)
+	# A lake is level water, so its bed and its shore are set outright, last:
+	# the rolling ground would otherwise tilt the shore out of the water.
+	for f in features.get("lake", []):
+		h = _lake_height(f, noises, p, h)
 	return maxf(h, 0.0)
 
 
@@ -494,6 +508,107 @@ static func _ridge_height(f: Dictionary, noises: Dictionary, p: Vector2) -> floa
 	var inside := smoothstep01(1.0 - d / top)
 	return height + inside * (float(f.get("crown", 0.0))
 		+ float(f.get("crest_noise", 0.0)) * n01(noises["crest"], p.x, p.y))
+
+
+# A scarp's height at p: a tilted block of ground with a cliff along one edge.
+# The cliff runs along from -> to with the high ground on the LEFT of that
+# direction (map frame: from west to east, the high ground is north and the
+# cliff faces south). The height is full at the line and falls away behind it
+# over `back` metres (the dip slope, a gentle way up); it fades to nothing over
+# `taper` at each end (the banks that are the ways round); `vary` lets the lip
+# stand higher and lower along its length and `bend` lets the line wander, so
+# the cliff is neither level nor ruler straight. The step at the line is a true
+# step: the grid vertices either side of it differ by the whole height, so the
+# triangles between them are a face wherever that is more than 17.4 m.
+static func _scarp_height(f: Dictionary, noises: Dictionary, p: Vector2) -> float:
+	var a := _v2(f["from"])
+	var along := _v2(f["to"]) - a
+	var length := along.length()
+	if length <= 0.0:
+		return 0.0
+	var dir := along / length
+	var rel := p - a
+	var t := rel.dot(dir)
+	if t <= 0.0 or t >= length:
+		return 0.0
+	var on_line := a + dir * t
+	var s := rel.dot(Vector2(-dir.y, dir.x))
+	var bend: float = f.get("bend", 0.0)
+	if bend > 0.0:
+		s += bend * (2.0 * n01(noises["scarp"], on_line.x, on_line.y) - 1.0)
+	var back: float = f["back"]
+	if s <= 0.0 or s >= back:
+		return 0.0
+	var taper: float = f.get("taper", 0.0)
+	var ends := 1.0 if taper <= 0.0 else smoothstep01(clampf(minf(t, length - t) / taper, 0.0, 1.0))
+	var lip := 1.0 + float(f.get("vary", 0.0)) * (2.0 * n01(noises["crest"], on_line.x, on_line.y) - 1.0)
+	return float(f["height"]) * lip * ends * (1.0 - smoothstep01(s / back))
+
+
+# How far a butte's or a lake's outline stands in or out at the bearing of p
+# from its centre: 1 - wobble to 1 + wobble, read from the crest noise round a
+# ring, so the outline has a few lobes and is no circle.
+static func _outline_scale(f: Dictionary, noises: Dictionary, c: Vector2, rel: Vector2, d: float) -> float:
+	var wobble: float = f.get("wobble", 0.0)
+	if wobble <= 0.0 or d <= 0.0:
+		return 1.0
+	var on_ring := c + rel / d * OUTLINE_RING
+	return 1.0 + wobble * (2.0 * n01(noises["crest"], on_ring.x, on_ring.y) - 1.0)
+
+
+# A butte's height at p: a flat-topped rock with faces all round, its outline
+# wobbled, and (with ramp_length) one causeway falling from its top to the
+# ground along a compass bearing (0 north, 90 east), the way up to a lookout.
+static func _butte_height(f: Dictionary, noises: Dictionary, p: Vector2) -> float:
+	var c := _v2(f["center"])
+	var rel := p - c
+	var d := rel.length()
+	var height: float = f["height"]
+	var radius: float = f["radius"]
+	if d <= radius * _outline_scale(f, noises, c, rel, d):
+		return height
+	var ramp_length: float = f.get("ramp_length", 0.0)
+	if ramp_length <= 0.0:
+		return 0.0
+	var bearing := deg_to_rad(float(f.get("ramp_bearing", 0.0)))
+	var axis := Vector2(sin(bearing), cos(bearing))
+	var out := rel.dot(axis)
+	var off := absf(rel.dot(Vector2(axis.y, -axis.x)))
+	if out <= 0.0 or off > float(f.get("ramp_width", 30.0)) * 0.5:
+		return 0.0
+	# The ramp leaves the top where the outline can be at its smallest, so it
+	# always joins the top however the outline wobbles.
+	var start := radius * (1.0 - float(f.get("wobble", 0.0)))
+	return height * clampf(1.0 - (out - start) / ramp_length, 0.0, 1.0)
+
+
+# A lake's ground at p, given the ground composed so far: the bed, level - depth,
+# inside bed_radius; the banks rising to the shore (the water's level plus a
+# freeboard) at radius; then a blend back into the ground over `blend`. Ground
+# standing more than keep_above over the shore is left as it is: a cliff or a
+# hill over the water stays, and the water runs to its foot. The water itself
+# is drawn by the client from data/zone_layout.gd WATERS (same centre, level
+# and radius); the server knows the bed only.
+static func _lake_height(f: Dictionary, noises: Dictionary, p: Vector2, ground: float) -> float:
+	var c := _v2(f["center"])
+	var rel := p - c
+	var d := rel.length()
+	var scale := _outline_scale(f, noises, c, rel, d)
+	var shore_r: float = float(f["radius"]) * scale
+	var blend: float = f.get("blend", 40.0)
+	if d >= shore_r + blend:
+		return ground
+	var level: float = f["level"]
+	var shore := level + float(f.get("freeboard", 0.6))
+	if ground > shore + float(f.get("keep_above", 8.0)):
+		return ground
+	var bed := level - float(f["depth"])
+	var bed_r: float = float(f["bed_radius"]) * scale
+	if d <= bed_r:
+		return bed
+	if d <= shore_r:
+		return lerpf(bed, shore, smoothstep01((d - bed_r) / (shore_r - bed_r)))
+	return lerpf(shore, ground, smoothstep01((d - shore_r) / blend))
 
 
 # A plateau's height at p: its top inside the rect; a ramp falling to 0 over

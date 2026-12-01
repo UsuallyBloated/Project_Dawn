@@ -16,15 +16,19 @@
 #      nothing digs below the floor);
 #   4. every ridge adds a flat-topped wall: its height inside, falling to 0
 #      over face_width at its edge, with a crown and some crest noise on top;
-#   5. every plateau raises the vertex to its top inside its rect, and along a
+#   5. every scarp adds a tilted block with a cliff along one edge, and every
+#      butte a flat-topped rock with faces all round (and a causeway up it);
+#   6. every plateau raises the vertex to its top inside its rect, and along a
 #      ramp outside an edge;
-#   6. every cut lowers the vertex to its floor, its walls rising at
+#   7. every cut lowers the vertex to its floor, its walls rising at
 #      wall_slope outside its half width;
-#   7. every noise adds rolling ground on top of all that, masked away from
+#   8. every noise adds rolling ground on top of all that, masked away from
 #      the town (and, for the foothills, towards the plate's edge), its
 #      height varied across the map by its own broad noise;
-#   8. the mountains rise outside the walkable edge (see [[mountains]]);
-#   9. the result is floored at 0 and rounded to 0.0001 m.
+#   9. every lake sets its bed and its level shore outright (water is level,
+#      so it is set after the rolling ground), leaving high ground over it;
+#  10. the mountains rise outside the walkable edge (see [[mountains]]);
+#  11. the result is floored at 0 and rounded to 0.0001 m.
 #
 # A slope steeper than 55 degrees is no floor (a body slides off it) and one
 # steeper than 60 is a face (the server refuses a step up it). At 10 m cells a
@@ -150,6 +154,41 @@ radius = 310.0
 flat_radius = 130.0
 height = 30.0
 
+# --- The north-east meadows: broken ground (the sample of 2026-12-01) -----------
+
+# Cliffs, a lookout and water in the open country between the Shallow Graves,
+# the Spider Copse and the ridge. A cliff made of ground needs a rise of more
+# than 17.4 m from one grid row to the next, so nothing here is lower than
+# about 18 m where it is meant to stop a walker; lower rock is scenery
+# (data/zone_layout.gd).
+
+# The Long Scar: a block of the meadow tilted up along its south edge, the
+# cliff facing south over the tarn, 21 to 31 m high along its length, the high
+# ground falling away north towards the ridge (about 9 degrees). Its two ends
+# fade into banks, the ways up and round.
+[[scarp]]
+name = "the Long Scar"
+from = [640.0, 548.0]
+to = [1100.0, 572.0]
+height = 26.0
+vary = 0.2
+back = 170.0
+taper = 100.0
+bend = 16.0
+
+# Watch Rock: a butte 22 m high with a top 60 m across, faces all round and one
+# causeway up its north-east side (about 20 degrees): a lookout over the east
+# road and the meadows.
+[[butte]]
+name = "Watch Rock"
+center = [600.0, 330.0]
+radius = 30.0
+height = 22.0
+wobble = 0.18
+ramp_bearing = 40.0
+ramp_length = 60.0
+ramp_width = 30.0
+
 # --- The rolling ground ---------------------------------------------------------
 
 # Nothing in four kilometres is level except the town: rolling ground
@@ -239,6 +278,25 @@ to = [0.0, 1010.0]
 half_width = 30.0
 floor = 0.0
 wall_slope = 3.0
+
+# --- Water ---------------------------------------------------------------------------
+
+# Scar Tarn: a lake under the Long Scar, its water level at 29 m, six metres
+# deep over a bed 80 m across, the shore about 150 m across. Set last, after
+# the rolling ground, so the shore is level; ground more than keep_above over
+# the shore is left alone, so the Scar's cliff runs down into the water. The
+# client draws the water from data/zone_layout.gd WATERS, which repeats the
+# centre, the level and the radius.
+[[lake]]
+name = "Scar Tarn"
+center = [890.0, 478.0]
+level = 29.0
+depth = 6.0
+bed_radius = 40.0
+radius = 75.0
+blend = 50.0
+wobble = 0.2
+keep_above = 8.0
 
 # --- The mountains ------------------------------------------------------------------
 

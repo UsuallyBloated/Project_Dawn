@@ -1,0 +1,59 @@
+// Still water (scripts/zone/zone_water.gd): a flat surface whose colour and
+// clearness follow how deep the ground lies under it, read from the depth
+// buffer, so the shallows show the bed and the middle is dark; small ripples
+// move the highlights. No texture: the ripples are sums of sines on the world
+// position, so every client draws the same water.
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
+
+uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec3 shallow_color : source_color = vec3(0.24, 0.42, 0.40);
+uniform vec3 deep_color : source_color = vec3(0.04, 0.12, 0.16);
+// Metres of water over the bed at which the colour is fully the deep one.
+uniform float deep_at = 5.0;
+// Metres over which the water fades in at the shore.
+uniform float shore_fade = 0.35;
+uniform float ripple_height = 0.07;
+
+varying vec3 world_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// The slope of the ripples at a point: two crossing trains of small waves.
+vec2 ripple_slope(vec2 p, float t) {
+	// Five trains of unlike length and heading: no two line up, so the
+	// highlights never fall into a grid.
+	vec2 s = vec2(0.0);
+	s += vec2(0.81, 0.59) * cos(dot(p, vec2(0.81, 0.59)) * 0.83 + t * 0.9);
+	s += vec2(-0.37, 0.93) * cos(dot(p, vec2(-0.37, 0.93)) * 1.37 + t * 1.3) * 0.7;
+	s += vec2(0.26, -0.97) * cos(dot(p, vec2(0.26, -0.97)) * 2.11 - t * 1.7) * 0.5;
+	s += vec2(-0.92, -0.39) * cos(dot(p, vec2(-0.92, -0.39)) * 3.47 + t * 2.3) * 0.3;
+	s += vec2(0.55, 0.83) * cos(dot(p, vec2(0.55, 0.83)) * 5.9 - t * 3.1) * 0.18;
+	return s;
+}
+
+void fragment() {
+	// How far the ground behind this pixel lies under the surface, along the
+	// view ray, then as a depth straight down.
+	float raw = texture(depth_texture, SCREEN_UV).r;
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+	behind.xyz /= behind.w;
+	float through = max(VERTEX.z - behind.z, 0.0);
+	vec3 view_dir = normalize(VERTEX);
+	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	float below = through * abs(dot(view_dir, up_view));
+
+	float deep = clamp(below / deep_at, 0.0, 1.0);
+	ALBEDO = mix(shallow_color, deep_color, deep);
+	// Clear at the very edge, then mostly hiding the bed as it deepens.
+	ALPHA = smoothstep(0.0, shore_fade, below) * mix(0.55, 0.93, deep);
+
+	vec2 slope = ripple_slope(world_pos.xz, TIME) * ripple_height;
+	vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+	ROUGHNESS = 0.08;
+	METALLIC = 0.0;
+	SPECULAR = 0.6;
+}

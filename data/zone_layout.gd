@@ -349,6 +349,75 @@ const EXTRA_CLEARINGS := [
 # wall's corners are 71 m from the middle).
 const TOWN_CLEARING := 110.0
 
+# --- Large rocks -------------------------------------------------------------------
+
+# Crags stood by hand (scripts/zone/zone_flora.gd stands them; the models are
+# tools/blender/gen_rocks.py's crag variants, 7 to 19 m high at scale 1). "at"
+# is a map point, "yaw" a map turn in degrees, "scale" its size, "sink" extra
+# metres into the ground (on a slope, so its low side is not left in the air).
+# Each is one solid on both sides: it stops a body, blocks a spell and a mob's
+# sight, and is never stood on.
+const ROCKS := [
+	# The foot of the Long Scar, west to east: where the cliff fades at its
+	# ends the crags carry the wall on.
+	{"at": Vector2(650, 548), "variant": 5, "yaw": 20.0, "scale": 1.5},
+	{"at": Vector2(676, 558), "variant": 1, "yaw": 75.0, "scale": 1.2},
+	{"at": Vector2(706, 554), "variant": 3, "yaw": 100.0, "scale": 1.4},
+	{"at": Vector2(772, 529), "variant": 1, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(803, 534), "variant": 5, "yaw": 310.0, "scale": 1.2},
+	{"at": Vector2(851, 555), "variant": 2, "yaw": 40.0, "scale": 1.4},
+	{"at": Vector2(962, 533), "variant": 6, "yaw": 150.0, "scale": 1.5},
+	{"at": Vector2(1012, 539), "variant": 4, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(1044, 564), "variant": 3, "yaw": 260.0, "scale": 1.3},
+	{"at": Vector2(1078, 570), "variant": 5, "yaw": 130.0, "scale": 1.6},
+	# On the Scar's lip.
+	{"at": Vector2(905, 580), "variant": 4, "yaw": 80.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(742, 600), "variant": 6, "yaw": 290.0, "scale": 0.8, "sink": 1.0},
+	# By Scar Tarn's south shore.
+	{"at": Vector2(850, 396), "variant": 5, "yaw": 60.0, "scale": 1.3},
+	{"at": Vector2(940, 402), "variant": 2, "yaw": 215.0, "scale": 1.1},
+	{"at": Vector2(952, 410), "variant": 1, "yaw": 15.0, "scale": 0.8},
+	# The Meadow Tor: crags standing together west of the tarn, the tallest
+	# about 28 m.
+	{"at": Vector2(720, 450), "variant": 6, "yaw": 0.0, "scale": 1.7},
+	{"at": Vector2(737, 459), "variant": 1, "yaw": 140.0, "scale": 1.4},
+	{"at": Vector2(706, 464), "variant": 5, "yaw": 250.0, "scale": 1.5},
+	{"at": Vector2(729, 434), "variant": 3, "yaw": 30.0, "scale": 1.2},
+	{"at": Vector2(700, 440), "variant": 4, "yaw": 200.0, "scale": 1.0},
+	# Round Watch Rock's foot (its causeway, to the north-east, is left clear),
+	# and a broken tower on its rim.
+	{"at": Vector2(560, 320), "variant": 1, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(596, 286), "variant": 3, "yaw": 185.0, "scale": 1.4},
+	{"at": Vector2(642, 310), "variant": 5, "yaw": 90.0, "scale": 1.5},
+	{"at": Vector2(568, 366), "variant": 4, "yaw": 320.0, "scale": 1.2},
+	{"at": Vector2(584, 322), "variant": 6, "yaw": 110.0, "scale": 0.7, "sink": 0.5},
+]
+
+# --- Water ------------------------------------------------------------------------
+
+# Still water. Each entry repeats its [[lake]] in data/terrain_features.toml:
+# "center" (a map point), "level" (the height of its surface) and "radius"
+# (its shore's, before the outline's wobble). The terrain author digs the bed
+# and levels the shore; scripts/zone/zone_water.gd lays the surface over every
+# grid cell near it that has ground below the level, and nothing grows under
+# it. The server knows the bed only: nobody swims yet.
+const WATERS := [
+	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
+]
+# A water's surface is looked for this far past its radius (the outline wobbles
+# and the blend beyond the shore can dip under the level).
+const WATER_REACH := 1.9
+
+
+# The level of the water standing over a map point whose ground is `ground`,
+# or -INF where the point is dry.
+static func water_level_over(p: Vector2, ground: float) -> float:
+	for water in WATERS:
+		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
+			return water["level"]
+	return -INF
+
+
 # --- Things to read -------------------------------------------------------------
 
 # The notice board in the square and the signpost outside each gate: each is
