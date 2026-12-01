@@ -1,9 +1,12 @@
 # Session 2026-11-30: the town rebuilt smaller, walk-in buildings, things to read, night lamps, thinner grass, and a z-fighting check
 
 **Built on `feat/town-rebuild` in both repos** (worktrees `F:\Projects\Project_Dawn-town` and
-`F:\Projects\server-town`, each from the deploy tip: client `6c74557`, server `2c66c8d`).
-Committed locally, not pushed, not merged, nothing exported or deployed. Both sides ship
-together: a server redeploy and a new zip. No wire change, no migration, no SQL.
+`F:\Projects\server-town`; the build is client `34adf2b` and server `51a30ae`). Committed
+locally, not pushed, nothing exported or deployed. The deploy branches moved while it was
+built (the plate-edge fix: client `b1b7ba7`, server `e3d0407`, live on the R720 since 22:23
+UTC) and are merged INTO this branch, so shipping it is a fast-forward of both deploy
+branches. Both sides ship together: a server redeploy and a new zip. No wire change, no
+migration, no SQL.
 
 After the merge the R720's boot line must read
 `obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`
@@ -197,10 +200,12 @@ No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte w
 
 - Server: 502 unit, 208 world, every other target green; `fmt` and `clippy -D warnings`
   clean. One failure on the first run (`a_priced_item_nobody_stocks_is_sold_nowhere`, which
-  stood a buyer at Brom's old spot), fixed as above.
+  stood a buyer at Brom's old spot), fixed as above. With the deploy branch merged in: 506
+  unit and 210 world, `fmt` and `clippy` clean.
 - Client: all 22 checks green against the server worktree
   (`.\tools\check_all.ps1 -ServerRoot F:\Projects\server-town`), the new z-fighting check
-  among them.
+  among them; green again on the merged pair, with `probe_town.gd` and the plate-edge probe,
+  and the obstacle export gives the same bytes (`hash 403bdbc67c4c`).
 - **New `tools/probe_town.gd`** (65 checks): a flood walk with the shipped obstacle file
   reaches every room of the four buildings, the paddock, the spot beside each of the six
   and the road outside each gate; each of the six has a node at its spot, on free ground,
@@ -251,10 +256,10 @@ No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte w
 
 ## 12. How it ships
 
-1. Merge `feat/town-rebuild` into both deploy branches. (On 2026-11-30 another session had
-   uncommitted work in both main checkouts: the plate-edge fix, in `player.gd`,
-   `terrain_mesh.gd` and the server's movement step. This branch touches none of those
-   files; merge after that work is committed.)
+1. Fast-forward both deploy branches to `feat/town-rebuild` (it already holds the deploy
+   tips of 2026-11-30, the plate-edge fix among them: one conflict, two rows added at the top
+   of the session index, both kept). If a deploy branch has moved again, merge it into this
+   branch first.
 2. `.\tools\check_all.ps1` on the merged pair; `cargo test`.
 3. Export the zip; redeploy the R720 (the usual stop, copy, start). Boot line as at the top.
 4. Send the zip in the same hour. Run `town_rebuild_checklist.md`.

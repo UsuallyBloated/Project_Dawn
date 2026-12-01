@@ -4082,9 +4082,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   houses are still boxes; windows are panes, not holes; wildlife still keeps 150 m from the
   middle and the flat ground is still 150 m (either can come in); an indoor light shines
   through its walls a little at night; the 550-character bill has not been seen in the real
-  dialogue window. **At the merge:** another session had uncommitted work in both main
-  checkouts on 2026-11-30 (the plate-edge fix; no file in common with this branch), so merge
-  after it; the planner's detail and the Trello board are regenerated then.
+  dialogue window. **At the merge:** the deploy branches of 2026-11-30 (the plate-edge fix,
+  client `b1b7ba7`, server `e3d0407`) are merged INTO this branch (the build itself is client
+  `34adf2b`, server `51a30ae`) and the pair is green again (506 unit and 210 world tests, 22
+  checks, the same obstacle bytes), so the bump is a fast-forward of both deploy branches;
+  the planner's detail and the Trello board are regenerated then.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
