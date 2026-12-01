@@ -1144,6 +1144,9 @@ text = "Ending a password-reset account's session that is already in the world (
 [[after]]
 text = "The multi-zone epic, with the procedural dungeon as its first customer."
 
+[[after]]
+text = "The town rebuilt at 100 m wall to wall (it was 180 m), built November 30 and shipped to the deploy branches December 1 (server 5847ba2, client fb88546, builds/ProjectDawn-alpha-fb88546.zip): everyone who serves you keeps a place on a small square; the bank, the smithy, the shop and the inn are walked into; a notice board and four signposts are read with a right-click; lamps and windows light at dusk; the grass is a sixth of what it was. The minimum client is 0.4.0, so the old zip is refused at login once the server is redeployed. Left: the R720 redeploy and the zip to every tester in the same hour (the boot line reads build=5847ba2, min_client=0.4.0 and the obstacle hash 403bdbc67c4c; the same redeploy carries the walk soak), then town_rebuild_checklist.md, 60 rows, about six hours at a desk with a second seat for section 8. Status lives in the To-Do entry 'The town rebuilt smaller'."
+
 # ---------------------------------------------------------------------------------------
 # Risks, from schedule.md section 5 and this autumn.
 

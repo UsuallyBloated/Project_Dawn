@@ -6,9 +6,9 @@ into; the notice board and the gate signposts are read with a right-click; lamps
 light at dusk; the grass is a sixth of what it was. This sheet verifies all of it, and that
 nothing was drawn flush with anything else (z-fighting).
 
-**Build prerequisite: both sides together.** The client zip built from `feat/town-rebuild`
-(after its merge) and the server redeployed from the same branch. Either side alone puts
-bodies in the other's walls. On the R720 the boot line must read:
+**Build prerequisite: both sides together.** The zip `builds/ProjectDawn-alpha-fb88546.zip` (stamped `fb88546`) and the
+R720 redeployed at server `5847ba2`. Either side alone puts bodies in the other's walls. On
+the R720 the boot line must read `build="5847ba2"` and:
 
 `obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`
 

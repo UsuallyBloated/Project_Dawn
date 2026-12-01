@@ -492,3 +492,30 @@ The user: "yes to 0.4.0, go ahead and merge".
 new `build=`, `min_client=0.4.0`, `dev_cmds=false`, `obstacles=45524 prisms (30529 walk, 32898
 sight), hash 403bdbc67c4c` and the terrain hash `f569ade0c331`. From that start the `05ccfdd`
 zip is refused at login, so the new zip goes out in the same hour.
+
+## 18. Shipped to the deploy branches and exported (2026-12-01; the user: "Ship it")
+
+- **Fast-forwarded and pushed by name:** `fix/xp-leveling-overflow` in both repos, to server
+  `5847ba2` and client `fb88546`. Both main checkouts were clean and level with GitHub
+  before the fast-forward.
+- **In the main checkouts:** a headless import for the class cache, then `check_all.ps1` with
+  its default server root (all 22 pass) and `probe_town.gd` (79 checks).
+- **The tester checklist in the zip described the old town** (`CHECKLIST_FOR_TESTERS.md`: "the
+  row of NPCs a few steps north", "the banker, east end of the row"). The README had been
+  rewritten on 11-30 and this file missed. Rows 3, 5, 17 and 19 now describe the square. Found
+  only because I listed the zip's contents before building it; the old-town audit of section
+  16 looked at the game and not at what ships beside it.
+- **The export:** from the main checkout clean at `fb88546`: `[BuildStamp] stamped fb88546
+  (2026-12-01T17:04:45)`, `--export-release`, no dirty or debug mark. `builds/ProjectDawn-alpha-fb88546.zip` holds the exe, the console
+  exe, the DLL and the two tester files in a `ProjectDawn-alpha/` folder, as before. (A first
+  export, taken before the push, carried `+12 unpushed` in its `debug.log` header; it was
+  replaced by this one, taken after the push. Push first, then export.)
+- **The zip, unpacked to a scratch folder and run from there:** a headless boot of 300 frames
+  exits 0 with no script error; the `debug.log` header reads `Build fb88546 | branch fix/xp-leveling-overflow | exported 2026-12-01T17:04:45 UTC | gdext 48848375 (4544512 bytes)`; `probe_town.gd`,
+  `check_zone_zfight.gd` and `check_wire_layer.gd` pass from inside the export.
+
+**Left, the user's:** the R720 redeploy with everyone logged out (stop, copy, start; no
+migration, no SQL), the boot line reading `build="5847ba2"`, `min_client=0.4.0`,
+`dev_cmds=false`, `roamers=on`, the terrain hash `f569ade0c331` and `obstacles=45524 prisms
+(30529 walk, 32898 sight), hash 403bdbc67c4c`; the zip to every tester in the same hour (the
+`05ccfdd` zip is refused at login from that start); then `town_rebuild_checklist.md`.

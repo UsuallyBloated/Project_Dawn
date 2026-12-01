@@ -1387,7 +1387,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the air for good, by the fall design's own rule (the terrain author's report does not look for
   one); mobs and pets have no soak of their own; the soak's body carries no speed buff, snare or
   load; the client's body (`player.gd`, not exported) still clamps a turn past the edge to the
-  edge where the server keeps its place (the picture only). **Left (2026-12-01):** the redeploy.
+  edge where the server keeps its place (the picture only). **Left (2026-12-01):** the redeploy
+  (the town branch merged the deploy branch in and both deploy branches were fast-forwarded to
+  it the same day, so the one redeploy's boot line reads `build="5847ba2"` and
+  `min_client=0.4.0`; the town entry under World systems has it).
   The user's plan is one redeploy for this and the town rebuild: `feat/town-rebuild` merges
   the deploy branch in again first (a clean merge, checked with `git merge-tree`; until it
   does, a fast-forward of the deploy branch to it is refused), both deploy branches then
@@ -4207,6 +4210,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   viewpoints are re-aimed. Left sized for the old surroundings, on purpose: wildlife keep
   150 m from the middle and the ground is flat to 150 m. The sheet has 60 rows (the previous
   zip refused at login).
+  **MERGED, PUSHED AND EXPORTED 2026-12-01 (user, asked whether to ship: "Ship it"), pending
+  the R720 redeploy and the playtest.** Both deploy branches fast-forwarded to
+  `feat/town-rebuild` and pushed by name: server `5847ba2`, client `fb88546`; in the main
+  checkouts all 22 client checks and the town probe pass again. The zip
+  `builds/ProjectDawn-alpha-fb88546.zip` (stamped `fb88546`, a release export, the DLL unchanged) replaces `05ccfdd`;
+  unpacked, it boots clean headless and passes the town probe, the z-fighting check and the
+  wire-layer check from inside. **The redeploy and the zip go together, in the same hour:**
+  from the new server's first start the `05ccfdd` zip is refused at login, and until then the
+  new zip is refused by nothing but shows the new town over the old server's walls. The boot
+  line must read `build="5847ba2"`, `min_client=0.4.0`, `dev_cmds=false`, `roamers=on`,
+  `terrain=400x400 cells of 10 m, floor 0, hash f569ade0c331` and `obstacles=45524 prisms
+  (30529 walk, 32898 sight), hash 403bdbc67c4c`; no migration and no SQL; the same redeploy
+  carries the walk soak. Found at the export: the tester checklist inside the zip still sent
+  people to the old row of NPCs; it describes the new square now. Then
+  `town_rebuild_checklist.md` (60 rows). Not done here: `feat/public-hosting` merges the
+  deploy branch in again (its convention), and the two town worktrees and branches stay
+  until the user says to remove them.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
