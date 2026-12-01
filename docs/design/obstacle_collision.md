@@ -206,7 +206,12 @@ rays do not, so targeting is unchanged.
 Since 2026-11-30 it also takes the solids a builder marked `blocks_camera`
 (`ZoneDressing.camera_volumes`): the walls, inside walls and roofs of the buildings a body
 walks into, which are too thin (0.4 m) or too high off the ground to be big walk prisms.
-Without them the camera left the room.
+Without them the camera left the room. Walls lower than 2.5 m (a garden's) are left out.
+
+The arm feels with a 0.3 m ball (`player.gd` `CAMERA_ARM_RADIUS`), also since 2026-11-30.
+Godot's default, a cast of the camera's own near-plane shape, slipped a thin wall at about
+one angle in 1,300; the ball slipped none of 86,400 (`tools/probe_town.gd` swings it round
+every room and holds each rest against the walls drawn there).
 
 ### 4.9 What is not built
 

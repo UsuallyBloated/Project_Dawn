@@ -4070,7 +4070,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   town's safe area 60 to 45 m so it stays inside the walls, the gate test's wall as
   `TOWN_WALL_HALF` (a new lockstep pair with `ZoneLayout.TOWN_HALF`), two unit tests reading
   positions from the table. Tests: 502 unit and 208 world, fmt and clippy clean; all 22
-  client checks; a new `tools/probe_town.gd` (65 checks: a body walks from the square into
+  client checks; a new `tools/probe_town.gd` (68 checks: a body walks from the square into
   every room, to each of the six and out of each gate with the shipped obstacle file; the
   camera's blockers; the signs; the lamps); three planted faults each caught (a floor laid on
   the ground, flush beams and a rug, a door too narrow). `tools/draw_town_plan.gd` draws the
@@ -4081,12 +4081,36 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   user's to change:** eighteen houses, grass at a sixth. **Flagged, not built:** the closed
   houses are still boxes; windows are panes, not holes; wildlife still keeps 150 m from the
   middle and the flat ground is still 150 m (either can come in); an indoor light shines
-  through its walls a little at night; the 550-character bill has not been seen in the real
-  dialogue window. **At the merge:** the deploy branches of 2026-11-30 (the plate-edge fix,
+  through its walls a little at night. **At the merge:** the deploy branches of 2026-11-30 (the plate-edge fix,
   client `b1b7ba7`, server `e3d0407`) are merged INTO this branch (the build itself is client
   `34adf2b`, server `51a30ae`) and the pair is green again (506 unit and 210 world tests, 22
   checks, the same obstacle bytes), so the bump is a fast-forward of both deploy branches;
   the planner's detail and the Trello board are regenerated then.
+  **Review pass and the two unseen things, 2026-11-30 (night, unattended; the user: "got
+  something to knock out?"), local on the branch** (client `16452bb` and two uid commits,
+  server `8181b1e`; session note section 14; the checklist is 59 rows). `/code-review`, six
+  findings, all fixed: Elara's and Brom's shop did not open from across their counters (the
+  dialogue opens from 6 m; the vendor it opened was whichever one the body was within 2.5 m
+  of; `DialogueManager.current_npc` now names the speaker; older than the town, which made it
+  the usual case); a signpost's click box did not reach its boards' ends; the garden's
+  metre-high walls were camera blockers; the z-fighting check could split two equal normals
+  across its buckets; Brom gave the gnoll camp as a mile east (it is a third of a mile); four
+  constants out of place. **The bill seen:** new `tools/shot_dialogue.gd` (a windowed run; a
+  headless one has no real font and reads every text as too long) opens each page in the real
+  window: all nine sign pages fit, the Watch's bill with 14 px to spare. **The camera swung:**
+  `probe_town.gd` (79 checks) turns the player's camera arm round every room, 86,400 rests,
+  each held against the drawn walls and roofs. The blockers were right; Godot's default cast
+  of the camera's own shape slipped a thin wall in 63 of them. The arm now feels with a 0.3 m
+  ball (`player.gd` `CAMERA_ARM_RADIUS`): none. **In play, everywhere, the user's to
+  overrule:** the camera stops 0.3 m short of a wall or a big rock, and a creature close
+  behind the player pulls it in a little more readily (the arm has always read the bodies'
+  layer). Server, test code only: the town's wall is held shut everywhere but at its gates
+  (all the free ground inside it walked on a 0.1 m grid, the gates plugged: 48.4 m reached of
+  50), with a self-test (a 1 m slit found, a 0.7 m one not); 508 unit tests. A scratch export
+  (stamped `1da1df2`, not for sending) boots clean and passes the town probe, the z-fighting
+  check and the wire-layer check from inside the pack. **Not done:** the fuzz hour I named
+  (the three targets never run the movement step, so it would have shown nothing about the
+  edge or the town; a movement-step target is the real answer, not built).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

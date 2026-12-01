@@ -49,6 +49,7 @@ Each is talked to from the square or from inside their place; all are within rea
 - [ ] **Right-click Elara at her stall, buy and sell** → works. notes:
 - [ ] **Right-click Brom across his counter: trade, and take or turn in a quest** → both work. notes:
 - [ ] **Right-click Aldric at his post: take or turn in a quest** → works. notes:
+- [ ] **Stand in the street 4 to 5 m in front of Brom's counter, right-click him and choose "Show me what you have."; the same at Elara's stall with "Let me see your wares."** → the shop opens from where you stand (it used to open only with your body against the counter). notes:
 - [ ] **Stand at the arrival point and use each of the six without walking** (right-click needs 6 m, so some will say you are too far; walk until it opens) → nobody is refused by the SERVER from anywhere on the square. notes:
 - [ ] **(Optional) Open the bank or a vendor window, walk out of a gate with it still open if it lets you, and try to use it** → refused by the server (`no banker within range`, or the vendor's refusal line); nothing moves. notes:
 
@@ -62,6 +63,7 @@ Each is talked to from the square or from inside their place; all are within rea
 - [ ] **Log out inside an inn bedroom and log back in** → you are in the same room. notes:
 - [ ] **Indoors, swing the camera all the way round and up and down, in each building** → the camera stays inside the room with you (it pulls in at walls and under the roof); it never shows the outside of the building with you hidden. Say where if it does. notes:
 - [ ] **Walk out of a building with the camera behind you** → it follows through the doorway without a lurch. notes:
+- [ ] **Anywhere, indoors and out: back the camera into a wall, a house or a big rock** → it stops a hand's breadth (0.3 m) short and never shows the wall's far side. Say if the camera now feels wrong in a fight with creatures close behind you (it pulls in a little more readily than it did). notes:
 - [ ] **Look for a floor, rug, beam or shelf that flickers or shimmers as you move** → none does (see section 7). notes:
 
 ## 4 — Things to read
@@ -70,6 +72,7 @@ Each is talked to from the square or from inside their place; all are within rea
 - [ ] **Check one bill against the world: follow a direction it gives** (the Bonepile west of the walls, the wolves south of the east road) → the place is where it says. notes:
 - [ ] **Right-click the signpost outside each gate** → each opens its own text about that road. notes:
 - [ ] **Right-click a sign from more than 6 m away** → `You are too far away to read that.` notes:
+- [ ] **Right-click the far end of a signpost's long board, and the notice board's little roof** → each opens: the whole of a sign is clickable. notes:
 - [ ] **Left-click the board or a signpost** → nothing happens: it is not targeted, and your target does not change. notes:
 - [ ] **Hold an item on the cursor and left-click a sign** → the item is not dropped. notes:
 

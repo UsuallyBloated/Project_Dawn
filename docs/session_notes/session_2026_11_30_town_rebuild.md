@@ -206,7 +206,7 @@ No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte w
   (`.\tools\check_all.ps1 -ServerRoot F:\Projects\server-town`), the new z-fighting check
   among them; green again on the merged pair, with `probe_town.gd` and the plate-edge probe,
   and the obstacle export gives the same bytes (`hash 403bdbc67c4c`).
-- **New `tools/probe_town.gd`** (65 checks): a flood walk with the shipped obstacle file
+- **New `tools/probe_town.gd`** (68 checks): a flood walk with the shipped obstacle file
   reaches every room of the four buildings, the paddock, the spot beside each of the six
   and the road outside each gate; each of the six has a node at its spot, on free ground,
   inside the service range; the camera's blockers include the inn's roof and its 0.4 m front
@@ -243,8 +243,8 @@ No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte w
 - **Windows are panes, not holes**: nothing is seen or cast through one.
 - **Mobs have no pathfinder**, so one led into the inn would lose a player among the rooms
   and evade. Nobody has walked a mob into town yet.
-- **The dialogue window with a 550-character text** (the Watch's bill) fits by my arithmetic
-  and has not been seen in the game. A checklist row asks.
+- **The dialogue window with a 550-character text** (the Watch's bill): seen in the real
+  window the same night (section 14); it fits with 14 px to spare.
 - **An unshadowed indoor light shines through its walls**, so a lit room glows a little on
   the ground outside at night.
 - **Wildlife's clearance is still 150 m** (`ROAM_TOWN_CLEARANCE`), now 100 m from the walls
@@ -284,3 +284,118 @@ farms), `scripts/zone/zone_props.gd`, `scripts/zone/zone_dressing.gd`,
 
 Server, changed: `data/npcs.toml`, `data/obstacles.bin`, `data/safe_areas.toml`,
 `src/world/obstacles_content.rs`, `src/world/npcs.rs`.
+
+## 14. The review pass and the two unseen things (the same night, unattended)
+
+The user, going to rest: "got something to knock out?" All of it is on the branch, local
+only: client `16452bb` (and two uid-file commits), server `8181b1e`.
+
+### The review (`/code-review`, six findings, all real, all fixed)
+
+1. **Elara's and Brom's shop did not open from across the stall or the counter.** The
+   dialogue opens from 6 m; "Show me what you have." opened whichever vendor the body was
+   within 2.5 m of (`VendorManager.open_nearby`), and a counter keeps a customer further off
+   than that (a band 0.45 m deep in front of Elara's stall, 1.2 m at Brom's). Older than the
+   town, which made it the usual case. `DialogueManager.current_npc` now holds who the
+   dialogue was opened on, and `open_vendor` opens that speaker's own shop. Display only: the
+   server gates every sale at its 15 m.
+2. **A signpost's click box did not reach the ends of its boards** (1.6 m wide; the boards
+   reach 1.2 m from the post and each post is turned along its road), and the notice
+   board's did not cover its little roof. `SIGNPOST_BOX` is 2.6 m square; the board's box is
+   2.7 x 2.65 x 0.8.
+3. **The shrine garden's metre-high walls were camera blockers** (every `ZoneBuilding` wall
+   was). Walls under `ZoneCameraBlockers.MIN_HEIGHT` (2.5 m) no longer are: 78 building
+   shapes, where there were 82.
+4. **`check_zone_zfight.gd` could miss a pair.** It sorted normals into two offset gratings,
+   and a normal on an edge of both could be split from its twin in both. One grating now, set
+   half a cell off zero (a normal along an axis sits mid-cell), and a normal within
+   `NORMAL_SLACK` of an edge goes into the cells on both sides. Still zero; a planted fault
+   (`PROUD` 0) reports 369 places.
+5. **Brom gave the gnoll raiders' camp as "about a mile east".** It is 560 m out and the new
+   signs say a third of a mile; Brom's line now agrees. The other NPC directions name
+   landmarks, not distances, and were not checked against the comp.
+6. **Four palette constants** (`IRON`, `WATER`, `EARTH`, `LEAF`) sat mid-file; they are with
+   the rest, and the chest uses `ZoneProps.IRON`.
+
+### The bill in the real window
+
+New `tools/shot_dialogue.gd` (a windowed run): opens each page of a text in the HUD's own
+dialogue window, says how much room it has and saves a picture. All nine sign pages fit; the
+Watch's bill (553 characters on 8 lines) has 14 px to spare of the window's 340. Pictures:
+`F:\Projects\town_rebuild_renders\dialogue`.
+
+**A headless run cannot measure text.** With no real font its lines are 39 px tall against
+the game's 19, so every text reads as too long: my first attempt, inside `probe_town.gd`,
+failed five signs that fit.
+
+Seen on the way, older than the town and left alone: Brom's opening page, for a character
+with no quests (seven responses), needs 345 px of the 340; the last button sits 5 px into
+the bottom margin, still inside the frame.
+
+### The camera indoors
+
+`probe_town.gd` now swings the player's camera arm round every room: 12 rooms, every 3
+degrees, every tilt from -85 to 10, at the arm's three lengths (3, 7 and 10 m), 86,400
+rests. Each rest is held against the walls and roofs DRAWN there (the shell pieces' own
+faces), not against the blockers that stopped it.
+
+- **The blockers were right**: a ray and a small sphere stop at every wall.
+- **Godot's own cast was not.** A SpringArm3D with a camera on it casts the camera's
+  near-plane shape, and that cast slipped a thin wall at about one angle in 1,300 (63 of
+  86,400): the camera came to rest outside the room.
+- **The arm now feels with a 0.3 m ball** (`player.gd` `CAMERA_ARM_RADIUS`): 0 of 86,400.
+  (A 0.2 m ball: 3. A 0.1 m ball: 7.)
+- The probe reads the arm's lengths and its ball off `player.gd`, allows one rest in 10,000,
+  and fails with the ball removed (63) or with an inside wall left without a blocker
+  (15,936).
+- Left out of the ground truth on purpose: the bank's two front pillars (passed as a tree's
+  trunk is) and the garden's low walls.
+
+**What changes in play, everywhere, and is the user's to overrule:**
+
+- The camera stops 0.3 m short of a wall, a house or a big rock instead of touching it.
+- A creature standing close behind the player pulls the camera in a little more readily
+  than before. The arm has always read the bodies' layer; a ball is wider than the lens.
+- One line undoes it (`CAMERA_ARM_RADIUS := 0.0`). One line would make the arm ignore
+  creatures (its mask to the blockers alone). Neither is done.
+
+### The probe
+
+79 checks (68 before; this note first said 65, a miscount): the sweep; a click anywhere on each sign lands on its box (the drawn
+corners against the box, five checks); TRADE, five checks (each seller's shop opens with
+nobody in the proximity bubble, and with the body beside the OTHER seller). Each new check
+fails on the old code.
+
+### Server (`8181b1e`, test code only)
+
+- `the_towns_wall_is_shut_everywhere_but_at_its_gates`: all the free ground inside the wall
+  is walked on a 0.1 m grid from the square with a plug in each gate, and nobody gets as far
+  as the wall's own line anywhere round it (48.4 m reached of 50). The gate test tries one
+  spot a side.
+- `the_seal_search_finds_a_slit_in_a_wall_and_passes_one_too_narrow` holds the search: a 1 m
+  slit is a way out, a 0.7 m one is not.
+- 508 unit tests, `fmt` and `clippy` clean.
+
+**This stands in for the fuzz hour I had named, which I did not run.** The three fuzz
+targets stop at the message handler and never run the movement step, so an hour of them
+would have said nothing about the plate's edge or the town. A movement-step target (the
+bank soak's shape) is the real answer. Not built.
+
+### A scratch export
+
+Stamped `1da1df2`, in the session's temp folder, not for sending. It boots headless with no
+script error; `probe_town.gd` (79), `check_zone_zfight.gd` and `check_wire_layer.gd` pass
+from inside the pack, so the obstacle file, the new scenes and the DLL (`48848375`,
+unchanged: no wire change) are in it.
+
+### Green after it
+
+All 22 client checks, all 33 probes, 508 server unit tests. The server's world tests were
+not rerun: the server change is two tests in a test-only module.
+
+### Also
+
+- `tools/probe_plate_edge.gd.uid` is committed: the other session's probe never had its uid
+  file, and Godot re-creates it on every import and export.
+- New files: `tools/shot_dialogue.gd`. Changed: `autoloads/dialogue_manager.gd`,
+  `scripts/dialogue_window.gd`, `scripts/player.gd`, and the files named above.
