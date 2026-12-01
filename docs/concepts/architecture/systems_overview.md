@@ -752,6 +752,40 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   `check_terrain_sight.gd`, three constant pairs for the fall. Known: the ridge's south face
   climbs where the bandit knoll lifts it (content); the client's body sinks a little into a
   face it walks into (cosmetic); Levitate and Feather Fall are not modelled.
+- **The walk soak** (built 2026-11-30, live on the R720 since 2026-12-01 inside server
+  `5847ba2`; ticked on the tests, having no playtest surface; session note
+  `session_2026_11_30_walk_soak.md`). The movement step (`tick/movement.rs`) is tested under
+  random input, because it is where a client could be let off the map, through a wall, up a
+  cliff or down one unhurt, and the handler's own soak only stores a Move. A walk
+  (`world/fuzzing.rs`, `walk`; fuzz target `fuzz/fuzz_targets/walk.rs`) builds a small ground
+  from random bytes (shelves, hills, cliffs, steps, solids on it and across its edge), stands
+  a GM on it as a login would, and plays ticks through the real handler and the real step:
+  Moves of any direction, several in one tick, stale sequence numbers, numbers that are not
+  numbers, silences, flight on and off, flings, a death and a respawn, a dropped link. Every
+  tick is held to the rules of where a body may be (`Walk::tick`): a position is a number and
+  a message alone moves nobody; a body that stood on the plate is still on it; never under the
+  ground; the dead lie still; a flier inside its speed, over the ground and under the ceiling;
+  on the ground no solid entered, no further than a run, no climb past the slope limit, the
+  ground followed down only onto a floor; in the air never upward and never into a solid, a
+  landing only on a floor and for the fall design's cost of the height.
+  `random_walks_never_break_the_rules_of_where_a_body_may_be` runs 3,000 walks (about 650,000
+  ticks) in every `cargo test`. So the step can be called for one body, `run_movement`'s
+  per-connection body is `move_body` and the fling and fly arms are `apply_fling` /
+  `apply_fly` (`tick/intake.rs`). **Two rules the soak added to the falling branch**, each
+  with a regression test: ground above a falling body is never where a fall takes it, after a
+  slide as after a step (in a fold between two faces each wall used to pass the body to the
+  other and stand it higher;
+  `a_body_falling_into_a_fold_between_two_faces_is_never_carried_up`), and a turn past the
+  plate's edge by a solid is not taken in the air, as it already was not on foot
+  (`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`). Rules A5 and
+  A6 in `docs/reference/invariants.md` name the three tests. A change to the movement step,
+  `fall.rs`, the terrain's step rules or the obstacle resolve reruns the soak (`cargo +1.95.0
+  test -p projectdawn-server --lib random_walks`); a new rule about where a body may be goes
+  into `Walk::tick` with a planted fault to prove the soak catches it. Known: mobs and pets
+  have no soak of their own; the soak's body carries no speed buff, snare or load; a pit of
+  faces with no floor in it holds a fallen body in the air for good (the fall design's own
+  rule); a body inside a solid at the plate's very edge cannot walk out (no such solid
+  exists; `/fly` gets out).
 
 ---
 

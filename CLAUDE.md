@@ -1335,7 +1335,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
   networking has the detail) and reached the deploy branches with the December bump on
   2026-11-30 (server `429f373`).
-- [ ] **The walk soak: the movement step under random input, and its two finds** *(user,
+- [x] **The walk soak: the movement step under random input, and its two finds** — **DONE
+  2026-12-01, ticked on the tests with the build live (user: "go ahead and tick the walk
+  soak")**. It has no playtest surface of its own, as the entry said from the start: the
+  seeded soak `random_walks_never_break_the_rules_of_where_a_body_may_be` runs in every `cargo
+  test`, the two regression tests in `tick/movement.rs` each fail with their fix removed, 27
+  of 28 planted faults are caught, and an hour of fuzzing on four targets found no crash; the
+  build carrying both fixes (`5847ba2`) is live on the R720 since 2026-12-01 20:57 UTC. No
+  fall has been taken in play on that build yet; the fall rows of `gm_flight_checklist.md`
+  section 10 and the height sheet are the regression when they are next run. What exists is
+  in systems_overview, World & environment, "The walk soak"; its flags (a body inside a solid
+  at the plate's very edge, a pit of faces with no floor, no soak for mobs and pets) are kept
+  there and below. *(Original entry:)* *(user,
   2026-11-30, heading to bed after the plate's-edge redeploy: "got something to work on?"; the
   bank soak's shape, for the step this morning's hole was in)*. **BUILT 2026-11-30 (night,
   unattended) on `test/movement-soak`; MERGED AND PUSHED 2026-12-01 (user: "merge the soak

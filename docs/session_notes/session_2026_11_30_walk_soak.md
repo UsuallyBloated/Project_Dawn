@@ -229,3 +229,11 @@ The soak went out with the town rebuild in one redeploy, as planned: R720 boot l
 (`f569ade0c331`), nobody online at the stop, `ledger check mismatches=0`. `5847ba2` holds
 `9c83522`, so both falling-branch fixes are live. The town's session note (section 19) has
 the journal read line by line.
+
+## Ticked (2026-12-01)
+
+The user: "go ahead and tick the walk soak". The To-Do entry is `[x]`, on the tests with the
+build live, as the entry said it would be (no playtest surface of its own). Its "what exists"
+note is in `systems_overview.md`, World & environment, "The walk soak". Not claimed: no fall
+has been taken in play on `5847ba2` yet; the fall rows of `gm_flight_checklist.md` section 10
+and the height sheet are the regression when they are next run.
