@@ -28,6 +28,10 @@ const CANVAS := Color(0.80, 0.74, 0.60)
 const FLAME := Color(1.0, 0.62, 0.18)
 const FLAME_CORE := Color(1.0, 0.86, 0.45)
 const WINDOW_LIT := Color(1.0, 0.74, 0.36)
+const IRON := Color(0.2, 0.2, 0.22)
+const WATER := Color(0.22, 0.34, 0.42)
+const EARTH := Color(0.30, 0.23, 0.16)
+const LEAF := Color(0.26, 0.42, 0.18)
 
 const ROOFS := [ROOF_SLATE, ROOF_THATCH, ROOF_TILE, ROOF_SLATE]
 
@@ -307,11 +311,6 @@ static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, col
 
 
 # --- The town's furniture --------------------------------------------------
-
-const IRON := Color(0.2, 0.2, 0.22)
-const WATER := Color(0.22, 0.34, 0.42)
-const EARTH := Color(0.30, 0.23, 0.16)
-const LEAF := Color(0.26, 0.42, 0.18)
 
 # A lamp post `height` tall: a post, an arm along +x and a lantern under its
 # end. The lantern's glass goes into `lamp` (a glow builder, lit at night).

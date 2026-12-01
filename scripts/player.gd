@@ -43,6 +43,12 @@ const ZOOM_MAX = 10.0
 # F9 view cycle: first-person → close → far. Below FIRST_PERSON_HIDE_DIST the
 # own capsule is hidden so the camera (parked at head height) isn't inside it.
 const VIEW_PRESETS := [0.0, THIRD_PERSON_DISTANCE, 7.0]
+# The camera's arm feels its way with a small ball of this radius. Godot's
+# default (a cast of the camera's own near-plane shape) slips through a thin
+# wall at about one angle in 1,300 and shows the outside of the room; the ball
+# slipped none of the 86,400 tools/probe_town.gd swings it through. It also
+# holds the lens this far off a wall, so a wall's edge is never looked through.
+const CAMERA_ARM_RADIUS := 0.3
 const FIRST_PERSON_HIDE_DIST = 0.6
 const STAND_HEIGHT = 2.0
 const CROUCH_HEIGHT = 1.0
@@ -185,6 +191,9 @@ func _ready() -> void:
 	# on a layer of their own that the spring arm reads and this body does not.
 	ZoneCameraBlockers.ensure(get_tree().current_scene)
 	spring_arm.collision_mask |= ZoneCameraBlockers.LAYER
+	var feeler := SphereShape3D.new()
+	feeler.radius = CAMERA_ARM_RADIUS
+	spring_arm.shape = feeler
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	spring_arm.spring_length = THIRD_PERSON_DISTANCE

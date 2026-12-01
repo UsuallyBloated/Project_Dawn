@@ -43,9 +43,12 @@ const NUDGE := 0.02
 # A face that looks straight down this close to the ground is an underside
 # nobody's eye gets under (a house standing a hand above a slope).
 const UNDERSIDE_REACH := 1.5
-# Normals are sorted into buckets this fine (two offset gratings, so a normal
-# on one grating's edge is in the middle of the other's).
+# Normals are sorted into buckets this fine. The grating is set half a cell
+# off zero, so the commonest normals (along an axis) sit in the middle of a
+# cell, and a normal within NORMAL_SLACK of a cell's edge goes into the cells
+# on both sides of it: two normals a rounding error apart always share one.
 const NORMAL_GRID := 40.0
+const NORMAL_SLACK := 0.002
 # The grid the solids are indexed on, to find what might cover a point.
 const CELL := 3.0
 # The grid faces are sorted into, so only near ones are compared.
@@ -202,57 +205,65 @@ func _inside_a_solid(p: Vector3, skip_a: int, skip_b: int) -> bool:
 
 func _find_flush() -> void:
 	var seen: Dictionary = {}
-	for grating in 2:
-		# Faces that look the same way, then faces near each other: two faces
-		# are only compared when a cell of the grid holds a corner box of both.
-		var buckets: Dictionary = {}
-		var shift := 0.5 * grating
-		for i in _tris.size():
-			var n: Vector3 = _tris[i][0]
-			var key := Vector3i(int(floor(n.x * NORMAL_GRID + shift)), int(floor(n.y * NORMAL_GRID + shift)), int(floor(n.z * NORMAL_GRID + shift)))
-			if not buckets.has(key):
-				buckets[key] = PackedInt32Array()
-			buckets[key].append(i)
-		for key in buckets:
-			var members: PackedInt32Array = buckets[key]
-			if members.size() < 2:
-				continue
-			var grid: Dictionary = {}
-			for index in members:
-				var t: Array = _tris[index]
-				var lo := (t[2] as Vector3).min(t[3]).min(t[4]) - Vector3.ONE * PLANE_GAP
-				var hi := (t[2] as Vector3).max(t[3]).max(t[4]) + Vector3.ONE * PLANE_GAP
-				for cx in range(int(floor(lo.x / FACE_CELL)), int(floor(hi.x / FACE_CELL)) + 1):
-					for cy in range(int(floor(lo.y / FACE_CELL)), int(floor(hi.y / FACE_CELL)) + 1):
-						for cz in range(int(floor(lo.z / FACE_CELL)), int(floor(hi.z / FACE_CELL)) + 1):
-							var cell := Vector3i(cx, cy, cz)
-							if not grid.has(cell):
-								grid[cell] = PackedInt32Array()
-							grid[cell].append(index)
-			for cell in grid:
-				var here: PackedInt32Array = grid[cell]
-				for m in here.size():
-					var ti: Array = _tris[here[m]]
-					for k in range(m + 1, here.size()):
-						var tj: Array = _tris[here[k]]
-						if ti[5] == tj[5]:
-							continue
-						if (ti[0] as Vector3).dot(tj[0]) < SAME_WAY:
-							continue
-						# How far the second face's corners stand off the
-						# first's plane, measured from a corner of the first:
-						# small numbers, so it is exact far from the origin
-						# too (a plane's offset from the world's origin is
-						# not, two kilometres out).
-						var n: Vector3 = ti[0]
-						var base: Vector3 = ti[2]
-						if absf(n.dot((tj[2] as Vector3) - base)) >= PLANE_GAP or absf(n.dot((tj[3] as Vector3) - base)) >= PLANE_GAP or absf(n.dot((tj[4] as Vector3) - base)) >= PLANE_GAP:
-							continue
-						var pair_key := Vector2i(mini(here[m], here[k]), maxi(here[m], here[k]))
-						if seen.has(pair_key):
-							continue
-						seen[pair_key] = true
-						_test_pair(ti, tj)
+	# Faces that look the same way, then faces near each other: two faces are
+	# only compared when a cell of the grid holds a corner box of both.
+	var buckets: Dictionary = {}
+	for i in _tris.size():
+		var n: Vector3 = _tris[i][0]
+		var lo_key := _normal_cell(n - Vector3.ONE * NORMAL_SLACK)
+		var hi_key := _normal_cell(n + Vector3.ONE * NORMAL_SLACK)
+		for kx in range(lo_key.x, hi_key.x + 1):
+			for ky in range(lo_key.y, hi_key.y + 1):
+				for kz in range(lo_key.z, hi_key.z + 1):
+					var key := Vector3i(kx, ky, kz)
+					if not buckets.has(key):
+						buckets[key] = PackedInt32Array()
+					buckets[key].append(i)
+	for key in buckets:
+		var members: PackedInt32Array = buckets[key]
+		if members.size() < 2:
+			continue
+		var grid: Dictionary = {}
+		for index in members:
+			var t: Array = _tris[index]
+			var lo := (t[2] as Vector3).min(t[3]).min(t[4]) - Vector3.ONE * PLANE_GAP
+			var hi := (t[2] as Vector3).max(t[3]).max(t[4]) + Vector3.ONE * PLANE_GAP
+			for cx in range(int(floor(lo.x / FACE_CELL)), int(floor(hi.x / FACE_CELL)) + 1):
+				for cy in range(int(floor(lo.y / FACE_CELL)), int(floor(hi.y / FACE_CELL)) + 1):
+					for cz in range(int(floor(lo.z / FACE_CELL)), int(floor(hi.z / FACE_CELL)) + 1):
+						var cell := Vector3i(cx, cy, cz)
+						if not grid.has(cell):
+							grid[cell] = PackedInt32Array()
+						grid[cell].append(index)
+		for cell in grid:
+			var here: PackedInt32Array = grid[cell]
+			for m in here.size():
+				var ti: Array = _tris[here[m]]
+				for k in range(m + 1, here.size()):
+					var tj: Array = _tris[here[k]]
+					if ti[5] == tj[5]:
+						continue
+					if (ti[0] as Vector3).dot(tj[0]) < SAME_WAY:
+						continue
+					# How far the second face's corners stand off the first's
+					# plane, measured from a corner of the first: small
+					# numbers, so it is exact far from the origin too (a
+					# plane's offset from the world's origin is not, two
+					# kilometres out).
+					var n: Vector3 = ti[0]
+					var base: Vector3 = ti[2]
+					if absf(n.dot((tj[2] as Vector3) - base)) >= PLANE_GAP or absf(n.dot((tj[3] as Vector3) - base)) >= PLANE_GAP or absf(n.dot((tj[4] as Vector3) - base)) >= PLANE_GAP:
+						continue
+					var pair_key := Vector2i(mini(here[m], here[k]), maxi(here[m], here[k]))
+					if seen.has(pair_key):
+						continue
+					seen[pair_key] = true
+					_test_pair(ti, tj)
+
+
+# The bucket a normal falls in.
+func _normal_cell(n: Vector3) -> Vector3i:
+	return Vector3i(int(floor(n.x * NORMAL_GRID + 0.5)), int(floor(n.y * NORMAL_GRID + 0.5)), int(floor(n.z * NORMAL_GRID + 0.5)))
 
 
 func _test_pair(ti: Array, tj: Array) -> void:

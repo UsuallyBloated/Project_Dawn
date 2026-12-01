@@ -499,7 +499,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"gnoll_accepted": {
-			"text": "They camp in the rocky flats about a mile east. Hit them fast and don't let them surround you.",
+			"text": "They camp in the rocky flats a third of a mile east, north of the road. Hit them fast and don't let them surround you.",
 			"responses": [
 				{"text": "I'll be ready.", "action": "close"}
 			]

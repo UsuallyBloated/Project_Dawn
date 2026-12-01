@@ -14,8 +14,9 @@ extends RefCounted
 # are symmetric, so the map's mirror into the world changes nothing here.
 #
 # Three builders are fed: `shell` (walls and roof: they stop the chase camera,
-# see LowPoly.blocks_camera), `fit` (floor and furniture) and, where a caller
-# passes one, a glow builder for window panes and fires.
+# see LowPoly.blocks_camera, unless the walls are too low to hide anything,
+# as a garden's are), `fit` (floor and furniture) and, where a caller passes
+# one, a glow builder for window panes and fires.
 #
 # What is and is not solid: a wall, a counter, a table and a bed stand in a
 # body's way; a floor, a rug, a table's legs and anything else drawn for the
@@ -119,13 +120,19 @@ func drawn(b: LowPoly, ax: float, az: float, bx: float, bz: float, y_from: float
 # roof over it).
 func walls(openings: Array = []) -> void:
 	var was := shell.blocks_camera
-	shell.blocks_camera = true
+	shell.blocks_camera = _hides_the_camera()
 	# North and south walls run the whole width; east and west stand between them.
 	_run("s", x0, x1, openings)
 	_run("n", x0, x1, openings)
 	_run("w", iz0(), iz1(), openings)
 	_run("e", iz0(), iz1(), openings)
 	shell.blocks_camera = was
+
+
+# Whether these walls are tall enough to stop the chase camera. A wall the
+# camera sees over (the shrine garden's, a metre high) must not pull it in.
+func _hides_the_camera() -> bool:
+	return wall_h >= ZoneCameraBlockers.MIN_HEIGHT
 
 
 func _run(side: String, from: float, to: float, openings: Array) -> void:
@@ -223,7 +230,7 @@ func floor_slab(color: Color) -> void:
 # a map x on an east-west one).
 func partition(ax: float, az: float, bx: float, bz: float, doors: Array = [], color: Variant = null) -> void:
 	var was := shell.blocks_camera
-	shell.blocks_camera = true
+	shell.blocks_camera = _hides_the_camera()
 	var c: Color = color if color != null else wall_color.lightened(0.04)
 	var along_z := absf(bx - ax) < 0.01
 	var from := minf(az, bz) if along_z else minf(ax, bx)
@@ -344,7 +351,7 @@ func chest(ax: float, az: float, bx: float, bz: float) -> void:
 	box(fit, ax, az, bx, bz, 0.0, 0.55, ZoneProps.TIMBER)
 	var lo := Vector2(minf(ax, bx), minf(az, bz)) - Vector2(0.03, 0.03)
 	var hi := Vector2(maxf(ax, bx), maxf(az, bz)) + Vector2(0.03, 0.03)
-	drawn(fit, lo.x, lo.y, hi.x, hi.y, 0.55, 0.66, Color(0.2, 0.2, 0.22))
+	drawn(fit, lo.x, lo.y, hi.x, hi.y, 0.55, 0.66, ZoneProps.IRON)
 
 
 # A rug: drawn on the floor, a finger's width proud of it.

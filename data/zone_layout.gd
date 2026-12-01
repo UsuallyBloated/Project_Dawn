@@ -358,12 +358,16 @@ const TOWN_CLEARING := 110.0
 # "size" the box a click lands on (wide, tall, deep), "label" how high its name
 # floats.
 const NOTICE_BOARD := Vector2(-6.6, 6.4)
+# A signpost's click box. Its boards reach 1.2 m from the post (ZoneProps.signpost)
+# and each post is turned its own way, so the box is square and covers a board
+# at any turn.
+const SIGNPOST_BOX := Vector3(2.6, 2.7, 2.6)
 const READABLES := [
-	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.6, 2.4, 0.5), "label": 2.9},
-	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
-	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
-	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
-	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": Vector3(1.6, 2.7, 1.6), "label": 3.0},
+	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
+	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
 ]
 
 # How many times a basin's corners are cut into a curve.
