@@ -1,6 +1,6 @@
 # Water and swimming
 
-**Status: DESIGNED 2026-12-01, nothing built. Nine decisions wait on the user (section 8).**
+**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is being built on `feat/terrain-sample`.**
 
 The user, 2026-12-01: "lets give water a shot. This zone is our sample zone so it will need
 one of every mechanic we will have in the game", and "You will also have to tackle swimming
@@ -214,7 +214,7 @@ for swimming (none: EverQuest had none that I could confirm).
 
 ## 8. Decisions (user)
 
-Each has a recommendation; "yes to all" builds the design as written.
+**All nine DECIDED 2026-12-01 (user: "yes to all"): each as recommended.** Kept as asked:
 
 1. **Steering.** Swim where you look: forward follows the camera, so looking down and
    pressing forward dives, as in EverQuest and WoW; Space rises. *Recommended.* The

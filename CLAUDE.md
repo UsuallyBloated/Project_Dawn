@@ -4378,6 +4378,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   drowning numbers are not in any source reached, so the numbers are ours; WoW's are (67% of
   run speed, 60 seconds of air in the original game, mobs that cannot swim evading at the
   shore).
+  **ALL NINE DECIDED 2026-12-01 (user: "yes to all"), each as recommended:** swim where you
+  look, Space rises; 35% to 70% of run speed by skill; air 30 to 90 seconds by skill;
+  drowning an amount that doubles every two seconds; a fall into 2 m or more of water costs
+  nothing; land mobs stop at the shore and evade, pets swim with their owner; fighting and
+  casting allowed, no sitting; corpses sink; slice 1 (swimming without air, no wire change)
+  ships with the terrain and slice 2 (air, drowning, the skill) at the next bump day.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
