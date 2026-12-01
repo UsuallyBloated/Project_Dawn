@@ -4101,7 +4101,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   edge, the face falling away outward, has nowhere to slide and stays there until it flies or
   ports (a GM-only spot; `/fly` gets out); a mob a GM dev-spawns past the edge is not held
   (mobs are not); a body already off the plate (none but that corpse's owner, who respawns at
-  the bind) is not pulled in.
+  the bind) is not pulled in. **DEPLOYED 2026-11-30 22:23 UTC** (R720 boot line
+  `build="e3d0407" min_client=0.3.0 dev_cmds=false roamers=on`, the same terrain and obstacle
+  hashes, nobody online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check
+  mismatches=0`); `gm_flight_checklist.md` section 10 is runnable now, the server's half on
+  any zip.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
