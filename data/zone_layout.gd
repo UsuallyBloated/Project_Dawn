@@ -405,8 +405,12 @@ const WATERS := [
 	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
 ]
 # A water's surface is looked for this far past its radius (the outline wobbles
-# and the blend beyond the shore can dip under the level).
+# and the blend beyond the shore can dip under the level). The server's
+# `water::WATER_REACH`.
 const WATER_REACH := 1.9
+# How far under the surface a floating body's feet ride: water shallower than
+# this is waded, deeper is swum. The server's `water::FLOAT_DRAFT`.
+const FLOAT_DRAFT := 1.3
 
 
 # The level of the water standing over a map point whose ground is `ground`,
@@ -416,6 +420,18 @@ static func water_level_over(p: Vector2, ground: float) -> float:
 		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
 			return water["level"]
 	return -INF
+
+
+# The height a floating body's feet ride at over a map point whose ground is
+# `ground` (the server's `Waters::float_height`): the water's level less
+# FLOAT_DRAFT where the water is deeper than that, -INF where it is waded or
+# dry.
+static func float_height_over(p: Vector2, ground: float) -> float:
+	var level := water_level_over(p, ground)
+	if level == -INF:
+		return -INF
+	var floating := level - FLOAT_DRAFT
+	return floating if ground < floating else -INF
 
 
 # --- Things to read -------------------------------------------------------------

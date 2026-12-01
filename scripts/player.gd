@@ -106,6 +106,25 @@ var _fly_vel := Vector3.ZERO
 var _last_jump_tap_at: float = -1.0
 signal flight_changed(flying: bool, speed: float)
 
+# Swimming (docs/design/water_and_swimming.md, slice 1). The server carries a
+# body in swimming-depth water between the bed and the floating height
+# (world/water.rs); this body predicts the same and is pulled to the server's
+# word, depth included. FLOAT_DRAFT is how far under the surface a floating
+# body's feet ride (its head is out; shallower water is waded), and
+# SWIM_SPEED_SHARE a swimmer's speed as a share of its run speed. Both are held
+# to the server's by tools/check_constant_lockstep.gd.
+const FLOAT_DRAFT := ZoneLayout.FLOAT_DRAFT
+const SWIM_SPEED_SHARE := 0.35
+# How far over the floating height a body may be and still be taken for one in
+# the water (the server's SWIM_ENTER_SLACK).
+const SWIM_ENTER_SLACK := 0.05
+# Ground rising in front of a swimmer steeper than this is a wall in the water
+# as it is out of it (the server's SLOPE_LIMIT_DEG, terrain.rs).
+const SWIM_BANK_LIMIT_DEG := 60.0
+# Whether this body is in swimming-depth water this frame (afloat or under).
+var is_swimming := false
+signal swimming_changed(swimming: bool)
+
 enum PlayerState { STANDING, CROUCHING, SITTING }
 
 var state := PlayerState.STANDING
@@ -242,8 +261,18 @@ func _enter_state(new_state: PlayerState) -> void:
 	state_changed.emit(state)
 
 func sit() -> void:
+	if _refuse_sit_in_water():
+		return
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
+
+# Nobody sits in swimming-depth water (the server refuses it with the same
+# line; this is the courtesy that saves the round trip).
+func _refuse_sit_in_water() -> bool:
+	if not is_swimming:
+		return false
+	CombatLog.add_line("You cannot sit while swimming.", CombatLog.MsgType.INFO)
+	return true
 
 func stand() -> void:
 	if state != PlayerState.STANDING:
@@ -387,7 +416,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
 			if state == PlayerState.STANDING:
-				_enter_state(PlayerState.SITTING)
+				if not _refuse_sit_in_water():
+					_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_mouselook"):
@@ -486,9 +516,26 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 
+	# In swimming-depth water the body is carried, not dropped: no gravity, no
+	# jump, and the keys steer it in three dimensions (below).
+	var terrain := _zone_terrain()
+	var float_here := _float_height_at(terrain, global_position.x, global_position.z)
+	var swimming := float_here > -INF and global_position.y <= float_here + SWIM_ENTER_SLACK
+	if swimming != is_swimming:
+		is_swimming = swimming
+		swimming_changed.emit(swimming)
+		if swimming:
+			# Walking down a bank or dropping in from above, the body comes to
+			# rest at the floating height, as the server puts it there.
+			global_position.y = float_here
+			if state == PlayerState.CROUCHING:
+				_enter_state(PlayerState.STANDING)
+
 	# Falls are the server's to judge (docs/design/server_fall_damage.md); the
 	# client computes no fall damage.
-	if is_on_floor():
+	if swimming:
+		velocity.y = 0.0
+	elif is_on_floor():
 		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
 			velocity.y = JUMP_VELOCITY
 			_jump_pending = true
@@ -518,10 +565,33 @@ func _physics_process(delta: float) -> void:
 	# then encumbrance (carry weight vs STR; see autoloads/encumbrance.gd).
 	var current_speed := base_speed * BuffManager.get_speed_mult() \
 			* Encumbrance.get_speed_mult()
-	if direction != Vector3.ZERO:
+	# What goes to the server as this body's direction: on foot, the horizontal
+	# heading scaled by how much of a run it is (a crouch is half); swimming,
+	# the whole three-dimensional heading.
+	var server_dir := Vector3.ZERO
+	if swimming:
+		# Swim where you look (EverQuest's and WoW's way): forward follows the
+		# camera's pitch, so looking down and pressing forward dives; strafing
+		# stays level; the jump key rises. A swimmer moves at a share of its
+		# run speed, snare and load included, as the server has it.
+		var along := direction.dot(-transform.basis.z)
+		var across := direction.dot(transform.basis.x)
+		var swim_dir := -transform.basis.z * along * cos(_cam_pitch) \
+				+ Vector3.UP * along * sin(_cam_pitch) \
+				+ transform.basis.x * across
+		if not chat_focused and Input.is_action_pressed("jump"):
+			swim_dir += Vector3.UP
+		if swim_dir.length() > 1.0:
+			swim_dir = swim_dir.normalized()
+		velocity = swim_dir * SPEED * BuffManager.get_speed_mult() \
+				* Encumbrance.get_speed_mult() * SWIM_SPEED_SHARE
+		server_dir = swim_dir
+		_heading_train_accum = 0.0
+	elif direction != Vector3.ZERO:
 		direction = direction.normalized()
 		velocity.x = direction.x * current_speed
 		velocity.z = direction.z * current_speed
+		server_dir = direction * (base_speed / SPEED)
 		_heading_train_accum += delta
 		if _heading_train_accum >= 2.0:
 			_heading_train_accum = 0.0
@@ -548,14 +618,16 @@ func _physics_process(delta: float) -> void:
 			# Which way, and how much of a run (a crouch is half); the speed
 			# is the server's. The jump flag goes once per jump. The body's
 			# yaw rides along so other players see this one turn.
-			var server_dir := direction * (base_speed / SPEED)
 			Net.send_movement(server_dir, _jump_pending, rotation.y)
 			_jump_pending = false
 
 	# Where the body stood when this frame began (after any snap the server
 	# sent between frames): the start of the step the obstacles judge below.
 	var frame_start := Vector2(global_position.x, global_position.z)
-	move_and_slide()
+	if swimming:
+		_swim_step(delta, terrain, float_here)
+	else:
+		move_and_slide()
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -566,7 +638,19 @@ func _physics_process(delta: float) -> void:
 		var blend := 1.0 - exp(-SERVER_LERP_RATE * delta)
 		var blend_x := lerpf(global_position.x, _server_pos_target.x, blend)
 		var blend_z := lerpf(global_position.z, _server_pos_target.z, blend)
-		global_position = Vector3(blend_x, global_position.y, blend_z)
+		# On foot the height is this body's own (its collider on the ground the
+		# server also stands it on). In the water the depth is the server's
+		# too, so it is blended like the rest.
+		var blend_y := lerpf(global_position.y, _server_pos_target.y, blend) if swimming else global_position.y
+		global_position = Vector3(blend_x, blend_y, blend_z)
+
+	# A swimmer is held as the server holds it: never above the floating height
+	# of the water it is over, never under the bed.
+	if swimming:
+		var float_there := _float_height_at(terrain, global_position.x, global_position.z)
+		if float_there > -INF:
+			global_position.y = clampf(global_position.y,
+				_ground_of(terrain, global_position.x, global_position.z), float_there)
 
 	# The plate's edge. The server holds a body that stands on the plate to it
 	# (world/terrain.rs `hold_to_plate`): no step, fall or turn round a tree
@@ -574,7 +658,6 @@ func _physics_process(delta: float) -> void:
 	# body here is held the same way on the frame's whole movement, or it would
 	# walk on off the mesh, begin to fall, and be pulled back each time the
 	# server said where it really was.
-	var terrain := _zone_terrain()
 	global_position = _hold_to_plate(frame_start, global_position, terrain)
 
 	# What stands on the ground. The frame's whole movement (the step above and
@@ -815,6 +898,38 @@ func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
 # (its `height_at` is local to the node), the floor at 0 otherwise.
 func _fly_ground_at(x: float, z: float) -> float:
 	return _ground_of(_zone_terrain(), x, z)
+
+# One frame of swimming, taken as the server takes a swimmer's tick
+# (tick/movement.rs): the body is carried along its velocity with no collider
+# in the way; ground standing above it there is climbed if it is ground a body
+# walks up and is a wall if it is a face; over swimming depth the body stays
+# between the bed and the floating height; out of it, it stands on the ground.
+func _swim_step(delta: float, terrain: TerrainMesh, float_here: float) -> void:
+	var from := global_position
+	from.y = minf(from.y, float_here)
+	var to := from + velocity * delta
+	var ground := _ground_of(terrain, to.x, to.z)
+	if ground > from.y + 0.02 and terrain != null:
+		var steep := terrain.slope_at(to.x - terrain.global_position.x, to.z - terrain.global_position.z)
+		if steep > tan(deg_to_rad(SWIM_BANK_LIMIT_DEG)):
+			# Held where it is; it still rises and dives.
+			to.x = from.x
+			to.z = from.z
+			ground = _ground_of(terrain, to.x, to.z)
+	var float_there := _float_height_at(terrain, to.x, to.z)
+	if float_there > -INF:
+		to.y = clampf(to.y, ground, float_there)
+	else:
+		to.y = maxf(to.y, ground)
+	global_position = to
+
+# The height a floating body's feet ride at over a world point (the server's
+# `Waters::float_height`): the water's level less FLOAT_DRAFT where the water
+# is deeper than that, -INF where it is waded or dry.
+func _float_height_at(terrain: TerrainMesh, x: float, z: float) -> float:
+	if terrain == null:
+		return -INF
+	return ZoneLayout.float_height_over(ZoneLayout.to_map_xz(Vector2(x, z)), _ground_of(terrain, x, z))
 
 func _ground_of(terrain: TerrainMesh, x: float, z: float) -> float:
 	if terrain == null:

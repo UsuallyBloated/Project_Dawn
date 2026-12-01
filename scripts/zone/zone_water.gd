@@ -8,28 +8,69 @@ extends Node3D
 # no outline of its own to keep in step; where a cell is only partly under,
 # the rest of its square lies hidden under the ground.
 #
-# Drawn only, and never a physics body (invariant L2): the server knows the
-# bed and nothing of the water, so a body walks the bed until swimming is
-# built.
+# Drawn only, and never a physics body (invariant L2). What the water does to
+# a body is the server's (world/water.rs) and the player's own prediction of
+# it (scripts/player.gd); this node also washes the screen when the camera is
+# under a surface.
 
 const SHADER := preload("res://assets/materials/water.gdshader")
 
 @export var terrain_path := NodePath("../TerrainMesh")
 
+# What the screen is washed with when the camera is under a surface, and how
+# much: a little just under, more with depth.
+const UNDER_COLOR := Color(0.06, 0.24, 0.28)
+const UNDER_ALPHA := Vector2(0.38, 0.72)
+const UNDER_FULL_AT := 6.0
+
 # The surface of each water, by name, for the tools.
 var surfaces: Dictionary = {}
+var _terrain: TerrainMesh
+var _wash: ColorRect
 
 
 func _ready() -> void:
 	build()
+	# The wash is drawn under every other canvas layer (the HUD stays clear)
+	# and over the world.
+	var layer := CanvasLayer.new()
+	layer.name = "UnderwaterWash"
+	layer.layer = -1
+	_wash = ColorRect.new()
+	_wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wash.visible = false
+	layer.add_child(_wash)
+	add_child(layer)
+
+
+# How far the camera is under a water's surface, in metres; 0 above it or
+# away from any water.
+func camera_depth(at: Vector3) -> float:
+	if _terrain == null:
+		return 0.0
+	var ground := _terrain.height_at(at.x - _terrain.global_position.x, at.z - _terrain.global_position.z) \
+			+ _terrain.global_position.y
+	var level := ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(at.x, at.z)), ground)
+	return maxf(level - at.y, 0.0) if level > -INF else 0.0
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var depth := camera_depth(camera.global_position) if camera != null else 0.0
+	_wash.visible = depth > 0.0
+	if _wash.visible:
+		var t := clampf(depth / UNDER_FULL_AT, 0.0, 1.0)
+		_wash.color = Color(UNDER_COLOR, lerpf(UNDER_ALPHA.x, UNDER_ALPHA.y, t))
 
 
 func build() -> void:
-	for child in get_children():
+	for child in surfaces.values():
 		remove_child(child)
 		child.free()
 	surfaces.clear()
 	var terrain := get_node_or_null(terrain_path) as TerrainMesh
+	_terrain = terrain
 	if terrain == null:
 		push_warning("ZoneWater: no TerrainMesh at %s; no water drawn." % terrain_path)
 		return

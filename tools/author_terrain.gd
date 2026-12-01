@@ -55,6 +55,8 @@ const Layout := preload("res://data/zone_layout.gd")
 const FLOOR_MAX_ANGLE_DEG := 55.0
 # The steepest step up the server allows, terrain.rs::SLOPE_LIMIT_DEG.
 const SLOPE_LIMIT_DEG := 60.0
+# How far either side of a water's reach its edge is looked at, metres.
+const WATER_EDGE_BAND := 15.0
 # A route from the town steeper than this is worth a look.
 const ROUTE_WARN_DEG := 30.0
 # A set piece further than this from its camp's nearest spawn has drifted
@@ -780,6 +782,7 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 	fails += _report_edge(terrain, camps, npcs)
 	fails += _report_roads(terrain, camps)
 	fails += _report_sites(camps)
+	fails += _report_water(terrain, features, camps, npcs)
 	fails += _report_walk(terrain, features, camps)
 	return fails
 
@@ -905,6 +908,103 @@ static func _report_sites(camps: Array) -> int:
 	return fails
 
 
+# The terrain's heights with every vertex under swimming-depth water raised to
+# the floating height there (ZoneLayout.float_height_over).
+static func _swum_heights(terrain: Dictionary) -> PackedFloat32Array:
+	var gs: int = terrain["grid_size"]
+	var cell: float = terrain["cell_size"]
+	var origin: Vector3 = terrain["origin"]
+	var half := gs * cell * 0.5
+	var heights: PackedFloat32Array = (terrain["heights"] as PackedFloat32Array).duplicate()
+	if Layout.WATERS.is_empty():
+		return heights
+	for iz in gs + 1:
+		for ix in gs + 1:
+			var i := iz * (gs + 1) + ix
+			var floating := Layout.float_height_over(vertex_map_point(origin, half, cell, ix, iz), heights[i])
+			if floating > -INF:
+				heights[i] = floating
+	return heights
+
+
+# Still water (data/zone_layout.gd WATERS, the [[lake]] features). FAIL when a
+# lake and its water disagree, when a water has no swimming depth, when it is
+# open at its edge (ground below its level in the last metres of its reach:
+# the surface would stop in mid-air there, and a swimmer crossing it would be
+# dropped to the ground beyond), or when a camp spawn or an NPC stands in it.
+static func _report_water(terrain: Dictionary, features: Dictionary, camps: Array, npcs: Array) -> int:
+	var fails := 0
+	var lakes: Array = features.get("lake", [])
+	print("\nStill water (%d in data/zone_layout.gd, %d [[lake]] in the features):" % [Layout.WATERS.size(), lakes.size()])
+	var gs: int = terrain["grid_size"]
+	var cell: float = terrain["cell_size"]
+	var origin: Vector3 = terrain["origin"]
+	var heights: PackedFloat32Array = terrain["heights"]
+	var half := gs * cell * 0.5
+	for water in Layout.WATERS:
+		var water_name: String = water["name"]
+		var centre: Vector2 = water["center"]
+		var level: float = water["level"]
+		var radius: float = water["radius"]
+		var lake: Dictionary = {}
+		for f in lakes:
+			if f.get("name", "") == water_name:
+				lake = f
+		if lake.is_empty():
+			print("  FAIL %-24s has no [[lake]] of that name in the features" % water_name)
+			fails += 1
+		elif not (_v2(lake["center"]).is_equal_approx(centre) and is_equal_approx(float(lake["level"]), level)
+				and is_equal_approx(float(lake["radius"]), radius)):
+			print("  FAIL %-24s its [[lake]] has another centre, level or radius" % water_name)
+			fails += 1
+		var reach := radius * Layout.WATER_REACH
+		var deepest := 0.0
+		var open := 0
+		var open_at := Vector2.ZERO
+		for iz in gs + 1:
+			for ix in gs + 1:
+				var p := vertex_map_point(origin, half, cell, ix, iz)
+				var d := p.distance_to(centre)
+				if d > reach + WATER_EDGE_BAND:
+					continue
+				var h := heights[iz * (gs + 1) + ix]
+				if d <= reach:
+					deepest = maxf(deepest, level - h)
+				if absf(d - reach) <= WATER_EDGE_BAND and h < level:
+					open += 1
+					open_at = p
+		var deep_enough := deepest > Layout.FLOAT_DRAFT + 1.0
+		print("  %-4s %-24s level %.1f m, deepest %.1f m (swimming depth is %.1f)" % [
+			"ok" if deep_enough else "FAIL", water_name, level, deepest, Layout.FLOAT_DRAFT])
+		if not deep_enough:
+			fails += 1
+		print("  %-4s %-24s closed at its edge: %d grid points below its level within %d m of its reach (%d m)%s" % [
+			"ok" if open == 0 else "FAIL", water_name, open, int(WATER_EDGE_BAND), int(reach),
+			"" if open == 0 else "; one is at map (%d, %d)" % [int(open_at.x), int(open_at.y)]])
+		if open > 0:
+			fails += 1
+	for f in lakes:
+		var found := false
+		for water in Layout.WATERS:
+			if water["name"] == f.get("name", ""):
+				found = true
+		if not found:
+			print("  FAIL %-24s is a [[lake]] with no entry in ZoneLayout.WATERS: no water would be drawn or swum" % f.get("name", "a lake"))
+			fails += 1
+	# Nothing that stands is put in water: world points to map points.
+	var wet := 0
+	for entry in camps + npcs:
+		for q in (entry["spawns"] if entry.has("spawns") else [entry["pos"]]):
+			var w: Vector2 = q
+			var p := Layout.to_map_xz(w)
+			if Layout.water_level_over(p, Exporter.ground_at(terrain, w.x, w.y)) > -INF:
+				print("  FAIL %-24s stands in water at (%.1f, %.1f)" % [entry["name"], w.x, w.y])
+				wet += 1
+	if wet == 0:
+		print("  ok   no camp spawn and no NPC stands in water")
+	return fails + wet
+
+
 # Who can walk where. Every triangle is a place; a walker moves between two
 # that share a corner. The server's rule (terrain.rs::slope_ok) refuses a step
 # that rises onto ground past SLOPE_LIMIT_DEG, so a face is entered only from
@@ -915,7 +1015,13 @@ static func _report_walk(terrain: Dictionary, features: Dictionary, camps: Array
 	var gs: int = terrain["grid_size"]
 	var cell: float = terrain["cell_size"]
 	var origin: Vector3 = terrain["origin"]
-	var heights: PackedFloat32Array = terrain["heights"]
+	# Water is a road: a swimmer crosses swimming-depth water whatever its bed
+	# does, riding at the floating height, and lands wherever the ground rises
+	# out of it at a slope it could walk. So a vertex under swimming depth
+	# stands at the floating height in this walk (the server's own reading,
+	# terrain_content.rs), and every shore of a water is reached from every
+	# other.
+	var heights: PackedFloat32Array = _swum_heights(terrain)
 	var half := gs * cell * 0.5
 	var row := gs + 1
 	var limit := tan(deg_to_rad(SLOPE_LIMIT_DEG))

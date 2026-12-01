@@ -50,6 +50,7 @@ $serverPaths = @{
     "check_spell_lockstep.gd"        = "$serverData/spells.toml"
     "check_terrain_lockstep.gd"      = $serverData
     "check_vendor_lockstep.gd"       = "$serverData/npcs.toml"
+    "check_water_lockstep.gd"        = $serverData
 }
 
 $serverRootSlashed = ($ServerRoot -replace '\\', '/').TrimEnd('/')
