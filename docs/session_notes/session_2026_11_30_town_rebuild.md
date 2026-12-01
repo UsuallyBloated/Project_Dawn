@@ -519,3 +519,8 @@ migration, no SQL), the boot line reading `build="5847ba2"`, `min_client=0.4.0`,
 `dev_cmds=false`, `roamers=on`, the terrain hash `f569ade0c331` and `obstacles=45524 prisms
 (30529 walk, 32898 sight), hash 403bdbc67c4c`; the zip to every tester in the same hour (the
 `05ccfdd` zip is refused at login from that start); then `town_rebuild_checklist.md`.
+
+**The worktrees and branches are gone (2026-12-01; the user: "remove them").** Both
+`feat/town-rebuild` branches were fully inside the deploy branches and never pushed, and both
+worktrees were clean (only build output beside the committed files), so nothing was lost; the
+worktree paths in this note are history.

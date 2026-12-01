@@ -4225,8 +4225,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   carries the walk soak. Found at the export: the tester checklist inside the zip still sent
   people to the old row of NPCs; it describes the new square now. Then
   `town_rebuild_checklist.md` (60 rows). Not done here: `feat/public-hosting` merges the
-  deploy branch in again (its convention), and the two town worktrees and branches stay
-  until the user says to remove them.
+  deploy branch in again (its convention). The two town worktrees and the
+  `feat/town-rebuild` branches were removed the same day (user: "remove them"; both fully
+  merged, never pushed), so the worktree paths above are history.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
