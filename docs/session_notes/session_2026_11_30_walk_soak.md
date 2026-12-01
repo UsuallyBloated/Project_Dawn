@@ -186,6 +186,29 @@ the final commit. Logs: `~/fuzz/soak_*.log` in WSL.
 It has no playtest surface of its own. The regression is any fall: the falls rows of
 `gm_flight_checklist.md` section 10 and of the height sheet.
 
+## Merged and pushed, 2026-12-01
+
+The user, the next morning, on my offer to merge the soak ahead of the town rebuild: "Great
+idea. merge the soak first, so one redeploy carries both."
+
+- The server deploy branch had not moved (`e3d0407`, level with the remote), so it
+  fast-forwarded to `9c83522`, the tree the suite and the fuzz hour ran on, and was pushed by
+  name. Nothing deployed: the R720 still runs `e3d0407`.
+- The three `(on test/movement-soak)` tags are out of `docs/reference/invariants.md`;
+  `check_invariants.gd` reads 30 rules, 184 names, every rule held.
+- `feat/public-hosting` merged the deploy branch in again (server `102ef3a`, a clean merge;
+  fmt, clippy and the whole suite green on it), pushed.
+- `feat/town-rebuild` is another session's branch and was not touched. It is two server
+  commits behind the deploy branch now, so its fast-forward is refused until it merges the
+  deploy branch in again (clean, checked with `git merge-tree` on 11-30). After that merge the
+  one redeploy carries both, and its boot line names the town branch's tip and the obstacle
+  hash `403bdbc67c4c`, not `9c83522`.
+- If the town slips past a day or two, the soak goes out alone as an ordinary redeploy (boot
+  line `build="9c83522"`, `dev_cmds=false`, the same hashes): the fold fault is live until
+  then.
+- The branch `test/movement-soak` and its worktree `F:\Projects\server-soak` are merged and
+  can be removed on the user's word.
+
 ## Files
 
 Server (`test/movement-soak`):

@@ -1337,12 +1337,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **The walk soak: the movement step under random input, and its two finds** *(user,
   2026-11-30, heading to bed after the plate's-edge redeploy: "got something to work on?"; the
   bank soak's shape, for the step this morning's hole was in)*. **BUILT 2026-11-30 (night,
-  unattended) on `test/movement-soak` in the server repo, LOCAL ONLY, pending the user's go to
-  merge and an ordinary redeploy** (worktree `F:\Projects\server-soak`, two commits on the
-  deploy tip `e3d0407`: `917ac49` the pure move, `9c83522` the soak and the fixes; not pushed,
-  nothing deployed or exported; server only: no wire change, no migration, no client change, no
-  zip; session note `session_2026_11_30_walk_soak.md`). The handler's soak only stores a Move;
-  the step that takes it (`tick/movement.rs`) is where a client could be let off the map,
+  unattended) on `test/movement-soak`; MERGED AND PUSHED 2026-12-01 (user: "merge the soak
+  first, so one redeploy carries both"), pending the redeploy, which waits for the town
+  rebuild** (the server deploy branch fast-forwarded to `9c83522` and pushed: `917ac49` the
+  pure move, `9c83522` the soak and the fixes, two commits on `e3d0407`; not deployed, the
+  R720 still runs `e3d0407`; server only: no wire change, no migration, no client change, no
+  zip of its own; session note `session_2026_11_30_walk_soak.md`). The handler's soak only
+  stores a Move; the step that takes it (`tick/movement.rs`) is where a client could be let off the map,
   through a wall, up a cliff or down one unhurt. A walk (`world/fuzzing.rs`, fuzz target `walk`)
   builds a small ground from random bytes (shelves, hills, cliffs, steps, solids on it and
   across its edge), stands a GM on it as a login would, and plays ticks through the real handler
@@ -1378,20 +1379,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   clippy clean; the whole suite green on the branch (766 tests). **An hour in WSL (24 cores, six
   forks a target) on `9c83522`, all four targets, no crash, no timeout, no out-of-memory: `walk`
   9.1 million walks, `bank_sitting` 6.5 million sittings, `handle_arbitrary` 24.2 million
-  messages, `decode_and_handle` 34.6 million.** Rules A5 and A6 name the three tests with the
-  branch tag. **Flagged, not built:** a body inside a solid at the plate's very edge (a GM
+  messages, `decode_and_handle` 34.6 million.** Rules A5 and A6 name the three tests.
+  **Flagged, not built:** a body inside a solid at the plate's very edge (a GM
   landing there from flight) is put out past the edge and held back in, so it cannot walk out
   (`/fly` does; no such solid exists); a pit of faces with no floor in it holds a fallen body in
   the air for good, by the fall design's own rule (the terrain author's report does not look for
   one); mobs and pets have no soak of their own; the soak's body carries no speed buff, snare or
   load; the client's body (`player.gd`, not exported) still clamps a turn past the edge to the
-  edge where the server keeps its place (the picture only). **To ship:** fast-forward the server
-  deploy branch to `9c83522`, push, the ordinary redeploy (boot line `build="9c83522"`,
-  `dev_cmds=false`, the same terrain and obstacle hashes), then drop the branch tags in
-  `invariants.md`; `feat/public-hosting` and `feat/town-rebuild` merge the deploy branch in
-  again (both merge cleanly with it, checked). No playtest surface of its own: after the merge
-  it ticks on the tests, the regression being any fall (`gm_flight_checklist.md` section 10, the
-  height sheet's falls rows).
+  edge where the server keeps its place (the picture only). **Left (2026-12-01):** the redeploy.
+  The user's plan is one redeploy for this and the town rebuild: `feat/town-rebuild` merges
+  the deploy branch in again first (a clean merge, checked with `git merge-tree`; until it
+  does, a fast-forward of the deploy branch to it is refused), both deploy branches then
+  fast-forward to it, and the boot line reads the town branch's tip and its obstacle hash
+  (`403bdbc67c4c`), not `9c83522`. If the town slips, this is an ordinary redeploy by itself
+  (boot line `build="9c83522"`, `dev_cmds=false`, the same terrain and obstacle hashes).
+  `feat/public-hosting` has the deploy branch merged in again (server `102ef3a`, the suite
+  green). No playtest surface of its own: it ticks on the tests once the build carrying it is
+  live, the regression being any fall (`gm_flight_checklist.md` section 10, the height sheet's
+  falls rows).
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying
