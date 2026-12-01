@@ -44,3 +44,69 @@ reconciler's probe says no; the live link is the test (`gm_flight_checklist.md` 
 
 Client only; the next zip. Files: `scripts/player.gd`, `tools/probe_flight_camera_arm.gd`,
 `docs/playtest_notes/gm_flight_checklist.md`, `docs/reference/commands.md`.
+
+## 2. Falls: the user's direction, not built
+
+"I would like falls to not include a guarantee kill at any distance if the character has
+enough HP to survive the fall. Does this make sense?" Today `fall::damage` takes a share of
+MAX HP (nothing to 2 m, 2.5% a metre, all of it at 42 m), so 42 m kills everyone. My reading,
+put to the user: a fall does an amount set by its height alone, and a character with more hit
+points than that lives. Proposed curve: `0.15 x (metres past the first 2) squared` (10 m is
+10 points, 20 m is 49, 30 m is 118, 60 m is 505). Two searches found no published EverQuest
+fall formula, so the curve is ours. Waits on the user's yes to the reading and the numbers.
+Recorded in the To-Do under "Fall damage follow-ups", (c).
+
+## 3. The terrain sample (cliffs, large rocks, water)
+
+The user: "I would really like to see some more interesting terrain. some cliffs and large
+rocks to break up the scenery for instance. I think you can tackle this." Their calls: a
+sample first; new rock shapes from the Blender generator; "a range of heights up to 30m"; a
+butte's top reached by a ramp; "lets give water a shot. This zone is our sample zone so it
+will need one of every mechanic we will have in the game."
+
+**Built on `feat/terrain-sample`** (client worktree `F:\Projects\Project_Dawn-terrain`, commit
+`2ca2627`, local only). Nothing on the server yet.
+
+**The limit that shapes it.** The ground is 10 m cells and a slope stops a walker past 60
+degrees, so a cliff made of ground is a rise of more than 17.4 m between two grid rows:
+ground cliffs here are 18 to 30 m, and lower rock is scenery.
+
+**The author's three new shapes** (`tools/author_terrain.gd`, `data/terrain_features.toml`):
+- `scarp`: a tilted block with a cliff along one edge (from, to, the high ground on the left
+  of that direction; `height`, `vary` for the lip, `bend` for the line, `back` for the dip
+  slope, `taper` for the ends). The step at the line is a true step, so the vertices either
+  side differ by the whole height.
+- `butte`: a flat top with faces all round, the outline wobbled, and one causeway along a
+  compass bearing.
+- `lake`: composed last, after the rolling ground: the bed, the banks up to a level shore
+  (the water's level plus a freeboard), a blend back into the ground; ground more than
+  `keep_above` over the shore is left alone.
+
+**The sample**, in the north-east meadows (map x 550 to 1100, z 280 to 740): the Long Scar
+(640,548 to 1100,572, 26 m, lip 21 to 31 m), Watch Rock (600,330, 22 m, causeway to the
+north-east), Scar Tarn (890,478, level 29, depth 6), 25 crags (`ZoneLayout.ROCKS`).
+
+**Water** (`scripts/zone/zone_water.gd`, `assets/materials/water.gdshader`,
+`ZoneLayout.WATERS`): the surface is the square of every grid cell near the water with a
+corner below its level, so it follows the shore the ground makes with no outline of its own
+to keep in step. The shader reads the depth buffer: clear at the edge, the shallow colour,
+then the deep one by 5 m; five ripple trains of unlike length so the highlights form no grid.
+Flora and grass skip any point under water.
+
+**Crags** (`tools/blender/gen_rocks.py` `build_crag`, six rows in `scenery_variants.toml`,
+exported to `assets/models/scenery/crag/`): the boulder's fractured convex block at 7 to 19 m,
+52 to 60 triangles. Stood by hand through `ZoneFlora._stand_rocks`, tinted down to the cliffs'
+rock. `tools/check_zone_scenery.gd`'s per-cell variant cap skips kinds marked `stood`.
+
+**Checked:** the author's report clean; `check_zone_scenery.gd` (25 ok) and
+`check_zone_zfight.gd` (0 places) pass. Three render passes, looked at; four pictures sent to
+the user (`F:\Projects\terrain_sample_renders\01..04`).
+
+**Traps met:** the zone camera's look-at height is metres above the ground there, like the
+eye's (my first pass aimed at the sky); a shot taken from inside a tree's crown is black;
+`git mv -k` on an untracked file does nothing and reports success.
+
+**Not done, waiting on the user's eye:** the server side (export the terrain and the
+obstacles into a server worktree, run its tests: the compiled cliff, the pass, the perch, the
+roam map), the minimum client, a checklist, the same treatment across the rest of the zone,
+and swimming (its own design).

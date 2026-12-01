@@ -4286,6 +4286,46 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   may be reached by a ramp, as a lookout (ground only; a rock is never stood on). If rivers
   or lakes are wanted in this zone, their beds are cut in the same pass ("Water and swimming",
   below).
+  **ALL DECIDED 2026-12-01 (user):** (1) a sample first, yes; (2) new rock shapes from the
+  Blender generator, yes; (3) "a range of heights up to 30m" (so ground cliffs of 18 to 30 m,
+  and anything lower as scenery rock); (4) a butte's top reached by a ramp, yes; and water:
+  "lets give water a shot. This zone is our sample zone so it will need one of every mechanic
+  we will have in the game."
+  **THE SAMPLE BUILT 2026-12-01 on `feat/terrain-sample` (client worktree
+  `F:\Projects\Project_Dawn-terrain`, commit `2ca2627`, local, not pushed, nothing merged,
+  exported or deployed), shown to the user as four renders
+  (`F:\Projects\terrain_sample_renders`), waiting on their eye.** In the north-east meadows,
+  between the Shallow Graves, the Spider Copse and the ridge: **the Long Scar** (a scarp 460 m
+  long, its cliff facing south, 21 to 31 m along its length, the high ground falling away
+  north at about 9 degrees, its ends fading into banks that are the ways up); **Watch Rock**
+  (a butte 22 m high with a top 60 m across and one causeway up its north-east side, a
+  lookout); **Scar Tarn** (a lake under the Scar, its level at 29 m, six metres deep, the
+  shore about 150 m across, water drawn); **25 crags** stood by hand (along the Scar's foot
+  and lip, round Watch Rock with a broken tower on its rim, by the tarn, and the Meadow Tor,
+  five standing together, the tallest about 28 m). How: the terrain author has three new
+  shapes (`scarp`, `butte`, `lake` in `data/terrain_features.toml`; a scarp's step is a true
+  step between grid vertices, so its triangles are faces wherever the rise passes 17.4 m; a
+  lake is set after the rolling ground so its shore is level, and ground well above the shore
+  is left alone so a cliff runs down to the water); `ZoneWater` lays the surface over every
+  grid cell with ground below the level (`ZoneLayout.WATERS`, `assets/materials/water.gdshader`:
+  clear in the shallows, dark in the middle, small ripples), and nothing is planted under it;
+  six crag models from `gen_rocks.py` (7 to 19 m high at scale 1, one convex solid each, about
+  55 triangles), stood from `ZoneLayout.ROCKS` by `ZoneFlora` into the same batches as the
+  scatter, so the obstacle bake reads them as it reads a boulder; `tools/survey_ground.gd`
+  prints the composed ground over a map rectangle, for choosing sites. The author's report is
+  clean (every camp spawn on a floor, every camp walked to, nobody out of the zone, 51.1% of
+  the plate walked, as before), and the scenery and z-fighting checks pass (the per-cell
+  variant cap now skips kinds stood by hand). **Not done on the branch, on purpose until the
+  look is approved:** the server's `terrain.toml` and the obstacle export (so the terrain,
+  obstacle and constant lockstep checks fail there), the server's tests on the new ground
+  (the cliff, the pass, the perch, the roam map), the minimum client, a checklist. **What a
+  player would meet today:** the tarn's water is drawn only, so a body walks its bed under
+  the surface (swimming is the entry below); the crags are solids nobody stands on; a fall
+  from the Scar costs what its height costs (its lip is up to 36 m over the tarn's bed).
+  **My read of the renders:** the pieces work and sit together; the butte is a plain block
+  at 10 m cells and leans on the crags round it; the whole is modest against 4 km of meadow,
+  which is the question for the user (bigger pieces, more of them, or both) before it is
+  carried across the zone.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4301,6 +4341,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   not at all), what a mob does at the shore, casting and fighting while swimming, and the
   client's water surface, underwater tint and breath bar. A wire change, both sides. Pairs
   with the terrain entry above: river beds and lake basins are cut by the terrain author.
+  **Direction 2026-12-01 (user): "lets give water a shot. This zone is our sample zone so it
+  will need one of every mechanic we will have in the game."** So the starting zone gets
+  water and, in time, swimming. The first water is drawn on the terrain sample's branch
+  (Scar Tarn: the bed dug by the author's new `lake` shape, the surface by `ZoneWater`); the
+  server knows the bed only, so a body walks it under the surface until swimming is designed
+  and built. The design (a doc with the calls above) is the next step here, not started.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
