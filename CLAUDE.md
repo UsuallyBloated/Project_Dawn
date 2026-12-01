@@ -4469,6 +4469,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   client computes no fall damage (slice 0) and the server's fall begins only where the ground
   drops away under a step, so physics knock-around can no longer hurt anyone. (a) stays, as a
   server check at the landing once those buffs exist.
+  **(c) Direction 2026-12-01 (user): "I would like falls to not include a guarantee kill at
+  any distance if the character has enough HP to survive the fall."** Today the landing takes
+  a share of MAX HP (`fall::damage`: nothing to 2 m, 2.5% a metre, all of it at 42 m, the
+  10-24 call), so 42 m kills everyone whatever their hit points. My read of the direction,
+  put to the user and not yet confirmed: a fall does an amount of damage set by its height
+  alone, like any other hit, and a character with more hit points than that lives, so a
+  level 50 Warrior survives a drop that kills a level 1 Wizard. Proposed curve, a knob:
+  `0.15 x (metres past the first 2) squared` (10 m is 10 points, 20 m is 49, 30 m is 118,
+  the Wraith Gate's 60 m is 505), growing faster than the height so a big drop stays
+  dangerous at high level. No published EverQuest fall formula was found (two searches,
+  2026-12-01), so the curve is ours. Server only (`fall.rs`, its tests, the walk soak's
+  landing rule); the wording of "a fall from its lip kills" in the terrain notes moves with
+  it. Not built: waits on the user's yes to the reading and the numbers.
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
   Melody interactions still pending)
