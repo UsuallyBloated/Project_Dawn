@@ -421,7 +421,7 @@ Also new: `race=<name>` shows the night with that race's night vision (the brigh
 
 **What this means for the pictures of 2026-11-30:** `06_town_at_night_from_above.png` was a
 first shot (too bright, and moonless) and `07_square_at_night_looking_north.png` was moonless.
-Both are replaced in `F:\Projects	own_rebuild_renders` with pictures from the fixed tool, and
+Both are replaced in `F:\Projects\town_rebuild_renders` with pictures from the fixed tool, and
 the new aerial set is in its `aerial` folder (day: straight down and from the south-west;
 night at 23:00: from the south-west and low over the roofs for a Human, and the south-west
 view again for a Gnome and a Troll). The lamps, the windows and the checks about them
