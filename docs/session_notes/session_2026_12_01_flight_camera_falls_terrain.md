@@ -110,3 +110,20 @@ eye's (my first pass aimed at the sky); a shot taken from inside a tree's crown 
 obstacles into a server worktree, run its tests: the compiled cliff, the pass, the perch, the
 roam map), the minimum client, a checklist, the same treatment across the rest of the zone,
 and swimming (its own design).
+
+## 4. The look approved, and the sample's server side
+
+The user: "all 4 sample renders look great! nice work."
+
+- Server worktree `F:\Projects\server-terrain` on `feat/terrain-sample` (from `5847ba2`),
+  local only. `export_terrain.gd` and `export_obstacles.gd`, each given the worktree's path
+  (their defaults are the deploy checkout): terrain hash `760eb831ad54`; 45547 prisms (30553
+  walk, 32921 sight), hash `e0070624c2e7`. The client branch carries the same obstacle bytes.
+- `cargo test --locked -p projectdawn-server` there: 512 unit, 210 world, the auth,
+  persistence, ledger and migration tests, none failed, no test changed.
+- `check_all.ps1 -ServerRoot F:\Projects\server-terrain`: all 22 pass. (Given to PowerShell
+  directly; through bash the backslashes of the path were eaten.)
+- **Found:** the tarn's bed is ordinary ground to the server, so wanderers and players walk
+  the lake under its surface. The tarn waits for the server's water model.
+- **Open (user):** the rest of the zone next, or the swimming design first; and the falls
+  reading.

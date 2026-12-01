@@ -4326,6 +4326,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   at 10 m cells and leans on the crags round it; the whole is modest against 4 km of meadow,
   which is the question for the user (bigger pieces, more of them, or both) before it is
   carried across the zone.
+  **The look APPROVED 2026-12-01 (user: "all 4 sample renders look great! nice work."), and
+  the server side of the sample done the same day, local only.** Server worktree
+  `F:\Projects\server-terrain` on `feat/terrain-sample`: `terrain.toml` (hash
+  `760eb831ad54`) and `obstacles.bin` (45547 prisms: 30553 walk, 32921 sight; hash
+  `e0070624c2e7`) exported from the client branch, which carries the same obstacle bytes.
+  The whole server suite passes on them with no test changed (512 unit, 210 world: every
+  camp spawn on a floor, nobody out of the zone, no pocket a body could be put in, every
+  roam region with room), and all 22 client checks pass against that worktree. **Before it
+  can ship:** the minimum client raised on both sides (rule L4), a checklist, the zip and the
+  redeploy together. **Found:** the server takes the tarn's bed for ordinary ground, so
+  wandering animals and players can walk through the lake under its surface; the tarn should
+  not ship before the server knows water (the entry below). **Open (user):** carry the
+  cliffs and rocks across the rest of the zone next, or design swimming first (recommended).
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
