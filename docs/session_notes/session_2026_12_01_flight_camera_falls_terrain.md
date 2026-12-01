@@ -127,3 +127,39 @@ The user: "all 4 sample renders look great! nice work."
   the lake under its surface. The tarn waits for the server's water model.
 - **Open (user):** the rest of the zone next, or the swimming design first; and the falls
   reading.
+
+## 5. The fall rule built
+
+The user: "yes to the fall rule". Server `ba95f09` on the deploy branch, pushed. Server only.
+
+- `world/fall.rs`: `damage(drop)` is `FALL_DAMAGE_PER_M2` (0.15) times the square of the
+  metres past `SAFE_DROP`, at least a point once it hurts. `LETHAL_DROP` and the `max_hp`
+  argument are gone. `tick/movement.rs` calls it with the drop alone.
+- `world/fuzzing.rs`: the walk soak's own `landing_cost` restated to the new rule (written
+  out, not called from `fall`).
+- Tests moved with it (`tests/world/falls.rs`, `flight.rs`): the level 1 walkers of the fall
+  tests would no longer survive their old drops (30 m is 118 points; they have 28), so the
+  mid-air quit uses a 15.5 m ledge (27 points), the flings 12 m (15 points), the plate-edge
+  fall a 14 m shelf (22 points), and the death a 50 m ledge (346 points). The first test is
+  renamed `a_walk_off_a_ten_metre_ledge_costs_what_ten_metres_cost` (rule A5 names it).
+- Checked: a planted `0.30` fails the unit test and the walk soak; `cargo fmt --check` and
+  `clippy -D warnings` clean; 512 unit and 210 world tests green.
+- Records: the fall design's header note, rule A5's wording, the systems overview's Falls
+  sentence, `fall_damage_by_height_checklist.md` (12 rows).
+
+**What it changes in play:** a tough character can jump off any cliff in the zone and live.
+A cliff is a way down and a way out of a fight, never a way up; a mob that cannot reach its
+target takes no damage while it tries (the evade rule).
+
+## 6. The swimming design
+
+The user: "design swimming first". `docs/design/water_and_swimming.md`: what EverQuest and
+WoW do (and what no source reached says: EverQuest's air and drowning numbers, anything on
+Star Wars Galaxies), what exists, the design, an eleven-point exploit ledger, three slices,
+nine decisions. Nothing built.
+
+Research trail: the Project 1999 wiki refuses automated readers (read only through search
+summaries); Allakhazam's EQ Swimming page gave the shape without numbers; warcraft.wiki.gg
+gave WoW's numbers (67% of run speed; 60 seconds of air in the original game; a mob that
+cannot swim evades at the shore); the SWG wiki page refused the reader and a search found
+nothing.

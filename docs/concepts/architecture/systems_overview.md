@@ -733,8 +733,11 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   cast (`check_terrain_sight.gd` holds it to a port of the server's rule) and refuses with the
   server's line. **Falls** (`world/fall.rs`): after the XZ step the body follows the ground down
   as far as the client's floor snap reaches and only onto a floor; past that it falls at
-  20 m/s² (a face is a wall it slides down); the landing costs a share of max HP, nothing to
-  2 m and all of it at 42 m, 2.5% a metre between, no armor or shield; "You hit the ground hard
+  20 m/s² (a face is a wall it slides down); the landing costs an amount set by the height alone
+  (since server `ba95f09`, 2026-12-01, pending its redeploy and playtest: nothing to 2 m,
+  then 0.15 times the square of the metres past it, so 10 points at 10 m, 49 at 20 m and 505
+  at 60 m, and hit points decide who survives; as playtested in November it was a share of
+  max HP, all of it at 42 m), no armor or shield; "You hit the ground hard
   for N damage."; a death is the death sweep's, the corpse where the body landed. Leaving is
   no way out: a linkdead body still falls, a Quit mid-air is unclean, a port or a res summon
   settles the fall first, a respawn lands grounded, a dropped bag lands under the dropper. The

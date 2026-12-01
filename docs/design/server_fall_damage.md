@@ -1,5 +1,15 @@
 # Fall damage on the server (design, 2026-10-23)
 
+> **Changed 2026-12-01 (user: "I would like falls to not include a guarantee kill at any
+> distance if the character has enough HP to survive the fall", then "yes to the fall
+> rule").** The landing's cost is no longer a share of max HP. It is an amount set by the
+> height alone: nothing to the 2 m safe drop, then `0.15 x (metres past it) squared` (10
+> points at 10 m, 49 at 20 m, 118 at 30 m, 505 at 60 m), never less than a point once it
+> hurts. `LETHAL_DROP` is gone; the knob is `fall::FALL_DAMAGE_PER_M2`. Server `ba95f09`.
+> Everything below about "a share of max HP", "2.5% a metre" and "42 m" describes the rule
+> as first built (decision 2 of section 7) and is history. No EverQuest fall formula was
+> found in a source in October or in December, so the curve is ours.
+
 Housekeeping audit Phase 4, item 1 (`docs/security/housekeeping_audit_2026_10_23.md`, B1). The
 user decided on 2026-10-23 that falls get a server model and `DeathBroadcast` goes away when it
 lands. This is the design pass that decision called for. Nothing here is built. Section 7 lists

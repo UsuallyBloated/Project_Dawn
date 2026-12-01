@@ -4339,6 +4339,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   wandering animals and players can walk through the lake under its surface; the tarn should
   not ship before the server knows water (the entry below). **Open (user):** carry the
   cliffs and rocks across the rest of the zone next, or design swimming first (recommended).
+  **DECIDED 2026-12-01 (user): "design swimming first".** The design is the entry below; the
+  rest of the zone waits behind its decisions.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4360,6 +4362,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (Scar Tarn: the bed dug by the author's new `lake` shape, the surface by `ZoneWater`); the
   server knows the bed only, so a body walks it under the surface until swimming is designed
   and built. The design (a doc with the calls above) is the next step here, not started.
+  **DESIGNED 2026-12-01 (user: "design swimming first"): `docs/design/water_and_swimming.md`,
+  nine decisions waiting on the user (its section 8), nothing built.** Water is data both
+  sides hold (a level per lake). A body wades where the water is shallower than 1.3 m and
+  floats where it is deeper; the server carries a swimmer in three dimensions between the bed
+  and the surface, as it carries a flier, at 35% of run speed rising to 70% with a Swimming
+  skill (P99's cap, `5 x level + 5`, at most 200). Air: 30 seconds rising to 90 with skill,
+  then drowning damage that doubles every two seconds (an amount, like the fall rule). A fall
+  into water 2 m deep or more costs nothing. Land mobs stop at the shore and evade, so the
+  water is an escape and never a place to kill from; pets swim with their owner; a corpse
+  sinks to the bed. Slices: swimming without air first (no wire change, ships with the
+  terrain), then air, drowning and the skill (one new message, a bump day). An eleven-point
+  exploit ledger; the one new idea in it is that water is a road, so the author's walk report
+  and the server's walk-out test must learn to swim. Researched: EverQuest's own air and
+  drowning numbers are not in any source reached, so the numbers are ours; WoW's are (67% of
+  run speed, 60 seconds of air in the original game, mobs that cannot swim evading at the
+  shore).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -4541,6 +4559,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-12-01), so the curve is ours. Server only (`fall.rs`, its tests, the walk soak's
   landing rule); the wording of "a fall from its lip kills" in the terrain notes moves with
   it. Not built: waits on the user's yes to the reading and the numbers.
+  **DECIDED 2026-12-01 (user: "yes to the fall rule") and BUILT the same day, pending the
+  redeploy and the playtest** (server `ba95f09` on the deploy branch, pushed; server only,
+  no wire change, no migration, no zip; `fall_damage_by_height_checklist.md`, 12 rows).
+  `fall::damage(drop)` is `FALL_DAMAGE_PER_M2` (0.15, a knob) times the square of the metres
+  past `SAFE_DROP` (2 m), never less than a point once it hurts; the faller's hit points do
+  not enter it, and `LETHAL_DROP` is gone. A level 1 Warrior (28 HP) survives 10 m with 18
+  left and dies from about 16 m; a level 50 Warrior walks away from the Wraith Gate's 60 m
+  with about three quarters of its hit points. Tests: the unit test on the table and on the
+  curve never flattening; the walk soak writes the cost out again for itself, so a change to
+  one alone fails it (a planted 0.30 fails both); the fall tests use drops their level 1
+  walkers survive where a survivor is needed (15.5 m, a 12 m fling, a 14 m shelf) and a 50 m
+  ledge where a death is; fmt and clippy clean, 512 unit and 210 world tests green.
+  **Exploit lens:** nothing a client sends enters the cost, as before. What changes in play:
+  a tough character can jump off any cliff in the zone and live, so a cliff is a way down and
+  a way out of a fight (the mob walks round or goes home; it takes no damage while it cannot
+  reach, the standing evade rule), and never a way up. **Not built:** Safe Fall (a skill that
+  cuts the cost) and Levitate / Feather Fall, as before.
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
   Melody interactions still pending)
