@@ -1335,6 +1335,69 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
   networking has the detail) and reached the deploy branches with the December bump on
   2026-11-30 (server `429f373`).
+- [ ] **The walk soak: the movement step under random input, and its two finds** *(user,
+  2026-11-30, heading to bed after the plate's-edge redeploy: "got something to work on?"; the
+  bank soak's shape, for the step this morning's hole was in)*. **BUILT 2026-11-30 (night,
+  unattended) on `test/movement-soak`; MERGED AND PUSHED 2026-12-01 (user: "merge the soak
+  first, so one redeploy carries both"), pending the redeploy, which waits for the town
+  rebuild** (the server deploy branch fast-forwarded to `9c83522` and pushed: `917ac49` the
+  pure move, `9c83522` the soak and the fixes, two commits on `e3d0407`; not deployed, the
+  R720 still runs `e3d0407`; server only: no wire change, no migration, no client change, no
+  zip of its own; session note `session_2026_11_30_walk_soak.md`). The handler's soak only
+  stores a Move; the step that takes it (`tick/movement.rs`) is where a client could be let off the map,
+  through a wall, up a cliff or down one unhurt. A walk (`world/fuzzing.rs`, fuzz target `walk`)
+  builds a small ground from random bytes (shelves, hills, cliffs, steps, solids on it and
+  across its edge), stands a GM on it as a login would, and plays ticks through the real handler
+  and the real step: Moves of any direction, several in one tick, stale sequence numbers,
+  numbers that are not numbers, silences, flight on and off, flings, a death and a respawn, a
+  dropped link. Every tick is held to the rules: a position is a number and a message alone
+  moves nobody; a body that stood on the plate is still on it; never under the ground; the dead
+  lie still; a flier inside its speed, over the ground and under the ceiling; on the ground no
+  solid entered, no further than a run and nowhere on no input, no climb past the slope limit,
+  the ground followed down only onto a floor and only as far as the snap; in the air never
+  upward and never into a solid, the fall the one that began, a landing only on a floor and for
+  the design's cost of the height (nothing after `fly off`).
+  `random_walks_never_break_the_rules_of_where_a_body_may_be` runs 3,000 walks (about 650,000
+  ticks, four seconds) in every `cargo test`. To make the step callable for one body,
+  `run_movement`'s per-connection body became `move_body` and the fling and fly arms
+  `apply_fling` / `apply_fly`, moved token for token (checked by script), in a commit of their
+  own. **Its first run failed: two finds, both in the falling branch, both fixed on the branch
+  with a test each.** (1) **A falling body could be carried upward.** Where two faces meet in a
+  fold, the slide that clears a body from a face has nowhere lower to go: each wall passes the
+  body to the other, and after its eight passes it stood up one of them, higher the faster it
+  fell (1.45 m in one tick in the test's fold). **Live on the R720 since the falls shipped
+  (2026-11-05):** the zone has 1,074 such folds, 578 of them within 10 m of walkable ground.
+  Worth little to a cheat as far as I can see (the fall's cost is still measured from where it
+  began, and every lift needs a fall first; not proven), a real fault in what players see. Now
+  ground above the body is never where a fall takes it, after a slide as after a step. (2) **The
+  morning's plate-edge hold set a falling body down at the edge without asking the solids:** a
+  body turned past the edge by a column was put inside the column. Not reachable on the live
+  zone (no solid stands within 98 m of the plate's edge); a turn past the edge is now not taken
+  in the air, as it already was not on foot. Tests: the two regression tests in
+  `tick/movement.rs` (each fails with its fix removed), the soak, and 28 faults planted one at a
+  time in the movement, fall, terrain, handler and flight code: 27 fail the soak, the 28th
+  removes a guard a second guard repeats. 150,000 walks (about 33 million ticks) clean; fmt and
+  clippy clean; the whole suite green on the branch (766 tests). **An hour in WSL (24 cores, six
+  forks a target) on `9c83522`, all four targets, no crash, no timeout, no out-of-memory: `walk`
+  9.1 million walks, `bank_sitting` 6.5 million sittings, `handle_arbitrary` 24.2 million
+  messages, `decode_and_handle` 34.6 million.** Rules A5 and A6 name the three tests.
+  **Flagged, not built:** a body inside a solid at the plate's very edge (a GM
+  landing there from flight) is put out past the edge and held back in, so it cannot walk out
+  (`/fly` does; no such solid exists); a pit of faces with no floor in it holds a fallen body in
+  the air for good, by the fall design's own rule (the terrain author's report does not look for
+  one); mobs and pets have no soak of their own; the soak's body carries no speed buff, snare or
+  load; the client's body (`player.gd`, not exported) still clamps a turn past the edge to the
+  edge where the server keeps its place (the picture only). **Left (2026-12-01):** the redeploy.
+  The user's plan is one redeploy for this and the town rebuild: `feat/town-rebuild` merges
+  the deploy branch in again first (a clean merge, checked with `git merge-tree`; until it
+  does, a fast-forward of the deploy branch to it is refused), both deploy branches then
+  fast-forward to it, and the boot line reads the town branch's tip and its obstacle hash
+  (`403bdbc67c4c`), not `9c83522`. If the town slips, this is an ordinary redeploy by itself
+  (boot line `build="9c83522"`, `dev_cmds=false`, the same terrain and obstacle hashes).
+  `feat/public-hosting` has the deploy branch merged in again (server `102ef3a`, the suite
+  green). No playtest surface of its own: it ticks on the tests once the build carrying it is
+  live, the regression being any fall (`gm_flight_checklist.md` section 10, the height sheet's
+  falls rows).
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying

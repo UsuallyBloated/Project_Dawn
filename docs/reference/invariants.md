@@ -219,7 +219,7 @@ says, and neither a Quit nor a port mid-air gets out of the landing. And the wal
 world is closed: the mountains outside its edge are a face at their foot all the way
 round, so nobody walks out of the zone or off the plate. The plate's edge itself holds
 every body that stands on it, on foot and in the air: a step or a fall that would carry it
-off the map ends at the edge. A GM's flight is the one body
+off the map ends at the edge. A fall never carries a body upward. A GM's flight is the one body
 not on the ground, and it is the server's too: flown by the server above its own ground, on
 the plate and under a ceiling, saved on the ground below, unseen by mobs and unable to
 fight. Why: a modified client
@@ -237,6 +237,8 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_gap_in_the_mountains_is_a_way_out`,
 `nobody_steps_off_the_plate`, `a_walk_to_the_plates_edge_ends_at_the_edge`,
 `a_fall_toward_the_plates_edge_lands_on_the_plate`,
+`a_body_falling_into_a_fold_between_two_faces_is_never_carried_up`,
+`random_walks_never_break_the_rules_of_where_a_body_may_be`,
 `a_mob_at_a_face_stops_and_gives_up`,
 `a_mob_at_a_face_gives_up_and_walks_home`,
 `a_mob_held_below_a_face_evades_until_it_is_home`,
@@ -268,7 +270,8 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `nothing_in_the_zone_closes_a_pocket_a_body_could_be_put_in`,
 `a_file_round_trips_and_a_damaged_one_is_refused`,
 `a_body_moved_out_of_a_solid_is_stood_on_a_floor`,
-`a_line_from_inside_a_crown_sees_out_and_other_solids_still_block`
+`a_line_from_inside_a_crown_sees_out_and_other_solids_still_block`,
+`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
