@@ -79,7 +79,7 @@ Diagnostics: the HUD's "Flying N m/s" line at the top of the screen; `/loc` for 
 - [ ] **Fly low at 100 m/s straight into the foot of the mountains (or any steep hillside), let go once the body has ridden up the face, and type `/loc`** → the body follows the ground up with its feet on it, and when it stops it stays where it is: no drop of several metres a moment later, and `/loc` reads the same height before and after. notes:
 - [ ] **In flight, open the chat line and type `wasd` and a space, then close it** → the letters go to the chat line, the body glides to rest and does not climb; flight keys work again once the line is closed. notes:
 
-## 10 — The plate's edge (added 2026-11-30; needs the R720 on `e3d0407` or later)
+## 10 — The plate's edge (added 2026-11-30; needs the R720 on `e3d0407` or later, live there since 22:23 UTC that day)
 The server half works on any zip. The body's own half is in a zip from client `e34f5df` or
 later: on `05ccfdd` the body may be seen stepping out at the edge and snapping back, which is
 the server holding it.

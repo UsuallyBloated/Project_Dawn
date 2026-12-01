@@ -326,8 +326,8 @@ pasted the journal.
 
 ## The plate's edge holds every body
 
-The user: "go ahead, build it." Server `e3d0407` on the deploy branch, pushed, **not on the
-R720** (it runs `2c66c8d`); hosting `d16ed7e`; client `e34f5df` on the deploy branch,
+The user: "go ahead, build it." Server `e3d0407` on the deploy branch, pushed (on the
+R720 since 22:23 UTC, below); hosting `d16ed7e`; client `e34f5df` on the deploy branch,
 not exported. No wire change, no DLL rebuild, no migration.
 
 **Server.**
@@ -386,10 +386,26 @@ that flies to the edge brings a 400 m plate of its own.
 - The GM's corpse out there cannot be reached by anyone now and expires by itself.
 - No export: the body's half is cosmetic for a GM at the edge and rides the next zip.
 
+### Deployed, 22:23 UTC
+
+The user redeployed and pasted the journal.
+
+- The stop, 22:22:57: `connections=0 pending_saves=0`, `world closed saved=0 unsaved=0`.
+  Nothing else in the journal since the 19:05 refused login: nobody played in between.
+- The start, 22:23:49: `build="e3d0407"`, `min_client=0.3.0`, `dev_cmds=false`,
+  `roamers=on`, terrain hash `f569ade0c331`, obstacles hash `c4df3370b3ca`; `wandering
+  wildlife ... animals=84`; `loaded persisted corpses count=15`; `ledger check
+  mismatches=0`. The same two warnings.
+- `ledger swept ... carried=85 deleted=108`, where the two boots before read 82 and 82. As
+  the fold is written (`db::fold_item_events_before`: every row older than the cutoff is
+  summed into a carry row stamped with the cutoff, then deleted), a later cutoff folds the
+  82 old carry rows again plus whatever aged past 30 days since: 26 rows from 2026-10-31
+  between 19:02 and 22:23 UTC, the evening of the item ledger's second sitting. The books
+  balance after it, which is the check that matters. The rows themselves were not read.
+
 ## Then
 
-- The R720 redeployed onto `e3d0407` (the ordinary redeploy; boot line `build="e3d0407"`,
-  `dev_cmds=false`), then `gm_flight_checklist.md` section 10.
+- `gm_flight_checklist.md` section 10 (the R720 runs `e3d0407` since 22:23 UTC).
 - `vault_grammar_checklist.md` (41 rows, one seat plus a second character on the account).
 - `command_confirm_checklist.md` (26 rows, two seats).
 
