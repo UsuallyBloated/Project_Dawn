@@ -9,17 +9,26 @@ extends SceneTree
 # Run from the client repo root (no --headless):
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> [hour] [shot name ...]
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 12 "0,400,600:0,0,1200"
+#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome town_square
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
 # light). With no shot names every viewpoint in SHOTS is taken. A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
-# eye heights are metres above the ground there.
+# eye heights are metres above the ground there. race=<name> shows the night
+# as that race sees it (Human: no night vision; Gnome: infravision; Troll:
+# ultravision); without it the picture has no night vision, a Human's.
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SIZE := Vector2i(1600, 900)
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 # Frames to let the sky, the shadows and the noise texture settle per shot.
 const SETTLE_FRAMES := 12
+# Frames to wait once after the clock is set, before the first shot. The sky's
+# light on the ground is re-made over several frames, and only once the one
+# already under way (the scene's own daytime sky) has finished, so a first
+# shot taken sooner is lit by the wrong sky: a night came out far too bright.
+const SKY_SETTLE_FRAMES := 48
+const RACE_ARG := "race="
 
 const SHOTS := [
 	# The four composition sketches.
@@ -67,11 +76,14 @@ func _run() -> void:
 	var out_dir: String = args[0]
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var hour := 17.0
+	var race := ""
 	var wanted: Array[String] = []
 	var shots: Array = SHOTS.duplicate()
 	for i in range(1, args.size()):
 		if args[i].is_valid_float():
 			hour = float(args[i])
+		elif args[i].begins_with(RACE_ARG):
+			race = args[i].substr(RACE_ARG.length())
 		elif args[i].contains(":"):
 			# A viewpoint of the caller's own: "x,y,z:x,y,z" (eye, then look-at).
 			var ends: PackedStringArray = args[i].split(":")
@@ -94,6 +106,9 @@ func _run() -> void:
 			world.remove_child(node)
 			node.free()
 	root.add_child(world)
+	# The clock hangs its moon on the current scene, as it does in the game;
+	# without one a night here has no moonlight.
+	current_scene = world
 	var camera := Camera3D.new()
 	camera.far = 9000.0
 	camera.fov = 62.0
@@ -108,6 +123,14 @@ func _run() -> void:
 		clock.time_of_day = hour / 24.0
 		clock._find_world_nodes()
 		clock._apply()
+	# Night vision: the brightness and tint the game adds for the player's race.
+	var stats := root.get_node_or_null("PlayerStats")
+	var vision := root.get_node_or_null("VisionSystem")
+	if race != "" and stats != null and vision != null:
+		stats.race = race
+		vision._find_environment()
+	for i in SKY_SETTLE_FRAMES:
+		await process_frame
 
 	var terrain := world.get_node_or_null("TerrainMesh")
 	var taken := 0

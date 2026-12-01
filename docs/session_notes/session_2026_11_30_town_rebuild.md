@@ -399,3 +399,33 @@ not rerun: the server change is two tests in a test-only module.
   file, and Godot re-creates it on every import and export.
 - New files: `tools/shot_dialogue.gd`. Changed: `autoloads/dialogue_manager.gd`,
   `scripts/dialogue_window.gd`, `scripts/player.gd`, and the files named above.
+
+## 15. The night pictures were wrong, and the zone camera is fixed (2026-12-01)
+
+The user asked for an aerial picture and then a night one. Taking the same night view four
+times in one run gave one bright picture and three near-black ones, so I read why before
+sending anything. Two faults in `tools/shoot_zone.gd`, both older than the town:
+
+- **A run's first shot was lit by the wrong sky.** The light the sky casts on the ground is
+  re-made over several frames, and a new one starts only when the one under way (the scene's
+  own daytime sky, begun at load) has finished. The first shot was taken 12 frames after the
+  clock was set, before that. By day the two skies are close and nothing shows; at night the
+  first shot was far too bright. The tool now waits `SKY_SETTLE_FRAMES` (48) once after the
+  clock is set; three shots of one view now come out the same to within a few hundred bytes.
+- **No night shot had moonlight.** The clock hangs its moon on the tree's current scene, and
+  the tool added the world without making it current, so a settled night was lit by lamps and
+  windows alone. The tool now sets `current_scene`.
+
+Also new: `race=<name>` shows the night with that race's night vision (the brightness and tint
+`VisionSystem` adds); without it the picture is a Human's.
+
+**What this means for the pictures of 2026-11-30:** `06_town_at_night_from_above.png` was a
+first shot (too bright, and moonless) and `07_square_at_night_looking_north.png` was moonless.
+Both are replaced in `F:\Projects	own_rebuild_renders` with pictures from the fixed tool, and
+the new aerial set is in its `aerial` folder (day: straight down and from the south-west;
+night at 23:00: from the south-west and low over the roofs for a Human, and the south-west
+view again for a Gnome and a Troll). The lamps, the windows and the checks about them
+(`probe_town.gd` NIGHT) were never affected: only the pictures were.
+
+Not checked against a logged-in client: the pictures are the scene, the game's clock, its moon
+and its vision system run by the tool, not a screenshot of the game.
