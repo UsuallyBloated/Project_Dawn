@@ -534,3 +534,26 @@ worktree also held a loose export from November 30 in its `builds` folder, no zi
 with the folder). The copies of `feat/scenery-generators` (both repos) and `feat/gm-flight`
 (client) on GitHub were left alone. What remains: the two main checkouts and the two
 `feat/public-hosting` worktrees. Any worktree path for those five in an older note is history.
+
+## 19. Deployed (2026-12-01 20:57 UTC; the user's redeploy)
+
+The journal the user pasted, read line by line:
+
+- **The stop (20:57:03):** `connections=0 pending_saves=0`, then `world closed saved=0
+  unsaved=0`. Nobody was online. The old process (`e3d0407`) had run 22 h 33 min.
+- **The start (20:57:47):** `starting projectdawn-server build="5847ba2" ... min_client=0.4.0
+  dev_cmds=false rate_limit=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash
+  f569ade0c331 obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`. Every
+  value is the one the sheet and the To-Do name.
+- **Two warnings, both expected:** the host's `.env` asks for a minimum client of 0.1.0 and
+  the compiled 0.4.0 stands (`asked=0.1.0 in_force=0.4.0`; the line can come out of `.env`),
+  and the login rate limit is off (the standing tailnet setting).
+- **The world:** `wandering wildlife roamers=on slots=66 animals=84 roam_map_share=51.1%`,
+  `loaded persisted corpses count=15`, `ledger swept ... carried=85 deleted=85`, `ledger check
+  mismatches=0`. No migration ran (none was due) and no error line.
+
+The same start carries the walk soak's two fixes (server `9c83522`, inside `5847ba2`).
+
+**From this start** the `05ccfdd` zip is refused at login; the zip to send is
+`builds/ProjectDawn-alpha-fb88546.zip`. `town_rebuild_checklist.md` (60 rows) is runnable.
+Nothing is ticked: the To-Do entry waits for the sheet.

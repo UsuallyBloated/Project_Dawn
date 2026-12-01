@@ -221,3 +221,11 @@ Server (`test/movement-soak`):
 
 Client (deploy branch, records only): `CLAUDE.md`, `docs/reference/invariants.md`, this note
 and the index.
+
+## Deployed (2026-12-01 20:57 UTC)
+
+The soak went out with the town rebuild in one redeploy, as planned: R720 boot line
+`build="5847ba2" min_client=0.4.0 dev_cmds=false roamers=on`, the terrain hash unchanged
+(`f569ade0c331`), nobody online at the stop, `ledger check mismatches=0`. `5847ba2` holds
+`9c83522`, so both falling-branch fixes are live. The town's session note (section 19) has
+the journal read line by line.

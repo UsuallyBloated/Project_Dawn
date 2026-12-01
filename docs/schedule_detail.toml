@@ -948,10 +948,9 @@ week = "w7"
 lane = "verify"
 day = "Mon Nov 16 to Tue Nov 17, beside v62"
 checklist = "gm_flight_checklist.md"
-checklist_branch = "feat/gm-flight"
-what = "GM flight tried from the Godot editor on the flight branch, the tool the zone sheet's ground rows (v62) can be walked with: taking off and steering, where a flier is held (the ground, the ceiling, the plate's edge), landing, what ends a flight, mobs ignoring a flier and a flier unable to fight, and walking unchanged. The client half reaches the friends only with the bump after the door."
+what = "GM flight, the tool the zone sheet's ground rows (v62) can be walked with: taking off and steering, where a flier is held (the ground, the ceiling, the plate's edge), landing, what ends a flight, mobs ignoring a flier and a flier unable to fight, and walking unchanged. The client half is in every zip since November 25 (c4f5aa4) and the flight branch is merged and removed, so the sheet runs on the current zip; a plain account sees nothing new."
 who = "user at a desk, a second seat optional"
-needs = ["the R720 on 8d1dc67 (o27)", "the Godot editor on the flight branch's worktree (Project_Dawn-zone)", "a GM account", "a second seat for section 6 (optional)"]
+needs = ["the R720 on 8d1dc67 or later (o27)", "the current zip (flight is in every zip since c4f5aa4)", "a GM account", "a second seat for section 6 (optional)"]
 waits_on = ["o27"]
 done_when = "Every row marked; a finding gets a To-Do line the same day."
 todo = "GM flight: Minecraft Creative-mode movement for geometry tests"
@@ -1145,7 +1144,7 @@ text = "Ending a password-reset account's session that is already in the world (
 text = "The multi-zone epic, with the procedural dungeon as its first customer."
 
 [[after]]
-text = "The town rebuilt at 100 m wall to wall (it was 180 m), built November 30 and shipped to the deploy branches December 1 (server 5847ba2, client fb88546, builds/ProjectDawn-alpha-fb88546.zip): everyone who serves you keeps a place on a small square; the bank, the smithy, the shop and the inn are walked into; a notice board and four signposts are read with a right-click; lamps and windows light at dusk; the grass is a sixth of what it was. The minimum client is 0.4.0, so the old zip is refused at login once the server is redeployed. Left: the R720 redeploy and the zip to every tester in the same hour (the boot line reads build=5847ba2, min_client=0.4.0 and the obstacle hash 403bdbc67c4c; the same redeploy carries the walk soak), then town_rebuild_checklist.md, 60 rows, about six hours at a desk with a second seat for section 8. Status lives in the To-Do entry 'The town rebuilt smaller'."
+text = "The town rebuilt at 100 m wall to wall (it was 180 m), built November 30 and shipped to the deploy branches December 1 (server 5847ba2, client fb88546, builds/ProjectDawn-alpha-fb88546.zip): everyone who serves you keeps a place on a small square; the bank, the smithy, the shop and the inn are walked into; a notice board and four signposts are read with a right-click; lamps and windows light at dusk; the grass is a sixth of what it was. Deployed to the R720 December 1 at 20:57 UTC (the boot line reads build=5847ba2, min_client=0.4.0 and the obstacle hash 403bdbc67c4c; the same redeploy carried the walk soak). The minimum client is 0.4.0, so the old zip is refused at login from that start. Left: the zip to every tester, then town_rebuild_checklist.md, 60 rows, about six hours at a desk with a second seat for section 8. Status lives in the To-Do entry 'The town rebuilt smaller'."
 
 # ---------------------------------------------------------------------------------------
 # Risks, from schedule.md section 5 and this autumn.

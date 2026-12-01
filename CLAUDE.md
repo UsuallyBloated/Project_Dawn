@@ -1401,6 +1401,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   green). No playtest surface of its own: it ticks on the tests once the build carrying it is
   live, the regression being any fall (`gm_flight_checklist.md` section 10, the height sheet's
   falls rows).
+  **DEPLOYED 2026-12-01 20:57 UTC with the town rebuild** (R720 boot line `build="5847ba2"
+  min_client=0.4.0 dev_cmds=false roamers=on`, the terrain hash unchanged, nobody online at
+  the stop, `ledger check mismatches=0`). The build carrying both fixes is live; the
+  regression rows (any fall) are runnable on the `fb88546` zip.
 - [ ] **Client-decided outcomes (audit 2026-10-19)** *(user, 2026-10-19: "Events happening on
   the client are a no-go")*. Findings, verified by hand: `docs/security/client_authority_audit_2026_10_19.md`.
   Order, worst first (user: "go ahead with recommendations"): (1) the server stops relaying
@@ -4228,6 +4232,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   deploy branch in again (its convention). The two town worktrees and the
   `feat/town-rebuild` branches were removed the same day (user: "remove them"; both fully
   merged, never pushed), so the worktree paths above are history.
+  **DEPLOYED 2026-12-01 20:57 UTC** (R720 boot line `build="5847ba2" min_client=0.4.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f569ade0c331
+  obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`; nobody online at the
+  stop, `saved=0 unsaved=0`; no migration error, `wandering wildlife slots=66 animals=84`, 15
+  corpses loaded, `ledger check mismatches=0`; the host's `.env` still asks for 0.1.0 and is
+  overruled with the warning, so that line can come out). The zip to send is `fb88546`;
+  `05ccfdd` is refused at login from now on. `town_rebuild_checklist.md` is runnable now.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
