@@ -4286,6 +4286,61 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   may be reached by a ramp, as a lookout (ground only; a rock is never stood on). If rivers
   or lakes are wanted in this zone, their beds are cut in the same pass ("Water and swimming",
   below).
+  **ALL DECIDED 2026-12-01 (user):** (1) a sample first, yes; (2) new rock shapes from the
+  Blender generator, yes; (3) "a range of heights up to 30m" (so ground cliffs of 18 to 30 m,
+  and anything lower as scenery rock); (4) a butte's top reached by a ramp, yes; and water:
+  "lets give water a shot. This zone is our sample zone so it will need one of every mechanic
+  we will have in the game."
+  **THE SAMPLE BUILT 2026-12-01 on `feat/terrain-sample` (client worktree
+  `F:\Projects\Project_Dawn-terrain`, commit `2ca2627`, local, not pushed, nothing merged,
+  exported or deployed), shown to the user as four renders
+  (`F:\Projects\terrain_sample_renders`), waiting on their eye.** In the north-east meadows,
+  between the Shallow Graves, the Spider Copse and the ridge: **the Long Scar** (a scarp 460 m
+  long, its cliff facing south, 21 to 31 m along its length, the high ground falling away
+  north at about 9 degrees, its ends fading into banks that are the ways up); **Watch Rock**
+  (a butte 22 m high with a top 60 m across and one causeway up its north-east side, a
+  lookout); **Scar Tarn** (a lake under the Scar, its level at 29 m, six metres deep, the
+  shore about 150 m across, water drawn); **25 crags** stood by hand (along the Scar's foot
+  and lip, round Watch Rock with a broken tower on its rim, by the tarn, and the Meadow Tor,
+  five standing together, the tallest about 28 m). How: the terrain author has three new
+  shapes (`scarp`, `butte`, `lake` in `data/terrain_features.toml`; a scarp's step is a true
+  step between grid vertices, so its triangles are faces wherever the rise passes 17.4 m; a
+  lake is set after the rolling ground so its shore is level, and ground well above the shore
+  is left alone so a cliff runs down to the water); `ZoneWater` lays the surface over every
+  grid cell with ground below the level (`ZoneLayout.WATERS`, `assets/materials/water.gdshader`:
+  clear in the shallows, dark in the middle, small ripples), and nothing is planted under it;
+  six crag models from `gen_rocks.py` (7 to 19 m high at scale 1, one convex solid each, about
+  55 triangles), stood from `ZoneLayout.ROCKS` by `ZoneFlora` into the same batches as the
+  scatter, so the obstacle bake reads them as it reads a boulder; `tools/survey_ground.gd`
+  prints the composed ground over a map rectangle, for choosing sites. The author's report is
+  clean (every camp spawn on a floor, every camp walked to, nobody out of the zone, 51.1% of
+  the plate walked, as before), and the scenery and z-fighting checks pass (the per-cell
+  variant cap now skips kinds stood by hand). **Not done on the branch, on purpose until the
+  look is approved:** the server's `terrain.toml` and the obstacle export (so the terrain,
+  obstacle and constant lockstep checks fail there), the server's tests on the new ground
+  (the cliff, the pass, the perch, the roam map), the minimum client, a checklist. **What a
+  player would meet today:** the tarn's water is drawn only, so a body walks its bed under
+  the surface (swimming is the entry below); the crags are solids nobody stands on; a fall
+  from the Scar costs what its height costs (its lip is up to 36 m over the tarn's bed).
+  **My read of the renders:** the pieces work and sit together; the butte is a plain block
+  at 10 m cells and leans on the crags round it; the whole is modest against 4 km of meadow,
+  which is the question for the user (bigger pieces, more of them, or both) before it is
+  carried across the zone.
+  **The look APPROVED 2026-12-01 (user: "all 4 sample renders look great! nice work."), and
+  the server side of the sample done the same day, local only.** Server worktree
+  `F:\Projects\server-terrain` on `feat/terrain-sample`: `terrain.toml` (hash
+  `760eb831ad54`) and `obstacles.bin` (45547 prisms: 30553 walk, 32921 sight; hash
+  `e0070624c2e7`) exported from the client branch, which carries the same obstacle bytes.
+  The whole server suite passes on them with no test changed (512 unit, 210 world: every
+  camp spawn on a floor, nobody out of the zone, no pocket a body could be put in, every
+  roam region with room), and all 22 client checks pass against that worktree. **Before it
+  can ship:** the minimum client raised on both sides (rule L4), a checklist, the zip and the
+  redeploy together. **Found:** the server takes the tarn's bed for ordinary ground, so
+  wandering animals and players can walk through the lake under its surface; the tarn should
+  not ship before the server knows water (the entry below). **Open (user):** carry the
+  cliffs and rocks across the rest of the zone next, or design swimming first (recommended).
+  **DECIDED 2026-12-01 (user): "design swimming first".** The design is the entry below; the
+  rest of the zone waits behind its decisions.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4301,6 +4356,34 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   not at all), what a mob does at the shore, casting and fighting while swimming, and the
   client's water surface, underwater tint and breath bar. A wire change, both sides. Pairs
   with the terrain entry above: river beds and lake basins are cut by the terrain author.
+  **Direction 2026-12-01 (user): "lets give water a shot. This zone is our sample zone so it
+  will need one of every mechanic we will have in the game."** So the starting zone gets
+  water and, in time, swimming. The first water is drawn on the terrain sample's branch
+  (Scar Tarn: the bed dug by the author's new `lake` shape, the surface by `ZoneWater`); the
+  server knows the bed only, so a body walks it under the surface until swimming is designed
+  and built. The design (a doc with the calls above) is the next step here, not started.
+  **DESIGNED 2026-12-01 (user: "design swimming first"): `docs/design/water_and_swimming.md`,
+  nine decisions waiting on the user (its section 8), nothing built.** Water is data both
+  sides hold (a level per lake). A body wades where the water is shallower than 1.3 m and
+  floats where it is deeper; the server carries a swimmer in three dimensions between the bed
+  and the surface, as it carries a flier, at 35% of run speed rising to 70% with a Swimming
+  skill (P99's cap, `5 x level + 5`, at most 200). Air: 30 seconds rising to 90 with skill,
+  then drowning damage that doubles every two seconds (an amount, like the fall rule). A fall
+  into water 2 m deep or more costs nothing. Land mobs stop at the shore and evade, so the
+  water is an escape and never a place to kill from; pets swim with their owner; a corpse
+  sinks to the bed. Slices: swimming without air first (no wire change, ships with the
+  terrain), then air, drowning and the skill (one new message, a bump day). An eleven-point
+  exploit ledger; the one new idea in it is that water is a road, so the author's walk report
+  and the server's walk-out test must learn to swim. Researched: EverQuest's own air and
+  drowning numbers are not in any source reached, so the numbers are ours; WoW's are (67% of
+  run speed, 60 seconds of air in the original game, mobs that cannot swim evading at the
+  shore).
+  **ALL NINE DECIDED 2026-12-01 (user: "yes to all"), each as recommended:** swim where you
+  look, Space rises; 35% to 70% of run speed by skill; air 30 to 90 seconds by skill;
+  drowning an amount that doubles every two seconds; a fall into 2 m or more of water costs
+  nothing; land mobs stop at the shore and evade, pets swim with their owner; fighting and
+  casting allowed, no sitting; corpses sink; slice 1 (swimming without air, no wire change)
+  ships with the terrain and slice 2 (air, drowning, the skill) at the next bump day.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -4482,6 +4565,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-12-01), so the curve is ours. Server only (`fall.rs`, its tests, the walk soak's
   landing rule); the wording of "a fall from its lip kills" in the terrain notes moves with
   it. Not built: waits on the user's yes to the reading and the numbers.
+  **DECIDED 2026-12-01 (user: "yes to the fall rule") and BUILT the same day, pending the
+  redeploy and the playtest** (server `ba95f09` on the deploy branch, pushed; server only,
+  no wire change, no migration, no zip; `fall_damage_by_height_checklist.md`, 12 rows).
+  `fall::damage(drop)` is `FALL_DAMAGE_PER_M2` (0.15, a knob) times the square of the metres
+  past `SAFE_DROP` (2 m), never less than a point once it hurts; the faller's hit points do
+  not enter it, and `LETHAL_DROP` is gone. A level 1 Warrior (28 HP) survives 10 m with 18
+  left and dies from about 16 m; a level 50 Warrior walks away from the Wraith Gate's 60 m
+  with about three quarters of its hit points. Tests: the unit test on the table and on the
+  curve never flattening; the walk soak writes the cost out again for itself, so a change to
+  one alone fails it (a planted 0.30 fails both); the fall tests use drops their level 1
+  walkers survive where a survivor is needed (15.5 m, a 12 m fling, a 14 m shelf) and a 50 m
+  ledge where a death is; fmt and clippy clean, 512 unit and 210 world tests green.
+  **Exploit lens:** nothing a client sends enters the cost, as before. What changes in play:
+  a tough character can jump off any cliff in the zone and live, so a cliff is a way down and
+  a way out of a fight (the mob walks round or goes home; it takes no damage while it cannot
+  reach, the standing evade rule), and never a way up. **Not built:** Safe Fall (a skill that
+  cuts the cost) and Levitate / Feather Fall, as before.
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
   Melody interactions still pending)

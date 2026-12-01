@@ -215,7 +215,8 @@ climbs nothing a player cannot and gives up on a target above a face, taking no 
 it is held there or walks home (it cannot answer), and nothing targeted
 reaches through the terrain: a spell, an arrow, an AoE's reach or an idle mob's notice. A fall is the server's too: it begins where
 the ground drops away under a step, lands on the server's ground and costs what the height
-says, and neither a Quit nor a port mid-air gets out of the landing. And the walkable
+says (an amount set by the height alone since 2026-12-01, so hit points decide who survives it
+and no height kills by rule), and neither a Quit nor a port mid-air gets out of the landing. And the walkable
 world is closed: the mountains outside its edge are a face at their foot all the way
 round, so nobody walks out of the zone or off the plate. The plate's edge itself holds
 every body that stands on it, on foot and in the air: a step or a fall that would carry it
@@ -229,7 +230,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_nuke_and_a_heal_across_a_ridge_are_refused_and_land_from_the_crest`,
 `a_bow_needs_sight_of_its_target`, `an_idle_mob_behind_a_ridge_notices_a_player_only_at_the_crest`,
 `a_mob_on_a_rise_closes_to_melee_with_a_player_at_its_foot`,
-`a_walk_off_a_ten_metre_ledge_costs_a_fifth_of_max_hp`,
+`a_walk_off_a_ten_metre_ledge_costs_what_ten_metres_cost`,
 `a_quit_in_mid_air_still_takes_the_landing`,
 `a_fall_to_zero_leaves_the_corpse_where_the_body_landed`,
 `a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
