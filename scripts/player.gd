@@ -194,6 +194,12 @@ func _ready() -> void:
 	var feeler := SphereShape3D.new()
 	feeler.radius = CAMERA_ARM_RADIUS
 	spring_arm.shape = feeler
+	# The arm never reads this body. Flight moves the body every rendered frame
+	# and the physics space learns its new place only at its next step, so the
+	# capsule left a step behind stood in the cast's way: from about 42 m/s up
+	# the camera was pulled in to the head on a third of the frames or more
+	# (tools/probe_flight_camera_arm.gd).
+	spring_arm.add_excluded_object(get_rid())
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	spring_arm.spring_length = THIRD_PERSON_DISTANCE

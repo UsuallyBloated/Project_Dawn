@@ -4738,6 +4738,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   above once the camera holds (the reconciler's own probe says no; flying on the live link is
   the test). The probe is not in the repo yet; it becomes `tools/probe_flight_camera_arm.gd`
   with the fix.
+  **BUILT 2026-12-01 (user: "go on the flight fix"), pending the next export and the
+  playtest** (client only, on the deploy branch; `gm_flight_checklist.md` section 11, 3
+  rows). The arm excludes the body it rides (`player.gd` `_ready`,
+  `spring_arm.add_excluded_object(get_rid())`). `tools/probe_flight_camera_arm.gd` (9
+  checks): level flight at 25, 50, 100 m/s and 100 with the boost, at two camera pitches,
+  the camera at its full 3 m on every rendered frame, and a wall 1.5 m behind a standing
+  body still pulling it in (0.95 m), so the arm is not blind; green at the game's own pacing
+  and at a fixed 60 and 144 frames a second, and five of its eight flight checks fail with
+  the line removed. The town's camera swing (`probe_town.gd`, 79 checks), the three flight
+  probes and all 22 checks stay green. Nothing on the server or the wire.
 
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**
