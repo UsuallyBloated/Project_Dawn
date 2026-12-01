@@ -112,10 +112,11 @@ starting projectdawn-server build="87c58fe" auth_bind=0.0.0.0:8765 world_bind=0.
 with each redeploy, and the To-Do entry for a deploy names the values it must read.)
 
 `min_client` is the oldest client version that may log in. Since the December 2026 bump the
-server compiles its own minimum in (0.3.0 then) and `PROJECTDAWN_MIN_CLIENT_VERSION` in
-`.env` can only raise it: a lower value there is overruled, with a warning on the next line
-of the boot log, and can simply be deleted. An older zip is told at login that it is out of
-date. Before that bump the line read `min_client=0.1.0` and no build was ever refused.
+server compiles its own minimum in (0.3.0 then; 0.4.0 from the build with the rebuilt town,
+whose old zip would draw the old town over the new one) and `PROJECTDAWN_MIN_CLIENT_VERSION`
+in `.env` can only raise it: a lower value there is overruled, with a warning on the next
+line of the boot log, and can simply be deleted. An older zip is told at login that it is out
+of date. Before that bump the line read `min_client=0.1.0` and no build was ever refused.
 
 From the build after `429f373` (server `2c66c8d` or later) a refused old client also leaves a
 line in the journal: `Login refused: the client is out of date ip=<their address>

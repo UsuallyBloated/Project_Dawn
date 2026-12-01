@@ -4174,6 +4174,39 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   check and the wire-layer check from inside the pack. **Not done:** the fuzz hour I named
   (the three targets never run the movement step, so it would have shown nothing about the
   edge or the town; a movement-step target is the real answer, not built).
+  **The old town audited, the minimum client raised to 0.4.0, and the deploy branches merged
+  in, 2026-12-01** (user: "Can we confirm that the old town has been deleted and it isnt an
+  invisible artifact waiting to cause an issue in the future?", then "yes to 0.4.0, go ahead
+  and merge"; server `5847ba2` on `feat/town-rebuild`, the client's tip beside it, local
+  only; session note sections 15 to 17). **Nothing of the old 180 m town is drawn, solid or
+  collidable.** The scene stores no town (code builds it at load, and no old builder is left);
+  between the new wall and the old town's edge the only town pieces drawn are the four road
+  signposts; where the old wall stood (58 to 110 m out) the old obstacle file held 114
+  walk-blocking and 347 sight-only solids and the new one holds 4, the signposts; no solid of
+  the old town survives (the 87 unchanged within 150 m are 139 m out or more: the Rat
+  Warrens' rocks and a roadside skeleton); the only physics objects are the ground, the NPCs'
+  click areas and the signs' click boxes; nothing is planted within 110 m; and a character,
+  bind point or corpse saved where a building now stands is stood clear by the server at
+  login, respawn and boot (read in the code), so the redeploy needs no SQL. **The leftover
+  that mattered: an old zip on the new server.** Nothing on the wire compares a client's
+  ground or scenery with the server's, so the `05ccfdd` zip would have logged in, drawn the
+  old town and been stopped at walls it could not see (the "invisible wall" a mismatched pair
+  gave on 2026-11-14). `MIN_CLIENT_VERSION` and `CLIENT_VERSION` are **0.4.0** (the
+  mechanism of 11-29), so that zip is refused at login with the out-of-date line and **the
+  boot line must read `min_client=0.4.0`**; test
+  `the_compiled_minimum_is_above_the_last_build_with_the_old_town`, the login test refuses
+  0.3.0, a planted mismatch fails `check_constant_lockstep.gd`; rule L4 now covers a change
+  to the zone. **Merged in:** both deploy branches had moved (the walk soak: server
+  `9c83522`, client `4194f0e`); they are merged into this branch (one conflict, two rows of
+  the session index, both kept) and the pair is green: fmt and clippy clean, 512 unit and
+  210 world tests (769 in all), all 22 checks and all 33 probes, the obstacle bytes
+  unchanged (`403bdbc67c4c`). Shipping is again a fast-forward of both deploy branches, and
+  one redeploy carries the walk soak and the town. Also that day: the zone camera's night
+  pictures were wrong and the tool is fixed (a run's first shot was lit by the daytime sky,
+  and no night had a moon; `race=<name>` shows a race's night vision), and its two town
+  viewpoints are re-aimed. Left sized for the old surroundings, on purpose: wildlife keep
+  150 m from the middle and the ground is flat to 150 m. The sheet has 60 rows (the previous
+  zip refused at login).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

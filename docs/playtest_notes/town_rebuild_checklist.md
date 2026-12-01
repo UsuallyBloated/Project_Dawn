@@ -13,7 +13,8 @@ bodies in the other's walls. On the R720 the boot line must read:
 `obstacles=45524 prisms (30529 walk, 32898 sight), hash 403bdbc67c4c`
 
 and the terrain is unchanged: `terrain=400x400 cells of 10 m, floor 0, hash f569ade0c331`.
-No wire change, no migration, no SQL.
+No wire change, no migration, no SQL. The boot line also reads `min_client=0.4.0`: the zip
+from before this build draws the old town, so the server refuses it at login.
 
 | Who | Where on the square | What is there |
 |---|---|---|
@@ -30,7 +31,8 @@ Tip: `/loc` prints north, west, height. The arrival point is `0, 0`. The in-game
 `slope_refusals`.
 
 ## Setup
-- [ ] The new zip is installed and the server is redeployed (boot line as above, `dev_cmds=false`). notes:
+- [ ] The new zip is installed and the server is redeployed (boot line as above, `min_client=0.4.0`, `dev_cmds=false`). notes:
+- [ ] **Launch the previous zip (`05ccfdd`) and log in** → refused on the login screen with the out-of-date line (it names version 0.3.0 and says the server needs 0.4.0 or newer); the journal has a `Login refused: the client is out of date ... client=0.3.0 min_client=0.4.0` line. The new zip logs in. notes:
 - [ ] One GM account (flight and the Test Panel help in sections 6 and 7) and, for section 8, a second seat. notes:
 
 ## 1 — Size, walls and gates

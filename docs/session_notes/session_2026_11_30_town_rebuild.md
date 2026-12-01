@@ -256,12 +256,12 @@ No rule changed. Nothing reads `terrain.toml` differently; it is byte for byte w
 
 ## 12. How it ships
 
-1. Fast-forward both deploy branches to `feat/town-rebuild` (it already holds the deploy
-   tips of 2026-11-30, the plate-edge fix among them: one conflict, two rows added at the top
-   of the session index, both kept). If a deploy branch has moved again, merge it into this
-   branch first.
+1. Fast-forward both deploy branches to `feat/town-rebuild` (it holds the deploy tips of
+   2026-12-01, the plate-edge fix and the walk soak among them; section 17). If a deploy
+   branch has moved again, merge it into this branch first.
 2. `.\tools\check_all.ps1` on the merged pair; `cargo test`.
-3. Export the zip; redeploy the R720 (the usual stop, copy, start). Boot line as at the top.
+3. Export the zip; redeploy the R720 (the usual stop, copy, start). Boot line as at the top,
+   and `min_client=0.4.0` (section 17): the previous zip is refused from that start.
 4. Send the zip in the same hour. Run `town_rebuild_checklist.md`.
 5. At the merge: the planner's detail (`tools/schedule_detail.py`) and the Trello board, kept
    off this branch because the other session writes them too.
@@ -429,3 +429,66 @@ view again for a Gnome and a Troll). The lamps, the windows and the checks about
 
 Not checked against a logged-in client: the pictures are the scene, the game's clock, its moon
 and its vision system run by the tool, not a screenshot of the game.
+
+## 16. Is the old town really gone? (2026-12-01; the user asked)
+
+"Can we confirm that the old town has been deleted and it isnt an invisible artifact waiting
+to cause an issue in the future?" Checked directly, with a scratch script (not kept) over the
+built scene and both obstacle files (the old one taken from `6c74557`):
+
+- **The scene stores no town.** `Town` is a node whose script builds everything at load;
+  `zone_town.gd`'s old builders were replaced and every `_build_*` it has is called.
+- **Drawn.** Every primitive the dressings draw, by distance from the middle (measured as a
+  square, like the wall): the wall reaches 56.4 m, houses 43.0 m, yards 45.1 m; the next town
+  thing is the farms at 167.9 m. Between 58 and 150 m the only town primitives are the four
+  road signposts (66 m). The old wall stood at 90 m.
+- **Solid.** Walk-blocking prisms 58 to 110 m out: 114 in the old file, 4 in the new (the
+  signposts). Sight-only there: 347 in the old file (the old battlements), 0 in the new. Of the
+  old file's 709 prisms within 150 m, 87 are in the new file unchanged, all 139 m out or more:
+  by position, the Rat Warrens' rocks and a roadside skeleton, never part of the town. The
+  shipped file is a fresh bake of the scenery (`check_obstacle_lockstep.gd`).
+- **Collidable.** The only physics objects in the tree: the terrain and the floor, six NPC
+  click areas with their proximity sensors, five sign click boxes. The camera's blockers are
+  made from the obstacle file at load.
+- **Planted.** Nothing within 110 m.
+- **Saved state on the host.** A login, a respawn at a bind, a port, a resurrection summon and
+  every corpse loaded at boot go through `Obstacles::place` (`tick/session.rs`, `intake.rs`,
+  `tick/mod.rs`), so a character, bind or corpse saved where a building now stands is stood
+  clear. No SQL at the redeploy.
+
+**What is left of the old town:** the R720 and the zip in testers' hands, until this ships;
+two numbers sized for the old surroundings, on purpose (wildlife keep 150 m from the middle,
+the ground is flat to 150 m); the systems overview, updated at the playtest tick; and the
+zone camera's two town viewpoints, re-aimed the same day (`cff83b9`).
+
+**The one that mattered: an old zip on the new server.** Nothing on the wire compares a
+client's ground or scenery with the server's, and the client version was still 0.3.0, so the
+`05ccfdd` zip would have logged in, drawn the old 180 m town and been stopped by the server at
+the new walls, which it cannot see.
+
+## 17. The minimum client is 0.4.0, and the deploy branches are merged in (2026-12-01)
+
+The user: "yes to 0.4.0, go ahead and merge".
+
+- **0.4.0 on both sides.** The server's `config::MIN_CLIENT_VERSION` and the client's
+  `NetProtocol.CLIENT_VERSION`, with the reason beside each: raise both for a wire change that
+  is not a pure append, and for a change to the zone an older build would draw wrongly. New
+  unit test `the_compiled_minimum_is_above_the_last_build_with_the_old_town`; the login test
+  (`the_compiled_minimum_turns_the_previous_build_away_at_login`) now sends 0.3.0 as the
+  previous build. A planted mismatch (client 0.3.0) fails `check_constant_lockstep.gd` with
+  `DRIFT config.rs MIN_CLIENT_VERSION / protocol.gd CLIENT_VERSION`. Rule L4 in
+  `invariants.md` covers the zone; the two runbooks and the sheet name `min_client=0.4.0`.
+- **Both deploy branches had moved** (the other session's walk soak: server `9c83522`, client
+  `4194f0e`, whose note says the redeploy waits for the town so one carries both). Merged
+  into `feat/town-rebuild`: the server cleanly, the client with one conflict (two rows added
+  at the top of the session index, both kept).
+- **Green on the merged pair:** `cargo fmt --check` and `clippy -D warnings` clean; 512
+  unit and 210 world tests, 769 in all, none failed; all 22 client checks against
+  `F:\Projects\server-town`; all 33 probes; the obstacle file unchanged
+  (`hash 403bdbc67c4c`).
+
+**To ship (waits on the user's word):** fast-forward both deploy branches to
+`feat/town-rebuild`, push both by name, export the zip, redeploy. The boot line must read the
+new `build=`, `min_client=0.4.0`, `dev_cmds=false`, `obstacles=45524 prisms (30529 walk, 32898
+sight), hash 403bdbc67c4c` and the terrain hash `f569ade0c331`. From that start the `05ccfdd`
+zip is refused at login, so the new zip goes out in the same hour.

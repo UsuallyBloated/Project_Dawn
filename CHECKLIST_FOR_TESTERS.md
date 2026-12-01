@@ -25,12 +25,12 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 
 - [ ] **1. Tailscale is connected and `ping 100.93.108.112` answers** → replies, not timeouts. notes:
 - [ ] **2. Set the server to `100.93.108.112:8765` and Register** → you are logged straight in, no error. notes:
-- [ ] **3. Create a character, Play, then Enter World** → you stand in the town square wearing a ragged shirt, ragged pants and a trainee's weapon, every bar full. The town has a wall with a gate on each side and a road out of each gate. (The walls, houses, trees and rocks are solid: you stop at them and slide along them, and they block spells. Report anything you get stuck on or pulled through, with a `/loc`.) Mountains ring the whole zone and are the edge of the world for now; the roads north, east and south end where the way through them is blocked. notes:
+- [ ] **3. Create a character, Play, then Enter World** → you stand in the town square wearing a ragged shirt, ragged pants and a trainee's weapon, every bar full. The town is small: everyone you need keeps a place on the square you arrive in, and the notice board there (right-click it) says who is where. It has a wall with a gate on each side and a road out of each gate. (The walls, houses, trees and rocks are solid: you stop at them and slide along them, and they block spells. Report anything you get stuck on or pulled through, with a `/loc`.) Mountains ring the whole zone and are the edge of the world for now; the roads north, east and south end where the way through them is blocked. notes:
 - [ ] **4. Type `/version` in chat** → it prints the build; copy the first word to the top of this sheet. notes:
 
 ## 2. The first fight
 
-- [ ] **5. Right-click Aldric the Guard (the row of NPCs a few steps north of where you appeared)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, further east along the row, has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
+- [ ] **5. Right-click Aldric the Guard (on the east side of the square, under the Watch's banner by the street to the tower gate)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, in the shop on the south side of the square, has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
 - [ ] **6. Go to the wolves: leave by the east gate (the one by the tall tower) and head south of the road to where `/loc` reads about -200, -280; a little over a minute's run (`/loc` prints north, west, height, as EverQuest did: the first number grows going north and the second going west, so -200, -280 is 200 m south and 280 m east of the square). Left-click a Grey Wolf and type `/con`** → a line on how the fight reads, such as "Looks like an even fight." notes:
 - [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a Spell Bar slot, stand, then Alt+1 casts it** → the wolf dies and you get an XP line. notes:
 - [ ] **8. Right-click the wolf's corpse and press Loot All** → the drops land in your bags (I) and any coin in your purse. notes:
@@ -48,10 +48,10 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 
 ## 4. The bank and the merchants
 
-- [ ] **17. Right-click Thalia Mourne (the banker, east end of the row). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
+- [ ] **17. Right-click Thalia Mourne (the banker, behind the counter of the bank on the east side of the square; you can walk in). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
 - [ ] **17b. Left-click an item in the vault, then left-click a different vault slot. Then pick up a pouch with something in it and left-click a vault slot; right-click the banked pouch** → the item rides your cursor and lands in the slot you clicked; the pouch goes in with what it holds, and the right-click opens it. notes:
 - [ ] **18. Leave something in the vault, Quit Game (Esc), log back in** → it is still in the vault, and you are standing where you quit. notes:
-- [ ] **19. Sell a drop to Elara (Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
+- [ ] **19. Sell a drop to Elara (her stall, under the striped awning on the west side of the square; Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
 
 ## 5. Die on purpose (once you have a few things in your bags)
 
