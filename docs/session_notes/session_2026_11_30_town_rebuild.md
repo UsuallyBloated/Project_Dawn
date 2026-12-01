@@ -524,3 +524,13 @@ migration, no SQL), the boot line reading `build="5847ba2"`, `min_client=0.4.0`,
 `feat/town-rebuild` branches were fully inside the deploy branches and never pushed, and both
 worktrees were clean (only build output beside the committed files), so nothing was lost; the
 worktree paths in this note are history.
+
+**Five older worktrees went the same way (2026-12-01; the user: "remove those five too"):**
+`server-soak` (`test/movement-soak`), `server-scenery` and `Project_Dawn-scenery`
+(`feat/scenery-generators`), `Project_Dawn-theme` (`feat/ui-theme`) and `Project_Dawn-zone`
+(`feat/gm-flight`), with their local branches. Each was checked first: fully inside the deploy
+branch, nothing uncommitted, only build output beside the committed files (the GM-flight
+worktree also held a loose export from November 30 in its `builds` folder, no zip; it went
+with the folder). The copies of `feat/scenery-generators` (both repos) and `feat/gm-flight`
+(client) on GitHub were left alone. What remains: the two main checkouts and the two
+`feat/public-hosting` worktrees. Any worktree path for those five in an older note is history.
