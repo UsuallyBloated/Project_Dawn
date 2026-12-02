@@ -4599,6 +4599,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   hour in WSL on the changed `walk` target (the corpus there was made for the old byte
   layout). **DECIDED 2026-12-02 (user: "Sounds good"):** the first drowning hit comes two
   seconds after the air runs out, as built. No call of the build's is left open.
+  **Direction 2026-12-02 (user, a quick note): "Guild Wars 2 water movement was pretty
+  fucking slick. I liked how it felt like navigating in space."** Not built. Ours already
+  swims where the camera looks in three dimensions; what it lacks against that feel is a
+  glide (the body starts and stops dead, where the GM flight eases), a key to dive without
+  looking down, and speed (35% to 70% of a run, the decided numbers). A glide and a dive key
+  are client only: the server already moves a swimmer by the length of the direction sent,
+  as it does a flier. Speed and air are decided numbers on both sides.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
