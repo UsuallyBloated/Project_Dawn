@@ -203,3 +203,73 @@ surface looked at (the wash shows; the surface is not drawn from below).
 
 **To ship:** raise the minimum client on both sides, merge both branches into the deploy
 branches, export, redeploy; then the checklist.
+
+## 8. The broken ground carried across the rest of the zone
+
+The user, after swimming slice 1: "excellent. lets keep building". Taken as: no ship yet, the
+cliffs and rocks across the rest of the zone first. Built on `feat/terrain-sample` in both
+repos (client `9dfe126`, server `de219a8`), local, nothing pushed, merged, exported or
+deployed.
+
+**How it was laid out.** A survey of the whole composed ground at 100 m and of six candidate
+areas at 25 m (`tools/survey_ground.gd`); rules set before placing anything: ground cliffs of
+18 to 30 m (the user's range), none within 450 m of the town (a level 1 dies of a fall from
+about 16 m, so the newcomers' ring gets rocks and no cliffs), none on a camp's own ground, no
+road crossed.
+
+**Ground** (`data/terrain_features.toml`, map coordinates):
+
+| Piece | Where | What |
+|---|---|---|
+| The Giant's Steps | (-1180, 600) to (-851, 496) | two scarps one behind the other, 18 to 26 m, facing south-west over the barrow track |
+| The Anvil | (-830, -520) | a butte 25 m high, a top about 100 m across, causeway on the south-west |
+| The Barrow Scar | (-1205, -650) to (-1170, -330) | a bench on the western hills' flank, 20 to 28 m, facing east |
+| The Sour Shelf | (760, -840) to (330, -885) | 18 to 24 m, facing north to the Festering Mound |
+| The Greywood Stair | (-1090, 1215) to (-690, 1330) | 19 to 27 m, in the western wood, facing south-east |
+| The Crow's Stack | (800, 1270) | a butte 28 m high in the eastern wood, causeway on the north |
+
+**Rocks** (`ZoneLayout.ROCKS`, 25 to 199): the feet and lips of the new cliffs, the foot of
+the Wraith Gate cliff, both feet of the ridge with the pass's mouths flanked, tors and standing
+stones across the open country (three near the town), and the three road doors.
+
+**Tools written for it.**
+- The terrain author's report has a **rocks section**: FAIL on a rock outside the edge, in the
+  town, on a road, on a camp's spawn ground or an NPC, in a set piece's clearing or in
+  swimming water. Its first run caught four rocks outside the edge beside the north and east
+  doors (the basin outline rounds its corners) and, later, the ridge-crest rocks.
+- `tools/suggest_cliff_rocks.gd`: finds a cliff's foot on the composed ground and prints
+  `ROCKS` rows for a named scarp or butte, for any line, and says where the mountains' foot is
+  along a bearing. The first version stood each rock 1.5 m INTO the face, where the ground is
+  already 3 to 12 m up: every rock would have hung in the air on its low side. Caught before
+  any render by reading what the rule does on a 60 m face; rocks now stand on the low ground
+  a metre out from the foot, their backs in the face.
+- `SceneryModels.footprint_radius` and a clearing per stood rock in the scatter's block grid:
+  nothing is planted inside a rock (in the Greywood a crag's footprint would hold one to
+  three trees).
+
+**Corrected.** The crag models are 4.5 to 14 m high at scale 1 (measured from the meshes), not
+the "7 to 19 m" written in the sample's comments and notes; the Meadow Tor's tallest is about
+17 m, not 28. The comments in `zone_layout.gd` and `zone_flora.gd` say so now, and two
+landmark tors (the Gnoll Teeth, the Crown) were scaled up so their spires reach about 30 m.
+
+**One rule kept strict.** Ten small rocks were first set on the ridge's crest; the scenery
+check failed them ("nothing is planted outside the edge"), since the ridge's face and crest
+are outside the walkable edge. They were taken out and the report's rule left as "inside the
+edge", the same as the scenery check's.
+
+**Looked at.** 24 renders in two passes (`F:\Projects\terrain_sample_renders\rollout_pass_1`
+and `rollout_pass_2`): each new piece from where a traveller meets it, and close-ups of the
+feet to see that no rock floats or sinks. They sit on the ground.
+
+**Verified.** The author's report clean (every camp spawn on a floor and walked to, the roads
+as before, the mountains and the ridge's crest unreached, the tarn closed). Server: no code
+and no test changed, the suite green on the new ground (523 unit, 211 world), fmt clean.
+Client: all 23 checks against the server branch; the town (79), swimming (12), obstacle walk
+(12), plate edge (9) and flight camera (9) probes.
+
+**Hashes for the boot line, when it ships:** `terrain=400x400 cells of 10 m, floor 0, hash
+aa24e556d127`; `obstacles=45420 prisms (30570 walk, 32794 sight), hash 9e5b8d857cba`.
+
+**Not done.** The minimum client is not raised and nothing is merged (the user's word); the
+mountains' foot away from the doors is still one unbroken cliff; nobody has walked the new
+ground.

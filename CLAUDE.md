@@ -4341,6 +4341,47 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   cliffs and rocks across the rest of the zone next, or design swimming first (recommended).
   **DECIDED 2026-12-01 (user): "design swimming first".** The design is the entry below; the
   rest of the zone waits behind its decisions.
+  **THE REST OF THE ZONE BUILT 2026-12-01 (user, after swimming slice 1: "excellent. lets keep
+  building") on `feat/terrain-sample` in both repos, local, pending the same ship as the
+  sample and swimming slice 1** (client `9dfe126`, server `de219a8`; nothing pushed, merged,
+  exported or deployed; renders in `F:\Projects\terrain_sample_renders\rollout_pass_1` and
+  `rollout_pass_2`; `terrain_and_swimming_checklist.md` is 44 rows, its section 7 the new
+  ground). **Ground** (`data/terrain_features.toml`): the Giant's Steps (two scarps one
+  behind the other in the north-west meadows, 18 to 26 m, facing south-west over the barrow
+  track), the Barrow Scar (a bench on the western hills' flank south of the bone fields, 20 to
+  28 m, facing east), the Sour Shelf (under the southern mountains, 18 to 24 m, facing north
+  to the Festering Mound), the Greywood Stair (in the western wood, 19 to 27 m), and two
+  buttes with a causeway: the Anvil (south-west, 25 m, a top about 100 m across) and the
+  Crow's Stack (the eastern wood, 28 m, over the pines). No cliff stands within 450 m of the
+  town (a level 1 dies of a fall from about 16 m) and none on a camp's own ground. **Rocks**
+  (`ZoneLayout.ROCKS`, 25 to 199): along every new cliff's foot and lip; along the foot of
+  the Wraith Gate cliff and both feet of the ridge (the pass's two mouths flanked, its floor
+  left clear); tors and standing stones across the open country (the Sheepstones, the Boar
+  Stones and the Old Men near the town, the Gnoll Teeth on the flats, the old rocks behind
+  Rotfang's den, the Teeth across the war camp vale's mouth, the Crown on the western hills'
+  skyline with a spire of about 30 m, the Grey Sisters in the wood); and beside the three
+  road doors. **Tools:** the terrain author's report has a rocks section (FAIL on a rock
+  outside the edge, in the town, on a road, on a camp's spawn ground or an NPC, in a set
+  piece's clearing or in swimming water), `tools/suggest_cliff_rocks.gd` finds a cliff's foot
+  on the composed ground and prints rows for it, and nothing is scattered inside a stood
+  rock's footprint (no tree through a crag). **Server:** `terrain.toml` (hash `aa24e556d127`)
+  and `obstacles.bin` (45420 prisms: 30570 walk, 32794 sight; hash `9e5b8d857cba`)
+  re-exported, no code and no test changed; the whole suite passes on the new ground (523
+  unit, 211 world: every camp spawn on a floor, nobody out of the zone, no pocket, every roam
+  region with room); the author's report is clean (every camp walked to, the roads as steep
+  as before, the mountains and the ridge's crest unreached); all 23 client checks and the
+  town, swimming, obstacle, plate-edge and camera probes pass. **Corrected:** the crag models
+  are 4.5 to 14 m high at scale 1, not the "7 to 19 m" the sample's notes said (the Meadow
+  Tor's tallest is about 17 m, not 28). **Exploit lens:** the new tops are perches like the
+  plateau's and the same rule holds them (a mob that cannot reach its target evades after a
+  second and walks home after eight); a cliff is a way down and out of a fight and never a
+  way up; rocks are solids on both sides at one body radius, so nowhere a player fits and a
+  mob does not; the server's own tests hold the edge with the new ground against it.
+  **Flagged:** the mountains' foot away from the doors is still one unbroken cliff; ten rocks
+  first set on the ridge's crest were taken out (the crest is outside the walkable edge, and
+  all scenery keeps inside it); the rocks along the 60 m Wraith Gate cliff are small against
+  it; nobody has walked any of it. **To ship (the user's word):** the minimum client raised
+  on both sides (rule L4), both branches merged, a zip and the redeploy together.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
