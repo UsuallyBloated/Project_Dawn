@@ -296,6 +296,29 @@ Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
 `every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
 `a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`
 
+### A8. Air is the server's, and leaving is no way to a fresh breath
+A body whose head is under water uses a second of air a second on the server's count, and
+gets it back only with its head out. Out of air it is hurt every two seconds, 10 the first
+time and double each time after, until it breathes or dies: an amount, so hit points buy
+time and nothing kills by rule. The client is told the number (`BreathUpdate`, to the owner
+alone) and draws a bar; nothing it sends changes its air, its drowning or its Swimming skill
+(the server rolls it, one roll per six seconds of swimming that moved the body, and a
+swimmer's speed and air are what the server's score gives). A body that leaves the world
+under water lingers and goes on breathing like any other; when it comes back it is where it
+was, at its depth, with the air it left with (kept in the server's memory by character; a
+restart forgets it, with everyone out of the world). The dead hold no breath and are hurt no
+more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
+held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
+would have been a full breath for the price of a login.
+Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
+`out_of_air_the_drowning_doubles_until_the_body_breathes`,
+`hit_points_decide_who_drowns_and_when`, `leaving_is_no_way_to_a_fresh_breath`,
+`the_dead_hold_no_breath_and_come_back_with_all_of_it`,
+`the_swimming_skill_makes_a_swimmer_faster_and_is_learned_by_moving`,
+`swimming_is_capped_by_level_alone`, `a_diver_runs_out_of_air_and_drowns`,
+`a_body_that_dies_afloat_leaves_its_corpse_on_the_bed`,
+`a_body_that_leaves_under_water_comes_back_as_it_left`
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and

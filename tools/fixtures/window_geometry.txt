@@ -82,7 +82,7 @@ hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/GridContainer[7]/L
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/GridContainer[7]/Label[17] | 352,518 105x16 | shown
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/HSeparator[8] | 306,539 294x4 | shown
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9] | 306,548 294x186 | shown
-hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0] | 306,548 286x214 | shown
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0] | 306,548 286x263 | shown
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/Label[0] | 306,548 286x17 | shown
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[1] | 306,569 286x92 | shown
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[1]/Label[0] | 306,569 62x16 | hidden
@@ -135,6 +135,11 @@ hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[7]/Label[11] | 306,762 1x16 | hidden
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[7]/Label[12] | 306,762 48x16 | hidden
 hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[7]/Label[13] | 306,762 1x16 | hidden
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/HSeparator[8] | 306,766 286x4 | shown
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/Label[9] | 306,774 286x17 | shown
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[10] | 306,795 286x16 | shown
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[10]/Label[0] | 306,795 249x16 | shown
+hud/character_window.gd | MarginContainer[0]/VBoxContainer[0]/ScrollContainer[9]/VBoxContainer[0]/GridContainer[10]/Label[1] | 563,795 29x16 | shown
 hud/inventory_window.gd | . | 960,540 120x316 | shown
 hud/inventory_window.gd | VBoxContainer[0] | 968,548 145x312 | shown
 hud/inventory_window.gd | VBoxContainer[0]/HBoxContainer[0] | 968,548 145x31 | shown
@@ -549,6 +554,9 @@ hud/hud_disconnect_notice.gd | PanelContainer[0]/MarginContainer[0]/VBoxContaine
 hud/hud_cast_bar.gd | . | 810,626 300x48 | shown
 hud/hud_cast_bar.gd | Label[0] | 810,626 300x17 | shown
 hud/hud_cast_bar.gd | ProgressBar[1] | 810,674 300x4 | shown
+hud/hud_breath_bar.gd | . | 850,682 220x42 | shown
+hud/hud_breath_bar.gd | Label[0] | 850,682 220x17 | shown
+hud/hud_breath_bar.gd | ProgressBar[1] | 850,708 220x16 | shown
 hud/hud_buff_bar.gd | . | 32,141 310x48 | shown
 hud/hud_buff_bar.gd | HBoxContainer[0] | 35,144 304x42 | shown
 hud/hud_debuff_bar.gd | . | 320,880 300x48 | shown

@@ -1,0 +1,66 @@
+# Air, Drowning and the Swimming Skill Playtest Checklist — 2026-12-01
+
+Slice 2 of `docs/design/water_and_swimming.md`: a body under water has air, drowns when it is
+gone, and learns to swim by swimming. The server keeps the air and deals the drowning; the
+client draws a bar.
+
+**Build prerequisite: both sides together, and it is a protocol change.** A zip built from
+`feat/swimming-air` after its merge (it carries a rebuilt wire layer, PD_W0033) and the R720
+redeployed from the same branch; the previous zip is refused at login. Run
+`terrain_and_swimming_checklist.md` first: this sheet assumes its swimming rows pass. Scar Tarn
+is at `/loc` 478, -890. A GM account helps (levels and hit points).
+
+| Thing | Number |
+|---|---|
+| Air | 30 s with no Swimming skill, 90 s at 200 |
+| Air coming back | ten times as fast as it goes, with the head out |
+| Drowning | 10, then 20, 40, 80, 160... every 2 s, the first hit 2 s after the air runs out |
+| Swimming skill cap | 5 x level + 5, at most 200 (level 39) |
+| Swim speed | 35% of run speed with no skill, 70% at 200 |
+
+Tip: the journal has a `drowning` line for every hit (`damage`, `step`, `hp`). The chat line is
+"You are drowning! You take N damage."
+
+## 1 — The breath bar
+
+- [ ] **Swim on the surface for a minute** → no bar is shown. notes:
+- [ ] **Look down and swim under** → a bar appears under the cast bar reading "Air 30 s" (more with any Swimming skill) and runs down a second a second. notes:
+- [ ] **Come up after ten seconds** → the bar fills again in about a second and disappears. notes:
+- [ ] **Drag the bar somewhere else, dive again** → it shows where it was left. notes:
+- [ ] **Stand in the shallows with the water at your waist** → no bar: wading uses no air. notes:
+
+## 2 — Drowning
+
+- [ ] **(GM, plenty of hit points) Stay under until the air is gone** → the bar reads "Drowning!"; two seconds later "You are drowning! You take 10 damage.", then 20, then 40, each two seconds apart, and the health bar falls by those. notes:
+- [ ] **Come up after the 40** → the damage stops at once and the bar fills. notes:
+- [ ] **Dive again and stay under past the end of the air** → the first hit is 10 again, not 80. notes:
+- [ ] **A level 1 character stays under** → it dies at the second hit, about four seconds after the air ran out; the death screen as for any death. notes:
+- [ ] **Respawn, swim out and dive to where it drowned** → the corpse lies on the bed of the tarn, not at the surface; a right-click loots it from within reach. notes:
+- [ ] **Die afloat at the surface (GM: Trigger Death)** → that corpse is on the bed too. notes:
+- [ ] **Sit on the shore after a near drowning** → sitting, regeneration and `/camp` are as before. notes:
+
+## 3 — Leaving is no way out
+
+- [ ] **Dive until the bar reads about 20 s, then Quit Game from the menu; log straight back in** → the character is under water where it was (not on the bed, not at the surface) and the bar reads about 20 s, not 30. notes:
+- [ ] **(GM, plenty of hit points) Dive until about 25 s, then close the window with the X; log back in after a minute** → the body stayed in the water for its 30 seconds and went on using air: the journal shows `drowning` lines while it was gone, and the character comes back hurt, out of air. notes:
+- [ ] **Come up, let the bar fill, Quit Game, log back in** → a full breath; no bar. notes:
+
+## 4 — The Swimming skill
+
+- [ ] **Open the character window** → under "Other Skills": Swimming 0 / 10 at level 1 (a Troll or a Kel`varath 5 / 10). notes:
+- [ ] **Swim about for three minutes** → now and then "Your Swimming skill has increased to N (cap: 10)."; the window's number follows. notes:
+- [ ] **Float without moving for two minutes** → no increase: only swimming that moves you counts. notes:
+- [ ] **Log out and back in** → the Swimming score is kept. notes:
+- [ ] **(GM) Level Up to 20, then to 40** → the cap reads 105, then 200. notes:
+- [ ] **With some skill, dive** → the bar starts above 30 s (33 s at skill 10), and the same crossing of the tarn is a little faster than at skill 0. notes:
+
+## 5 — Regression
+
+- [ ] **Wade in, float, dive to the bed, rise, try to sit** → as on the swimming sheet. notes:
+- [ ] **Walk off the Long Scar's lip over the deep part of the tarn** → no damage; afloat, with a full breath. notes:
+- [ ] **Get a mob to the shore and swim out** → it stops where the water deepens and evades, as before. notes:
+- [ ] **Open the character window's skills, the inventory and the spell book** → the weapon, armor and casting skills read as before the build. notes:
+- [ ] **The journal for the sitting** → no error, no panic; `drowning` lines only where a body was under with no air. notes:
+
+## Notes / observations
+-

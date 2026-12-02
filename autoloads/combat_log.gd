@@ -179,6 +179,9 @@ func _connect_signals() -> void:
 	CastingSkills.skill_advanced.connect(func(skill_name: String, new_value: int, cap: int):
 		var display: String = CastingSkillDefinitions.DISPLAY.get(skill_name, skill_name)
 		add_line("Your %s skill has increased to %d (cap: %d)." % [display, new_value, cap], MsgType.LEVEL_UP))
+	UtilitySkills.skill_advanced.connect(func(skill_name: String, new_value: int, cap: int):
+		var display: String = UtilitySkillDefinitions.DISPLAY.get(skill_name, skill_name)
+		add_line("Your %s skill has increased to %d (cap: %d)." % [display, new_value, cap], MsgType.LEVEL_UP))
 	BuffManager.hot_applied.connect(func(sname):
 		add_line("You feel the effects of %s." % sname, MsgType.HEAL))
 	BuffManager.absorb_applied.connect(func(amount, sname):

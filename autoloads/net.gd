@@ -206,6 +206,14 @@ signal world_entity_replaced(old_id: int, new_id: int)
 # fullness, the cap, and the drain per real second right now (0 while dead).
 # Owner-only on the server; the HUD's hunger panel draws it.
 signal world_hunger(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float)
+# PD_W0033 — the air the local player has left, of what its Swimming skill
+# gives it, in seconds: on entering the world, about twice a second while it
+# is not full, and when it fills or runs out. The server keeps the air and
+# deals the drowning; the breath bar (scripts/hud_breath_bar.gd) only draws it.
+signal world_breath(air_secs: float, full_secs: float)
+# PD_W0033 — the utility skills' scores (Swimming), parallel arrays, right
+# after the skill snapshot on entering the world. UtilitySkills listens.
+signal world_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array)
 # The memorized spell bar as the server holds it (index = gem, "" = empty);
 # `seeded` false means the server holds none yet and SpellBar offers its own
 # once. Client-authority audit fix 5: the server's bar decides what may be cast.
@@ -372,6 +380,14 @@ func _ready() -> void:
 	else:
 		DebugLog.error("Net: gdext_net.dll predates entity_replaced. A charm will drop "
 			+ "your target; rebuild the DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the breath bar and the Swimming
+	# skill's display, not the client (tools/check_wire_layer.gd says so).
+	if has_signal("breath_update") and has_signal("utility_skill_snapshot"):
+		connect("breath_update", _on_breath_update)
+		connect("utility_skill_snapshot", _on_utility_skill_snapshot)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates air and the Swimming skill (no "
+			+ "breath_update signal); rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the hunger window, not the client.
 	if has_signal("hunger_update"):
 		connect("hunger_update", _on_hunger_update)
@@ -1344,6 +1360,12 @@ func _on_entity_replaced(old_id: int, new_id: int) -> void:
 
 func _on_hunger_update(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float) -> void:
 	world_hunger.emit(hunger_secs, thirst_secs, cap_secs, drain_per_sec)
+
+func _on_breath_update(air_secs: float, full_secs: float) -> void:
+	world_breath.emit(air_secs, full_secs)
+
+func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array) -> void:
+	world_utility_skill_snapshot.emit(keys, scores)
 
 func _on_player_jumped(id: int) -> void:
 	world_player_jumped.emit(id)

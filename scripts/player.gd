@@ -110,11 +110,11 @@ signal flight_changed(flying: bool, speed: float)
 # body in swimming-depth water between the bed and the floating height
 # (world/water.rs); this body predicts the same and is pulled to the server's
 # word, depth included. FLOAT_DRAFT is how far under the surface a floating
-# body's feet ride (its head is out; shallower water is waded), and
-# SWIM_SPEED_SHARE a swimmer's speed as a share of its run speed. Both are held
-# to the server's by tools/check_constant_lockstep.gd.
+# body's feet ride (its head is out; shallower water is waded), held to the
+# server's by tools/check_constant_lockstep.gd. A swimmer's speed is a share
+# of its run speed that rises with its Swimming skill (UtilitySkills, as the
+# server holds it: 35% with none, 70% with all of it).
 const FLOAT_DRAFT := ZoneLayout.FLOAT_DRAFT
-const SWIM_SPEED_SHARE := 0.35
 # How far over the floating height a body may be and still be taken for one in
 # the water (the server's SWIM_ENTER_SLACK).
 const SWIM_ENTER_SLACK := 0.05
@@ -584,7 +584,7 @@ func _physics_process(delta: float) -> void:
 		if swim_dir.length() > 1.0:
 			swim_dir = swim_dir.normalized()
 		velocity = swim_dir * SPEED * BuffManager.get_speed_mult() \
-				* Encumbrance.get_speed_mult() * SWIM_SPEED_SHARE
+				* Encumbrance.get_speed_mult() * UtilitySkills.swim_speed_share()
 		server_dir = swim_dir
 		_heading_train_accum = 0.0
 	elif direction != Vector3.ZERO:

@@ -86,7 +86,7 @@ func _run() -> void:
 	var terrain := _ground()
 	await _wait_physics(5)
 	var draft: float = (load(PLAYER_SCENE).instantiate().get_script() as GDScript).get_script_constant_map()["FLOAT_DRAFT"]
-	var share: float = (load(PLAYER_SCENE).instantiate().get_script() as GDScript).get_script_constant_map()["SWIM_SPEED_SHARE"]
+	var share: float = UtilitySkillDefinitions.SWIM_SPEED_SHARE
 	var floating := _level - draft
 
 	var swimmer := _body(-18.0, 2.0)
@@ -119,6 +119,20 @@ func _run() -> void:
 	var swim_speed := swimmer.global_position.x - from_x
 	_check(absf(swim_speed - run_speed * share) < 0.1,
 		"a swimmer moves at %.0f%% of its run speed (%.2f m/s of %.2f)" % [share * 100.0, swim_speed, run_speed])
+
+	# With all of the Swimming skill the same body swims twice as fast (70% of
+	# its run speed against 35%); the skill is the server's, mirrored here.
+	var utility: Node = root.get_node("UtilitySkills")
+	utility.apply_remote_score("swimming", UtilitySkillDefinitions.SWIM_SKILL_MAX)
+	swimmer.rotation.y = atan2(1.0, 0.0)
+	from_x = swimmer.global_position.x
+	await _wait_physics(60)
+	var skilled_speed := from_x - swimmer.global_position.x
+	_check(absf(skilled_speed - run_speed * UtilitySkillDefinitions.SWIM_SPEED_SHARE_MASTER) < 0.1,
+		"with all of the Swimming skill it moves at %.0f%% (%.2f m/s of %.2f)" % [
+			UtilitySkillDefinitions.SWIM_SPEED_SHARE_MASTER * 100.0, skilled_speed, run_speed])
+	utility.apply_remote_score("swimming", 0)
+	swimmer.rotation.y = atan2(-1.0, 0.0)
 
 	# Sitting is refused afloat.
 	swimmer.sit()

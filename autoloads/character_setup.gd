@@ -15,6 +15,7 @@ func _on_character_applied() -> void:
 	WeaponSkills.initialize(cls, lvl)
 	ArmorSkills.initialize(cls, lvl)
 	CastingSkills.initialize(cls, lvl)
+	UtilitySkills.initialize(race, lvl)
 	SenseHeading.initialize(lvl)
 	Skills.setup_for_class(cls)
 	Spells.setup_for_class(cls)
