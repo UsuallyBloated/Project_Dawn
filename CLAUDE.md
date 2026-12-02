@@ -5653,45 +5653,61 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   run cycle; then on 2026-12-02 "Go on first slice", "Ok for the script to be the source. We
   can adjust and tune as we go", and the rule: "Players should see each other's characters
   emoting correctly. Sitting when sitting, running when running, fishing hole fishing etc.")*.
-  **Slice 1 (idle and run) BUILT 2026-12-02 on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`, commit `255fcb5`, local, not pushed, nothing merged or
-  exported), pending the user's eye in the editor and `gnome_animation_checklist.md` (19 rows,
-  on the branch)** (session note `session_2026_12_02_gnome_animation.md`). Client only: no
+  **Slice 1 (idle, and two gaits: a jog and a long-stride run) BUILT 2026-12-02 on
+  `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits `255fcb5`
+  and `53855ce`, local, not pushed, nothing merged or exported), pending the user's eye in
+  the editor and `gnome_animation_checklist.md` (21 rows, on the branch)** (session note
+  `session_2026_12_02_gnome_animation.md`). **Handed to an Opus session on the user's word
+  ("this will be passed to an opus session"): `docs/design/handoff_gnome_animation_2026_12_02.md`
+  has the state, the pipeline, the rig's traps, how the user gives notes and what is next.**
+  Client only: no
   server change, nothing on the wire. **What exists:** the game's `gnome.glb` was a still mesh
   exported the day before the user rigged it; it is now built by script from the Gnome's
   Rigify rig. `tools/blender/build_gnome_anims.py` opens the user's `gnome.blend` (never saves
   it; its hash is the same before and after), keys the clips of `tools/blender/gnome_clips.py`
   in memory, checks them, and writes the body skinned to its 35 deform bones with one
-  animation per clip (346 KB, 1,666 triangles; byte-identical from run to run) and
-  `gnome_anim.tres` beside it: which clips loop, how fast the run covers ground and where the
-  soles are, so no number is copied into the game's code by hand. `--blend` also writes
+  animation per clip (398 KB, 1,666 triangles; byte-identical from run to run) and
+  `gnome_anim.tres` beside it: which clips loop, how fast each gait covers ground and from
+  what speed it is used, and where the soles are, so no number is copied into the game's code
+  by hand. `--blend` also writes
   `gnome_anim.blend` beside the user's file, a copy with the clips in it to open and look at.
-  The **run** is the one tuned with the user (feet under the hips, the head nodding as each
+  The **jog** is the cycle tuned with the user (feet under the hips, the head nodding as each
   foot lands, a real arm swing, a longer stride, the foot folding at the toe joint to push
   off, the front leg kicked out as the user drew it and landing on its heel, the knees
-  tracking straight ahead); the **idle** is a first version (one breath a loop, the weight
-  drifting from foot to foot, the head wandering) that the user has not given notes on.
-  `RaceModel` hands the notes to a new `RaceAnimator`, which plays `idle` or `run` from how
-  fast the body it rides is moving and paces the run to the ground (2.11 times its own rate
-  at the game's 5 m/s, so the feet do not slide); it reads movement only, so `player.gd` and
-  `remote_player.gd` are untouched and both animate, and the branch merges clean with the
-  swimming branches. **Checks:** the build refuses to export a clip with a leg stretched past
+  tracking straight ahead); it covers 1.27 m a cycle, which at the game's 5 m/s is eight
+  steps a second on a 0.32 m leg. **The long-stride run, the same day** (user, on seeing
+  that at full speed: "i think we could double the stride length, maybe adding a slide while
+  both feet are off of the ground. Also the hand movement is excessive at full speed."): the
+  same footfall and push with a foot on the ground a sixth of the cycle (the jog: a third),
+  so 2.53 m a cycle and about four steps a second at 5 m/s; the body leaves the ground
+  between steps and glides, front leg out in the user's drawn pose and back leg trailing,
+  rising as a thrown thing does with the feet rising with it; the arms swing about two
+  thirds as far and the hands trail less. First version; the user has its video and has not
+  answered. The **idle** is a first version too (one breath a loop, the weight drifting from
+  foot to foot, the head wandering), with no notes yet. `RaceModel` hands the notes to a new
+  `RaceAnimator`, which plays `idle` or the gait that suits how fast the body it rides is
+  moving (the run from 3.7 m/s, given up again under 3.4; the jog below) and paces it to the
+  ground, carrying the step over when one gait takes over from the other; it reads movement
+  only, so `player.gd` and `remote_player.gd` are untouched and both animate, and the branch
+  merges clean with the swimming branches. **Checks:** the build refuses to export a clip with a leg stretched past
   its length, a planted foot off the ground or under it, a knee off the hip-to-foot line, an
   arm in the body, or a loop whose end misses its start (each was a real fault met while
-  tuning the run); `tools/probe_race_animator.gd` (22 checks: the clips, their lengths and
+  tuning the run); `tools/probe_race_animator.gd` (30 checks: the clips, their lengths and
   loops against the notes, soles on the ground, facing, the right clip and rate for the
-  body's speed, a teleport not read as a sprint); `tools/shot_race_model.gd` pictures a model
-  animating in the engine; all 22 project checks pass on the branch. Reviewed
+  body's speed, no flicker between the gaits at one speed, the step carried over, a teleport
+  not read as a sprint); `tools/shot_race_model.gd` pictures a model animating in the engine;
+  `preview_gnome_anims.py` renders a gait at the game's speed (the first run was approved at
+  its own rate and looked frantic at 5 m/s) and prints the table a gait is tuned from; all 22
+  project checks pass on the branch. Reviewed
   (`/code-review`, two nits, both fixed: the export is staged and moved into place only once
   read back, and `run_rate` guards a clip with no ground speed). **Exploit lens:** cosmetic;
   the animator reads the body's position and feeds nothing back, so no clip can move a body,
-  and nothing new is sent or trusted. **Flagged, the user's to judge in the editor:** at the
-  game's run speed the legs go about twice as fast as in the preview videos (a 0.32 m leg at
-  5 m/s; the options are a cap on the rate with a little slide, or a bounding sprint clip);
-  past 2.2 times or under 0.6 times the clip's own rate the feet slide (speed buffs, heavy
-  loads; a walk clip is what is missing below); a dead Gnome lies down and keeps breathing,
+  and nothing new is sent or trusted. **Flagged, the user's to judge in the editor:** how
+  the long-stride run and its arms read at 5 m/s (time in the air, the glide, the arm
+  swing); under about 1.4 m/s the feet slide (a walk clip is what is missing); a dead Gnome
+  lies down and keeps breathing,
   a seated one stands, and casting, swinging and jumping play no clip yet; strafing and
-  backing up play the forward run; the hands have no finger bones and stay open; the
+  backing up play the forward gait; the hands have no finger bones and stay open; the
   exporter still warns of more than four bone influences on some vertices (the four heaviest
   are kept); every other race is still a capsule. **Next, slice 2:** jump, sit, death, cast
   and a melee swing, each tuned with the user as the run was. Jump, cast, swing and death

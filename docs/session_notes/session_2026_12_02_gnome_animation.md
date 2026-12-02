@@ -4,11 +4,16 @@ The user asked on 2026-12-01: "Want to try your hand at animating the gnome mode
 two halves: a scratch test that tuned a run cycle with the user, then the real build that
 puts it in the game.
 
-Code is on `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commit
-`255fcb5`, local, not pushed, nothing merged or exported). Client only: no server change,
-nothing on the wire. The To-Do entry is "Character animation: the Gnome's clips, and a pose
-relay so everyone sees them"; the checklist is `gnome_animation_checklist.md` (19 rows, on the
-branch).
+Code is on `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits
+`255fcb5` and `53855ce`, local, not pushed, nothing merged or exported). Client only: no
+server change, nothing on the wire. The To-Do entry is "Character animation: the Gnome's
+clips, and a pose relay so everyone sees them"; the checklist is
+`gnome_animation_checklist.md` (21 rows, on the branch). The work is handed to an Opus
+session (the user: "this will be passed to an opus session"):
+`docs/design/handoff_gnome_animation_2026_12_02.md`.
+
+Sections 2 to 4 describe the first build (`255fcb5`: idle and one run). Section 5 is what
+changed the same afternoon (`53855ce`: the run split into a jog and a long-stride run).
 
 ## 1. The scratch test (2026-12-01 and 12-02)
 
@@ -146,3 +151,55 @@ and after.
   server's own state, fanned to the players in view on change with a rate cap like the jump
   relay's, seeded for a late arrival, one value added per mechanic. A wire change. Open with
   the user: whether it rides the same bump as swimming's unshipped PD_W0033.
+
+## 5. The long-stride run (the same afternoon)
+
+The user, after seeing the first build's run at the game's speed: "i think we could double
+the stride length, maybe adding a slide while both feet are off of the ground. Also the hand
+movement is excessive at full speed."
+
+**Why it looked wrong.** The tuned cycle covers 1.27 m a cycle. At 5 m/s that is 3.95 cycles
+a second, eight steps a second, on a 0.32 m leg. Every preview the user had approved showed
+the clip at its own rate (2.37 m/s). The flag in section 3 was this; the answer is theirs.
+
+**What was built.**
+
+- `gnome_clips.py` now has two `Gait`s sharing the footfall and the push. **`JOG`** is the
+  ten-pass cycle, number for number (the build's checks give it the same results as before
+  the split: straightest 0.963, knees within 5 mm, planted foot within 3 mm). **`RUN`** has
+  a foot on the ground 0.17 of the cycle (the jog: 0.34), so 2.53 m a cycle and one part
+  ground to two parts air; it is keyed over 32 frames so the foot's time on the ground has
+  the same number of keys as the jog's, and the game plays it 2.11 times its keyed rate at
+  5 m/s: a cycle every 0.51 s, about four steps a second.
+- The run's swing goes through `RUN_PATH` (six points) with a spline: the foot trails behind
+  while the other leg leads the glide, comes through under the hips while the other foot is
+  on the ground, kicks out and holds (thigh 60, shin 30 degrees ahead of straight down: the
+  pose the user drew), then is drawn back and down onto its heel.
+- The body rises through each flight as a thrown thing does (`rise` 3.5 cm) and dips on the
+  ground, the dip sized so the two meet without a corner.
+- The arms swing about two thirds as far (20 back, 24 forward; the jog: 30 and 35), the
+  elbow's range is narrower, and the hands trail less (`wrist_max` 8, was 14).
+- `gnome_anim.tres` gives each gait `ground_speed` and `from_speed`. `RaceAnimator` picks the
+  gait whose `from_speed` the body has reached (the run from 3.7 m/s), keeps the playing gait
+  until the speed is clearly another's (0.3 m/s of slack), and seeks the new clip to the
+  same share of its cycle, so the same foot stays forward.
+- `preview_gnome_anims.py` renders a gait at the game's speed first (the run at 5 m/s, the
+  jog at 3), then at half that, and `numbers` prints the tuning table.
+
+**What tuning it found.** The first version stretched both legs past their length in the air
+(straightness 1.03 trailing, 1.07 kicked out): the body rose 3.5 cm and the feet stayed at
+the heights the path gave them. A foot in the air is carried by the body, so `run_swing` adds
+the body's rise to the path. After that and two small pulls on the path the build passes:
+straightest 0.981, knees within 4 mm, planted foot within 2 mm, arms clear.
+
+**Verified.** The build's checks for all three clips; the probe, 30 of 30 (the new ones: the
+run kept just under its starting speed by a body already running, the jog kept just under it
+by a body jogging, the jog taking over 0.04 of a cycle from where the run was, 3 m/s jogging
+at 1.27); `shot_race_model.gd` at 5 m/s (playing `run` at 2.11, a cycle every 0.506 s; both
+feet off the ground in six of eight moments); all 22 project checks.
+
+**Not judged by the user yet.** They have the video
+(`F:\Projects\gnome_animation_test\run_long_stride_preview_v1.mp4`) and the in-engine strip.
+
+**My own call, theirs to overrule:** keeping the tuned cycle as a jog for slow movement
+instead of replacing it. A long glide played slowly (a loaded or snared Gnome) would float.
