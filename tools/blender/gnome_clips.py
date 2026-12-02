@@ -236,7 +236,7 @@ def key_gait(gait):
         # shoulders counter the hips; the chest gives a little on each footfall
         rig.key_rot("chest", frame, rz(11.0 * c) @ rx(2.0 + CHEST_GIVE * impact(phi, CHEST_LAG)))
         # eyes stay on the road; the head nods as the foot lands, a moment after the chest
-        rig.key_rot("head", frame, rz(-5.0 * c) @ rx(-9.0 + HEAD_NOD * impact(phi, HEAD_LAG)))
+        rig.key_rot("head", frame, rz(-gait.head_turn * c) @ rx(-9.0 + HEAD_NOD * impact(phi, HEAD_LAG)))
 
         for side, sign, ph in (("L", 1.0, phi), ("R", -1.0, phi + 0.5)):
             fwd, lift, pitch, toes, track = foot_state(gait, ph)
@@ -295,6 +295,7 @@ JOG = Gait(
     arm_back=30.0, arm_front=-35.0,
     elbow_back=48.0, elbow_front=80.0,   # the bend: loose behind, tight in front
     wrist_max=14.0,
+    head_turn=5.0,            # degrees the head turns left and right against the hips, each step
 )
 
 
@@ -361,6 +362,8 @@ RUN = Gait(
     arm_back=20.0, arm_front=-24.0,
     elbow_back=58.0, elbow_front=76.0,
     wrist_max=8.0,
+    # the head holds steadier than in the jog (the user, 2026-12-02: less left and right)
+    head_turn=2.0,
 )
 
 
