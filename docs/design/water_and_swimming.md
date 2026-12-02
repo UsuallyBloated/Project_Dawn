@@ -1,6 +1,6 @@
 # Water and swimming
 
-**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is being built on `feat/terrain-sample`.**
+**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is built on `feat/terrain-sample` and slice 2 on `feat/swimming-air` (both repos, local, not shipped): see "As built" at the end.**
 
 The user, 2026-12-01: "lets give water a shot. This zone is our sample zone so it will need
 one of every mechanic we will have in the game", and "You will also have to tackle swimming
@@ -263,7 +263,49 @@ the merge with the terrain. Built as designed, with these notes:
   shore" is not built.
 - **A login afloat** comes back on the bed and swims up. Harmless without air; slice 2 saves
   the depth.
-- **Corpses float** where the body died until slice 2 sinks them.
+- **Corpses and dropped bags already lie on the bed.** (This note first said they float
+  until slice 2: wrong. The height model puts every corpse and every dropped bag on the
+  ground under the body, and under water the ground is the bed. Slice 2 added the test that
+  holds it.)
 - **The author's report** holds a new rule the design did not name: a water must be closed
   at the edge of its reach (no ground below its level there), or its surface would stop in
   mid-air.
+
+## As built: slice 2 (2026-12-01)
+
+On `feat/swimming-air` in both repos (server `e12e433`, client `af5164d`), branched from
+`feat/terrain-sample`, local, not shipped. Protocol PD_W0033; no migration. Built as designed,
+with these notes:
+
+- **The numbers** are the design's: 30 seconds of air to 90 by skill, back ten times as fast
+  with the head out; drowning 10 and doubling every two seconds; the head is under when the
+  feet ride more than 0.3 m below the floating height. **The first hit comes two seconds
+  after the air runs out**, not at once (the design did not say): a level 1 Warrior's 28 hit
+  points last four seconds, 1,900 last sixteen.
+- **Swimming is the first skill of a fourth kind**, "utility", beside weapon, armor and
+  casting: its cap comes from the level alone (`5 x level + 5`, at most 200) for every class.
+  It rides the existing skill messages as planned (`SkillProgressUpdate` with the new kind;
+  the enter-world snapshot gains a list) and the existing `character_skills` table (kind
+  `utility`), so there is no migration. On the client it is a fourth tracker, `UtilitySkills`,
+  and an "Other Skills" group in the character window.
+- **Training:** one roll per six seconds of swimming that moved the body (the meditate
+  skill's cadence and its roll: one chance in five at no skill, falling to none at the cap).
+  Treading water teaches nothing.
+- **Racial starts are `race_stats.md`'s:** Trolls and Kel`varath are born with 5.
+  `docs/concepts/passive_skills/utility_passive.md` says +50 for Kel`varath, which with a
+  level 1 cap of 10 would be a real perk (44% of run speed and 45 seconds of air from birth);
+  the two documents disagree and the smaller, the one this design names, was built. The
+  user's call.
+- **Leaving is no way to a fresh breath** (the ledger's row 6 was about a body left under
+  water; this is its other half). A relog is a full breath unless the server remembers, so it
+  remembers: a body that leaves short of air comes back with the air, the drowning step and
+  the clock it left with. Kept in the server's memory by character, not in the database (no
+  migration): a restart forgets it, with everyone out of the world.
+- **A body saved in the water comes back at its depth** (row 7), not on the bed.
+- **The breath message** is sent on entering the world, twice a second while the air moves,
+  and at once when it fills or runs out.
+- **Corpses and bags:** nothing to build; a test now holds that a body that dies afloat
+  leaves its corpse on the bed.
+- **Not built:** a charmed mob handed back at the nearest shore (row 9: it still evades and
+  warps home); water in the walk soak's random grounds (row 10); Enduring Breath; a swimming
+  pose for other players.

@@ -273,3 +273,72 @@ aa24e556d127`; `obstacles=45420 prisms (30570 walk, 32794 sight), hash 9e5b8d857
 **Not done.** The minimum client is not raised and nothing is merged (the user's word); the
 mountains' foot away from the doors is still one unbroken cliff; nobody has walked the new
 ground.
+
+## 9. Swimming, slice 2: air, drowning and the Swimming skill
+
+Built on `feat/swimming-air` in both repos (server `e12e433`, client `af5164d`), branched
+from `feat/terrain-sample` so the terrain and slice 1 can ship without it. Local, nothing
+pushed, merged, exported or deployed. `docs/design/water_and_swimming.md` has an "As built:
+slice 2" section; the checklist is `swimming_air_checklist.md` (26 rows) on the client branch.
+
+**Wire PD_W0033** (a bump, the DLL rebuilt from the branch): `BreathUpdate` appended to the
+server's messages, `SkillKind::Utility` appended, a trailing `utility` list on the skill
+snapshot. No migration.
+
+**Server.**
+- `tick/breath.rs`, a step after the movement step. Head under (feet more than 0.3 m below
+  the floating height): a second of air a second. Head out: back ten times as fast. 30 s with
+  no skill, 90 s at 200. Out of air: 10 damage two seconds later, then double every two
+  seconds until the body breathes or dies. The dead hold no breath.
+- The Swimming skill as the first of a fourth skill kind (utility): cap `5 x level + 5`, at
+  most 200, every class; Trolls and Kel`varath start at 5; one roll per six seconds of
+  swimming that moved the body; 35% to 70% of run speed.
+- Leaving: an in-memory ledger by character gives a returning body the air, the drowning
+  step and the clock it left with; a body saved in the water comes back at its depth.
+
+**Client.** The breath bar under the cast bar; `UtilitySkills` (a fourth tracker autoload),
+an "Other Skills" group in the character window, the chat's skill-up line; the body's swim
+speed from the skill; `Net` wiring the two new signals by name.
+
+**A wrong note corrected.** Slice 1's notes said corpses and dropped bags float until slice 2
+sinks them. They never did: the height model puts both on the ground under the body, and
+under water the ground is the bed. Found by reading the death sweep before writing code to
+"sink" them. The To-Do and the design say so now, and a test holds it.
+
+**A planted fault that taught something.** Eight faults were planted in the committed server
+code, one at a time. Seven were caught. The eighth removed the branch that gave a dead body
+its air back, and no test noticed: `head_under` is already false for the dead, so the branch
+did nothing a second rule did not do. The branch was deleted and the test rewritten to hold
+the guard that is left (with it removed, two tests fail).
+
+**A test that failed for the right reason.** The drowning test first held the first hit to
+between 30 and 36 seconds by the clock; under the whole suite it came at 39.7 s. The server
+counts its own ticks, so a loaded machine makes air last longer by the clock, never shorter.
+The test now holds the least times only (air never runs out sooner than it should) and waits
+generously.
+
+**Verified.** Server: 533 unit and 215 world tests, fmt and clippy clean. Client: all 23
+checks against the server branch; `probe_breath_bar.gd` (19), `probe_swimming.gd` (13, with
+the skilled speed), the window geometry fixture re-recorded and green (149), the cast bar,
+group levels, flight and town probes. The breath bar was looked at in three states
+(`F:\Projects\terrain_sample_renders\breath_bar`).
+
+**Calls made in the build, the user's to overrule.** The first drowning hit is two seconds
+after the air runs out. The racial start is `race_stats.md`'s +5; `utility_passive.md` says
++50 for Kel`varath. The air is remembered in memory, not in the database.
+
+**Not built.** A charmed mob handed back at the nearest shore; water in the walk soak;
+Enduring Breath; a swimming pose for other players.
+
+## 10. Found on the way: Quit Game is an instant exit from a fight
+
+Checking what happens when a diver quits, I read how the server judges a leave. A clean
+`Disconnect` reaps the body at once, and the Options menu's Quit Game sends one; only a body
+in mid-air is made to linger. So Quit Game (or a modified client's `Disconnect` at any
+moment) takes a body out of a fight at once, saved alive. The camp design of 2026-06-20 made
+it so on purpose ("Completion is client-driven"), because a finished `/camp` needed a way to
+exit; rule S3 holds only the unclean drop. For drowning the new air ledger means it gains
+nothing. For a fight it is a way out. Filed as its own To-Do entry under Security with a
+proposed rule (a `Disconnect` is clean only after a camp that ran its full time on the
+server's clock). Not built: it changes how Quit Game behaves for every tester, so it waits
+on the user's go.

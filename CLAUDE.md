@@ -1335,6 +1335,25 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
   networking has the detail) and reached the deploy branches with the December bump on
   2026-11-30 (server `429f373`).
+- [ ] **Quit Game is an instant exit from a fight** *(found 2026-12-01 while checking how a
+  diver leaves the water; read in the code, not tried in play; nothing built)*. A clean
+  `Disconnect` reaps the body at once (`handlers.rs`: `conn.clean_disconnect = true`,
+  unconditionally; `session.rs` treats it as clean unless the body is in mid-air), and the
+  Options menu's Quit Game sends exactly that (`Net.leave_session`). So a player who is
+  losing a fight, or any modified client at any moment, leaves the world at once, saved
+  alive, where the window's X button and a pulled cable linger for 30 seconds. Rule S3
+  ("an instant exit is an escape from any fight") holds the unclean drop only. This is the
+  camp design's own shape (2026-06-20: "Completion is client-driven... the server just stops
+  tracking"), written when a finished `/camp` needed some way to exit, so `/camp`'s 30
+  seated seconds are a courtesy an honest client keeps and nothing the server asks for. For
+  drowning it gains nothing (the air ledger of swimming slice 2 gives a returning body the
+  air it left with); for a fight, a fall already in progress excepted, it is a free way out.
+  **Proposed:** the server takes a `Disconnect` as clean only when the camp it started has
+  run its full time on the server's own clock (`camp_since`, which the server already keeps
+  and already cancels on a stand, a move or damage); any other `Disconnect` lingers like an
+  unclean drop. The honest client's Quit Game then leaves the body 30 seconds in the world
+  unless the player camped first, as EverQuest's exit did; the client says so before
+  quitting. Server only for the rule; a line of client text. Waits on the user's go.
 - [x] **The walk soak: the movement step under random input, and its two finds** — **DONE
   2026-12-01, ticked on the tests with the build live (user: "go ahead and tick the walk
   soak")**. It has no playtest surface of its own, as the entry said from the start: the
@@ -4463,8 +4482,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   ignored on land and clamped in water; speed is the server's; a mob held at the shore is
   evading after a second, so nothing is killed from the water; a swimmer cannot climb what a
   walker cannot. **Not built, by the plan:** air, drowning and the Swimming skill (slice 2),
-  so nobody drowns yet and everyone swims at the skill-less 35%; corpses and bags do not
-  sink (a body that dies afloat leaves its corpse where it died). **Flagged:** a login while
+  so nobody drowns yet and everyone swims at the skill-less 35%. *(Corrected 2026-12-01,
+  late: this line also said corpses and bags do not sink. Wrong: the height model puts every
+  corpse and dropped bag on the ground under the body, which under water is the bed; slice 2
+  added the test that holds it.)* **Flagged:** a login while
   afloat comes back on the bed and swims up (harmless without air; slice 2 must save the
   depth); a charmed mob released in deep water cannot step out, evades, and warps home when
   its stuck clock runs out (the design's "handed back at the nearest shore" is not built);
@@ -4474,6 +4495,58 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   underwater rock face than its capsule would on land). **To ship with the terrain:** raise
   the minimum client on both sides (rule L4), merge both branches, export and redeploy
   together.
+  **SLICE 2 BUILT 2026-12-01 (user, after slice 1: "excellent. lets keep building") on
+  `feat/swimming-air` in BOTH repos, branched from `feat/terrain-sample`, pending the merge,
+  the export and the redeploy together, and the playtest** (server `e12e433` in
+  `F:\Projects\server-terrain`, client `af5164d` in `F:\Projects\Project_Dawn-terrain`,
+  committed locally, not pushed, nothing merged, exported or deployed;
+  `swimming_air_checklist.md`, 26 rows, on the client branch; the design's "As built: slice
+  2"). On its own branch so the terrain and slice 1 can still ship without it. **Wire
+  `PD_W0033`** (a bump: the DLL is rebuilt): `BreathUpdate { air_secs, full_secs }` appended
+  to `ServerWorldMsg`, `SkillKind::Utility` appended, a trailing `utility` list on
+  `SkillProgressSnapshot`. **No migration** (the Swimming score rides `character_skills`
+  under kind `utility`). **Server:** `tick/breath.rs`, a step after the movement step: a body
+  whose head is under (its feet more than 0.3 m below the floating height) uses a second of
+  air a second, and gets it back ten times as fast with its head out; 30 seconds with no
+  skill to 90 at 200. Out of air it is hurt every two seconds, 10 and doubling, the first hit
+  two seconds after the air runs out, until it breathes or dies (an amount, like a fall: a
+  level 1 Warrior's 28 hit points last four seconds, 1,900 last sixteen); "You are drowning!
+  You take N damage."; a death goes through the death sweep. The owner alone is told its air
+  (on entering the world, twice a second while it moves, at once when it fills or runs out).
+  **The Swimming skill** is the first of a fourth skill kind (`Skill::Utility`, a
+  `utility_skills` map): capped at `5 x level + 5` and 200 for every class (P99's), Trolls
+  and Kel`varath born with 5 (`race_stats.md`), one roll per six seconds of swimming that
+  moved the body (the meditate skill's roll); it takes a swimmer from 35% to 70% of its run
+  speed. **Leaving is no way to a fresh breath:** a body that leaves the world short of air
+  comes back with the air, the drowning step and the clock it left with (an in-memory ledger
+  by character: a relog in the middle of a long dive would otherwise be a full breath for the
+  price of a login; a server restart forgets it), and a body saved in the water comes back at
+  its depth, not on the bed. **Client:** a breath bar under the cast bar
+  (`scenes/hud_breath_bar.tscn`: hidden on a full breath, the seconds left, "Drowning!" at
+  none; looked at in three states); `UtilitySkills`, a fourth tracker autoload, with an "Other
+  Skills" group in the character window and the chat's skill-up line; the body's swim speed
+  from the skill; `Net` wiring `breath_update` and `utility_skill_snapshot` by name
+  (`check_wire_layer.gd` lists both); six new constant pairs; the window geometry fixture
+  re-recorded for the bar and the rows. **Tests:** nine server unit tests (the breath step,
+  the cap, speed and training) and four end to end with a real client (a diver drowns by the
+  numbers and leaves its corpse on the bed; a body that dies afloat leaves its corpse on the
+  bed; a body that leaves under water comes back at its depth short of air; a saved score
+  and a Troll's start reach the snapshot); the suite 533 unit and 215 world, fmt and clippy
+  clean; eight planted faults, seven caught and the eighth a guard a second guard repeated,
+  so the redundant branch was removed and the guard left is now held; client
+  `tools/probe_breath_bar.gd` (19 checks), the swimming probe with the skilled speed (13),
+  all 23 checks against the server branch. Rule A8 in `invariants.md` on the branch.
+  **Exploit lens:** nothing a client sends changes its air, its drowning or its skill; a
+  lingering body keeps breathing and drowns like any other; the dead hold no breath; a relog
+  and a clean quit both come back to the same air. **Calls made in the build, the user's to
+  overrule:** the first drowning hit comes two seconds after the air runs out, not at once;
+  the racial start is `race_stats.md`'s +5 where `utility_passive.md` says +50 for
+  Kel`varath (the two documents disagree); the air is kept in memory, not in the database.
+  **Flagged, not built:** a charm ending in deep water still leaves the mob to evade and
+  warp home; the walk soak has no water; no Enduring Breath; no swimming pose for others; a
+  rooted swimmer drowns (PvP, the design's row 11). **At the ship:** this branch contains the
+  terrain branch, so merging it ships all three; CLAUDE.md's protocol line moves to PD_W0033
+  then; the minimum client is raised either way.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
