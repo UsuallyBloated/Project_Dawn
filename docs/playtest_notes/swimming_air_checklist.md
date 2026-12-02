@@ -57,7 +57,16 @@ Tip: the journal has a `drowning` line for every hit (`damage`, `step`, `hp`). T
 - [ ] **(GM) Level Up to 20, then to 40** → the cap reads 105, then 200. notes:
 - [ ] **With some skill, dive** → the bar starts above 30 s (33 s at skill 10), and the same crossing of the tarn is a little faster than at skill 0. notes:
 
-## 5 — Regression
+## 5 — A charm that ends in the water
+
+A charmed mob swims with its charmer like any pet. When the charm ends out in the lake, the mob
+it becomes is a land animal again and is set down at the shore on the side of its home.
+
+- [ ] **(A charmer: an Enchanter, or a Bard 14 with Siren's Song) Charm a mob near the tarn, swim to the middle with it following, and tread water until the charm runs out** → the mob is at the water's edge within a moment, not standing in the lake; it comes for you as far as the water lets it. notes:
+- [ ] **Stay afloat and hit it from the water** → after about a second "evades your attack" / "Your target is evading."; after about eight more it walks home and heals. notes:
+- [ ] **The same charm, but swim back and stand on the shore before it runs out** → as any charm ending: the mob turns on you where it stands. notes:
+
+## 6 — Regression
 
 - [ ] **Wade in, float, dive to the bed, rise, try to sit** → as on the swimming sheet. notes:
 - [ ] **Walk off the Long Scar's lip over the deep part of the tarn** → no damage; afloat, with a full breath. notes:
