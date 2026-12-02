@@ -11,6 +11,11 @@ class_name RaceModel
 # The model is purely cosmetic: collision, camera height, targeting and
 # nameplates still use the capsule, so per-race collision/camera tuning is a
 # separate pass (see docs/reference/creature_heights.md).
+#
+# A model that was built with animation clips (tools/blender/build_gnome_anims.py)
+# has a notes file beside it, `<model>_anim.tres`, written by the same build.
+# apply() hands it to a RaceAnimator, which plays the clips from how the body
+# moves; nothing in the player or remote-player scripts has to know.
 
 # Which way models face: every model is built facing Blender's Front view and
 # exported as glTF, which puts its face toward +Z (glTF's forward, and what
@@ -21,9 +26,13 @@ const MODEL_FACING_YAW: float = PI
 
 # Fields per race:
 #   scene      - imported glb (a PackedScene under res://assets/models/...).
-#   feet_y     - the model's lowest point in its own space (metres, usually
-#                negative). apply() lifts the model by -feet_y so the feet
-#                rest on the ground instead of sinking or floating.
+#   anim       - the model's notes file, for a model built with clips. Its
+#                `feet_y` and `clips` metadata come from the build, so neither
+#                is copied into this table by hand.
+#   feet_y     - for a model with no notes file: its lowest point in its own
+#                space (metres, usually negative). apply() lifts the model by
+#                -feet_y so the feet rest on the ground instead of sinking or
+#                floating.
 #   yaw        - extra Y rotation (radians) on top of MODEL_FACING_YAW, for a
 #                model that was not exported facing Blender's Front view.
 #   hide_nodes - child nodes to hide, e.g. modeling scaffolds exported
@@ -31,9 +40,8 @@ const MODEL_FACING_YAW: float = PI
 const MODELS: Dictionary = {
 	"Gnome": {
 		"scene": "res://assets/models/characters/gnome/gnome.glb",
-		"feet_y": 0.0,
+		"anim": "res://assets/models/characters/gnome/gnome_anim.tres",
 		"yaw": 0.0,
-		"hide_nodes": ["Gnome_Framework", "2D_Model_Front", "2D_Model_Side"],
 	},
 }
 
@@ -53,11 +61,20 @@ static func apply(mount: MeshInstance3D, race: String) -> void:
 		push_warning("RaceModel: could not load %s for race %s" % [cfg["scene"], race])
 		return
 
+	var notes: Resource = null
+	if cfg.has("anim"):
+		notes = load(cfg["anim"])
+		if notes == null:
+			push_warning("RaceModel: could not load %s for race %s" % [cfg["anim"], race])
+	var feet_y: float = float(cfg.get("feet_y", 0.0))
+	if notes != null:
+		feet_y = float(notes.get_meta("feet_y", feet_y))
+
 	# Keep the capsule node (its .visible drives first-person hiding) but stop
 	# it drawing, then ride the model in as its child.
 	mount.mesh = null
 	var inst: Node3D = packed.instantiate()
-	inst.position.y = -float(cfg.get("feet_y", 0.0)) - mount.position.y
+	inst.position.y = -feet_y - mount.position.y
 	inst.rotation.y = MODEL_FACING_YAW + float(cfg.get("yaw", 0.0))
 	mount.add_child(inst)
 
@@ -65,3 +82,6 @@ static func apply(mount: MeshInstance3D, race: String) -> void:
 		var node: Node = inst.get_node_or_null(NodePath(node_name))
 		if node is Node3D:
 			(node as Node3D).visible = false
+
+	if notes != null:
+		RaceAnimator.attach(inst, notes)

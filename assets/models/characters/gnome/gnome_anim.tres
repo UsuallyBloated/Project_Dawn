@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/built_by = "tools/blender/build_gnome_anims.py"
+metadata/feet_y = -0.014
+metadata/clips = {
+"idle": { "length": 3.2000, "loop": true },
+"run": { "length": 0.5333, "loop": true, "ground_speed": 2.371 }
+}
