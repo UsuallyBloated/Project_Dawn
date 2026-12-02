@@ -77,7 +77,7 @@ const KINDS := {
 		"near": 460.0, "sink": 0.05, "bake": "merge"},
 	"boulder": {"model": "boulder", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "scale": Vector2(0.5, 2.0),
 		"near": 1000.0, "sink": 0.25, "tumble": true, "bake": "merge"},
-	# The large rocks (tools/blender/gen_rocks.py's crags, 7 to 19 m high):
+	# The large rocks (tools/blender/gen_rocks.py's crags, 4.5 to 14 m high at scale 1):
 	# stood by hand from ZoneLayout.ROCKS, never scattered, each with its own
 	# variant, turn and size, and seen from across the zone.
 	"crag": {"model": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
@@ -164,6 +164,11 @@ func _build_block_grid() -> void:
 		var at: Vector2 = extra[0]
 		var r: float = extra[1]
 		_note_block(at - Vector2(r, r), at + Vector2(r, r), [at, r])
+	# Nothing grows through a rock stood by hand.
+	for rock in ZoneLayout.ROCKS:
+		var at: Vector2 = rock["at"]
+		var r := SceneryModels.footprint_radius("crag", int(rock["variant"])) * float(rock.get("scale", 1.0))
+		_note_block(at - Vector2(r, r), at + Vector2(r, r), [at, r])
 	_grown_fields.clear()
 	for field in ZoneLayout.FIELDS:
 		_grown_fields.append((field["rect"] as Rect2).grow(6.0))
@@ -179,8 +184,8 @@ func _note_block(lo: Vector2, hi: Vector2, entry: Array) -> void:
 
 
 # Whether nothing of the flora grows at `p` (a map point): the town, the
-# mountains past the edge, the fields, the roads and the clearings. The grass
-# (zone_grass.gd) keeps to the same ground.
+# mountains past the edge, the fields, the roads, the clearings and the rocks
+# stood by hand. The grass (zone_grass.gd) keeps to the same ground.
 func is_blocked(p: Vector2) -> bool:
 	if p.length_squared() < ZoneLayout.TOWN_CLEARING * ZoneLayout.TOWN_CLEARING:
 		return true

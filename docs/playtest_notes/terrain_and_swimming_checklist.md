@@ -1,13 +1,16 @@
 # Cliffs, Large Rocks and Swimming Playtest Checklist — 2026-12-01
 
-The north-east meadows gain broken ground (the Long Scar, Watch Rock, the Meadow Tor and the
-crags along them) and the zone's first water (Scar Tarn), and bodies swim: slice 1 of
-`docs/design/water_and_swimming.md`. There is no air yet, so nobody drowns.
+The zone gains broken ground: cliffs of 18 to 31 m (the Long Scar, the Giant's Steps, the
+Barrow Scar, the Sour Shelf, the Greywood Stair), three flat-topped rocks with a way up (Watch
+Rock, the Anvil, the Crow's Stack), and 199 large rocks along their feet, in tors across the
+open country, at the pass and at the three road doors. The north-east meadows hold the zone's
+first water (Scar Tarn), and bodies swim: slice 1 of `docs/design/water_and_swimming.md`.
+There is no air yet, so nobody drowns.
 
 **Build prerequisite: both sides together.** A zip built from `feat/terrain-sample` after its
 merge, and the R720 redeployed from the same branch. The boot line must name the new ground
-and rocks (`terrain=... hash 760eb831ad54`, `obstacles=45547 prisms (30553 walk, 32921 sight),
-hash e0070624c2e7`), the raised minimum client, and a `still water waters=1 (Scar Tarn)` line
+and rocks (`terrain=... hash aa24e556d127`, `obstacles=45420 prisms (30570 walk, 32794 sight),
+hash 9e5b8d857cba`), the raised minimum client, and a `still water waters=1 (Scar Tarn)` line
 follows it. A GM account helps (flight gets you there; `/loc` reads north, west, height).
 
 | Place | Where (`/loc`: north, west) | What it is |
@@ -16,6 +19,15 @@ follows it. A GM account helps (flight gets you there; `/loc` reads north, west,
 | The Long Scar | 548 to 572, -640 to -1100 | a cliff 21 to 31 m high facing south over the tarn |
 | Watch Rock | 330, -600 | a butte 22 m high; its ramp is on the north-east side |
 | The Meadow Tor | 450, -720 | five crags standing together |
+| The Giant's Steps | 420 to 680, 850 to 1180 | two cliffs one behind the other, 18 to 26 m, facing south-west over the barrow track |
+| The Anvil | -520, 830 | a mesa 25 m high; its ramp is on the south-west side |
+| The Barrow Scar | -330 to -650, 1190 | a cliff 20 to 28 m facing east, south of the bone fields |
+| The Sour Shelf | -860, -330 to -760 | a cliff 18 to 24 m facing north towards the Festering Mound |
+| The Greywood Stair | 1215 to 1330, 690 to 1090 | a cliff 19 to 27 m in the western wood, facing south-east |
+| The Crow's Stack | 1270, -800 | a rock 28 m high in the eastern wood; its ramp is on the north side |
+| The Teeth | -1135, -10 | standing stones either side of the south road at the vale's mouth |
+| The Crown | 330, 1600 | four rocks on the western hills' skyline, the spire about 30 m |
+| Near the town | 315, -255; -430, 255; 250, 440 | the Sheepstones, the Boar Stones, the Old Men |
 
 Tip: the journal has a `fall damage` line for every landing that hurt. Swimming writes
 nothing; "it did not work" is best reported with `/loc` and what you saw.
@@ -68,6 +80,22 @@ nothing; "it did not work" is best reported with `/loc` and what you saw.
 - [ ] **Close the game window while afloat; log back in after a minute** → the character is in the tarn where it was (it may come back on the bed and swims up from there). notes:
 - [ ] **Die on the shore, respawn, and loot the corpse** → as before. notes:
 - [ ] **The journal for the sitting** → no error, no panic; `slope_refusals` only from the minutes spent at the cliffs. notes:
+
+## 7 — The rest of the zone
+
+- [ ] **Walk the barrow track west from the town** → the Giant's Steps are seen to the north as two cliffs, one behind the other. notes:
+- [ ] **Walk into the lower step's face; go round its east end onto its top; then try the upper step** → neither face is climbed; each end is a bank that is walked up; the top of the lower step falls back to the meadow before the upper one rises. notes:
+- [ ] **Walk round the Anvil, then up its ramp (south-west side)** → only the ramp is climbed; the top is level and about 100 m across. notes:
+- [ ] **Walk to the Barrow Scar from the plain, up one end, and step off its lip** → the cliff faces east and is not climbed from below; the landing costs its height (38 for 18 m, 79 for 25 m, 118 for 30 m). notes:
+- [ ] **Walk to the Sour Shelf from the Festering Mound** → a cliff across the south, not climbed from the north side. notes:
+- [ ] **In the Greywood: find the Stair west of the crypt and the Crow's Stack east of the road; climb the Stack's ramp (north side)** → the Stair is a cliff among the trees; from the Stack's top the wood and the ridge are seen over the pines. notes:
+- [ ] **Walk the south road to the war camp's vale** → standing stones either side of the road at the vale's mouth; none on the road. notes:
+- [ ] **Walk a ring 150 to 450 m round the town** → rocks (the Sheepstones, the Boar Stones, the Old Men) and no cliff: nothing a new character can fall from. notes:
+- [ ] **Walk each road to its end, and the north road through the pass** → rocks stand at the feet of the cliffs, beside the pass's two mouths and beside the three doors; no rock stands on a road, and the pass's floor is clear. notes:
+- [ ] **Look at ten large rocks in the Greywood and along the ridge's north foot** → no tree, bush or grass grows through a rock. notes:
+- [ ] **Stand on a cliff's top (walk up its end) with a mob at its foot below you, and hit it** → after a second it evades and takes no damage; after eight it walks home. notes:
+- [ ] **Pull a mob so that a tor is between you and it** → it comes round the rock (it may slide along it first) and reaches you; it is not left standing for good. notes:
+- [ ] **The journal's `world health` lines for the sitting** → `over_budget=0`; the worst tick no worse than before the rocks (the last reading was 13 ms). notes:
 
 ## Notes / observations
 -

@@ -189,6 +189,100 @@ ramp_bearing = 40.0
 ramp_length = 60.0
 ramp_width = 30.0
 
+# --- Broken ground across the rest of the zone (2026-12-01) ---------------------
+
+# The same pieces carried across the map: cliffs of 18 to 30 m and flat-topped
+# rocks, none within 450 m of the town (a level 1 dies of a fall from about
+# 16 m) and none on a camp's own ground. Large rocks stand along their feet and
+# in the open country between (data/zone_layout.gd ROCKS).
+
+# The Giant's Steps: two tilted blocks one behind the other in the north-west
+# meadows, their cliffs facing south-west over the barrow track. The lower is
+# 18 to 24 m, the upper 20 to 26 m; each tread falls back to the meadow before
+# the next riser, and the ends of both fade into banks.
+[[scarp]]
+name = "the Giant's Steps, the lower"
+from = [-1180.0, 600.0]
+to = [-900.0, 420.0]
+height = 21.0
+vary = 0.12
+back = 110.0
+taper = 70.0
+bend = 10.0
+
+[[scarp]]
+name = "the Giant's Steps, the upper"
+from = [-1131.0, 676.0]
+to = [-851.0, 496.0]
+height = 23.0
+vary = 0.13
+back = 150.0
+taper = 80.0
+bend = 12.0
+
+# The Anvil: a mesa in the south-west, 25 m high with a top about 100 m across
+# and one causeway up its south-west side (about 18 degrees), out of sight of
+# the town's side.
+[[butte]]
+name = "the Anvil"
+center = [-830.0, -520.0]
+radius = 50.0
+height = 25.0
+wobble = 0.2
+ramp_bearing = 205.0
+ramp_length = 78.0
+ramp_width = 30.0
+
+# The Barrow Scar: a bench on the western hills' flank south of the bone
+# fields, its cliff facing east over the plain, 20 to 28 m. The hill goes on
+# climbing behind it.
+[[scarp]]
+name = "the Barrow Scar"
+from = [-1205.0, -650.0]
+to = [-1170.0, -330.0]
+height = 24.0
+vary = 0.16
+back = 150.0
+taper = 80.0
+bend = 14.0
+
+# The Sour Shelf: high ground under the southern mountains, its cliff facing
+# north towards the Festering Mound, 18 to 24 m.
+[[scarp]]
+name = "the Sour Shelf"
+from = [760.0, -840.0]
+to = [330.0, -885.0]
+height = 21.0
+vary = 0.14
+back = 110.0
+taper = 90.0
+bend = 14.0
+
+# The Greywood Stair: a step in the western wood's floor, its cliff facing
+# south-east through the trees, 19 to 27 m.
+[[scarp]]
+name = "the Greywood Stair"
+from = [-1090.0, 1215.0]
+to = [-690.0, 1330.0]
+height = 23.0
+vary = 0.16
+back = 130.0
+taper = 90.0
+bend = 14.0
+
+# The Crow's Stack: a rock in the eastern wood standing over the pines, 28 m
+# high with a top about 80 m across and a causeway up its north side: the one
+# place to see across the Greywood from.
+[[butte]]
+name = "the Crow's Stack"
+center = [800.0, 1270.0]
+radius = 40.0
+height = 28.0
+wobble = 0.2
+ramp_bearing = 15.0
+ramp_length = 84.0
+ramp_width = 30.0
+
 # --- The rolling ground ---------------------------------------------------------
 
 # Nothing in four kilometres is level except the town: rolling ground

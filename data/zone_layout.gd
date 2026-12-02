@@ -352,11 +352,16 @@ const TOWN_CLEARING := 110.0
 # --- Large rocks -------------------------------------------------------------------
 
 # Crags stood by hand (scripts/zone/zone_flora.gd stands them; the models are
-# tools/blender/gen_rocks.py's crag variants, 7 to 19 m high at scale 1). "at"
-# is a map point, "yaw" a map turn in degrees, "scale" its size, "sink" extra
-# metres into the ground (on a slope, so its low side is not left in the air).
-# Each is one solid on both sides: it stops a body, blocks a spell and a mob's
-# sight, and is never stood on.
+# tools/blender/gen_rocks.py's crag variants: 1 a tooth 9 m high at scale 1,
+# 2 a spire of 14 m, 3 a slab 15 m long and 5 high, 4 a wall 15 m long and 7
+# high, 5 a block of 4.5 m, 6 a leaning tooth of 10 m). "at" is a map point,
+# "yaw" a map turn in degrees, "scale" its size, "sink" extra metres into the
+# ground (on a slope, so its low side is not left in the air). Each is one
+# solid on both sides: it stops a body, blocks a spell and a mob's sight, and
+# is never stood on; nothing is scattered inside its footprint. The rows along
+# a cliff's foot were suggested by tools/suggest_cliff_rocks.gd, and the
+# terrain author's report fails on one that stands on a road, in a camp, in
+# the town or in swimming water.
 const ROCKS := [
 	# The foot of the Long Scar, west to east: where the cliff fades at its
 	# ends the crags carry the wall on.
@@ -378,7 +383,7 @@ const ROCKS := [
 	{"at": Vector2(940, 402), "variant": 2, "yaw": 215.0, "scale": 1.1},
 	{"at": Vector2(952, 410), "variant": 1, "yaw": 15.0, "scale": 0.8},
 	# The Meadow Tor: crags standing together west of the tarn, the tallest
-	# about 28 m.
+	# about 17 m.
 	{"at": Vector2(720, 450), "variant": 6, "yaw": 0.0, "scale": 1.7},
 	{"at": Vector2(737, 459), "variant": 1, "yaw": 140.0, "scale": 1.4},
 	{"at": Vector2(706, 464), "variant": 5, "yaw": 250.0, "scale": 1.5},
@@ -391,6 +396,223 @@ const ROCKS := [
 	{"at": Vector2(642, 310), "variant": 5, "yaw": 90.0, "scale": 1.5},
 	{"at": Vector2(568, 366), "variant": 4, "yaw": 320.0, "scale": 1.2},
 	{"at": Vector2(584, 322), "variant": 6, "yaw": 110.0, "scale": 0.7, "sink": 0.5},
+
+	# --- The rest of the zone (2026-12-01) ---
+
+	# The foot and the lip of the Giant's Steps, the lower.
+	{"at": Vector2(-1112, 546), "variant": 6, "yaw": 110.0, "scale": 1.2},
+	{"at": Vector2(-1082, 525), "variant": 2, "yaw": 210.0, "scale": 1.0},
+	{"at": Vector2(-1048, 534), "variant": 1, "yaw": 75.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-1032, 496), "variant": 1, "yaw": 245.0, "scale": 1.5},
+	{"at": Vector2(-988, 470), "variant": 2, "yaw": 60.0, "scale": 1.2},
+	{"at": Vector2(-964, 448), "variant": 6, "yaw": 330.0, "scale": 1.2},
+	{"at": Vector2(-931, 457), "variant": 6, "yaw": 260.0, "scale": 0.8, "sink": 1.0},
+	# The foot and the lip of the Giant's Steps, the upper.
+	{"at": Vector2(-1097, 639), "variant": 3, "yaw": 200.0, "scale": 1.4},
+	{"at": Vector2(-1051, 614), "variant": 1, "yaw": 180.0, "scale": 1.3},
+	{"at": Vector2(-1016, 623), "variant": 4, "yaw": 235.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-1022, 595), "variant": 1, "yaw": 65.0, "scale": 1.1},
+	{"at": Vector2(-983, 578), "variant": 4, "yaw": 220.0, "scale": 1.5},
+	{"at": Vector2(-943, 547), "variant": 1, "yaw": 110.0, "scale": 1.5},
+	{"at": Vector2(-913, 557), "variant": 1, "yaw": 355.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(-895, 517), "variant": 3, "yaw": 210.0, "scale": 1.0},
+	# Round the foot of the Anvil (its causeway, to the south-west, is left clear).
+	{"at": Vector2(-793, -469), "variant": 4, "yaw": 195.0, "scale": 1.2},
+	{"at": Vector2(-777, -518), "variant": 5, "yaw": 315.0, "scale": 1.2},
+	{"at": Vector2(-788, -567), "variant": 3, "yaw": 325.0, "scale": 1.4},
+	{"at": Vector2(-893, -531), "variant": 5, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(-872, -485), "variant": 5, "yaw": 235.0, "scale": 1.2},
+	# The foot and the lip of the Barrow Scar.
+	{"at": Vector2(-1197, -606), "variant": 6, "yaw": 135.0, "scale": 1.3},
+	{"at": Vector2(-1186, -562), "variant": 4, "yaw": 85.0, "scale": 1.2},
+	{"at": Vector2(-1209, -541), "variant": 3, "yaw": 95.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-1187, -519), "variant": 6, "yaw": 105.0, "scale": 1.5},
+	{"at": Vector2(-1176, -489), "variant": 6, "yaw": 185.0, "scale": 1.5},
+	{"at": Vector2(-1175, -428), "variant": 5, "yaw": 125.0, "scale": 1.2},
+	{"at": Vector2(-1199, -410), "variant": 2, "yaw": 355.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-1166, -370), "variant": 6, "yaw": 110.0, "scale": 1.2},
+	# The foot and the lip of the Sour Shelf.
+	{"at": Vector2(666, -847), "variant": 4, "yaw": 10.0, "scale": 1.2},
+	{"at": Vector2(636, -847), "variant": 6, "yaw": 235.0, "scale": 1.2},
+	{"at": Vector2(622, -873), "variant": 6, "yaw": 175.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(589, -847), "variant": 6, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(535, -856), "variant": 2, "yaw": 65.0, "scale": 1.3},
+	{"at": Vector2(491, -857), "variant": 1, "yaw": 245.0, "scale": 1.2},
+	{"at": Vector2(469, -884), "variant": 6, "yaw": 85.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(455, -857), "variant": 1, "yaw": 225.0, "scale": 1.4},
+	{"at": Vector2(422, -867), "variant": 4, "yaw": 5.0, "scale": 1.4},
+	# The foot and the lip of the Greywood Stair.
+	{"at": Vector2(-1039, 1226), "variant": 2, "yaw": 65.0, "scale": 1.0},
+	{"at": Vector2(-995, 1237), "variant": 3, "yaw": 165.0, "scale": 1.6},
+	{"at": Vector2(-980, 1266), "variant": 4, "yaw": 165.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-935, 1247), "variant": 6, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(-890, 1264), "variant": 1, "yaw": 45.0, "scale": 1.2},
+	{"at": Vector2(-847, 1277), "variant": 3, "yaw": 175.0, "scale": 1.5},
+	{"at": Vector2(-834, 1306), "variant": 1, "yaw": 175.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-810, 1286), "variant": 4, "yaw": 160.0, "scale": 1.2},
+	{"at": Vector2(-768, 1287), "variant": 1, "yaw": 290.0, "scale": 1.6},
+	# Round the foot of the Crow's Stack (its causeway, to the north, is left clear).
+	{"at": Vector2(853, 1276), "variant": 3, "yaw": 245.0, "scale": 1.1},
+	{"at": Vector2(828, 1238), "variant": 4, "yaw": 305.0, "scale": 1.2},
+	{"at": Vector2(777, 1228), "variant": 5, "yaw": 305.0, "scale": 1.4},
+	{"at": Vector2(756, 1259), "variant": 5, "yaw": 25.0, "scale": 1.1},
+	{"at": Vector2(759, 1308), "variant": 4, "yaw": 145.0, "scale": 1.5},
+
+	# The foot of the Wraith Gate cliff, north to south, and a few on its lip:
+	# the wall is 60 m of flat facets without them.
+	{"at": Vector2(1437, 317), "variant": 5, "yaw": 240.0, "scale": 1.5},
+	{"at": Vector2(1437, 242), "variant": 5, "yaw": 70.0, "scale": 1.0},
+	{"at": Vector2(1461, 207), "variant": 3, "yaw": 265.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1437, 176), "variant": 4, "yaw": 295.0, "scale": 1.5},
+	{"at": Vector2(1437, 109), "variant": 4, "yaw": 280.0, "scale": 1.2},
+	{"at": Vector2(1437, 55), "variant": 6, "yaw": 10.0, "scale": 1.5},
+	{"at": Vector2(1461, 25), "variant": 6, "yaw": 115.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1437, -11), "variant": 1, "yaw": 170.0, "scale": 1.0},
+	{"at": Vector2(1437, -66), "variant": 6, "yaw": 110.0, "scale": 1.0},
+	{"at": Vector2(1437, -120), "variant": 1, "yaw": 350.0, "scale": 1.3},
+	{"at": Vector2(1461, -141), "variant": 1, "yaw": 345.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1437, -175), "variant": 1, "yaw": 20.0, "scale": 1.2},
+	{"at": Vector2(1437, -253), "variant": 1, "yaw": 45.0, "scale": 1.6},
+	{"at": Vector2(1437, -325), "variant": 6, "yaw": 25.0, "scale": 1.4},
+	{"at": Vector2(1461, -357), "variant": 3, "yaw": 285.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(1437, -401), "variant": 1, "yaw": 180.0, "scale": 1.1},
+
+	# The Greywood ridge. Either side of the pass's south mouth (the pass's
+	# floor, 30 m either side of the road, is left clear).
+	{"at": Vector2(68, 787), "variant": 5, "yaw": 85.0, "scale": 1.2},
+	{"at": Vector2(118, 787), "variant": 3, "yaw": 190.0, "scale": 1.6},
+	{"at": Vector2(158, 787), "variant": 5, "yaw": 60.0, "scale": 1.1},
+	{"at": Vector2(-153, 787), "variant": 2, "yaw": 85.0, "scale": 1.4},
+	{"at": Vector2(-113, 787), "variant": 4, "yaw": 185.0, "scale": 1.2},
+	{"at": Vector2(-63, 787), "variant": 6, "yaw": 25.0, "scale": 1.5},
+	# Either side of the pass's north mouth.
+	{"at": Vector2(158, 1013), "variant": 6, "yaw": 355.0, "scale": 1.2},
+	{"at": Vector2(108, 1013), "variant": 5, "yaw": 25.0, "scale": 1.5},
+	{"at": Vector2(64, 1013), "variant": 6, "yaw": 120.0, "scale": 1.1},
+	{"at": Vector2(-75, 1013), "variant": 6, "yaw": 310.0, "scale": 1.5},
+	{"at": Vector2(-114, 1013), "variant": 3, "yaw": 335.0, "scale": 1.5},
+	{"at": Vector2(-157, 1013), "variant": 5, "yaw": 255.0, "scale": 1.6},
+	# Falls of rock along the ridge's south foot, west to east.
+	{"at": Vector2(-930, 787), "variant": 3, "yaw": 160.0, "scale": 1.2},
+	{"at": Vector2(-892, 787), "variant": 6, "yaw": 280.0, "scale": 1.4},
+	{"at": Vector2(-479, 787), "variant": 3, "yaw": 190.0, "scale": 1.0},
+	{"at": Vector2(-451, 787), "variant": 1, "yaw": 5.0, "scale": 1.1},
+	{"at": Vector2(-411, 787), "variant": 2, "yaw": 335.0, "scale": 1.4},
+	{"at": Vector2(409, 787), "variant": 3, "yaw": 160.0, "scale": 1.3},
+	{"at": Vector2(450, 787), "variant": 4, "yaw": 155.0, "scale": 1.5},
+	{"at": Vector2(490, 787), "variant": 5, "yaw": 50.0, "scale": 1.4},
+	{"at": Vector2(883, 787), "variant": 4, "yaw": 175.0, "scale": 1.2},
+	{"at": Vector2(925, 787), "variant": 5, "yaw": 290.0, "scale": 1.2},
+	{"at": Vector2(959, 787), "variant": 2, "yaw": 235.0, "scale": 1.4},
+	# And along its north foot, in the wood.
+	{"at": Vector2(686, 1013), "variant": 1, "yaw": 215.0, "scale": 1.4},
+	{"at": Vector2(642, 1013), "variant": 4, "yaw": 20.0, "scale": 1.1},
+	{"at": Vector2(609, 1013), "variant": 6, "yaw": 70.0, "scale": 1.4},
+	{"at": Vector2(-516, 1013), "variant": 2, "yaw": 265.0, "scale": 1.4},
+	{"at": Vector2(-549, 1013), "variant": 6, "yaw": 75.0, "scale": 1.2},
+	{"at": Vector2(-587, 1013), "variant": 2, "yaw": 295.0, "scale": 1.4},
+
+	# --- Tors and standing stones in the open country ---
+
+	# Near the town, where there are no cliffs (a fall from 16 m kills a level
+	# 1): the Sheepstones north-east of the walls, the Boar Stones at the
+	# thicket's edge, and the Old Men, three spires in the western fields.
+	{"at": Vector2(255, 315), "variant": 1, "yaw": 40.0, "scale": 1.3},
+	{"at": Vector2(268, 306), "variant": 5, "yaw": 130.0, "scale": 1.1},
+	{"at": Vector2(246, 327), "variant": 6, "yaw": 250.0, "scale": 1.0},
+	{"at": Vector2(262, 330), "variant": 3, "yaw": 80.0, "scale": 0.9},
+	{"at": Vector2(-255, -430), "variant": 6, "yaw": 300.0, "scale": 1.3},
+	{"at": Vector2(-268, -442), "variant": 1, "yaw": 100.0, "scale": 1.0},
+	{"at": Vector2(-243, -446), "variant": 4, "yaw": 25.0, "scale": 1.1},
+	{"at": Vector2(-440, 250), "variant": 2, "yaw": 0.0, "scale": 1.3},
+	{"at": Vector2(-452, 262), "variant": 2, "yaw": 140.0, "scale": 1.0},
+	{"at": Vector2(-431, 266), "variant": 6, "yaw": 215.0, "scale": 1.1},
+	{"at": Vector2(-446, 240), "variant": 5, "yaw": 70.0, "scale": 1.0},
+	# The Gnoll Teeth, on the flats east of the raiders, and lone stones by
+	# the east road.
+	{"at": Vector2(840, 70), "variant": 2, "yaw": 20.0, "scale": 2.2},
+	{"at": Vector2(857, 56), "variant": 1, "yaw": 160.0, "scale": 1.8},
+	{"at": Vector2(826, 60), "variant": 6, "yaw": 285.0, "scale": 1.4},
+	{"at": Vector2(848, 88), "variant": 5, "yaw": 55.0, "scale": 1.3},
+	{"at": Vector2(868, 80), "variant": 3, "yaw": 110.0, "scale": 1.1},
+	{"at": Vector2(700, -60), "variant": 6, "yaw": 190.0, "scale": 1.5},
+	{"at": Vector2(752, -246), "variant": 2, "yaw": 310.0, "scale": 1.2},
+	{"at": Vector2(960, -180), "variant": 1, "yaw": 75.0, "scale": 1.5},
+	{"at": Vector2(972, -170), "variant": 5, "yaw": 200.0, "scale": 1.0},
+	{"at": Vector2(632, -322), "variant": 3, "yaw": 35.0, "scale": 1.4},
+	{"at": Vector2(645, -312), "variant": 6, "yaw": 150.0, "scale": 1.0},
+	{"at": Vector2(1180, -420), "variant": 6, "yaw": 240.0, "scale": 1.4},
+	{"at": Vector2(1194, -430), "variant": 3, "yaw": 330.0, "scale": 1.1},
+	# The old rocks: a crescent behind Rotfang's den.
+	{"at": Vector2(120, -850), "variant": 1, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(140, -825), "variant": 6, "yaw": 20.0, "scale": 1.4},
+	{"at": Vector2(105, -870), "variant": 3, "yaw": 290.0, "scale": 1.2},
+	{"at": Vector2(150, -800), "variant": 5, "yaw": 115.0, "scale": 1.2},
+	{"at": Vector2(5, -740), "variant": 4, "yaw": 60.0, "scale": 1.1},
+	# The Teeth: standing stones across the mouth of the war camp's vale,
+	# either side of the south road.
+	{"at": Vector2(10, -1135), "variant": 2, "yaw": 0.0, "scale": 1.6},
+	{"at": Vector2(-45, -1150), "variant": 2, "yaw": 95.0, "scale": 1.3},
+	{"at": Vector2(-110, -1160), "variant": 6, "yaw": 180.0, "scale": 1.4},
+	{"at": Vector2(-180, -1150), "variant": 2, "yaw": 230.0, "scale": 1.1},
+	{"at": Vector2(120, -1105), "variant": 2, "yaw": 45.0, "scale": 1.5},
+	{"at": Vector2(175, -1090), "variant": 1, "yaw": 310.0, "scale": 1.3},
+	{"at": Vector2(240, -1085), "variant": 2, "yaw": 160.0, "scale": 1.2},
+	# The southern steppe.
+	{"at": Vector2(-330, -960), "variant": 6, "yaw": 85.0, "scale": 1.5},
+	{"at": Vector2(-318, -974), "variant": 5, "yaw": 260.0, "scale": 1.2},
+	{"at": Vector2(-344, -972), "variant": 1, "yaw": 140.0, "scale": 1.1},
+	{"at": Vector2(420, -1130), "variant": 1, "yaw": 15.0, "scale": 1.4},
+	{"at": Vector2(432, -1140), "variant": 3, "yaw": 100.0, "scale": 1.1},
+	# The western hills: the Crown on the skyline north of the barrow (its
+	# spire about 30 m, the tallest rock in the zone), and a pair on the hills'
+	# south flank.
+	{"at": Vector2(-1600, 330), "variant": 2, "yaw": 0.0, "scale": 2.3},
+	{"at": Vector2(-1616, 344), "variant": 1, "yaw": 120.0, "scale": 2.0},
+	{"at": Vector2(-1586, 346), "variant": 6, "yaw": 240.0, "scale": 1.9},
+	{"at": Vector2(-1606, 316), "variant": 3, "yaw": 60.0, "scale": 1.2},
+	{"at": Vector2(-1560, -420), "variant": 1, "yaw": 330.0, "scale": 1.5},
+	{"at": Vector2(-1548, -430), "variant": 5, "yaw": 90.0, "scale": 1.2},
+	# The northern meadows, between the roads and the ridge.
+	{"at": Vector2(330, 620), "variant": 1, "yaw": 170.0, "scale": 1.4},
+	{"at": Vector2(344, 630), "variant": 6, "yaw": 290.0, "scale": 1.1},
+	{"at": Vector2(318, 634), "variant": 5, "yaw": 45.0, "scale": 1.1},
+	{"at": Vector2(-380, 520), "variant": 2, "yaw": 210.0, "scale": 1.4},
+	{"at": Vector2(-392, 530), "variant": 5, "yaw": 320.0, "scale": 1.2},
+	# In the Greywood: the Grey Sisters west of the crypt, a tor east of the
+	# road, and a pair beside the road up the north arm.
+	{"at": Vector2(-360, 1290), "variant": 2, "yaw": 30.0, "scale": 1.8},
+	{"at": Vector2(-372, 1302), "variant": 1, "yaw": 150.0, "scale": 1.4},
+	{"at": Vector2(-348, 1304), "variant": 6, "yaw": 265.0, "scale": 1.3},
+	{"at": Vector2(-366, 1276), "variant": 5, "yaw": 80.0, "scale": 1.1},
+	{"at": Vector2(470, 1180), "variant": 1, "yaw": 10.0, "scale": 1.5},
+	{"at": Vector2(484, 1192), "variant": 3, "yaw": 125.0, "scale": 1.2},
+	{"at": Vector2(458, 1194), "variant": 6, "yaw": 230.0, "scale": 1.3},
+	{"at": Vector2(-78, 1700), "variant": 2, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(-90, 1712), "variant": 6, "yaw": 60.0, "scale": 1.1},
+
+	# --- The mountains' foot at the ends of the roads ---
+
+	# The east arm: a tor north of the road, and rock either side of the door.
+	{"at": Vector2(1640, -695), "variant": 1, "yaw": 50.0, "scale": 1.5},
+	{"at": Vector2(1655, -705), "variant": 6, "yaw": 190.0, "scale": 1.2},
+	{"at": Vector2(1628, -708), "variant": 5, "yaw": 300.0, "scale": 1.2},
+	{"at": Vector2(1892, -858), "variant": 1, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(1882, -944), "variant": 6, "yaw": 275.0, "scale": 1.5},
+	{"at": Vector2(1858, -955), "variant": 3, "yaw": 15.0, "scale": 1.2},
+	{"at": Vector2(1862, -800), "variant": 5, "yaw": 140.0, "scale": 1.3},
+	# The north door.
+	{"at": Vector2(-60, 1876), "variant": 1, "yaw": 200.0, "scale": 1.4},
+	{"at": Vector2(62, 1875), "variant": 6, "yaw": 340.0, "scale": 1.3},
+	{"at": Vector2(-104, 1850), "variant": 3, "yaw": 90.0, "scale": 1.2},
+	{"at": Vector2(106, 1846), "variant": 5, "yaw": 250.0, "scale": 1.3},
+	{"at": Vector2(-134, 1800), "variant": 4, "yaw": 85.0, "scale": 1.1},
+	{"at": Vector2(134, 1795), "variant": 1, "yaw": 15.0, "scale": 1.2},
+	# The south door.
+	{"at": Vector2(42, -1845), "variant": 1, "yaw": 120.0, "scale": 1.4},
+	{"at": Vector2(158, -1842), "variant": 6, "yaw": 30.0, "scale": 1.4},
+	{"at": Vector2(-28, -1840), "variant": 5, "yaw": 210.0, "scale": 1.3},
+	{"at": Vector2(228, -1832), "variant": 3, "yaw": 175.0, "scale": 1.2},
 ]
 
 # --- Water ------------------------------------------------------------------------
@@ -400,7 +622,8 @@ const ROCKS := [
 # (its shore's, before the outline's wobble). The terrain author digs the bed
 # and levels the shore; scripts/zone/zone_water.gd lays the surface over every
 # grid cell near it that has ground below the level, and nothing grows under
-# it. The server knows the bed only: nobody swims yet.
+# it. The server holds the same waters (data/waters.toml, held in step by
+# tools/check_water_lockstep.gd) and carries every swimmer by them.
 const WATERS := [
 	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
 ]

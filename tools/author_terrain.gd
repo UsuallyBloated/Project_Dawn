@@ -50,6 +50,7 @@ const PAINT_PATH := "res://assets/textures/environment/zone_paint.png"
 const DEFAULT_SERVER_DATA := "F:/Projects/server/crates/projectdawn-server/data"
 const Exporter := preload("res://tools/export_terrain.gd")
 const Layout := preload("res://data/zone_layout.gd")
+const Models := preload("res://scripts/zone/scenery_models.gd")
 
 # The steepest floor a body (a player's or a mob's) stands on, fall.rs.
 const FLOOR_MAX_ANGLE_DEG := 55.0
@@ -62,6 +63,10 @@ const ROUTE_WARN_DEG := 30.0
 # A set piece further than this from its camp's nearest spawn has drifted
 # (tools/check_compass.gd reads it too).
 const SITE_DRIFT_M := 80.0
+# A large rock (ZoneLayout.ROCKS) keeps this far, past its own footprint, from
+# a road's verge and from where a camp's creatures spawn or an NPC stands.
+const ROCK_ROAD_GAP := 3.0
+const ROCK_SPAWN_GAP := 8.0
 const DEFAULT_TOWN_FLAT_RADIUS := 10.0
 const DEFAULT_CAMP_RADIUS := 3.0
 # A height closer to 0 than this is 0 (float noise in the composition).
@@ -783,6 +788,7 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 	fails += _report_roads(terrain, camps)
 	fails += _report_sites(camps)
 	fails += _report_water(terrain, features, camps, npcs)
+	fails += _report_rocks(terrain, camps, npcs)
 	fails += _report_walk(terrain, features, camps)
 	return fails
 
@@ -1003,6 +1009,58 @@ static func _report_water(terrain: Dictionary, features: Dictionary, camps: Arra
 	if wet == 0:
 		print("  ok   no camp spawn and no NPC stands in water")
 	return fails + wet
+
+
+# The large rocks (data/zone_layout.gd ROCKS). Each is a solid on both sides
+# (it stops a body and blocks a spell), so one in the wrong place shuts a road
+# or walls a creature in. FAIL when a rock stands outside the walkable edge
+# (a ridge's face and crest are outside it: tools/check_zone_scenery.gd holds
+# all scenery to the same edge), in the town, on a road, on the ground a camp spawns on or an NPC stands on,
+# inside a set piece's clearing, or in water deep enough to swim.
+static func _report_rocks(terrain: Dictionary, camps: Array, npcs: Array) -> int:
+	print("
+Large rocks (%d in data/zone_layout.gd ROCKS):" % Layout.ROCKS.size())
+	var curves := Layout.road_curves()
+	var bad := 0
+	for rock in Layout.ROCKS:
+		var at: Vector2 = rock["at"]
+		var w := Layout.to_world_xz(at)
+		var radius := Models.footprint_radius("crag", int(rock["variant"])) * float(rock.get("scale", 1.0))
+		var faults: Array[String] = []
+		if not Layout.inside(at):
+			faults.append("outside the edge")
+		if at.length() < Layout.TOWN_CLEARING + radius:
+			faults.append("in the town's clearing")
+		var on_road := false
+		for curve in curves:
+			var pts: PackedVector2Array = curve["points"]
+			for i in pts.size() - 1:
+				if segment_distance(at, pts[i], pts[i + 1]) < float(curve["half_width"]) + radius + ROCK_ROAD_GAP:
+					on_road = true
+		if on_road:
+			faults.append("on a road")
+		for c in camps:
+			if w.distance_to(c["pos"]) < radius + float(c["radius"]) + ROCK_SPAWN_GAP:
+				faults.append("on the spawn ground of %s" % c["name"])
+				break
+		for n in npcs:
+			if w.distance_to(n["pos"]) < radius + ROCK_SPAWN_GAP:
+				faults.append("on %s" % n["name"])
+		for site_name in Layout.SITES:
+			var clearing: float = Layout.SITE_CLEARINGS.get(site_name, Layout.SITE_CLEARING)
+			if at.distance_to(Layout.SITES[site_name]) < clearing + radius:
+				faults.append("in the clearing of %s" % site_name)
+		for extra in Layout.EXTRA_CLEARINGS:
+			if at.distance_to(extra[0]) < float(extra[1]) + radius:
+				faults.append("in a set piece's clearing at (%d, %d)" % [int(extra[0].x), int(extra[0].y)])
+		if Layout.float_height_over(at, Exporter.ground_at(terrain, w.x, w.y)) > -INF:
+			faults.append("in water deep enough to swim")
+		if not faults.is_empty():
+			bad += 1
+			print("  FAIL the rock at map (%d, %d), %.0f m across: %s" % [int(at.x), int(at.y), radius * 2.0, ", ".join(faults)])
+	if bad == 0:
+		print("  ok   none outside the edge, in the town, on a road, on a spawn or an NPC, in a clearing or in swimming water")
+	return bad
 
 
 # Who can walk where. Every triangle is a place; a walker moves between two
