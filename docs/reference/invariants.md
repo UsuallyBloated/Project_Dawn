@@ -294,7 +294,9 @@ Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
 `a_land_mob_stops_at_swimming_depth_and_evades_there`, `a_pet_swims_where_a_land_mob_does_not`,
 `swimming_depth_is_never_roamable`,
 `every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
-`a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`
+`a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`,
+`a_body_let_go_under_deep_water_stays_at_its_depth`, and the walk soak
+(`random_walks_never_break_the_rules_of_where_a_body_may_be`), which swims half its walks
 
 ### A8. Air is the server's, and leaving is no way to a fresh breath
 A body whose head is under water uses a second of air a second on the server's count, and
@@ -317,7 +319,10 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `the_swimming_skill_makes_a_swimmer_faster_and_is_learned_by_moving`,
 `swimming_is_capped_by_level_alone`, `a_diver_runs_out_of_air_and_drowns`,
 `a_body_that_dies_afloat_leaves_its_corpse_on_the_bed`,
-`a_body_that_leaves_under_water_comes_back_as_it_left`
+`a_body_that_leaves_under_water_comes_back_as_it_left`,
+`a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
+`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`, and the walk soak, which keeps
+its own book of every body's air
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row

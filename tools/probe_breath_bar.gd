@@ -6,8 +6,9 @@ extends SceneTree
 #     shown while the air is short, reads "Drowning!" at none, and hides again
 #     when the air is back;
 #   - UtilitySkills mirrors the Swimming score from the server's snapshot and
-#     its advances, caps it by level alone, starts a Troll at 5, and gives the
-#     body its swim speed share (35% to 70% of run speed).
+#     its advances, caps it by level, starts a Troll at 5 and a Kel`varath at
+#     25 (its cap reading no less), and gives the body its swim speed share
+#     (35% to 70% of run speed).
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_breath_bar.gd
 
@@ -71,7 +72,16 @@ func _run() -> void:
 	_check(utility.get_current("swimming") == 0 and utility.get_cap("swimming") == 10,
 		"a level 1 Human starts at 0 of 10 (%d of %d)" % [utility.get_current("swimming"), utility.get_cap("swimming")])
 	utility.initialize("Troll", 1)
-	_check(utility.get_current("swimming") == 5, "a Troll is born with 5")
+	_check(utility.get_current("swimming") == 5 and utility.get_cap("swimming") == 10,
+		"a Troll is born with 5 of 10")
+	utility.initialize("Kel`varath", 1)
+	_check(utility.get_current("swimming") == 25 and utility.get_cap("swimming") == 25,
+		"a Kel`varath is born with 25, and its cap reads 25, not the level's 10 (%d of %d)"
+			% [utility.get_current("swimming"), utility.get_cap("swimming")])
+	utility.initialize("Kel`varath", 5)
+	_check(utility.get_cap("swimming") == 30, "from level 5 the level's cap (30) is past its start")
+	utility.initialize("Kel`varath", 39)
+	_check(utility.get_cap("swimming") == 200, "and it ends at 200 like everyone")
 	utility.initialize("Human", 39)
 	_check(utility.get_cap("swimming") == 200, "the cap is 200 from level 39")
 	utility.initialize("Human", 60)

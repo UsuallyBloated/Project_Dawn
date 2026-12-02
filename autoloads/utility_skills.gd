@@ -8,6 +8,9 @@ extends PassiveSkillTracker
 
 const KIND_UTILITY := 3
 
+# The race decides what a skill starts at, and so the least its cap reads.
+var _race: String = ""
+
 func _ready() -> void:
 	super._ready()
 	Net.world_skill_progress_update.connect(_on_skill_progress_update)
@@ -25,13 +28,14 @@ func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Arra
 	apply_remote_snapshot(entries)
 
 func initialize(race: String, level: int) -> void:
+	_race = race
 	_level = level
 	_skills.clear()
 	for skill in UtilitySkillDefinitions.ALL:
 		_skills[skill] = UtilitySkillDefinitions.get_starting_value(race, skill)
 
 func get_cap(skill_name: String) -> int:
-	return UtilitySkillDefinitions.get_cap(skill_name, _level)
+	return UtilitySkillDefinitions.get_cap_for_race(_race, skill_name, _level)
 
 # A swimmer's share of its run speed: what the server moves it at.
 func swim_speed_share() -> float:

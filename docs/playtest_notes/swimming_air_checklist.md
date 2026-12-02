@@ -16,6 +16,7 @@ is at `/loc` 478, -890. A GM account helps (levels and hit points).
 | Air coming back | ten times as fast as it goes, with the head out |
 | Drowning | 10, then 20, 40, 80, 160... every 2 s, the first hit 2 s after the air runs out |
 | Swimming skill cap | 5 x level + 5, at most 200 (level 39) |
+| Born with | a Kel`varath 25, a Troll 5, everyone else 0 |
 | Swim speed | 35% of run speed with no skill, 70% at 200 |
 
 Tip: the journal has a `drowning` line for every hit (`damage`, `step`, `hp`). The chat line is
@@ -47,7 +48,9 @@ Tip: the journal has a `drowning` line for every hit (`damage`, `step`, `hp`). T
 
 ## 4 — The Swimming skill
 
-- [ ] **Open the character window** → under "Other Skills": Swimming 0 / 10 at level 1 (a Troll or a Kel`varath 5 / 10). notes:
+- [ ] **Open the character window** → under "Other Skills": Swimming 0 / 10 at level 1 (a Troll 5 / 10). notes:
+- [ ] **Make a level 1 Kel`varath and open the character window** → Swimming 25 / 25; its breath bar starts at 38 s, not 30. notes:
+- [ ] **Swim that Kel`varath about for three minutes at level 1** → no increase (25 is above what a level 1 may learn). (GM) Level Up to 5 → the cap reads 30, and swimming raises the score again. notes:
 - [ ] **Swim about for three minutes** → now and then "Your Swimming skill has increased to N (cap: 10)."; the window's number follows. notes:
 - [ ] **Float without moving for two minutes** → no increase: only swimming that moves you counts. notes:
 - [ ] **Log out and back in** → the Swimming score is kept. notes:

@@ -19,9 +19,15 @@ const DISPLAY: Dictionary = {
 const SWIM_CAP_PER_LEVEL: int = 5
 const SWIM_CAP_BASE: int = 5
 const SWIM_SKILL_MAX: int = 200
-# Trolls and Kel`varath are born able to swim a little (docs/design/race_stats.md).
-const RACIAL_SWIM_START: int = 5
-const SWIMMING_RACES: Array[String] = ["Troll", "Kel`varath"]
+# Two races are born able to swim: a Kel`varath well (25, the user's call of
+# 2026-12-01), a Troll a little (5, docs/design/race_stats.md). The server's
+# KELVARATH_SWIM_START and TROLL_SWIM_START.
+const KELVARATH_SWIM_START: int = 25
+const TROLL_SWIM_START: int = 5
+const RACIAL_SWIM_START: Dictionary = {
+	"Kel`varath": KELVARATH_SWIM_START,
+	"Troll": TROLL_SWIM_START,
+}
 
 # A swimmer's share of its run speed with no Swimming skill and with all of
 # it, a straight line between (the server's SWIM_SPEED_SHARE and
@@ -39,9 +45,17 @@ static func get_cap(skill_name: String, level: int) -> int:
 # What a race is born with. The server's snapshot replaces it on entering the
 # world; this is what shows until then.
 static func get_starting_value(race: String, skill_name: String) -> int:
-	if skill_name == "swimming" and race in SWIMMING_RACES:
-		return RACIAL_SWIM_START
+	if skill_name == "swimming":
+		return int(RACIAL_SWIM_START.get(race, 0))
 	return 0
+
+
+# The cap a race's character is shown at a level: the level's cap, and never
+# less than what the race is born with. A Kel`varath's 25 is above the cap of
+# its first four levels (10 to 25); the score stands, and the server adds to it
+# only once the level's cap has passed it (level 5, cap 30).
+static func get_cap_for_race(race: String, skill_name: String, level: int) -> int:
+	return maxi(get_cap(skill_name, level), get_starting_value(race, skill_name))
 
 
 # A swimmer's share of its run speed at a Swimming skill.
