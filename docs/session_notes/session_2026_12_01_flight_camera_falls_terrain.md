@@ -342,3 +342,107 @@ nothing. For a fight it is a way out. Filed as its own To-Do entry under Securit
 proposed rule (a `Disconnect` is clean only after a camp that ran its full time on the
 server's clock). Not built: it changes how Quit Game behaves for every tester, so it waits
 on the user's go.
+
+## 11. The user's three answers
+
+To the three questions that closed the last round: "1. we arent dont yet 2. no, quit game
+works as intended right now 3. +25".
+
+1. **Nothing ships yet.** The terrain, swimming and air stay on their side branches, local.
+2. **Quit Game stays as it is.** The entry under Security is closed by the user's decision;
+   nothing was built and nothing changes.
+3. **A Kel`varath is born with 25 Swimming** (the two documents said 5 and 50; both say 25
+   now). A Troll keeps 5. Built on `feat/swimming-air` in both repos (server `36e56ad`,
+   client `588c9e0`).
+
+The level 1 cap is 10, so the start stands above the cap of a Kel`varath's first four
+levels. Nothing lowers a score: the character window shows the cap as no less than the start
+(25 / 25), and the server's roll adds to it only from level 5, where the level's cap (30)
+passes it. From birth that is 38 seconds of air against 30 and 39% of run speed against 35%.
+Tests: the unit test on the start; a new one in which 2,000 rolls at level 1 and at level 4
+add nothing and level 5 trains to 30 and no further; a Kel`varath beside the Troll in the
+end-to-end snapshot test; the breath bar probe's Kel`varath rows; two lockstep pairs in place
+of one.
+
+## 12. The walk soak swims, and what it found
+
+The soak (random walks through the real movement step, every tick held to the rules of where
+a body may be) had no water in its grounds. It has now (server `e3f3bb2`, `ae86dd6`):
+
+- **Water:** half the grounds lie partly under one still water, a level over all the ground
+  lower than it with no edge but its own shores (a real lake is closed by its banks, and the
+  server's own test holds every compiled water to that). The level is a depth over the lowest
+  ground (wading depth, swimming depth too shallow to catch a fall, deep) or part of the way
+  up the ground's relief.
+- **Shores:** a seventh ground shape, an even bank from side to side at 6, 14, 24, 42 or 56
+  degrees, and half the watered walks begin at the water's edge. Left to chance one walk in a
+  hundred crossed a shore.
+- **Input:** a Move carries a dive or a rise some of the time; the body has a Swimming skill
+  of 0, 60 or 200 and may begin short of air (a walk is twelve seconds, a breath thirty).
+- **Rules, written out again in the soak and not read from the server's constants:** in the
+  water a body stays between the bed and the floating height, goes no further than its
+  skill's share of a run in any direction, is turned by solids and held by faces as on land,
+  leaves only onto ground a walker could step onto, and a stroke hurts nobody; a fall is
+  caught by water two metres deep or more, where it met the water and for nothing, and by
+  nothing shallower; the handler keeps a vertical only from a body in the water; and the
+  breath step, run after the movement step as a real tick runs it, is held to the walk's own
+  book of the air and the drowning.
+
+**Its first runs failed, twice, on real faults, both in the falling branch:**
+
+1. **A body let go under the surface of deep water was carried up to the floating height in
+   one tick** (13 m in the soak's walk). The catch set every caught body at the floating
+   height, which is right for one falling from above and wrong for one already under: a GM
+   flung, or let go out of flight, down there. It is now in the water where it is. GM only.
+2. **A body that came down on the bed of water too shallow to catch it** (between 1.3 and
+   2 m deep) **was not counted as in the water until the next tick**, so for the tick it
+   landed its air came back instead of going and the drowning's count started over. It is in
+   the water from the tick it lands. Nobody could repeat it without climbing out and falling
+   in again.
+
+A third failure was my own rule (a swimmer's climb measured on the body, which also rises by
+its stroke, instead of on the ground); corrected in the soak.
+
+Each fix has a named test in `tick/movement.rs`
+(`a_body_let_go_under_deep_water_stays_at_its_depth`,
+`a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`). The soak is four thousand walks
+now (850,000 ticks, seven seconds) so the walking rules are exercised as much as before, and
+takes more on request (`PD_SOAK_WALKS`). **200,000 walks (about 42 million ticks) ran clean.
+Sixteen faults planted one at a time were each caught:** no ceiling on a swimmer, a swimmer
+twice as fast, rising three times as fast, through solids, up any face, half a metre counted
+as no rise, a walker left on the bed in swimming depth, water one metre deep catching a fall,
+no water catching one, the two fixes each reverted, the handler keeping anyone's vertical,
+air at half speed, air back under water, a head a metre under still breathing, and drowning
+that does not double.
+
+Not run: the coverage-guided hour in WSL. The corpus there was made for the old byte layout,
+so it starts over.
+
+## 13. A charm that ends in the water
+
+The last unbuilt piece of the swimming design (server `28599b6`). A charmed mob is a pet, and
+a pet swims with its owner. When the charm ended out in a lake the mob it became stood in the
+water, held by its own rule (a land mob's step into swimming depth is refused), evaded for
+eight seconds and warped home.
+
+A land creature that finds itself in swimming depth is now set down, before it takes a step,
+on the first ground out of swimming depth on the straight line to its home, placed as every
+body is placed (clear of solids, on the ground). From there it is an ordinary land mob: it
+comes for the swimmer as far as the water lets it and evades at the shore. The rule lives in
+the mob's own step (`Entity::step_on`), so it holds however the charm ended (expiry, the
+charmer leaving, porting or taking a new pet) with no change to those four paths. A pet is
+left where it swims; a mob whose home is under water too (none is) has nowhere to go and is
+held as before.
+
+Exploit lens: the mob is moved only toward its own home and only as far as the water's edge,
+so it is no way to carry a mob anywhere; it takes no damage from the water once it cannot
+reach its target (the standing evade rule); a charm ending in the water gains the charmer
+nothing a swim did not already give.
+
+Test: `a_land_mob_found_in_swimming_depth_is_set_down_ashore`, failing with the rule removed.
+The air sheet has three rows for it (31 in all).
+
+**State at the end of the round:** `feat/swimming-air` at server `28599b6`, client `6ff47f3`
+(537 unit and 215 world tests, fmt and clippy clean, all 23 client checks green against it);
+`feat/terrain-sample` unchanged (server `de219a8`, client `9dfe126`); all local, nothing
+pushed, merged, exported or deployed.

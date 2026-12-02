@@ -86,12 +86,12 @@ Determines how quickly the breath meter depletes underwater and how fast the cha
 
 - **What trains it:** Time spent swimming underwater.
 - **Benefit:** Slower breath drain; higher surface and dive speed. At max skill, breath lasts ~3× as long as at skill 0.
-- **Who trains it:** All classes. Kel`varath have a racial bonus (+50 to starting value) — their lizardfolk nature makes them exceptional swimmers.
+- **Who trains it:** All classes. Kel`varath have a racial bonus (+25 to starting value; the user's call, 2026-12-01, was +50 here and +5 in `race_stats.md`) — their lizardfolk nature makes them exceptional swimmers. Trolls start with +5 (`race_stats.md`). As built, the cap is `5 x level + 5`, at most 200, for every class (`docs/design/water_and_swimming.md`).
 
 | Class | Swimming Cap |
 |---|---|
 | All classes | 200 |
-| Kel`varath (racial) | +50 starting bonus |
+| Kel`varath (racial) | +25 starting bonus |
 
 ---
 

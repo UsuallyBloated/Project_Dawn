@@ -1,6 +1,6 @@
 # Water and swimming
 
-**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is built on `feat/terrain-sample` and slice 2 on `feat/swimming-air` (both repos, local, not shipped): see "As built" at the end.**
+**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is built on `feat/terrain-sample` and slice 2 on `feat/swimming-air` (both repos, local, not shipped), and the pieces slice 2 left were built the same day on that branch: see "As built" at the end.**
 
 The user, 2026-12-01: "lets give water a shot. This zone is our sample zone so it will need
 one of every mechanic we will have in the game", and "You will also have to tackle swimming
@@ -306,6 +306,39 @@ with these notes:
   and at once when it fills or runs out.
 - **Corpses and bags:** nothing to build; a test now holds that a body that dies afloat
   leaves its corpse on the bed.
-- **Not built:** a charmed mob handed back at the nearest shore (row 9: it still evades and
-  warps home); water in the walk soak's random grounds (row 10); Enduring Breath; a swimming
-  pose for other players.
+- **Not built in slice 2 itself:** a charmed mob handed back at the nearest shore (row 9)
+  and water in the walk soak's random grounds (row 10), both built the same day (the next
+  section); Enduring Breath; a swimming pose for other players.
+
+## As built: after slice 2 (2026-12-01, the same branch)
+
+Server `28599b6`, client `6ff47f3` on `feat/swimming-air`; no wire change, no migration.
+
+- **Kel`varath are born with 25 Swimming** (the user, asked to choose between the two
+  documents' 5 and 50: "+25"); Trolls keep 5. The start stands above the cap of a
+  Kel`varath's first four levels: nothing lowers a score, the character window shows the cap
+  as no less than the start (25 / 25), and the server's roll adds to it only from level 5,
+  where the level's cap (30) passes it.
+- **The walk soak swims** (row 10). Half its grounds lie partly under one still water: a
+  level over all the ground lower than it, with no edge but its own shores, as a real lake
+  is closed by its banks. The soak holds every tick to this design's rules, written out
+  again and not read from the server's constants: between the bed and the floating height,
+  no further than the skill's share of a run in any direction, turned by solids and held by
+  faces as on land, out only onto ground a walker could step onto, a stroke hurting nobody;
+  a fall caught by water two metres deep or more, where it met the water and for nothing,
+  and by nothing shallower; a vertical kept only from a body in the water; and the air and
+  the drowning against a book of its own.
+- **Its two finds, both fixed.** A body let go under the surface of deep water (a GM flung,
+  or out of flight, down there) was carried up to the floating height in one tick; it is in
+  the water where it is. A body that came down on the bed of water between 1.3 and 2 m deep
+  was not counted as in the water until the next tick, so for that one tick its air came
+  back instead of going; it is in the water from the tick it lands.
+- **A land mob found in swimming depth is set down ashore** (row 9), on the first ground out
+  of swimming depth on the straight line to its home, before it takes a step. The rule
+  lives in the mob's own step, so it holds for a charm that ends by expiry, by the charmer
+  leaving, porting or taking a new pet alike. From the shore it is an ordinary land mob: it
+  comes for the swimmer as far as the water lets it, and evades there.
+- **Quit Game** (found while reading the leave path: a clean quit leaves at once, in a fight
+  too) is as the user wants it: "quit game works as intended right now." Nothing changed.
+- **Still not built:** Enduring Breath; a swimming pose for other players; the surface drawn
+  from below.

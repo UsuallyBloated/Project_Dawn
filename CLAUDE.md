@@ -1335,7 +1335,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
   networking has the detail) and reached the deploy branches with the December bump on
   2026-11-30 (server `429f373`).
-- [ ] **Quit Game is an instant exit from a fight** *(found 2026-12-01 while checking how a
+- [x] **Quit Game is an instant exit from a fight** — **CLOSED 2026-12-01 by user decision:
+  "no, quit game works as intended right now."** Nothing is built and nothing changes: a
+  clean `Disconnect` (the Options menu's Quit Game) leaves at once, the window's X and a
+  dropped link linger 30 seconds, and rule S3 covers the unclean drop only, by design. Do not
+  re-raise it as a finding; if the game is ever opened beyond people the user knows, it is
+  one line of the public-host review. *(Original entry:)* *(found 2026-12-01 while checking how a
   diver leaves the water; read in the code, not tried in play; nothing built)*. A clean
   `Disconnect` reaps the body at once (`handlers.rs`: `conn.clean_disconnect = true`,
   unconditionally; `session.rs` treats it as clean unless the body is in mid-air), and the
@@ -4401,6 +4406,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   all scenery keeps inside it); the rocks along the 60 m Wraith Gate cliff are small against
   it; nobody has walked any of it. **To ship (the user's word):** the minimum client raised
   on both sides (rule L4), both branches merged, a zip and the redeploy together.
+  **Not shipping yet (user, 2026-12-01, asked whether to ship the terrain, swimming and air
+  in one zip and one redeploy: "we arent dont yet").** The side branches stay local and
+  nothing is merged, exported or deployed until the user says the build is done.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4547,6 +4555,50 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rooted swimmer drowns (PvP, the design's row 11). **At the ship:** this branch contains the
   terrain branch, so merging it ships all three; CLAUDE.md's protocol line moves to PD_W0033
   then; the minimum client is raised either way.
+  **The user's three answers, 2026-12-01 ("1. we arent dont yet 2. no, quit game works as
+  intended right now 3. +25"), and the rest of the design built the same day, local on
+  `feat/swimming-air`** (server `28599b6`, client `6ff47f3`; no wire change over slice 2, no
+  migration; `swimming_air_checklist.md` is 31 rows; session note sections 11 to 13). (1)
+  Nothing ships yet. (2) Quit Game stays as it is (its entry under Security is closed). (3)
+  **A Kel`varath is born with 25 Swimming**, between `race_stats.md`'s 5 and
+  `utility_passive.md`'s 50 (both documents now say 25); a Troll keeps 5. The start stands
+  above the cap of a Kel`varath's first four levels (10 to 25): nothing lowers a score, the
+  character window reads 25 / 25, and the server adds to it only from level 5, where the
+  level's cap (30) passes it. A head start, never a higher ceiling: 38 seconds of air and
+  39% of run speed from birth. **The walk soak swims** (the flagged "no water in the walk
+  soak"): half its random grounds lie partly under one still water, a seventh ground shape
+  is an even bank, half the watered walks begin at the water's edge, a Move carries a dive
+  or a rise some of the time, the body has a Swimming skill of 0, 60 or 200 and may begin
+  short of air, and the breath step runs after the movement step against the walk's own
+  book of the air and the drowning. Every tick is held to the water's rules as the design
+  has them, written out again in the soak. **Its first runs found two faults, both in the
+  falling branch, both fixed with a test each:** a body let go under the surface of deep
+  water (a GM flung, or out of flight, down there) was set at the floating height, 13 m up
+  in a tick in the soak's walk, and is now in the water where it is
+  (`a_body_let_go_under_deep_water_stays_at_its_depth`); and a body that came down on the
+  bed of water too shallow to catch it was not counted as in the water until the next tick,
+  so a tick with its head under used no air
+  (`a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`). Neither paid a plain account
+  anything: the first needs a GM's fling or flight, and the second was one tick, on a
+  landing, in which the air came back instead of going (half a second of it, and the
+  drowning's count started over), which nobody can repeat without climbing out and falling
+  in again, head out. Four thousand walks in every `cargo test` now (850,000
+  ticks, seven seconds), `PD_SOAK_WALKS=<n>` for more; 200,000 walks (about 42 million
+  ticks) ran clean, and sixteen faults planted one at a time in the swimming, falling,
+  handler and breath code were each caught. **A land mob found in swimming depth is set down
+  ashore** (the flagged "a charm ending in deep water"): a charmed mob swims with its
+  charmer as any pet does, and when the charm ends out in a lake the mob it becomes is set
+  down, before it takes a step, on the first ground out of swimming depth on the straight
+  line to its home, placed as every body is placed; from there it comes for the swimmer as
+  far as the water lets it and evades at the shore. One home for the rule, the mob's step
+  itself, so it holds however the charm ended; a pet is left where it swims
+  (`a_land_mob_found_in_swimming_depth_is_set_down_ashore`, failing with the rule removed).
+  Suite: 537 unit and 215 world tests, fmt and clippy clean; all 23 client checks green
+  against the server branch. **Still flagged, not built:** Enduring Breath; a swimming pose
+  for other players; the surface drawn from below; a rooted swimmer drowns (PvP); the fuzz
+  hour in WSL on the changed `walk` target (the corpus there was made for the old byte
+  layout). **The user's call still open:** the first drowning hit two seconds after the air
+  runs out.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
