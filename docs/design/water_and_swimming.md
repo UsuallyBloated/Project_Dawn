@@ -280,7 +280,8 @@ with these notes:
 - **The numbers** are the design's: 30 seconds of air to 90 by skill, back ten times as fast
   with the head out; drowning 10 and doubling every two seconds; the head is under when the
   feet ride more than 0.3 m below the floating height. **The first hit comes two seconds
-  after the air runs out**, not at once (the design did not say): a level 1 Warrior's 28 hit
+  after the air runs out**, not at once (the design did not say; the user confirmed it on
+  2026-12-02: "Sounds good"): a level 1 Warrior's 28 hit
   points last four seconds, 1,900 last sixteen.
 - **Swimming is the first skill of a fourth kind**, "utility", beside weapon, armor and
   casting: its cap comes from the level alone (`5 x level + 5`, at most 200) for every class.

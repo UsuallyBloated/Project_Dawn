@@ -4597,8 +4597,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   against the server branch. **Still flagged, not built:** Enduring Breath; a swimming pose
   for other players; the surface drawn from below; a rooted swimmer drowns (PvP); the fuzz
   hour in WSL on the changed `walk` target (the corpus there was made for the old byte
-  layout). **The user's call still open:** the first drowning hit two seconds after the air
-  runs out.
+  layout). **DECIDED 2026-12-02 (user: "Sounds good"):** the first drowning hit comes two
+  seconds after the air runs out, as built. No call of the build's is left open.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
