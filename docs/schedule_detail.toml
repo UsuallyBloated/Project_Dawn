@@ -1149,6 +1149,9 @@ text = "The town rebuilt at 100 m wall to wall (it was 180 m), built November 30
 [[after]]
 text = "Broken ground and swimming, built December 1 on a side branch and not shipped yet: cliffs of 18 to 31 m, three flat-topped rocks with a way up, 199 large rocks across the zone, the first lake (Scar Tarn) and swimming in it without air (nobody drowns yet). It ships as one zip and one redeploy on the user's word, with the minimum client raised so the old zip is refused; then terrain_and_swimming_checklist.md (44 rows). Air, drowning and the Swimming skill (a breath bar; 30 to 90 seconds of air by skill; a Kel`varath born with 25 Swimming) are built too, on a second branch on top of it, and need a protocol change, so they ship with it or at the next bump on the user's word; then swimming_air_checklist.md (31 rows). The user's word on December 1: not shipping yet, more to build first."
 
+[[after]]
+text = "The Gnome animated in game, built December 2 on a side branch (client only, nothing on the server): he stands and breathes, and runs with the run tuned over ten passes of the user's notes, on your own character and on every other Gnome in view. Left: the user looks at it in the editor (open the folder F:/Projects/Project_Dawn-anim in Godot) and runs gnome_animation_checklist.md, 19 rows, about two hours with a second copy for the other-players rows; then notes on the idle, and the next clips (jump, sit, death, cast, a swing). Other players seeing a character sit, swim or fish needs a server change that rides a bump day. Status lives in the To-Do entry 'Character animation'."
+
 # ---------------------------------------------------------------------------------------
 # Risks, from schedule.md section 5 and this autumn.
 

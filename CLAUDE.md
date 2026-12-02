@@ -5648,6 +5648,62 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   gained VARIANTS and GRASS; 21 checks, 481 unit and 201 world tests green; about 1 ms a frame
   on the dev machine in the densest spots. Not built: hand-placed poses (a skeleton against a
   wall), ferns and mushrooms, textures (UVs are laid out for them).
+- [ ] **Character animation: the Gnome's clips, and a pose relay so everyone sees them** *(user,
+  2026-12-01: "Want to try your hand at animating the gnome model?"; ten passes of notes on a
+  run cycle; then on 2026-12-02 "Go on first slice", "Ok for the script to be the source. We
+  can adjust and tune as we go", and the rule: "Players should see each other's characters
+  emoting correctly. Sitting when sitting, running when running, fishing hole fishing etc.")*.
+  **Slice 1 (idle and run) BUILT 2026-12-02 on `feat/gnome-animation` (client worktree
+  `F:\Projects\Project_Dawn-anim`, commit `255fcb5`, local, not pushed, nothing merged or
+  exported), pending the user's eye in the editor and `gnome_animation_checklist.md` (19 rows,
+  on the branch)** (session note `session_2026_12_02_gnome_animation.md`). Client only: no
+  server change, nothing on the wire. **What exists:** the game's `gnome.glb` was a still mesh
+  exported the day before the user rigged it; it is now built by script from the Gnome's
+  Rigify rig. `tools/blender/build_gnome_anims.py` opens the user's `gnome.blend` (never saves
+  it; its hash is the same before and after), keys the clips of `tools/blender/gnome_clips.py`
+  in memory, checks them, and writes the body skinned to its 35 deform bones with one
+  animation per clip (346 KB, 1,666 triangles; byte-identical from run to run) and
+  `gnome_anim.tres` beside it: which clips loop, how fast the run covers ground and where the
+  soles are, so no number is copied into the game's code by hand. `--blend` also writes
+  `gnome_anim.blend` beside the user's file, a copy with the clips in it to open and look at.
+  The **run** is the one tuned with the user (feet under the hips, the head nodding as each
+  foot lands, a real arm swing, a longer stride, the foot folding at the toe joint to push
+  off, the front leg kicked out as the user drew it and landing on its heel, the knees
+  tracking straight ahead); the **idle** is a first version (one breath a loop, the weight
+  drifting from foot to foot, the head wandering) that the user has not given notes on.
+  `RaceModel` hands the notes to a new `RaceAnimator`, which plays `idle` or `run` from how
+  fast the body it rides is moving and paces the run to the ground (2.11 times its own rate
+  at the game's 5 m/s, so the feet do not slide); it reads movement only, so `player.gd` and
+  `remote_player.gd` are untouched and both animate, and the branch merges clean with the
+  swimming branches. **Checks:** the build refuses to export a clip with a leg stretched past
+  its length, a planted foot off the ground or under it, a knee off the hip-to-foot line, an
+  arm in the body, or a loop whose end misses its start (each was a real fault met while
+  tuning the run); `tools/probe_race_animator.gd` (22 checks: the clips, their lengths and
+  loops against the notes, soles on the ground, facing, the right clip and rate for the
+  body's speed, a teleport not read as a sprint); `tools/shot_race_model.gd` pictures a model
+  animating in the engine; all 22 project checks pass on the branch. Reviewed
+  (`/code-review`, two nits, both fixed: the export is staged and moved into place only once
+  read back, and `run_rate` guards a clip with no ground speed). **Exploit lens:** cosmetic;
+  the animator reads the body's position and feeds nothing back, so no clip can move a body,
+  and nothing new is sent or trusted. **Flagged, the user's to judge in the editor:** at the
+  game's run speed the legs go about twice as fast as in the preview videos (a 0.32 m leg at
+  5 m/s; the options are a cap on the rate with a little slide, or a bounding sprint clip);
+  past 2.2 times or under 0.6 times the clip's own rate the feet slide (speed buffs, heavy
+  loads; a walk clip is what is missing below); a dead Gnome lies down and keeps breathing,
+  a seated one stands, and casting, swinging and jumping play no clip yet; strafing and
+  backing up play the forward run; the hands have no finger bones and stay open; the
+  exporter still warns of more than four bone influences on some vertices (the four heaviest
+  are kept); every other race is still a capsule. **Next, slice 2:** jump, sit, death, cast
+  and a melee swing, each tuned with the user as the run was. Jump, cast, swing and death
+  need no wire change (peers already receive `PlayerJumped`, `CastStart` / `CastComplete` /
+  `CastFail`, `Hit` / `Miss` with the attacker's id, and `EntityDied`). **The pose relay
+  (the user's rule, not designed yet):** sitting, swimming and every later activity (fishing,
+  crafting, emotes) need the server to tell the players in view what a character is doing;
+  it holds `is_sitting` and never sends it, and `EntitySpawn` carries no pose, so a late
+  arrival needs a seed. Shape proposed to the user: a pose per player decided from the
+  server's own state, never a client's claim, fanned on change with a rate cap like the jump
+  relay's, one value added per mechanic. A wire change, so it rides a bump day. **Open
+  (user):** whether it rides the same bump as swimming's unshipped PD_W0033.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
