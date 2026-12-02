@@ -1,9 +1,13 @@
-# Gnome Animation Playtest Checklist: idle and run (2026-12-02)
+# Gnome Animation Playtest Checklist: idle, jog and run (2026-12-02)
 
-The Gnome model is now rigged and animated in game: it stands and breathes (`idle`) and runs
-(`run`), on your own character and on every other Gnome you can see. The run is the one tuned
-over ten passes on 2026-12-01 and 12-02; the idle is a first version nobody has given notes on
-yet. Client only: no server change, no redeploy, nothing on the wire.
+The Gnome model is now rigged and animated in game: it stands and breathes (`idle`) and moves
+with one of two gaits, on your own character and on every other Gnome you can see. The `jog`
+is the cycle tuned over ten passes on 2026-12-01 and 12-02; the game uses it for slow
+movement. The `run` is new the same day, from your notes on seeing the jog at full speed
+("double the stride length, maybe adding a slide while both feet are off of the ground",
+"the hand movement is excessive at full speed"): the same footfall and push, a glide between
+steps, calmer arms. The idle is a first version nobody has given notes on yet. Client only:
+no server change, no redeploy, nothing on the wire.
 
 **This is on a side branch, not in any zip.** To see it:
 
@@ -14,8 +18,10 @@ yet. Client only: no server change, no redeploy, nothing on the wire.
 | Thing | What it is | Where the number lives |
 |---|---|---|
 | `idle` | 3.2 s loop: one breath, the weight drifting from foot to foot, the head wandering | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
-| `run` | 0.53 s loop at its own rate, covering 2.37 m/s | same file, the run's numbers |
-| Run speed in game | the clip plays 2.11 times faster at the game's 5 m/s, so the feet keep pace with the ground | `scripts/race_animator.gd` |
+| `jog` | the tuned cycle: a foot on the ground a third of the time, 1.27 m a cycle | same file, `JOG` |
+| `run` | a foot on the ground a sixth of the time, 2.53 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
+| Which gait | the run from 3.7 m/s up (given up again under 3.4), the jog below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
+| At the game's 5 m/s | the run, about four steps a second | |
 
 Tip: the debug console (backtick) should stay free of red lines throughout. If the model is
 missing or frozen, look there first.
@@ -26,8 +32,8 @@ missing or frozen, look there first.
 
 > **Known for now, not bugs** (each is a later clip or a later build): a seated or camping
 > Gnome still stands; a dead Gnome lies down but keeps breathing; casting, swinging and
-> jumping play no clip of their own (the idle or run carries on through them); strafing and
-> backing up play the forward run; every other race is still a capsule.
+> jumping play no clip of their own (the idle or a gait carries on through them); strafing
+> and backing up play the forward gait; every other race is still a capsule.
 
 ## 1 — Standing
 - [ ] **Stand still and watch for ten seconds** → he breathes, his weight drifts from one foot to the other, his head wanders a little; nothing snaps or hitches where the loop repeats. notes:
@@ -35,13 +41,15 @@ missing or frozen, look there first.
 - [ ] **Look at the pose itself** → a relaxed stand you are happy with (arms, hands, knees, how wide he stands). Say what you would change, as with the run. notes:
 
 ## 2 — Running
-- [ ] **Run forward on flat ground** → the run from the previews, facing the way he runs. notes:
-- [ ] **Watch the feet against the ground** → they keep pace with it; no skating. notes:
-- [ ] **Judge the leg speed** → at the game's run speed his legs go about twice as fast as in the preview videos. Does it read as a quick little run, or as frantic? notes:
+- [ ] **Run forward on flat ground** → the long-striding run: both feet off the ground between steps, front leg out and back leg trailing, about four steps a second, facing the way he runs. notes:
+- [ ] **Watch the feet against the ground** → the planted foot keeps pace with it; no skating. notes:
+- [ ] **Judge the glide** → is the time in the air right, too floaty, or still too busy? notes:
+- [ ] **Judge the arms** → calmer than before at full speed. Enough, or still too much? notes:
 - [ ] **Stop** → he settles back into the stand within a moment, no snap. notes:
 - [ ] **Turn on the spot (right-drag)** → he turns standing; no run starts. notes:
 - [ ] **Run up and down a hill** → the run plays the same; feet near the slope. notes:
-- [ ] **Run with a speed buff (Spirit of Wolf or Selos' Melody), or heavily loaded** → the run speeds up or slows with him. Past about 5.2 m/s, or under about 1.4 m/s, the feet start to slide a little: say if it bothers you. notes:
+- [ ] **Run with a speed buff (Spirit of Wolf or Selos' Melody)** → the run speeds up with him, feet still pacing the ground. notes:
+- [ ] **Move slowly: heavily loaded or snared, under about 3.5 m/s** → he drops into the jog (the cycle from the ten passes), and back into the run when he speeds up, without a hitch or a swapped foot where one takes over. Under about 1.4 m/s the feet start to slide a little (a walk is what is missing). notes:
 
 ## 3 — Other players (two seats, both on this branch)
 Run two copies from the editor (Debug, Customize Run Instances, two instances) and log a

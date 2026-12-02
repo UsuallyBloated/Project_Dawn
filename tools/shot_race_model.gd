@@ -6,8 +6,9 @@ extends SceneTree
 # Run from a desktop session (it opens a window):
 #   godot --path . -s tools/shot_race_model.gd -- --out <dir> [--race Gnome] [--speed 5.0]
 # Files: <dir>/race_<race>_idle.png (four moments of the idle, from the front quarter)
-#        <dir>/race_<race>_run.png  (eight moments across one run cycle: from the side on
-#                                    top, from behind as the game's camera sees it below)
+#        <dir>/race_<race>_run.png  (eight moments across one cycle of the gait the game
+#                                    plays at that speed: from the side on top, from
+#                                    behind as the game's camera sees it below)
 #
 # For looking, not a check: tools/probe_race_animator.gd holds the rules.
 
@@ -127,14 +128,20 @@ func _run() -> void:
 	_strip([idle]).save_png(idle_path)
 	print("wrote ", idle_path)
 
-	# moving: up to speed first, then eight moments two physics ticks apart
+	# moving: up to speed first, then eight moments spread over one cycle of whatever
+	# gait the animator chose for the speed
 	for k in 40:
 		_body.global_position += Vector3.FORWARD * _speed * dt
 		await physics_frame
+	var player: AnimationPlayer = _body.find_children("*", "AnimationPlayer", true, false)[0]
+	var cycle: float = player.current_animation_length / maxf(player.speed_scale, 0.01)
+	var apart: int = maxi(1, roundi(cycle / dt / 8.0))
+	print("playing ", player.current_animation, " at ", snappedf(player.speed_scale, 0.01),
+		" times its own rate: a cycle every ", snappedf(cycle, 0.001), " s")
 	var side: Array = []
 	var behind: Array = []
 	for i in 8:
-		for k in 2:
+		for k in apart:
 			_body.global_position += Vector3.FORWARD * _speed * dt
 			await physics_frame
 		_look(Vector3(-2.6, 0.2, 0.0))

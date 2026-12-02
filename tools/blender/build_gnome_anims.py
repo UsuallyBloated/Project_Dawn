@@ -10,8 +10,9 @@
 #   out.glb          the body skinned to the rig's deform bones, with one animation per
 #                    clip of gnome_clips.py (default: assets/models/characters/gnome/gnome.glb)
 #   out_anim.tres    beside it: what the game needs to know about the clips that the glTF
-#                    cannot carry (which loop, how fast the run covers ground) and where the
-#                    model's feet are, so no number is copied by hand into the game's code
+#                    cannot carry (which loop, how fast each gait covers ground and from what
+#                    speed it is used) and where the model's feet are, so no number is copied
+#                    by hand into the game's code
 #   copy.blend       only with --blend: a copy of the rig file with the clips in it, one NLA
 #                    track each, to open and look at. Script output; never edit it by hand.
 #
@@ -66,8 +67,9 @@ def check_loop(rig, scene, name, frames, checks):
     checks.need(worst <= LOOP_SLACK, "%s: the loop's end meets its start (joints differ by %.4f m)" % (name, worst))
 
 
-def check_run(rig, scene, measure, rest, sole, checks):
-    frames = clips.RUN_FRAMES
+def check_gait(name, rig, scene, measure, rest, sole, checks):
+    gait = clips.CLIPS[name]["gait"]
+    frames = gait.frames
     straightest, bowed, planted_off, sunk = 0.0, 0.0, 0.0, 0.0
     for frame, sub, phase in half_frames(frames):
         scene.frame_set(frame, subframe=sub)
@@ -78,26 +80,26 @@ def check_run(rig, scene, measure, rest, sole, checks):
             low = measure.lowest(("DEF-foot", "DEF-toe"), side)
             sunk = max(sunk, sole - low)
             # on the ground from its landing until a twentieth of a cycle before it leaves
-            if own < clips.STANCE - 0.05:
+            if own < gait.stance - 0.05:
                 planted_off = max(planted_off, abs(low - sole))
     checks.need(straightest <= LEG_LIMIT,
-                "run: no leg straighter than %.3f of its length (straightest %.3f)" % (LEG_LIMIT, straightest))
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
     checks.need(bowed <= KNEE_SLACK,
-                "run: knees on the hip-to-ankle line from the front (furthest off %.3f m)" % bowed)
+                "%s: knees on the hip-to-ankle line from the front (furthest off %.3f m)" % (name, bowed))
     checks.need(planted_off <= GROUND_SLACK,
-                "run: the planted foot stays on the ground (furthest off %.3f m)" % planted_off)
-    checks.need(sunk <= GROUND_SLACK, "run: no foot under the ground (deepest %.3f m)" % sunk)
+                "%s: the planted foot stays on the ground (furthest off %.3f m)" % (name, planted_off))
+    checks.need(sunk <= GROUND_SLACK, "%s: no foot under the ground (deepest %.3f m)" % (name, sunk))
     deepest, where = 0.0, "-"
     for frame in range(frames):
         scene.frame_set(frame)
         depth, at = measure.arm_clip()
         if depth > deepest:
             deepest, where = depth, "%s at frame %d" % (at, frame)
-    checks.need(deepest <= CLIP_SLACK, "run: arms clear of the body (deepest %.3f m, %s)" % (deepest, where))
-    check_loop(rig, scene, "run", frames, checks)
+    checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
+    check_loop(rig, scene, name, frames, checks)
 
 
-def check_idle(rig, scene, measure, rest, sole, checks):
+def check_idle(name, rig, scene, measure, rest, sole, checks):
     frames = clips.IDLE_FRAMES
     straightest, off, deepest, where = 0.0, 0.0, 0.0, "-"
     for frame in range(0, frames, 4):
@@ -114,9 +116,6 @@ def check_idle(rig, scene, measure, rest, sole, checks):
     checks.need(off <= GROUND_SLACK, "idle: both feet stay on the ground (furthest off %.3f m)" % off)
     checks.need(deepest <= CLIP_SLACK, "idle: arms clear of the body (deepest %.3f m, %s)" % (deepest, where))
     check_loop(rig, scene, "idle", frames, checks)
-
-
-CHECKS = {"run": check_run, "idle": check_idle}
 
 
 def export_glb(rig, scene, path):
@@ -162,8 +161,9 @@ def write_notes(path, feet_y):
         clip = clips.CLIPS[name]
         fields = ['"length": %.4f' % (clip["frames"] / clips.FPS),
                   '"loop": %s' % ("true" if clip["loop"] else "false")]
-        if "ground_speed" in clip:
-            fields.append('"ground_speed": %.3f' % clip["ground_speed"])
+        if "gait" in clip:
+            fields.append('"ground_speed": %.3f' % clip["gait"].ground_speed)
+            fields.append('"from_speed": %.2f' % clip["from_speed"])
         lines.append('"%s": { %s }' % (name, ", ".join(fields)))
     text = "\n".join([
         '[gd_resource type="Resource" format=3]',
@@ -209,7 +209,8 @@ def main():
     clips.build(rig)
     for name in clips.CLIPS:
         rig.show(name)
-        CHECKS[name](rig, scene, measure, rest, sole, checks)
+        check = check_gait if "gait" in clips.CLIPS[name] else check_idle
+        check(name, rig, scene, measure, rest, sole, checks)
     if checks.failed:
         print("%d check(s) failed; nothing exported" % checks.failed)
         sys.exit(1)
@@ -236,11 +237,13 @@ def main():
     notes = os.path.splitext(out)[0] + "_anim.tres"
     write_notes(notes, sole)
     print("wrote %s (%d bytes, %d joints, %d triangles)" % (out, os.path.getsize(out), skin, triangles))
-    print("wrote %s (run covers %.3f m/s at its own rate)" % (notes, clips.RUN_GROUND_SPEED))
+    print("wrote %s (%s)" % (notes, ", ".join(
+        "%s covers %.3f m/s at its own rate" % (name, clip["gait"].ground_speed)
+        for name, clip in clips.CLIPS.items() if "gait" in clip)))
 
     if args.blend:
         rig.show("run")
-        scene.frame_start, scene.frame_end = 0, clips.RUN_FRAMES
+        scene.frame_start, scene.frame_end = 0, clips.CLIPS["run"]["frames"]
         scene.frame_set(0)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.blend), copy=True)
         print("wrote %s (a copy; %s was not saved)" % (os.path.abspath(args.blend), source))

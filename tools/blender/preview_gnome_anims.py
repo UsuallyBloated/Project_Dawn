@@ -2,14 +2,20 @@
 #
 #   blender --background --factory-startup --disable-autoexec \
 #       <Project_Dawn_Source>/models/characters/gnome/gnome.blend \
-#       --python tools/blender/preview_gnome_anims.py -- <clip> <out dir>
+#       --python tools/blender/preview_gnome_anims.py -- <clip> <out dir> [numbers]
 #
 # <out dir> must be an absolute path. It builds the clips fresh from gnome_clips.py (the
 # rig file is never saved) and writes:
 #
 #   <clip>_sheet.png     eight poses across the clip, from the side, front, quarter and back
-#   <clip>_preview.mp4   side and front views looping, at speed and then at half speed; the
-#                        run also has a close strip of the feet along the bottom
+#   <clip>_preview.mp4   side and front views looping. A running gait is shown as the game
+#                        plays it (SHOW_SPEED: the clip sped up to the body's speed, since
+#                        that is what a player sees, not the clip's own rate), then at half
+#                        that, with a close strip of the feet along the bottom.
+#
+# With `numbers` it renders nothing and prints the left leg every half frame instead: how
+# straight it is, the knee's bend, the thigh's and shin's angles, where the ankle is and
+# what touches the ground. That table is how a gait is tuned.
 #
 # Workbench renders in placeholder colours; the ground is put at the soles (the gnome's
 # soles sit a little under its origin).
@@ -24,12 +30,15 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gnome_clips as clips  # noqa: E402
-from anim_measure import Measure  # noqa: E402
+from anim_measure import Measure, half_frames  # noqa: E402
 from rigify_keys import Rig, find_character  # noqa: E402
 
 TILE = (300, 380)            # one pose on the sheet
 VIEW = (420, 532)            # one view in the video
 STRIP_HEIGHT = 300           # the feet strip under the video's two views
+# Metres a second each gait is shown at: the game's run speed, and a loaded walk-run.
+SHOW_SPEED = {"run": 5.0, "jog": 3.0}
+SHOW_SECONDS = 4.0           # of video at each of the two speeds
 
 
 def aim(cam, centre, yaw_deg, tilt_deg, dist=6.0):
@@ -51,10 +60,11 @@ def make_camera(scene, name, yaw_deg, tilt_deg, scale=1.45, centre=(0.0, 0.0, 0.
     return cam
 
 
-def render_pixels(scene, out, cam, size, frame, subframe=0.0):
+def render_pixels(scene, out, cam, size, at):
+    """One picture of the clip at frame `at` (which may fall between two frames)."""
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = size
-    scene.frame_set(frame, subframe=subframe)
+    scene.frame_set(int(at), subframe=at - int(at))
     path = os.path.join(out, "_tile.png")
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -74,23 +84,47 @@ def save_pixels(arr, path):
     bpy.data.images.remove(out)
 
 
+def print_numbers(scene, name, measure, rest, sole):
+    clip = clips.CLIPS[name]
+    gait = clip.get("gait")
+    print("NUM  %s: %d frames%s" % (name, clip["frames"], "" if gait is None else
+          ", on the ground %.2f of the cycle, %.3f m/s at its own rate, %.2f m a cycle" % (
+              gait.stance, gait.ground_speed, gait.ground_speed * gait.frames / clips.FPS)))
+    for frame, sub, phase in half_frames(clip["frames"]):
+        scene.frame_set(frame, subframe=sub)
+        leg = measure.leg("L", rest.leg)
+        where = "" if gait is None else ("ground" if phase < gait.stance else "air")
+        print("NUM  f%05.1f %-6s straight %.3f knee %5.1f | thigh %+6.1f shin %+6.1f | ankle ahead %+.3f z %.3f | foot %+.3f toes %+.3f over the ground | knee out %+.3f | head %.3f" % (
+            frame + sub, where, leg["straight"], leg["knee"], leg["thigh"], leg["shin"],
+            leg["ankle_ahead"], leg["ankle_z"],
+            measure.lowest(("DEF-foot",), "L") - sole, measure.lowest(("DEF-toe",), "L") - sole,
+            leg["knee_out"], measure.rig.world("DEF-spine.006", True).z))
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
-    if len(args) != 2 or args[0] not in clips.CLIPS or not os.path.isabs(args[1]):
-        raise SystemExit("usage: ... -- <%s> <absolute out dir>" % "|".join(clips.CLIPS))
-    name, out = args
+    numbers = len(args) == 3 and args[2] == "numbers"
+    if len(args) not in (2, 3) or args[0] not in clips.CLIPS or not os.path.isabs(args[1]) or (
+            len(args) == 3 and not numbers):
+        raise SystemExit("usage: ... -- <%s> <absolute out dir> [numbers]" % "|".join(clips.CLIPS))
+    name, out = args[0], args[1]
     os.makedirs(out, exist_ok=True)
     frames = clips.CLIPS[name]["frames"]
+    gait = clips.CLIPS[name].get("gait")
 
     scene = bpy.context.scene
     scene.render.fps = clips.FPS
     armature, body = find_character()
     body.data.validate(verbose=False)
     rig = Rig(armature, body)
-    clips.setup(rig)
-    sole = Measure(rig).lowest()
+    rest = clips.setup(rig)
+    measure = Measure(rig)
+    sole = measure.lowest()
     clips.build(rig)
     rig.show(name)
+    if numbers:
+        print_numbers(scene, name, measure, rest, sole)
+        return
 
     # ---- the stage ----------------------------------------------------------
     for obj in scene.objects:
@@ -120,39 +154,43 @@ def main():
     strip_cam = make_camera(scene, "preview_feet", 90.0, 3.0, 0.84, (0.0, 0.05, 0.125))
 
     # ---- the sheet: eight poses, four views ---------------------------------
-    poses = [round(i * frames / 8) for i in range(8)]
-    rows = [np.concatenate([render_pixels(scene, out, cam, TILE, f) for f in poses], axis=1)
+    poses = [i * frames / 8.0 for i in range(8)]
+    rows = [np.concatenate([render_pixels(scene, out, cam, TILE, at) for at in poses], axis=1)
             for cam in (side, front, quarter, back)]
     sheet = np.concatenate(list(reversed(rows)), axis=0)          # image rows run bottom-up
     save_pixels(sheet, os.path.join(out, name + "_sheet.png"))
     print("wrote", os.path.join(out, name + "_sheet.png"))
 
-    # ---- the video ----------------------------------------------------------
-    feet = name == "run"
-    # a short clip is rendered at every half frame so it can also be shown at half speed
-    halves = frames <= 32
-    steps = [(k // 2, 0.5 * (k % 2)) for k in range(2 * frames)] if halves else [(f, 0.0) for f in range(frames)]
+    # ---- the video: the clip's frame for each frame of video ----------------
+    if gait is None:
+        times = [float(f) for f in range(frames)] * 3
+    else:
+        rate = SHOW_SPEED[name] / gait.ground_speed      # clip frames a frame of video
+        count = int(SHOW_SECONDS * clips.FPS)
+        times = [(k * rate) % frames for k in range(count)]
+        times += [(k * rate * 0.5) % frames for k in range(count)]
+        print("video: %s at %.1f m/s (the clip %.2f times its own rate), then at half that" % (
+            name, SHOW_SPEED[name], rate))
     stills = []
-    for k, (frame, sub) in enumerate(steps):
-        picture = np.concatenate([render_pixels(scene, out, side, VIEW, frame, sub),
-                                  render_pixels(scene, out, front, VIEW, frame, sub)], axis=1)
-        if feet:
-            under = render_pixels(scene, out, strip_cam, (2 * VIEW[0], STRIP_HEIGHT), frame, sub)
+    for k, at in enumerate(times):
+        picture = np.concatenate([render_pixels(scene, out, side, VIEW, at),
+                                  render_pixels(scene, out, front, VIEW, at)], axis=1)
+        if gait is not None:
+            under = render_pixels(scene, out, strip_cam, (2 * VIEW[0], STRIP_HEIGHT), at)
             picture = np.concatenate([under, picture], axis=0)    # rows run bottom-up
-        still = "_vid_%03d.png" % k
+        still = "_vid_%04d.png" % k
         save_pixels(picture, os.path.join(out, still))
         stills.append(still)
-    order = stills[::2] * 4 + stills * 3 if halves else stills * 3
     video = os.path.join(out, name + "_preview.mp4")
     editor = scene.sequence_editor_create()
     strips = editor.strips if hasattr(editor, "strips") else editor.sequences
-    strip = strips.new_image(name="loop", filepath=os.path.join(out, order[0]), channel=1, frame_start=1)
-    for still in order[1:]:
+    strip = strips.new_image(name="loop", filepath=os.path.join(out, stills[0]), channel=1, frame_start=1)
+    for still in stills[1:]:
         strip.elements.append(still)
     scene.render.use_sequencer = True
     scene.render.resolution_x = 2 * VIEW[0]
-    scene.render.resolution_y = VIEW[1] + (STRIP_HEIGHT if feet else 0)
-    scene.frame_start, scene.frame_end = 1, len(order)
+    scene.render.resolution_y = VIEW[1] + (STRIP_HEIGHT if gait is not None else 0)
+    scene.frame_start, scene.frame_end = 1, len(stills)
     settings = scene.render.image_settings
     if hasattr(settings, "media_type"):
         settings.media_type = "VIDEO"
