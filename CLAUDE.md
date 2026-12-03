@@ -5721,6 +5721,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   server's own state, never a client's claim, fanned on change with a rate cap like the jump
   relay's, one value added per mechanic. A wire change, so it rides a bump day. **Open
   (user):** whether it rides the same bump as swimming's unshipped PD_W0033.
+  **The animation list (user, 2026-12-02: "Build a todo list for these animations"; order
+  agreed the same day: backing up, then one-shot clips with the jump, then the walk; the jog
+  stays as tuned).** Each clip is tuned with the user on its video before it counts as built:
+  (1) **backing up** plays the gait in reverse (no new clip; the animator reads the direction
+  of travel against the facing); (2) **one-shot clips** in `RaceAnimator` (a clip played once
+  over the loop, then back), the base every clip below needs; (3) **jump** (take-off, hang,
+  landing; peers already get `PlayerJumped`); (4) **walk** for under about 1.4 m/s (the feet
+  slide there now); (5) **strafing**, side-step clips left and right, the gaits blended toward
+  them by direction; (6) **turning on the spot**, a short shuffle while the facing turns
+  standing; (7) **lean** into turns and forward on speeding up, in code; (8) **idle notes**
+  and short one-off fidgets; (9) **sit and stand**, then **death** (a dead Gnome keeps
+  breathing now), **cast** and a **melee swing** (sit needs the pose relay for peers);
+  (10) **swimming** strokes once swimming ships (the relay again); (11) **feet on slopes**
+  (each foot bent onto the ground), last.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
