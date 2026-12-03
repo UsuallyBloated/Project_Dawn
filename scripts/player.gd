@@ -180,11 +180,14 @@ var _pre_death_zoom: float = 0.0
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var visual: MeshInstance3D = $Visual
+# The race model's animator (scripts/race_animator.gd), told when the body
+# jumps and lands; null for a race that keeps the capsule.
+var _race_anim: RaceAnimator
 
 func _ready() -> void:
 	# Swap the capsule for the local player's race model (no-op for races
 	# without a custom model). Remote peers do the same from their own race.
-	RaceModel.apply(visual, PlayerStats.race)
+	_race_anim = RaceModel.apply(visual, PlayerStats.race)
 	process_priority = FRAME_STEP_PRIORITY
 	_obstacles = ZoneObstacles.shared()
 	# The camera stops at walls and buildings (zone_camera_blockers.gd): shapes
@@ -492,6 +495,8 @@ func _physics_process(delta: float) -> void:
 		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
 			velocity.y = JUMP_VELOCITY
 			_jump_pending = true
+			if _race_anim:
+				_race_anim.jumped()
 		else:
 			velocity.y = maxf(velocity.y, 0.0)
 	else:
@@ -556,6 +561,9 @@ func _physics_process(delta: float) -> void:
 	# sent between frames): the start of the step the obstacles judge below.
 	var frame_start := Vector2(global_position.x, global_position.z)
 	move_and_slide()
+	# Down again after a jump (the animator ignores this on any other frame).
+	if _race_anim and is_on_floor():
+		_race_anim.landed()
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -647,6 +655,8 @@ func start_flight(speed: float) -> void:
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
 	_jump_pending = false
+	if _race_anim:
+		_race_anim.stop_actions()   # a jump taken to the air ends here
 	_autorun = false
 	if state != PlayerState.STANDING:
 		_enter_state(PlayerState.STANDING)

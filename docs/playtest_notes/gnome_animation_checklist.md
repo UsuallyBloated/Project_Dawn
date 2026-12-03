@@ -31,9 +31,9 @@ missing or frozen, look there first.
 - [ ] Logged in to the R720 on a Gnome, third-person camera. notes:
 
 > **Known for now, not bugs** (each is a later clip or a later build): a seated or camping
-> Gnome still stands; a dead Gnome lies down but keeps breathing; casting, swinging and
-> jumping play no clip of their own (the idle or a gait carries on through them); strafing
-> and backing up play the forward gait; every other race is still a capsule.
+> Gnome still stands; a dead Gnome lies down but keeps breathing; casting and swinging play
+> no clip of their own (the idle or a gait carries on through them); strafing plays the
+> forward gait; every other race is still a capsule.
 
 ## 1 — Standing
 - [ ] **Stand still and watch for ten seconds** → he breathes, his weight drifts from one foot to the other, his head wanders a little; nothing snaps or hitches where the loop repeats. notes:
@@ -49,7 +49,19 @@ missing or frozen, look there first.
 - [ ] **Turn on the spot (right-drag)** → he turns standing; no run starts. notes:
 - [ ] **Run up and down a hill** → the run plays the same; feet near the slope. notes:
 - [ ] **Run with a speed buff (Spirit of Wolf or Selos' Melody)** → the run speeds up with him, feet still pacing the ground. notes:
-- [ ] **Move slowly: heavily loaded or snared, under about 3.5 m/s** → he drops into the jog (the cycle from the ten passes), and back into the run when he speeds up, without a hitch or a swapped foot where one takes over. Under about 1.4 m/s the feet start to slide a little (a walk is what is missing). notes:
+- [ ] **Move slowly: heavily loaded or snared, under about 3.5 m/s** → he drops into the jog (the cycle from the ten passes), and back into the run when he speeds up, without a hitch or a swapped foot where one takes over. notes:
+
+## 2b — Backing up, the walk and the jump (added 2026-12-02)
+- [ ] **Back up (S) at full speed** → the run plays in reverse: the feet step backward and keep pace with the ground. notes:
+- [ ] **Strafe left and right** → still the forward gait for now (side steps are a later clip); no reversing. notes:
+- [ ] **Back up diagonally (S+A)** → reversed, like straight back. notes:
+- [ ] **Move slowly (snared or heavily loaded, under about 1.2 m/s)** → he walks: a foot always on the ground, heel then toe, upright, arms swinging a little. Speeding up, the jog takes over without a hitch. notes:
+- [ ] **Judge the walk** → the pace, the bob, the arms: what would you change? notes:
+- [ ] **Jump standing still** → the push off the toes, the knees drawn up at the top, the legs reaching down, then the knees taking the weight as he lands and rising into the stand. notes:
+- [ ] **Jump while running** → the same jump in the air; on landing he runs straight on with no crouch. notes:
+- [ ] **Jump off a ledge or down a slope** → if he is still falling when the jump ends, the legs keep reaching down (a small paddle) until he lands. notes:
+- [ ] **Watch a partner jump** → the same jump on their Gnome, in step with the hop. notes:
+- [ ] **Judge the jump** → height of the tuck, the arms, the landing's crouch: what would you change? notes:
 
 ## 3 — Other players (two seats, both on this branch)
 Run two copies from the editor (Debug, Customize Run Instances, two instances) and log a

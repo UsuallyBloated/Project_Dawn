@@ -37,8 +37,26 @@ TILE = (300, 380)            # one pose on the sheet
 VIEW = (420, 532)            # one view in the video
 STRIP_HEIGHT = 300           # the feet strip under the video's two views
 # Metres a second each gait is shown at: the game's run speed, and a loaded walk-run.
-SHOW_SPEED = {"run": 5.0, "jog": 3.0}
+SHOW_SPEED = {"run": 5.0, "jog": 3.0, "walk": 1.0}
 SHOW_SECONDS = 4.0           # of video at each of the two speeds
+# The jump's clips are shown as one jump, the body raised along the game's own arc (player.gd:
+# 7 m/s up, 20 m/s2 down), since the clips key only what the limbs do against it.
+JUMP_UP, GRAVITY = 7.0, 20.0
+JUMP_CLIPS = ("jump", "fall", "land")
+STAND_FRAMES = 12            # of the idle before and after the jump, at its own rate
+
+
+def jump_sequence():
+    """(clip, clip frame, height) for each frame of a jump's video: a stand, the jump on the
+    arc, the landing, a stand; twice, the second time at half speed."""
+    once = [("idle", float(f), 0.0) for f in range(STAND_FRAMES)]
+    for f in range(clips.JUMP_FRAMES + 1):
+        t = f / clips.FPS
+        once.append(("jump", float(f), max(0.0, JUMP_UP * t - 0.5 * GRAVITY * t * t)))
+    once += [("land", float(f), 0.0) for f in range(1, clips.LAND_FRAMES + 1)]
+    once += [("idle", float(f), 0.0) for f in range(1, STAND_FRAMES)]
+    slow = [step for step in once for _ in range(2)]
+    return once + once + slow
 
 
 def aim(cam, centre, yaw_deg, tilt_deg, dist=6.0):
@@ -149,6 +167,11 @@ def main():
     scene.world.color = (0.80, 0.82, 0.84)
     side = make_camera(scene, "preview_side", 90.0, 4.0)
     front = make_camera(scene, "preview_front", 0.0, 6.0)
+    # the jump's video needs room above the head for the arc's 1.2 m
+    side_video, front_video = side, front
+    if name in JUMP_CLIPS:
+        side_video = make_camera(scene, "preview_side_tall", 90.0, 4.0, 2.6, (0.0, 0.0, 1.15))
+        front_video = make_camera(scene, "preview_front_tall", 0.0, 6.0, 2.6, (0.0, 0.0, 1.15))
     quarter = make_camera(scene, "preview_quarter", 35.0, 14.0)
     back = make_camera(scene, "preview_back", 180.0, 10.0)
     strip_cam = make_camera(scene, "preview_feet", 90.0, 3.0, 0.84, (0.0, 0.05, 0.125))
@@ -162,7 +185,12 @@ def main():
     print("wrote", os.path.join(out, name + "_sheet.png"))
 
     # ---- the video: the clip's frame for each frame of video ----------------
-    if gait is None:
+    steps = None
+    if name in JUMP_CLIPS:
+        steps = jump_sequence()
+        times = [s[1] for s in steps]
+        print("video: a standing jump on the game's arc, twice at its own speed, then at half")
+    elif gait is None:
         times = [float(f) for f in range(frames)] * 3
     else:
         rate = SHOW_SPEED[name] / gait.ground_speed      # clip frames a frame of video
@@ -172,9 +200,16 @@ def main():
         print("video: %s at %.1f m/s (the clip %.2f times its own rate), then at half that" % (
             name, SHOW_SPEED[name], rate))
     stills = []
+    shown, base_z = name, armature.location.z
     for k, at in enumerate(times):
-        picture = np.concatenate([render_pixels(scene, out, side, VIEW, at),
-                                  render_pixels(scene, out, front, VIEW, at)], axis=1)
+        if steps is not None:
+            clip, _, height = steps[k]
+            if clip != shown:
+                rig.show(clip)
+                shown = clip
+            armature.location.z = base_z + height
+        picture = np.concatenate([render_pixels(scene, out, side_video, VIEW, at),
+                                  render_pixels(scene, out, front_video, VIEW, at)], axis=1)
         if gait is not None:
             under = render_pixels(scene, out, strip_cam, (2 * VIEW[0], STRIP_HEIGHT), at)
             picture = np.concatenate([under, picture], axis=0)    # rows run bottom-up

@@ -49,17 +49,19 @@ const MODELS: Dictionary = {
 # custom model. No-op for races without an entry. The model is parented under
 # `mount` so the player's first-person hide (mount.visible = false) cascades to
 # it; because `mount` sits at the capsule's centre we subtract mount.position.y
-# so the model still lands feet-on-ground in world space.
-static func apply(mount: MeshInstance3D, race: String) -> void:
+# so the model still lands feet-on-ground in world space. Returns the model's
+# animator (which the body tells about jumps), or null for a model without
+# clips or a race that keeps the capsule.
+static func apply(mount: MeshInstance3D, race: String) -> RaceAnimator:
 	if mount == null:
-		return
+		return null
 	var cfg: Dictionary = MODELS.get(race, {})
 	if cfg.is_empty():
-		return
+		return null
 	var packed: PackedScene = load(cfg["scene"])
 	if packed == null:
 		push_warning("RaceModel: could not load %s for race %s" % [cfg["scene"], race])
-		return
+		return null
 
 	var notes: Resource = null
 	if cfg.has("anim"):
@@ -84,4 +86,5 @@ static func apply(mount: MeshInstance3D, race: String) -> void:
 			(node as Node3D).visible = false
 
 	if notes != null:
-		RaceAnimator.attach(inst, notes)
+		return RaceAnimator.attach(inst, notes)
+	return null

@@ -46,11 +46,16 @@ func _run() -> void:
 	var clips: Dictionary = notes.get_meta("clips", {})
 	var ground_speed: float = float(clips.get("run", {}).get("ground_speed", 0.0))
 	var jog_speed: float = float(clips.get("jog", {}).get("ground_speed", 0.0))
+	var walk_speed: float = float(clips.get("walk", {}).get("ground_speed", 0.0))
 	var run_from: float = float(clips.get("run", {}).get("from_speed", 0.0))
-	_check(clips.has("idle") and ground_speed > 0.0 and jog_speed > 0.0,
-		"the notes list idle, jog and run, and how fast each gait covers ground (%.3f and %.3f m/s)" % [jog_speed, ground_speed])
-	_check(run_from > 1.0 and float(clips.get("jog", {}).get("from_speed", -1.0)) == 0.0,
-		"the jog is for any movement and the run takes over at a speed of its own (%.1f m/s)" % run_from)
+	var jog_from: float = float(clips.get("jog", {}).get("from_speed", 0.0))
+	_check(clips.has("idle") and walk_speed > 0.0 and ground_speed > 0.0 and jog_speed > 0.0,
+		"the notes list idle, walk, jog and run, and how fast each gait covers ground (%.3f, %.3f and %.3f m/s)" % [walk_speed, jog_speed, ground_speed])
+	_check(float(clips.get("walk", {}).get("from_speed", -1.0)) == 0.0 and jog_from > 0.5 and run_from > jog_from,
+		"the walk is for any movement, the jog takes over at %.1f m/s and the run at %.1f" % [jog_from, run_from])
+	for one_shot: String in ["jump", "land"]:
+		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
+	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
 
 	# A body with a capsule "Visual" a metre up, as the player scenes have.
 	var body := CharacterBody3D.new()
@@ -128,9 +133,31 @@ func _run() -> void:
 	await _move(body, Vector3.FORWARD, run_from - 0.15, 0.6)
 	_check(animator.current_clip() == &"jog", "just under the run's starting speed, a body jogging keeps the jog")
 
-	await _move(body, Vector3.RIGHT, 1.0, 0.6)
-	_check(animator.current_clip() == &"jog" and absf(player.speed_scale - RaceAnimator.GAIT_RATE_MIN) <= RATE_SLACK,
-		"a crawl jogs, at the slowest rate (%.2f)" % player.speed_scale)
+	# Slow movement walks; a walk at a stroll's speed plays near its own rate.
+	await _move(body, Vector3.FORWARD, 0.8, 1.0)
+	_check(animator.current_clip() == &"walk" and absf(player.speed_scale - 0.8 / walk_speed) <= RATE_SLACK,
+		"at 0.8 m/s the walk plays, at %.2f times its own rate (it plays at %.2f)" % [0.8 / walk_speed, player.speed_scale])
+	await _move(body, Vector3.FORWARD, jog_from + 0.2, 0.6)
+	_check(animator.current_clip() == &"jog", "past the jog's starting speed (%.1f m/s) the jog takes over" % jog_from)
+
+	# Backing up plays the gait in reverse; a strafe plays it forward. The body faces -Z.
+	await _move(body, Vector3.BACK, 5.0, 0.6)
+	_check(animator.current_clip() == &"run" and animator.is_backing(), "backing up at run speed plays the run, read as backing up")
+	_check(absf(player.speed_scale + want) <= RATE_SLACK,
+		"the run plays in reverse at the same rate (%.2f, wanted %.2f)" % [player.speed_scale, -want])
+	var pos_a: float = player.current_animation_position
+	await _move(body, Vector3.BACK, 5.0, 0.1)
+	var went: float = fposmod(player.current_animation_position - pos_a + player.current_animation_length * 0.5,
+		player.current_animation_length) - player.current_animation_length * 0.5
+	_check(went < -0.05, "backing up, the clip runs backward (%.3f s in 0.1 s)" % went)
+	await _move(body, Vector3.RIGHT, 5.0, 0.6)
+	_check(not animator.is_backing() and player.speed_scale > 0.0, "a strafe plays the gait forward (rate %.2f)" % player.speed_scale)
+	body.rotation.y = PI * 0.5            # now facing -X
+	await _move(body, Vector3.RIGHT, 5.0, 0.6)
+	_check(animator.is_backing() and player.speed_scale < 0.0, "turned to face -X, moving +X is backing up (rate %.2f)" % player.speed_scale)
+	await _move(body, Vector3.LEFT, 5.0, 0.6)
+	_check(not animator.is_backing() and player.speed_scale > 0.0, "and moving -X is forward again (rate %.2f)" % player.speed_scale)
+	body.rotation.y = 0.0
 
 	for i in 40:
 		await physics_frame
@@ -140,6 +167,43 @@ func _run() -> void:
 	for i in 6:
 		await physics_frame
 	_check(animator.current_clip() == &"idle", "a teleport is not read as a sprint")
+
+	# The jump: standing, it plays jump, the fall if it runs out in the air, and the
+	# landing, then the idle again.
+	animator.jumped()
+	await physics_frame
+	_check(animator.current_clip() == &"jump" and is_equal_approx(player.speed_scale, 1.0), "a jump plays the jump at its own rate")
+	animator.landed()
+	await physics_frame
+	_check(animator.current_clip() == &"jump", "the take-off frame's own floor contact is not a landing")
+	for i in int(0.9 * Engine.physics_ticks_per_second):
+		await physics_frame
+	_check(animator.current_clip() == &"fall", "still in the air after the jump's 0.7 s, the fall plays")
+	animator.landed()
+	await physics_frame
+	_check(animator.current_clip() == &"land", "landing standing plays the landing")
+	for i in int(float(clips["land"]["length"]) * Engine.physics_ticks_per_second) + 4:
+		await physics_frame
+	_check(animator.current_clip() == &"idle", "after the landing, the idle again")
+
+	# A running jump: the gait takes the landing in its stride.
+	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	animator.jumped()
+	await _move(body, Vector3.FORWARD, 5.0, 0.4)
+	_check(animator.current_clip() == &"jump", "a running jump plays the jump while the body moves")
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 5.0, 0.05)
+	_check(animator.current_clip() == &"run", "landing on the run goes straight back into the run")
+
+	# Anything that takes the body out of the jump hands the model back.
+	animator.jumped()
+	await physics_frame
+	animator.stop_actions()
+	await _move(body, Vector3.FORWARD, 5.0, 0.1)
+	_check(animator.current_clip() == &"run", "a jump cut short (flight, death) hands back to the movement")
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 5.0, 0.1)
+	_check(animator.current_clip() == &"run", "and a later floor contact plays no landing")
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")

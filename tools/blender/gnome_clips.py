@@ -7,7 +7,9 @@
 # The body faces -Y, its left is +X, up is +Z; lengths are metres on a body 0.98 m tall whose
 # leg, hip to ankle, is 0.32 m. Angles are degrees. In a pitch, more than 0 is toes down.
 #
-# There are two ways of running, because the gnome's legs are short and the game runs fast:
+# The clips: `idle`; three gaits, `walk` for the slowest movement, then the two ways of running
+# below; and the jump's three, `jump`, `fall` and `land` (see "the jump" further down). There
+# are two ways of running because the gnome's legs are short and the game runs fast:
 #
 #   jog   the cycle tuned with the user over ten passes on 2026-12-01 and 12-02 (feet under
 #         the hips, the head nodding as each foot lands, a real arm swing, the push off the
@@ -134,16 +136,22 @@ WRIST_LAG = 0.07              # and the hand behind the forearm
 
 
 class Gait:
-    """One way of running: the numbers the two gaits do not share."""
+    """One way of moving over the ground: the numbers the gaits do not share. A number the
+    gait does not give is the running one above (the jog and the run give few; the walk,
+    which is not a run, gives most)."""
 
     def __init__(self, **numbers):
         self.__dict__.update(numbers)
+
+    def get(self, name, default):
+        return self.__dict__.get(name, default)
 
     @property
     def ground_speed(self):
         """Metres a second the ground passes under the planted foot when the clip plays at
         its own rate. The game plays the clip by the body's real speed over this."""
-        return (REACH_FRONT - REACH_BACK) / self.stance * FPS / self.frames
+        reach = self.get("reach_front", REACH_FRONT) - self.get("reach_back", REACH_BACK)
+        return reach / self.stance * FPS / self.frames
 
 
 def heel_shift(pitch):
@@ -161,17 +169,17 @@ def push_shift(bend, tip):
     return -moved.y, moved.z
 
 
-def stance_state(s):
+def stance_state(s, gait):
     """(forward, lift, foot pitch, toes' pitch) of the ankle at share s of the time on the
     ground. Lands on the heel, rolls flat, then pushes: the heel comes up about the toe joint
     while the toes lie flat, and at the end the toes tip up onto their front edge."""
-    fwd = lerp(REACH_FRONT, REACH_BACK, s)
+    fwd = lerp(gait.get("reach_front", REACH_FRONT), gait.get("reach_back", REACH_BACK), s)
     if s < HEEL_ROLL:
-        pitch = -HEEL_LAND * 0.5 * (1.0 + math.cos(math.pi * s / HEEL_ROLL))
+        pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / HEEL_ROLL))
         df, dz = heel_shift(pitch)
         return fwd + df, dz, pitch, pitch
-    bend = TOE_BEND * smooth((s - HEEL_OFF) / (BEND_FULL - HEEL_OFF))
-    tip = TIP_UP * max(0.0, (s - TIP_FROM) / (1.0 - TIP_FROM)) ** 1.6
+    bend = gait.get("toe_bend", TOE_BEND) * smooth((s - HEEL_OFF) / (BEND_FULL - HEEL_OFF))
+    tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - TIP_FROM) / (1.0 - TIP_FROM)) ** 1.6
     df, dz = push_shift(bend, tip)
     return fwd + df, dz, tip + bend, tip
 
@@ -180,28 +188,31 @@ def leaving_slope(gait):
     """How fast the ankle is going forward as the foot leaves the ground, per share of the
     swing: the swing starts at the speed the push ended at."""
     eps = 1e-4
-    return (stance_state(1.0)[0] - stance_state(1.0 - eps)[0]) / eps * (1.0 - gait.stance) / gait.stance
+    return ((stance_state(1.0, gait)[0] - stance_state(1.0 - eps, gait)[0]) / eps
+            * (1.0 - gait.stance) / gait.stance)
 
 
 def landing_slope(gait):
     """How fast the ankle is going backward as the foot lands, per share of the swing: the
     gait's share of the ground's own speed. Set, not read off the way the foot rolls flat:
     it decides how far the kick goes, and the two should not move each other."""
-    return gait.land_speed * (REACH_BACK - REACH_FRONT) * (1.0 - gait.stance) / gait.stance
+    reach = gait.get("reach_back", REACH_BACK) - gait.get("reach_front", REACH_FRONT)
+    return gait.land_speed * reach * (1.0 - gait.stance) / gait.stance
 
 
 def foot_state(gait, phi):
     """(forward, lift, pitch, toes' pitch, track) of an ankle at phase phi of the cycle."""
     phi %= 1.0
+    planted = gait.get("track", TRACK)
     if phi < gait.stance:
-        fwd, lift, pitch, toes = stance_state(phi / gait.stance)
-        return fwd, lift, pitch, toes, TRACK
+        fwd, lift, pitch, toes = stance_state(phi / gait.stance, gait)
+        return fwd, lift, pitch, toes, planted
     s = (phi - gait.stance) / (1.0 - gait.stance)
-    f0, z0, p0, t0 = stance_state(1.0)
-    f1, z1, p1, _ = stance_state(0.0)
+    f0, z0, p0, t0 = stance_state(1.0, gait)
+    f1, z1, p1, _ = stance_state(0.0, gait)
     fwd, lift = gait.swing(gait, s, (f0, z0), (f1, z1), phi)
     pitch = keyed([(0.0, p0)] + gait.pitch_keys + [(gait.toes_up_by, p1), (1.0, p1)], s)
-    track = TRACK + (TRACK_SWING - TRACK) * math.sin(math.pi * s) ** 2
+    track = planted + (gait.get("track_swing", TRACK_SWING) - planted) * math.sin(math.pi * s) ** 2
     # the toes stay folded back for a moment after they leave, then fall in line with the foot
     bend = (p0 - t0) * (1.0 - smooth(s / gait.bend_gone))
     return fwd, lift, pitch, pitch - bend, track
@@ -226,17 +237,25 @@ def arm_state(gait, ph):
 def key_gait(gait):
     """The per-frame keyer of a running gait."""
 
+    lean = gait.get("lean", LEAN)
+    hip_turn = gait.get("hip_turn", HIP_TURN)
+    chest_turn = gait.get("chest_turn", 11.0)
+    chest_give = gait.get("chest_give", CHEST_GIVE)
+    head_pitch = gait.get("head_pitch", -9.0)
+    head_nod = gait.get("head_nod", HEAD_NOD)
+    sway_by = gait.get("sway", SWAY)
+
     def key(rig, rest, frame, phi):
         c = math.cos(2.0 * math.pi * phi)             # +1 when the left foot lands in front
         # the body: leaning in, over the planted foot, rising and falling with the steps
-        sway = SWAY * math.cos(2.0 * math.pi * (phi - gait.sway_at))
+        sway = sway_by * math.cos(2.0 * math.pi * (phi - gait.sway_at))
         rig.key_loc("torso", frame, (sway, 0.0, gait.height(gait, phi)))
-        rig.key_rot("torso", frame, rx(LEAN))
-        rig.key_rot("hips", frame, rz(-HIP_TURN * c))  # the hip of the leading leg goes forward
+        rig.key_rot("torso", frame, rx(lean))
+        rig.key_rot("hips", frame, rz(-hip_turn * c))  # the hip of the leading leg goes forward
         # shoulders counter the hips; the chest gives a little on each footfall
-        rig.key_rot("chest", frame, rz(11.0 * c) @ rx(2.0 + CHEST_GIVE * impact(phi, CHEST_LAG)))
+        rig.key_rot("chest", frame, rz(chest_turn * c) @ rx(2.0 + chest_give * impact(phi, CHEST_LAG)))
         # eyes stay on the road; the head nods as the foot lands, a moment after the chest
-        rig.key_rot("head", frame, rz(-gait.head_turn * c) @ rx(-9.0 + HEAD_NOD * impact(phi, HEAD_LAG)))
+        rig.key_rot("head", frame, rz(-gait.head_turn * c) @ rx(head_pitch + head_nod * impact(phi, HEAD_LAG)))
 
         for side, sign, ph in (("L", 1.0, phi), ("R", -1.0, phi + 0.5)):
             fwd, lift, pitch, toes, track = foot_state(gait, ph)
@@ -367,6 +386,43 @@ RUN = Gait(
 )
 
 
+# ---- the walk: for the slowest movement --------------------------------------------------------
+# Not a run: a foot is always on the ground, and both are for a moment as the weight changes
+# feet. The body is highest as it passes over the planted foot and lowest as the weight
+# changes, the opposite of a run. The stride is short (the leg is 0.32 m), the trunk nearly
+# upright, the arms swing a little from the shoulder. A first version, 2026-12-02.
+def walk_height(gait, phi):
+    """Highest over the middle of each foot's time on the ground, lowest as the weight
+    changes feet."""
+    return gait.base + gait.bob * math.cos(4.0 * math.pi * (phi - 0.5 * gait.stance))
+
+
+WALK = Gait(
+    frames=20,                # 0.67 s a cycle at its own rate: three steps a second
+    stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
+    swing=jog_swing,
+    reach_front=0.19, reach_back=-0.11,
+    reach_out=0.0, reach_from=0.5, kick_lift=0.0,     # no kick: the foot swings through low
+    land_speed=0.4,
+    swing_lift=0.040,
+    swing_peak=1.0,           # highest halfway through the swing
+    pitch_keys=[(0.30, 10.0), (0.65, 0.0)],
+    toes_up_by=0.92,
+    bend_gone=0.3,
+    heel_land=16.0, toe_bend=34.0, tip_up=6.0,        # a softer heel strike and push
+    height=walk_height,
+    base=-0.004, bob=0.006,
+    sway_at=0.31,             # the middle of the left foot's time on the ground
+    sway=0.013,
+    track=0.070, track_swing=0.075,
+    lean=3.0, hip_turn=6.0, chest_turn=5.0, chest_give=0.5,
+    head_pitch=-2.0, head_nod=1.0, head_turn=1.5,
+    arm_back=14.0, arm_front=-14.0,
+    elbow_back=18.0, elbow_front=28.0,
+    wrist_max=5.0,
+)
+
+
 # ---- the idle -------------------------------------------------------------------------------
 # Standing and breathing: one breath a loop, the weight drifting onto one foot and back onto
 # the other, the head wandering a little. A first version, 2026-12-02; not yet tuned with the
@@ -384,20 +440,31 @@ IDLE_ELBOW = 20.0
 IDLE_KNEE_AIM = (0.45, 5.0, 0.22)        # the knees point a little out, with the toes
 
 
-def key_idle(rig, rest, frame, t):
+# What a crouch adds to the stand (the landing's knees taking the weight), at its deepest.
+CROUCH_DROP = 0.060           # metres the body sinks
+CROUCH_LEAN = 12.0            # degrees the trunk leans forward over the knees
+CROUCH_ARMS = 18.0            # degrees the arms come forward, and the elbows bend 25 more
+
+
+def key_idle(rig, rest, frame, t, crouch=0.0):
+    """The stand at share t of the idle's loop, sunk by `crouch` (0 to 1) toward a crouch.
+    With no crouch it is the idle exactly (the crouch terms add nothing)."""
     turn = 2.0 * math.pi * t
     breath = math.sin(turn)                           # +1 at the top of the in-breath
     after = math.sin(turn - 0.5)                      # what follows the chest: head, arms
     shift = math.sin(turn + 2.2)                      # +1 with the weight over the left foot
     look = math.sin(turn + 4.0) + 0.3 * math.sin(2.0 * turn + 1.0)
 
-    rig.key_loc("torso", frame, (IDLE_SHIFT * shift, 0.0, IDLE_DROP + IDLE_BREATH * breath))
+    rig.key_loc("torso", frame, (IDLE_SHIFT * shift, 0.0,
+                                 IDLE_DROP + IDLE_BREATH * breath - CROUCH_DROP * crouch))
     # the trunk leans back toward the middle as the hips drift out from under it
-    rig.key_rot("torso", frame, ry(-1.2 * shift) @ rx(1.5))
+    rig.key_rot("torso", frame, ry(-1.2 * shift) @ rx(1.5 + CROUCH_LEAN * crouch))
     # the hip over the planted foot rides a little higher
     rig.key_rot("hips", frame, ry(-1.5 * shift))
-    rig.key_rot("chest", frame, rx(-1.0 - IDLE_CHEST * breath))
-    rig.key_rot("head", frame, rz(IDLE_LOOK * look / 1.3) @ rx(0.5 + 1.0 * after))
+    rig.key_rot("chest", frame, rx(-1.0 - IDLE_CHEST * breath + 3.0 * crouch))
+    # in a crouch the head comes up to keep the eyes ahead
+    rig.key_rot("head", frame, rz(IDLE_LOOK * look / 1.3)
+                @ rx(0.5 + 1.0 * after - (CROUCH_LEAN + 3.0) * 0.8 * crouch))
 
     for side, sign in (("L", 1.0), ("R", -1.0)):
         out = rz(sign * IDLE_TOES_OUT)
@@ -405,9 +472,93 @@ def key_idle(rig, rest, frame, t):
         rig.key_rot("foot_ik." + side, frame, out)
         rig.key_rot("toe_ik." + side, frame, out, out)
         # arms hanging, the shoulders lifting them a hair on the in-breath
-        down = ry(sign * (IDLE_ARM_DOWN - 1.0 * breath))
-        carry = rz(-sign * 3.0) @ rx(4.0 + 1.2 * after) @ rz(-sign * 10.0)
-        key_arm(rig, side, frame, down, carry, IDLE_ELBOW + 1.5 * after, 5.0)
+        down = ry(sign * (IDLE_ARM_DOWN - 1.0 * breath - 8.0 * crouch))
+        carry = rz(-sign * 3.0) @ rx(4.0 + 1.2 * after - CROUCH_ARMS * crouch) @ rz(-sign * 10.0)
+        key_arm(rig, side, frame, down, carry, IDLE_ELBOW + 1.5 * after + 25.0 * crouch, 5.0)
+
+
+# ---- the jump: three clips ----------------------------------------------------------------------
+# `jump` plays once from the moment the body leaves the ground: the push finishing on the toes,
+# the knees drawn up under the body at the top, the legs reaching down for the ground. It is as
+# long as the game's jump on flat ground (7 m/s up under 20 m/s2 of gravity, player.gd: 0.7 s),
+# so on flat ground it ends as the feet touch. `fall` loops on from its last pose if the body
+# is still coming down (onto lower ground). `land` plays once on touching down when standing:
+# the knees take the weight and the body rises into the idle's first pose. Moving, the game
+# goes straight back into the gait instead.
+#
+# The game raises and lowers the body itself; these clips key only what the limbs do against
+# it, so the body's root stays at its standing height throughout.
+JUMP_FRAMES = 21
+FALL_FRAMES = 24
+LAND_FRAMES = 12
+JUMP_TRACK = 0.075            # each ankle this far off the centre line in the air
+JUMP_SPLIT = 0.025            # the right foot this far behind the left, so the two do not mirror
+# The left ankle through the jump: (share of the jump, forward, lift, foot pitch, toes' pitch).
+# The first is the end of the push, on the toes' front edge (worked out in jump_feet).
+JUMP_FEET = [
+    (0.18, -0.020, 0.070, 45.0, 35.0),     # just left the ground, toes still pointed
+    (0.50, 0.050, 0.195, 20.0, 20.0),      # the knees drawn up at the top
+    (0.82, 0.020, 0.060, 8.0, 8.0),        # the legs reaching down
+    (1.00, 0.020, 0.035, 4.0, 4.0),        # about to touch
+]
+JUMP_PUSH = (-0.030, 40.0, 15.0)           # the take-off: forward, fold at the toe joint, tip
+# The trunk: (share, sink, lean).
+JUMP_BODY = [(0.0, -0.004, 10.0), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
+# The arms: (share, down from the A-pose rest, swing (less than 0 is forward), elbow bend).
+# They come up out of the push, open wide for balance at the top, and come in again to land.
+JUMP_ARMS = [(0.0, 22.0, -34.0, 16.0), (0.45, 2.0, -8.0, 22.0), (1.0, 16.0, -16.0, 20.0)]
+# The fall's small loop on the jump's last pose: the feet paddle in turn, the arms flutter.
+FALL_PADDLE = 0.010
+FALL_FLUTTER = 4.0
+# The landing's crouch through the clip: (share of the landing, crouch).
+LAND_CROUCH = [(0.0, 0.75), (0.2, 1.0), (1.0, 0.0)]
+
+
+def jump_feet():
+    """JUMP_FEET with the take-off in front: the ankle where the push leaves it, on the
+    toes' front edge."""
+    fwd, bend, tip = JUMP_PUSH
+    df, dz = push_shift(bend, tip)
+    return [(0.0, fwd + df, dz, tip + bend, tip)] + JUMP_FEET
+
+
+def interp(points, t, index):
+    """Column `index` of (t, ...) points at t, eased between them."""
+    return keyed([(p[0], p[index]) for p in points], t)
+
+
+def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
+    """One frame of the jump at share t; `paddle` and `flutter` are the fall's loop on top."""
+    sink, lean = interp(JUMP_BODY, t, 1), interp(JUMP_BODY, t, 2)
+    rig.key_loc("torso", frame, (0.0, 0.0, sink))
+    rig.key_rot("torso", frame, rx(lean))
+    rig.key_rot("hips", frame, rz(0.0))
+    rig.key_rot("chest", frame, rx(2.0))
+    rig.key_rot("head", frame, rx(-0.7 * lean))
+    feet = jump_feet()
+    for side, sign, behind in (("L", 1.0, 0.0), ("R", -1.0, JUMP_SPLIT * smooth(t / 0.3))):
+        fwd = interp(feet, t, 1) - behind
+        lift = interp(feet, t, 2) + sign * paddle
+        pitch, toes = interp(feet, t, 3), interp(feet, t, 4)
+        rig.key_loc("foot_ik." + side, frame, (sign * (JUMP_TRACK - rest.ankle_x), -fwd, lift))
+        rig.key_rot("foot_ik." + side, frame, rx(pitch))
+        rig.key_rot("toe_ik." + side, frame, rx(toes), rx(pitch))
+        down = ry(sign * (interp(JUMP_ARMS, t, 1) - sign * flutter))
+        carry = rx(interp(JUMP_ARMS, t, 2)) @ rz(-sign * 10.0)
+        key_arm(rig, side, frame, down, carry, interp(JUMP_ARMS, t, 3), 0.0)
+
+
+def key_jump(rig, rest, frame, t):
+    key_air(rig, rest, frame, t)
+
+
+def key_fall(rig, rest, frame, t):
+    wave = math.sin(2.0 * math.pi * t)                # 0 at the start: the jump's last pose
+    key_air(rig, rest, frame, 1.0, FALL_PADDLE * wave, FALL_FLUTTER * wave)
+
+
+def key_land(rig, rest, frame, t):
+    key_idle(rig, rest, frame, 0.0, keyed(LAND_CROUCH, t))
 
 
 # ---- the list -------------------------------------------------------------------------------
@@ -415,13 +566,24 @@ def key_idle(rig, rest, frame, t):
 # then equals its first), where the knees aim and the per-frame keyer. A clip that moves the
 # body over the ground also has its gait, and `from_speed`: the game plays the clip with the
 # highest `from_speed` the body's speed has reached (metres a second).
+#
+# A clip that does not loop is a one-shot: the game plays it once over the movement (the jump
+# and the landing), and `kind` says which of the build's checks it gets.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
-             "key": key_idle},
+             "key": key_idle, "kind": "idle"},
+    "walk": {"frames": WALK.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
+             "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
     "jog": {"frames": JOG.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
-            "key": key_gait(JOG), "gait": JOG, "from_speed": 0.0},
+            "key": key_gait(JOG), "gait": JOG, "from_speed": 1.2},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
             "key": key_gait(RUN), "gait": RUN, "from_speed": 3.7},
+    "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
+             "key": key_jump, "kind": "air"},
+    "fall": {"frames": FALL_FRAMES, "step": 2, "loop": True, "knee_aim": KNEE_AIM,
+             "key": key_fall, "kind": "air"},
+    "land": {"frames": LAND_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+             "key": key_land, "kind": "land"},
 }
 
 

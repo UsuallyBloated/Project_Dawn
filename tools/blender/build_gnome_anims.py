@@ -118,6 +118,69 @@ def check_idle(name, rig, scene, measure, rest, sole, checks):
     check_loop(rig, scene, "idle", frames, checks)
 
 
+def arms_clear(name, rig, scene, measure, frames, checks, every=1):
+    deepest, where = 0.0, "-"
+    for frame in range(0, frames + 1, every):
+        scene.frame_set(frame)
+        depth, at = measure.arm_clip()
+        if depth > deepest:
+            deepest, where = depth, "%s at frame %d" % (at, frame)
+    checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
+
+
+def check_air(name, rig, scene, measure, rest, sole, checks):
+    """The jump and the fall: the body is off the ground (the game lifts it), so no foot is
+    held to the ground, except the jump's first frame, which is the moment it leaves."""
+    clip = clips.CLIPS[name]
+    frames = clip["frames"]
+    straightest, bowed = 0.0, 0.0
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        for side in ("L", "R"):
+            leg = measure.leg(side, rest.leg)
+            straightest = max(straightest, leg["straight"])
+            bowed = max(bowed, abs(leg["knee_out"]))
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(bowed <= KNEE_SLACK,
+                "%s: knees on the hip-to-ankle line from the front (furthest off %.3f m)" % (name, bowed))
+    if not clip["loop"]:
+        scene.frame_set(0)
+        low = min(measure.lowest(("DEF-foot", "DEF-toe"), s) for s in ("L", "R"))
+        checks.need(abs(low - sole) <= GROUND_SLACK,
+                    "%s: it leaves from the ground, on the toes (lowest point %.3f m off it)" % (name, low - sole))
+    arms_clear(name, rig, scene, measure, frames, checks, 2)
+    if clip["loop"]:
+        check_loop(rig, scene, name, frames, checks)
+
+
+def check_land(name, rig, scene, measure, rest, sole, checks):
+    """The landing: both feet stay down while the knees take the weight."""
+    frames = clips.CLIPS[name]["frames"]
+    straightest, off = 0.0, 0.0
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+            off = max(off, abs(measure.lowest(("DEF-foot", "DEF-toe"), side) - sole))
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(off <= GROUND_SLACK, "%s: both feet stay on the ground (furthest off %.3f m)" % (name, off))
+    arms_clear(name, rig, scene, measure, frames, checks)
+
+
+def check_seam(rig, scene, first, second, checks):
+    """One clip ends in the pose the next begins with: (clip, frame) pairs."""
+    rig.show(first[0])
+    scene.frame_set(first[1])
+    a = joints(rig)
+    rig.show(second[0])
+    scene.frame_set(second[1])
+    worst = max((p - q).length for p, q in zip(a, joints(rig)))
+    checks.need(worst <= LOOP_SLACK, "%s ends in the pose %s begins with (joints differ by %.4f m)" % (
+        first[0], second[0], worst))
+
+
 def export_glb(rig, scene, path):
     """The body, its deform bones and every clip, as one .glb."""
     rig.show_all()
@@ -207,10 +270,14 @@ def main():
                 "the toe joint is where the clips hinge the foot (measured %.3f back, %.3f up)" % (joint.y, joint.z))
 
     clips.build(rig)
-    for name in clips.CLIPS:
+    kinds = {"idle": check_idle, "air": check_air, "land": check_land}
+    for name, clip in clips.CLIPS.items():
         rig.show(name)
-        check = check_gait if "gait" in clips.CLIPS[name] else check_idle
+        check = check_gait if "gait" in clip else kinds[clip["kind"]]
         check(name, rig, scene, measure, rest, sole, checks)
+    # the one-shots hand over without a jump in the pose
+    check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
+    check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
     if checks.failed:
         print("%d check(s) failed; nothing exported" % checks.failed)
         sys.exit(1)

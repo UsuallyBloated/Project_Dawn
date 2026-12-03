@@ -66,6 +66,9 @@ const JUMP_AIRTIME := -2.0 * JUMP_VELOCITY / GRAVITY
 var _jump_t := -1.0
 var _visual_base_y := 0.0
 var _label_base_y := 0.0
+# The race model's animator, told when the hop starts and ends (the body
+# itself never leaves the ground); null for a race that keeps the capsule.
+var _race_anim: RaceAnimator
 
 @onready var name_label: Label3D = $NameLabel
 
@@ -75,7 +78,7 @@ func _ready() -> void:
 	mob_name = player_name
 	# Show this peer with their race model so a gnome reads as a gnome to
 	# everyone, not just to themselves. race is set pre-add by the manager.
-	RaceModel.apply($Visual, race)
+	_race_anim = RaceModel.apply($Visual, race)
 	_visual_base_y = $Visual.position.y
 	if name_label:
 		_label_base_y = name_label.position.y
@@ -179,6 +182,8 @@ func apply_death() -> void:
 		return
 	is_dead = true
 	died.emit(self)
+	if _race_anim:
+		_race_anim.stop_actions()
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
 	if name_label:
@@ -205,6 +210,8 @@ func play_jump() -> void:
 	if is_dead:
 		return
 	_jump_t = 0.0
+	if _race_anim:
+		_race_anim.jumped()
 
 func _advance_jump(delta: float) -> void:
 	if _jump_t < 0.0:
@@ -213,6 +220,8 @@ func _advance_jump(delta: float) -> void:
 	var lift := 0.0
 	if _jump_t >= JUMP_AIRTIME:
 		_jump_t = -1.0
+		if _race_anim:
+			_race_anim.landed()
 	else:
 		lift = JUMP_VELOCITY * _jump_t + 0.5 * GRAVITY * _jump_t * _jump_t
 	$Visual.position.y = _visual_base_y + lift
