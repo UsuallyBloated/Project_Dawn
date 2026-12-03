@@ -115,7 +115,10 @@ out dir must be absolute or the renders go nowhere.
 5. Run the real build, the import, the probe.
 6. Send the video and an old-beside-new still, with a short report.
 7. Keep each pass's video and stills in `F:\Projects\gnome_animation_test\` (the scratchpad
-   is cleared between sessions; that folder holds every pass so far).
+   is cleared between sessions). Once a clip is approved, its earlier passes can go: on
+   2026-12-02 the folder was cut to the latest video and sheet of each clip (idle, walk,
+   jump, the approved run, and the jog's tenth pass as a reference); the rest went to the
+   Recycle Bin.
 
 ## 4. The rig, and the traps already met
 
@@ -205,7 +208,7 @@ in `RUN_PATH`, checking straightness); the arms (`arm_back`, `arm_front`, `elbow
 ## 7. What is next, in order
 
 1. **The user's verdict on the long-stride run and its arms.** Videos are in
-   `F:\Projects\gnome_animation_test\` (`run_long_stride_preview_v1.mp4`).
+   `F:\Projects\gnome_animation_test\` (`run_long_stride_preview_v2.mp4`, approved).
 2. **Notes on the idle**, when they give them.
 3. **Slice 2: jump, sit, death, cast, a melee swing**, each tuned as the run was. What the
    client already has to drive them: `remote_player.gd` has `play_jump()`, `apply_death()`

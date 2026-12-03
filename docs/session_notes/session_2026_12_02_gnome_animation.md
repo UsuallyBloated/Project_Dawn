@@ -20,8 +20,9 @@ changed the same afternoon (`53855ce`: the run split into a jog and a long-strid
 A run cycle keyed by a Blender Python script on a **copy** of the user's Rigify rig, rendered
 to a looping video and a contact sheet each pass, the user answering with notes. Nothing in
 either repo; the user's `gnome.blend` was never written (its timestamp was checked after
-every pass). The passes are kept in `F:\Projects\gnome_animation_test\` (`poc_run.py` to
-`poc_run_v10.py`, each pass's sheet and video).
+every pass). The passes were kept in `F:\Projects\gnome_animation_test\` (`poc_run.py` to
+`poc_run_v10.py`, each pass's sheet and video); on 2026-12-02 the folder was cut to the
+latest video and sheet of each clip, the scripts being replaced by `gnome_clips.py`.
 
 | Pass | The user's note | What changed |
 |---|---|---|
