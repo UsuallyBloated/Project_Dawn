@@ -213,3 +213,43 @@ jog's stays 5.0 as tuned. Build checks, the probe (30 of 30) and the `gnome.blen
 unchanged. Sent: `run_long_stride_preview_v2.mp4` and a front-view still, before above and
 after below (`head_turn_front_v1_top_v2_bottom.png`), both in
 `F:\Projects\gnome_animation_test\`. The user then: "Looking great."
+
+## 7. Backing up, the walk and the jump (`e201ea0`)
+
+The user asked whether there was room for improvement. I listed seven things; they asked for a
+to-do list of the animations (the To-Do entry, eleven items, main `b0cd1be`) and the order I
+recommended: backing up, then one-shot clips with the jump, then the walk.
+
+- **Backing up.** `RaceAnimator` settles the movement as a vector, not a speed, and compares
+  it with the body's facing (`-Z` of the CharacterBody3D, which both kinds of body turn).
+  More than 0.4 of the speed against the facing is backing up (until under 0.2): the gait
+  plays at a negative rate. A strafe (none against the facing) stays forward.
+- **One-shots.** `play_once(clip)`: a clip played over the movement, handed back with a blend
+  as it nears its end. The jump: `jumped()` / `landed()` (a landing inside 0.1 s of the jump
+  is the take-off frame's floor contact and ignored; any other floor contact outside a jump is
+  ignored); `stop_actions()` for flight and death. `RaceModel.apply` now returns the animator.
+  `player.gd` calls `jumped()` with the jump velocity and `landed()` when on the floor after
+  `move_and_slide`; `remote_player.gd` at the hop's start and end (its body never leaves the
+  ground: the hop is drawn on its visual).
+- **The jump's clips.** `jump` (21 frames, 0.7 s: 7 m/s up under 20 m/s2, so on flat ground it
+  ends as the feet touch): the push ends on the toes' front edge, the knees come up at the top,
+  the legs reach down, arms out wide at the top. `fall` loops on the jump's last pose (feet
+  paddle, arms flutter). `land`: the idle's stand sunk 6 cm with the trunk forward and arms
+  in, rising into the idle's first pose (`key_idle` gained a `crouch`; at 0 it is the idle
+  exactly). Landing while moving goes straight into the gait. The game moves the body; the
+  clips key only the limbs.
+- **The walk.** A foot always down (stance 0.62), highest over the planted foot, stride 0.30 m
+  centred under the hip, upright (3 degrees), small arm swing; 0.73 m/s at its own rate. The
+  jog takes over at 1.2 m/s; `GAIT_RATE_MIN` 0.6 to 0.5 so the jog at 1.2 does not slide.
+  The stride, foot roll, trunk and arm numbers became per gait (`Gait.get`, defaults the
+  running ones): the jog and run measure exactly as before.
+- **Checks.** The build's `check_air` (legs, knee line, the take-off on the ground, arms, the
+  fall's loop), `check_land` (feet down throughout) and two seams (jump into fall, land into
+  idle: 0.0000 m). The walk's first table had the toes scuffing after toe-off and the stride
+  behind the hip; fixed before the render. The jump's first sheet had a small tuck and
+  forearms held level ("a tray"); tucked higher and elbows loosened. The preview shows the
+  jump's clips as one jump on the game's arc. Probe 61 of 61 (backing up, strafing, a turned
+  body, the walk, standing and running jumps, the fall, a jump cut short); all 22 project
+  checks; the rig's hash unchanged.
+- **Sent:** `jump_preview_v1.mp4`, `walk_preview_v1.mp4` (and sheets) in
+  `F:\Projects\gnome_animation_test\`. No notes yet. Checklist section 2b, ten rows.

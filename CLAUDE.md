@@ -5728,7 +5728,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   of travel against the facing); (2) **one-shot clips** in `RaceAnimator` (a clip played once
   over the loop, then back), the base every clip below needs; (3) **jump** (take-off, hang,
   landing; peers already get `PlayerJumped`); (4) **walk** for under about 1.4 m/s (the feet
-  slide there now); (5) **strafing**, side-step clips left and right, the gaits blended toward
+  slide there now). **(1) to (4) BUILT 2026-12-02 on the branch (`e201ea0`, local), the jump
+  and walk videos with the user for notes:** the jump is three clips, `jump` (0.7 s, the
+  flat-ground airtime), `fall` (loops if still coming down) and `land` (a crouch into the
+  idle; skipped on the move); `player.gd` and `remote_player.gd` tell the animator when a jump
+  starts and lands; the walk runs to 1.2 m/s, where the jog takes over. (5) **strafing**, side-step clips left and right, the gaits blended toward
   them by direction; (6) **turning on the spot**, a short shuffle while the facing turns
   standing; (7) **lean** into turns and forward on speeding up, in code; (8) **idle notes**
   and short one-off fidgets; (9) **sit and stand**, then **death** (a dead Gnome keeps

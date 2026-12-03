@@ -12,8 +12,10 @@ numbers are not given because they drift.
   `F:\Projects\Project_Dawn-anim`). Three commits on top of the deploy tip, all local, nothing
   pushed, nothing merged, nothing exported: `255fcb5` (idle and the first run), `53855ce`
   (the two gaits) and `840265e` (the run's head turn cut from 5 to 2 degrees each way, on the
-  user's note; they liked the run: "I'm liking it", then "Looking great"). Client only: no
-  server change, nothing on the wire.
+  user's note; they liked the run: "I'm liking it", then "Looking great"). Then `e201ea0`:
+  backing up (the gait reversed), one-shot clips (`jump`, `fall`, `land`) and a `walk`,
+  first versions with their videos sent and no notes yet (session note section 7). Client
+  only: no server change, nothing on the wire.
 - Three clips: `idle` (first version, **no notes from the user yet**), `jog` (the cycle the
   user tuned over ten passes; **do not change it unless they ask**), `run` (the long-stride
   gait, first version, made from their notes the same afternoon; **they have seen its video
