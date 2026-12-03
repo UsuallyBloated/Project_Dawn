@@ -9,9 +9,11 @@ numbers are not given because they drift.
 **Built and verified, not yet judged by the user in a live session:**
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`). Two commits on top of the deploy tip, both local, nothing
-  pushed, nothing merged, nothing exported: `255fcb5` (idle and the first run) and `53855ce`
-  (the two gaits). Client only: no server change, nothing on the wire.
+  `F:\Projects\Project_Dawn-anim`). Three commits on top of the deploy tip, all local, nothing
+  pushed, nothing merged, nothing exported: `255fcb5` (idle and the first run), `53855ce`
+  (the two gaits) and `840265e` (the run's head turn cut from 5 to 2 degrees each way, on the
+  user's note; they liked the run: "I'm liking it", then "Looking great"). Client only: no
+  server change, nothing on the wire.
 - Three clips: `idle` (first version, **no notes from the user yet**), `jog` (the cycle the
   user tuned over ten passes; **do not change it unless they ask**), `run` (the long-stride
   gait, first version, made from their notes the same afternoon; **they have seen its video

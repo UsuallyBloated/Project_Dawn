@@ -5654,8 +5654,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   can adjust and tune as we go", and the rule: "Players should see each other's characters
   emoting correctly. Sitting when sitting, running when running, fishing hole fishing etc.")*.
   **Slice 1 (idle, and two gaits: a jog and a long-stride run) BUILT 2026-12-02 on
-  `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits `255fcb5`
-  and `53855ce`, local, not pushed, nothing merged or exported), pending the user's eye in
+  `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits `255fcb5`,
+  `53855ce` and `840265e`, local, not pushed, nothing merged or exported; the run's video
+  approved 2026-12-02, "Looking great", after its head turn was cut to 2 degrees), pending the user's eye in
   the editor and `gnome_animation_checklist.md` (21 rows, on the branch)** (session note
   `session_2026_12_02_gnome_animation.md`). **Handed to an Opus session on the user's word
   ("this will be passed to an opus session"): `docs/design/handoff_gnome_animation_2026_12_02.md`

@@ -5,7 +5,7 @@ two halves: a scratch test that tuned a run cycle with the user, then the real b
 puts it in the game.
 
 Code is on `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits
-`255fcb5` and `53855ce`, local, not pushed, nothing merged or exported). Client only: no
+`255fcb5`, `53855ce` and `840265e`, local, not pushed, nothing merged or exported). Client only: no
 server change, nothing on the wire. The To-Do entry is "Character animation: the Gnome's
 clips, and a pose relay so everyone sees them"; the checklist is
 `gnome_animation_checklist.md` (21 rows, on the branch). The work is handed to an Opus
@@ -203,3 +203,13 @@ feet off the ground in six of eight moments); all 22 project checks.
 
 **My own call, theirs to overrule:** keeping the tuned cycle as a jog for slow movement
 instead of replacing it. A long glide played slowly (a loaded or snared Gnome) would float.
+
+## 6. The run's head held steadier (`840265e`)
+
+The user on the run's video: "I'm liking it. Lets reduce the amount of left/right rotation
+the head has." Measured: the head turned 4.9 degrees each way per step in both gaits. Each
+`Gait` now carries `head_turn`; the run's is 2.0 (measured 2.0 each way after the build), the
+jog's stays 5.0 as tuned. Build checks, the probe (30 of 30) and the `gnome.blend` hash
+unchanged. Sent: `run_long_stride_preview_v2.mp4` and a front-view still, before above and
+after below (`head_turn_front_v1_top_v2_bottom.png`), both in
+`F:\Projects\gnome_animation_test\`. The user then: "Looking great."
