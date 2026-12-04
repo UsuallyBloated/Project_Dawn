@@ -176,13 +176,23 @@ def stance_state(s, gait):
     fwd = lerp(gait.get("reach_front", REACH_FRONT), gait.get("reach_back", REACH_BACK), s)
     heel_roll = gait.get("heel_roll", HEEL_ROLL)
     if s < heel_roll:
-        pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
+        settle = gait.get("roll_settle", 0)
+        if settle:
+            # turns soonest just after the heel lands and slows over the rest, so the toes
+            # settle onto the ground rather than slapping down: (1 - u)^n (1 + n u) of the
+            # landing pitch is left at share u of the roll, starting and ending still
+            u = s / heel_roll
+            left = (1.0 - u) ** settle * (1.0 + settle * u)
+        else:
+            left = 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
+        pitch = -gait.get("heel_land", HEEL_LAND) * left
         df, dz = heel_shift(pitch)
         return fwd + df, dz, pitch, pitch
     # the heel cannot start up before the foot has rolled flat, or the foot jumps where the two meet
     heel_off = max(gait.get("heel_off", HEEL_OFF), heel_roll)
     tip_from = gait.get("tip_from", TIP_FROM)
-    bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (BEND_FULL - heel_off))
+    bend_full = gait.get("bend_full", BEND_FULL)
+    bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (bend_full - heel_off))
     tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - tip_from) / (1.0 - tip_from)) ** 1.6
     df, dz = push_shift(bend, tip)
     return fwd + df, dz, tip + bend, tip
@@ -436,6 +446,10 @@ RUN = Gait(
 # body dropped 1.5 mm in the instant of landing and bounced up again. Now the foot's last way
 # down is slowed so the heel touches at 0.06 m/s, it lands nearer the ground's speed (0.3 m/s),
 # and the body's height is the planted legs' height smoothed into one even dip a step.
+# Ninth pass ("the front foot kinda flaps down"): the roll from heel to flat takes 0.55 of
+# the time on the ground (0.42 before) and slows as the toes near the ground (`roll_settle`),
+# so they settle rather than slap; the push runs to the end of the step so the heel's rise
+# after it is not hurried more than it must be.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -542,7 +556,9 @@ WALK = Gait(
     pitch_flowing=True,
     toes_up_by=0.92,
     bend_gone=0.45,
-    heel_land=45.0, heel_roll=0.42,     # the heel comes down with the toes well up, then rolls flat
+    heel_land=45.0, heel_roll=0.55,     # the heel comes down with the toes well up, then rolls flat
+    roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
+    bend_full=0.98,           # the push runs to the end of the step: the heel rises no faster than it must
     heel_off=0.38, toe_bend=56.0, tip_from=0.70, tip_up=20.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
     smooth_terms=4,           # rises and falls a step the smoothed height keeps (1 is a plain wave)
