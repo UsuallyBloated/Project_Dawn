@@ -395,7 +395,10 @@ RUN = Gait(
 # changes, the opposite of a run. The stride is short (the leg is 0.32 m), the trunk nearly
 # upright, the arms swing a little from the shoulder. Second pass, 2026-12-04: the body rides
 # higher so the planted leg straightens to about 15 degrees as it passes under the hips (it was
-# bent 26 to 40 the whole way, a crouch), and the arms hang nearly straight.
+# bent 26 to 40 the whole way, a crouch), and the arms hang nearly straight. Third pass, the
+# same day ("slightly rigid"): a fifth longer stride, the body dipping a little more as the
+# weight changes feet so the leg reaching forward is not stretched, the arms swinging further
+# with a looser elbow and the hands trailing.
 def walk_height(gait, phi):
     """Highest over the middle of each foot's time on the ground, lowest as the weight
     changes feet."""
@@ -406,7 +409,7 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.19, reach_back=-0.11,
+    reach_front=0.21, reach_back=-0.15,
     reach_out=0.0, reach_from=0.5, kick_lift=0.0,     # no kick: the foot swings through low
     land_speed=0.4,
     swing_lift=0.040,
@@ -416,16 +419,16 @@ WALK = Gait(
     bend_gone=0.3,
     heel_land=16.0, toe_bend=34.0, tip_up=6.0,        # a softer heel strike and push
     height=walk_height,
-    base=0.002, bob=0.008,
+    base=-0.001, bob=0.011,
     sway_at=0.31,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
     lean=3.0, hip_turn=6.0, chest_turn=5.0, chest_give=0.5,
     head_pitch=-2.0, head_nod=1.0, head_turn=1.5,
-    arm_back=16.0, arm_front=-16.0,
-    elbow_back=6.0, elbow_front=12.0,
+    arm_back=22.0, arm_front=-21.0,
+    elbow_back=8.0, elbow_front=18.0,
     arm_in=2.0, twist_front=5.0, twist_back=2.0,
-    wrist_max=4.0,
+    wrist_max=9.0,
 )
 
 

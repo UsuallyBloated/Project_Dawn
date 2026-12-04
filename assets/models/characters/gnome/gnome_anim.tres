@@ -10,5 +10,5 @@ metadata/clips = {
 "jump": { "length": 0.7000, "loop": false },
 "land": { "length": 0.4000, "loop": false },
 "run": { "length": 1.0667, "loop": true, "ground_speed": 2.371, "from_speed": 3.70 },
-"walk": { "length": 0.6667, "loop": true, "ground_speed": 0.726, "from_speed": 0.00 }
+"walk": { "length": 0.6667, "loop": true, "ground_speed": 0.871, "from_speed": 0.00 }
 }
