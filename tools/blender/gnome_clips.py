@@ -179,7 +179,8 @@ def stance_state(s, gait):
         pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
         df, dz = heel_shift(pitch)
         return fwd + df, dz, pitch, pitch
-    heel_off = gait.get("heel_off", HEEL_OFF)
+    # the heel cannot start up before the foot has rolled flat, or the foot jumps where the two meet
+    heel_off = max(gait.get("heel_off", HEEL_OFF), heel_roll)
     tip_from = gait.get("tip_from", TIP_FROM)
     bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (BEND_FULL - heel_off))
     tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - tip_from) / (1.0 - tip_from)) ** 1.6
@@ -413,31 +414,71 @@ RUN = Gait(
 # pass ("less snappy", "a little longer"): the foot turns through the swing on one flowing curve
 # instead of stopping at each key, its toes coming up over the second half of the swing rather
 # than in the last two frames; it rolls flat after landing over more of the step; the toes
-# straighten more slowly after the push; the stride is 0.435 m.
+# straighten more slowly after the push; the stride is 0.435 m. Seventh pass: a 0.5 m stride. At
+# that length a gentle up-and-down wave kept the body low too long and bent the knees to 47
+# degrees after each landing, so the body's height is now worked out from the planted feet
+# (`walk_height`); a slightly shorter time with both feet down; the toes start up earlier in the
+# swing and the kick is smaller; the heel waits for the foot to roll flat before it rises.
+# Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
+# the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
+# 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
+# 0.006 m as that side's hip turns forward with the leading leg.
+HIP_HEIGHT, ANKLE_HEIGHT = 0.389, 0.081
+HIP_BEHIND, HIP_TURN_SHIFT = 0.057, 0.006
+LEG_LENGTH = 0.323
+
+
 def walk_height(gait, phi):
-    """Highest over the middle of each foot's time on the ground, lowest as the weight
-    changes feet."""
-    return gait.base + gait.bob * math.cos(4.0 * math.pi * (phi - 0.5 * gait.stance))
+    """The body's height, worked out from where the planted feet are: each planted leg holds
+    the hip at `straight` of the leg's length from its ankle (the body rides over the foot as
+    over the top of a pole), and while both feet are down the lower of the two wins, blended
+    so the hand-over from one leg to the other has no corner."""
+    heights = []
+    for ph in (phi, phi + 0.5):
+        ph %= 1.0
+        if ph < gait.stance:
+            # through its push the leg straightens up onto the toes, as a real back leg does
+            late = smooth((ph / gait.stance - 0.5) / 0.5)
+            straight = lerp(gait.straight, gait.straight_back, late)
+        elif ph < gait.stance + gait.leaving * (1.0 - gait.stance):
+            straight = gait.straight_back     # just off the ground: the body does not leap off it
+        elif ph > 1.0 - gait.arriving * (1.0 - gait.stance):
+            straight = gait.straight_back     # about to land: the body settles onto it
+        else:
+            continue
+        reach = straight * LEG_LENGTH
+        fwd, lift = foot_state(gait, ph)[:2]
+        dx = fwd - HIP_BEHIND - HIP_TURN_SHIFT * math.cos(2.0 * math.pi * ph)
+        heights.append(ANKLE_HEIGHT + lift + math.sqrt(reach * reach - dx * dx) - HIP_HEIGHT)
+    if len(heights) == 1:
+        return heights[0]
+    a, b, k = heights[0], heights[1], gait.blend
+    low = min(a, b)
+    return low - k * math.log(math.exp((low - a) / k) + math.exp((low - b) / k))
 
 
 WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
-    stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
+    stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.24, reach_back=-0.195,
-    reach_out=0.03, reach_from=0.45, kick_lift=0.008, # a small kick out before the heel lands
+    reach_front=0.27, reach_back=-0.23,
+    reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.4,
-    swing_lift=0.040,
-    swing_peak=1.0,           # highest halfway through the swing
-    pitch_keys=[(0.35, 18.0), (0.70, -24.0)],
+    swing_lift=0.050,
+    swing_peak=0.7,           # highest a little before halfway: the heel comes up as it leaves
+    pitch_keys=[(0.30, 30.0), (0.62, -14.0)],
     pitch_flowing=True,
     toes_up_by=0.92,
     bend_gone=0.45,
     heel_land=45.0, heel_roll=0.42,     # the heel comes down with the toes well up, then rolls flat
-    heel_off=0.38, toe_bend=50.0, tip_from=0.72, tip_up=14.0,   # a long push: the heel rises and the foot rolls onto its toes
+    heel_off=0.38, toe_bend=56.0, tip_from=0.70, tip_up=20.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
-    base=-0.001, bob=0.0115,
-    sway_at=0.31,             # the middle of the left foot's time on the ground
+    straight=0.972,           # share of the leg's length the planted leg holds the hip at
+    blend=0.004,              # metres over which the hand-over between the legs is rounded
+    straight_back=0.976,      # and the back leg at the end of its push
+    leaving=0.2,              # share of the swing, at its start, in which the leaving foot holds the hip
+    arriving=0.2,             # share of the swing, at its end, in which the landing foot holds the hip
+    sway_at=0.29,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
     lean=3.0, hip_turn=6.0, chest_turn=5.0, chest_give=0.5,
