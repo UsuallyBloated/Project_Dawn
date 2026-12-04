@@ -244,6 +244,9 @@ def key_gait(gait):
     head_pitch = gait.get("head_pitch", -9.0)
     head_nod = gait.get("head_nod", HEAD_NOD)
     sway_by = gait.get("sway", SWAY)
+    arm_in = gait.get("arm_in", ARM_IN)
+    twist_front = gait.get("twist_front", TWIST_FRONT)
+    twist_back = gait.get("twist_back", TWIST_BACK)
 
     def key(rig, rest, frame, phi):
         c = math.cos(2.0 * math.pi * phi)             # +1 when the left foot lands in front
@@ -268,8 +271,8 @@ def key_gait(gait):
             # the hand points where the forearm pointed a moment ago
             wrist = max(-gait.wrist_max, min(gait.wrist_max, (swing_was - bend_was) - (swing - bend)))
             down = ry(sign * (ARM_DOWN - ELBOW_OUT * back))
-            carry = (rz(-sign * ARM_IN * (1.0 - back)) @ rx(swing)
-                     @ rz(-sign * lerp(TWIST_FRONT, TWIST_BACK, back)))
+            carry = (rz(-sign * arm_in * (1.0 - back)) @ rx(swing)
+                     @ rz(-sign * lerp(twist_front, twist_back, back)))
             key_arm(rig, side, frame, down, carry, bend, wrist)
 
     return key
@@ -390,7 +393,9 @@ RUN = Gait(
 # Not a run: a foot is always on the ground, and both are for a moment as the weight changes
 # feet. The body is highest as it passes over the planted foot and lowest as the weight
 # changes, the opposite of a run. The stride is short (the leg is 0.32 m), the trunk nearly
-# upright, the arms swing a little from the shoulder. A first version, 2026-12-02.
+# upright, the arms swing a little from the shoulder. Second pass, 2026-12-04: the body rides
+# higher so the planted leg straightens to about 15 degrees as it passes under the hips (it was
+# bent 26 to 40 the whole way, a crouch), and the arms hang nearly straight.
 def walk_height(gait, phi):
     """Highest over the middle of each foot's time on the ground, lowest as the weight
     changes feet."""
@@ -411,15 +416,16 @@ WALK = Gait(
     bend_gone=0.3,
     heel_land=16.0, toe_bend=34.0, tip_up=6.0,        # a softer heel strike and push
     height=walk_height,
-    base=-0.004, bob=0.006,
+    base=0.002, bob=0.008,
     sway_at=0.31,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
     lean=3.0, hip_turn=6.0, chest_turn=5.0, chest_give=0.5,
     head_pitch=-2.0, head_nod=1.0, head_turn=1.5,
-    arm_back=14.0, arm_front=-14.0,
-    elbow_back=18.0, elbow_front=28.0,
-    wrist_max=5.0,
+    arm_back=16.0, arm_front=-16.0,
+    elbow_back=6.0, elbow_front=12.0,
+    arm_in=2.0, twist_front=5.0, twist_back=2.0,
+    wrist_max=4.0,
 )
 
 
