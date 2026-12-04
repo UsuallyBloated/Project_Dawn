@@ -178,8 +178,10 @@ def stance_state(s, gait):
         pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / HEEL_ROLL))
         df, dz = heel_shift(pitch)
         return fwd + df, dz, pitch, pitch
-    bend = gait.get("toe_bend", TOE_BEND) * smooth((s - HEEL_OFF) / (BEND_FULL - HEEL_OFF))
-    tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - TIP_FROM) / (1.0 - TIP_FROM)) ** 1.6
+    heel_off = gait.get("heel_off", HEEL_OFF)
+    tip_from = gait.get("tip_from", TIP_FROM)
+    bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (BEND_FULL - heel_off))
+    tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - tip_from) / (1.0 - tip_from)) ** 1.6
     df, dz = push_shift(bend, tip)
     return fwd + df, dz, tip + bend, tip
 
@@ -398,7 +400,8 @@ RUN = Gait(
 # bent 26 to 40 the whole way, a crouch), and the arms hang nearly straight. Third pass, the
 # same day ("slightly rigid"): a fifth longer stride, the body dipping a little more as the
 # weight changes feet so the leg reaching forward is not stretched, the arms swinging further
-# with a looser elbow and the hands trailing.
+# with a looser elbow and the hands trailing. Fourth pass: a small kick of the front leg before
+# the heel lands, and the back foot stays down longer and rolls up onto its toes.
 def walk_height(gait, phi):
     """Highest over the middle of each foot's time on the ground, lowest as the weight
     changes feet."""
@@ -409,17 +412,18 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.21, reach_back=-0.15,
-    reach_out=0.0, reach_from=0.5, kick_lift=0.0,     # no kick: the foot swings through low
+    reach_front=0.21, reach_back=-0.17,
+    reach_out=0.03, reach_from=0.45, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.4,
     swing_lift=0.040,
     swing_peak=1.0,           # highest halfway through the swing
     pitch_keys=[(0.30, 10.0), (0.65, 0.0)],
     toes_up_by=0.92,
     bend_gone=0.3,
-    heel_land=16.0, toe_bend=34.0, tip_up=6.0,        # a softer heel strike and push
+    heel_land=16.0,
+    heel_off=0.38, toe_bend=50.0, tip_from=0.72, tip_up=14.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
-    base=-0.001, bob=0.011,
+    base=-0.001, bob=0.0115,
     sway_at=0.31,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
