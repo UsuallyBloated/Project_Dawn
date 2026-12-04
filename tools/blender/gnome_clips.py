@@ -295,9 +295,21 @@ def jog_swing(gait, s, start, end, _phi):
     late = max(0.0, (s - gait.reach_from) / (1.0 - gait.reach_from))
     kick = math.sin(math.pi * late) ** 2
     fwd = hermite(start[0], leaving_slope(gait), end[0], landing_slope(gait), s) + gait.reach_out * kick
-    lift = (lerp(start[1], end[1], s) + gait.swing_lift * math.sin(math.pi * s ** gait.swing_peak)
-            + gait.kick_lift * kick)
-    return fwd, lift
+    def lift_at(s):
+        k = math.sin(math.pi * max(0.0, (s - gait.reach_from) / (1.0 - gait.reach_from))) ** 2
+        return (lerp(start[1], end[1], s) + gait.swing_lift * math.sin(math.pi * s ** gait.swing_peak)
+                + gait.kick_lift * k)
+    soft = gait.get("touch_soft", 0.0)
+    if soft and s > 1.0 - soft:
+        # the last `soft` of the swing: the foot's way down is slowed so it meets the ground at
+        # `touch_speed` of the speed it would have had, instead of arriving at full speed and
+        # stopping dead. The time is warped, not the height: the foot reaches the ground at
+        # the same moment, and keeps its own speed where the window begins.
+        r = gait.get("touch_speed", 0.0)
+        x = (1.0 - s) / soft
+        warped = r * x + (2.0 - 2.0 * r) * x * x + (r - 1.0) * x * x * x
+        return fwd, lift_at(1.0 - soft * warped)
+    return fwd, lift_at(s)
 
 
 def jog_height(gait, phi):
@@ -419,6 +431,11 @@ RUN = Gait(
 # degrees after each landing, so the body's height is now worked out from the planted feet
 # (`walk_height`); a slightly shorter time with both feet down; the toes start up earlier in the
 # swing and the kick is smaller; the heel waits for the foot to roll flat before it rises.
+# Eighth pass ("the impact on the heel is pretty abrupt"): the heel came down at 0.37 m/s and
+# stopped dead, still sliding forward over the ground at 0.6 m/s (at a walk of 1 m/s), and the
+# body dropped 1.5 mm in the instant of landing and bounced up again. Now the foot's last way
+# down is slowed so the heel touches at 0.06 m/s, it lands nearer the ground's speed (0.3 m/s),
+# and the body's height is the planted legs' height smoothed into one even dip a step.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -429,10 +446,62 @@ LEG_LENGTH = 0.323
 
 
 def walk_height(gait, phi):
-    """The body's height, worked out from where the planted feet are: each planted leg holds
+    """The body's height: the height the planted legs would hold it at (`walk_height_held`),
+    smoothed into one even dip and rise a step. Held to the legs alone, the body changed
+    speed sharply where one leg took over from the other, dropping and bouncing as the heel
+    landed (the user, 2026-12-04: "the impact on the heel is pretty abrupt"). The smooth
+    curve keeps the first `smooth_terms` rises and falls a step of the held one and is then
+    lowered, if it must be, so no leg it is held by ends up straighter than `straight_max`."""
+    terms = gait.__dict__.get("_height_terms")
+    if terms is None:
+        terms = gait._height_terms = smooth_height_terms(gait)
+    mean, waves, drop = terms
+    return mean - drop + sum(a * math.cos(4.0 * math.pi * k * phi) + b * math.sin(4.0 * math.pi * k * phi)
+                             for k, (a, b) in enumerate(waves, start=1))
+
+
+def smooth_height_terms(gait, samples=360, rounds=40):
+    """(mean, [(cos, sin) per harmonic], drop) of the smoothed body height. The held height's
+    Fourier series over a step, cut after `smooth_terms` harmonics and tapered (Lanczos) so the
+    cut does not ring. A smooth curve cannot follow the sharp dip where the legs change over,
+    and where it rides above the highest the legs allow (`straight_max`) the curve it is made
+    from is pushed down there and smoothed again, so it is lowered where it must be and not
+    everywhere; what little is left over is the drop, taken off the whole curve."""
+    phis = [i / samples for i in range(samples)]
+    ceiling = [walk_height_held(gait, p, gait.straight_max) for p in phis]
+    target = [walk_height_held(gait, p) for p in phis]
+    count = gait.smooth_terms
+    cos_k = [[math.cos(4.0 * math.pi * k * p) for p in phis] for k in range(1, count + 1)]
+    sin_k = [[math.sin(4.0 * math.pi * k * p) for p in phis] for k in range(1, count + 1)]
+
+    def fit(values):
+        mean = sum(values) / samples
+        waves = []
+        for k in range(1, count + 1):
+            taper = 1.0 if k == 1 else math.sin(math.pi * k / (count + 1)) / (math.pi * k / (count + 1))
+            a = sum(v * c for v, c in zip(values, cos_k[k - 1])) * 2.0 / samples
+            b = sum(v * s for v, s in zip(values, sin_k[k - 1])) * 2.0 / samples
+            waves.append((a * taper, b * taper))
+        curve = [mean + sum(a * cos_k[k][i] + b * sin_k[k][i] for k, (a, b) in enumerate(waves))
+                 for i in range(samples)]
+        return mean, waves, curve
+
+    for _ in range(rounds):
+        mean, waves, curve = fit(target)
+        over = [max(0.0, c - top) for c, top in zip(curve, ceiling)]
+        if max(over) < 1e-5:
+            break
+        target = [t - o for t, o in zip(target, over)]
+    drop = max(0.0, max(c - top for c, top in zip(curve, ceiling)))
+    return mean, waves, drop
+
+
+def walk_height_held(gait, phi, straight_all=None):
+    """The body's height worked out from where the planted feet are: each planted leg holds
     the hip at `straight` of the leg's length from its ankle (the body rides over the foot as
     over the top of a pole), and while both feet are down the lower of the two wins, blended
-    so the hand-over from one leg to the other has no corner."""
+    so the hand-over from one leg to the other has no corner. With `straight_all`, every leg
+    counted is held at that share instead: the highest the body may go."""
     heights = []
     for ph in (phi, phi + 0.5):
         ph %= 1.0
@@ -446,6 +515,8 @@ def walk_height(gait, phi):
             straight = gait.straight_back     # about to land: the body settles onto it
         else:
             continue
+        if straight_all is not None:
+            straight = straight_all
         reach = straight * LEG_LENGTH
         fwd, lift = foot_state(gait, ph)[:2]
         dx = fwd - HIP_BEHIND - HIP_TURN_SHIFT * math.cos(2.0 * math.pi * ph)
@@ -463,7 +534,8 @@ WALK = Gait(
     swing=jog_swing,
     reach_front=0.27, reach_back=-0.23,
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
-    land_speed=0.4,
+    land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
+    touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
     swing_lift=0.050,
     swing_peak=0.7,           # highest a little before halfway: the heel comes up as it leaves
     pitch_keys=[(0.30, 30.0), (0.62, -14.0)],
@@ -473,6 +545,8 @@ WALK = Gait(
     heel_land=45.0, heel_roll=0.42,     # the heel comes down with the toes well up, then rolls flat
     heel_off=0.38, toe_bend=56.0, tip_from=0.70, tip_up=20.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
+    smooth_terms=4,           # rises and falls a step the smoothed height keeps (1 is a plain wave)
+    straight_max=0.979,       # and no leg it is held by straighter than this (the build's limit: 0.985)
     straight=0.972,           # share of the leg's length the planted leg holds the hip at
     blend=0.004,              # metres over which the hand-over between the legs is rounded
     straight_back=0.976,      # and the back leg at the end of its push
