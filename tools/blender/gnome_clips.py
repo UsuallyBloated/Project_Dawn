@@ -214,7 +214,12 @@ def foot_state(gait, phi):
     f0, z0, p0, t0 = stance_state(1.0, gait)
     f1, z1, p1, _ = stance_state(0.0, gait)
     fwd, lift = gait.swing(gait, s, (f0, z0), (f1, z1), phi)
-    pitch = keyed([(0.0, p0)] + gait.pitch_keys + [(gait.toes_up_by, p1), (1.0, p1)], s)
+    if gait.get("pitch_flowing", False):
+        # one smooth curve through the keys, never stopping at them: the foot turns as a whole
+        # from the push to the landing, and arrives at its landing pitch still
+        pitch = spline([(0.0, p0)] + gait.pitch_keys + [(1.0, p1)], 0.0, 0.0, s)
+    else:
+        pitch = keyed([(0.0, p0)] + gait.pitch_keys + [(gait.toes_up_by, p1), (1.0, p1)], s)
     track = planted + (gait.get("track_swing", TRACK_SWING) - planted) * math.sin(math.pi * s) ** 2
     # the toes stay folded back for a moment after they leave, then fall in line with the foot
     bend = (p0 - t0) * (1.0 - smooth(s / gait.bend_gone))
@@ -404,7 +409,11 @@ RUN = Gait(
 # with a looser elbow and the hands trailing. Fourth pass: a small kick of the front leg before
 # the heel lands, and the back foot stays down longer and rolls up onto its toes. Fifth pass:
 # the heel comes down with the toes 45 degrees up (16 before); landing on so steep a heel pulls
-# the ankle back, so the foot lands 3 cm further ahead to keep the front leg reaching.
+# the ankle back, so the foot lands 3 cm further ahead to keep the front leg reaching. Sixth
+# pass ("less snappy", "a little longer"): the foot turns through the swing on one flowing curve
+# instead of stopping at each key, its toes coming up over the second half of the swing rather
+# than in the last two frames; it rolls flat after landing over more of the step; the toes
+# straighten more slowly after the push; the stride is 0.435 m.
 def walk_height(gait, phi):
     """Highest over the middle of each foot's time on the ground, lowest as the weight
     changes feet."""
@@ -415,15 +424,16 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.24, reach_back=-0.17,
+    reach_front=0.24, reach_back=-0.195,
     reach_out=0.03, reach_from=0.45, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.4,
     swing_lift=0.040,
     swing_peak=1.0,           # highest halfway through the swing
-    pitch_keys=[(0.30, 10.0), (0.65, 0.0)],
+    pitch_keys=[(0.35, 18.0), (0.70, -24.0)],
+    pitch_flowing=True,
     toes_up_by=0.92,
-    bend_gone=0.3,
-    heel_land=45.0, heel_roll=0.32,     # the heel comes down with the toes well up, then rolls flat
+    bend_gone=0.45,
+    heel_land=45.0, heel_roll=0.42,     # the heel comes down with the toes well up, then rolls flat
     heel_off=0.38, toe_bend=50.0, tip_from=0.72, tip_up=14.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
     base=-0.001, bob=0.0115,
