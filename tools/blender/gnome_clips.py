@@ -459,6 +459,15 @@ RUN = Gait(
 # up sooner and further (from 0.65, to 30 degrees): the foot rises as a whole onto the toes'
 # front edge. With the back foot up sooner the body no longer has to dip so low as the feet
 # change, so the knee after landing bends 23 degrees (42 before); the back knee 46 (37).
+# Eleventh pass ("the model is dipping down with its knees as it steps... it should be slightly
+# lifting up when it rolls from the heel to the toes"; "not enough lift or flex in the toes"):
+# the body's height is worked out from straight legs (`walk_height_held`), so it is lowest as
+# a heel lands and rises as the foot rolls through, and the legs, not the knees, carry the dip;
+# the back leg lets go once the other heel is down. The stride sits 2 cm further back so the
+# heel lands nearer under the body, and the back foot folds 56 degrees at the toe joint and
+# tips 52 degrees onto its toes over the last fifth of the step, so its ankle comes forward
+# and up and the body is free to rise. A holding leg's knee stays at 15 to 22 degrees (it was
+# 17 to 46); the back knee bends to 29 as the foot leaves.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -469,12 +478,14 @@ LEG_LENGTH = 0.323
 
 
 def walk_height(gait, phi):
-    """The body's height: the height the planted legs would hold it at (`walk_height_held`),
-    smoothed into one even dip and rise a step. Held to the legs alone, the body changed
-    speed sharply where one leg took over from the other, dropping and bouncing as the heel
-    landed (the user, 2026-12-04: "the impact on the heel is pretty abrupt"). The smooth
-    curve keeps the first `smooth_terms` rises and falls a step of the held one and is then
-    lowered, if it must be, so no leg it is held by ends up straighter than `straight_max`."""
+    """The body's height: what straight legs would hold it at (`walk_height_held`), smoothed.
+    Held by straight legs alone the body turns from falling to rising in an instant as the
+    heel lands, a bounce; the smoothed curve keeps the first `smooth_terms` rises and falls a
+    step of it, so the turn is rounded, and is pushed down only where it would ride above the
+    highest the legs allow (`straight_max`): the knees give a little as the heel lands and
+    nowhere else. The body is lowest as a heel lands and rises as the foot rolls from heel to
+    toe (the user, 2026-12-04: "it should not do this. instead it should be slightly lifting up
+    when it rolls from the heel to the toes")."""
     terms = gait.__dict__.get("_height_terms")
     if terms is None:
         terms = gait._height_terms = smooth_height_terms(gait)
@@ -483,11 +494,10 @@ def walk_height(gait, phi):
                              for k, (a, b) in enumerate(waves, start=1))
 
 
-def smooth_height_terms(gait, samples=360, rounds=40):
-    """(mean, [(cos, sin) per harmonic], drop) of the smoothed body height. The held height's
+def smooth_height_terms(gait, samples=360, rounds=60):
+    """(mean, [(cos, sin) per harmonic], drop) of the smoothed body height: the held height's
     Fourier series over a step, cut after `smooth_terms` harmonics and tapered (Lanczos) so the
-    cut does not ring. A smooth curve cannot follow the sharp dip where the legs change over,
-    and where it rides above the highest the legs allow (`straight_max`) the curve it is made
+    cut does not ring. Where it rides above the highest the legs allow, the curve it is made
     from is pushed down there and smoothed again, so it is lowered where it must be and not
     everywhere; what little is left over is the drop, taken off the whole curve."""
     phis = [i / samples for i in range(samples)]
@@ -519,27 +529,32 @@ def smooth_height_terms(gait, samples=360, rounds=40):
     return mean, waves, drop
 
 
-def walk_height_held(gait, phi, straight_all=None):
-    """The body's height worked out from where the planted feet are: each planted leg holds
-    the hip at `straight` of the leg's length from its ankle (the body rides over the foot as
-    over the top of a pole), and while both feet are down the lower of the two wins, blended
-    so the hand-over from one leg to the other has no corner. With `straight_all`, every leg
-    counted is held at that share instead: the highest the body may go."""
+def walk_height_held(gait, phi, straight_most=None):
+    """The body's height worked out from straight legs. Each planted leg holds the hip at a
+    share of its length from its ankle (the body rides over the foot as over the top of a
+    pole): `straight_land` as the heel lands, `straight` through the step. The back leg holds
+    until the other heel is down, then lets go over the rest of its push (`loose`), so its
+    knee bends only as the foot leaves; a landing foot takes hold over the last `arriving` of
+    its swing. While both hold, the lower wins, blended over `blend` metres. With
+    `straight_most`, every leg on the ground (let go or not) and the landing one are held at
+    that share instead: the highest the body may go."""
+    release = 0.5 / gait.stance                 # the other heel lands at this share of the step
     heights = []
     for ph in (phi, phi + 0.5):
         ph %= 1.0
         if ph < gait.stance:
-            # through its push the leg straightens up onto the toes, as a real back leg does
-            late = smooth((ph / gait.stance - 0.5) / 0.5)
-            straight = lerp(gait.straight, gait.straight_back, late)
-        elif ph < gait.stance + gait.leaving * (1.0 - gait.stance):
-            straight = gait.straight_back     # just off the ground: the body does not leap off it
+            s = ph / gait.stance
+            straight = lerp(gait.straight_land, gait.straight, smooth(s / 0.5))
+            if straight_most is not None:
+                straight = straight_most        # a planted leg cannot reach further, held or not
+            elif s > release:
+                straight = lerp(straight, gait.loose, smooth((s - release) / (1.0 - release)))
         elif ph > 1.0 - gait.arriving * (1.0 - gait.stance):
-            straight = gait.straight_back     # about to land: the body settles onto it
+            span = gait.arriving * (1.0 - gait.stance)
+            land = gait.straight_land if straight_most is None else straight_most
+            straight = lerp(gait.loose, land, smooth((ph - (1.0 - span)) / span))
         else:
             continue
-        if straight_all is not None:
-            straight = straight_all
         reach = straight * LEG_LENGTH
         fwd, lift = foot_state(gait, ph)[:2]
         dx = fwd - HIP_BEHIND - HIP_TURN_SHIFT * math.cos(2.0 * math.pi * ph)
@@ -555,7 +570,7 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.27, reach_back=-0.23,
+    reach_front=0.25, reach_back=-0.25,
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
     touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
@@ -568,15 +583,15 @@ WALK = Gait(
     heel_land=45.0, heel_roll=0.55,     # the heel comes down with the toes well up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
     bend_full=0.98,           # the push runs to the end of the step: the heel rises no faster than it must
-    heel_off=0.38, toe_bend=46.0, tip_from=0.65, tip_up=30.0,   # a long push: the heel rises and the foot rolls up onto its toes
+    heel_off=0.38, toe_bend=56.0, tip_from=0.78, tip_up=52.0,   # a long push: the heel rises and the foot rolls up onto its toes
     height=walk_height,
+    straight_land=0.980,      # share of the leg's length the landing leg holds the hip at
+    straight=0.975,           # and the planted leg through the step
+    loose=1.12,               # the back leg's hold once it lets go: past its length, so it holds nothing
+    arriving=0.25,            # share of the swing, at its end, over which the landing foot takes hold
+    blend=0.005,              # metres over which the change from one leg to the other is rounded
     smooth_terms=4,           # rises and falls a step the smoothed height keeps (1 is a plain wave)
-    straight_max=0.976,       # and no leg it is held by straighter than this (the build's limit: 0.985)
-    straight=0.972,           # share of the leg's length the planted leg holds the hip at
-    blend=0.004,              # metres over which the hand-over between the legs is rounded
-    straight_back=0.976,      # and the back leg at the end of its push
-    leaving=0.2,              # share of the swing, at its start, in which the leaving foot holds the hip
-    arriving=0.2,             # share of the swing, at its end, in which the landing foot holds the hip
+    straight_max=0.982,       # and no holding leg straighter than this (the build's limit: 0.985)
     sway_at=0.29,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
