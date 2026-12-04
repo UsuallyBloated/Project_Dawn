@@ -175,6 +175,7 @@ def stance_state(s, gait):
     while the toes lie flat, and at the end the toes tip up onto their front edge."""
     fwd = lerp(gait.get("reach_front", REACH_FRONT), gait.get("reach_back", REACH_BACK), s)
     heel_roll = gait.get("heel_roll", HEEL_ROLL)
+    roll = 0.0
     if s < heel_roll:
         settle = gait.get("roll_settle", 0)
         if settle:
@@ -185,17 +186,19 @@ def stance_state(s, gait):
             left = (1.0 - u) ** settle * (1.0 + settle * u)
         else:
             left = 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
-        pitch = -gait.get("heel_land", HEEL_LAND) * left
-        df, dz = heel_shift(pitch)
-        return fwd + df, dz, pitch, pitch
-    # the heel cannot start up before the foot has rolled flat, or the foot jumps where the two meet
-    heel_off = max(gait.get("heel_off", HEEL_OFF), heel_roll)
+        roll = -gait.get("heel_land", HEEL_LAND) * left
+    # The push: the heel comes up about the toe joint. A gait may start it before the roll has
+    # quite finished (the walk does, so the back foot rises onto its toes as the shin leans
+    # over it instead of bending at the ankle); the two then add, both small where they meet,
+    # and both start and end still, so neither jumps.
+    heel_off = gait.get("heel_off", HEEL_OFF)
     tip_from = gait.get("tip_from", TIP_FROM)
     bend_full = gait.get("bend_full", BEND_FULL)
     bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (bend_full - heel_off))
     tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - tip_from) / (1.0 - tip_from)) ** 1.6
-    df, dz = push_shift(bend, tip)
-    return fwd + df, dz, tip + bend, tip
+    rf, rz = heel_shift(roll)
+    pf, pz = push_shift(bend, tip)
+    return fwd + rf + pf, rz + pz, roll + tip + bend, roll + tip
 
 
 def leaving_slope(gait):
@@ -450,6 +453,12 @@ RUN = Gait(
 # the time on the ground (0.42 before) and slows as the toes near the ground (`roll_settle`),
 # so they settle rather than slap; the push runs to the end of the step so the heel's rise
 # after it is not hurried more than it must be.
+# Tenth pass ("roll up onto the toes instead of bending at just the ankle"): the heel starts
+# up at 0.38 again, overlapping the last few degrees of the roll (the two add, so nothing
+# jumps), and the push folds less at the toe joint (46 degrees, 56 before) while the toes tip
+# up sooner and further (from 0.65, to 30 degrees): the foot rises as a whole onto the toes'
+# front edge. With the back foot up sooner the body no longer has to dip so low as the feet
+# change, so the knee after landing bends 23 degrees (42 before); the back knee 46 (37).
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -559,10 +568,10 @@ WALK = Gait(
     heel_land=45.0, heel_roll=0.55,     # the heel comes down with the toes well up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
     bend_full=0.98,           # the push runs to the end of the step: the heel rises no faster than it must
-    heel_off=0.38, toe_bend=56.0, tip_from=0.70, tip_up=20.0,   # a long push: the heel rises and the foot rolls onto its toes
+    heel_off=0.38, toe_bend=46.0, tip_from=0.65, tip_up=30.0,   # a long push: the heel rises and the foot rolls up onto its toes
     height=walk_height,
     smooth_terms=4,           # rises and falls a step the smoothed height keeps (1 is a plain wave)
-    straight_max=0.979,       # and no leg it is held by straighter than this (the build's limit: 0.985)
+    straight_max=0.976,       # and no leg it is held by straighter than this (the build's limit: 0.985)
     straight=0.972,           # share of the leg's length the planted leg holds the hip at
     blend=0.004,              # metres over which the hand-over between the legs is rounded
     straight_back=0.976,      # and the back leg at the end of its push
