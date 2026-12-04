@@ -174,8 +174,9 @@ def stance_state(s, gait):
     ground. Lands on the heel, rolls flat, then pushes: the heel comes up about the toe joint
     while the toes lie flat, and at the end the toes tip up onto their front edge."""
     fwd = lerp(gait.get("reach_front", REACH_FRONT), gait.get("reach_back", REACH_BACK), s)
-    if s < HEEL_ROLL:
-        pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / HEEL_ROLL))
+    heel_roll = gait.get("heel_roll", HEEL_ROLL)
+    if s < heel_roll:
+        pitch = -gait.get("heel_land", HEEL_LAND) * 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
         df, dz = heel_shift(pitch)
         return fwd + df, dz, pitch, pitch
     heel_off = gait.get("heel_off", HEEL_OFF)
@@ -401,7 +402,9 @@ RUN = Gait(
 # same day ("slightly rigid"): a fifth longer stride, the body dipping a little more as the
 # weight changes feet so the leg reaching forward is not stretched, the arms swinging further
 # with a looser elbow and the hands trailing. Fourth pass: a small kick of the front leg before
-# the heel lands, and the back foot stays down longer and rolls up onto its toes.
+# the heel lands, and the back foot stays down longer and rolls up onto its toes. Fifth pass:
+# the heel comes down with the toes 45 degrees up (16 before); landing on so steep a heel pulls
+# the ankle back, so the foot lands 3 cm further ahead to keep the front leg reaching.
 def walk_height(gait, phi):
     """Highest over the middle of each foot's time on the ground, lowest as the weight
     changes feet."""
@@ -412,7 +415,7 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.62,              # over half: both feet down for 0.12 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.21, reach_back=-0.17,
+    reach_front=0.24, reach_back=-0.17,
     reach_out=0.03, reach_from=0.45, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.4,
     swing_lift=0.040,
@@ -420,7 +423,7 @@ WALK = Gait(
     pitch_keys=[(0.30, 10.0), (0.65, 0.0)],
     toes_up_by=0.92,
     bend_gone=0.3,
-    heel_land=16.0,
+    heel_land=45.0, heel_roll=0.32,     # the heel comes down with the toes well up, then rolls flat
     heel_off=0.38, toe_bend=50.0, tip_from=0.72, tip_up=14.0,   # a long push: the heel rises and the foot rolls onto its toes
     height=walk_height,
     base=-0.001, bob=0.0115,
