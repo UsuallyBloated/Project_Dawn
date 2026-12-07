@@ -268,6 +268,11 @@ def main():
     checks = Checks()
     checks.need(abs(joint.y - clips.JOINT_TO_ANKLE.y) <= 0.003 and abs(joint.z - clips.JOINT_TO_ANKLE.z) <= 0.003,
                 "the toe joint is where the clips hinge the foot (measured %.3f back, %.3f up)" % (joint.y, joint.z))
+    toe = armature.data.bones["DEF-toe.L"]
+    crease = armature.matrix_world @ toe.head_local - armature.matrix_world @ toe.tail_local
+    checks.need(abs(crease.y - clips.CREASE_TO_BALL.y) <= 0.003 and abs(crease.z - clips.CREASE_TO_BALL.z) <= 0.003,
+                "the toe crease is where the clips hinge the toes (measured %.3f back, %.3f up from it to the ball)" % (
+                    crease.y, crease.z))
 
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land}

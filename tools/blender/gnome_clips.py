@@ -53,8 +53,57 @@ def setup(rig):
         rig.bones["thigh_parent." + side]["IK_FK"] = 0.0         # legs by a foot target
         rig.bones["thigh_parent." + side]["pole_vector"] = True  # knees aim at a target of their own
         rig.bones["thigh_parent." + side]["pole_parent"] = 0     # which stays put in the world
+    add_toe_tips(rig)
     bpy.context.view_layer.update()
     return Rest(rig)
+
+
+def add_toe_tips(rig):
+    """The rig's toe bone runs from the ball of the foot to the tip, so the toes could not bend
+    on their own (the user, 2026-12-07: the toes are only the front of that bone). This splits
+    its front off at the toe crease, CREASE_TO_BALL ahead of the ball, into a bone of its own,
+    TIP_BONE, and hands the mesh ahead of the crease to it, blended over CREASE_BLEND either
+    side. In memory only, like everything here: the rig file is not saved. Run twice, it
+    does nothing the second time."""
+    arm, body = rig.arm, rig.body
+    if TIP_BONE + "L" in arm.data.bones:
+        return
+    view = bpy.context.view_layer
+    active = view.objects.active
+    view.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = arm.data.edit_bones
+    for side in ("L", "R"):
+        toe = bones["DEF-toe." + side]
+        ball, end = arm.matrix_world @ toe.head, arm.matrix_world @ toe.tail
+        crease = toe.head.lerp(toe.tail, CREASE_TO_BALL.y / (ball.y - end.y))
+        tip = bones.new(TIP_BONE + side)
+        tip.head, tip.tail, tip.roll = crease, toe.tail.copy(), toe.roll
+        toe.tail = crease                    # same line and roll: the toe bone turns as before
+        tip.parent, tip.use_connect, tip.use_deform = toe, True, True
+        for collection in toe.collections:
+            collection.assign(tip)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    view.objects.active = active
+    for side in ("L", "R"):
+        toe = arm.data.bones["DEF-toe." + side]
+        ball, crease = arm.matrix_world @ toe.head_local, arm.matrix_world @ toe.tail_local
+        ahead, at = (crease - ball).normalized(), (crease - ball).length
+        group_toe = body.vertex_groups["DEF-toe." + side]
+        group_tip = body.vertex_groups.new(name=TIP_BONE + side)
+        for v in body.data.vertices:
+            w = next((g.weight for g in v.groups if g.group == group_toe.index), 0.0)
+            if w <= 0.0:
+                continue
+            share = smooth(((body.matrix_world @ v.co - ball).dot(ahead) - at + CREASE_BLEND)
+                           / (2.0 * CREASE_BLEND))
+            if share <= 0.0:
+                continue
+            group_tip.add([v.index], w * share, "REPLACE")
+            if share >= 1.0:
+                group_toe.remove([v.index])
+            else:
+                group_toe.add([v.index], w * (1.0 - share), "REPLACE")
 
 
 def key_modes(rig, knee_aim):
@@ -68,6 +117,16 @@ def key_modes(rig, knee_aim):
         rig.key_prop("thigh_parent." + side, "pole_parent", 0)
         rig.key_at("thigh_ik_target." + side, 0,
                    (sign * knee_aim[0], -knee_aim[1], knee_aim[2]))
+
+
+def key_toes(rig, side, frame, foot, toes, at_crease=False):
+    """Key one foot's front: `foot` is the foot's turn and `toes` the turn of the part that
+    folds at the hinge. At the ball (the default) the whole front folds and the toe bone runs
+    on in line with it; `at_crease`, the front stays with the foot and the toes fold alone.
+    Every clip keys the toes, so none leaves them where another clip put them."""
+    front = foot if at_crease else toes
+    rig.key_rot("toe_ik." + side, frame, front, foot)
+    rig.key_rot(TIP_BONE + side, frame, toes, front)
 
 
 def key_arm(rig, side, frame, down, carry, bend, wrist):
@@ -100,6 +159,14 @@ def spline(points, slope_first, slope_last, s):
 JOINT_TO_ANKLE = Vector((0.0, 0.039, 0.062))   # from that joint back and up to the ankle
 EDGE_TO_JOINT = Vector((0.0, 0.100, 0.033))    # from the toes' front edge back and up to the joint
 HEEL = Vector((0.0, -0.036, 0.094))            # from the heel's back corner, at the sole, to the ankle
+# The toes proper are only the front of the rig's toe bone; add_toe_tips gives them a bone of
+# their own from the crease. A gait that hinges its push there ("hinge": "crease") keeps the
+# front of the foot, ball to crease, in line with the foot as the heel comes up.
+TIP_BONE = "DEF-toe_tip."
+CREASE_TO_BALL = Vector((0.0, 0.0605, 0.0105))  # from the toe crease back and up to the ball joint
+CREASE_BLEND = 0.008                            # metres either side of the crease the mesh's weight is shared
+CREASE_TO_ANKLE = CREASE_TO_BALL + JOINT_TO_ANKLE
+EDGE_TO_CREASE = EDGE_TO_JOINT - CREASE_TO_BALL
 
 # ---- running: what both gaits share ---------------------------------------------------------
 REACH_FRONT, REACH_BACK = 0.20, -0.23    # where the planted foot is as it lands and as it leaves
@@ -161,11 +228,12 @@ def heel_shift(pitch):
     return -moved.y, moved.z
 
 
-def push_shift(bend, tip):
+def push_shift(bend, tip, at_crease=False):
     """Where the ankle goes, (forward, up), when the toes tip up by `tip` about their front
-    edge and the foot folds a further `bend` at the joint behind them."""
-    moved = (rx(tip) @ EDGE_TO_JOINT - EDGE_TO_JOINT
-             + rx(tip + bend) @ JOINT_TO_ANKLE - JOINT_TO_ANKLE)
+    edge and the foot folds a further `bend` at the joint behind them: the ball, or with
+    `at_crease` the toe crease, the front of the foot then going up with the heel."""
+    edge, ankle = (EDGE_TO_CREASE, CREASE_TO_ANKLE) if at_crease else (EDGE_TO_JOINT, JOINT_TO_ANKLE)
+    moved = rx(tip) @ edge - edge + rx(tip + bend) @ ankle - ankle
     return -moved.y, moved.z
 
 
@@ -197,7 +265,7 @@ def stance_state(s, gait):
     bend = gait.get("toe_bend", TOE_BEND) * smooth((s - heel_off) / (bend_full - heel_off))
     tip = gait.get("tip_up", TIP_UP) * max(0.0, (s - tip_from) / (1.0 - tip_from)) ** 1.6
     rf, rz = heel_shift(roll)
-    pf, pz = push_shift(bend, tip)
+    pf, pz = push_shift(bend, tip, gait.get("hinge", "ball") == "crease")
     return fwd + rf + pf, rz + pz, roll + tip + bend, roll + tip
 
 
@@ -286,7 +354,7 @@ def key_gait(gait):
             fwd, lift, pitch, toes, track = foot_state(gait, ph)
             rig.key_loc("foot_ik." + side, frame, (sign * (track - rest.ankle_x), -fwd, lift))
             rig.key_rot("foot_ik." + side, frame, rx(pitch))
-            rig.key_rot("toe_ik." + side, frame, rx(toes), rx(pitch))
+            key_toes(rig, side, frame, rx(pitch), rx(toes), gait.get("hinge", "ball") == "crease")
             # arms: opposite the legs
             back, swing, bend = arm_state(gait, ph)
             _, swing_was, bend_was = arm_state(gait, ph - WRIST_LAG)
@@ -487,6 +555,12 @@ RUN = Gait(
 # fold at the toe joint is now 62 degrees and done by 0.92 of the step (56 by 1.05), so the
 # foot stands 52 degrees up two frames before it leaves (37), the ankle open and over the ball.
 # The body rises 3.7 cm a step.
+# Sixteenth pass (the user, 2026-12-07, on a picture of the foot's bones: the toes are only the
+# front of the rig's toe bone): the toes have a bone of their own from the crease (add_toe_tips)
+# and the walk's push folds there (hinge "crease"), the front of the foot rising with the heel and
+# the toes flat. The longer lever lifts the ankle more for the same fold, so the heel comes up
+# later (0.52 of the step, 0.34), when the planted leg is already behind the body: the back foot
+# stands 45 degrees up as the front heel lands and 84 as it leaves, and the body rises 3.0 cm.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -604,7 +678,8 @@ WALK = Gait(
     heel_land=30.0, heel_roll=0.55,     # the heel comes down with the toes 30 degrees up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
     bend_full=0.92,           # the fold at the toe joint is still going as the foot leaves
-    heel_off=0.34, toe_bend=62.0, tip_from=0.90, tip_up=20.0,   # the heel rises about the ball of the foot, toes flat; they tip only at the very end
+    hinge="crease",           # the push folds at the toe crease: the front of the foot rises with the heel, the toes stay flat
+    heel_off=0.52, toe_bend=64.0, tip_from=0.90, tip_up=20.0,   # the heel rises late, so the planted leg is already behind the body; the toes tip only at the very end
     height=walk_height,
     straight_land=0.980,      # share of the leg's length the landing leg holds the hip at
     straight=0.975,           # and the planted leg through the step
@@ -672,7 +747,7 @@ def key_idle(rig, rest, frame, t, crouch=0.0):
         out = rz(sign * IDLE_TOES_OUT)
         rig.key_loc("foot_ik." + side, frame, (sign * (IDLE_TRACK - rest.ankle_x), 0.0, 0.0))
         rig.key_rot("foot_ik." + side, frame, out)
-        rig.key_rot("toe_ik." + side, frame, out, out)
+        key_toes(rig, side, frame, out, out)
         # arms hanging, the shoulders lifting them a hair on the in-breath
         down = ry(sign * (IDLE_ARM_DOWN - 1.0 * breath - 8.0 * crouch))
         carry = rz(-sign * 3.0) @ rx(4.0 + 1.2 * after - CROUCH_ARMS * crouch) @ rz(-sign * 10.0)
@@ -744,7 +819,7 @@ def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
         pitch, toes = interp(feet, t, 3), interp(feet, t, 4)
         rig.key_loc("foot_ik." + side, frame, (sign * (JUMP_TRACK - rest.ankle_x), -fwd, lift))
         rig.key_rot("foot_ik." + side, frame, rx(pitch))
-        rig.key_rot("toe_ik." + side, frame, rx(toes), rx(pitch))
+        key_toes(rig, side, frame, rx(pitch), rx(toes))
         down = ry(sign * (interp(JUMP_ARMS, t, 1) - sign * flutter))
         carry = rx(interp(JUMP_ARMS, t, 2)) @ rz(-sign * 10.0)
         key_arm(rig, side, frame, down, carry, interp(JUMP_ARMS, t, 3), 0.0)
