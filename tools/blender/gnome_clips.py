@@ -481,6 +481,12 @@ RUN = Gait(
 # up at 13.6 m/s2 (at a walk of 1 m/s). Its height keeps two rises and falls a step (four
 # before), so the turn is rounder: 9.2 m/s2, the knee after landing unchanged at 33 degrees.
 # One (a plain wave) turns at 4.2 but bends that knee to 37.
+# Fifteenth pass (a drawing: "the foot needs to be moved slightly forward and the bend in the
+# ankle needs to be reduced and the bend in the foot increased"): as the front heel lands the
+# back heel was barely up while its shin leaned 40 degrees, so the ankle carried the bend. The
+# fold at the toe joint is now 62 degrees and done by 0.92 of the step (56 by 1.05), so the
+# foot stands 52 degrees up two frames before it leaves (37), the ankle open and over the ball.
+# The body rises 3.7 cm a step.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -597,8 +603,8 @@ WALK = Gait(
     bend_gone=0.45,
     heel_land=30.0, heel_roll=0.55,     # the heel comes down with the toes 30 degrees up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
-    bend_full=1.05,           # the fold at the toe joint is still going as the foot leaves
-    heel_off=0.34, toe_bend=56.0, tip_from=0.90, tip_up=20.0,   # the heel rises about the ball of the foot, toes flat; they tip only at the very end
+    bend_full=0.92,           # the fold at the toe joint is still going as the foot leaves
+    heel_off=0.34, toe_bend=62.0, tip_from=0.90, tip_up=20.0,   # the heel rises about the ball of the foot, toes flat; they tip only at the very end
     height=walk_height,
     straight_land=0.980,      # share of the leg's length the landing leg holds the hip at
     straight=0.975,           # and the planted leg through the step
