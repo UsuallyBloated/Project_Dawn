@@ -476,6 +476,11 @@ RUN = Gait(
 # up with its toes flat as the front heel lands. The gnome's foot is long for its leg: with the
 # toes flat the ankle sits further back as the foot leaves, so the stride is 0.45 m (0.50) or
 # the back leg could not reach and the body would dip. The body rises 3.5 cm a step.
+# Fourteenth pass ("reduce the amount of impact when the heel hits the ground"): the heel
+# already touched at 0.08 m/s; the jolt was the body, falling into each heel strike and turning
+# up at 13.6 m/s2 (at a walk of 1 m/s). Its height keeps two rises and falls a step (four
+# before), so the turn is rounder: 9.2 m/s2, the knee after landing unchanged at 33 degrees.
+# One (a plain wave) turns at 4.2 but bends that knee to 37.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -600,7 +605,7 @@ WALK = Gait(
     loose=1.12,               # the back leg's hold once it lets go: past its length, so it holds nothing
     arriving=0.25,            # share of the swing, at its end, over which the landing foot takes hold
     blend=0.005,              # metres over which the change from one leg to the other is rounded
-    smooth_terms=4,           # rises and falls a step the smoothed height keeps (1 is a plain wave)
+    smooth_terms=2,           # rises and falls a step the smoothed height keeps: 2 rounds the turn at the heel strike
     straight_max=0.982,       # and no holding leg straighter than this (the build's limit: 0.985)
     sway_at=0.29,             # the middle of the left foot's time on the ground
     sway=0.013,
