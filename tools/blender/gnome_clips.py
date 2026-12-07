@@ -468,6 +468,14 @@ RUN = Gait(
 # tips 52 degrees onto its toes over the last fifth of the step, so its ankle comes forward
 # and up and the body is free to rise. A holding leg's knee stays at 15 to 22 degrees (it was
 # 17 to 46); the back knee bends to 29 as the foot leaves.
+# Twelfth and thirteenth passes (the user's drawings, 2026-12-04 and 12-07: the back foot's toes
+# flat on the ground and the bend at the ball of the foot, not the whole foot tipped past
+# upright with the toes hooked under; the front toes 30 degrees up as the heel lands): the
+# toes lie flat until the last tenth of the step and then tip only 20 degrees, the heel rising
+# from 0.34 by the fold at the toe joint, so the back foot already stands about 46 degrees
+# up with its toes flat as the front heel lands. The gnome's foot is long for its leg: with the
+# toes flat the ankle sits further back as the foot leaves, so the stride is 0.45 m (0.50) or
+# the back leg could not reach and the body would dip. The body rises 3.5 cm a step.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -551,8 +559,10 @@ def walk_height_held(gait, phi, straight_most=None):
                 straight = lerp(straight, gait.loose, smooth((s - release) / (1.0 - release)))
         elif ph > 1.0 - gait.arriving * (1.0 - gait.stance):
             span = gait.arriving * (1.0 - gait.stance)
-            land = gait.straight_land if straight_most is None else straight_most
-            straight = lerp(gait.loose, land, smooth((ph - (1.0 - span)) / span))
+            if straight_most is not None:
+                straight = straight_most        # nor can a foot about to land
+            else:
+                straight = lerp(gait.loose, gait.straight_land, smooth((ph - (1.0 - span)) / span))
         else:
             continue
         reach = straight * LEG_LENGTH
@@ -570,7 +580,7 @@ WALK = Gait(
     frames=20,                # 0.67 s a cycle at its own rate: three steps a second
     stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.25, reach_back=-0.25,
+    reach_front=0.25, reach_back=-0.20,   # 0.45 m: with the toes flat at the push, a longer reach back is past the leg
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
     touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
@@ -580,10 +590,10 @@ WALK = Gait(
     pitch_flowing=True,
     toes_up_by=0.92,
     bend_gone=0.45,
-    heel_land=45.0, heel_roll=0.55,     # the heel comes down with the toes well up, then rolls flat
+    heel_land=30.0, heel_roll=0.55,     # the heel comes down with the toes 30 degrees up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
-    bend_full=0.98,           # the push runs to the end of the step: the heel rises no faster than it must
-    heel_off=0.38, toe_bend=56.0, tip_from=0.78, tip_up=52.0,   # a long push: the heel rises and the foot rolls up onto its toes
+    bend_full=1.05,           # the fold at the toe joint is still going as the foot leaves
+    heel_off=0.34, toe_bend=56.0, tip_from=0.90, tip_up=20.0,   # the heel rises about the ball of the foot, toes flat; they tip only at the very end
     height=walk_height,
     straight_land=0.980,      # share of the leg's length the landing leg holds the hip at
     straight=0.975,           # and the planted leg through the step
