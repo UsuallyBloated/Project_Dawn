@@ -561,6 +561,11 @@ RUN = Gait(
 # the toes flat. The longer lever lifts the ankle more for the same fold, so the heel comes up
 # later (0.52 of the step, 0.34), when the planted leg is already behind the body: the back foot
 # stands 45 degrees up as the front heel lands and 84 as it leaves, and the body rises 3.0 cm.
+# Seventeenth pass ("lengthen the stride by allowing the pushing leg to get slightly straighter,
+# then slow down the pace"): the foot leaves 7 cm further back (a 0.52 m stride, 0.45), the
+# pushing leg reaching 0.93 of its length as it leaves (0.83, its knee bent 50 degrees), and the
+# cycle is 24 frames (20). In the game the pace at a given speed follows the stride alone: at
+# 1 m/s, 1.9 steps a second (2.2). The body rises 3.2 cm, the turn at the heel strike softer.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -662,10 +667,10 @@ def walk_height_held(gait, phi, straight_most=None):
 
 
 WALK = Gait(
-    frames=20,                # 0.67 s a cycle at its own rate: three steps a second
+    frames=24,                # 0.8 s a cycle at its own rate: two and a half steps a second
     stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.25, reach_back=-0.20,   # 0.45 m: with the toes flat at the push, a longer reach back is past the leg
+    reach_front=0.25, reach_back=-0.27,   # 0.52 m: the pushing leg straightens to 0.93 of its length as the foot leaves
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
     touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
@@ -687,7 +692,7 @@ WALK = Gait(
     arriving=0.25,            # share of the swing, at its end, over which the landing foot takes hold
     blend=0.005,              # metres over which the change from one leg to the other is rounded
     smooth_terms=2,           # rises and falls a step the smoothed height keeps: 2 rounds the turn at the heel strike
-    straight_max=0.982,       # and no holding leg straighter than this (the build's limit: 0.985)
+    straight_max=0.979,       # and no holding leg straighter than this (the build's limit: 0.985)
     sway_at=0.29,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
