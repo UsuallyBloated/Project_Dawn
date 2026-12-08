@@ -832,9 +832,15 @@ JUMP_FEET = [
     (0.82, 0.020, 0.060, 8.0, 8.0),        # the legs reaching down
     (1.00, 0.020, 0.035, 4.0, 4.0),        # about to touch
 ]
-JUMP_PUSH = (-0.030, 40.0, 15.0)           # the take-off: forward, fold at the toe joint, tip
-# The trunk: (share, sink, lean).
-JUMP_BODY = [(0.0, -0.004, 10.0), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
+# The take-off: forward, fold, tip. The fold is at the toe crease (the user, 2026-12-08: "make
+# the take-off fold at the new toe joint"): the front of the foot goes up with the heel, 55
+# degrees, and only the toes stay down, on their front edge. It folded at the ball before, the
+# whole front of the foot hooked under.
+JUMP_PUSH = (-0.030, 40.0, 15.0)
+# The trunk: (share, sink, lean). Up on its toes the ankle is 3 cm higher than the fold at the
+# ball left it, so the body starts 2.5 cm up and the legs leave the ground as long as they did
+# (knee 61); it is back at its height in the air once the feet have left.
+JUMP_BODY = [(0.0, 0.025, 10.0), (0.18, -0.0058, 9.4), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
 # The arms: (share, down from the A-pose rest, swing (less than 0 is forward), elbow bend).
 # They come up out of the push, open wide for balance at the top, and come in again to land.
 JUMP_ARMS = [(0.0, 22.0, -34.0, 16.0), (0.45, 2.0, -8.0, 22.0), (1.0, 16.0, -16.0, 20.0)]
@@ -846,10 +852,10 @@ LAND_CROUCH = [(0.0, 0.75), (0.2, 1.0), (1.0, 0.0)]
 
 
 def jump_feet():
-    """JUMP_FEET with the take-off in front: the ankle where the push leaves it, on the
-    toes' front edge."""
+    """JUMP_FEET with the take-off in front: the ankle where the push leaves it, folded at the
+    toe crease, on the toes' front edge."""
     fwd, bend, tip = JUMP_PUSH
-    df, dz = push_shift(bend, tip)
+    df, dz = push_shift(bend, tip, at_crease=True)
     return [(0.0, fwd + df, dz, tip + bend, tip)] + JUMP_FEET
 
 
@@ -873,7 +879,7 @@ def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
         pitch, toes = interp(feet, t, 3), interp(feet, t, 4)
         rig.key_loc("foot_ik." + side, frame, (sign * (JUMP_TRACK - rest.ankle_x), -fwd, lift))
         rig.key_rot("foot_ik." + side, frame, rx(pitch))
-        key_toes(rig, side, frame, rx(pitch), rx(toes))
+        key_toes(rig, side, frame, rx(pitch), rx(toes), at_crease=True)
         down = ry(sign * (interp(JUMP_ARMS, t, 1) - sign * flutter))
         carry = rx(interp(JUMP_ARMS, t, 2)) @ rz(-sign * 10.0)
         key_arm(rig, side, frame, down, carry, interp(JUMP_ARMS, t, 3), 0.0)
