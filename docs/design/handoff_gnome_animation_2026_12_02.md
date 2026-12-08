@@ -6,31 +6,30 @@ numbers are not given because they drift.
 
 ## 1. Where it stands
 
-**Built and verified, not yet judged by the user in a live session:**
+*(Rewritten 2026-12-08. What happened between 12-04 and 12-08 is in
+`docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`). Three commits on top of the deploy tip, all local, nothing
-  pushed, nothing merged, nothing exported: `255fcb5` (idle and the first run), `53855ce`
-  (the two gaits) and `840265e` (the run's head turn cut from 5 to 2 degrees each way, on the
-  user's note; they liked the run: "I'm liking it", then "Looking great"). Then `e201ea0`:
-  backing up (the gait reversed), one-shot clips (`jump`, `fall`, `land`) and a `walk`,
-  first versions with their videos sent and no notes yet (session note section 7). Client
-  only: no server change, nothing on the wire.
-- Three clips: `idle` (first version, **no notes from the user yet**), `jog` (the cycle the
-  user tuned over ten passes; **do not change it unless they ask**), `run` (the long-stride
-  gait, first version, made from their notes the same afternoon; **they have seen its video
-  but have not answered yet**).
-- All 22 project checks pass on the branch, the animation probe passes 30 of 30, and the
-  build's own checks pass for all three clips.
-
-**The user's last notes, which the `run` gait answers:** "i think we could double the stride
-length, maybe adding a slide while both feet are off of the ground. Also the hand movement is
-excessive at full speed." Their verdict on the result is the next thing to get.
+  `F:\Projects\Project_Dawn-anim`), tip `0fa8a52`. Everything is local: nothing pushed,
+  nothing merged, nothing exported. Client only: no server change, nothing on the wire.
+- **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
+  good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
+  push-off at the toe crease and a softer landing on 12-08: "really good"). **Do not change
+  either unless they ask.**
+- **The jog is gone.** The user dropped it on 2026-12-08: "we will just use the walk and the
+  run." Its last tuned state is commit `48ba102` if it is ever wanted back. The run takes
+  over from the walk at 2 m/s (my number; one line in `CLIPS`).
+- `idle`, `jump`, `fall`, `land`: first versions, videos sent (`idle_preview_v1.mp4`,
+  `jump_preview_v1.mp4`), **no notes from the user yet**.
+- The toes have a bone of their own, added at build time (section 4).
+- After the last change the build's own checks pass for every clip and the animation probe
+  passes (60 checks). `check_all.ps1` was last run in full at `e201ea0`; rerun it before a
+  merge.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
-sees them" (CLAUDE.md, under UI polish), `docs/session_notes/session_2026_12_02_gnome_animation.md`,
-the checklist `docs/playtest_notes/gnome_animation_checklist.md` (on the branch, 21 rows,
-unrun). Records live on the deploy branch in the main checkout; code lives on the side branch.
+sees them" (CLAUDE.md, under UI polish), the two session notes, the checklist
+`docs/playtest_notes/gnome_animation_checklist.md` (on the branch, unrun). Records live on the
+deploy branch in the main checkout; code lives on the side branch.
 
 ## 2. How the user works on an animation
 
@@ -131,6 +130,26 @@ out dir must be absolute or the renders go nowhere.
 - **The toe joint** (head of `DEF-toe`) is 0.038 m ahead of the ankle and 0.062 below. Hinge
   the heel lift there (`JOINT_TO_ANKLE`) or the toes float. The heel's back corner is `HEEL`.
   The build checks the joint is where the constant says.
+- **The toes' own bone (2026-12-07).** The rig's toe bone runs from the ball of the foot to
+  the tip, so folding there hooks the whole front of the foot under. `add_toe_tips` (called
+  from `setup`, in memory, never saved) splits it at the crease, 6 cm ahead of the ball, into
+  `DEF-toe` and `DEF-toe_tip.L/.R` and hands the mesh ahead of the crease to the new bone. A
+  gait with `hinge="crease"` folds its push there (the walk and the run do); the default
+  folds at the ball, the tip bone in line (the jump's take-off). The crease is 12.3 cm from
+  the ankle: the same fold lifts the ankle 3 to 6 cm more, and the leg has to be given that
+  (a later `heel_off`, a `lift_off` of the body, a longer `reach_back`) or the pushing knee
+  bends 60 degrees and more.
+- **Thigh and shin have two deform bones each.** That is the user's rig (Rigify limb
+  segments), not the build's.
+- **A cycle covers `reach / stance` metres in two steps.** Steps a second at a speed is
+  `2 * speed * stance / reach`, not speed over the stride on the ground (that mistake went to
+  the user three times).
+- **Soft landings are about speeds at the frame of contact.** The game samples a clip at
+  30 frames a second and blends straight between them. What reads as rigid: the heel still
+  speeding up as it touches, the foot waiting on its heel before it rolls, and a leg that is
+  lengthening into the ground and then buckles. What fixed it in both gaits: the foot drawn
+  back nearer the ground's speed (`land_speed`), its last frames down slowed (`touch_soft`,
+  `touch_speed`), and the leg at its straightest one frame before contact.
 - **Soles are 0.014 m under the model's origin.** The build measures it and writes `feet_y`
   to the notes; `RaceModel` lifts the model by it.
 - **Knees follow the pelvis unless aimed.** `key_modes` turns on `pole_vector`, sets
@@ -161,37 +180,34 @@ out dir must be absolute or the renders go nowhere.
 
 ## 5. The clips as they stand
 
-`gnome_clips.py` has a comment on every number. The shape:
+`gnome_clips.py` has a comment on every number, and above `WALK` the record of every pass
+with the user's words. The shape:
 
-- **What both gaits share:** where the foot lands and leaves (`REACH_FRONT`, `REACH_BACK`),
-  the heel landing (`HEEL_LAND` 24 degrees, `HEEL_ROLL`), the push off the toes (`HEEL_OFF`,
-  `TOE_BEND` 58, `TIP_UP`), the track width, the head nod and chest give on each footfall,
-  the hip turn, the lean, how the arms hang.
-- **`JOG`** (`Gait`): 16 frames, a foot on the ground 0.34 of the cycle, the swing as a
-  Hermite curve plus a kick (`reach_out`, `kick_lift`), a cosine bob, the full arm swing
-  (30 back, 35 forward). 1.27 m a cycle. This is the ten-pass cycle, number for number; the
-  build's checks give it the same results as before the gaits were split.
-- **`RUN`** (`Gait`): 32 frames, a foot on the ground 0.17 of the cycle, so twice the
-  distance a cycle (2.53 m) and one part ground to two parts air. The swing goes through
+- **What a gait starts from:** module numbers for where the foot lands and leaves
+  (`REACH_FRONT`, `REACH_BACK`), the heel landing (`HEEL_LAND` 24 degrees, `HEEL_ROLL`), the
+  push (`HEEL_OFF`, `TOE_BEND`, `TIP_UP`), the track width, the head nod and chest give on
+  each footfall, the hip turn, the lean, how the arms hang. A `Gait` gives its own number
+  where it differs (`Gait.get`); the run gives few, the walk most.
+- **`WALK`:** 24 frames, a foot down 0.58 of the cycle, a 0.49 m stride (0.85 m a cycle,
+  1.056 m/s at its own rate, 2.4 steps a second at 1 m/s). The swing is `kick_swing` (a
+  Hermite curve with a small late kick). The body's height comes from the planted legs held
+  nearly straight (`walk_height_held`, smoothed), lowest as a heel lands. Lands 30 degrees
+  toes-up and slowly, rolls flat at once, pushes off at the toe crease.
+- **`RUN`:** 32 frames, a foot down 0.17 of the cycle, a 0.45 m stride (2.65 m a cycle,
+  2.482 m/s at its own rate), one part ground to two parts air. The swing goes through
   `RUN_PATH` (six points: trailing, heel up, under the hips, knee driven, kicked out, held)
   with a spline; the body rises through each flight as a thrown thing does and dips on the
-  ground (`run_height`: `base`, `rise`); the arms swing about two thirds as far (20 back, 24
-  forward) and the hands trail less. At the kick the thigh is 60 and the shin 30 degrees
-  ahead of straight down, which is the pose the user drew, held through the glide.
-- **Both gaits cover 2.371 m/s at their own rate** (the foot's time on the ground is the same
-  number of frames in each). The game plays either at the body's speed over that, so at
-  5 m/s the run plays 2.11 times its keyed rate: a cycle every 0.51 s, about four steps a
-  second. The jog at 5 m/s would be eight, which is what the user saw and disliked.
-- **Which gait when:** `from_speed` in `CLIPS` (jog 0.0, run 3.7 m/s). The animator keeps the
-  playing gait until the speed is clearly another's (0.3 m/s of slack) and carries the step
-  over, so the same foot stays forward.
+  ground (`run_height`: `base`, `rise`), 2 cm higher as a foot leaves than as one lands
+  (`lift_off`). At the kick the thigh is 60 and the shin 30 degrees ahead of straight down,
+  the pose the user drew, held through the glide. Pushes off at the toe crease, lands softened.
+  At 5 m/s the game plays it about twice its keyed rate: 3.8 steps a second.
+- **Which gait when:** `from_speed` in `CLIPS` (walk 0.0, run 2.0 m/s). The animator keeps the
+  playing gait until the speed is clearly the other's (0.3 m/s of slack) and carries the step
+  over, so the same foot stays forward. At 2 m/s the walk is at 1.9 times its own rate and
+  the run at 0.8 of its own; between 2 and about 3.5 m/s (a crouch, a snare) the run reads as
+  slow motion, which the user accepted when they dropped the jog.
 - **`idle`:** 96 frames, one breath, the weight drifting foot to foot, the head wandering.
-
-Likely next notes on the run, and where each lives: more or less time in the air (`stance`,
-with `RUN_PATH`'s shares in mind: 0.40 to 0.60 of the swing is the other foot's time on the
-ground); a higher or flatter glide (`rise`); the split wider or narrower (the forward values
-in `RUN_PATH`, checking straightness); the arms (`arm_back`, `arm_front`, `elbow_*`,
-`wrist_max`); when the run takes over (`from_speed`).
+- **`jump`, `fall`, `land`:** one-shots over the movement (session note 12-02, section 7).
 
 ## 6. The game side
 
@@ -207,18 +223,18 @@ in `RUN_PATH`, checking straightness); the arms (`arm_back`, `arm_front`, `elbow
 
 ## 7. What is next, in order
 
-1. **The user's verdict on the long-stride run and its arms.** Videos are in
-   `F:\Projects\gnome_animation_test\` (`run_long_stride_preview_v2.mp4`, approved).
-2. **Notes on the idle**, when they give them.
-3. **Slice 2: jump, sit, death, cast, a melee swing**, each tuned as the run was. What the
-   client already has to drive them: `remote_player.gd` has `play_jump()`, `apply_death()`
+1. **Notes on the jump and the idle**, when the user gives them
+   (`jump_preview_v1.mp4`, `idle_preview_v1.mp4` in `F:\Projects\gnome_animation_test\`). The
+   jump's take-off still folds at the ball of the foot; the toe crease is there if they want it.
+2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,
+   lean, idle fidgets, then sit and stand, death, cast and a melee swing.
+3. **What the client already has to drive those:** `RaceAnimator.play_once` plays a clip once
+   over the movement and hands back. `remote_player.gd` has `play_jump()`, `apply_death()`
    (it tips the whole body 90 degrees; a death clip would replace that), `cast_started` and
    `cast_ended` signals, and `is_dead`; the local player's death is `PlayerDeath.is_dead`.
    Peers receive `PlayerJumped`, `CastStart` / `CastComplete` / `CastFail`, `Hit` / `Miss` /
    `Evade` with the attacker's id, and `EntityDied` (`F:\Projects\server\crates\protocol\src\world.rs`).
-   These clips are not loops and not gaits, so the animator needs a way to play a one-shot
-   and return; design that before the second clip, not after the fifth. Today a dead Gnome
-   keeps breathing and a seated one stands.
+   Today a dead Gnome keeps breathing and a seated one stands.
 4. **The pose relay** (the user's rule). Sitting is the first case: the server holds
    `is_sitting` per connection (`handlers.rs`, the `Sit` and `Stand` arms; cleared by damage,
    a jump, a cast) and never sends it; `EntitySpawn` and `Position` carry no pose; nothing

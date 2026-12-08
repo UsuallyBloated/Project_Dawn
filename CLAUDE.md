@@ -5739,6 +5739,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   breathing now), **cast** and a **melee swing** (sit needs the pose relay for peers);
   (10) **swimming** strokes once swimming ships (the relay again); (11) **feet on slopes**
   (each foot bent onto the ground), last.
+  **The walk tuned, a bone for the toes, a softer run, and the jog DROPPED, 2026-12-04 to
+  12-08 (branch tip `0fa8a52`, 21 commits on `e201ea0`, local, client only; session note
+  `session_2026_12_08_gnome_walk_toes_two_gaits.md`).** The walk went through nineteen passes
+  with the user (approved 12-08: "Sick! Looking good."): a 0.49 m stride at 2.4 steps a
+  second at 1 m/s, the body riding over nearly straight legs, the heel landing slowly with
+  the knee already giving, the rear foot pushing off with its toes flat. On a picture of the
+  foot's bones the user asked for toe bones ("we need to add bones for the toes"): the build
+  splits the rig's toe bone at the crease in memory (their `gnome.blend` is never saved), so
+  the model has 37 joints and a push folds at the toes, not at the ball of the foot; the walk
+  and the run use it. The run's landing is softened (the heel meets the ground at 35 mm a
+  frame, 56 before, the leg straightest a frame before contact). Both approved again on video
+  ("really good"). **Then the user dropped the jog (2026-12-08: "I like the run. lets just
+  use the run and drop the jog", "we will just use the walk and the run"):** two gaits, the
+  run from 2 m/s up (my number, one line in `CLIPS`; it was 3.7 with the jog below it) and
+  the walk under it, so a crouched or snared character (2.5 m/s) plays the run slowed, which
+  reads as slow motion; the jog as last tuned is commit `48ba102`. The probe holds the two
+  gaits and the hand-over (60 checks); the checklist on the branch is rewritten for it.
+  **Corrected:** three step rates given to the user were computed wrongly (the walk at 1 m/s
+  is 2.4 steps a second, not 2.0). **Next:** the user's notes on the jump and the idle, then
+  the list above from (5), strafing.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
