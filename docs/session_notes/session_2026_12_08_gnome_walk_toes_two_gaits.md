@@ -141,3 +141,32 @@ currently springing into the air without preloading energy."
 - **Found:** the handoff said this branch does not conflict with the swimming branches. It
   has since `e201ea0` (12-02): `git merge-tree` against `feat/swimming-air` shows two small
   hunks in `player.gd` and one in `commands.md`. The handoff now says so and how each merges.
+
+### The jump's third note: not a mirror (`95e18d0`)
+
+The user on the wound-up jump: "good improvement. Right now the arms mirror eachother and the
+legs mirror eachother which makes the jump look rigid. Lets have the model lift one arm
+infront and one arm lifts behind. We will have a similar look with the legs moving in
+slightly opposit directs giving the character a more animated pose at the zenith."
+
+- The left arm drives through the push and lifts in front (swing 80 degrees forward, elbow
+  42, the fist at about the chin); the right arm stays behind and lifts there (62 back). The
+  right knee leads with its shin hanging (ankle 8 cm ahead of the shared path, 3 cm lower)
+  and the left leg trails (8 cm behind, 5 cm lower, toes pointed back): the ankles are 16 cm
+  apart fore and aft at the top, knees at 123 and 113 degrees. The hips turn 7 degrees with
+  the leading leg and the chest 9 against them, the head turning most of that back.
+- `JUMP_SPLIT` is how much of it shows through the jump: none on the ground, all at the top,
+  three tenths at the landing. `JUMP_LEAD`, `JUMP_TRAIL`, `JUMP_TURN`, `JUMP_ARM_FRONT` and
+  `JUMP_ARM_BACK` are the numbers. `key_pose` takes a hip `turn` and a chest `twist`.
+- My first numbers lifted the leading ankle higher too: the knee folded to 146 degrees and
+  stood 13 mm off the hip-to-ankle line, failing the build's check. A leading knee with the
+  shin hanging under it is the better pose and passes (7 mm).
+- Which side leads was my pick. The wind-up's crouch is unchanged (both arms back); its
+  spring now throws the left arm forward while the right stays behind.
+- Verified: the build's checks for every clip, the probe (71). Sent `jump_preview_v4.mp4` and
+  `jump_v4_over_v3.png` (new over old). No answer yet.
+- **Next, raised by the user and parked by them until the animation is right:** "a character
+  can be standing still then jumping or running and jumping. do we need variations in the
+  animations? I would like the animations to blend together as the character moves." Today
+  a running jump skips the wind-up, plays the same `jump` clip over the run, and lands back
+  into the gait; nothing blends a clip by speed.

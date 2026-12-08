@@ -22,8 +22,13 @@ numbers are not given because they drift.
 - **The jump is being tuned with the user (2026-12-08).** Two notes so far, both built: the
   take-off folds at the toe crease (`ed7b90e`), and a standing jump is wound up first, on
   the user's "he will have to bend his knees. he is currently springing into the air
-  without preloading energy" (`60222d8`: a `windup` clip, section 5). The user has
-  `jump_preview_v3.mp4` and `jump_windup_v3.png` and **has not answered yet**.
+  without preloading energy" (`60222d8`: a `windup` clip, section 5); and the jump is not
+  a mirror (`95e18d0`: the left arm lifts in front, the right behind, the right knee leads
+  and the left leg trails, most at the top; `JUMP_SPLIT` and the numbers beside it). The
+  user has `jump_preview_v4.mp4` and `jump_v4_over_v3.png` and **has not answered yet**.
+  They also asked, for after the jump is right, whether a standing jump and a running jump
+  need different clips, and said they want clips to blend as the character moves (a
+  running jump today has no wind-up and plays the same `jump` over the run).
 - `idle`: first version, video sent (`idle_preview_v1.mp4`), **no notes from the user yet**.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
@@ -243,9 +248,10 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the jump's wind-up** (`jump_preview_v3.mp4`,
-   `jump_windup_v3.png` in `F:\Projects\gnome_animation_test\`), then any further jump
-   notes, then the idle (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
+1. **The user's answer on the asymmetric jump** (`jump_preview_v4.mp4`,
+   `jump_v4_over_v3.png` in `F:\Projects\gnome_animation_test\`), then their question of
+   jump variations and blending (standing against running), then the idle
+   (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
    on the move; the legs leave the ground long (knee about 30 degrees).
 2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,

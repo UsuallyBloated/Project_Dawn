@@ -5767,7 +5767,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   crouch with the arms going back, three springing up onto the toes), the body leaving the
   ground as it ends; other players see the same crouch before the hop. A jump on the move
   has no wind-up. My numbers, the user's to change: the 0.2 s, the depth of the crouch.
-  Probe 71 checks. `jump_preview_v3.mp4` is with the user, not answered. **Found:** this
+  Probe 71 checks. **Third note, the same day (`95e18d0`):** the jump is not a mirror (user:
+  "lift one arm infront and one arm lifts behind", the legs "moving in slightly opposit
+  directs"): the left arm lifts in front, the right behind, the right knee leads and the
+  left leg trails, most at the top. `jump_preview_v4.mp4` is with the user, not answered.
+  Parked by the user until the jump is right: whether a standing and a running jump need
+  different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
