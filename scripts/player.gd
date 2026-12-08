@@ -183,6 +183,9 @@ var _pre_death_zoom: float = 0.0
 # The race model's animator (scripts/race_animator.gd), told when the body
 # jumps and lands; null for a race that keeps the capsule.
 var _race_anim: RaceAnimator
+# Seconds before a standing jump leaves the ground: a model with a wind-up
+# bends its knees first (RaceAnimator.wind_up). Under 0 when none is running.
+var _jump_windup := -1.0
 
 func _ready() -> void:
 	# Swap the capsule for the local player's race model (no-op for races
@@ -229,6 +232,23 @@ func _exit_tree() -> void:
 	Combat.unregister_player()
 	Regen.unregister_player()
 	Targeting.unregister_player()
+
+# The body leaves the ground in a jump (a wind-up, if there was one, is done).
+func _leave_ground() -> void:
+	_jump_windup = -1.0
+	velocity.y = JUMP_VELOCITY
+	if _race_anim:
+		_race_anim.jumped()
+
+
+# A jump still winding up is called off (death, sitting down, the ground gone).
+func _cancel_jump_windup() -> void:
+	if _jump_windup < 0.0:
+		return
+	_jump_windup = -1.0
+	if _race_anim:
+		_race_anim.stop_actions()
+
 
 func _enter_state(new_state: PlayerState) -> void:
 	state = new_state
@@ -450,6 +470,7 @@ func _physics_process(delta: float) -> void:
 	# twitching corpse (playtest 2026-08-12). Stop predicting and stop sending;
 	# the camera stays live so you can look around while awaiting respawn.
 	if PlayerDeath.is_dead:
+		_cancel_jump_windup()
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
@@ -485,6 +506,7 @@ func _physics_process(delta: float) -> void:
 		if moving:
 			_enter_state(PlayerState.STANDING)
 		else:
+			_cancel_jump_windup()
 			velocity = Vector3.ZERO
 			move_and_slide()
 			return
@@ -492,14 +514,18 @@ func _physics_process(delta: float) -> void:
 	# Falls are the server's to judge (docs/design/server_fall_damage.md); the
 	# client computes no fall damage.
 	if is_on_floor():
-		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
-			velocity.y = JUMP_VELOCITY
+		velocity.y = maxf(velocity.y, 0.0)
+		if _jump_windup < 0.0 and not chat_focused and Input.is_action_pressed("jump") \
+				and state != PlayerState.SITTING:
+			# Standing, a model with a wind-up bends its knees first and the body
+			# leaves the ground as that ends; on the move, or as a plain capsule,
+			# it leaves now. Peers are told at the press and do the same.
 			_jump_pending = true
-			if _race_anim:
-				_race_anim.jumped()
-		else:
-			velocity.y = maxf(velocity.y, 0.0)
+			_jump_windup = _race_anim.wind_up() if _race_anim else 0.0
+			if _jump_windup <= 0.0:
+				_leave_ground()
 	else:
+		_cancel_jump_windup()   # off an edge while winding up: a fall, not a jump
 		velocity.y += GRAVITY * delta
 
 	var direction := Vector3.ZERO
@@ -517,6 +543,12 @@ func _physics_process(delta: float) -> void:
 	# states / explicit gestures, not keys that could leak from typing.
 	if mouse_run or _autorun:
 		direction -= transform.basis.z
+
+	# A wind-up runs out its time on the spot; stepping off during it jumps at once.
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if _jump_windup <= 0.0 or direction != Vector3.ZERO:
+			_leave_ground()
 
 	var base_speed := CROUCH_SPEED if state == PlayerState.CROUCHING else SPEED
 	# The local prediction of the server's speed: run speed, the speed buff,
@@ -655,6 +687,7 @@ func start_flight(speed: float) -> void:
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
 	_jump_pending = false
+	_jump_windup = -1.0
 	if _race_anim:
 		_race_anim.stop_actions()   # a jump taken to the air ends here
 	_autorun = false

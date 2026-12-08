@@ -281,6 +281,7 @@ def main():
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
         check(name, rig, scene, measure, rest, sole, checks)
     # the one-shots hand over without a jump in the pose
+    check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
     if checks.failed:

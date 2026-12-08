@@ -23,6 +23,7 @@ the wire.
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
+| `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
 
 Tip: the debug console (backtick) should stay free of red lines throughout. If the model is
 missing or frozen, look there first.
@@ -60,10 +61,13 @@ missing or frozen, look there first.
 - [ ] **Back up diagonally (S+A)** → reversed, like straight back. notes:
 - [ ] **Move slowly (heavily loaded, under about 2 m/s)** → he walks: a foot always on the ground, heel then toe, upright, arms swinging a little; near 2 m/s the walk is hurried, almost five steps a second. Speeding up past 2 m/s, the run takes over without a hitch or a swapped foot. notes:
 - [ ] **Judge the walk** → the pace, the bob, the arms: what would you change? notes:
-- [ ] **Jump standing still** → the push off the toes, the knees drawn up at the top, the legs reaching down, then the knees taking the weight as he lands and rising into the stand. notes:
-- [ ] **Jump while running** → the same jump in the air; on landing he runs straight on with no crouch. notes:
+- [ ] **Jump standing still** → he bends his knees first, arms going back (about a tenth of a second down), springs up onto his toes, and only then leaves the ground, legs long; the knees drawn up at the top, the legs reaching down, then the knees taking the weight as he lands and rising into the stand. notes:
+- [ ] **Judge the wind-up** → he leaves the ground 0.2 s after the key. Is that delay right, too long, or too short? Is the crouch deep enough to read as loading the jump? notes:
+- [ ] **Press jump standing, then move before he leaves the ground** → he jumps at once, no waiting out the crouch. notes:
+- [ ] **Hold the jump key standing** → each jump is wound up again; no stutter between them. notes:
+- [ ] **Jump while running** → no wind-up, he leaves the ground on the key press; the same jump in the air; on landing he runs straight on with no crouch. notes:
 - [ ] **Jump off a ledge or down a slope** → if he is still falling when the jump ends, the legs keep reaching down (a small paddle) until he lands. notes:
-- [ ] **Watch a partner jump** → the same jump on their Gnome, in step with the hop. notes:
+- [ ] **Watch a partner jump** → the same jump on their Gnome: standing, the knees bend first and the hop follows; running, the hop is at once. notes:
 - [ ] **Judge the jump** → height of the tuck, the arms, the landing's crouch: what would you change? notes:
 
 ## 3 — Other players (two seats, both on this branch)

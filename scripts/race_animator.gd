@@ -15,7 +15,9 @@ extends Node
 # body is doing, which then hands back to it. The jump is one: the player
 # scripts say when the body leaves the ground (`jumped`) and when it is down
 # again (`landed`), since a remote player's hop is drawn on its visual and its
-# body never leaves the ground at all. Everything else is read from movement,
+# body never leaves the ground at all. A standing jump is wound up first: the
+# player scripts ask (`wind_up`) and hold the body on the ground for as long
+# as the knees take to bend and spring. Everything else is read from movement,
 # so your own character and everyone else's animate the same way.
 #
 # Which clips are gaits, how fast each covers ground at its own rate and from
@@ -26,6 +28,7 @@ extends Node
 # hears about.
 
 const CLIP_IDLE: StringName = &"idle"
+const CLIP_WINDUP: StringName = &"windup"
 const CLIP_JUMP: StringName = &"jump"
 const CLIP_FALL: StringName = &"fall"
 const CLIP_LAND: StringName = &"land"
@@ -51,6 +54,10 @@ const BLEND: float = 0.15
 # body's own motion is sudden.
 const JUMP_BLEND: float = 0.06
 const LAND_BLEND: float = 0.08
+# Into the wind-up, and how long a finished wind-up waits for its jump before
+# the movement takes the model back (a jump called off without a word).
+const WINDUP_BLEND: float = 0.06
+const WINDUP_GRACE: float = 0.25
 # A landing told sooner than this after the jump is the take-off frame's own
 # floor contact, not a landing.
 const MIN_AIR_TIME: float = 0.1
@@ -80,6 +87,7 @@ var _backing: bool = false
 var _action: StringName = &""
 var _airborne: bool = false
 var _air_time: float = 0.0
+var _windup_left: float = 0.0     # seconds of the wind-up still to play; under 0, time since it ended
 
 
 # Add an animator under `model` (a freshly instanced race model) if it came
@@ -149,7 +157,15 @@ func _physics_process(delta: float) -> void:
 			_action = CLIP_FALL
 			_player.play(CLIP_FALL, BLEND)
 		return
-	if _action != &"":
+	if _action == CLIP_WINDUP:
+		# Held on its last pose, up on the toes, until the body leaves the
+		# ground (`jumped`); the other one-shots hand back as they near their end.
+		_windup_left -= delta
+		if _windup_left > -WINDUP_GRACE:
+			return
+		_action = &""
+		_gait = NOTHING
+	elif _action != &"":
 		if not _near_end():
 			return
 		_action = &""
@@ -167,6 +183,20 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 	_action = clip
 	_player.speed_scale = 1.0
 	_player.play(clip, blend)
+
+
+## A jump is asked for. Standing, the model first bends its knees and springs
+## (the `windup` clip) and the body should leave the ground only as that ends:
+## this returns the seconds to wait before `jumped`. Moving, already in the
+## air, or on a model with no wind-up, it plays nothing and returns 0: jump now.
+func wind_up() -> float:
+	if _action == CLIP_WINDUP:
+		return maxf(_windup_left, 0.0)
+	if _airborne or _speed > MOVE_START_SPEED or not _player.has_animation(CLIP_WINDUP):
+		return 0.0
+	play_once(CLIP_WINDUP, WINDUP_BLEND)
+	_windup_left = _player.get_animation(CLIP_WINDUP).length
+	return _windup_left
 
 
 ## The body has left the ground in a jump.
@@ -278,7 +308,9 @@ func gait_rate(index: int, speed: float) -> float:
 
 # What is playing now: for probes and the debug console.
 func current_clip() -> StringName:
-	return StringName(_player.current_animation)
+	# a one-shot that has played out and is held on its last pose is still the clip shown
+	var now: String = _player.current_animation
+	return StringName(now if now != "" else _player.assigned_animation)
 
 
 # Whether the body is read as backing up: for probes.

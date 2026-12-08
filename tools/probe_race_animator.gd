@@ -54,7 +54,7 @@ func _run() -> void:
 	var gaits: Array = clips.keys().filter(func(c: String) -> bool: return clips[c].has("ground_speed"))
 	gaits.sort()
 	_check(gaits == ["run", "walk"], "the walk and the run are the only gaits (the notes list %s)" % [gaits])
-	for one_shot: String in ["jump", "land"]:
+	for one_shot: String in ["windup", "jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
 
@@ -176,11 +176,39 @@ func _run() -> void:
 		await physics_frame
 	_check(animator.current_clip() == &"idle", "a teleport is not read as a sprint")
 
-	# The jump: standing, it plays jump, the fall if it runs out in the air, and the
+	# A standing jump is wound up first: the knees bend while the body waits on the
+	# ground, and the pose holds, up on the toes, until the body leaves.
+	var windup: float = float(clips.get("windup", {}).get("length", 0.0))
+	if windup <= 0.0 or not player.has_animation("windup"):
+		_check(false, "the model has a wind-up for the jump")
+		quit(1)
+		return
+	var wait: float = animator.wind_up()
+	await physics_frame
+	_check(absf(wait - windup) < 0.001 and animator.current_clip() == &"windup",
+		"standing, a jump is wound up first: the body is to wait %.2f s (the clip is %.2f s)" % [wait, windup])
+	_check(animator.wind_up() < wait and animator.wind_up() > 0.0, "asked again while winding up, it says how long is left")
+	for i in int((windup + 0.1) * Engine.physics_ticks_per_second):
+		await physics_frame
+	_check(animator.current_clip() == &"windup" and not player.is_playing(),
+		"the wind-up holds its last pose until the body leaves the ground")
+	animator.stop_actions()
+	await physics_frame
+	_check(animator.current_clip() == &"idle", "a wind-up called off (death, sitting down) goes back to the stand")
+	animator.wind_up()
+	for i in int((windup + RaceAnimator.WINDUP_GRACE + 0.2) * Engine.physics_ticks_per_second):
+		await physics_frame
+	_check(animator.current_clip() == &"idle", "a wind-up whose jump never comes hands back by itself")
+
+	# The jump: wound up, it plays jump, the fall if it runs out in the air, and the
 	# landing, then the idle again.
+	animator.wind_up()
+	for i in int(windup * Engine.physics_ticks_per_second):
+		await physics_frame
 	animator.jumped()
 	await physics_frame
 	_check(animator.current_clip() == &"jump" and is_equal_approx(player.speed_scale, 1.0), "a jump plays the jump at its own rate")
+	_check(is_zero_approx(animator.wind_up()), "in the air there is nothing to wind up")
 	animator.landed()
 	await physics_frame
 	_check(animator.current_clip() == &"jump", "the take-off frame's own floor contact is not a landing")
@@ -194,8 +222,10 @@ func _run() -> void:
 		await physics_frame
 	_check(animator.current_clip() == &"idle", "after the landing, the idle again")
 
-	# A running jump: the gait takes the landing in its stride.
+	# A running jump has no wind-up (the stride is the push), and the gait takes the
+	# landing in its stride.
 	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	_check(is_zero_approx(animator.wind_up()) and animator.current_clip() == &"run", "on the move a jump leaves at once: no wind-up")
 	animator.jumped()
 	await _move(body, Vector3.FORWARD, 5.0, 0.4)
 	_check(animator.current_clip() == &"jump", "a running jump plays the jump while the body moves")

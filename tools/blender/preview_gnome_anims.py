@@ -42,14 +42,16 @@ SHOW_SECONDS = 4.0           # of video at each of the two speeds
 # The jump's clips are shown as one jump, the body raised along the game's own arc (player.gd:
 # 7 m/s up, 20 m/s2 down), since the clips key only what the limbs do against it.
 JUMP_UP, GRAVITY = 7.0, 20.0
-JUMP_CLIPS = ("jump", "fall", "land")
+JUMP_CLIPS = ("windup", "jump", "fall", "land")
 STAND_FRAMES = 12            # of the idle before and after the jump, at its own rate
 
 
 def jump_sequence():
-    """(clip, clip frame, height) for each frame of a jump's video: a stand, the jump on the
-    arc, the landing, a stand; twice, the second time at half speed."""
+    """(clip, clip frame, height) for each frame of a jump's video: a stand, the wind-up on
+    the ground, the jump on the arc, the landing, a stand; twice, the second time at half
+    speed."""
     once = [("idle", float(f), 0.0) for f in range(STAND_FRAMES)]
+    once += [("windup", float(f), 0.0) for f in range(clips.WINDUP_FRAMES)]
     for f in range(clips.JUMP_FRAMES + 1):
         t = f / clips.FPS
         once.append(("jump", float(f), max(0.0, JUMP_UP * t - 0.5 * GRAVITY * t * t)))
@@ -189,7 +191,7 @@ def main():
     if name in JUMP_CLIPS:
         steps = jump_sequence()
         times = [s[1] for s in steps]
-        print("video: a standing jump on the game's arc, twice at its own speed, then at half")
+        print("video: a standing jump, wound up and on the game's arc, twice at its own speed, then at half")
     elif gait is None:
         times = [float(f) for f in range(frames)] * 3
     else:

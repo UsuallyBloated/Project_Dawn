@@ -64,6 +64,9 @@ const JUMP_VELOCITY := 7.0
 const GRAVITY := -20.0
 const JUMP_AIRTIME := -2.0 * JUMP_VELOCITY / GRAVITY
 var _jump_t := -1.0
+# Seconds before a relayed standing jump starts its hop: the model winds up
+# first, as the jumper's own does (RaceAnimator.wind_up). Under 0 when none.
+var _jump_wait := -1.0
 var _visual_base_y := 0.0
 var _label_base_y := 0.0
 # The race model's animator, told when the hop starts and ends (the body
@@ -182,6 +185,7 @@ func apply_death() -> void:
 		return
 	is_dead = true
 	died.emit(self)
+	_jump_wait = -1.0
 	if _race_anim:
 		_race_anim.stop_actions()
 	var tw := create_tween()
@@ -205,15 +209,29 @@ func _apply_respawn() -> void:
 
 ## The jump relay's cue: play the hop from the start (a second cue mid-air
 ## restarts it, which is what a real double-tap looks like too). A corpse
-## does not jump.
+## does not jump. Standing, a model with a wind-up bends its knees first and
+## the hop starts as that ends, as on the jumper's own screen.
 func play_jump() -> void:
 	if is_dead:
 		return
+	var wait: float = _race_anim.wind_up() if _race_anim and _jump_t < 0.0 else 0.0
+	if wait > 0.0:
+		_jump_wait = wait
+	else:
+		_start_hop()
+
+func _start_hop() -> void:
+	_jump_wait = -1.0
 	_jump_t = 0.0
 	if _race_anim:
 		_race_anim.jumped()
 
 func _advance_jump(delta: float) -> void:
+	if _jump_wait >= 0.0:
+		_jump_wait -= delta
+		if _jump_wait <= 0.0:
+			_start_hop()
+		return
 	if _jump_t < 0.0:
 		return
 	_jump_t += delta

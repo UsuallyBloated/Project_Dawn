@@ -845,24 +845,41 @@ def key_idle(rig, rest, frame, t, crouch=0.0):
     key_pose(rig, rest, frame, stand_pose(t, crouch))
 
 
-# ---- the jump: three clips ----------------------------------------------------------------------
-# `jump` plays once from the moment the body leaves the ground: the push finishing on the toes,
-# the knees drawn up under the body at the top, the legs reaching down for the ground. It is as
-# long as the game's jump on flat ground (7 m/s up under 20 m/s2 of gravity, player.gd: 0.7 s),
-# so on flat ground it ends as the feet touch. `fall` loops on from its last pose if the body
-# is still coming down (onto lower ground). `land` plays once on touching down when standing:
-# the knees take the weight and the body rises into the idle's first pose. Moving, the game
-# goes straight back into the gait instead.
+# ---- the jump: four clips -----------------------------------------------------------------------
+# `windup` plays once on the ground before a standing jump: the knees bend to load the legs,
+# then the legs straighten, the heels come up and the arms swing through, and the body leaves
+# the ground as it ends (the user, 2026-12-08: "In order to build the energy to jump he will
+# have to bend his knees. he is currently springing into the air without preloading energy").
+# The game holds the body on the ground for as long as the clip is; a jump on the move has
+# none, the stride being the push. `jump` plays once from the moment the body leaves the
+# ground: the push finished on the toes with the legs long, the knees drawn up under the body
+# at the top, the legs reaching down for the ground. It is as long as the game's jump on flat
+# ground (7 m/s up under 20 m/s2 of gravity, player.gd: 0.7 s), so on flat ground it ends as
+# the feet touch. `fall` loops on from its last pose if the body is still coming down (onto
+# lower ground). `land` plays once on touching down when standing: the knees take the weight
+# and the body rises into the idle's first pose. Moving, the game goes straight back into the
+# gait instead.
 #
 # The game raises and lowers the body itself; these clips key only what the limbs do against
 # it, so the body's root stays at its standing height throughout.
+WINDUP_FRAMES = 6             # 0.2 s on the ground before a standing jump leaves it
+WINDUP_LOW = 0.5              # share of the wind-up at which he is lowest: three frames down, three up
+# The spring quickens all the way (the body's rise as a power of its share of the spring), and
+# the heels come up later still: the legs push the body up first and roll onto the toes last.
+SPRING_RISE, SPRING_HEELS = 1.6, 2.2
+# The crouch he winds up into: the landing's crouch and a little more, with the arms drawn
+# back, nearly straight and a little out from the hips (the thighs come up under them), so
+# they can swing through as he springs.
+WINDUP_CROUCH = 1.3
+WINDUP_ARMS = (26.0, 36.0, 14.0)           # down from the A-pose rest, swing back, elbow bend
 JUMP_FRAMES = 21
 FALL_FRAMES = 24
 LAND_FRAMES = 12
 JUMP_TRACK = 0.075            # each ankle this far off the centre line in the air
+JUMP_GATHER = 0.30            # share of the jump by which the feet have come in from where they stood
 JUMP_SPLIT = 0.025            # the right foot this far behind the left, so the two do not mirror
 # The left ankle through the jump: (share of the jump, forward, lift, foot pitch, toes' pitch).
-# The first is the end of the push, on the toes' front edge (worked out in jump_feet).
+# The first is the end of the push, on the toes' front edge (worked out in takeoff_foot).
 JUMP_FEET = [
     (0.18, -0.020, 0.070, 45.0, 35.0),     # just left the ground, toes still pointed
     (0.50, 0.050, 0.195, 20.0, 20.0),      # the knees drawn up at the top
@@ -872,12 +889,13 @@ JUMP_FEET = [
 # The take-off: forward, fold, tip. The fold is at the toe crease (the user, 2026-12-08: "make
 # the take-off fold at the new toe joint"): the front of the foot goes up with the heel, 55
 # degrees, and only the toes stay down, on their front edge. It folded at the ball before, the
-# whole front of the foot hooked under.
-JUMP_PUSH = (-0.030, 40.0, 15.0)
-# The trunk: (share, sink, lean). Up on its toes the ankle is 3 cm higher than the fold at the
-# ball left it, so the body starts 2.5 cm up and the legs leave the ground as long as they did
-# (knee 61); it is back at its height in the air once the feet have left.
-JUMP_BODY = [(0.0, 0.025, 10.0), (0.18, -0.0058, 9.4), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
+# whole front of the foot hooked under. The toes leave from where the stand had them (forward
+# 0), since the wind-up stands on them until then.
+JUMP_PUSH = (0.0, 40.0, 15.0)
+# The trunk: (share, sink, lean). It leaves the ground at the top of the spring, up on its
+# toes with the legs long (knee about 35), 5.5 cm above the stand, and is back at its height
+# in the air once the feet have left and the knees are coming up.
+JUMP_BODY = [(0.0, 0.055, 10.0), (0.18, -0.0058, 9.4), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
 # The arms: (share, down from the A-pose rest, swing (less than 0 is forward), elbow bend).
 # They come up out of the push, open wide for balance at the top, and come in again to land.
 JUMP_ARMS = [(0.0, 22.0, -34.0, 16.0), (0.45, 2.0, -8.0, 22.0), (1.0, 16.0, -16.0, 20.0)]
@@ -888,12 +906,22 @@ FALL_FLUTTER = 4.0
 LAND_CROUCH = [(0.0, 0.75), (0.2, 1.0), (1.0, 0.0)]
 
 
-def jump_feet():
-    """JUMP_FEET with the take-off in front: the ankle where the push leaves it, folded at the
-    toe crease, on the toes' front edge."""
+def takeoff_foot(share=1.0):
+    """(across, forward, lift, foot pitch, toes' pitch) of the left ankle `share` of the way up
+    onto its toes for the take-off: the heel comes up about the toe crease and the toes tip
+    onto their front edge, which stays where the stand had it. The foot is turned out as it
+    is in the stand, so the ankle goes a little outward as it goes forward."""
     fwd, bend, tip = JUMP_PUSH
-    df, dz = push_shift(bend, tip, at_crease=True)
-    return [(0.0, fwd + df, dz, tip + bend, tip)] + JUMP_FEET
+    df, dz = push_shift(bend * share, tip * share, at_crease=True)
+    out = math.radians(IDLE_TOES_OUT)
+    return df * math.sin(out), fwd + df * math.cos(out), dz, (tip + bend) * share, tip * share
+
+
+def jump_feet():
+    """JUMP_FEET with the take-off in front, and how far across the ankle is as the last
+    column: on its toes it stands a little out from where the stand had it, and comes in."""
+    across, fwd, lift, pitch, toes = takeoff_foot()
+    return [(0.0, fwd, lift, pitch, toes, across)] + [row + (0.0,) for row in JUMP_FEET]
 
 
 def interp(points, t, index):
@@ -908,11 +936,14 @@ def air_pose(t, paddle=0.0, flutter=0.0):
     pose = {"shift": 0.0, "sink": sink, "roll": 0.0, "lean": lean, "hips": 0.0, "chest": 2.0,
             "look": 0.0, "nod": -0.7 * lean}
     feet = jump_feet()
+    # the feet leave from where they stood, turned out, and come in under the body in the air
+    gathered = smooth(t / JUMP_GATHER)
     for side, sign, behind in (("L", 1.0, 0.0), ("R", -1.0, JUMP_SPLIT * smooth(t / 0.3))):
         pose[side] = {
-            "track": JUMP_TRACK, "across": 0.0,
+            "track": lerp(IDLE_TRACK, JUMP_TRACK, gathered), "across": sign * interp(feet, t, 5),
             "fwd": interp(feet, t, 1) - behind, "lift": interp(feet, t, 2) + sign * paddle,
-            "out": 0.0, "pitch": interp(feet, t, 3), "toes": interp(feet, t, 4),
+            "out": IDLE_TOES_OUT * (1.0 - gathered),
+            "pitch": interp(feet, t, 3), "toes": interp(feet, t, 4),
             "arm_down": interp(JUMP_ARMS, t, 1) - sign * flutter, "arm_in": 0.0,
             "swing": interp(JUMP_ARMS, t, 2), "elbow": interp(JUMP_ARMS, t, 3), "wrist": 0.0,
         }
@@ -921,6 +952,33 @@ def air_pose(t, paddle=0.0, flutter=0.0):
 
 def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
     key_pose(rig, rest, frame, air_pose(t, paddle, flutter))
+
+
+def windup_pose(t):
+    """The wind-up at share t: down from the stand into the crouch, then the spring, quickening
+    all the way, into the jump's first pose as the toes leave the ground. The feet stand where
+    the idle has them throughout; in the spring the heels come up about the toes."""
+    low = stand_pose(0.0, WINDUP_CROUCH)
+    for side in ("L", "R"):
+        low[side]["arm_down"], low[side]["swing"], low[side]["elbow"] = WINDUP_ARMS
+    if t <= WINDUP_LOW:
+        pose, heels = mix_pose(stand_pose(0.0), low, smooth(t / WINDUP_LOW)), 0.0
+    else:
+        spring = (t - WINDUP_LOW) / (1.0 - WINDUP_LOW)
+        pose, heels = mix_pose(low, air_pose(0.0), spring ** SPRING_RISE), spring ** SPRING_HEELS
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        across, fwd, lift, pitch, toes = takeoff_foot(heels)
+        pose[side].update(track=IDLE_TRACK, out=IDLE_TOES_OUT, across=sign * across, fwd=fwd,
+                          lift=lift, pitch=pitch, toes=toes)
+    return pose
+
+
+def key_windup(rig, rest, frame, t):
+    key_pose(rig, rest, frame, windup_pose(t))
+    # the knees point a little out with the toes in the stand and straight ahead in the air
+    aim = [lerp(a, b, t) for a, b in zip(IDLE_KNEE_AIM, KNEE_AIM)]
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        rig.key_at("thigh_ik_target." + side, frame, (sign * aim[0], -aim[1], aim[2]))
 
 
 def key_jump(rig, rest, frame, t):
@@ -944,8 +1002,8 @@ def key_land(rig, rest, frame, t):
 # from the walk at 2 m/s, where each is as far from its own pace as the other: the walk at
 # twice its rate (4.7 steps a second), the run at four fifths of its own (1.5).
 #
-# A clip that does not loop is a one-shot: the game plays it once over the movement (the jump
-# and the landing), and `kind` says which of the build's checks it gets.
+# A clip that does not loop is a one-shot: the game plays it once over the movement (the
+# wind-up, the jump and the landing), and `kind` says which of the build's checks it gets.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -953,6 +1011,8 @@ CLIPS = {
              "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
             "key": key_gait(RUN), "gait": RUN, "from_speed": 2.0},
+    "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
              "key": key_jump, "kind": "air"},
     "fall": {"frames": FALL_FRAMES, "step": 2, "loop": True, "knee_aim": KNEE_AIM,
