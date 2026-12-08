@@ -1,13 +1,14 @@
-# Gnome Animation Playtest Checklist: idle, jog and run (2026-12-02)
+# Gnome Animation Playtest Checklist: idle, walk and run (2026-12-02; the jog dropped 2026-12-08)
 
 The Gnome model is now rigged and animated in game: it stands and breathes (`idle`) and moves
-with one of two gaits, on your own character and on every other Gnome you can see. The `jog`
-is the cycle tuned over ten passes on 2026-12-01 and 12-02; the game uses it for slow
-movement. The `run` is new the same day, from your notes on seeing the jog at full speed
-("double the stride length, maybe adding a slide while both feet are off of the ground",
-"the hand movement is excessive at full speed"): the same footfall and push, a glide between
-steps, calmer arms. The idle is a first version nobody has given notes on yet. Client only:
-no server change, no redeploy, nothing on the wire.
+with one of two gaits, on your own character and on every other Gnome you can see. The `run`
+is the character's own way of moving, at the game's speed and with any speed buff: a glide
+between steps, calm arms, a softened landing, the push off the toes. The `walk` is for slowed
+movement, under 2 m/s. There was a third gait between them, a short-striding jog; you dropped
+it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe joint since
+2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle is a first
+version nobody has given notes on yet. Client only: no server change, no redeploy, nothing on
+the wire.
 
 **This is on a side branch, not in any zip.** To see it:
 
@@ -18,9 +19,9 @@ no server change, no redeploy, nothing on the wire.
 | Thing | What it is | Where the number lives |
 |---|---|---|
 | `idle` | 3.2 s loop: one breath, the weight drifting from foot to foot, the head wandering | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
-| `jog` | the tuned cycle: a foot on the ground a third of the time, 1.27 m a cycle | same file, `JOG` |
-| `run` | a foot on the ground a sixth of the time, 2.53 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
-| Which gait | the run from 3.7 m/s up (given up again under 3.4), the jog below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
+| `walk` | a foot always on the ground, heel then toe, 0.85 m a cycle; about two steps a second at 1 m/s | same file, `WALK` |
+| `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
+| Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 
 Tip: the debug console (backtick) should stay free of red lines throughout. If the model is
@@ -49,13 +50,15 @@ missing or frozen, look there first.
 - [ ] **Turn on the spot (right-drag)** → he turns standing; no run starts. notes:
 - [ ] **Run up and down a hill** → the run plays the same; feet near the slope. notes:
 - [ ] **Run with a speed buff (Spirit of Wolf or Selos' Melody)** → the run speeds up with him, feet still pacing the ground. notes:
-- [ ] **Move slowly: heavily loaded or snared, under about 3.5 m/s** → he drops into the jog (the cycle from the ten passes), and back into the run when he speeds up, without a hitch or a swapped foot where one takes over. notes:
+- [ ] **Crouch and move (2.5 m/s), or move snared** → still the run, slowed to the ground: long floating steps, about two a second. Say if a slowed character should look different. notes:
+- [ ] **Judge the landing** → the heel comes down softly and the knee gives as it lands; nothing stabs into the ground. notes:
+- [ ] **Judge the push-off** → the foot folds at the toes: the front of the foot comes up with the heel and only the toes stay flat. notes:
 
 ## 2b — Backing up, the walk and the jump (added 2026-12-02)
 - [ ] **Back up (S) at full speed** → the run plays in reverse: the feet step backward and keep pace with the ground. notes:
 - [ ] **Strafe left and right** → still the forward gait for now (side steps are a later clip); no reversing. notes:
 - [ ] **Back up diagonally (S+A)** → reversed, like straight back. notes:
-- [ ] **Move slowly (snared or heavily loaded, under about 1.2 m/s)** → he walks: a foot always on the ground, heel then toe, upright, arms swinging a little. Speeding up, the jog takes over without a hitch. notes:
+- [ ] **Move slowly (heavily loaded, under about 2 m/s)** → he walks: a foot always on the ground, heel then toe, upright, arms swinging a little; near 2 m/s the walk is hurried, almost five steps a second. Speeding up past 2 m/s, the run takes over without a hitch or a swapped foot. notes:
 - [ ] **Judge the walk** → the pace, the bob, the arms: what would you change? notes:
 - [ ] **Jump standing still** → the push off the toes, the knees drawn up at the top, the legs reaching down, then the knees taking the weight as he lands and rising into the stand. notes:
 - [ ] **Jump while running** → the same jump in the air; on landing he runs straight on with no crouch. notes:

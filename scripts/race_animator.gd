@@ -6,9 +6,9 @@ extends Node
 # RaceModel adds one of these under a model that came with clips (see
 # tools/blender/build_gnome_anims.py). It reads how fast, and which way, the
 # body it rides is moving over the ground and plays "idle", or the gait that
-# suits the speed (a "walk" for the slowest movement, a short-striding "jog",
-# a long-striding "run" for fast), sped up or slowed with the body so the feet
-# keep pace with the ground. A body moving against the way it faces (backing
+# suits the speed (a "walk" for slowed movement, a long-striding "run" for
+# the rest), sped up or slowed with the body so the feet keep pace with the
+# ground. A body moving against the way it faces (backing
 # up) plays the same gait in reverse.
 #
 # On top of that it plays one-shot clips: a clip played once over whatever the
@@ -55,8 +55,9 @@ const LAND_BLEND: float = 0.08
 # floor contact, not a landing.
 const MIN_AIR_TIME: float = 0.1
 # How far a gait is sped up or slowed to match the body's speed. Outside this
-# the feet slide a little: under MIN the gait would crawl (the jog takes over
-# from the walk at about half its own rate), over MAX the legs would only blur.
+# the feet slide a little: under MIN the gait would crawl (the run takes over
+# from the walk at about four fifths of its own rate), over MAX the legs would
+# only blur.
 const GAIT_RATE_MIN: float = 0.5
 const GAIT_RATE_MAX: float = 4.0
 # Further than this in one physics tick is a teleport (a respawn, a port, a

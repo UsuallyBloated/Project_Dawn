@@ -7,20 +7,22 @@
 # The body faces -Y, its left is +X, up is +Z; lengths are metres on a body 0.98 m tall whose
 # leg, hip to ankle, is 0.32 m. Angles are degrees. In a pitch, more than 0 is toes down.
 #
-# The clips: `idle`; three gaits, `walk` for the slowest movement, then the two ways of running
-# below; and the jump's three, `jump`, `fall` and `land` (see "the jump" further down). There
-# are two ways of running because the gnome's legs are short and the game runs fast:
+# The clips: `idle`; two gaits, `walk` and `run`; and the jump's three, `jump`, `fall` and
+# `land` (see "the jump" further down).
 #
-#   jog   the cycle tuned with the user over ten passes on 2026-12-01 and 12-02 (feet under
-#         the hips, the head nodding as each foot lands, a real arm swing, the push off the
-#         toes, the front leg kicked out and landing on its heel, the knees tracking straight
-#         ahead). A foot is on the ground a third of the time. At the game's run speed it is
-#         eight steps a second, so the game uses it for slower movement.
-#   run   the same footfall and push, with twice the ground covered per cycle: the body
-#         leaves the ground between steps and glides, front leg out and back leg trailing,
-#         and the arms swing less (the user, 2026-12-02: "double the stride length, maybe
-#         adding a slide while both feet are off of the ground", "the hand movement is
-#         excessive at full speed"). Four steps a second at the game's run speed.
+#   walk  a foot always on the ground, heel then toe, the trunk nearly upright. For slowed
+#         movement (crouched, snared, overloaded): the game uses it up to 2 m/s.
+#   run   the character's own way of moving, at the game's run speed and faster. The gnome's
+#         legs are short and the game runs fast, so each step is a third ground and two thirds
+#         air: the body leaves the ground between steps and glides, front leg out and back leg
+#         trailing, and the arms swing little (the user, 2026-12-02: "double the stride
+#         length, maybe adding a slide while both feet are off of the ground", "the hand
+#         movement is excessive at full speed"). Feet under the hips, the head nodding as each
+#         foot lands, the push off the toes, the front leg kicked out and landing on its heel,
+#         the knees tracking straight ahead. Four steps a second at the game's run speed.
+#
+# There was a third, a short-striding jog between the two; the user dropped it on 2026-12-08
+# ("we will just use the walk and the run").
 
 import math
 
@@ -168,7 +170,7 @@ CREASE_BLEND = 0.008                            # metres either side of the crea
 CREASE_TO_ANKLE = CREASE_TO_BALL + JOINT_TO_ANKLE
 EDGE_TO_CREASE = EDGE_TO_JOINT - CREASE_TO_BALL
 
-# ---- running: what both gaits share ---------------------------------------------------------
+# ---- a step: the numbers a gait uses unless it gives its own (the run's) ---------------------
 REACH_FRONT, REACH_BACK = 0.20, -0.23    # where the planted foot is as it lands and as it leaves
 HIP_TURN = 11.0               # the pelvis turns the leading hip forward
 LEAN = 13.0                   # the trunk leans into the run
@@ -204,8 +206,8 @@ WRIST_LAG = 0.07              # and the hand behind the forearm
 
 class Gait:
     """One way of moving over the ground: the numbers the gaits do not share. A number the
-    gait does not give is the running one above (the jog and the run give few; the walk,
-    which is not a run, gives most)."""
+    gait does not give is the one above (the run gives few; the walk, which is not a run,
+    gives most)."""
 
     def __init__(self, **numbers):
         self.__dict__.update(numbers)
@@ -381,8 +383,8 @@ def key_gait(gait):
     return key
 
 
-# ---- the jog: the cycle tuned with the user ---------------------------------------------------
-def jog_swing(gait, s, start, end, _phi):
+# ---- what the gaits share in the air and through the push -----------------------------------
+def kick_swing(gait, s, start, end, _phi):
     """The foot's way through the air, (forward, lift). It leaves at the speed it had on the
     ground, so it goes on backward for a moment after the push; late on it kicks out past
     its landing spot, and up, and is drawn back and down onto that spot."""
@@ -425,53 +427,10 @@ def push_rise(gait, phi):
     return lift * (1.0 - (u - ground) / (1.0 - ground))
 
 
-def jog_height(gait, phi):
-    """Crouched a little; highest a little after the middle of each flight (a flight runs
-    from the stance's end to half the cycle), which has the body higher as a foot lands than
-    as it leaves. A `lift_off` raises it through the push (`push_rise`)."""
-    return (gait.bob_mid + gait.bob * math.cos(4.0 * math.pi * (phi - 0.25 - 0.5 * gait.stance - gait.bob_late))
-            + push_rise(gait, phi))
-
-
-JOG = Gait(
-    frames=16,                # one cycle: a left step and a right step
-    stance=0.34,              # share of the cycle a foot is on the ground (under half: a run)
-    swing=jog_swing,
-    reach_out=0.09,           # metres the kick takes the foot past where the swing would have it
-    reach_from=0.55,          # share of the swing at which the kick begins
-    kick_lift=0.022,          # metres the foot rises with the kick: the leg swings out, not down
-    land_speed=0.68,          # share of the ground's speed the foot has taken up as it lands
-    # The push folds at the toe crease, as the run's and the walk's do: the front of the foot
-    # goes up with the heel and only the toes stay flat, the foot leaving 52 degrees up (it
-    # folded 58 at the ball and left 78 up, hooked under). Up on its toes the ankle is 4 cm
-    # higher than the old fold left it, so the heel comes up later (half way through the time
-    # on the ground, when the leg is already behind the body), the body rises 2 cm more through
-    # the push than it lands at, and the foot leaves 2 cm further back: the pushing leg is as
-    # long as it was (0.94 of its length as it leaves).
-    hinge="crease", toe_bend=38.0, tip_up=14.0,
-    heel_off=0.50,
-    reach_back=-0.25,
-    lift_off=0.020,
-    swing_lift=0.11,
-    swing_peak=0.6,           # under 1: the foot is highest early, behind the body
-    pitch_keys=[(0.25, 68.0), (0.62, 10.0)],   # toes down behind, level as the leg comes through
-    toes_up_by=0.93,          # share of the swing by which the toes are up for the landing
-    bend_gone=0.2,            # share of the swing over which the toes straighten again
-    height=jog_height,
-    bob_mid=-0.027, bob=0.022, bob_late=0.02,
-    sway_at=0.25,             # phase at which the body is furthest over the left foot
-    arm_back=30.0, arm_front=-35.0,
-    elbow_back=48.0, elbow_front=80.0,   # the bend: loose behind, tight in front
-    wrist_max=14.0,
-    head_turn=5.0,            # degrees the head turns left and right against the hips, each step
-)
-
-
-# ---- the run: the same footfall and push, a glide between them --------------------------------
+# ---- the run: a footfall, a push and a glide between them -------------------------------------
 # A foot is on the ground for a sixth of the cycle, so each step is one part ground to two
-# parts air and the cycle covers twice the jog's distance. The clip has twice the jog's
-# frames, so a foot's time on the ground is keyed as finely; the game plays it about twice
-# as fast as it is keyed.
+# parts air. The clip is keyed slow, 32 frames a cycle, so a foot's five frames on the ground
+# are keyed finely; at the game's run speed it plays about twice as fast as it is keyed.
 #
 # The swinging foot's way through the air, as (share of the swing, forward, lift) between
 # leaving the ground and landing. In order: it trails behind the body while the other leg
@@ -550,11 +509,11 @@ RUN = Gait(
     sway_at=0.085,            # the middle of the left foot's time on the ground
     base=-0.016,              # the body's height as a foot lands and as it leaves
     rise=0.035,               # how far it rises above that in the air
-    # the arms swing through about two thirds of the jog's arc, and the hands trail less
+    # the arms swing through a small arc and the hands trail little
     arm_back=20.0, arm_front=-24.0,
     elbow_back=58.0, elbow_front=76.0,
     wrist_max=8.0,
-    # the head holds steadier than in the jog (the user, 2026-12-02: less left and right)
+    # the head holds nearly steady (the user, 2026-12-02: less left and right)
     head_turn=2.0,
 )
 
@@ -757,7 +716,7 @@ def walk_height_held(gait, phi, straight_most=None):
 WALK = Gait(
     frames=24,                # 0.8 s a cycle at its own rate: two and a half steps a second
     stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
-    swing=jog_swing,
+    swing=kick_swing,
     reach_front=0.25, reach_back=-0.24,   # 0.49 m: the pushing leg straightens to 0.96 of its length as the foot leaves
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.85,          # the foot is near the ground's speed as it lands: it does not skid to a stop
@@ -798,7 +757,7 @@ WALK = Gait(
 # ---- the idle -------------------------------------------------------------------------------
 # Standing and breathing: one breath a loop, the weight drifting onto one foot and back onto
 # the other, the head wandering a little. A first version, 2026-12-02; not yet tuned with the
-# user as the jog was.
+# user as the gaits were.
 IDLE_FRAMES = 96              # 3.2 seconds
 IDLE_TRACK = 0.095            # each ankle this far off the centre line (the rest pose: 0.129)
 IDLE_TOES_OUT = 8.0
@@ -937,7 +896,9 @@ def key_land(rig, rest, frame, t):
 # name -> frames in one pass of the clip, frames between keys, whether it loops (its last key
 # then equals its first), where the knees aim and the per-frame keyer. A clip that moves the
 # body over the ground also has its gait, and `from_speed`: the game plays the clip with the
-# highest `from_speed` the body's speed has reached (metres a second).
+# highest `from_speed` the body's speed has reached (metres a second). The run takes over
+# from the walk at 2 m/s, where each is as far from its own pace as the other: the walk at
+# twice its rate (4.7 steps a second), the run at four fifths of its own (1.5).
 #
 # A clip that does not loop is a one-shot: the game plays it once over the movement (the jump
 # and the landing), and `kind` says which of the build's checks it gets.
@@ -946,10 +907,8 @@ CLIPS = {
              "key": key_idle, "kind": "idle"},
     "walk": {"frames": WALK.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
              "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
-    "jog": {"frames": JOG.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
-            "key": key_gait(JOG), "gait": JOG, "from_speed": 1.2},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
-            "key": key_gait(RUN), "gait": RUN, "from_speed": 3.7},
+            "key": key_gait(RUN), "gait": RUN, "from_speed": 2.0},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
              "key": key_jump, "kind": "air"},
     "fall": {"frames": FALL_FRAMES, "step": 2, "loop": True, "knee_aim": KNEE_AIM,

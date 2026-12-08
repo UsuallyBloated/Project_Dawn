@@ -36,8 +36,8 @@ from rigify_keys import Rig, find_character  # noqa: E402
 TILE = (300, 380)            # one pose on the sheet
 VIEW = (420, 532)            # one view in the video
 STRIP_HEIGHT = 300           # the feet strip under the video's two views
-# Metres a second each gait is shown at: the game's run speed, and a loaded walk-run.
-SHOW_SPEED = {"run": 5.0, "jog": 3.0, "walk": 1.0}
+# Metres a second each gait is shown at: the game's run speed, and a stroll.
+SHOW_SPEED = {"run": 5.0, "walk": 1.0}
 SHOW_SECONDS = 4.0           # of video at each of the two speeds
 # The jump's clips are shown as one jump, the body raised along the game's own arc (player.gd:
 # 7 m/s up, 20 m/s2 down), since the clips key only what the limbs do against it.

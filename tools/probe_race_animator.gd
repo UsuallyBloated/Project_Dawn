@@ -3,8 +3,8 @@ extends SceneTree
 # model built with clips (tools/blender/build_gnome_anims.py): this mounts it on a body
 # the way player.gd and remote_player.gd do and checks what a player would see go wrong:
 # the model sunk or floating, facing backward, a clip missing or not looping, the wrong
-# clip for how the body moves (standing, the short-striding jog for slow movement, the
-# long-striding run for fast), a gait not keeping pace with the ground, the two gaits
+# clip for how the body moves (standing, the walk for slowed movement, the long-striding
+# run for the rest), a gait not keeping pace with the ground, the two gaits
 # flickering at one speed or swapping feet as one takes over, a teleport read as a
 # sprint. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
@@ -45,14 +45,15 @@ func _run() -> void:
 		return
 	var clips: Dictionary = notes.get_meta("clips", {})
 	var ground_speed: float = float(clips.get("run", {}).get("ground_speed", 0.0))
-	var jog_speed: float = float(clips.get("jog", {}).get("ground_speed", 0.0))
 	var walk_speed: float = float(clips.get("walk", {}).get("ground_speed", 0.0))
 	var run_from: float = float(clips.get("run", {}).get("from_speed", 0.0))
-	var jog_from: float = float(clips.get("jog", {}).get("from_speed", 0.0))
-	_check(clips.has("idle") and walk_speed > 0.0 and ground_speed > 0.0 and jog_speed > 0.0,
-		"the notes list idle, walk, jog and run, and how fast each gait covers ground (%.3f, %.3f and %.3f m/s)" % [walk_speed, jog_speed, ground_speed])
-	_check(float(clips.get("walk", {}).get("from_speed", -1.0)) == 0.0 and jog_from > 0.5 and run_from > jog_from,
-		"the walk is for any movement, the jog takes over at %.1f m/s and the run at %.1f" % [jog_from, run_from])
+	_check(clips.has("idle") and walk_speed > 0.0 and ground_speed > 0.0,
+		"the notes list idle, walk and run, and how fast each gait covers ground (%.3f and %.3f m/s)" % [walk_speed, ground_speed])
+	_check(float(clips.get("walk", {}).get("from_speed", -1.0)) == 0.0 and run_from > 1.0 and run_from < 4.5,
+		"the walk is for any movement, and the run takes over at %.1f m/s, under the game's run speed" % run_from)
+	var gaits: Array = clips.keys().filter(func(c: String) -> bool: return clips[c].has("ground_speed"))
+	gaits.sort()
+	_check(gaits == ["run", "walk"], "the walk and the run are the only gaits (the notes list %s)" % [gaits])
 	for one_shot: String in ["jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
@@ -115,30 +116,37 @@ func _run() -> void:
 	var after: Vector3 = _bone(skel, "DEF-foot.L") - body.global_position
 	_check(before.distance_to(after) > 0.02, "the run moves the legs (the ankle went %.3f m)" % before.distance_to(after))
 
-	# Slowing: the run is kept a little under its own starting speed, then the jog takes
+	# A slowed body still runs down to the run's starting speed: at a crouch's 2.5 m/s the
+	# run plays, slowed to the ground.
+	await _move(body, Vector3.FORWARD, 2.5, 0.6)
+	_check(animator.current_clip() == &"run" and absf(player.speed_scale - 2.5 / ground_speed) <= RATE_SLACK,
+		"at 2.5 m/s the run plays, at %.2f times its own rate (it plays at %.2f)" % [2.5 / ground_speed, player.speed_scale])
+
+	# Slowing: the run is kept a little under its own starting speed, then the walk takes
 	# over with the same foot forward.
+	var slow: float = run_from - 0.6
 	await _move(body, Vector3.FORWARD, run_from - 0.15, 0.6)
 	_check(animator.current_clip() == &"run", "just under the run's starting speed, a body already running keeps the run")
 	var through_run: float = player.current_animation_position / player.current_animation_length
-	await _move(body, Vector3.FORWARD, 3.0, 0.02)
+	await _move(body, Vector3.FORWARD, slow, 0.02)
 	while animator.current_clip() == &"run":
 		through_run = player.current_animation_position / player.current_animation_length
-		await _move(body, Vector3.FORWARD, 3.0, 0.02)
-	var through_jog: float = player.current_animation_position / player.current_animation_length
-	var apart: float = absf(fposmod(through_jog - through_run + 0.5, 1.0) - 0.5)
-	_check(apart < 0.15, "the jog takes over where the run was in its step (%.2f of a cycle apart)" % apart)
-	await _move(body, Vector3.FORWARD, 3.0, 0.5)
-	_check(animator.current_clip() == &"jog" and absf(player.speed_scale - 3.0 / jog_speed) <= RATE_SLACK,
-		"at 3 m/s the jog plays, at %.2f times its own rate (it plays at %.2f)" % [3.0 / jog_speed, player.speed_scale])
+		await _move(body, Vector3.FORWARD, slow, 0.02)
+	var through_walk: float = player.current_animation_position / player.current_animation_length
+	var apart: float = absf(fposmod(through_walk - through_run + 0.5, 1.0) - 0.5)
+	_check(apart < 0.15, "the walk takes over where the run was in its step (%.2f of a cycle apart)" % apart)
+	await _move(body, Vector3.FORWARD, slow, 0.5)
+	_check(animator.current_clip() == &"walk" and absf(player.speed_scale - slow / walk_speed) <= RATE_SLACK,
+		"at %.1f m/s the walk plays, at %.2f times its own rate (it plays at %.2f)" % [slow, slow / walk_speed, player.speed_scale])
 	await _move(body, Vector3.FORWARD, run_from - 0.15, 0.6)
-	_check(animator.current_clip() == &"jog", "just under the run's starting speed, a body jogging keeps the jog")
+	_check(animator.current_clip() == &"walk", "just under the run's starting speed, a body walking keeps the walk")
 
-	# Slow movement walks; a walk at a stroll's speed plays near its own rate.
+	# A walk at a stroll's speed plays near its own rate; speeding up, the run takes over.
 	await _move(body, Vector3.FORWARD, 0.8, 1.0)
 	_check(animator.current_clip() == &"walk" and absf(player.speed_scale - 0.8 / walk_speed) <= RATE_SLACK,
 		"at 0.8 m/s the walk plays, at %.2f times its own rate (it plays at %.2f)" % [0.8 / walk_speed, player.speed_scale])
-	await _move(body, Vector3.FORWARD, jog_from + 0.2, 0.6)
-	_check(animator.current_clip() == &"jog", "past the jog's starting speed (%.1f m/s) the jog takes over" % jog_from)
+	await _move(body, Vector3.FORWARD, run_from + 0.2, 0.6)
+	_check(animator.current_clip() == &"run", "past the run's starting speed (%.1f m/s) the run takes over" % run_from)
 
 	# Backing up plays the gait in reverse; a strafe plays it forward. The body faces -Z.
 	await _move(body, Vector3.BACK, 5.0, 0.6)
