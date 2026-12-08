@@ -777,35 +777,72 @@ CROUCH_LEAN = 12.0            # degrees the trunk leans forward over the knees
 CROUCH_ARMS = 18.0            # degrees the arms come forward, and the elbows bend 25 more
 
 
-def key_idle(rig, rest, frame, t, crouch=0.0):
-    """The stand at share t of the idle's loop, sunk by `crouch` (0 to 1) toward a crouch.
-    With no crouch it is the idle exactly (the crouch terms add nothing)."""
+def key_pose(rig, rest, frame, p):
+    """Key one frame of a standing or airborne pose from its numbers: the trunk (`shift`
+    sideways, `sink`, `roll`, `lean`), `hips`, `chest`, the head (`look`, `nod`) and, for each
+    side, the foot (`track` off the centre line, then `across` and `fwd` over the ground and
+    `lift`; turned `out`, pitched `pitch` with its toes at `toes`, folding at the crease) and
+    the arm (`arm_down` from the A-pose rest, `arm_in`, `swing`, `elbow`, `wrist`). A pose is
+    numbers so that two can be mixed (`mix_pose`): the stand, a crouch, the jump's take-off."""
+    rig.key_loc("torso", frame, (p["shift"], 0.0, p["sink"]))
+    rig.key_rot("torso", frame, ry(p["roll"]) @ rx(p["lean"]))
+    rig.key_rot("hips", frame, ry(p["hips"]))
+    rig.key_rot("chest", frame, rx(p["chest"]))
+    rig.key_rot("head", frame, rz(p["look"]) @ rx(p["nod"]))
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        f = p[side]
+        out = rz(sign * f["out"])
+        foot = out @ rx(f["pitch"])
+        rig.key_loc("foot_ik." + side, frame,
+                    (sign * (f["track"] - rest.ankle_x) + f["across"], 0.0 - f["fwd"], f["lift"]))
+        rig.key_rot("foot_ik." + side, frame, foot)
+        key_toes(rig, side, frame, foot, out @ rx(f["toes"]), at_crease=True)
+        carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * 10.0)
+        key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"])
+
+
+def mix_pose(a, b, w):
+    """Pose a at w = 0, pose b at w = 1, every number between."""
+    return {k: mix_pose(v, b[k], w) if isinstance(v, dict) else lerp(v, b[k], w) for k, v in a.items()}
+
+
+def stand_pose(t, crouch=0.0):
+    """The stand at share t of the idle's loop, sunk by `crouch` (0 to 1) toward a crouch, in
+    key_pose's numbers. With no crouch it is the idle exactly (the crouch terms add nothing)."""
     turn = 2.0 * math.pi * t
     breath = math.sin(turn)                           # +1 at the top of the in-breath
     after = math.sin(turn - 0.5)                      # what follows the chest: head, arms
     shift = math.sin(turn + 2.2)                      # +1 with the weight over the left foot
     look = math.sin(turn + 4.0) + 0.3 * math.sin(2.0 * turn + 1.0)
+    pose = {
+        "shift": IDLE_SHIFT * shift,
+        "sink": IDLE_DROP + IDLE_BREATH * breath - CROUCH_DROP * crouch,
+        # the trunk leans back toward the middle as the hips drift out from under it
+        "roll": -1.2 * shift,
+        "lean": 1.5 + CROUCH_LEAN * crouch,
+        # the hip over the planted foot rides a little higher
+        "hips": -1.5 * shift,
+        "chest": -1.0 - IDLE_CHEST * breath + 3.0 * crouch,
+        "look": IDLE_LOOK * look / 1.3,
+        # in a crouch the head comes up to keep the eyes ahead
+        "nod": 0.5 + 1.0 * after - (CROUCH_LEAN + 3.0) * 0.8 * crouch,
+    }
+    for side in ("L", "R"):
+        pose[side] = {
+            "track": IDLE_TRACK, "across": 0.0, "fwd": 0.0, "lift": 0.0,
+            "out": IDLE_TOES_OUT, "pitch": 0.0, "toes": 0.0,
+            # arms hanging, the shoulders lifting them a hair on the in-breath
+            "arm_down": IDLE_ARM_DOWN - 1.0 * breath - 8.0 * crouch,
+            "arm_in": 3.0,
+            "swing": 4.0 + 1.2 * after - CROUCH_ARMS * crouch,
+            "elbow": IDLE_ELBOW + 1.5 * after + 25.0 * crouch,
+            "wrist": 5.0,
+        }
+    return pose
 
-    rig.key_loc("torso", frame, (IDLE_SHIFT * shift, 0.0,
-                                 IDLE_DROP + IDLE_BREATH * breath - CROUCH_DROP * crouch))
-    # the trunk leans back toward the middle as the hips drift out from under it
-    rig.key_rot("torso", frame, ry(-1.2 * shift) @ rx(1.5 + CROUCH_LEAN * crouch))
-    # the hip over the planted foot rides a little higher
-    rig.key_rot("hips", frame, ry(-1.5 * shift))
-    rig.key_rot("chest", frame, rx(-1.0 - IDLE_CHEST * breath + 3.0 * crouch))
-    # in a crouch the head comes up to keep the eyes ahead
-    rig.key_rot("head", frame, rz(IDLE_LOOK * look / 1.3)
-                @ rx(0.5 + 1.0 * after - (CROUCH_LEAN + 3.0) * 0.8 * crouch))
 
-    for side, sign in (("L", 1.0), ("R", -1.0)):
-        out = rz(sign * IDLE_TOES_OUT)
-        rig.key_loc("foot_ik." + side, frame, (sign * (IDLE_TRACK - rest.ankle_x), 0.0, 0.0))
-        rig.key_rot("foot_ik." + side, frame, out)
-        key_toes(rig, side, frame, out, out)
-        # arms hanging, the shoulders lifting them a hair on the in-breath
-        down = ry(sign * (IDLE_ARM_DOWN - 1.0 * breath - 8.0 * crouch))
-        carry = rz(-sign * 3.0) @ rx(4.0 + 1.2 * after - CROUCH_ARMS * crouch) @ rz(-sign * 10.0)
-        key_arm(rig, side, frame, down, carry, IDLE_ELBOW + 1.5 * after + 25.0 * crouch, 5.0)
+def key_idle(rig, rest, frame, t, crouch=0.0):
+    key_pose(rig, rest, frame, stand_pose(t, crouch))
 
 
 # ---- the jump: three clips ----------------------------------------------------------------------
@@ -864,25 +901,26 @@ def interp(points, t, index):
     return keyed([(p[0], p[index]) for p in points], t)
 
 
-def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
-    """One frame of the jump at share t; `paddle` and `flutter` are the fall's loop on top."""
+def air_pose(t, paddle=0.0, flutter=0.0):
+    """The jump at share t, in key_pose's numbers; `paddle` and `flutter` are the fall's loop
+    on top."""
     sink, lean = interp(JUMP_BODY, t, 1), interp(JUMP_BODY, t, 2)
-    rig.key_loc("torso", frame, (0.0, 0.0, sink))
-    rig.key_rot("torso", frame, rx(lean))
-    rig.key_rot("hips", frame, rz(0.0))
-    rig.key_rot("chest", frame, rx(2.0))
-    rig.key_rot("head", frame, rx(-0.7 * lean))
+    pose = {"shift": 0.0, "sink": sink, "roll": 0.0, "lean": lean, "hips": 0.0, "chest": 2.0,
+            "look": 0.0, "nod": -0.7 * lean}
     feet = jump_feet()
     for side, sign, behind in (("L", 1.0, 0.0), ("R", -1.0, JUMP_SPLIT * smooth(t / 0.3))):
-        fwd = interp(feet, t, 1) - behind
-        lift = interp(feet, t, 2) + sign * paddle
-        pitch, toes = interp(feet, t, 3), interp(feet, t, 4)
-        rig.key_loc("foot_ik." + side, frame, (sign * (JUMP_TRACK - rest.ankle_x), -fwd, lift))
-        rig.key_rot("foot_ik." + side, frame, rx(pitch))
-        key_toes(rig, side, frame, rx(pitch), rx(toes), at_crease=True)
-        down = ry(sign * (interp(JUMP_ARMS, t, 1) - sign * flutter))
-        carry = rx(interp(JUMP_ARMS, t, 2)) @ rz(-sign * 10.0)
-        key_arm(rig, side, frame, down, carry, interp(JUMP_ARMS, t, 3), 0.0)
+        pose[side] = {
+            "track": JUMP_TRACK, "across": 0.0,
+            "fwd": interp(feet, t, 1) - behind, "lift": interp(feet, t, 2) + sign * paddle,
+            "out": 0.0, "pitch": interp(feet, t, 3), "toes": interp(feet, t, 4),
+            "arm_down": interp(JUMP_ARMS, t, 1) - sign * flutter, "arm_in": 0.0,
+            "swing": interp(JUMP_ARMS, t, 2), "elbow": interp(JUMP_ARMS, t, 3), "wrist": 0.0,
+        }
+    return pose
+
+
+def key_air(rig, rest, frame, t, paddle=0.0, flutter=0.0):
+    key_pose(rig, rest, frame, air_pose(t, paddle, flutter))
 
 
 def key_jump(rig, rest, frame, t):
