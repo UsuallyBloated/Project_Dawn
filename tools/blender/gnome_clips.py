@@ -393,24 +393,44 @@ def jog_swing(gait, s, start, end, _phi):
         k = math.sin(math.pi * max(0.0, (s - gait.reach_from) / (1.0 - gait.reach_from))) ** 2
         return (lerp(start[1], end[1], s) + gait.swing_lift * math.sin(math.pi * s ** gait.swing_peak)
                 + gait.kick_lift * k)
+    return fwd, lift_at(touch_time(gait, s))
+
+
+def touch_time(gait, s):
+    """The share of the swing the foot's height is read at. Over the last `touch_soft` of the
+    swing the foot's way down is slowed so it meets the ground at `touch_speed` of the speed
+    it would have had, instead of arriving at full speed and stopping dead. The time is
+    warped, not the height: the foot reaches the ground at the same moment, and keeps its own
+    speed where the window begins."""
     soft = gait.get("touch_soft", 0.0)
-    if soft and s > 1.0 - soft:
-        # the last `soft` of the swing: the foot's way down is slowed so it meets the ground at
-        # `touch_speed` of the speed it would have had, instead of arriving at full speed and
-        # stopping dead. The time is warped, not the height: the foot reaches the ground at
-        # the same moment, and keeps its own speed where the window begins.
-        r = gait.get("touch_speed", 0.0)
-        x = (1.0 - s) / soft
-        warped = r * x + (2.0 - 2.0 * r) * x * x + (r - 1.0) * x * x * x
-        return fwd, lift_at(1.0 - soft * warped)
-    return fwd, lift_at(s)
+    if not soft or s <= 1.0 - soft:
+        return s
+    r = gait.get("touch_speed", 0.0)
+    x = (1.0 - s) / soft
+    return 1.0 - soft * (r * x + (2.0 - 2.0 * r) * x * x + (r - 1.0) * x * x * x)
+
+
+def push_rise(gait, phi):
+    """How much higher the body is than its own height curve has it, for a gait with a
+    `lift_off`: nothing as a foot lands, `lift_off` as one leaves. The push ends up on the
+    toes, which lifts the ankle, and the leg can only stay long behind if the hip goes up with
+    it. It comes down again through the flight at an even pace, and the rise on the ground
+    starts and ends at that pace, so the body's height has no corner."""
+    lift = gait.get("lift_off", 0.0)
+    u = (phi % 0.5) / 0.5                             # share of a step since a foot landed
+    ground = gait.stance / 0.5
+    if u < ground:
+        slope = -ground / (1.0 - ground)              # the flight's own fall, at both ends
+        return lift * hermite(0.0, slope, 1.0, slope, u / ground)
+    return lift * (1.0 - (u - ground) / (1.0 - ground))
 
 
 def jog_height(gait, phi):
     """Crouched a little; highest a little after the middle of each flight (a flight runs
     from the stance's end to half the cycle), which has the body higher as a foot lands than
-    as it leaves."""
-    return gait.bob_mid + gait.bob * math.cos(4.0 * math.pi * (phi - 0.25 - 0.5 * gait.stance - gait.bob_late))
+    as it leaves. A `lift_off` raises it through the push (`push_rise`)."""
+    return (gait.bob_mid + gait.bob * math.cos(4.0 * math.pi * (phi - 0.25 - 0.5 * gait.stance - gait.bob_late))
+            + push_rise(gait, phi))
 
 
 JOG = Gait(
@@ -421,6 +441,17 @@ JOG = Gait(
     reach_from=0.55,          # share of the swing at which the kick begins
     kick_lift=0.022,          # metres the foot rises with the kick: the leg swings out, not down
     land_speed=0.68,          # share of the ground's speed the foot has taken up as it lands
+    # The push folds at the toe crease, as the run's and the walk's do: the front of the foot
+    # goes up with the heel and only the toes stay flat, the foot leaving 52 degrees up (it
+    # folded 58 at the ball and left 78 up, hooked under). Up on its toes the ankle is 4 cm
+    # higher than the old fold left it, so the heel comes up later (half way through the time
+    # on the ground, when the leg is already behind the body), the body rises 2 cm more through
+    # the push than it lands at, and the foot leaves 2 cm further back: the pushing leg is as
+    # long as it was (0.94 of its length as it leaves).
+    hinge="crease", toe_bend=38.0, tip_up=14.0,
+    heel_off=0.50,
+    reach_back=-0.25,
+    lift_off=0.020,
     swing_lift=0.11,
     swing_peak=0.6,           # under 1: the foot is highest early, behind the body
     pitch_keys=[(0.25, 68.0), (0.62, 10.0)],   # toes down behind, level as the leg comes through
@@ -464,38 +495,46 @@ def run_swing(gait, s, start, end, phi):
     fwd = spline([(0.0, start[0])] + [(p[0], p[1]) for p in RUN_PATH] + [(1.0, end[0])],
                  leaving_slope(gait), landing_slope(gait), s)
     steps = [(0.0, start[1])] + [(p[0], p[2]) for p in RUN_PATH] + [(1.0, end[1])]
-    # it comes down onto the heel a little faster than a straight line from the hold would
+    # how steeply it comes down onto the heel, against a straight line from the hold
     drop = gait.land_drop * (end[1] - RUN_PATH[-1][2]) / (1.0 - RUN_PATH[-1][0])
-    lift = spline(steps, (RUN_PATH[0][2] - start[1]) / RUN_PATH[0][0], drop, s)
-    # the body is `lift_off` higher as this foot leaves than as it lands; that much is in
-    # where the foot leaves from already, so it is taken off as the swing goes
-    return fwd, lift + gait.height(gait, phi) - gait.base - gait.get("lift_off", 0.0) * (1.0 - s)
+    start_up = (RUN_PATH[0][2] - start[1]) / RUN_PATH[0][0]
+
+    def lift_at(s):
+        # the body is `lift_off` higher as this foot leaves than as it lands; that much is in
+        # where the foot leaves from already, so it is taken off as the swing goes
+        at = gait.stance + s * (1.0 - gait.stance)
+        return (spline(steps, start_up, drop, s) + gait.height(gait, at) - gait.base
+                - gait.get("lift_off", 0.0) * (1.0 - s))
+    return fwd, lift_at(touch_time(gait, s))
 
 
 def run_height(gait, phi):
     """Up through each flight as a thrown thing goes, down in a dip through each time on the
     ground; the dip is as deep as it must be for the two to meet without a corner. With
-    `lift_off` the body is that much higher as a foot leaves than as one lands: the push
-    ends up on the toes, which lifts the ankle, and the leg can only stay long behind if the
-    hip goes up with it. The flight then comes down by as much, still without a corner."""
+    `lift_off` the body is that much higher as a foot leaves than as one lands (`push_rise`);
+    the flight then comes down by as much, still without a corner."""
     u = (phi % 0.5) / 0.5                             # share of a step since a foot landed
     ground = gait.stance / 0.5
-    lift = gait.get("lift_off", 0.0)
     if u < ground:
         dip = 4.0 * gait.rise * ground / (math.pi * (1.0 - ground))
-        slope = -ground / (1.0 - ground)              # the flight's own fall, at both ends
-        return (gait.base - dip * math.sin(math.pi * u / ground)
-                + lift * hermite(0.0, slope, 1.0, slope, u / ground))
+        return gait.base - dip * math.sin(math.pi * u / ground) + push_rise(gait, phi)
     t = (u - ground) / (1.0 - ground)
-    return gait.base + lift * (1.0 - t) + gait.rise * (1.0 - (2.0 * t - 1.0) ** 2)
+    return gait.base + push_rise(gait, phi) + gait.rise * (1.0 - (2.0 * t - 1.0) ** 2)
 
 
 RUN = Gait(
     frames=32,
     stance=0.17,
     swing=run_swing,
-    land_speed=0.5,
-    land_drop=1.4,
+    # The landing (2026-12-08, "soften the run's landing"): the heel came down speeding up, met
+    # the ground at 56 mm a frame and stopped dead, with the leg reaching into the ground and
+    # then buckling. Now the foot is drawn back nearer the ground's speed as it lands and its
+    # way down is slowed over the last four frames, so the heel meets the ground at 35 mm a
+    # frame; the leg is at its straightest a frame before the heel touches (knee 28) and is
+    # already giving as it lands (45), on its way to 60 under the body.
+    land_speed=0.85,
+    land_drop=1.2,
+    touch_soft=0.14, touch_speed=0.25,
     # The push folds at the toe crease (the toes' own bone): the front of the foot goes up with
     # the heel and only the toes stay flat, so the foot leaves pointed, 58 degrees up, rather
     # than hooked under at the ball. Up on its toes the ankle is 5 cm higher than the old fold
