@@ -250,8 +250,11 @@ def stance_state(s, gait):
             # turns soonest just after the heel lands and slows over the rest, so the toes
             # settle onto the ground rather than slapping down: (1 - u)^n (1 + n u) of the
             # landing pitch is left at share u of the roll, starting and ending still
+            # `roll_start` (0 to 1) is the share of its fastest the turn already has as the heel
+            # touches: at 0 the foot waits a moment on its heel before it starts down, which
+            # reads as a stiff landing; above 0 it gives at once (1 + k u, with k under n)
             u = s / heel_roll
-            left = (1.0 - u) ** settle * (1.0 + settle * u)
+            left = (1.0 - u) ** settle * (1.0 + settle * (1.0 - gait.get("roll_start", 0.0)) * u)
         else:
             left = 0.5 * (1.0 + math.cos(math.pi * s / heel_roll))
         roll = -gait.get("heel_land", HEEL_LAND) * left
@@ -277,6 +280,15 @@ def leaving_slope(gait):
             * (1.0 - gait.stance) / gait.stance)
 
 
+def landing_turn(gait):
+    """How fast the foot is turning toes-down as the heel lands, per share of the swing: what
+    the roll flat starts at (`roll_start`). The swing's turn arrives at this rate, so the foot
+    turns through the landing without stopping."""
+    eps = 1e-4
+    return ((stance_state(eps, gait)[2] - stance_state(0.0, gait)[2]) / eps
+            * (1.0 - gait.stance) / gait.stance)
+
+
 def landing_slope(gait):
     """How fast the ankle is going backward as the foot lands, per share of the swing: the
     gait's share of the ground's own speed. Set, not read off the way the foot rolls flat:
@@ -298,8 +310,9 @@ def foot_state(gait, phi):
     fwd, lift = gait.swing(gait, s, (f0, z0), (f1, z1), phi)
     if gait.get("pitch_flowing", False):
         # one smooth curve through the keys, never stopping at them: the foot turns as a whole
-        # from the push to the landing, and arrives at its landing pitch still
-        pitch = spline([(0.0, p0)] + gait.pitch_keys + [(1.0, p1)], 0.0, 0.0, s)
+        # from the push to the landing, and arrives turning as fast as the roll flat begins
+        # (still, unless the gait has a `roll_start`)
+        pitch = spline([(0.0, p0)] + gait.pitch_keys + [(1.0, p1)], 0.0, landing_turn(gait), s)
     else:
         pitch = keyed([(0.0, p0)] + gait.pitch_keys + [(gait.toes_up_by, p1), (1.0, p1)], s)
     track = planted + (gait.get("track_swing", TRACK_SWING) - planted) * math.sin(math.pi * s) ** 2
@@ -572,6 +585,17 @@ RUN = Gait(
 # and 52 only as it leaves (60, 67 and 84 before). A flatter foot keeps the ankle lower and
 # further back, which the leg has to reach: the stride is 0.49 m (0.52) and the pushing leg
 # ends at 0.96 of its length (0.93). 2.0 steps a second at 1 m/s; the body rises 3.0 cm.
+# Nineteenth pass ("the impact of the heel feels a little too rigid"): the leg came down
+# straightening 19 degrees a frame until the frame the heel touched, met the ground locked out
+# at 0.68 m/s (at its own rate), the foot then waited on its heel while the knee buckled 11
+# degrees in one frame and straightened again. Now the foot is drawn back nearer the ground's
+# speed and comes down over its last four frames (`land_speed`, `touch_soft`), so the heel
+# meets the ground at 0.38 m/s; the leg is at its straightest a frame before the heel lands
+# and held a little short of locked (`straight_arrive`), so the knee is already giving as it
+# touches and bends 5 degrees in the frame after (11); and the foot is turning toes-down as it
+# lands and keeps on (`roll_start`), at no more than the old roll's fastest, instead of waiting
+# a frame. The ankle now moves back under the hip at an even pace through the landing (21, 23,
+# 23 mm a frame; 17, 32, 26 before). The swing is a centimetre lower. The body rises 3.2 cm.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -641,7 +665,8 @@ def walk_height_held(gait, phi, straight_most=None):
     knee bends only as the foot leaves; a landing foot takes hold over the last `arriving` of
     its swing. While both hold, the lower wins, blended over `blend` metres. With
     `straight_most`, every leg on the ground (let go or not) and the landing one are held at
-    that share instead: the highest the body may go."""
+    that share instead (the landing one at `straight_arrive` if that is less): the highest the
+    body may go."""
     release = 0.5 / gait.stance                 # the other heel lands at this share of the step
     heights = []
     for ph in (phi, phi + 0.5):
@@ -656,7 +681,9 @@ def walk_height_held(gait, phi, straight_most=None):
         elif ph > 1.0 - gait.arriving * (1.0 - gait.stance):
             span = gait.arriving * (1.0 - gait.stance)
             if straight_most is not None:
-                straight = straight_most        # nor can a foot about to land
+                # nor can a foot about to land; a gait may hold it a little short of that
+                # (`straight_arrive`), so the knee is not locked out as it comes down
+                straight = min(straight_most, gait.get("straight_arrive", straight_most))
             else:
                 straight = lerp(gait.loose, gait.straight_land, smooth((ph - (1.0 - span)) / span))
         else:
@@ -678,9 +705,9 @@ WALK = Gait(
     swing=jog_swing,
     reach_front=0.25, reach_back=-0.24,   # 0.49 m: the pushing leg straightens to 0.96 of its length as the foot leaves
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
-    land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
-    touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
-    swing_lift=0.050,
+    land_speed=0.85,          # the foot is near the ground's speed as it lands: it does not skid to a stop
+    touch_soft=0.40, touch_speed=0.10,   # and comes down onto the heel over its last four frames
+    swing_lift=0.040,
     swing_peak=0.7,           # highest a little before halfway: the heel comes up as it leaves
     pitch_keys=[(0.30, 30.0), (0.62, -14.0)],
     pitch_flowing=True,
@@ -688,6 +715,7 @@ WALK = Gait(
     bend_gone=0.45,
     heel_land=30.0, heel_roll=0.55,     # the heel comes down with the toes 30 degrees up, then rolls flat
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
+    roll_start=0.75,          # and already turning as the heel touches: the foot gives at once
     bend_full=0.92,           # the fold at the toe joint is still going as the foot leaves
     hinge="crease",           # the push folds at the toe crease: the front of the foot rises with the heel, the toes stay flat
     heel_off=0.52, toe_bend=38.0, tip_from=0.90, tip_up=14.0,   # the heel rises late, so the planted leg is already behind the body; the toes tip only at the very end
@@ -699,6 +727,7 @@ WALK = Gait(
     blend=0.005,              # metres over which the change from one leg to the other is rounded
     smooth_terms=2,           # rises and falls a step the smoothed height keeps: 2 rounds the turn at the heel strike
     straight_max=0.979,       # and no holding leg straighter than this (the build's limit: 0.985)
+    straight_arrive=0.975,    # nor the leg coming down to land than this: its knee stays soft
     sway_at=0.29,             # the middle of the left foot's time on the ground
     sway=0.013,
     track=0.070, track_swing=0.075,
