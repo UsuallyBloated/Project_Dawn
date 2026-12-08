@@ -467,19 +467,27 @@ def run_swing(gait, s, start, end, phi):
     # it comes down onto the heel a little faster than a straight line from the hold would
     drop = gait.land_drop * (end[1] - RUN_PATH[-1][2]) / (1.0 - RUN_PATH[-1][0])
     lift = spline(steps, (RUN_PATH[0][2] - start[1]) / RUN_PATH[0][0], drop, s)
-    return fwd, lift + gait.height(gait, phi) - gait.base
+    # the body is `lift_off` higher as this foot leaves than as it lands; that much is in
+    # where the foot leaves from already, so it is taken off as the swing goes
+    return fwd, lift + gait.height(gait, phi) - gait.base - gait.get("lift_off", 0.0) * (1.0 - s)
 
 
 def run_height(gait, phi):
     """Up through each flight as a thrown thing goes, down in a dip through each time on the
-    ground; the dip is as deep as it must be for the two to meet without a corner."""
+    ground; the dip is as deep as it must be for the two to meet without a corner. With
+    `lift_off` the body is that much higher as a foot leaves than as one lands: the push
+    ends up on the toes, which lifts the ankle, and the leg can only stay long behind if the
+    hip goes up with it. The flight then comes down by as much, still without a corner."""
     u = (phi % 0.5) / 0.5                             # share of a step since a foot landed
     ground = gait.stance / 0.5
+    lift = gait.get("lift_off", 0.0)
     if u < ground:
         dip = 4.0 * gait.rise * ground / (math.pi * (1.0 - ground))
-        return gait.base - dip * math.sin(math.pi * u / ground)
+        slope = -ground / (1.0 - ground)              # the flight's own fall, at both ends
+        return (gait.base - dip * math.sin(math.pi * u / ground)
+                + lift * hermite(0.0, slope, 1.0, slope, u / ground))
     t = (u - ground) / (1.0 - ground)
-    return gait.base + gait.rise * (1.0 - (2.0 * t - 1.0) ** 2)
+    return gait.base + lift * (1.0 - t) + gait.rise * (1.0 - (2.0 * t - 1.0) ** 2)
 
 
 RUN = Gait(
@@ -488,6 +496,14 @@ RUN = Gait(
     swing=run_swing,
     land_speed=0.5,
     land_drop=1.4,
+    # The push folds at the toe crease (the toes' own bone): the front of the foot goes up with
+    # the heel and only the toes stay flat, so the foot leaves pointed, 58 degrees up, rather
+    # than hooked under at the ball. Up on its toes the ankle is 5 cm higher than the old fold
+    # left it, so the body rises 2 cm more through the push than it lands at (`lift_off`) and
+    # the foot leaves 2 cm further back: the pushing leg stays long behind.
+    hinge="crease", toe_bend=44.0, tip_up=14.0,
+    reach_back=-0.25,
+    lift_off=0.020,
     pitch_keys=[(0.20, 66.0), (0.40, 60.0), (0.62, 12.0)],   # toes down while it trails
     toes_up_by=0.90,
     bend_gone=0.12,
