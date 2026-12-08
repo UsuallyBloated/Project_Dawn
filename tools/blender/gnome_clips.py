@@ -783,11 +783,12 @@ def key_pose(rig, rest, frame, p):
     side, the foot (`track` off the centre line, then `across` and `fwd` over the ground and
     `lift`; turned `out`, pitched `pitch` with its toes at `toes`, folding at the crease) and
     the arm (`arm_down` from the A-pose rest, `arm_in`, `swing`, `elbow`, `wrist`). A pose is
-    numbers so that two can be mixed (`mix_pose`): the stand, a crouch, the jump's take-off."""
+    numbers so that two can be mixed (`mix_pose`): the stand, a crouch, the jump's take-off.
+    `turn` swings the right hip forward and `twist` the right shoulder (less than 0, the left)."""
     rig.key_loc("torso", frame, (p["shift"], 0.0, p["sink"]))
     rig.key_rot("torso", frame, ry(p["roll"]) @ rx(p["lean"]))
-    rig.key_rot("hips", frame, ry(p["hips"]))
-    rig.key_rot("chest", frame, rx(p["chest"]))
+    rig.key_rot("hips", frame, rz(p["turn"]) @ ry(p["hips"]))
+    rig.key_rot("chest", frame, rz(p["twist"]) @ rx(p["chest"]))
     rig.key_rot("head", frame, rz(p["look"]) @ rx(p["nod"]))
     for side, sign in (("L", 1.0), ("R", -1.0)):
         f = p[side]
@@ -822,6 +823,7 @@ def stand_pose(t, crouch=0.0):
         "lean": 1.5 + CROUCH_LEAN * crouch,
         # the hip over the planted foot rides a little higher
         "hips": -1.5 * shift,
+        "turn": 0.0, "twist": 0.0,
         "chest": -1.0 - IDLE_CHEST * breath + 3.0 * crouch,
         "look": IDLE_LOOK * look / 1.3,
         # in a crouch the head comes up to keep the eyes ahead
@@ -852,8 +854,9 @@ def key_idle(rig, rest, frame, t, crouch=0.0):
 # have to bend his knees. he is currently springing into the air without preloading energy").
 # The game holds the body on the ground for as long as the clip is; a jump on the move has
 # none, the stride being the push. `jump` plays once from the moment the body leaves the
-# ground: the push finished on the toes with the legs long, the knees drawn up under the body
-# at the top, the legs reaching down for the ground. It is as long as the game's jump on flat
+# ground: the push finished on the toes with the legs long, then one knee up in front and the
+# other leg trailing at the top, one arm lifted in front and one behind (JUMP_SPLIT), and the
+# legs reaching down for the ground. It is as long as the game's jump on flat
 # ground (7 m/s up under 20 m/s2 of gravity, player.gd: 0.7 s), so on flat ground it ends as
 # the feet touch. `fall` loops on from its last pose if the body is still coming down (onto
 # lower ground). `land` plays once on touching down when standing: the knees take the weight
@@ -877,8 +880,25 @@ FALL_FRAMES = 24
 LAND_FRAMES = 12
 JUMP_TRACK = 0.075            # each ankle this far off the centre line in the air
 JUMP_GATHER = 0.30            # share of the jump by which the feet have come in from where they stood
-JUMP_SPLIT = 0.025            # the right foot this far behind the left, so the two do not mirror
-# The left ankle through the jump: (share of the jump, forward, lift, foot pitch, toes' pitch).
+# The jump is not a mirror (the user, 2026-12-08: "the arms mirror eachother and the legs
+# mirror eachother which makes the jump look rigid. Lets have the model lift one arm infront and
+# one arm lifts behind", the legs "moving in slightly opposit directs giving the character a
+# more animated pose at the zenith"). The left arm lifts in front and the right behind; the
+# legs go the other way, the right knee leading and the left leg trailing; the hips turn a
+# little with the leading leg and the chest against them. JUMP_SPLIT is how much of that the
+# body shows through the jump, (share of the jump, share of the split): none on the ground,
+# all of it at the top, a little left as the feet come down so they do not land as a mirror.
+JUMP_SPLIT = [(0.0, 0.0), (0.5, 1.0), (1.0, 0.3)]
+# The split at its fullest: each ankle from the path the two share, (forward, lift, degrees of
+# foot pitch). The leading knee comes up in front with its shin hanging under it, the foot
+# flatter; the trailing leg hangs lower and behind, its toes pointed back.
+JUMP_LEAD = (0.080, -0.030, -10.0)
+JUMP_TRAIL = (-0.080, -0.050, 18.0)
+# And the trunk: degrees the hips turn the leading hip forward, degrees the chest turns the
+# front arm's shoulder forward, and the share of the chest's turn the head turns back.
+JUMP_TURN = (7.0, 9.0, 0.6)
+# The path the two ankles share through the jump, before the split moves each off it: (share
+# of the jump, forward, lift, foot pitch, toes' pitch).
 # The first is the end of the push, on the toes' front edge (worked out in takeoff_foot).
 JUMP_FEET = [
     (0.18, -0.020, 0.070, 45.0, 35.0),     # just left the ground, toes still pointed
@@ -897,8 +917,11 @@ JUMP_PUSH = (0.0, 40.0, 15.0)
 # in the air once the feet have left and the knees are coming up.
 JUMP_BODY = [(0.0, 0.055, 10.0), (0.18, -0.0058, 9.4), (0.5, -0.010, 8.0), (1.0, -0.006, 5.0)]
 # The arms: (share, down from the A-pose rest, swing (less than 0 is forward), elbow bend).
-# They come up out of the push, open wide for balance at the top, and come in again to land.
-JUMP_ARMS = [(0.0, 22.0, -34.0, 16.0), (0.45, 2.0, -8.0, 22.0), (1.0, 16.0, -16.0, 20.0)]
+# Both are drawn back in the wind-up's crouch. The front arm (the left) drives through the
+# push and lifts in front, the fist to about the chin at the top; the back arm (the right)
+# stays behind and lifts there. Both come in again to land.
+JUMP_ARM_FRONT = [(0.0, 24.0, -40.0, 22.0), (0.45, 26.0, -80.0, 42.0), (1.0, 18.0, -26.0, 24.0)]
+JUMP_ARM_BACK = [(0.0, 22.0, 26.0, 14.0), (0.45, 14.0, 62.0, 20.0), (1.0, 16.0, -2.0, 18.0)]
 # The fall's small loop on the jump's last pose: the feet paddle in turn, the arms flutter.
 FALL_PADDLE = 0.010
 FALL_FLUTTER = 4.0
@@ -933,19 +956,25 @@ def air_pose(t, paddle=0.0, flutter=0.0):
     """The jump at share t, in key_pose's numbers; `paddle` and `flutter` are the fall's loop
     on top."""
     sink, lean = interp(JUMP_BODY, t, 1), interp(JUMP_BODY, t, 2)
+    split = keyed(JUMP_SPLIT, t)
+    hip_turn, chest_turn, head_back = JUMP_TURN
     pose = {"shift": 0.0, "sink": sink, "roll": 0.0, "lean": lean, "hips": 0.0, "chest": 2.0,
-            "look": 0.0, "nod": -0.7 * lean}
+            "turn": hip_turn * split, "twist": -chest_turn * split,
+            # the eyes stay ahead as the shoulders turn
+            "look": head_back * chest_turn * split, "nod": -0.7 * lean}
     feet = jump_feet()
     # the feet leave from where they stood, turned out, and come in under the body in the air
     gathered = smooth(t / JUMP_GATHER)
-    for side, sign, behind in (("L", 1.0, 0.0), ("R", -1.0, JUMP_SPLIT * smooth(t / 0.3))):
+    # the left leg trails and the left arm lifts in front; the right leg leads, its arm behind
+    for side, sign, leg, arms in (("L", 1.0, JUMP_TRAIL, JUMP_ARM_FRONT), ("R", -1.0, JUMP_LEAD, JUMP_ARM_BACK)):
+        fwd, lift, pitch = (part * split for part in leg)
         pose[side] = {
             "track": lerp(IDLE_TRACK, JUMP_TRACK, gathered), "across": sign * interp(feet, t, 5),
-            "fwd": interp(feet, t, 1) - behind, "lift": interp(feet, t, 2) + sign * paddle,
+            "fwd": interp(feet, t, 1) + fwd, "lift": interp(feet, t, 2) + lift + sign * paddle,
             "out": IDLE_TOES_OUT * (1.0 - gathered),
-            "pitch": interp(feet, t, 3), "toes": interp(feet, t, 4),
-            "arm_down": interp(JUMP_ARMS, t, 1) - sign * flutter, "arm_in": 0.0,
-            "swing": interp(JUMP_ARMS, t, 2), "elbow": interp(JUMP_ARMS, t, 3), "wrist": 0.0,
+            "pitch": interp(feet, t, 3) + pitch, "toes": interp(feet, t, 4) + pitch,
+            "arm_down": interp(arms, t, 1) - sign * flutter, "arm_in": 0.0,
+            "swing": interp(arms, t, 2), "elbow": interp(arms, t, 3), "wrist": 0.0,
         }
     return pose
 
