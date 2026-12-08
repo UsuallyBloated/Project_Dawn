@@ -566,6 +566,12 @@ RUN = Gait(
 # pushing leg reaching 0.93 of its length as it leaves (0.83, its knee bent 50 degrees), and the
 # cycle is 24 frames (20). In the game the pace at a given speed follows the stride alone: at
 # 1 m/s, 1.9 steps a second (2.2). The body rises 3.2 cm, the turn at the heel strike softer.
+# Eighteenth pass (a screenshot: "the rear foot angle can be reduced on push off", drawn about
+# 37 degrees up with the toes flat): the fold at the crease is 38 degrees (64) and the last tip
+# 14 (20), so the rear foot stands 36 degrees up as the front heel lands, 40 late in the push
+# and 52 only as it leaves (60, 67 and 84 before). A flatter foot keeps the ankle lower and
+# further back, which the leg has to reach: the stride is 0.49 m (0.52) and the pushing leg
+# ends at 0.96 of its length (0.93). 2.0 steps a second at 1 m/s; the body rises 3.0 cm.
 # Where the hip is against the numbers `foot_state` gives, measured on the Gnome (2026-12-04):
 # the hip joint is 0.389 m over the ground when the torso is at its rest height, the ankle
 # 0.081 m when the foot is flat, and the hip is 0.057 m behind the foot's forward number, less
@@ -670,7 +676,7 @@ WALK = Gait(
     frames=24,                # 0.8 s a cycle at its own rate: two and a half steps a second
     stance=0.58,              # over half: both feet down for 0.08 of the cycle at each change
     swing=jog_swing,
-    reach_front=0.25, reach_back=-0.27,   # 0.52 m: the pushing leg straightens to 0.93 of its length as the foot leaves
+    reach_front=0.25, reach_back=-0.24,   # 0.49 m: the pushing leg straightens to 0.96 of its length as the foot leaves
     reach_out=0.02, reach_from=0.40, kick_lift=0.008, # a small kick out before the heel lands
     land_speed=0.7,           # the foot is near the ground's speed as it lands: it does not skid to a stop
     touch_soft=0.25, touch_speed=0.15,   # and comes down onto the heel gently
@@ -684,7 +690,7 @@ WALK = Gait(
     roll_settle=2.5,          # slowing as the toes near the ground, so they settle rather than slap
     bend_full=0.92,           # the fold at the toe joint is still going as the foot leaves
     hinge="crease",           # the push folds at the toe crease: the front of the foot rises with the heel, the toes stay flat
-    heel_off=0.52, toe_bend=64.0, tip_from=0.90, tip_up=20.0,   # the heel rises late, so the planted leg is already behind the body; the toes tip only at the very end
+    heel_off=0.52, toe_bend=38.0, tip_from=0.90, tip_up=14.0,   # the heel rises late, so the planted leg is already behind the body; the toes tip only at the very end
     height=walk_height,
     straight_land=0.980,      # share of the leg's length the landing leg holds the hip at
     straight=0.975,           # and the planted leg through the step
