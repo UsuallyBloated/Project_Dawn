@@ -19,11 +19,15 @@ numbers are not given because they drift.
 - **The jog is gone.** The user dropped it on 2026-12-08: "we will just use the walk and the
   run." Its last tuned state is commit `48ba102` if it is ever wanted back. The run takes
   over from the walk at 2 m/s (my number; one line in `CLIPS`).
-- `idle`, `jump`, `fall`, `land`: first versions, videos sent (`idle_preview_v1.mp4`,
-  `jump_preview_v1.mp4`), **no notes from the user yet**.
+- **The jump is being tuned with the user (2026-12-08).** Two notes so far, both built: the
+  take-off folds at the toe crease (`ed7b90e`), and a standing jump is wound up first, on
+  the user's "he will have to bend his knees. he is currently springing into the air
+  without preloading energy" (`60222d8`: a `windup` clip, section 5). The user has
+  `jump_preview_v3.mp4` and `jump_windup_v3.png` and **has not answered yet**.
+- `idle`: first version, video sent (`idle_preview_v1.mp4`), **no notes from the user yet**.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
-  passes (60 checks). `check_all.ps1` was last run in full at `e201ea0`; rerun it before a
+  passes (71 checks). `check_all.ps1` was last run in full at `e201ea0`; rerun it before a
   merge.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
@@ -135,7 +139,8 @@ out dir must be absolute or the renders go nowhere.
   from `setup`, in memory, never saved) splits it at the crease, 6 cm ahead of the ball, into
   `DEF-toe` and `DEF-toe_tip.L/.R` and hands the mesh ahead of the crease to the new bone. A
   gait with `hinge="crease"` folds its push there (the walk and the run do); the default
-  folds at the ball, the tip bone in line (the jump's take-off). The crease is 12.3 cm from
+  folds at the ball, the tip bone in line (no clip uses it since the jump's take-off moved to
+  the crease on 12-08). The crease is 12.3 cm from
   the ankle: the same fold lifts the ankle 3 to 6 cm more, and the leg has to be given that
   (a later `heel_off`, a `lift_off` of the body, a longer `reach_back`) or the pushing knee
   bends 60 degrees and more.
@@ -207,7 +212,17 @@ with the user's words. The shape:
   the run at 0.8 of its own; between 2 and about 3.5 m/s (a crouch, a snare) the run reads as
   slow motion, which the user accepted when they dropped the jog.
 - **`idle`:** 96 frames, one breath, the weight drifting foot to foot, the head wandering.
-- **`jump`, `fall`, `land`:** one-shots over the movement (session note 12-02, section 7).
+- **`windup`, `jump`, `fall`, `land`:** one-shots over the movement (session note 12-02,
+  section 7; the wind-up in session note 12-08, section 8). The stand, the air poses and
+  the wind-up are keyed from poses held as numbers (`stand_pose`, `air_pose`, `windup_pose`,
+  blended with `mix_pose`, keyed by `key_pose`). `windup` is 6 frames on the ground: three
+  down into a crouch with the arms going back (knee 21, 46, 74, 87 degrees), three springing
+  up onto the toes (80, 69, 30), ending in exactly the pose `jump` begins with (the build
+  checks the seam). `RaceAnimator.wind_up()` plays it and returns the seconds the body is
+  to stay down: `player.gd` waits them out before `velocity.y = JUMP_VELOCITY`, and
+  `remote_player.gd` delays the relayed hop the same way. Only a standing jump is wound
+  up; moving, or moving during the wind-up, jumps at once. `WINDUP_FRAMES`, `WINDUP_CROUCH`
+  and `WINDUP_ARMS` are the numbers.
 
 ## 6. The game side
 
@@ -215,17 +230,24 @@ with the user's words. The shape:
   clip's length and loop flag and, for a gait, `ground_speed` and `from_speed`; `feet_y` is
   there too. Nothing is copied into GDScript by hand. A new gait is a row in `CLIPS`.
 - `RaceAnimator` finds the nearest `CharacterBody3D` above the model and measures its speed
-  over the ground each physics tick. It reads movement only, so `player.gd` and
-  `remote_player.gd` are untouched and the branch does not conflict with the swimming
-  branches (`feat/terrain-sample`, `feat/swimming-air`), which do change `player.gd`.
+  over the ground each physics tick. The gaits are read from movement alone; the jump is
+  told by `player.gd` and `remote_player.gd` (`wind_up`, `jumped`, `landed`,
+  `stop_actions`). **The branch conflicts with the swimming branches since `e201ea0`**
+  (checked 2026-12-08 with `git merge-tree` against `feat/swimming-air`; an earlier line
+  here said it did not): two small hunks in `player.gd`, merged by hand (the jump block
+  keeps swimming's `if swimming:` ahead of this branch's floor branch; the move step keeps
+  swimming's `_swim_step` and this branch's `landed()` call), and one in
+  `docs/reference/commands.md`. A swimmer must never start a wind-up.
 - Cosmetic: it feeds nothing back, sends nothing, trusts nothing. Keep it that way; if a
   later clip needs a state the client only knows locally, see section 7.
 
 ## 7. What is next, in order
 
-1. **Notes on the jump and the idle**, when the user gives them
-   (`jump_preview_v1.mp4`, `idle_preview_v1.mp4` in `F:\Projects\gnome_animation_test\`). The
-   jump's take-off still folds at the ball of the foot; the toe crease is there if they want it.
+1. **The user's answer on the jump's wind-up** (`jump_preview_v3.mp4`,
+   `jump_windup_v3.png` in `F:\Projects\gnome_animation_test\`), then any further jump
+   notes, then the idle (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
+   overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
+   on the move; the legs leave the ground long (knee about 30 degrees).
 2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,
    lean, idle fidgets, then sit and stand, death, cast and a melee swing.
 3. **What the client already has to drive those:** `RaceAnimator.play_once` plays a clip once

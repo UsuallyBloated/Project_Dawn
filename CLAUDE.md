@@ -5759,6 +5759,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **Corrected:** three step rates given to the user were computed wrongly (the walk at 1 m/s
   is 2.4 steps a second, not 2.0). **Next:** the user's notes on the jump and the idle, then
   the list above from (5), strafing.
+  **The jump's first two notes, 2026-12-08 (branch tip `60222d8`, local, client only; the
+  session note's section 8).** The take-off folds at the toe crease (user: "a great place
+  to start"), and a standing jump is wound up first (user: "In order to build the energy to
+  jump he will have to bend his knees. he is currently springing into the air without
+  preloading energy."): a `windup` clip of 0.2 s on the ground (three frames down into a
+  crouch with the arms going back, three springing up onto the toes), the body leaving the
+  ground as it ends; other players see the same crouch before the hop. A jump on the move
+  has no wind-up. My numbers, the user's to change: the 0.2 s, the depth of the crouch.
+  Probe 71 checks. `jump_preview_v3.mp4` is with the user, not answered. **Found:** this
+  branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
+  small hunks, merged by hand; the handoff says how), where the records said it did not.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

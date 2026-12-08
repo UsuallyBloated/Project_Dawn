@@ -101,3 +101,43 @@ rerun on the branch after these commits (the last full run was at `e201ea0`).
 
 The animation list in the To-Do entry stands, from item (5), strafing; before it, the user's
 notes on the jump and the idle when they give them.
+
+## 8. Later the same day: the jump
+
+The user asked to work on the jump next and took my first suggestion ("make the take-off
+fold at the new toe joint is a great place to start. go ahead."), then gave one note on the
+result: "In order to build the energy to jump he will have to bend his knees. he is
+currently springing into the air without preloading energy."
+
+- **`ed7b90e`, the take-off at the toe crease.** The first frame of `jump` folds at the toe
+  crease like the gaits' push. The longer lever bent the take-off knee to 78 degrees until
+  the body was raised to match.
+- **`0d454c5`, no clip change (the exported model was byte-identical).** The stand and the
+  air poses are built as dictionaries of numbers (`stand_pose`, `air_pose`) and keyed by one
+  `key_pose`, so two poses can be blended (`mix_pose`). The wind-up needed that.
+- **`60222d8`, the wind-up.** A new `windup` clip, 6 frames (0.2 s) on the ground: three
+  frames down into a crouch with the arms going back, three springing up onto the toes. Left
+  knee by frame: 21 (the stand), 46, 74, 87 (lowest, the head about 10 cm down), 80, 69, 30
+  at the take-off, the body then about 5 cm above the stand. It ends in exactly the pose
+  `jump` begins with; the build checks that seam. The first cut (four frames down, two up)
+  put nearly all the leg's extension in one frame and pushed a foot 4 mm under the ground
+  between frames; three and three with separate curves for the body and the heels fixed both.
+- **The game side.** `RaceAnimator.wind_up()` plays the clip for a standing model and
+  returns its length; it returns 0 for a model that is moving, in the air, or has no such
+  clip. `player.gd` holds the body on the ground for that long before the jump's velocity;
+  moving during it jumps at once; death, sitting down and losing the floor call it off.
+  `remote_player.gd` delays the relayed hop the same way, so other players see the crouch.
+  The jump flag is sent at the key press, as before; nothing new is on the wire, and the
+  server still ignores the jump for position.
+- **Verified:** the build's checks for every clip, `tools/probe_race_animator.gd` (71
+  checks, eleven new for the wind-up), and four probes that load the real player or remote
+  player (`probe_flight_toggle`, `probe_login_facing`, `probe_plate_edge`,
+  `probe_remote_interpolation`). `check_all.ps1` was not rerun. The user's `gnome.blend` is
+  unchanged (same SHA-1).
+- **Sent:** `jump_preview_v3.mp4` and `jump_windup_v3.png`. No answer yet.
+- **Calls I made, the user's to overrule:** the wind-up is 0.2 s, so a standing jump leaves
+  the ground 0.2 s after the key (held, the jumps come every 0.9 s, not 0.7); a jump on the
+  move has none; the take-off is long-legged (knee about 30 degrees).
+- **Found:** the handoff said this branch does not conflict with the swimming branches. It
+  has since `e201ea0` (12-02): `git merge-tree` against `feat/swimming-air` shows two small
+  hunks in `player.gd` and one in `commands.md`. The handoff now says so and how each merges.
