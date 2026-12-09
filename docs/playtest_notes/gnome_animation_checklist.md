@@ -24,6 +24,7 @@ the wire.
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
+| `run_jump_l`, `run_jump_r` | the running jump (first version, 2026-12-09): a leap off one foot with the other knee leading, 0.7 s, out of the run's stride and back into it; one clip off each foot, and the game plays the one whose push-off is nearer where the stride is | same file, the `LEAP_` numbers; which one plays, `scripts/race_animator.gd` |
 
 Tip: the debug console (backtick) should stay free of red lines throughout. If the model is
 missing or frozen, look there first.
@@ -65,9 +66,13 @@ missing or frozen, look there first.
 - [ ] **Judge the wind-up** → he leaves the ground 0.2 s after the key. Is that delay right, too long, or too short? Is the crouch deep enough to read as loading the jump? notes:
 - [ ] **Press jump standing, then move before he leaves the ground** → he jumps at once, no waiting out the crouch. notes:
 - [ ] **Hold the jump key standing** → each jump is wound up again; no stutter between them. notes:
-- [ ] **Jump while running** → no wind-up, he leaves the ground on the key press; the same jump in the air; on landing he runs straight on with no crouch. notes:
+- [ ] **Jump while running** → no wind-up, he leaves the ground on the key press, and it is a leap, not the standing jump: he goes up off one foot with the other knee leading, bent, the foot under it; the leg that pushed stays long behind him and its heel is then drawn up; the arm opposite the leading knee reaches forward and up and the other goes back and out; he comes a little upright at the top; on the way down the leading leg unfolds and reaches for the ground and he lands on it, heel first, with the run already under him: no crouch, no stutter, the next stride follows. Nothing in it holds still. notes:
+- [ ] **Jump several times in a row while running** → some leaps go off the right foot and some off the left (whichever was nearer pushing off when you pressed), each the mirror of the other; none starts with a snap of the legs, the worst being a quick scissor of about a quarter of a stride. notes:
+- [ ] **Jump while backing up, and while slowed to a walk** → the standing jump's pose in the air, as before (the leap is for a forward run). notes:
+- [ ] **Run off a ledge with a jump** → if he is still in the air when the leap ends, he holds its last pose (the leading foot reaching for the ground) for a moment, then the fall's pedalling takes over until he lands. notes:
+- [ ] **Judge the running jump** → how high the leading knee comes and how long it stays bent, how far the trailing leg goes back and how high its heel comes, how far the arms reach, how upright he gets, whether the landing reads as heavy enough for a jump that high, whether the leap should wait for a foot to push off (it leaves at once now), and anything that looks like a slowed-down stride: what would you change? notes:
 - [ ] **Jump off a ledge or down a slope** → if he is still falling when the jump ends, he holds the end of the jump (one leg reaching, the other a little behind, arms out in front and to the sides) his feet pedalling and his arms circling slowly, one side against the other, until he lands; nothing in it holds still. notes:
-- [ ] **Watch a partner jump** → the same jump on their Gnome: standing, the knees bend first and the hop follows; running, the hop is at once. notes:
+- [ ] **Watch a partner jump** → the same jump on their Gnome: standing, the knees bend first and the hop follows; running, the hop is at once and it is the leap. notes:
 - [ ] **Judge the jump** → the pose at the top (how different the two arms are, which is the high one, how far the legs split, which side leads), the way down (how far the arms spread, how early the leg reaches, one foot landing ahead of the other), the landing's crouch (how low the trunk drops after the feet touch, how far the head dips, how different the two arms are, how long he takes to stand up), how loose it is (how far the hands trail, how much the head and chest move), the arms on landing (how far they swing past their hang, how fast they settle, how different the two sides are, whether anything rises that should not), and whether anything still freezes: what would you change? notes:
 
 ## 3 — Other players (two seats, both on this branch)

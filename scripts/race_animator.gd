@@ -17,12 +17,16 @@ extends Node
 # again (`landed`), since a remote player's hop is drawn on its visual and its
 # body never leaves the ground at all. A standing jump is wound up first: the
 # player scripts ask (`wind_up`) and hold the body on the ground for as long
-# as the knees take to bend and spring. Everything else is read from movement,
-# so your own character and everyone else's animate the same way.
+# as the knees take to bend and spring. A jump out of a gait that has leaps of
+# its own (the run) plays one of those instead: the stride carried off the
+# ground and set down again, so the run goes on where the leap ends. Everything
+# else is read from movement, so your own character and everyone else's animate
+# the same way.
 #
-# Which clips are gaits, how fast each covers ground at its own rate and from
-# what speed each is used all come from the model's notes file, so a new gait
-# is a line in the clip script and nothing here.
+# Which clips are gaits, how fast each covers ground at its own rate, from what
+# speed each is used and which one-shots are a gait's own jumps all come from
+# the model's notes file, so a new gait is a line in the clip script and
+# nothing here.
 #
 # Purely cosmetic: nothing here feeds position, speed or anything the server
 # hears about.
@@ -61,6 +65,10 @@ const WINDUP_GRACE: float = 0.25
 # A landing told sooner than this after the jump is the take-off frame's own
 # floor contact, not a landing.
 const MIN_AIR_TIME: float = 0.1
+# Seconds a gait's own jump waits on its last pose, the leading foot reaching
+# for the ground, before the fall takes over. On flat ground the foot lands on
+# that pose, a tick or two after the clip ends.
+const LEAP_HOLD: float = 0.1
 # How far a gait is sped up or slowed to match the body's speed. Outside this
 # the feet slide a little: under MIN the gait would crawl (the run takes over
 # from the walk at about four fifths of its own rate), over MAX the legs would
@@ -76,7 +84,10 @@ const NOTHING: int = -2
 
 var _player: AnimationPlayer
 var _body: Node3D                 # whose movement is read
-# The gaits, slowest first: { clip: StringName, ground_speed: float, from_speed: float }.
+# The gaits, slowest first: { clip: StringName, ground_speed: float, from_speed: float,
+# jumps: Array }. A gait's jumps are its own leaps, each { clip: StringName,
+# leaves_at: float, lands_at: float }: the shares of the gait's cycle the leap
+# begins in and ends in.
 var _gaits: Array[Dictionary] = []
 var _gait: int = -1               # which of them is playing; -1 standing, NOTHING under a one-shot
 var _last_pos: Vector3
@@ -87,14 +98,18 @@ var _backing: bool = false
 var _action: StringName = &""
 var _airborne: bool = false
 var _air_time: float = 0.0
+# Where in its cycle the gait takes up again after the jump in play: the share
+# a gait's own jump ends in, or under 0 for wherever the gait starts.
+var _stride_after: float = -1.0
+var _held: float = 0.0            # seconds a gait's own jump has waited on its last pose
 var _windup_left: float = 0.0     # seconds of the wind-up still to play; under 0, time since it ended
 
 
 # Add an animator under `model` (a freshly instanced race model) if it came
 # with an AnimationPlayer. `notes` is the model's `*_anim.tres`: a Resource
-# whose `clips` metadata says which clips loop, and for a gait how fast it
-# covers ground and from what speed it is used. Returns the animator, or null
-# for a model with no clips.
+# whose `clips` metadata says which clips loop, for a gait how fast it covers
+# ground and from what speed it is used, and for a gait's own jump which gait
+# and where in its cycle. Returns the animator, or null for a model with no clips.
 static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty() or notes == null:
@@ -115,9 +130,21 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 				"clip": StringName(clip),
 				"ground_speed": float(facts["ground_speed"]),
 				"from_speed": float(facts.get("from_speed", 0.0)),
+				"jumps": [],
 			})
 	animator._gaits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["from_speed"] < b["from_speed"])
+	for clip: String in clips:
+		var facts: Dictionary = clips[clip]
+		if not facts.has("of_gait") or not player.has_animation(clip):
+			continue
+		for gait: Dictionary in animator._gaits:
+			if gait["clip"] == StringName(str(facts["of_gait"])):
+				gait["jumps"].append({
+					"clip": StringName(clip),
+					"leaves_at": float(facts.get("leaves_at", 0.0)),
+					"lands_at": float(facts.get("lands_at", 0.0)),
+				})
 	model.add_child(animator)
 	return animator
 
@@ -153,7 +180,7 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 		# The jump runs out while the body is still coming down (off a ledge,
 		# or onto lower ground): the legs keep reaching for the ground.
-		if _action == CLIP_JUMP and _near_end() and _player.has_animation(CLIP_FALL):
+		if _action != CLIP_FALL and _jump_over(delta) and _player.has_animation(CLIP_FALL):
 			_action = CLIP_FALL
 			_player.play(CLIP_FALL, BLEND)
 		return
@@ -199,13 +226,18 @@ func wind_up() -> float:
 	return _windup_left
 
 
-## The body has left the ground in a jump.
+## The body has left the ground in a jump. Out of a gait with leaps of its own
+## it plays the one that suits the stride; otherwise the standing jump.
 func jumped() -> void:
-	if not _player.has_animation(CLIP_JUMP):
+	var leap: Dictionary = _gait_jump()
+	var clip: StringName = leap.get("clip", CLIP_JUMP)
+	if not _player.has_animation(clip):
 		return
 	_airborne = true
 	_air_time = 0.0
-	play_once(CLIP_JUMP, JUMP_BLEND)
+	_held = 0.0
+	_stride_after = float(leap.get("lands_at", -1.0))
+	play_once(clip, JUMP_BLEND)
 
 
 ## The body is on the ground. Safe to tell every frame: it means something
@@ -217,16 +249,19 @@ func landed() -> void:
 	_airborne = false
 	_action = &""
 	_gait = NOTHING
+	var stride: float = _stride_after
+	_stride_after = -1.0
 	if _speed <= MOVE_START_SPEED and _player.has_animation(CLIP_LAND):
 		play_once(CLIP_LAND, LAND_BLEND)
 	else:
-		_choose_clip(LAND_BLEND)
+		_choose_clip(LAND_BLEND, stride)
 
 
 ## Drop any one-shot and hand the model back to the movement (flight, a
 ## teleport mid-jump: the body is no longer doing what the clip shows).
 func stop_actions() -> void:
 	_airborne = false
+	_stride_after = -1.0
 	if _action == &"":
 		return
 	_action = &""
@@ -238,6 +273,37 @@ func _near_end() -> bool:
 	var length: float = _player.current_animation_length
 	return not _player.is_playing() or length <= 0.0 \
 		or _player.current_animation_position >= length - BLEND
+
+
+# The playing gait's own jump for where its stride is now: the leap that leaves
+# from nearest this point of the cycle, so the legs have the least to make up
+# (with a leap off either foot, never more than a quarter of a stride). Empty
+# when standing, backing up, under a one-shot, or in a gait with no leap of its
+# own: the standing jump serves.
+func _gait_jump() -> Dictionary:
+	if _gait < 0 or _backing or _action != &"":
+		return {}
+	var through: float = _through()
+	var best: Dictionary = {}
+	var nearest: float = INF
+	for leap: Dictionary in _gaits[_gait]["jumps"]:
+		var apart: float = absf(fposmod(through - float(leap["leaves_at"]) + 0.5, 1.0) - 0.5)
+		if apart < nearest:
+			nearest = apart
+			best = leap
+	return best
+
+
+# Whether the jump in play has run out with the body still in the air. The
+# standing jump hands over as it nears its end. A gait's own jump is played to
+# its last pose, which is the one its foot lands on, and waits there a moment.
+func _jump_over(delta: float) -> bool:
+	if _action == CLIP_JUMP:
+		return _near_end()
+	if _player.is_playing():
+		return false
+	_held += delta
+	return _held > LEAP_HOLD
 
 
 # ---- movement ----------------------------------------------------------------
@@ -255,7 +321,9 @@ func _is_backing() -> bool:
 	return along < (-BACK_STOP if _backing else -BACK_START)
 
 
-func _choose_clip(blend: float = BLEND) -> void:
+# `stride` is where in its cycle a gait starting afresh takes up (after a
+# gait's own jump: where the leap set it down); under 0, at its start.
+func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 	var want: int = _wanted_gait()
 	if want != _gait:
 		if want < 0:
@@ -265,7 +333,7 @@ func _choose_clip(blend: float = BLEND) -> void:
 			# From one gait to another the step carries over: every gait starts as
 			# the left foot lands, so the same share of the way through the new clip
 			# has the same foot forward.
-			var through: float = _through() if _gait >= 0 else 0.0
+			var through: float = _through() if _gait >= 0 else maxf(stride, 0.0)
 			_player.play(_gaits[want]["clip"], blend)
 			if through > 0.0:
 				_player.seek(through * _player.current_animation_length, true)

@@ -783,7 +783,8 @@ def key_pose(rig, rest, frame, p):
     sideways, `sink`, `roll`, `lean`), `hips`, `chest`, the head (`look`, `nod`) and, for each
     side, the foot (`track` off the centre line, then `across` and `fwd` over the ground and
     `lift`; turned `out`, pitched `pitch` with its toes at `toes`, folding at the crease) and
-    the arm (`arm_down` from the A-pose rest, `arm_in`, `swing`, `elbow`, `wrist`). A pose is
+    the arm (`arm_down` from the A-pose rest, `arm_in`, `swing`, `elbow`, `wrist`; `arm_turn`,
+    how far the forearm points in across the body, only where a pose gives it). A pose is
     numbers so that two can be mixed (`mix_pose`): the stand, a crouch, the jump's take-off.
     `turn` swings the right hip forward and `twist` the right shoulder (less than 0, the left)."""
     rig.key_loc("torso", frame, (p["shift"], 0.0, p["sink"]))
@@ -799,7 +800,7 @@ def key_pose(rig, rest, frame, p):
                     (sign * (f["track"] - rest.ankle_x) + f["across"], 0.0 - f["fwd"], f["lift"]))
         rig.key_rot("foot_ik." + side, frame, foot)
         key_toes(rig, side, frame, foot, out @ rx(f["toes"]), at_crease=True)
-        carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * 10.0)
+        carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
         key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"])
 
 
@@ -1275,6 +1276,177 @@ def key_land(rig, rest, frame, t):
     key_pose(rig, rest, frame,
              following(landing_line, -LAND_BEFORE, s, smooth((LAND_FRAMES - s) / LAND_REST)))
 
+# ---- the running jump: a leap out of the stride and back into it ------------------------------
+# The user, 2026-12-09: "lets build a running jump clip". Until now a jump on the move played
+# the standing jump: both feet under him, both arms up in front, out of a stride and back into
+# one. A running jump is a leap: he goes up off one foot with the other knee leading, and comes
+# down on the leading foot with the run already under him.
+#
+# So the clip is the run's own flight, the part of the stride between one foot leaving the
+# ground and the other landing, drawn out over the game's jump (0.7 s; the run's flight is
+# about 0.18 s at the game's run speed) and given a leap's shape while it hangs:
+#   - it begins in the run's pose at LEAP_FROM (frame 21 of 32: the right foot's last frame on
+#     the ground, up on its toes, the left knee coming through) and ends in the run's pose as
+#     the left heel lands in front (frame 0), which is where the game starts the run again
+#     after a landing. Both seams are exact (the build compares them to the run);
+#   - between them the run's phase goes on, quickly at first and at the end and slowly in the
+#     middle (`leap_phase`), so every limb leaves the ground moving as the run had it and
+#     meets the ground moving as the run will have it: nothing stops on the frame he leaves
+#     or the frame he lands;
+#   - and on top of the run's pose at that phase go the leap's own tables (LEAP_*): what the
+#     leap does that a stride does not. Each is 0 at both ends.
+# `run_jump_l` is that clip: the left leg leads and lands. `run_jump_r` is its mirror, half a
+# stride on (the left foot pushes, the right leads). The game plays whichever leaves from
+# nearer where the run's stride is when the jump comes, so the legs never have more than a
+# quarter of a stride to make up.
+#
+# As with the standing jump, the game raises and lowers the body; the clip keys what the
+# limbs do against it. No piece of it may hold still for more than two frames (the user's
+# rule, `check_alive`), and the phase alone would break that in the middle, where it nearly
+# stops; so each limb's tables keep it moving there, their columns turning round on
+# different frames.
+RUN_JUMP_FRAMES = 21          # the game's jump on flat ground, as the standing jump
+LEAP_FROM_FRAME = 21          # of the run: the pushing foot's last frame on the ground
+LEAP_FROM = LEAP_FROM_FRAME / RUN.frames
+LEAP_TO = 1.0                 # the run's phase it lands in: the leading heel touching
+LEAP_HANG = 0.25              # how fast the phase goes in the middle of the leap, over its mean
+LEAP_BEFORE = 8               # frames of run-in the forearms' and hands' following is worked out from
+LEAP_EASE = 3                 # frames at each end over which that following comes in and goes out
+# The leading foot (the left in `run_jump_l`): (share of the leap, forward, lift, foot pitch),
+# added to where the run has it. The run kicks this leg out in front as soon as the other
+# foot leaves and holds it there; over a leap that is a long time to hold a straight leg. So
+# the knee stays bent as it left the ground (82 to 93 degrees through frame 12) with the foot
+# under it and the toes hanging, and the folded leg lifts (the thigh from 70 degrees ahead of
+# straight down to 85 at frame 12, a little after the top); then it unfolds into the run's
+# reach, late, for the ground (the knee 48 at frame 17, 29 at frame 20). The foot's forward
+# column is under way from the first frame (LEAP_LEAD_THROWN: it has to match the run's own
+# kick or the shin swings out and back again); its lift tops later than its forward, so the
+# leg is never still.
+LEAP_LEAD = [(0.0, 0.0, 0.0, 0.0), (0.30, -0.100, None, None), (0.34, None, None, 30.0),
+             (0.57, None, 0.056, None), (0.84, None, None, 0.0), (0.88, None, 0.0, None),
+             (0.90, 0.0, None, None), (1.0, 0.0, 0.0, 0.0)]
+LEAP_LEAD_THROWN = 3.0        # the speed the leading foot's forward column leaves the first row at
+# The trailing foot (the one that pushed). A stride folds this leg at once; a leap keeps it
+# long behind first (the knee about 20 through frame 6, the thigh going back to 43 degrees
+# behind straight down; the leg at 0.97 of its length, so the ankle goes back and not down,
+# which would stretch it). Then the heel is drawn up behind him (the knee 80 by frame 16) as
+# the thigh comes forward, steadily, to where the run has it as the other foot lands. The
+# first rows hold both columns at nothing for a frame or two: any sooner and the leg, still
+# near its full length from the push, is stretched.
+LEAP_TRAIL = [(0.0, 0.0, 0.0, 0.0), (0.05, 0.0, None, None), (0.20, None, 0.0, None),
+              (0.36, -0.063, None, None), (0.62, None, 0.080, None), (1.0, 0.0, 0.0, 0.0)]
+# The trunk: (share, lean, chest, nod). It comes upright out of the run's lean on the way up
+# (7 degrees, at the top), the chest lifted and the head up; from the top he looks at where
+# he will land, and he is 3 degrees further into the run's lean than the run as he comes
+# down. The lean turns round after the leading thigh does: turning with it, the two cancel on
+# the screen and the thigh reads as held.
+LEAP_BODY = [(0.0, 0.0, 0.0, 0.0), (0.28, None, -5.0, None), (0.36, None, None, -6.0),
+             (0.46, -7.0, None, None), (0.72, None, 3.0, None), (0.80, None, None, 6.0),
+             (0.90, 3.0, None, None), (1.0, 0.0, 0.0, 0.0)]
+# Its turn: (share, the hips, the chest), added to the run's. The hip of the leading leg goes
+# a little further forward and the shoulder of the reaching arm with the arm; the head turns
+# back by JUMP_HEAD of the chest's, so the eyes stay ahead.
+LEAP_TURN = [(0.0, 0.0, 0.0), (0.45, -4.0, 7.0), (1.0, 0.0, 0.0)]
+# The arms: (share, down from the A-pose rest, swing, elbow), added to the run's. The two are
+# not a mirror, as a stride's are not. The arm opposite the leading leg is swinging forward
+# as he leaves; in a leap it reaches forward and up, opening at the elbow (the upper arm 42
+# degrees ahead of straight down at frame 9, the forearm 16 above level a frame later), and
+# is drawn back to the run's carry on the way down. The other arm goes back and out from the
+# body, straighter, for balance (the upper arm 51 degrees behind straight down at frame 14),
+# and folds to the run's elbow as he lands. Each arm's three columns turn round on different
+# frames.
+LEAP_ARM_FRONT = [(0.0, 0.0, 0.0, 0.0), (0.34, None, None, -30.0), (0.42, None, -40.0, None),
+                  (0.50, -8.0, None, None), (0.90, None, 0.0, None), (0.94, None, None, 0.0),
+                  (0.96, 0.0, None, None), (1.0, 0.0, 0.0, 0.0)]
+LEAP_ARM_BACK = [(0.0, 0.0, 0.0, 0.0), (0.40, None, None, -40.0), (0.50, -12.0, None, None),
+                 (0.60, None, 16.0, None), (0.90, None, 0.0, None), (0.93, None, None, 0.0),
+                 (0.95, 0.0, None, None), (1.0, 0.0, 0.0, 0.0)]
+
+
+def gait_pose(gait, phi):
+    """What `key_gait` keys at phase phi of a gait, in key_pose's numbers, so that a one-shot
+    can begin or end in a stride exactly and add to it between."""
+    c = math.cos(2.0 * math.pi * phi)                 # +1 when the left foot lands in front
+    pose = {
+        "shift": gait.get("sway", SWAY) * math.cos(2.0 * math.pi * (phi - gait.sway_at)),
+        "sink": gait.height(gait, phi), "roll": 0.0, "lean": gait.get("lean", LEAN),
+        "hips": 0.0, "turn": -gait.get("hip_turn", HIP_TURN) * c,
+        "twist": gait.get("chest_turn", 11.0) * c,
+        "chest": 2.0 + gait.get("chest_give", CHEST_GIVE) * impact(phi, CHEST_LAG),
+        "look": -gait.head_turn * c,
+        "nod": gait.get("head_pitch", -9.0) + gait.get("head_nod", HEAD_NOD) * impact(phi, HEAD_LAG),
+    }
+    for side, ph in (("L", phi), ("R", phi + 0.5)):
+        fwd, lift, pitch, toes, track = foot_state(gait, ph)
+        back, swing, bend = arm_state(gait, ph)
+        _, swing_was, bend_was = arm_state(gait, ph - WRIST_LAG)
+        pose[side] = {
+            "track": track, "across": 0.0, "fwd": fwd, "lift": lift, "out": 0.0,
+            "pitch": pitch, "toes": toes,
+            "arm_down": ARM_DOWN - ELBOW_OUT * back,
+            "arm_in": gait.get("arm_in", ARM_IN) * (1.0 - back),
+            "swing": swing, "elbow": bend,
+            "wrist": max(-gait.wrist_max, min(gait.wrist_max, (swing_was - bend_was) - (swing - bend))),
+            "arm_turn": lerp(gait.get("twist_front", TWIST_FRONT), gait.get("twist_back", TWIST_BACK), back),
+        }
+    return pose
+
+
+def mirror_pose(p):
+    """The same pose with left and right changed over."""
+    mirrored = dict(p)
+    for part in ("shift", "roll", "hips", "turn", "twist", "look"):
+        mirrored[part] = -p[part]
+    for side, other in (("L", "R"), ("R", "L")):
+        mirrored[side] = dict(p[other], across=-p[other]["across"])
+    return mirrored
+
+
+def leap_phase(t):
+    """The run's phase at share t of the leap. It leaves and arrives at (3 - 2 LEAP_HANG)
+    times its mean rate, near the rate the run itself plays at in the game, and goes at
+    LEAP_HANG of the mean in the middle: the stride carries him off the ground, hangs, and
+    is there to meet it."""
+    eased = 4.0 * t ** 3 - 6.0 * t ** 2 + 3.0 * t     # from 0 to 1, stopping in the middle
+    return LEAP_FROM + (LEAP_TO - LEAP_FROM) * lerp(eased, t, LEAP_HANG)
+
+
+def leap_line(s):
+    """The leap's pose at frame s of `run_jump_l`, before the forearms and hands are let
+    follow. Before 0 is the run he came out of, at the rate the leap leaves it."""
+    if s <= 0.0:
+        rate = (3.0 - 2.0 * LEAP_HANG) * (LEAP_TO - LEAP_FROM) / RUN_JUMP_FRAMES
+        return gait_pose(RUN, LEAP_FROM + s * rate)
+    t = min(1.0, s / RUN_JUMP_FRAMES)
+    pose = gait_pose(RUN, leap_phase(t))
+    for column, part in enumerate(("lean", "chest", "nod"), 1):
+        pose[part] += interp(LEAP_BODY, t, column)
+    turn, twist = interp(LEAP_TURN, t, 1), interp(LEAP_TURN, t, 2)
+    pose["turn"] += turn
+    pose["twist"] += twist
+    pose["look"] -= JUMP_HEAD * twist                 # the eyes stay ahead
+    for side, foot, arm in (("L", LEAP_LEAD, LEAP_ARM_BACK), ("R", LEAP_TRAIL, LEAP_ARM_FRONT)):
+        thrown = LEAP_LEAD_THROWN if foot is LEAP_LEAD else 0.0
+        pose[side]["fwd"] += interp(foot, t, 1, thrown)
+        pose[side]["lift"] += interp(foot, t, 2)
+        pose[side]["pitch"] += interp(foot, t, 3)
+        pose[side]["toes"] += interp(foot, t, 3)
+        for column, part in enumerate(("arm_down", "swing", "elbow"), 1):
+            pose[side][part] += interp(arm, t, column)
+    return pose
+
+
+def key_run_jump(mirrored):
+    """The keyer of a running jump: `run_jump_l`, or with `mirrored` its mirror."""
+
+    def key(rig, rest, frame, t):
+        s = t * RUN_JUMP_FRAMES
+        loose = smooth(s / LEAP_EASE) * smooth((RUN_JUMP_FRAMES - s) / LEAP_EASE)
+        pose = following(leap_line, -LEAP_BEFORE, s, loose)
+        key_pose(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
+
+    return key
+
 
 # ---- the list -------------------------------------------------------------------------------
 # name -> frames in one pass of the clip, frames between keys, whether it loops (its last key
@@ -1286,6 +1458,9 @@ def key_land(rig, rest, frame, t):
 #
 # A clip that does not loop is a one-shot: the game plays it once over the movement (the
 # wind-up, the jump and the landing), and `kind` says which of the build's checks it gets.
+# A one-shot `of_gait` is that gait's own jump: it begins in the gait's pose at frame
+# `leaves_at` of the gait and ends in its pose at frame `lands_at`, and the game plays it,
+# in place of `jump`, for a jump out of that gait.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -1301,6 +1476,12 @@ CLIPS = {
              "key": key_fall, "kind": "air"},
     "land": {"frames": LAND_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
              "key": key_land, "kind": "land"},
+    "run_jump_l": {"frames": RUN_JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
+                   "key": key_run_jump(False), "kind": "air", "of_gait": "run",
+                   "leaves_at": LEAP_FROM_FRAME, "lands_at": 0},
+    "run_jump_r": {"frames": RUN_JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
+                   "key": key_run_jump(True), "kind": "air", "of_gait": "run",
+                   "leaves_at": LEAP_FROM_FRAME - RUN.frames // 2, "lands_at": RUN.frames // 2},
 }
 
 

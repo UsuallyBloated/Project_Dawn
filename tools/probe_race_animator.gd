@@ -6,7 +6,8 @@ extends SceneTree
 # clip for how the body moves (standing, the walk for slowed movement, the long-striding
 # run for the rest), a gait not keeping pace with the ground, the two gaits
 # flickering at one speed or swapping feet as one takes over, a teleport read as a
-# sprint. Exits 1 on any miss. Run:
+# sprint, a jump on the run that is not the run's own leap off the nearer foot or does
+# not set the stride down where the run takes it up. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
 
 const RACE := "Gnome"
@@ -57,6 +58,19 @@ func _run() -> void:
 	for one_shot: String in ["windup", "jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
+	# The run's own jumps: a leap off each foot, half a stride apart, each as long in the
+	# stride as the other.
+	var leaps: Array = clips.keys().filter(func(c: String) -> bool: return str(clips[c].get("of_gait", "")) == "run")
+	leaps.sort()
+	_check(leaps.size() == 2, "the notes list two jumps of the run's own, one off each foot (%s)" % [leaps])
+	if leaps.size() != 2:
+		quit(1)
+		return
+	var gap: float = fposmod(float(clips[leaps[0]]["leaves_at"]) - float(clips[leaps[1]]["leaves_at"]), 1.0)
+	var spans: Array = leaps.map(func(c: String) -> float:
+		return fposmod(float(clips[c]["lands_at"]) - float(clips[c]["leaves_at"]), 1.0))
+	_check(absf(gap - 0.5) < 0.001 and absf(spans[0] - spans[1]) < 0.001 and not bool(clips[leaps[0]]["loop"]),
+		"they are one-shots that leave the run half a stride apart and cover the same part of it (%.3f of a cycle)" % spans[0])
 
 	# A body with a capsule "Visual" a metre up, as the player scenes have.
 	var body := CharacterBody3D.new()
@@ -222,16 +236,52 @@ func _run() -> void:
 		await physics_frame
 	_check(animator.current_clip() == &"idle", "after the landing, the idle again")
 
-	# A running jump has no wind-up (the stride is the push), and the gait takes the
-	# landing in its stride.
+	# A running jump has no wind-up (the stride is the push) and plays the run's own
+	# jump: the leap that leaves from nearest where the stride is, off either foot. The
+	# run then takes up where the leap set the stride down.
 	await _move(body, Vector3.FORWARD, 5.0, 0.6)
 	_check(is_zero_approx(animator.wind_up()) and animator.current_clip() == &"run", "on the move a jump leaves at once: no wind-up")
+	for leap: String in leaps:
+		var leaves: float = float(clips[leap]["leaves_at"])
+		var lands: float = float(clips[leap]["lands_at"])
+		# with the stride where the leap leaves from, and a fifth of a cycle either side
+		for off: float in [0.0, 0.2, -0.2]:
+			player.seek(fposmod(leaves + off, 1.0) * player.current_animation_length, true)
+			animator.jumped()
+			await _move(body, Vector3.FORWARD, 5.0, 0.3)
+			_check(animator.current_clip() == StringName(leap) and is_equal_approx(player.speed_scale, 1.0),
+				"a jump with the run %.2f through its stride plays %s at its own rate (it plays %s)" % [
+					fposmod(leaves + off, 1.0), leap, animator.current_clip()])
+			animator.landed()
+			var through: float = player.current_animation_position / player.current_animation_length
+			_check(animator.current_clip() == &"run" and absf(fposmod(through - lands + 0.5, 1.0) - 0.5) < 0.02,
+				"landing, the run takes up where %s set the stride down (%.2f of a cycle; it is at %.2f)" % [leap, lands, through])
+			await _move(body, Vector3.FORWARD, 5.0, 0.3)
+	# Still in the air when the leap runs out (off a ledge): it waits on its last pose,
+	# the foot reaching for the ground, then the fall takes over.
 	animator.jumped()
-	await _move(body, Vector3.FORWARD, 5.0, 0.4)
-	_check(animator.current_clip() == &"jump", "a running jump plays the jump while the body moves")
+	var leap_length: float = float(clips[leaps[0]]["length"])
+	await _move(body, Vector3.FORWARD, 5.0, leap_length + 0.5 * RaceAnimator.LEAP_HOLD)
+	_check(animator.current_clip() != &"fall" and animator.current_clip() != &"run",
+		"just past its end, a running jump still in the air holds its last pose (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 5.0, RaceAnimator.LEAP_HOLD + 0.1)
+	_check(animator.current_clip() == &"fall", "and still in the air after that, the fall plays")
 	animator.landed()
 	await _move(body, Vector3.FORWARD, 5.0, 0.05)
 	_check(animator.current_clip() == &"run", "landing on the run goes straight back into the run")
+	# Backing up and walking have no leap: the standing jump serves.
+	await _move(body, Vector3.BACK, 5.0, 0.6)
+	animator.jumped()
+	await _move(body, Vector3.BACK, 5.0, 0.2)
+	_check(animator.current_clip() == &"jump", "a jump while backing up plays the standing jump")
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 0.8, 1.0)
+	animator.jumped()
+	await _move(body, Vector3.FORWARD, 0.8, 0.2)
+	_check(animator.current_clip() == &"jump", "a jump at a walk plays the standing jump")
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	_check(animator.current_clip() == &"run", "and the run takes over again after them")
 
 	# Anything that takes the body out of the jump hands the model back.
 	animator.jumped()

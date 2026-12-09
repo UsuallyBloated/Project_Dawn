@@ -1,6 +1,7 @@
 extends SceneTree
 # A film of a race model moving in the engine, as the game mounts and drives it: one take of
-# standing, walking, running, a jump on the run, slowing to a stop and a standing jump. The
+# standing, walking, running, a jump on the run, slowing to a stop and a standing jump (or,
+# with `--take run_jump`, the running jump alone). The
 # clips are chosen and blended by the model's own RaceAnimator from how the body moves, and
 # the jumps are told to it as scripts/player.gd tells them, so this is what the game shows.
 # (The Blender previews show one clip at a time and cut from one to the next.)
@@ -10,6 +11,9 @@ extends SceneTree
 #   godot --path . -s tools/film_race_model.gd --fixed-fps 60 -- --out <dir> [--race Gnome]
 # For half speed, film at twice the ticks and play the frames back at 60 a second:
 #   godot --path . -s tools/film_race_model.gd --fixed-fps 120 -- --out <dir> --ticks 120
+# `--take run_jump` films the running jump alone instead: the run, a jump as each foot
+# pushes off (the run has a leap off either), and one from the worst moment for it, a
+# quarter of a stride from both.
 # It writes <dir>/f_00001.jpg and so on, 1280 x 720: from the side on the left, from behind
 # as the game's camera sees it on the right, over a chequered floor of 1 m squares (so a foot
 # that slides shows). tools/blender/frames_to_mp4.py joins the frames into an MP4.
@@ -25,13 +29,15 @@ const RUN_SPEED := 5.0
 const JUMP_UP := 7.0
 const GRAVITY := 20.0
 # Each camera: where it stands and what it looks at, both from the spot on the ground under
-# the body. FOLLOW_JUMP is how much of a jump's height the cameras rise with him (all of it
-# would hold the jumper still on the screen, none would lose him off the top).
+# the body. FOLLOW_JUMP is how much of a jump's height the side camera rises with him (all of
+# it would hold the jumper still on the screen, none would lose him off the top). The camera
+# behind rises with nearly all of it, as the game's own camera rides the body.
 const SIDE_FROM := Vector3(-3.2, 0.55, 0.0)
 const SIDE_AT := Vector3(0.0, 0.8, 0.0)
 const BEHIND_FROM := Vector3(0.9, 1.5, 3.0)
 const BEHIND_AT := Vector3(0.0, 0.6, 0.0)
 const FOLLOW_JUMP := 0.5
+const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
 shader_type spatial;
 varying vec3 at;
@@ -46,6 +52,7 @@ void fragment() {
 var _out := ""
 var _race := "Gnome"
 var _ticks := 60
+var _take := "all"
 var _dt := 1.0 / 60.0
 var _frame_delta := 0.0
 var _body: CharacterBody3D
@@ -68,6 +75,8 @@ func _initialize() -> void:
 			_race = args[i + 1]
 		elif args[i] == "--ticks" and i + 1 < args.size():
 			_ticks = int(args[i + 1])
+		elif args[i] == "--take" and i + 1 < args.size():
+			_take = args[i + 1]
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	Engine.physics_ticks_per_second = _ticks
@@ -175,6 +184,7 @@ func _place() -> void:
 	var under := Vector3(_body.global_position.x, FOLLOW_JUMP * _height, _body.global_position.z)
 	_cameras[0].global_position = under + SIDE_FROM
 	_cameras[0].look_at(under + SIDE_AT)
+	under.y = BEHIND_FOLLOW_JUMP * _height
 	_cameras[1].global_position = under + BEHIND_FROM
 	_cameras[1].look_at(under + BEHIND_AT)
 
@@ -237,6 +247,55 @@ func _arc(air: float) -> float:
 	return maxf(0.0, JUMP_UP * air - 0.5 * GRAVITY * air * air)
 
 
+# Move on at `speed` until the gait in play is `share` of the way through its stride (0 as
+# the left foot lands), so the next thing filmed starts from a known footfall.
+func _stride_to(share: float, speed: float, doing: String) -> void:
+	_doing.text = doing + _pace
+	var player: AnimationPlayer = _body.find_children("*", "AnimationPlayer", true, false)[0]
+	for k in 4 * _ticks:
+		var length: float = player.current_animation_length
+		var through: float = fposmod(player.current_animation_position / length, 1.0)
+		# the share of a stride one tick covers; stop when the next tick would reach it
+		if fposmod(share - through, 1.0) < 1.5 * absf(player.speed_scale) * _dt / length:
+			return
+		await _tick(speed)
+		await _shoot()
+
+
+# The whole of it: standing, walking, running, a jump on the run, slowing, a standing jump.
+func _take_all() -> void:
+	await _move(1.0, 0.0, "standing")
+	await _move(2.5, WALK_SPEED, "walking, %.0f m/s (a slowed character)" % WALK_SPEED)
+	await _move(2.5, RUN_SPEED, "running, %.0f m/s" % RUN_SPEED)
+	await _jump(RUN_SPEED, "a jump on the run")
+	await _move(1.5, RUN_SPEED, "running, %.0f m/s" % RUN_SPEED)
+	await _move(2.0, WALK_SPEED, "slowed to a walk")
+	await _move(1.2, 0.0, "standing")
+	await _jump(0.0, "a standing jump")
+	await _move(0.6, 0.0, "a standing jump")    # the landing
+	await _move(1.4, 0.0, "standing")
+
+
+# The running jump: off each foot as it pushes, then from the moment that suits neither.
+func _take_run_jump() -> void:
+	var clips: Dictionary = load(RaceModel.MODELS[_race]["anim"]).get_meta("clips", {})
+	var leaps: Array = clips.keys().filter(func(c: String) -> bool:
+		return str(clips[c].get("of_gait", "")) == "run")
+	leaps.sort()
+	if leaps.is_empty():
+		push_error("the %s model's run has no jump of its own" % _race)
+		return
+	var running: String = "running, %.0f m/s" % RUN_SPEED
+	await _move(1.2, RUN_SPEED, running)
+	for leap: String in leaps:
+		await _stride_to(float(clips[leap]["leaves_at"]), RUN_SPEED, running)
+		await _jump(RUN_SPEED, "a running jump, as a foot pushes off")
+		await _move(1.0, RUN_SPEED, running)
+	await _stride_to(fposmod(float(clips[leaps[0]]["leaves_at"]) + 0.25, 1.0), RUN_SPEED, running)
+	await _jump(RUN_SPEED, "a running jump from mid-stride (the worst moment)")
+	await _move(1.2, RUN_SPEED, running)
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -258,15 +317,9 @@ func _run() -> void:
 		quit(2)
 		return
 
-	await _move(1.0, 0.0, "standing")
-	await _move(2.5, WALK_SPEED, "walking, %.0f m/s (a slowed character)" % WALK_SPEED)
-	await _move(2.5, RUN_SPEED, "running, %.0f m/s" % RUN_SPEED)
-	await _jump(RUN_SPEED, "a jump on the run")
-	await _move(1.5, RUN_SPEED, "running, %.0f m/s" % RUN_SPEED)
-	await _move(2.0, WALK_SPEED, "slowed to a walk")
-	await _move(1.2, 0.0, "standing")
-	await _jump(0.0, "a standing jump")
-	await _move(0.6, 0.0, "a standing jump")    # the landing
-	await _move(1.4, 0.0, "standing")
+	if _take == "run_jump":
+		await _take_run_jump()
+	else:
+		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])
 	quit(0)

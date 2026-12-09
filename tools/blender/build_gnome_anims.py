@@ -11,16 +11,18 @@
 #                    clip of gnome_clips.py (default: assets/models/characters/gnome/gnome.glb)
 #   out_anim.tres    beside it: what the game needs to know about the clips that the glTF
 #                    cannot carry (which loop, how fast each gait covers ground and from what
-#                    speed it is used) and where the model's feet are, so no number is copied
-#                    by hand into the game's code
+#                    speed it is used, which one-shots are a gait's own jump and where in its
+#                    stride each begins and ends) and where the model's feet are, so no number
+#                    is copied by hand into the game's code
 #   copy.blend       only with --blend: a copy of the rig file with the clips in it, one NLA
 #                    track each, to open and look at. Script output; never edit it by hand.
 #
 # Before it exports, every clip is checked against the things that went wrong while the run
 # was being tuned: a leg stretched past its length, a planted foot off the ground or under
 # it, a knee bowed off the line from hip to foot, a hand sunk into the body, a loop whose end
-# does not meet its start; and, in the jump, any piece of the body held still for more than
-# two frames (`check_alive`). A failed check stops the build with exit code 1.
+# does not meet its start; a running jump that does not begin and end in the run's own pose;
+# and, in the jumps, any piece of the body held still for more than two frames
+# (`check_alive`). A failed check stops the build with exit code 1.
 
 import argparse
 import json
@@ -133,8 +135,9 @@ def arms_clear(name, rig, scene, measure, frames, checks, every=1):
 
 
 def check_air(name, rig, scene, measure, rest, sole, checks):
-    """The jump and the fall: the body is off the ground (the game lifts it), so no foot is
-    held to the ground, except the jump's first frame, which is the moment it leaves."""
+    """The jumps and the fall: the body is off the ground (the game lifts it), so no foot is
+    held to the ground, except a jump's first frame, which is the moment it leaves, and a
+    running jump's last, which is the moment its leading foot lands."""
     clip = clips.CLIPS[name]
     frames = clip["frames"]
     straightest, bowed = 0.0, 0.0
@@ -153,6 +156,11 @@ def check_air(name, rig, scene, measure, rest, sole, checks):
         low = min(measure.lowest(("DEF-foot", "DEF-toe"), s) for s in ("L", "R"))
         checks.need(abs(low - sole) <= GROUND_SLACK,
                     "%s: it leaves from the ground, on the toes (lowest point %.3f m off it)" % (name, low - sole))
+    if "of_gait" in clip:
+        scene.frame_set(frames)
+        low = min(measure.lowest(("DEF-foot", "DEF-toe"), s) for s in ("L", "R"))
+        checks.need(abs(low - sole) <= GROUND_SLACK,
+                    "%s: it ends with a foot on the ground (lowest point %.3f m off it)" % (name, low - sole))
     arms_clear(name, rig, scene, measure, frames, checks, 2)
     if clip["loop"]:
         check_loop(rig, scene, name, frames, checks)
@@ -202,8 +210,9 @@ for _side in ("L", "R"):
 
 def check_alive(rig, scene, checks):
     """No piece of the body holds still for more than STILL_FRAMES frames, from the wind-up's
-    first frame to the landing's last, or in the fall (the user, 2026-12-09: "Lets avoid any
-    piece freezing in one place for longer than 2 frames"). A piece is still over a frame
+    first frame to the landing's last, in a running jump, or in the fall (the user,
+    2026-12-09: "Lets avoid any piece freezing in one place for longer than 2 frames"). A
+    piece is still over a frame
     when neither of its ends moves STILL. A limb's piece is measured twice, as the eye has it:
     where it is on the screen, and against the part of the trunk it hangs from (an arm that
     rides the chest rigidly is held, however the chest moves; so is a hand that stays put in
@@ -213,8 +222,9 @@ def check_alive(rig, scene, checks):
 
     The wind-up, the jump and the landing are one line, as a standing jump on flat ground
     plays them (the landing from its second frame: its first is the moment the jump ends on),
-    so a piece held across a seam is counted whole. The fall is a loop and is measured once
-    round and far enough on that a hold across its seam is counted whole too."""
+    so a piece held across a seam is counted whole. A running jump is a line of its own, from
+    the frame it leaves the run to the frame it meets it again. The fall is a loop and is
+    measured once round and far enough on that a hold across its seam is counted whole too."""
     def shot(clip, frame, lift, _in_air=False):
         rig.show(clip)
         scene.frame_set(frame)
@@ -239,6 +249,10 @@ def check_alive(rig, scene, checks):
         "fall": [("fall", f % clips.FALL_FRAMES, 0.0, True)
                  for f in range(clips.FALL_FRAMES + STILL_FRAMES + 2)],
     }
+    for name, clip in clips.CLIPS.items():
+        if "of_gait" in clip:
+            lines[name] = [(name, f, clips.jump_height(f), f < clip["frames"])
+                           for f in range(clip["frames"] + 1)]
     for title, frames in lines.items():
         shots = [shot(*frame) for frame in frames]
         held = []
@@ -312,6 +326,12 @@ def write_notes(path, feet_y):
         if "gait" in clip:
             fields.append('"ground_speed": %.3f' % clip["gait"].ground_speed)
             fields.append('"from_speed": %.2f' % clip["from_speed"])
+        if "of_gait" in clip:
+            # where in the gait's cycle (0 to 1) its own jump begins and ends
+            cycle = clips.CLIPS[clip["of_gait"]]["frames"]
+            fields.append('"of_gait": "%s"' % clip["of_gait"])
+            fields.append('"leaves_at": %.4f' % (clip["leaves_at"] / cycle))
+            fields.append('"lands_at": %.4f' % (clip["lands_at"] / cycle))
         lines.append('"%s": { %s }' % (name, ", ".join(fields)))
     text = "\n".join([
         '[gd_resource type="Resource" format=3]',
@@ -369,6 +389,11 @@ def main():
     check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
+    # a gait's own jump begins in the gait's pose and ends in it
+    for name, clip in clips.CLIPS.items():
+        if "of_gait" in clip:
+            check_seam(rig, scene, (clip["of_gait"], clip["leaves_at"]), (name, 0), checks)
+            check_seam(rig, scene, (name, clip["frames"]), (clip["of_gait"], clip["lands_at"]), checks)
     check_alive(rig, scene, checks)
     if checks.failed:
         print("%d check(s) failed; nothing exported" % checks.failed)
