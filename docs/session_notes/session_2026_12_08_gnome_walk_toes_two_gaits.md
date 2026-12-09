@@ -231,4 +231,23 @@ That replaces the third note's arm behind.
 - `JUMP_ARM_FRONT` and `JUMP_ARM_BACK` are now `JUMP_ARM_HIGH` and `JUMP_ARM_LOW`.
 - Verified: the build's checks for every clip (arms clear of the body), the probe (71).
   `check_all.ps1` not rerun; not tried in the running game. Sent `jump_preview_v6.mp4` and
-  `jump_v6_over_v5.png` (new over old). No answer yet.
+  `jump_v6_over_v5.png` (new over old). Answered the same day: the next subsection.
+
+### The jump's sixth note: the trunk drops lower on landing (`0136664`)
+
+The user on v6: "looking better. Lets have his torso drop a little lower on impact."
+
+- Measured first: the landing's crouch stopped 5.7 cm under the stand (at the base of the
+  spine), and 4.3 cm of that was already there in the clip's first frame, so only 1.4 cm was
+  seen to drop after the feet touched.
+- `LAND_CROUCH` is now `[(0.0, 0.6), (0.3, 1.4), (1.0, 0.0)]` (it was 0.75, then 1.0 at share
+  0.2): he meets the ground 3.5 cm down with the knees giving and the trunk goes on to
+  7.9 cm, 0.14 s after the touch, the knee at 90 degrees (75 before). That is a little
+  deeper than the wind-up's crouch (1.3). The trunk's lean, the arms coming forward and the
+  head coming up all grow with the crouch, as they did.
+- `LAND_FRAMES` 12 to 14 (0.467 s), so he stands up out of the deeper crouch no faster than
+  before. My call: a deeper crouch in the same 0.4 s stood up a third faster.
+- Nothing else changed: the jump, the fall and the wind-up are as they were.
+- Verified: the build's checks for every clip (land: both feet on the ground, arms clear),
+  the probe (71). `check_all.ps1` not rerun; not tried in the running game. Sent
+  `jump_preview_v7.mp4` and `land_sheet_v7.png`. No answer yet.

@@ -5777,8 +5777,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   trailing one after it, and the trunk comes upright. **Fifth note, the same day (`b73fa26`):**
   both arms lift in front and are not a mirror (user: "lets have both arms lift infront of
   the body, but not mirror eachother"): the left high and nearly straight, the right lower,
-  more bent and a little later; the arm lifted behind is gone. `jump_preview_v6.mp4` is
-  with the user, not answered.
+  more bent and a little later; the arm lifted behind is gone. **Sixth note, the same day
+  (`0136664`):** the trunk drops lower on landing (user: "Lets have his torso drop a little
+  lower on impact"): 8 cm under the stand, reached after the feet touch (5.7 cm before,
+  nearly all of it at the touch); the landing clip is two frames longer.
+  `jump_preview_v7.mp4` is with the user, not answered.
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
