@@ -962,6 +962,12 @@ FALL_FLUTTER = 4.0
 # at 5.7 cm before, nearly all of it there at the touch. The clip is two frames longer than
 # it was, so he stands up out of the deeper crouch no faster.
 LAND_CROUCH = [(0.0, 0.6), (0.3, 1.4), (1.0, 0.0)]
+# And the head's dip: (share, degrees it nods down past where the crouch holds it). The crouch
+# by itself brings the head up as the trunk leans, to keep the eyes ahead, so the head rode
+# the landing nearly level. Now the impact takes it too (the user, 2026-12-08: "give the head
+# a little more dip on impact"): it nods down as the trunk drops and is lowest a frame after
+# the trunk is, as a thing carried on top of it would be, then comes up as he stands.
+LAND_NOD = [(0.0, 0.0), (0.38, 10.0), (1.0, 0.0)]
 
 
 def takeoff_foot(share=1.0):
@@ -1054,7 +1060,9 @@ def key_fall(rig, rest, frame, t):
 
 
 def key_land(rig, rest, frame, t):
-    key_idle(rig, rest, frame, 0.0, keyed(LAND_CROUCH, t))
+    pose = stand_pose(0.0, keyed(LAND_CROUCH, t))
+    pose["nod"] += keyed(LAND_NOD, t)
+    key_pose(rig, rest, frame, pose)
 
 
 # ---- the list -------------------------------------------------------------------------------
