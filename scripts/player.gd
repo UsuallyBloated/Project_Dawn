@@ -626,7 +626,7 @@ func _physics_process(delta: float) -> void:
 		_swim_vel = SwimGlide.carry_over(_swim_vel, swim_speed)
 		server_dir = SwimGlide.plan(_swim_vel, swim_target, swim_speed, MOVE_SEND_INTERVAL)
 		var glided := SwimGlide.advance(_swim_vel, swim_target, delta)
-		swim_move = glided[0]
+		swim_move = glided[0] + _current_drift(terrain, delta)
 		_swim_vel = glided[1]
 		velocity = _swim_vel
 		_heading_train_accum = 0.0
@@ -1002,6 +1002,18 @@ func _swim_step(move: Vector3, terrain: TerrainMesh, float_here: float) -> void:
 	if (to.y > wanted_y and _swim_vel.y < 0.0) or (to.y < wanted_y and _swim_vel.y > 0.0):
 		_swim_vel.y = 0.0
 	global_position = to
+
+# How far a river's current carries a swimmer this frame (the server adds the
+# same each tick, tick/movement.rs; docs/design/rivers_and_currents.md): the
+# current where the body is, a function of where it is alone, so the body
+# drifts as the server has it and nothing is corrected. It is kept out of the
+# glide, so the Move carries the body's own stroke and nothing more.
+func _current_drift(terrain: TerrainMesh, delta: float) -> Vector3:
+	if terrain == null:
+		return Vector3.ZERO
+	var at := global_position
+	var flow := ZoneLayout.current_over(ZoneLayout.to_map_xz(Vector2(at.x, at.z)), _ground_of(terrain, at.x, at.z))
+	return Vector3(flow.x, 0.0, -flow.y) * delta
 
 # The height a floating body's feet ride at over a world point (the server's
 # `Waters::float_height`): the water's level less FLOAT_DRAFT where the water

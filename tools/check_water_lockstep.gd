@@ -1,8 +1,9 @@
 extends SceneTree
 
-# Water lockstep check: compares the client's still water (data/zone_layout.gd
-# WATERS, map coordinates) with the server's data/waters.toml (world
-# coordinates, north is -z) and prints where they disagree. The server carries
+# Water lockstep check: compares the client's still water and rivers
+# (data/zone_layout.gd WATERS and RIVERS, map coordinates) with the server's
+# data/waters.toml (world coordinates, north is -z) and prints where they
+# disagree. The server carries
 # every swimmer and keeps land creatures to the shore by its own waters, and
 # the client draws the surface and predicts its own body by its own: a water
 # on one side alone is either drawn and walked under, or swum unseen.
@@ -14,12 +15,15 @@ extends SceneTree
 # It reports:
 #   CLIENT-ONLY   a water in ZoneLayout.WATERS the server does not have.
 #   SERVER-ONLY   a water in waters.toml the client does not draw.
-#   DRIFT         a water both have whose centre, level or radius differ.
+#   DRIFT         a water both have whose centre, level or radius differ, or a
+#                 river both have whose width or any point (where, its level,
+#                 its current) differs.
 #
 # Exit code 1 on any of them, 2 when the server's file cannot be read, 0 when
 # the two agree. Read-only. (The numbers both sides share, the draft and the
 # reach, are held by tools/check_constant_lockstep.gd, and the terrain
-# author's report holds each water to its [[lake]].)
+# author's report holds each water to its [[lake]] and each river to its
+# [[river]].)
 
 const DEFAULT_SERVER_DATA := "F:/Projects/server/crates/projectdawn-server/data"
 const Layout := preload("res://data/zone_layout.gd")
@@ -36,7 +40,9 @@ func _initialize() -> void:
 		printerr("No waters.toml at %s (wrong path, or a server from before water)." % path)
 		quit(2)
 		return
-	var server := _parse(FileAccess.get_file_as_string(path))
+	var text := FileAccess.get_file_as_string(path)
+	var server := _parse(text)
+	var server_rivers := _parse_rivers(text)
 
 	var problems: Array[String] = []
 	var seen := {}
@@ -59,8 +65,37 @@ func _initialize() -> void:
 		if not seen.has(water_name):
 			problems.append("SERVER-ONLY  %s is in waters.toml and not in ZoneLayout.WATERS" % water_name)
 
+	var seen_rivers := {}
+	for river in Layout.RIVERS:
+		var river_name: String = river["name"]
+		seen_rivers[river_name] = true
+		if not server_rivers.has(river_name):
+			problems.append("CLIENT-ONLY  %s is in ZoneLayout.RIVERS and not in waters.toml" % river_name)
+			continue
+		var theirs: Dictionary = server_rivers[river_name]
+		if absf(float(river["width"]) - float(theirs["width"])) > TOLERANCE:
+			problems.append("DRIFT        %s: width %.3f here, %.3f on the server" % [river_name, float(river["width"]), float(theirs["width"])])
+		var ours: Array = river["points"]
+		var their_points: Array = theirs["points"]
+		if ours.size() != their_points.size():
+			problems.append("DRIFT        %s: %d points here, %d on the server" % [river_name, ours.size(), their_points.size()])
+			continue
+		for i in ours.size():
+			var a: Dictionary = ours[i]
+			var b: Dictionary = their_points[i]
+			var w := Layout.to_world_xz(a["at"])
+			if absf(w.x - float(b["x"])) > TOLERANCE or absf(w.y - float(b["z"])) > TOLERANCE \
+					or absf(float(a["level"]) - float(b["level"])) > TOLERANCE \
+					or absf(float(a["speed"]) - float(b["speed"])) > TOLERANCE:
+				problems.append("DRIFT        %s point %d: (%.3f, %.3f) level %.3f speed %.3f here, (%.3f, %.3f) level %.3f speed %.3f on the server (world x, z)" % [
+					river_name, i, w.x, w.y, float(a["level"]), float(a["speed"]),
+					float(b["x"]), float(b["z"]), float(b["level"]), float(b["speed"])])
+	for river_name in server_rivers:
+		if not seen_rivers.has(river_name):
+			problems.append("SERVER-ONLY  %s is in waters.toml and not in ZoneLayout.RIVERS" % river_name)
+
 	if problems.is_empty():
-		print("Waters in lockstep: %d on each side." % Layout.WATERS.size())
+		print("Waters in lockstep: %d waters and %d rivers on each side." % [Layout.WATERS.size(), Layout.RIVERS.size()])
 		quit(0)
 		return
 	for line in problems:
@@ -76,9 +111,7 @@ static func _parse(text: String) -> Dictionary:
 	var centre_re := RegEx.create_from_string("(?m)^center\\s*=\\s*\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]")
 	var level_re := RegEx.create_from_string("(?m)^level\\s*=\\s*(-?[\\d.]+)")
 	var radius_re := RegEx.create_from_string("(?m)^radius\\s*=\\s*(-?[\\d.]+)")
-	var blocks := text.split("[[water]]")
-	for bi in range(1, blocks.size()):
-		var block: String = blocks[bi]
+	for block in _blocks(text, "[[water]]"):
 		var nm := name_re.search(block)
 		var cm := centre_re.search(block)
 		var lm := level_re.search(block)
@@ -89,4 +122,38 @@ static func _parse(text: String) -> Dictionary:
 			"x": float(cm.get_string(1)), "z": float(cm.get_string(2)),
 			"level": float(lm.get_string(1)), "radius": float(rm.get_string(1)),
 		}
+	return out
+
+
+# The [[river]] tables of the server's file, by name: width, and each point's
+# x, z (world), level and speed, in order.
+static func _parse_rivers(text: String) -> Dictionary:
+	var out := {}
+	var name_re := RegEx.create_from_string("(?m)^name\\s*=\\s*\"([^\"]*)\"")
+	var width_re := RegEx.create_from_string("(?m)^width\\s*=\\s*(-?[\\d.]+)")
+	var point_re := RegEx.create_from_string("\\{\\s*at\\s*=\\s*\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]\\s*,\\s*level\\s*=\\s*(-?[\\d.]+)\\s*,\\s*speed\\s*=\\s*(-?[\\d.]+)\\s*\\}")
+	for block in _blocks(text, "[[river]]"):
+		var nm := name_re.search(block)
+		var wm := width_re.search(block)
+		if nm == null or wm == null:
+			continue
+		var points: Array = []
+		for m in point_re.search_all(block):
+			points.append({
+				"x": float(m.get_string(1)), "z": float(m.get_string(2)),
+				"level": float(m.get_string(3)), "speed": float(m.get_string(4)),
+			})
+		out[nm.get_string(1)] = {"width": float(wm.get_string(1)), "points": points}
+	return out
+
+
+# The text of every table headed `header`, each up to the next table of any kind.
+static func _blocks(text: String, header: String) -> Array[String]:
+	var out: Array[String] = []
+	var at := text.find(header)
+	while at >= 0:
+		var start := at + header.length()
+		var next := text.find("[[", start)
+		out.append(text.substr(start, (next if next >= 0 else text.length()) - start))
+		at = text.find(header, start)
 	return out

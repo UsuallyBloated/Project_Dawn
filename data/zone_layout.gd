@@ -1191,6 +1191,7 @@ const ROCKS := [
 # tools/check_water_lockstep.gd) and carries every swimmer by them.
 const WATERS := [
 	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
+	{"name": "Coldrun Mere", "center": Vector2(1160, 732), "level": 22.5, "radius": 32.0},
 ]
 # A water's surface is looked for this far past its radius (the outline wobbles
 # and the blend beyond the shore can dip under the level). The server's
@@ -1201,13 +1202,106 @@ const WATER_REACH := 1.9
 const FLOAT_DRAFT := 1.3
 
 
+# Rivers (docs/design/rivers_and_currents.md): water along a line whose surface
+# falls from its source to the still water it ends in, and whose current
+# carries a swimmer down it. Each entry repeats its [[river]] in
+# data/terrain_features.toml (the terrain author digs the bed from it): the
+# width, and for each point of the line from the source down a map point, the
+# level of the surface there and the current mid-stream in metres a second.
+# The server holds the same rivers (data/waters.toml, held in step by
+# tools/check_water_lockstep.gd).
+const RIVERS := [
+	{"name": "the Coldrun", "width": 24.0, "points": [
+		{"at": Vector2(1530, 590), "level": 32.6, "speed": 1.2},
+		{"at": Vector2(1490, 625), "level": 31.6, "speed": 1.1},
+		{"at": Vector2(1445, 662), "level": 30.8, "speed": 1.0},
+		{"at": Vector2(1395, 688), "level": 29.2, "speed": 0.9},
+		{"at": Vector2(1335, 698), "level": 28.4, "speed": 0.8},
+		{"at": Vector2(1280, 694), "level": 27.6, "speed": 0.8},
+		{"at": Vector2(1240, 692), "level": 26.6, "speed": 1.0},
+		{"at": Vector2(1213, 704), "level": 23.4, "speed": 1.2},
+		{"at": Vector2(1180, 718), "level": 22.5, "speed": 0.8},
+	]},
+]
+# A river's water is looked for this many half widths from its line: past its
+# banks by more than a grid cell's diagonal, so the edge of its reach lies in
+# triangles of bank alone. The server's `water::RIVER_REACH`.
+const RIVER_REACH := 2.25
+
+
 # The level of the water standing over a map point whose ground is `ground`,
-# or -INF where the point is dry.
+# or -INF where the point is dry. Within a river's reach the river decides (its
+# mouth shares the level of the water it runs into, and a lake's wide reach
+# never claims the channel running into it); the server's `Waters::level_over`.
 static func water_level_over(p: Vector2, ground: float) -> float:
+	var at := river_over(p, ground)
+	if not at.is_empty():
+		return float(at["level"])
 	for water in WATERS:
 		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
 			return water["level"]
 	return -INF
+
+
+# Whether a map point is within a river's reach, wet or not: there the river,
+# not a lake, decides the water.
+static func in_river_reach(p: Vector2) -> bool:
+	for river in RIVERS:
+		if not river_at(river, p).is_empty():
+			return true
+	return false
+
+
+# Where a map point lies against a river's line: the level and the current
+# mid-stream at the nearest point of the line, the way the line runs there (a
+# unit map vector, source to mouth), how far the point is from it, and half the
+# river's width. Empty past its reach. The server's `River::at`.
+static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
+	var half := float(river["width"]) * 0.5
+	var points: Array = river["points"]
+	var best := {}
+	for i in points.size() - 1:
+		var a: Dictionary = points[i]
+		var b: Dictionary = points[i + 1]
+		var pa: Vector2 = a["at"]
+		var ab: Vector2 = (b["at"] as Vector2) - pa
+		var t := clampf((p - pa).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var off := p.distance_to(pa + ab * t)
+		if off <= half * RIVER_REACH and (best.is_empty() or off < float(best["off"])):
+			best = {
+				"level": lerpf(float(a["level"]), float(b["level"]), t),
+				"speed": lerpf(float(a["speed"]), float(b["speed"]), t),
+				"along": ab.normalized(),
+				"off": off,
+				"half": half,
+			}
+	return best
+
+
+# The river over a map point whose ground is `ground`: the nearest within reach
+# whose level stands over the ground; empty where there is none.
+static func river_over(p: Vector2, ground: float) -> Dictionary:
+	var best := {}
+	for river in RIVERS:
+		var at := river_at(river, p)
+		if not at.is_empty() and ground < float(at["level"]) \
+				and (best.is_empty() or float(at["off"]) < float(best["off"])):
+			best = at
+	return best
+
+
+# The current over a map point whose ground is `ground`, a map vector in metres
+# a second: a river's speed mid-stream down its line, falling away to nothing
+# at its banks; nothing in still water or on dry ground. Only a swimmer is
+# carried by it. Past its mouth the line's last stretch carries a swimmer the
+# rest of its reach, out into the still water. The server's
+# `Waters::current_at`.
+static func current_over(p: Vector2, ground: float) -> Vector2:
+	var at := river_over(p, ground)
+	if at.is_empty() or float(at["off"]) >= float(at["half"]):
+		return Vector2.ZERO
+	var push := float(at["speed"]) * (1.0 - pow(float(at["off"]) / float(at["half"]), 2.0))
+	return (at["along"] as Vector2) * push
 
 
 # The height a floating body's feet ride at over a map point whose ground is

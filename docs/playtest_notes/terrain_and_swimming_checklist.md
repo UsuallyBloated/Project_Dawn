@@ -7,15 +7,18 @@ open country, at the pass and at the three road doors. The north-east meadows ho
 first water (Scar Tarn), and bodies swim: slice 1 of `docs/design/water_and_swimming.md`.
 There is no air yet, so nobody drowns.
 
-**Build prerequisite: both sides together.** A zip built from `feat/terrain-sample` after its
-merge, and the R720 redeployed from the same branch. The boot line must name the new ground
-and rocks (`terrain=... hash aa24e556d127`, `obstacles=45420 prisms (30570 walk, 32794 sight),
-hash 9e5b8d857cba`), the raised minimum client, and a `still water waters=1 (Scar Tarn)` line
-follows it. A GM account helps (flight gets you there; `/loc` reads north, west, height).
+**Build prerequisite: both sides together.** A zip built from the branch carrying this work
+after its merge, and the R720 redeployed from the same branch. The boot line must name the
+ground and rocks the branch's tip exports (on 2026-12-09, with the river: `terrain=... hash
+f38b0f870655`, `obstacles=44720 prisms (30468 walk, 32094 sight), hash c10b33f44688`; the
+first sitting of 2026-12-01 had `aa24e556d127` and `9e5b8d857cba`), the raised minimum client,
+and a `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)` line follows it. A GM account helps (flight gets you there; `/loc` reads north, west, height).
 
 | Place | Where (`/loc`: north, west) | What it is |
 |---|---|---|
 | Scar Tarn | 478, -890 | a lake 150 m across, 6 m deep in the middle |
+| The Coldrun | 590, -1530 (spring) to 718, -1180 (mouth) | a river 24 m wide with a current, a ford at 698, -1335 and a chute at 704, -1213 |
+| Coldrun Mere | 732, -1160 | the pool the Coldrun runs into, 4 m deep, against the ridge's foot |
 | The Long Scar | 548 to 572, -640 to -1100 | a cliff 21 to 31 m high facing south over the tarn |
 | Watch Rock | 330, -600 | a butte 22 m high; its ramp is on the north-east side |
 | The Meadow Tor | 450, -720 | five crags standing together |
@@ -109,6 +112,25 @@ aprons up to 20 m in some stretches, and clusters of large crags all along its f
 - [ ] **Look at the crags from the side, on scree** → none hangs in the air on its downhill side. notes:
 - [ ] **Walk the foot of the Wraith Gate cliff, north to south, and look up at it from the east road** → clusters of tall crags (two to three times the usual size) stand out from the 60 m wall along its length, with a few on the lip; the wall no longer reads as flat facets. notes:
 - [ ] **Walk between those crags and the cliff** → there is room to pass behind most of them; nowhere you can get in and not get out. notes:
+
+## 9 — The Coldrun, a river with a current (2026-12-09)
+
+The Coldrun runs from a spring at the eastern range's foot, north-east of Scar Tarn, about 390 m
+north-west to Coldrun Mere at the ridge's foot: its middle is near `/loc` 693, -1365 (north,
+west), the ford near 698, -1335, the chute just before the mere near 704, -1213. Its current
+carries a swimmer downstream at about 0.8 to 1.2 m/s mid-stream, less near the banks.
+
+- [ ] **Look at the river from its bank** → the water runs between banks from the foot of the cliff to the mere; its ripples drift downstream; no surface hangs in the air past a bank. notes:
+- [ ] **Swim into the middle and let go of every key** → you are carried downstream, steadily, toward the mere; not across. notes:
+- [ ] **Swim upstream with a new character (no Swimming skill)** → slow, but you make headway; nowhere in the river holds you in place. notes:
+- [ ] **Swim straight across** → you reach the far bank a little downstream of where you started. notes:
+- [ ] **Swim downstream as fast as you can** → never faster than running on the bank beside it. notes:
+- [ ] **Walk across at the ford** → wading, not swimming; the current does not push you; a wandering animal can cross there too. notes:
+- [ ] **Drift down the chute into the mere** → you ride down it into the mere's deep water at no cost; in the mere the push stops. notes:
+- [ ] **Try to swim back up the chute** → slow (the current is fastest there), but you make headway and come out into the river above it. notes:
+- [ ] **Float in the current for a minute with no keys, then swim a minute** → no Swimming skill-up from the drifting; skill-ups from swimming as before. notes:
+- [ ] **(Two seats) Watch a partner drift** → they are drawn swimming and carried smoothly, no jumps. notes:
+- [ ] **Log out while drifting, log back in** → you come back where the river had carried you (a dropped link drifts on for its 30 s, as a body in a fall does). notes:
 
 ## Notes / observations
 -

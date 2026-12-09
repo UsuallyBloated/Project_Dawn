@@ -58,6 +58,20 @@ const FLOOR_MAX_ANGLE_DEG := 55.0
 const SLOPE_LIMIT_DEG := 60.0
 # How far either side of a water's reach its edge is looked at, metres.
 const WATER_EDGE_BAND := 15.0
+# A river's bank stands at least this far over its level out to its reach and
+# this far past it (the grid's triangles between vertices must not dip under
+# the level there), metres.
+const RIVER_BANK_CLEAR := 0.3
+const RIVER_EDGE_MARGIN := 10.0
+# The server's rules for a river (world/water.rs RIVER_MAX_GRADE, MAX_CURRENT),
+# repeated so the report fails before the server would refuse to boot.
+const RIVER_MAX_GRADE := 1.0
+const RIVER_MAX_CURRENT := 1.3
+# A reach falling more steeply than this is a chute or a fall: the bed's depth
+# at its foot must be at least RIVER_POOL_DEPTH (the server's CUSHION_DEPTH,
+# water that catches a fall).
+const RIVER_STEEP_GRADE := 0.1
+const RIVER_POOL_DEPTH := 2.0
 # A route from the town steeper than this is worth a look.
 const ROUTE_WARN_DEG := 30.0
 # A set piece further than this from its camp's nearest spawn has drifted
@@ -278,8 +292,86 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 			elif not depth.is_empty():
 				for f in mountains:
 					h += talus_inside(f, noises, p, depth[i])
+			# A river's channel is cut last, through whatever the ground is by
+			# then (scree, swells, a hump in its way), and never outside the
+			# walkable edge: the face at the foot keeps its height.
+			if outside.is_empty() or outside[i] <= 0.0:
+				for f in features.get("river", []):
+					h = _river_height(f, features, p, h)
 			heights[i] = snappedf(h, HEIGHT_STEP)
 	return heights
+
+
+# A [[river]]'s line as points: its "points" array is flat, x then z for each
+# point from the source down (the reader takes one-line number arrays).
+static func river_points(f: Dictionary) -> PackedVector2Array:
+	var flat: Array = f["points"]
+	var out := PackedVector2Array()
+	for i in range(0, flat.size() - 1, 2):
+		out.append(Vector2(float(flat[i]), float(flat[i + 1])))
+	return out
+
+
+# The nearest point of a river's line to p: its distance, and the level and the
+# bed's depth there, interpolated along the segment it falls on; and "high", the
+# highest level at the nearest point of any segment within `bank_reach` of p (a
+# bank beside a chute must clear the stretch above it as well as the one below).
+static func _river_nearest(f: Dictionary, p: Vector2, bank_reach: float) -> Dictionary:
+	var pts := river_points(f)
+	var levels: Array = f["levels"]
+	var depths: Array = f["depths"]
+	var best := {}
+	var high := -INF
+	for i in pts.size() - 1:
+		var ab := pts[i + 1] - pts[i]
+		var t := clampf((p - pts[i]).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var off := p.distance_to(pts[i] + ab * t)
+		var level := lerpf(float(levels[i]), float(levels[i + 1]), t)
+		if off <= bank_reach:
+			high = maxf(high, level)
+		if best.is_empty() or off < float(best["off"]):
+			best = {
+				"off": off,
+				"level": level,
+				"depth": lerpf(float(depths[i]), float(depths[i + 1]), t),
+			}
+	best["high"] = maxf(high, float(best["level"]))
+	return best
+
+
+# A river's ground at p, given the ground composed so far. Across its width the
+# channel is set outright: the bed (level - depth) over the middle half, rising
+# to the bank (the level plus a freeboard) at the edge, so a hump is cut through
+# and low ground is banked up; past the edge the bank blends back into the
+# ground over `blend`, never lower than just over the level while within the
+# river's reach (the water must stop at its banks, not run out over low
+# ground). Inside a lake's shore the channel only deepens the ground: the lake's
+# bed and the river's mouth meet with no wall between. The water itself is
+# drawn by the client from data/zone_layout.gd RIVERS.
+static func _river_height(f: Dictionary, features: Dictionary, p: Vector2, ground: float) -> float:
+	var half := float(f["width"]) * 0.5
+	var bank_reach := half * Layout.RIVER_REACH + RIVER_EDGE_MARGIN
+	var near := _river_nearest(f, p, bank_reach)
+	var blend: float = f.get("blend", 20.0)
+	var off: float = near["off"]
+	if off >= half + blend:
+		return ground
+	var level: float = near["level"]
+	var bed := level - float(near["depth"])
+	var bank := level + float(f.get("freeboard", 0.6))
+	var channel: float
+	if off <= half * 0.5:
+		channel = bed
+	elif off <= half:
+		channel = lerpf(bed, bank, smoothstep01((off - half * 0.5) / (half * 0.5)))
+	else:
+		channel = lerpf(bank, ground, smoothstep01((off - half) / blend))
+		if off <= bank_reach:
+			channel = maxf(channel, float(near["high"]) + RIVER_BANK_CLEAR)
+	for lake in features.get("lake", []):
+		if p.distance_to(_v2(lake["center"])) <= float(lake["radius"]):
+			return minf(ground, channel) if off <= half else ground
+	return channel
 
 
 # How far every grid vertex is from the walkable edge. "outside": 0 for a vertex
@@ -851,6 +943,7 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 	fails += _report_roads(terrain, camps)
 	fails += _report_sites(camps)
 	fails += _report_water(terrain, features, camps, npcs)
+	fails += _report_rivers(terrain, features)
 	fails += _report_rocks(terrain, camps, npcs)
 	fails += _report_walk(terrain, features, camps)
 	return fails
@@ -977,6 +1070,163 @@ static func _report_sites(camps: Array) -> int:
 	return fails
 
 
+# Rivers (data/zone_layout.gd RIVERS, the [[river]] features;
+# docs/design/rivers_and_currents.md). FAIL when a river and its feature
+# disagree; when it breaks a rule the server holds at boot (uphill, steeper
+# than RIVER_MAX_GRADE, a current over RIVER_MAX_CURRENT, not ending in still
+# water at its level); when it has no swimming depth; when it is open at its
+# banks or its source (water at the edge of its reach); when a steep reach ends
+# in a pool shallower than RIVER_POOL_DEPTH (a ride down it must land in water
+# that would catch a fall); or when a road runs through swimming depth (a road
+# crosses a river at a ford, which is waded). Its fords are listed.
+static func _report_rivers(terrain: Dictionary, features: Dictionary) -> int:
+	var fails := 0
+	var rivers: Array = features.get("river", [])
+	print("\nRivers (%d in data/zone_layout.gd, %d [[river]] in the features):" % [Layout.RIVERS.size(), rivers.size()])
+	for river in Layout.RIVERS:
+		var river_name: String = river["name"]
+		var f: Dictionary = {}
+		for candidate in rivers:
+			if candidate.get("name", "") == river_name:
+				f = candidate
+		var points: Array = river["points"]
+		var agrees := not f.is_empty() and is_equal_approx(float(f["width"]), float(river["width"]))
+		if agrees:
+			var pts := river_points(f)
+			agrees = pts.size() == points.size() and (f["levels"] as Array).size() == points.size() \
+					and (f["speeds"] as Array).size() == points.size() and (f["depths"] as Array).size() == points.size()
+			for i in (mini(pts.size(), points.size()) if agrees else 0):
+				var point: Dictionary = points[i]
+				if not ((point["at"] as Vector2).is_equal_approx(pts[i]) and is_equal_approx(float(point["level"]), float(f["levels"][i]))
+						and is_equal_approx(float(point["speed"]), float(f["speeds"][i]))):
+					agrees = false
+		print("  %-4s %-24s and its [[river]] agree (width, points, levels, speeds)" % ["ok" if agrees else "FAIL", river_name])
+		if not agrees:
+			fails += 1
+			continue
+		# The rules the server holds when it loads the river.
+		var broken := ""
+		for i in points.size():
+			var a: Dictionary = points[i]
+			if float(a["speed"]) < 0.0 or float(a["speed"]) > RIVER_MAX_CURRENT:
+				broken = "a current of %.2f m/s" % float(a["speed"])
+			if i + 1 < points.size():
+				var b: Dictionary = points[i + 1]
+				var run := (a["at"] as Vector2).distance_to(b["at"])
+				if float(b["level"]) > float(a["level"]):
+					broken = "it runs uphill at map (%d, %d)" % [int(b["at"].x), int(b["at"].y)]
+				elif (float(a["level"]) - float(b["level"])) / run > RIVER_MAX_GRADE:
+					broken = "it falls steeper than %.1f at map (%d, %d)" % [RIVER_MAX_GRADE, int(b["at"].x), int(b["at"].y)]
+		var mouth: Dictionary = points[points.size() - 1]
+		var ends_in := ""
+		for water in Layout.WATERS:
+			if (mouth["at"] as Vector2).distance_to(water["center"]) <= float(water["radius"]) \
+					and absf(float(mouth["level"]) - float(water["level"])) <= 0.01:
+				ends_in = water["name"]
+		if ends_in.is_empty():
+			broken = "it does not end in still water at that water's level"
+		print("  %-4s %-24s %s" % ["ok" if broken.is_empty() else "FAIL", river_name,
+			("downhill, under the steepest grade and the fastest current, into " + ends_in) if broken.is_empty() else broken])
+		if not broken.is_empty():
+			fails += 1
+		# Depth along the line, its fords, and the steep reaches' pools.
+		var half := float(river["width"]) * 0.5
+		var reach := half * Layout.RIVER_REACH
+		var deepest := 0.0
+		var fords: Array[String] = []
+		var in_ford := false
+		var open := 0
+		var open_at := Vector2.ZERO
+		var depths: Array = f["depths"]
+		var shallow_pools := 0
+		for i in points.size() - 1:
+			var a: Dictionary = points[i]
+			var b: Dictionary = points[i + 1]
+			var pa: Vector2 = a["at"]
+			var pb: Vector2 = b["at"]
+			var u := (pb - pa).normalized()
+			var side := Vector2(-u.y, u.x)
+			var run := pa.distance_to(pb)
+			if (float(a["level"]) - float(b["level"])) / run > RIVER_STEEP_GRADE and float(depths[i + 1]) < RIVER_POOL_DEPTH:
+				shallow_pools += 1
+			var steps := maxi(1, int(run / 2.0))
+			for k in steps + 1:
+				var t := float(k) / steps
+				var q := pa.lerp(pb, t)
+				var level := lerpf(float(a["level"]), float(b["level"]), t)
+				var qw := Layout.to_world_xz(q)
+				var depth := level - Exporter.ground_at(terrain, qw.x, qw.y)
+				deepest = maxf(deepest, depth)
+				var wading := depth > 0.0 and depth < Layout.FLOAT_DRAFT
+				if wading and not in_ford:
+					fords.append("map (%d, %d)" % [int(q.x), int(q.y)])
+				in_ford = wading
+				for s in [-1.0, 1.0]:
+					for back in [0.0, 3.0]:
+						var e: Vector2 = q + side * s * (reach - back)
+						if _open_river_edge(terrain, e):
+							open += 1
+							open_at = e
+		# The source: straight back up the line from its first point.
+		var p0: Vector2 = points[0]["at"]
+		var u0 := ((points[1]["at"] as Vector2) - p0).normalized()
+		for back in [0.0, 3.0]:
+			var e: Vector2 = p0 - u0 * (reach - back)
+			if _open_river_edge(terrain, e):
+				open += 1
+				open_at = e
+		var deep_enough := deepest > Layout.FLOAT_DRAFT + 1.0
+		print("  %-4s %-24s deepest %.1f m (swimming depth is %.1f)" % ["ok" if deep_enough else "FAIL", river_name, deepest, Layout.FLOAT_DRAFT])
+		if not deep_enough:
+			fails += 1
+		print("  %-4s %-24s closed at its banks and its source: %d points with water at the edge of its reach%s" % [
+			"ok" if open == 0 else "FAIL", river_name, open,
+			"" if open == 0 else "; one is at map (%d, %d)" % [int(open_at.x), int(open_at.y)]])
+		if open > 0:
+			fails += 1
+		print("  %-4s %-24s every steep reach ends in a pool %.1f m deep or more" % [
+			"ok" if shallow_pools == 0 else "FAIL", river_name, RIVER_POOL_DEPTH])
+		if shallow_pools > 0:
+			fails += 1
+		print("  info %-24s fords (waded): %s" % [river_name, ", ".join(fords) if not fords.is_empty() else "none"])
+	for f in rivers:
+		var found := false
+		for river in Layout.RIVERS:
+			if river["name"] == f.get("name", ""):
+				found = true
+		if not found:
+			print("  FAIL %-24s is a [[river]] with no entry in ZoneLayout.RIVERS: no water would be drawn or swum" % f.get("name", "a river"))
+			fails += 1
+	# No road runs through swimming depth: a road crosses at a ford.
+	var wet_roads := 0
+	for road in Layout.ROADS:
+		var pts := Layout.road_points(road)
+		for i in pts.size() - 1:
+			var steps := maxi(1, int(pts[i].distance_to(pts[i + 1]) / 2.0))
+			for k in steps:
+				var q := pts[i].lerp(pts[i + 1], float(k) / steps)
+				var qw := Layout.to_world_xz(q)
+				if not Layout.river_over(q, Exporter.ground_at(terrain, qw.x, qw.y)).is_empty() \
+						and Layout.float_height_over(q, Exporter.ground_at(terrain, qw.x, qw.y)) > -INF:
+					wet_roads += 1
+					print("  FAIL %-24s runs through a river's swimming depth at map (%d, %d)" % [road["name"], int(q.x), int(q.y)])
+					break
+	if wet_roads == 0 and not Layout.RIVERS.is_empty():
+		print("  ok   no road runs through a river's swimming depth")
+	return fails + wet_roads
+
+
+# Whether there is river water at a map point on the edge of a river's reach
+# (still water there is the lake a river runs into, and is not counted).
+static func _open_river_edge(terrain: Dictionary, e: Vector2) -> bool:
+	var ew := Layout.to_world_xz(e)
+	var ground := Exporter.ground_at(terrain, ew.x, ew.y)
+	for water in Layout.WATERS:
+		if e.distance_to(water["center"]) <= float(water["radius"]) * Layout.WATER_REACH:
+			return false
+	return not Layout.river_over(e, ground).is_empty()
+
+
 # The terrain's heights with every vertex under swimming-depth water raised to
 # the floating height there (ZoneLayout.float_height_over).
 static func _swum_heights(terrain: Dictionary) -> PackedFloat32Array:
@@ -985,7 +1235,7 @@ static func _swum_heights(terrain: Dictionary) -> PackedFloat32Array:
 	var origin: Vector3 = terrain["origin"]
 	var half := gs * cell * 0.5
 	var heights: PackedFloat32Array = (terrain["heights"] as PackedFloat32Array).duplicate()
-	if Layout.WATERS.is_empty():
+	if Layout.WATERS.is_empty() and Layout.RIVERS.is_empty():
 		return heights
 	for iz in gs + 1:
 		for ix in gs + 1:
@@ -1039,7 +1289,9 @@ static func _report_water(terrain: Dictionary, features: Dictionary, camps: Arra
 				var h := heights[iz * (gs + 1) + ix]
 				if d <= reach:
 					deepest = maxf(deepest, level - h)
-				if absf(d - reach) <= WATER_EDGE_BAND and h < level:
+				# Not a river's channel running in: the river decides there,
+				# and the river section holds its banks.
+				if absf(d - reach) <= WATER_EDGE_BAND and h < level and not Layout.in_river_reach(p):
 					open += 1
 					open_at = p
 		var deep_enough := deepest > Layout.FLOAT_DRAFT + 1.0

@@ -1,8 +1,12 @@
-// Still water (scripts/zone/zone_water.gd): a flat surface whose colour and
+// Water (scripts/zone/zone_water.gd): a surface whose colour and
 // clearness follow how deep the ground lies under it, read from the depth
 // buffer, so the shallows show the bed and the middle is dark; small ripples
 // move the highlights. No texture: the ripples are sums of sines on the world
-// position, so every client draws the same water.
+// position, so every client draws the same water. On a river each vertex
+// carries the current (UV2, world x/z in metres a second) and the ripples
+// drift down it: two copies of the pattern, each carried for one period and
+// then started again, blended so neither one's restart shows. Still water
+// carries none, and its ripples are as they were.
 //
 // The same sheet is drawn from below for a camera under it (its back face): a
 // swimmer looking up sees a bright window of sky overhead, about fifty degrees
@@ -28,10 +32,15 @@ uniform vec3 under_mirror_color : source_color = vec3(0.03, 0.11, 0.14);
 // scripts/zone/zone_water.gd sets this from the game's clock.
 uniform float under_light = 1.0;
 
+// How long one copy of a river's ripples drifts before it starts again, s.
+uniform float flow_period = 3.0;
+
 varying vec3 world_pos;
+varying vec2 flow;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	flow = UV2;
 }
 
 // The slope of the ripples at a point: two crossing trains of small waves.
@@ -50,7 +59,13 @@ vec2 ripple_slope(vec2 p, float t) {
 void fragment() {
 	vec3 view_dir = normalize(VERTEX);
 	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	vec2 slope = ripple_slope(world_pos.xz, TIME) * ripple_height;
+	// The ripples carried down a river's current (none on still water).
+	float phase_a = fract(TIME / flow_period);
+	float phase_b = fract(TIME / flow_period + 0.5);
+	vec2 slope_a = ripple_slope(world_pos.xz - flow * phase_a * flow_period, TIME);
+	vec2 slope_b = ripple_slope(world_pos.xz - flow * phase_b * flow_period, TIME);
+	float weight_a = 1.0 - abs(1.0 - 2.0 * phase_a);
+	vec2 slope = (slope_a * weight_a + slope_b * (1.0 - weight_a)) * ripple_height;
 
 	if (!FRONT_FACING) {
 		// Seen from under the water. How nearly straight up the eye looks at

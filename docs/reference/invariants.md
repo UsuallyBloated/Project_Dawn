@@ -341,6 +341,30 @@ Held by: `a_pose_is_the_first_state_that_holds`,
 `a_newcomer_is_told_the_pose_with_the_spawn`, `a_flier_is_told_as_flying`,
 `a_watcher_on_the_bank_is_told_a_swimmer_swims`, `probe_pose_relay.gd`
 
+### A10. A current carries only a swimmer, never trains it, and never beats a run
+A river is a line of points, each with a water level and a speed, held to the client's
+`ZoneLayout.RIVERS` by `tools/check_water_lockstep.gd`; within its reach the river decides
+the water level, before any lake. The current runs along the line, strongest in the middle
+and nothing at the banks, and the server adds it to a swimmer's step before the obstacles and
+the slope rule, so a current carries a body nowhere a stroke could not. It carries a swimmer
+and nobody else: a wader, a flier, a pet, a corpse and a dropped bag stay where they are. It
+is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
+m/s) always makes headway upstream, and a master swimming with it (70% of a run plus the
+current) is never faster than a run. Drift alone teaches nothing: a Swimming roll needs a
+stroke of the body's own. A river's levels never rise along its line, its grade is never
+steeper than 1 in 1, and it ends in still water at that water's level. Why: a river that
+carried a corpse or a bag away from its owner, a swimmer that sat in a current and learned
+its skill for free, a current that was a faster road than running, and a river with nowhere
+to end.
+Held by: `a_rivers_level_falls_along_its_line`,
+`the_current_runs_down_the_middle_and_dies_at_the_banks`,
+`a_river_that_breaks_a_rule_is_refused`, `the_current_obeys_both_rules`,
+`every_compiled_river_is_deep_somewhere_and_closed_at_its_banks`,
+`a_current_carries_an_idle_swimmer_and_teaches_it_nothing`,
+`a_fresh_swimmer_makes_headway_and_a_master_is_no_faster_than_a_run`,
+`a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
+`probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and
