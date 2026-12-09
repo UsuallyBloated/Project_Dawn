@@ -2,7 +2,8 @@
 
 Slice 2 of `docs/design/water_and_swimming.md`: a body under water has air, drowns when it is
 gone, and learns to swim by swimming. The server keeps the air and deals the drowning; the
-client draws a bar.
+client draws a bar. Section 6 (added 2026-12-09) is the swimmer's glide, the down key and the
+surface seen from below, which are the client's alone.
 
 **Build prerequisite: both sides together, and it is a protocol change.** A zip built from
 `feat/swimming-air` after its merge (it carries a rebuilt wire layer, PD_W0033) and the R720
@@ -66,7 +67,28 @@ it becomes is a land animal again and is set down at the shore on the side of it
 - [ ] **Stay afloat and hit it from the water** → after about a second "evades your attack" / "Your target is evading."; after about eight more it walks home and heals. notes:
 - [ ] **The same charm, but swim back and stand on the shore before it runs out** → as any charm ending: the mob turns on you where it stands. notes:
 
-## 6 — Regression
+## 6 — The glide, the down key and the surface from below
+
+Added 2026-12-09, client only (no server change): a swimmer gathers way and drifts to a stop
+instead of starting and stopping dead, Shift dives without looking down, and the surface is
+drawn from underneath. The numbers are knobs (`scripts/swim_glide.gd`): full speed in about
+half a second, a stop that drifts half a metre with no Swimming skill and a metre with all of it.
+
+- [ ] **Float at rest, then hold forward** → the body gathers way over about half a second; it does not start at full speed. notes:
+- [ ] **Swim at full speed, then let go of every key** → it drifts on about half a metre (about a metre with all of the Swimming skill) and comes to rest; it does not stop dead. notes:
+- [ ] **Swim forward and swing the camera round sharply with the right button held** → the body comes round in an arc, sliding a little; no snap. notes:
+- [ ] **Run down the bank into deep water without letting go of forward** → no stall at the waterline: the body goes straight on at a swimmer's speed. notes:
+- [ ] **Float with the camera level and hold Shift** → the body dives straight down; let go and it drifts to a stop under water. Space rises the same way. notes:
+- [ ] **Hold Space and Shift together** → nothing happens: they cancel. notes:
+- [ ] **Open the chat line while afloat and type a capital letter (Shift held)** → the body does not dive while the chat line is open. notes:
+- [ ] **Start a cast afloat, then press Shift** → "You stop casting.", as any movement key does. On land Shift does not stop a cast. notes:
+- [ ] **Options, Keybinds** → the row reads "Swim / Fly Down" (Shift); rebind it and dive with the new key. notes:
+- [ ] **Swim into the cliff face under the Long Scar, then press back** → the body pulls away at once; it does not hang on the face first. notes:
+- [ ] **Two seats: one swims, starts, stops and dives; the other watches from the shore** → the watcher sees the same gathering of way and the same drift, and the swimmer's own screen has no rubber-banding. notes:
+- [ ] **Dive a few metres and look up** → the surface is there from below: a bright window of sky overhead and dark water round it, the rim moving with the ripples. From above the water looks as before. notes:
+- [ ] **The same at night** → the window is dim; it does not glow. notes:
+
+## 7 — Regression
 
 - [ ] **Wade in, float, dive to the bed, rise, try to sit** → as on the swimming sheet. notes:
 - [ ] **Walk off the Long Scar's lip over the deep part of the tarn** → no damage; afloat, with a full breath. notes:

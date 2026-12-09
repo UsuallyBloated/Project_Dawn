@@ -145,6 +145,13 @@ This is the single biggest thing to know before you play.
   on its own, so keep some in them. Out of food your health stops regenerating, out of
   water your mana, and either stops your stamina. Nobody starves to death. The bars sit
   under your character bar.
+- **You can swim.** Scar Tarn, the lake under the long cliff north-east of the town (`/loc`
+  478, -890), is deep. Walk in and you float. Forward swims where the camera looks, **Space
+  rises and Shift dives**, and you gather way and drift to a stop instead of stopping dead.
+  Under water a bar shows your air (30 seconds at first; more as your Swimming skill grows,
+  which it does by swimming). When the air is gone you drown, a little at first and then
+  fast, so come up. Monsters do not follow you into deep water and cannot be hurt from it.
+  A fall into deep water costs nothing. You cannot sit, rest or `/camp` afloat.
 
 ---
 
@@ -153,7 +160,8 @@ This is the single biggest thing to know before you play.
 | Key | Action |
 |---|---|
 | **W A S D** | Move |
-| **Space** | Jump |
+| **Space** | Jump; in the water, swim up |
+| **Shift** | In the water, swim down |
 | **X** | Crouch |
 | **Z** | Sit / Rest (boosts HP/MP regen; suppressed in combat) |
 | **Right-click + drag** | Camera control |
@@ -211,7 +219,7 @@ known just saves you writing them up from scratch.
 - **Tradeskills (mining, crafting, skinning) are not available online yet.** They refuse with a
   clear message rather than pretending to work.
 - **No sound at all.** Combat, spells, ambience and music are all coming.
-- **No mounts, weather or swimming** yet. Factions are new: `/con` your target to see how it
+- **No mounts or weather** yet. Factions are new: `/con` your target to see how it
   regards you. PvP exists only as a `/pvp on` toggle for testing; both sides must turn it
   on.
 - **No player portrait.**
