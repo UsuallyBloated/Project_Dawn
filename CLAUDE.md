@@ -5987,7 +5987,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   starts every 6 to 13 s), a shift of weight due on the same loop going first. He looks at
   nothing in particular, and when is each client's own dice. Build seams exact, probe 143
   checks, five more planted faults each caught. The model is 1.38 MB with its 16 clips (0.64
-  before the stand's seven). `idle_preview_v4.mp4` is with the user, not answered.
+  before the stand's seven). The user on `idle_preview_v4.mp4`: "Looking pretty fucking cool", no notes.
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.

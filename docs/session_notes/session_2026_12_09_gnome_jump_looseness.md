@@ -583,3 +583,7 @@ than 0 is to his left for all three.
 - A dead Gnome now looks round too (the death clip is what is missing).
 - Not filmed in the engine: the hand-overs are exact and the probe holds them, so the
   Blender preview is the game's picture.
+
+### The user's answer
+
+On `idle_preview_v4.mp4`: "Looking pretty fucking cool". No notes; the looks stand as built.

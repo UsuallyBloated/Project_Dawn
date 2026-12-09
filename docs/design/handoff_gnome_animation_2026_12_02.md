@@ -110,7 +110,8 @@ numbers are not given because they drift.
   torso to softly follow"): two looks from each stand (`idle_look_long`, `idle_look_twice`
   and the right foot's mirrors), each one loop of the stand; the head leads (46 or 47
   degrees), the chest takes 30% or 24% of it late and softly, the hips 7%. The game plays
-  one after 1 to 3 plain loops. `idle_preview_v4.mp4` sent, **not answered**.
+  one after 1 to 3 plain loops. The user on `idle_preview_v4.mp4`: "Looking pretty fucking
+  cool", no notes: the stand, its shift and its looks stand as built.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
   passes (95 checks; the build has 63). `check_all.ps1` was last run in full at `e201ea0`;
