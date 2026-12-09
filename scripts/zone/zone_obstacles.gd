@@ -419,6 +419,11 @@ func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
 		if got.distance_squared_to(want) > DEFLECT_EPS * DEFLECT_EPS:
 			last_deflected = true
 		p = got
+	# Pieces each turned by less than DEFLECT_EPS can add up to a step that
+	# ends short of a target inside a solid (the server's resolve has the
+	# find); a target that is not free means the step was turned.
+	if not last_deflected and not is_free(to, radius):
+		last_deflected = true
 	return p
 
 
