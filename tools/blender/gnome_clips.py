@@ -855,8 +855,8 @@ def key_idle(rig, rest, frame, t, crouch=0.0):
 # The game holds the body on the ground for as long as the clip is; a jump on the move has
 # none, the stride being the push. `jump` plays once from the moment the body leaves the
 # ground: the push finished on the toes with the legs long, then one knee up in front and the
-# other leg trailing at the top, one arm lifted in front and one behind. The way down is its
-# own motion, not the way up run backwards: the arms float on up and come round to the sides
+# other leg trailing at the top, both arms lifted in front, one high and one lower. The way
+# down is its own motion, not the way up run backwards: the arms float on up and come round to the sides
 # and the front, the leading leg unfolds and reaches for the ground with the trailing one
 # after it, and the trunk comes upright. It is as long as the game's jump on flat
 # ground (7 m/s up under 20 m/s2 of gravity, player.gd: 0.7 s), so on flat ground it ends as
@@ -885,9 +885,11 @@ JUMP_GATHER = 0.30            # share of the jump by which the feet have come in
 # The jump is not a mirror (the user, 2026-12-08: "the arms mirror eachother and the legs
 # mirror eachother which makes the jump look rigid. Lets have the model lift one arm infront and
 # one arm lifts behind", the legs "moving in slightly opposit directs giving the character a
-# more animated pose at the zenith"). The left arm lifts in front and the right behind; the
-# legs go the other way, the right knee leading and the left leg trailing; the hips turn a
-# little with the leading leg and the chest against them.
+# more animated pose at the zenith"). One arm lifted behind at first; then (the user, the same
+# day: "lets have both arms lift infront of the body, but not mirror eachother") both lift in
+# front, the left high and nearly straight, the right lower, more bent and a little later. The
+# right knee leads and the left leg trails; the hips turn a little with the leading leg and
+# the chest against them, the high arm's shoulder forward.
 #
 # Nor is the way down the way up run backwards (the user, 2026-12-08: "the animation looks
 # like it is played forward at the beginning and reverse when coming back down"). Every limb
@@ -932,22 +934,24 @@ JUMP_FOOT_TRAIL = [
 JUMP_BODY = [(0.0, 0.055, 10.0), (0.18, -0.0058, 9.4), (0.5, -0.010, 8.0), (0.80, None, 3.0),
              (1.0, -0.006, 5.0)]
 # Its turn: (share, degrees the hips turn the leading hip forward, degrees the chest turns the
-# right shoulder forward; less than 0 is the left, the front arm's). Both unwind on the way
-# down as the leading leg goes down and the back arm comes round; the chest ends a little
+# right shoulder forward; less than 0 is the left, the high arm's). Both unwind on the way
+# down as the leading leg goes down and the arms come round; the chest ends a little
 # past square. JUMP_HEAD is the share of the chest's turn the head turns back, so the eyes
 # stay ahead.
 JUMP_TURN = [(0.0, 0.0, 0.0), (0.5, 7.0, -9.0), (1.0, 2.0, 1.0)]
 JUMP_HEAD = 0.6
 # The arms: (share, down from the A-pose rest (less is further out to the side), swing (less
-# than 0 is forward), elbow bend). Both are drawn back in the wind-up's crouch. The front arm
-# (the left) drives through the push and lifts in front, and goes on floating up after the
-# body has started down, the fist past the brow; then it comes down in front and out to the
-# side. The back arm (the right) lifts behind, then comes round wide, out to the side and on
-# to the front. He lands with both arms forward and wide, for balance, not where they began.
-JUMP_ARM_FRONT = [(0.0, 24.0, -40.0, 22.0), (0.58, 20.0, -95.0, 34.0), (0.84, 7.0, None, None),
-                  (1.0, 11.0, -42.0, 30.0)]
-JUMP_ARM_BACK = [(0.0, 22.0, 26.0, 14.0), (0.50, 14.0, 62.0, 20.0), (0.78, 1.0, None, None),
-                 (1.0, 9.0, -20.0, 30.0)]
+# than 0 is forward), elbow bend). Both are drawn back in the wind-up's crouch and both swing
+# through in the spring and lift in front, but not as a mirror. The high arm (the left) is
+# further through as he leaves the ground and goes on floating up after the body has started
+# down, nearly straight, the fist past the brow. The low arm (the right) follows it: less far
+# through at the take-off, its top later and lower, the elbow more bent and a little out, the
+# fist at about the shoulder. On the way down both come out to the sides, and he lands with
+# them forward and wide, for balance, not where they began.
+JUMP_ARM_HIGH = [(0.0, 24.0, -40.0, 22.0), (0.58, 18.0, -105.0, 24.0), (0.84, 7.0, None, None),
+                 (1.0, 11.0, -42.0, 30.0)]
+JUMP_ARM_LOW = [(0.0, 26.0, -14.0, 28.0), (0.66, 26.0, -46.0, 52.0), (0.88, 6.0, None, None),
+                (1.0, 9.0, -22.0, 30.0)]
 # The fall's small loop on the jump's last pose: the feet paddle in turn, the arms flutter.
 FALL_PADDLE = 0.010
 FALL_FLUTTER = 4.0
@@ -989,9 +993,9 @@ def air_pose(t, paddle=0.0, flutter=0.0):
             "look": -JUMP_HEAD * twist, "nod": -0.7 * lean}
     # the feet leave from where they stood, turned out, and come in under the body in the air
     gathered = smooth(t / JUMP_GATHER)
-    # the left leg trails and the left arm lifts in front; the right leg leads, its arm behind
-    for side, sign, path, arms in (("L", 1.0, JUMP_FOOT_TRAIL, JUMP_ARM_FRONT),
-                                   ("R", -1.0, JUMP_FOOT_LEAD, JUMP_ARM_BACK)):
+    # the left leg trails and the left arm lifts high; the right leg leads, its arm lower
+    for side, sign, path, arms in (("L", 1.0, JUMP_FOOT_TRAIL, JUMP_ARM_HIGH),
+                                   ("R", -1.0, JUMP_FOOT_LEAD, JUMP_ARM_LOW)):
         foot = jump_foot(path)
         pose[side] = {
             "track": lerp(IDLE_TRACK, JUMP_TRACK, gathered), "across": sign * interp(foot, t, 5),
