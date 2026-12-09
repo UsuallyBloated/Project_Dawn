@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `d981378`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `16933ad`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -88,13 +88,19 @@ numbers are not given because they drift.
   notice mirrored limbs every time: do not key two limbs from one set of numbers. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
-  need different clips, and said they want clips to blend as the character moves (a
-  running jump today has no wind-up and plays the same `jump` over the run).
+  need different clips, and said they want clips to blend as the character moves.
+- **The running jump** (the user, 2026-12-09: "lets build a running jump clip"), first
+  version, `16933ad`: `run_jump_l` and its mirror `run_jump_r`, a leap off one foot with the
+  other knee leading, out of the run's stride and back into it (section 5). Filmed in the
+  engine as `gnome_run_jump_v1.mp4` (`--take run_jump`: a jump as each foot pushes off and
+  one from mid-stride, full speed then half). **No answer on it yet.** The user also asked
+  for clickable links to files in chat: give every file as a markdown link relative to the
+  workspace root (`../gnome_animation_test/<file>`) as well as sending it.
 - `idle`: first version, video sent (`idle_preview_v1.mp4`), **no notes from the user yet**.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
-  passes (71 checks). `check_all.ps1` was last run in full at `e201ea0`; rerun it before a
-  merge.
+  passes (95 checks; the build has 63). `check_all.ps1` was last run in full at `e201ea0`;
+  rerun it before a merge.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
 sees them" (CLAUDE.md, under UI polish), the two session notes, the checklist
@@ -289,12 +295,31 @@ with the user's words. The shape:
   `remote_player.gd` delays the relayed hop the same way. Only a standing jump is wound
   up; moving, or moving during the wind-up, jumps at once. `WINDUP_FRAMES`, `WINDUP_CROUCH`
   and `WINDUP_ARMS` are the numbers.
+- **`run_jump_l`, `run_jump_r`:** the run's own jump, 21 frames. It is the run's flight
+  drawn out: `leap_line` takes the run's pose (`gait_pose(RUN, phase)`, which gives exactly
+  what `key_gait` keys) at a phase that goes from frame 21 of the run (the pushing foot's
+  last frame on the ground) to frame 0 (the leading heel landing), fast at both ends and
+  slow in the middle (`leap_phase`, `LEAP_HANG`), and adds the `LEAP_` tables, each 0 at
+  both ends. So both seams with the run are exact and no limb stops at either. `_r` is
+  `mirror_pose` of `_l`. To retune the leap, change a `LEAP_` table; to change where it
+  leaves the run, `LEAP_FROM_FRAME` (a whole frame of the run, or the seam check fails).
+  **Do not change `key_gait` or `RUN` to suit the leap:** the walk and the run are approved.
+  The same recipe would give any gait a one-shot that begins and ends in its stride (a
+  heavier landing stride, a stumble): a row in `CLIPS` with `of_gait`, `leaves_at`,
+  `lands_at`.
 
 ## 6. The game side
 
 - The build writes `gnome_anim.tres`, a plain `Resource` whose `clips` metadata gives each
-  clip's length and loop flag and, for a gait, `ground_speed` and `from_speed`; `feet_y` is
+  clip's length and loop flag, for a gait `ground_speed` and `from_speed`, and for a gait's
+  own jump `of_gait`, `leaves_at` and `lands_at` (shares of the gait's cycle); `feet_y` is
   there too. Nothing is copied into GDScript by hand. A new gait is a row in `CLIPS`.
+- A jump out of a gait that has jumps of its own plays the one whose `leaves_at` is nearest
+  the stride (`RaceAnimator._gait_jump`), at its own rate, and on landing the gait takes up
+  at that jump's `lands_at`. It leaves at once (no waiting for the foot); backing up, the
+  walk and standing play the standing `jump`. A leap still in the air past its end waits
+  `LEAP_HOLD` on its last pose, then `fall`. The standing jump hands to `fall` 0.15 s before
+  its own end (`_near_end`), as it always has.
 - `RaceAnimator` finds the nearest `CharacterBody3D` above the model and measures its speed
   over the ground each physics tick. The gaits are read from movement alone; the jump is
   told by `player.gd` and `remote_player.gd` (`wind_up`, `jumped`, `landed`,
@@ -309,10 +334,14 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the film of walk, run and jump together**
-   (`gnome_walk_run_jump_v1.mp4` in `F:\Projects\gnome_animation_test\`), then their question of
-   jump variations and blending (standing against running), then the idle
-   (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
+1. **The user's answer on the running jump** (`gnome_run_jump_v1.mp4` in
+   `F:\Projects\gnome_animation_test\`; they have not answered the film of walk, run and jump
+   together either, `gnome_walk_run_jump_v1.mp4`, whose jump on the run is the leap now and
+   would want refilming). Calls I made in the leap, theirs to overrule: a leap off one foot;
+   it leaves at once from wherever the stride is (the other way is to wait for a foot to
+   push off, up to 0.13 s at 5 m/s); the landing goes straight into the run with no extra
+   give; backing up and the walk keep the standing jump; one clip for every speed. Then the
+   idle (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
    on the move; the legs leave the ground long (knee about 30 degrees).
 2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,
@@ -324,7 +353,11 @@ with the user's words. The shape:
    Peers receive `PlayerJumped`, `CastStart` / `CastComplete` / `CastFail`, `Hit` / `Miss` /
    `Evade` with the attacker's id, and `EntityDied` (`F:\Projects\server\crates\protocol\src\world.rs`).
    Today a dead Gnome keeps breathing and a seated one stands.
-4. **The pose relay** (the user's rule). Sitting is the first case: the server holds
+4. **The pose relay** (the user's rule). **Built 2026-12-09 by the swimming session, on
+   `feat/swimming-air` (the To-Do's Water and swimming entry and `docs/design/pose_relay.md`
+   have it): a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s
+   `_draw_own_pose`. What follows is the note as written before that, kept for the
+   reasoning.** Sitting is the first case: the server holds
    `is_sitting` per connection (`handlers.rs`, the `Sit` and `Stand` arms; cleared by damage,
    a jump, a cast) and never sends it; `EntitySpawn` and `Position` carry no pose; nothing
    carries swimming, fishing or emotes. Proposed to the user, not designed: a pose per player

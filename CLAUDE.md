@@ -5899,8 +5899,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the game's own `RaceAnimator`, side view and the game camera's view, at full speed and
   at half. `gnome_walk_run_jump_v1.mp4` is with the user, not answered (session note
   `session_2026_12_09_gnome_jump_looseness.md`).
-  Parked by the user until the jump is right: whether a standing and a running jump need
-  different clips, and clips blending as the character moves. **Found:** this
+  **Then the running jump (user: "lets build a running jump clip"), the same day
+  (`16933ad`):** a jump out of the run is a leap, not the standing jump played over the
+  stride. `run_jump_l` and its mirror `run_jump_r` (0.7 s): up off one foot with the other
+  knee leading and bent, the leg that pushed long behind and its heel then drawn up, the
+  opposite arm reaching forward and up, down on the leading foot with the run already under
+  him. The clip is the run's own flight drawn out over the game's jump, beginning in the
+  run's pose on the pushing foot's last frame on the ground and ending in its pose as the
+  leading heel lands (the build holds both seams to the run), with the leap's own tables on
+  top; no limb stops at either end and no piece is still for more than two frames.
+  `RaceAnimator` plays the leap that leaves from nearer where the stride is and takes the
+  run up where the leap set it down; backing up and the walk keep the standing jump; other
+  players see it as the jumper does. Build 63 checks, probe 95. `gnome_run_jump_v1.mp4`
+  (filmed in the engine, `--take run_jump`: off each foot, then from mid-stride) is with
+  the user, not answered. My calls, the user's to overrule: a leap off one foot; it leaves
+  at once from wherever the stride is (waiting for a foot to push off would delay the jump
+  key up to 0.13 s); the landing goes straight into the run with no extra give.
+  Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**

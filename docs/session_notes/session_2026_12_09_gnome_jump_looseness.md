@@ -290,3 +290,116 @@ that scale, so with a small window the captions inside the sub-viewports came ou
 (a quarter of their resolution) until the window's content scale was turned off.
 
 Not done: `check_all.ps1` not rerun.
+
+## The running jump: a leap out of the run's stride
+
+The user, on the film: "lets build a running jump clip. Also, please share the links to the
+files here so i can click on them." (The links: every file is now given in chat as a
+clickable link as well as sent.) This also answers the question they had parked, whether a
+standing jump and a running jump need different clips.
+
+Until now a jump on the move played the standing jump over the run: both feet under him and
+both arms up in front, blended out of a stride in 0.06 s and back into one.
+
+### The shape (mine, on the user's one line)
+
+A leap: up off one foot with the other knee leading, down on the leading foot with the run
+already under him. It is built from the run itself, so that it joins the run exactly:
+
+- The clip is the run's own flight (one foot leaving, the other landing) drawn out over the
+  game's jump: 21 frames, 0.7 s, where the run's flight takes about 0.18 s at 5 m/s.
+- It begins in the run's pose at frame 21 of 32 (the right foot's last frame on the ground,
+  up on its toes, the left knee coming through) and ends in the run's pose at frame 0 (the
+  left heel landing in front), which is where the game takes the run up after a landing.
+  The build compares both ends with the run: joints differ by 0.0000 m.
+- Between them the run's phase goes on (`leap_phase`): at 2.5 times its mean rate as he
+  leaves and as he lands (the pace the run has at about 3.3 m/s) and a quarter of it in the
+  middle. So no limb stops on the frame he leaves the ground or the frame he touches it,
+  which was the ninth note's complaint about the standing jump.
+- On top go the leap's own tables (`LEAP_*`), each 0 at both ends: what a leap does that a
+  stride does not.
+- `run_jump_l` is that clip (the left leg leads and lands); `run_jump_r` is its mirror, half
+  a stride on. The game plays whichever leaves from nearer where the stride is.
+
+### Measured
+
+The drawn-out stride alone is a held split: with the leap's tables zeroed, the leading thigh
+is still for 13 frames in a row, both shins for 10, both upper arms for 9. As built:
+
+- The leading leg: the run kicks it out straight as soon as the other foot leaves and holds
+  it. In the leap the knee stays bent (82 to 93 degrees through frame 12) with the foot
+  under it, the folded leg lifting (thigh 70 to 85 degrees ahead of straight down at frame
+  12), then it unfolds late into the run's reach (knee 48 at frame 17, 29 at frame 20) and
+  lands as the run lands (knee 45).
+- The trailing leg: long behind through frame 6 (knee about 20, the thigh to 43 degrees
+  behind straight down, the leg at 0.97 of its length), then the heel is drawn up (knee 80
+  by frame 16) as the thigh comes forward to where the run has it.
+- The arms, not a mirror: the arm opposite the leading knee reaches forward and up (upper
+  arm 42 degrees ahead of straight down at frame 9, forearm 16 above level), the other goes
+  back and out (51 degrees behind at frame 14).
+- The trunk comes 7 degrees upright at the top and is 3 degrees further forward than the run
+  as he comes down; the chest opens, the head comes up and then looks down for the landing.
+- Straightest leg 0.984 of its length (the limit is 0.985). No piece still for more than
+  two frames in either clip.
+
+Three passes of numbers to get there. Each fault was measured, not seen: the trailing leg
+stretched past its length (a lower ankle lengthens a leg that is already long from the push;
+the ankle goes back instead); the leading shin swung out and back before tucking (its
+forward column now leaves the first row at speed, to match the run's own kick); the leading
+thigh read as held for five frames because the trunk's lean turned round with it and the
+two cancelled on the screen (the lean now turns later).
+
+### What was built (`16933ad` on `feat/gnome-animation`, client only, local)
+
+- `tools/blender/gnome_clips.py`: `gait_pose` (a gait's pose in `key_pose`'s numbers, so a
+  one-shot can begin and end in a stride and add to it between; `key_gait` is untouched, so
+  the walk and the run are byte for byte what they were), `mirror_pose`, `leap_phase`,
+  `leap_line`, `key_run_jump`, the `LEAP_` tables, and two rows in `CLIPS` with `of_gait`,
+  `leaves_at` and `lands_at`. `key_pose` reads an optional `arm_turn`.
+- `tools/blender/build_gnome_anims.py`: each running jump is held to begin and end in the
+  run's pose, to leave from the ground and end with a foot on it, and to the two-frame rule;
+  the notes file says which gait a jump belongs to and where in its stride it leaves and
+  lands. 63 checks (45).
+- `scripts/race_animator.gd`: `jumped()` out of a gait with jumps of its own plays the one
+  that leaves from nearest the stride (`_gait_jump`); on landing the gait takes up where
+  the leap set the stride down; a leap still in the air past its end waits 0.1 s on its
+  last pose, the foot reaching, before the fall (`LEAP_HOLD`). Backing up, the walk and
+  standing keep the standing jump. Nothing else changed: the player scripts call the same
+  three functions, so other players see the leap as the jumper does.
+- `tools/probe_race_animator.gd`: 95 checks (71). `tools/film_race_model.gd`:
+  `--take run_jump`, and the camera behind now rides the jump as the game's does (the
+  jumper's head left the top of that view before).
+
+### Verified
+
+- The build: 63 checks pass; the model is byte-identical from run to run
+  (`gnome.glb`, 652,920 bytes; 564,708 before the two clips).
+- `gnome.blend` unchanged (SHA-1 `2fa1f553...`).
+- The probe: 95 checks, all passed.
+- In the engine (`gnome_run_jump_v1.mp4`, `F:\Projects\gnome_animation_test\`): the run, a
+  jump as each foot pushes off, and a jump from mid-stride, a quarter of a stride from both;
+  full speed, then half. Looked at frame by frame: the two timed jumps leave and land with
+  no visible seam; the mid-stride one scissors the legs over the 0.06 s blend and reads as a
+  quick step, not a snap.
+- Not rerun: `check_all.ps1`. Not refilmed: the whole walk, run and jump take (its jump on
+  the run is the leap now).
+
+### Calls I made, the user's to overrule
+
+- A leap off one foot, not a two-footed jump taken at a run.
+- It leaves at once, from wherever the stride is. The other way is to wait for a foot to
+  push off: up to 0.13 s at 5 m/s, a delay on the jump key.
+- The landing goes straight into the run with no extra give: the run's ordinary dip takes a
+  jump 1.2 m high. A heavier first stride would be one more clip.
+- Backing up and the walk keep the standing jump. A strafe plays the leap, as it plays the
+  forward run.
+- One clip for every speed from 2 m/s up.
+- The numbers: how high the knee, how far back the trailing leg, how far the arms reach,
+  how upright he gets.
+
+### Found, not changed
+
+The standing jump hands over to the fall 0.15 s before its own end (`_near_end`), so on flat
+ground its last four frames are blended into the fall's first pose, which is the jump's last:
+the landing reach arrives a little early. It has been so since the fall was built and is in
+the films the user has seen. The running jump is played to its last frame instead.
