@@ -164,9 +164,49 @@ slightly opposit directs giving the character a more animated pose at the zenith
 - Which side leads was my pick. The wind-up's crouch is unchanged (both arms back); its
   spring now throws the left arm forward while the right stays behind.
 - Verified: the build's checks for every clip, the probe (71). Sent `jump_preview_v4.mp4` and
-  `jump_v4_over_v3.png` (new over old). No answer yet.
+  `jump_v4_over_v3.png` (new over old). Answered the same day: the next subsection.
 - **Next, raised by the user and parked by them until the animation is right:** "a character
   can be standing still then jumping or running and jumping. do we need variations in the
   animations? I would like the animations to blend together as the character moves." Today
   a running jump skips the wind-up, plays the same `jump` clip over the run, and lands back
   into the gait; nothing blends a clip by speed.
+
+### The jump's fourth note: the way down is its own motion (`696f68d`)
+
+The user on v4: "Looking better. Right now the animation looks like it is played forward at
+the beginning and reverse when coming back down. Is that correct?" It was, in effect. Nothing
+was played backwards, but every limb went out to its pose at the top and came back along the
+same path: measured at matching moments either side of the top, the front arm's swing was
+-57 degrees going up and -42 coming down, the back arm's 41 and 17, the left ankle 5.4 cm and
+3.4 cm up. I said what I would build for the way down and the user said "sounds cool. go
+ahead".
+
+- **Arms.** The front arm's top moves from share 0.45 to 0.58 and higher (swing 95 forward,
+  the fist past the brow), so it is still floating up as the body starts down; then it comes
+  down in front and out to the side. The back arm lifts behind as before, then comes round
+  wide and on to the front. He lands with both arms forward and wide (swing 42 and 20
+  forward), not back where they began.
+- **Legs.** The leading knee's top is at share 0.54. The leg then unfolds early: by share
+  0.84 it is long (knee 35 degrees, where it was 123 at the top) with the toes pointed down,
+  5.5 cm below where the sole stands, and the foot flattens as the ground comes, the toes
+  touching at the end with the knee at 49. The trailing leg's top is at 0.62; it follows the
+  other down and is still coming at the end (ankle 6 cm up, knee 74), so one foot lands
+  ahead of the other.
+- **Trunk.** Lean 10 at the take-off, 8 at the top, 3 as the legs reach down, 5 at the
+  landing. The hips unwind from 7 degrees to 2 and the chest from 9 one way to 1 the other.
+- **The tables.** Each ankle has its own path (`JUMP_FOOT_LEAD`, `JUMP_FOOT_TRAIL`) in place
+  of a shared path with offsets and `JUMP_SPLIT`; `JUMP_TURN` is a table; a `None` in a table
+  leaves that row out of its column (the column passes through without stopping there); a
+  row past share 1 is where a limb is headed when the clip ends. The way up keeps its
+  numbers at the rows it had; between rows it differs by millimetres, and the limbs' tops
+  come a little after the body's.
+- The fall's loop holds the jump's last pose, so a long fall is now held with one leg
+  reaching and the arms out in front.
+- A first render had the arms nearly level at the landing; they are brought in a little
+  (down 11 and 9 from the A-pose, where the first try had 6 and 4).
+- **Not changed, and worth knowing when judging the video:** the preview cuts from the
+  jump's last frame to the landing's first, where the game blends the two over 0.08 s. The
+  trailing foot's last 6 cm come down in that blend; in the video it is one frame.
+- Verified: the build's checks for every clip (jump: straightest leg 0.947, knee line
+  0.007 m, arms clear), the probe (71). `check_all.ps1` not rerun; not tried in the running
+  game. Sent `jump_preview_v5.mp4` and `jump_v5_over_v4.png` (new over old). No answer yet.

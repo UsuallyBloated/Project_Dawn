@@ -5770,7 +5770,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Probe 71 checks. **Third note, the same day (`95e18d0`):** the jump is not a mirror (user:
   "lift one arm infront and one arm lifts behind", the legs "moving in slightly opposit
   directs"): the left arm lifts in front, the right behind, the right knee leads and the
-  left leg trails, most at the top. `jump_preview_v4.mp4` is with the user, not answered.
+  left leg trails, most at the top. **Fourth note, the same day (`696f68d`):** the way down
+  was the way up run backwards (user: "it is played forward at the beginning and reverse
+  when coming back down"); now the front arm floats on up and both arms come round to the
+  sides and the front, the leading leg goes long and reaches for the ground with the
+  trailing one after it, and the trunk comes upright. `jump_preview_v5.mp4` is with the
+  user, not answered.
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
