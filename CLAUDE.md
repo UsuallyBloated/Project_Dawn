@@ -5818,9 +5818,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   follow late, as in the gaits; the chest and head have paths of their own in the air
   (chin down as he is driven up, head up at the top, looking down for the landing); the
   landing goes down the body (knees, the trunk's lean, the chest, the head) and the arms
-  and head settle a little past their rest. The landing clip is 16 frames (14), standing at
-  frame 14 as before. 43 build checks and the probe (71) pass. `jump_preview_v10.mp4` is
-  with the user, not answered (session note
+  and head settle a little past their rest. The landing clip is 16 frames (14). **Tenth
+  note, the same day (`b9cd5a8`):** a bounce, and nothing freezes (user: "hands and arms
+  need a little more bounce when landing. now they just freeze in place. Lets avoid any
+  piece freezing in one place for longer than 2 frames"). Measured first: against the
+  chest the right upper arm moved under 3 mm a frame for six frames of the landing, and
+  the trailing thigh held one angle from frame 4 of the jump to the touch. Now each arm
+  drops past where it hangs, comes back up in front and settles as he does, the right
+  about a frame and a half ahead of the left, the hands flicking the other way; the body
+  arrives on the landing's last frame (two frames later than before); in the air each
+  limb's columns turn round on different frames, the trailing leg trails back and is
+  drawn up under him, and the fall pedals and circles. The rule is a build check
+  (`check_alive`): a piece (head, chest, hips, each upper arm, forearm, hand, thigh, shin
+  and foot) is still over a frame when neither end moves 3 mm, on the screen or against
+  the chest or hips it hangs from; none may be still for more than two frames from the
+  wind-up to the landing's end or in the fall; two planted holds fail it. My definition,
+  the user's to change. 45 build checks and the probe (71) pass. `jump_preview_v11.mp4`
+  is with the user, not answered (session note
   `session_2026_12_09_gnome_jump_looseness.md`).
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this

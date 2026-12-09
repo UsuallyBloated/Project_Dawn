@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `8744781`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `b9cd5a8`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -50,11 +50,25 @@ numbers are not given because they drift.
   behind, worked out over `takeoff_line` (wind-up and jump on one clock) and
   `landing_line`; `JUMP_SPINE` gives the chest and head paths of their own in the air; the
   landing goes down the body (`LAND_CROUCH`, `LAND_FOLD`, `LAND_CURL`, `LAND_NOD`) and the
-  arms, chest and head settle past their rest; `LAND_FRAMES` 16, standing at frame 14.
+  arms, chest and head settle past their rest; `LAND_FRAMES` 16. And the landing bounces
+  and nothing freezes, on the user's "hands and arms need a little more bounce when
+  landing. now they just freeze in place. Lets avoid any piece freezing in one place for
+  longer than 2 frames" (`b9cd5a8`, 2026-12-09; the same session note): each arm drops
+  past its hang, comes back up in front and settles as he does, the right about a frame
+  and a half ahead of the left (this replaces the eighth note's "left late, right down
+  first"); the body arrives on the landing's last frame; the columns of one limb turn
+  round on different frames (a `None` in a row lets a column pass through); the trailing
+  leg trails back, is drawn up under him and reaches down and back; the fall pedals the
+  feet and circles the arms. **The rule is a build check** (`check_alive`): a piece is
+  still over a frame when neither end moves 3 mm, on the screen or against the chest or
+  hips it hangs from, and none may be still for more than two frames from the wind-up's
+  first frame to the landing's last, or in the fall. When it fails it names the piece
+  and the frames; the usual cure is to stagger that limb's columns. A foot brought
+  forward as its leg straightens leaves the thigh still.
   A table's first row is a stop unless the column is read with `thrown`, and its last row
   is a stop unless it is past share 1: a new table for the jump should not stop on the
   frame he leaves the ground or touches it. The user has
-  `jump_preview_v10.mp4` and `jump_v10_over_v9.png` and **has not answered yet**. They
+  `jump_preview_v11.mp4` and `land_v11_over_v10.png` and **has not answered yet**. They
   notice mirrored limbs every time: do not key two limbs from one set of numbers. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
@@ -279,8 +293,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the looser jump** (`jump_preview_v10.mp4`,
-   `jump_v10_over_v9.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the landing's bounce** (`jump_preview_v11.mp4`,
+   `land_v11_over_v10.png` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none

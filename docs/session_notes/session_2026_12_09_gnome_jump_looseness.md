@@ -1,4 +1,4 @@
-# Session 2026-12-09: the Gnome's jump loosened
+# Session 2026-12-09: the Gnome's jump loosened, then its landing bounces and nothing freezes
 
 On `feat/gnome-animation` (worktree `F:\Projects\Project_Dawn-anim`), client only, local:
 nothing pushed, merged or exported. One commit, `8744781`. The eight notes before this one
@@ -100,3 +100,89 @@ Sent `jump_preview_v10.mp4` and `jump_v10_over_v9.png` (new over old). No answer
 
 Whether a standing jump and a running jump need different clips, and clips blending as the
 character moves; then the idle's first notes.
+
+## The jump's tenth note: a bounce on landing, and nothing freezes
+
+The user's answer on v10: "hands and arms need a little more bounce when landing. now they
+just freeze in place. Lets avoid any piece freezing in one place for longer than 2 frames".
+Two things: a bounce, and a standing rule. Branch commit `b9cd5a8`, client only, local.
+
+### What was frozen, measured on v10
+
+- On the screen the landing's arms were not still, but against the chest they nearly were:
+  the right upper arm moved 2.3 mm a frame or less for six frames once it was down, the left
+  for three. They rode the body, which is what read as frozen.
+- In the air the trailing (left) thigh held one angle to the hips from frame 4 of the jump
+  to the touch, while the shin folded and unfolded under it. The right upper arm held for
+  three to four frames at its top.
+- The cause in the tables: a row stops every column it has a value in, so a limb whose
+  columns shared their rows stopped whole at each one.
+
+### What "still" means (my definition, the user's to change)
+
+A piece is still over a frame when neither of its ends moves 3 mm. The pieces: head, chest,
+hips, and on each side the upper arm, forearm, hand, thigh, shin and foot. A limb's piece is
+measured twice and the lesser counts: on the screen, and against the chest (arms) or the
+hips (legs), so an arm that rides the chest rigidly counts as held. The head, chest and hips
+are measured on the screen with the game's own rise and fall added in the air. A foot on the
+ground is left out. No piece may be still for more than two frames in a row.
+
+### What was built
+
+- **The landing's bounce** (`LAND_ARM_HIGH`, `LAND_ARM_LOW`): each arm drops past where it
+  hangs with the elbow opening, comes back up in front as he rises with the elbow folding,
+  drops behind again less far, and comes to rest as he does. The right arm is about a frame
+  and a half ahead of the left all the way. Measured (upper arm, degrees below level): the
+  left 64 at the touch, 115 at frame 5, 88 at frame 10, 108 at frame 14, 103 at rest; the
+  right 82, 110 at frame 4, 90 at frame 8, 107 at frame 13, 103. The hands flick the other
+  way at each turn (`following`): against the forearm the left goes -15, +20, -14 degrees
+  and the right -8, +22, -17 before they settle.
+- **The body arrives on the last frame.** The knees, the lean, the chest and the head all
+  reach the stand at frame 16; the knees had been up at frame 14 and stood there for two.
+- **In the air the columns of one limb turn round on different frames** (a `None` in a row
+  lets a column pass through): the high arm straightens as it reaches up and is folding and
+  moving out as its swing tops; the low arm's elbow flares out as it lifts and its forearm
+  is folded before its swing tops.
+- **The trailing leg** trails back first (the thigh about 5 degrees behind straight down at
+  frame 8), is drawn up under him after the top (about 20 ahead at frame 15) and reaches
+  down and back (nearly straight down at the touch). At the touch its foot is 4.8 cm behind
+  and 3.2 cm above where it will stand; the leading foot is 3.5 cm ahead and 1.6 cm up. Its
+  thigh now moves against the hips on every frame but one (0.8 mm at its turn). A first try
+  brought the foot forward on the way down and the thigh held again: a foot coming forward
+  as its leg straightens leaves the thigh where it is.
+- **The fall** pedals the feet and circles the arms, one side against the other (1.5 cm and
+  5 degree circles, twice a loop), where it paddled back and forth and stopped at each end.
+  The fall is not in the preview video.
+- **The build check** (`check_alive` in `build_gnome_anims.py`): the wind-up, the jump and
+  the landing are measured as one line, as a standing jump plays them, and the fall as a
+  loop; any piece still for more than two frames fails the build and names the piece, the
+  frames and the movement. `jump_height` moved into `gnome_clips.py` so the preview and the
+  check use one arc.
+
+### Verified
+
+- The build: 45 checks, none failed; both "no piece still for more than 2 frames" lines
+  read "none".
+- Two planted holds each fail it and export nothing: a four-frame freeze in the landing
+  (every piece named), and a fall with no pedal or circle. A third plant, holding only the
+  right arm's own offsets for five frames, did not fail, and should not: the crouch's own
+  arm moves under the offsets, so the arm was not still.
+- `tools/probe_race_animator.gd`: all passed (71).
+- `gnome.blend` unchanged (same SHA-1).
+- Looked at: the jump's and the landing's sheets.
+- Not done: `check_all.ps1` not rerun; not tried in the running game.
+
+Sent `jump_preview_v11.mp4` and `land_v11_over_v10.png` (new over old). No answer yet.
+
+### Calls I made, the user's to overrule
+
+- The definition of still (3 mm, on the screen and against the trunk).
+- How big the bounce is: the upper arm swings back up about 25 degrees and down again about
+  20. "A little more" was the word; this may be more than a little.
+- He takes two frames longer to stand (the body arrives at frame 16, not 14).
+- The trailing foot lands about 5 cm behind the leading one, so the preview's cut from the
+  jump to the landing moves that foot 5 cm in a frame (the game blends over 0.08 s).
+- The arms' tops moved a little from the staggering (the high arm's elbow 22 where it was
+  24; the low arm's 48 where it was 52, and its elbow flares out as it lifts).
+- The stand after the landing is the idle, which is nearly still by nature; the rule is not
+  applied to it.
