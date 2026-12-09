@@ -879,7 +879,7 @@ WINDUP_CROUCH = 1.3
 WINDUP_ARMS = (26.0, 36.0, 14.0)           # down from the A-pose rest, swing back, elbow bend
 JUMP_FRAMES = 21
 FALL_FRAMES = 24
-LAND_FRAMES = 12
+LAND_FRAMES = 14
 JUMP_TRACK = 0.075            # each ankle this far off the centre line in the air
 JUMP_GATHER = 0.30            # share of the jump by which the feet have come in from where they stood
 # The jump is not a mirror (the user, 2026-12-08: "the arms mirror eachother and the legs
@@ -955,8 +955,13 @@ JUMP_ARM_LOW = [(0.0, 26.0, -14.0, 28.0), (0.66, 26.0, -46.0, 52.0), (0.88, 6.0,
 # The fall's small loop on the jump's last pose: the feet paddle in turn, the arms flutter.
 FALL_PADDLE = 0.010
 FALL_FLUTTER = 4.0
-# The landing's crouch through the clip: (share of the landing, crouch).
-LAND_CROUCH = [(0.0, 0.75), (0.2, 1.0), (1.0, 0.0)]
+# The landing's crouch through the clip: (share of the landing, crouch). He meets the ground
+# with the knees already giving and the trunk goes on down after the feet have touched (the
+# user, 2026-12-08: "Lets have his torso drop a little lower on impact"): to 8 cm under the
+# stand, a little deeper than the wind-up's crouch, 0.14 s after the feet touch; it stopped
+# at 5.7 cm before, nearly all of it there at the touch. The clip is two frames longer than
+# it was, so he stands up out of the deeper crouch no faster.
+LAND_CROUCH = [(0.0, 0.6), (0.3, 1.4), (1.0, 0.0)]
 
 
 def takeoff_foot(share=1.0):
