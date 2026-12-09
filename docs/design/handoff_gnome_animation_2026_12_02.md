@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `696f68d`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `b73fa26`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -19,19 +19,22 @@ numbers are not given because they drift.
 - **The jog is gone.** The user dropped it on 2026-12-08: "we will just use the walk and the
   run." Its last tuned state is commit `48ba102` if it is ever wanted back. The run takes
   over from the walk at 2 m/s (my number; one line in `CLIPS`).
-- **The jump is being tuned with the user (2026-12-08).** Four notes so far, all built: the
+- **The jump is being tuned with the user (2026-12-08).** Five notes so far, all built: the
   take-off folds at the toe crease (`ed7b90e`); a standing jump is wound up first, on
   the user's "he will have to bend his knees. he is currently springing into the air
   without preloading energy" (`60222d8`: a `windup` clip, section 5); the jump is not
-  a mirror (`95e18d0`: the left arm lifts in front, the right behind, the right knee leads
-  and the left leg trails, most at the top); and the way down is its own motion, on the
+  a mirror (`95e18d0`: the right knee leads and the left leg trails, most at the top; its
+  arm behind was replaced by the fifth note); and the way down is its own motion, on the
   user's "it is played forward at the beginning and reverse when coming back down"
   (`696f68d`: the front arm floats on up, both arms come round to the sides and the front,
   the leading leg goes long and reaches with the trailing one after it, the trunk comes
   upright; `JUMP_FOOT_LEAD`, `JUMP_FOOT_TRAIL`, `JUMP_TURN` and the arm tables, each
   (share, values) rows, a `None` skipping a row for one column and a row past share 1
-  being where the limb is headed). The user has `jump_preview_v5.mp4` and
-  `jump_v5_over_v4.png` and **has not answered yet**. The preview cuts from the jump to
+  being where the limb is headed); and both arms lift in front, on the user's "lets have
+  both arms lift infront of the body, but not mirror eachother" (`b73fa26`: the left high and
+  nearly straight, the right lower, more bent and later, the fist at the chest;
+  `JUMP_ARM_HIGH`, `JUMP_ARM_LOW`; the arm lifted behind is gone). The user has
+  `jump_preview_v6.mp4` and `jump_v6_over_v5.png` and **has not answered yet**. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
   need different clips, and said they want clips to blend as the character moves (a
@@ -255,8 +258,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the jump's way down** (`jump_preview_v5.mp4`,
-   `jump_v5_over_v4.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the jump's arms** (`jump_preview_v6.mp4`,
+   `jump_v6_over_v5.png` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none

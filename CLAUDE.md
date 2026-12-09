@@ -5774,8 +5774,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   was the way up run backwards (user: "it is played forward at the beginning and reverse
   when coming back down"); now the front arm floats on up and both arms come round to the
   sides and the front, the leading leg goes long and reaches for the ground with the
-  trailing one after it, and the trunk comes upright. `jump_preview_v5.mp4` is with the
-  user, not answered.
+  trailing one after it, and the trunk comes upright. **Fifth note, the same day (`b73fa26`):**
+  both arms lift in front and are not a mirror (user: "lets have both arms lift infront of
+  the body, but not mirror eachother"): the left high and nearly straight, the right lower,
+  more bent and a little later; the arm lifted behind is gone. `jump_preview_v6.mp4` is
+  with the user, not answered.
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two

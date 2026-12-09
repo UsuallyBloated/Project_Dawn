@@ -209,4 +209,26 @@ ahead".
   trailing foot's last 6 cm come down in that blend; in the video it is one frame.
 - Verified: the build's checks for every clip (jump: straightest leg 0.947, knee line
   0.007 m, arms clear), the probe (71). `check_all.ps1` not rerun; not tried in the running
-  game. Sent `jump_preview_v5.mp4` and `jump_v5_over_v4.png` (new over old). No answer yet.
+  game. Sent `jump_preview_v5.mp4` and `jump_v5_over_v4.png` (new over old). Answered the
+  same day: the next subsection.
+
+### The jump's fifth note: both arms in front, not a mirror (`b73fa26`)
+
+The user on v5: "lets have both arms lift infront of the body, but not mirror eachother."
+That replaces the third note's arm behind.
+
+- Both arms swing through in the wind-up's spring and lift in front. The high arm (the left)
+  is further through at the take-off (swing 40 forward), goes to 105 forward with the elbow
+  at 24, the fist above the brow, its top at share 0.58. The low arm (the right) is at 14
+  forward at the take-off, its top later (0.66) and lower: 46 forward, the elbow at 52, the
+  fist in front of the chest, held closer to the body.
+- A first try (the low arm 60 forward, elbow 56, a little out to the side) read as both hands
+  up, nearly a mirror from the front and the back. A different height alone is not enough:
+  the low arm also had to be a different shape (forearm level at the chest, not raised).
+- The way down is unchanged: both arms out to the sides, landing forward and wide. The legs,
+  the trunk and its turn are unchanged (the chest still turns the high arm's shoulder
+  forward).
+- `JUMP_ARM_FRONT` and `JUMP_ARM_BACK` are now `JUMP_ARM_HIGH` and `JUMP_ARM_LOW`.
+- Verified: the build's checks for every clip (arms clear of the body), the probe (71).
+  `check_all.ps1` not rerun; not tried in the running game. Sent `jump_preview_v6.mp4` and
+  `jump_v6_over_v5.png` (new over old). No answer yet.
