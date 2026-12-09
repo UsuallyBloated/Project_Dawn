@@ -7,7 +7,7 @@ metadata/clips = {
 "fall": { "length": 0.8000, "loop": true },
 "idle": { "length": 3.2000, "loop": true },
 "jump": { "length": 0.7000, "loop": false },
-"land": { "length": 0.4667, "loop": false },
+"land": { "length": 0.5333, "loop": false },
 "run": { "length": 1.0667, "loop": true, "ground_speed": 2.482, "from_speed": 2.00 },
 "walk": { "length": 0.8000, "loop": true, "ground_speed": 1.056, "from_speed": 0.00 },
 "windup": { "length": 0.2000, "loop": false }
