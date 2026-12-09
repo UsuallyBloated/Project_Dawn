@@ -4606,6 +4606,29 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   looking down, and speed (35% to 70% of a run, the decided numbers). A glide and a dive key
   are client only: the server already moves a swimmer by the length of the direction sent,
   as it does a flier. Speed and air are decided numbers on both sides.
+  **The glide, the dive key and the surface from below BUILT 2026-12-09 (user: "sounds
+  great. go ahead!") on `feat/swimming-air`, client only, local** (client `a7d2ed5` to
+  `af37edb` in `F:\Projects\Project_Dawn-terrain`; no server change; session note
+  `session_2026_12_09_swim_glide_pose_relay.md`; `swimming_air_checklist.md` section 6, 13
+  rows, the sheet now 44). `scripts/swim_glide.gd`: a swimmer's velocity eases toward what the
+  keys ask (95% in 0.5 s) and drifts to a stop (speed / 3.5 m: 0.5 m with no skill, 1 m with
+  all of it), FlyGlide's math at slower rates; each Move carries where the ease goes over the
+  next tick, never longer than 1, so the server swims the same track. A run carried into the
+  water goes on at a swimmer's speed. Shift (the rebindable "Swim / Fly Down", the flight's
+  key) dives with the camera level, Space rises, together they cancel; in water Shift stops a
+  cast. The water shader draws the surface's underside (a bright window of sky about fifty
+  degrees overhead, a dark mirror round it, dim at night via `ZoneWater`). Probe
+  `probe_swimming.gd` 22 checks, five planted faults each caught; all 23 checks and all 36
+  probes green against `server-terrain`. My numbers, the user's to change: the two rates.
+  **The pose relay DESIGNED 2026-12-09: `docs/design/pose_relay.md`, five decisions waiting
+  on the user (its section 8), nothing built.** The user's rule of 12-02 (other players see a
+  character sitting, swimming, and later fishing): the server works out a pose per player
+  from its own state (Flying, Swimming, Lying for feign death, Sitting, Crouching, Standing),
+  fans `PlayerPose { id, pose }` on change to the players who can see them (never the player,
+  at most one per 500 ms, the jump relay's shape), and sends it after every `EntitySpawn` of
+  a player not standing. EverQuest's `OP_SpawnAppearance` is the precedent (read in EQEmu's
+  source). Recommended: ride the unshipped PD_W0033; a cosmetic crouch flag on `Move`; feign
+  shows as lying; poses drawn on the capsule until a race has clips.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
