@@ -127,13 +127,25 @@ terrain unchanged). Report clean, server suite and all 23 checks green. Renders:
 `F:\Projects\terrain_sample_renders\wraith_gate\d_wraith_gate.png` and `custom_3.png`. Two rows
 in the sheet's section 8.
 
+## 8. The river designed (`docs/design/rivers_and_currents.md`)
+
+Seven decisions wait on the user. Researched, with most wikis refusing automated readers:
+GW2's Janthir Wilds rivers carry a player who falls in (a forum thread; a reply found them
+"more annoying than fun" around fishing); Minecraft's flowing water pushes players and mobs
+alike at about 1.39 m/s and not a creative flier; WoW's swimming page has no current; nothing
+confirmed for EverQuest, and EQEmu's water regions carry no flow. Surveyed the candidate
+ground east of Scar Tarn: about 23 to 33 m against the tarn's 29 m level, room for a gentle
+stream only. Exploit points the design closes: a river as a road faster than running, the
+current as an AFK Swimming farm, a fall as a clamp, a trap a fresh swimmer cannot leave.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
 - The pose relay's look in play (`pose_relay_checklist.md`), and my three numbers: a seat at
   40% height, the crouch's lean, the swimmer's depth.
 - The user's eye on the mountains' foot and the Wraith Gate renders.
-- Next by the agreed order: the river design (a doc with decisions, no build), then the WSL fuzz
-  hour on the `walk` target while the animation session is idle.
+- The river design's seven decisions (`rivers_and_currents.md` section 8).
+- Next by the agreed order: the WSL fuzz hour on the `walk` target while the animation session
+  is idle.
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.

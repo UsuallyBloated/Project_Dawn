@@ -4421,8 +4421,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   each hand-placed rock to its own sink. Hashes: terrain `eb112b5511cc`, obstacles
   `10ee8623f3e9` (44,728 prisms). The author's report is clean, the server suite (539 unit, 219
   world) and all 23 checks green; renders in `F:\Projects\terrain_sample_renders\mountain_foot`
-  and `\wraith_gate`; `terrain_and_swimming_checklist.md` section 8 (7 rows). Next by the
-  agreed order: a river design (decisions first), then a fuzz hour on the `walk` target.
+  and `\wraith_gate`; `terrain_and_swimming_checklist.md` section 8 (7 rows). **The river
+  DESIGNED the same day: `docs/design/rivers_and_currents.md`, seven decisions waiting on the
+  user (its section 8), nothing built**: a sloped water along a line, a current that carries
+  swimmers (never waders, fliers, pets, corpses or bags) under two hard rules (a fresh swimmer
+  always makes headway; swim plus current never beats a run), falls into pools deep enough to
+  catch a body, fords where crossings are needed, and the current never training Swimming.
+  Recommended site: a stream of about 600 m from the eastern range's foot into Scar Tarn. No
+  wire change. Then, by the agreed order, a fuzz hour on the `walk` target.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
