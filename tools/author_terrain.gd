@@ -263,6 +263,7 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 	var half := gs * cell * 0.5
 	var noises := make_noises(features)
 	var outside: PackedFloat32Array = terrain.get("outside", PackedFloat32Array())
+	var depth: PackedFloat32Array = terrain.get("depth", PackedFloat32Array())
 	var mountains: Array = features.get("mountains", [])
 	var heights := PackedFloat32Array()
 	heights.resize((gs + 1) * (gs + 1))
@@ -274,6 +275,9 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 			if not outside.is_empty() and outside[i] > 0.0:
 				for f in mountains:
 					h += mountain_height(f, noises, p, outside[i])
+			elif not depth.is_empty():
+				for f in mountains:
+					h += talus_inside(f, noises, p, depth[i])
 			heights[i] = snappedf(h, HEIGHT_STEP)
 	return heights
 
@@ -378,11 +382,22 @@ static func _distance_line(f: PackedFloat64Array, n: int) -> PackedFloat64Array:
 	return d
 
 
-# What the mountains add at a vertex `d` metres outside the edge: the cliff at
-# the foot, then the flank behind it with its crags.
+# What the mountains add at a vertex `d` metres outside the edge: the scree at
+# the foot (`talus_at`, carried under the cliff so the step at the edge is the
+# cliff's alone), the cliff, then the flank behind it with its crags.
+#
+# The cliff's height varies along the edge (`cliff_height` +/- `cliff_vary`,
+# with short buttresses on top), so the foot is no even wall. Whatever the
+# noise, the first `guard_depth` metres always rise `face_rise` a metre: at
+# 10 m cells that is 30 m over the first row of cells, a face (past 60
+# degrees) on every triangle with a corner on each side of the edge, so the
+# walkable world stays closed (the report's walk, the server's
+# nobody_walks_out_of_the_zone).
 static func mountain_height(f: Dictionary, noises: Dictionary, p: Vector2, d: float) -> float:
-	var face_depth: float = f["face_depth"]
-	var h := float(f["face_rise"]) * minf(d, face_depth)
+	var face_rise: float = f["face_rise"]
+	var cliff := cliff_height_at(f, noises, p)
+	var face_depth := cliff / face_rise
+	var h := talus_at(f, noises, p) + face_rise * minf(d, face_depth)
 	if d > face_depth:
 		var back := d - face_depth
 		var tall := 1.0 + float(f.get("range_noise", 0.0)) * (n01(noises["ranges"], p.x, p.y) * 2.0 - 1.0)
@@ -390,6 +405,46 @@ static func mountain_height(f: Dictionary, noises: Dictionary, p: Vector2, d: fl
 		var grown := smoothstep01(clampf(back / maxf(float(f.get("crag_fade", 1.0)), 1.0), 0.0, 1.0))
 		h += float(f.get("crag_height", 0.0)) * grown * (n01(noises["peaks"], p.x, p.y) - 0.4)
 	return minf(h, float(f.get("max_height", INF)))
+
+
+# The cliff's height at the foot at p: `cliff_height` varied by a broad noise
+# (`cliff_vary` of it either way) and short buttresses (`buttress_height` from
+# top to bottom), never under `face_rise` x `guard_depth`. Without the newer
+# keys it is the old even cliff, `face_rise` x `face_depth`.
+static func cliff_height_at(f: Dictionary, noises: Dictionary, p: Vector2) -> float:
+	var face_rise: float = f["face_rise"]
+	var floor_h := face_rise * float(f.get("guard_depth", f["face_depth"]))
+	if not f.has("cliff_height"):
+		return face_rise * float(f["face_depth"])
+	var h := float(f["cliff_height"]) * (1.0 + float(f.get("cliff_vary", 0.0)) * (n01(noises["cliff"], p.x, p.y) * 2.0 - 1.0))
+	h += float(f.get("buttress_height", 0.0)) * (n01(noises["buttress"], p.x, p.y) - 0.5)
+	return maxf(h, floor_h)
+
+
+# The scree at the foot at p: up to `talus_height`, laid in stretches where its
+# noise is past `talus_cover` and nowhere within `talus_clear` metres of a door
+# (a road climbs to each). Under the mountains it is carried at full height;
+# inside the edge it falls away over `talus_run` metres (`talus_inside`), a
+# walkable apron up to the cliff.
+static func talus_at(f: Dictionary, noises: Dictionary, p: Vector2) -> float:
+	var top := float(f.get("talus_height", 0.0))
+	if top <= 0.0:
+		return 0.0
+	var cover := float(f.get("talus_cover", 0.0))
+	var lay := smoothstep01(clampf((n01(noises["talus"], p.x, p.y) - cover) / maxf(1.0 - cover, 0.01) * 2.0, 0.0, 1.0))
+	var clear := float(f.get("talus_clear", 0.0))
+	for door in [Layout.NORTH_DOOR, Layout.EAST_DOOR, Layout.SOUTH_DOOR]:
+		lay *= smoothstep01(clampf((p.distance_to(door) - clear) / 100.0, 0.0, 1.0))
+	return top * lay
+
+
+# The scree a vertex `depth` metres inside the edge carries: the foot's scree
+# falling away to nothing at `talus_run`.
+static func talus_inside(f: Dictionary, noises: Dictionary, p: Vector2, depth: float) -> float:
+	var run := float(f.get("talus_run", 0.0))
+	if run <= 0.0 or depth >= run:
+		return 0.0
+	return talus_at(f, noises, p) * smoothstep01(1.0 - depth / run)
 
 
 # A noise source of the given wavelength, whose values n01() reads as 0 to 1.
@@ -420,11 +475,19 @@ static func make_noises(features: Dictionary) -> Dictionary:
 			if float(f.get("vary", 0.0)) > 0.0 else null)
 	var crag_wavelength := 260.0
 	var range_wavelength := 900.0
+	var cliff_wavelength := 320.0
+	var buttress_wavelength := 70.0
+	var talus_wavelength := 450.0
 	for f in features.get("mountains", []):
 		crag_wavelength = float(f.get("crag_wavelength", crag_wavelength))
 		range_wavelength = float(f.get("range_wavelength", range_wavelength))
+		cliff_wavelength = float(f.get("cliff_wavelength", cliff_wavelength))
+		buttress_wavelength = float(f.get("buttress_wavelength", buttress_wavelength))
+		talus_wavelength = float(f.get("talus_wavelength", talus_wavelength))
 	return {"layers": layers, "varies": varies, "crest": _noise(101, 95.0, 2),
 		"peaks": _noise(202, crag_wavelength, 3), "ranges": _noise(203, range_wavelength, 2),
+		"cliff": _noise(205, cliff_wavelength, 2), "buttress": _noise(206, buttress_wavelength, 2),
+		"talus": _noise(207, talus_wavelength, 2),
 		"scarp": _noise(404, SCARP_BEND_WAVELENGTH, 2)}
 
 

@@ -141,6 +141,15 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	var on_rim := 0
 	var on_road := 0
 	var off_ground := 0
+	# The rocks stood by hand (ZoneLayout.ROCKS, the only crags) are each sunk
+	# on purpose: its kind's sink for its size, and any sink of its own. Found
+	# by where they stand.
+	var crag_sink: float = ZoneFlora.KINDS["crag"]["sink"]
+	var rock_depth := {}
+	for rock in ZoneLayout.ROCKS:
+		var w := ZoneLayout.to_world_xz(rock["at"])
+		rock_depth[Vector2i(roundi(w.x * 10.0), roundi(w.y * 10.0))] = 			crag_sink * float(rock.get("scale", 1.0)) + float(rock.get("sink", 0.0))
+	var kinds := flora.placed_kinds()
 	for i in first.size():
 		var p := first[i]
 		var flat := ZoneLayout.to_map(p)
@@ -148,7 +157,10 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 			in_town += 1
 		if not ZoneLayout.inside(flat):
 			on_rim += 1
-		if absf(p.y - terrain.height_at(p.x, p.z)) > GROUND_SLACK:
+		var meant := terrain.height_at(p.x, p.z)
+		if kinds[i].begins_with("crag#"):
+			meant -= float(rock_depth.get(Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0)), INF))
+		if absf(p.y - meant) > GROUND_SLACK:
 			off_ground += 1
 		# The roads are checked on every eighth thing: the test walks every
 		# road segment, and 40,000 of those is a minute.

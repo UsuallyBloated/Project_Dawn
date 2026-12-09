@@ -13,6 +13,13 @@ extends SceneTree
 #   godot --headless --path . -s tools/suggest_cliff_rocks.gd -- edge <x> <z> <bearing>
 #       where the walkable edge (the mountains' foot) is from a point along a
 #       compass bearing (0 north, 90 east)
+#   godot --headless --path . -s tools/suggest_cliff_rocks.gd -- foot <server data dir> [spacing] [seed]
+#       clusters of crags all the way round the mountains' foot (every basin's
+#       edge), one cluster about every `spacing` metres (default 90), leaving
+#       out every rock the terrain author's report would fail (a road, a camp's
+#       spawn ground, an NPC, the town, a set piece's clearing, water) and the
+#       ground by the doors and the pass. The rows go between the FOOT_BEGIN
+#       and FOOT_END markers in ROCKS.
 #
 # Map coordinates (x east, z north), metres. A rock is sized to the cliff
 # behind it, and the two long crags (variants 3 and 4) are turned to lie along
@@ -66,6 +73,9 @@ func _initialize() -> void:
 				float(a[5]) if a.size() > 5 else 45.0, 0.0)
 		"edge":
 			_edge(Vector2(float(a[1]), float(a[2])), float(a[3]))
+		"foot":
+			_rng.seed = int(a[3]) if a.size() > 3 else 4242
+			_foot(a[1], float(a[2]) if a.size() > 2 else 90.0)
 		_:
 			printerr("Unknown mode %s" % a[0])
 			quit(2)
@@ -215,3 +225,136 @@ func _edge(from: Vector2, bearing_deg: float) -> void:
 	var last := from + dir * d
 	print("The edge is %.0f m from (%d, %d) along %.0f degrees: the last point inside is (%d, %d)." % [
 		d, int(from.x), int(from.y), bearing_deg, roundi(last.x), roundi(last.y)])
+
+
+# --- The mountains' foot ------------------------------------------------------
+
+# A cluster at the foot: up to this many crags, strung along the edge over
+# about FOOT_CLUSTER_SPAN metres, the largest of them sized to stand against a
+# cliff 30 to 85 m high. Nothing is stood this near a door or the pass.
+const FOOT_CLUSTER_MAX := 5
+const FOOT_CLUSTER_SPAN := 40.0
+const FOOT_SCALE := Vector2(1.6, 3.2)
+const FOOT_DOOR_CLEAR := 90.0
+const FOOT_PASS_CLEAR := 110.0
+# A rock's middle stands this share of its footprint in from the edge (its back
+# then reaches into the face) plus FOOT_IN metres, sunk FOOT_SINK of its
+# footprint so its low side is not in the air on the scree.
+const FOOT_IN := 2.0
+const FOOT_DEPTH_SHARE := 0.55
+const FOOT_SINK := 0.12
+
+var _camps: Array = []
+var _npcs: Array = []
+var _curves: Array = []
+
+
+func _foot(data_dir: String, spacing: float) -> void:
+	_camps = Author.parse_camps(data_dir.path_join("zone_camps.toml"))
+	_npcs = Author.parse_npcs(data_dir.path_join("npcs.toml"))
+	if _camps.is_empty():
+		printerr("No camps read from %s (pass the server's data dir)." % data_dir)
+		return
+	_curves = Layout.road_curves()
+	var kept := 0
+	var left_out := 0
+	for outline in Layout.basin_outlines():
+		var n := outline.size()
+		var perimeter := 0.0
+		for i in n:
+			perimeter += outline[i].distance_to(outline[(i + 1) % n])
+		var t := spacing * _rng.randf_range(0.2, 0.8)
+		while t < perimeter:
+			var cluster := _rng.randi_range(1, FOOT_CLUSTER_MAX)
+			var start := t
+			for k in cluster:
+				var along := start + float(k) * FOOT_CLUSTER_SPAN / float(cluster) + _rng.randf_range(-4.0, 4.0)
+				var row := _foot_rock(outline, fposmod(along, perimeter))
+				if row.is_empty():
+					left_out += 1
+				else:
+					print(row)
+					kept += 1
+			t += spacing * _rng.randf_range(0.6, 1.4)
+	print("\t# %d rocks at the foot (%d left out where the report would fail)." % [kept, left_out])
+
+
+# The rock at `along` metres round `outline`, or "" when it would stand where
+# the report fails it.
+func _foot_rock(outline: PackedVector2Array, along: float) -> String:
+	var n := outline.size()
+	var walked := 0.0
+	var at := outline[0]
+	var dir := Vector2.RIGHT
+	for i in n:
+		var a := outline[i]
+		var b := outline[(i + 1) % n]
+		var seg := a.distance_to(b)
+		if walked + seg >= along:
+			dir = (b - a) / seg
+			at = a + dir * (along - walked)
+			break
+		walked += seg
+	var inward := Vector2(-dir.y, dir.x)
+	if not Layout.inside(at + inward * 6.0):
+		inward = -inward
+	for door in [Layout.NORTH_DOOR, Layout.EAST_DOOR, Layout.SOUTH_DOOR]:
+		if at.distance_to(door) < FOOT_DOOR_CLEAR:
+			return ""
+	if absf(at.x - Layout.PASS_X) < Layout.PASS_HALF_WIDTH + FOOT_PASS_CLEAR \
+			and at.y > Layout.PASS_SOUTH - FOOT_PASS_CLEAR and at.y < Layout.PASS_NORTH + FOOT_PASS_CLEAR:
+		return ""
+	var variant := _pick_variant()
+	var scale := _rng.randf_range(FOOT_SCALE.x, FOOT_SCALE.y)
+	var radius := Models.footprint_radius("crag", variant) * scale
+	var p := at + inward * (radius * FOOT_DEPTH_SHARE + FOOT_IN)
+	if not _foot_clear(p, radius):
+		return ""
+	var yaw := _rng.randf() * 360.0
+	if variant in LONG_VARIANTS:
+		yaw = fposmod(rad_to_deg(atan2(dir.y, -dir.x)) + _rng.randf_range(-25.0, 25.0), 360.0)
+	return "\t{\"at\": Vector2(%d, %d), \"variant\": %d, \"yaw\": %.1f, \"scale\": %.1f, \"sink\": %.1f}," % [
+		roundi(p.x), roundi(p.y), variant, roundf(yaw / 5.0) * 5.0, scale, snappedf(radius * FOOT_SINK, 0.5)]
+
+
+func _pick_variant() -> int:
+	var total := 0.0
+	for v in VARIANT_WEIGHTS:
+		total += VARIANT_WEIGHTS[v]
+	var throw := _rng.randf() * total
+	for v in VARIANT_WEIGHTS:
+		throw -= VARIANT_WEIGHTS[v]
+		if throw <= 0.0:
+			return v
+	return 1
+
+
+# The terrain author's rock checks (_report_rocks), but the water's: a rock in
+# the edge, out of the town, off the roads, the camps' spawn ground, the NPCs,
+# the set pieces' clearings, and clear of every water.
+func _foot_clear(at: Vector2, radius: float) -> bool:
+	if not Layout.inside(at) or at.length() < Layout.TOWN_CLEARING + radius:
+		return false
+	for curve in _curves:
+		var pts: PackedVector2Array = curve["points"]
+		for i in pts.size() - 1:
+			if Author.segment_distance(at, pts[i], pts[i + 1]) < float(curve["half_width"]) + radius + Author.ROCK_ROAD_GAP + 4.0:
+				return false
+	var w := Layout.to_world_xz(at)
+	for c in _camps:
+		if w.distance_to(c["pos"]) < radius + float(c["radius"]) + Author.ROCK_SPAWN_GAP + 4.0:
+			return false
+	for npc in _npcs:
+		if w.distance_to(npc["pos"]) < radius + Author.ROCK_SPAWN_GAP + 4.0:
+			return false
+	for site_name in Layout.SITES:
+		var clearing: float = Layout.SITE_CLEARINGS.get(site_name, Layout.SITE_CLEARING)
+		if at.distance_to(Layout.SITES[site_name]) < clearing + radius + 4.0:
+			return false
+	for extra in Layout.EXTRA_CLEARINGS:
+		if at.distance_to(extra[0]) < float(extra[1]) + radius + 4.0:
+			return false
+	for water in Layout.WATERS:
+		if at.distance_to(water["center"]) < float(water["radius"]) + radius + 30.0:
+			return false
+	return true

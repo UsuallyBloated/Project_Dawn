@@ -97,5 +97,16 @@ nothing; "it did not work" is best reported with `/loc` and what you saw.
 - [ ] **Pull a mob so that a tor is between you and it** → it comes round the rock (it may slide along it first) and reaches you; it is not left standing for good. notes:
 - [ ] **The journal's `world health` lines for the sitting** → `over_budget=0`; the worst tick no worse than before the rocks (the last reading was 13 ms). notes:
 
+## 8 — The mountains' foot (2026-12-09)
+
+The cliff that closes the zone now varies from about 30 to 85 m, with buttresses on top, scree
+aprons up to 20 m in some stretches, and clusters of large crags all along its foot (546 rocks).
+
+- [ ] **Walk along the foot in the east arm, the war camp's vale and under the barrow hills** → the cliff rises and falls, crags stand at its foot in clusters, and it no longer reads as one even wall. notes:
+- [ ] **Walk up a scree apron to the cliff** → the slope is walkable, the cliff above it is not; nothing lets you climb out. notes:
+- [ ] **Try to climb out over a crag or a buttress anywhere** → never; a crag stops a body and is never stood on, and the cliff above refuses the step. notes:
+- [ ] **Walk to each of the three doors** → the ground by the doors is as before (no scree, no crags within about 90 m). notes:
+- [ ] **Look at the crags from the side, on scree** → none hangs in the air on its downhill side. notes:
+
 ## Notes / observations
 -

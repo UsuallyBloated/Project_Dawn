@@ -398,17 +398,36 @@ keep_above = 8.0
 # ridges' own footprints counted as inside so a ridge keeps its shape) is
 # mountain, so nobody walks out of the zone. A grid vertex is inside or it is
 # not; an outside vertex is `d` metres from the nearest inside one (never less
-# than a cell) and is raised by face_rise x d over the first face_depth metres:
-# 30 m in the first 10, about 72 degrees, so every triangle with a corner on
-# each side of the edge is a face whatever the ground under it does. That
-# cliff is the range's foot. Behind it the flank climbs towards flank_height
-# (steep at the foot and easing, over flank_run metres), the range standing
-# taller and lower along its length by range_noise in ranges range_wavelength
-# long, with crags crag_wavelength apart that grow in over crag_fade metres.
-# Nothing behind the foot is ever walked on, so only its look matters.
+# than a cell) and is raised by face_rise x d up the cliff at the foot. The
+# first guard_depth metres always rise that way: 30 m in the first 10, about
+# 72 degrees, so every triangle with a corner on each side of the edge is a
+# face whatever the ground under it does. Above that the cliff's height varies
+# along the edge (cliff_height, cliff_vary of it either way over stretches
+# cliff_wavelength long, plus buttresses buttress_height from top to bottom
+# buttress_wavelength apart), so the foot is no even wall: about 30 to 85 m.
+# In stretches (talus_cover of its noise, talus_wavelength long) scree up to
+# talus_height lies at the foot, carried under the cliff and falling away
+# inside the edge over talus_run metres, a walkable apron; none within
+# talus_clear metres of a road's door. Behind the cliff the flank climbs
+# towards flank_height (steep at the foot and easing, over flank_run metres),
+# the range standing taller and lower along its length by range_noise in
+# ranges range_wavelength long, with crags crag_wavelength apart that grow in
+# over crag_fade metres. Nothing behind the foot is ever walked on, so only
+# its look matters.
 [[mountains]]
 face_rise = 3.0
 face_depth = 20.0
+guard_depth = 10.0
+cliff_height = 55.0
+cliff_vary = 0.45
+cliff_wavelength = 320.0
+buttress_height = 20.0
+buttress_wavelength = 70.0
+talus_height = 20.0
+talus_cover = 0.4
+talus_wavelength = 450.0
+talus_run = 70.0
+talus_clear = 150.0
 flank_height = 230.0
 flank_run = 190.0
 range_noise = 0.45
