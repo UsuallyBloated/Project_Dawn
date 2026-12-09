@@ -4409,6 +4409,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **Not shipping yet (user, 2026-12-01, asked whether to ship the terrain, swimming and air
   in one zip and one redeploy: "we arent dont yet").** The side branches stay local and
   nothing is merged, exported or deployed until the user says the build is done.
+  **The mountains' foot broken up and the Wraith Gate cliff dressed, 2026-12-09 (user, on the
+  next terrain steps: "This all sounds great. Go ahead."), on `feat/swimming-air` in both repos,
+  local** (client `0e1ad07`, `5ee4929`, `a674154`; server `6d54d45`, `3a2347a`; session note
+  `session_2026_12_09_swim_glide_pose_relay.md` sections 6 and 7). The cliff that closes the
+  zone varies along its length (about 30 to 85 m, buttresses on top), scree aprons up to 20 m lie
+  at its foot in stretches (none within 150 m of a door), and 546 large crags stand in clusters
+  all round it (`suggest_cliff_rocks.gd`'s new foot mode); the first 10 m past the edge still
+  rise 30 m, so every triangle across the edge stays a face. The Wraith Gate's foot has 26 crags
+  at two to three times life in place of its life-size ones. `check_zone_scenery.gd` now holds
+  each hand-placed rock to its own sink. Hashes: terrain `eb112b5511cc`, obstacles
+  `10ee8623f3e9` (44,728 prisms). The author's report is clean, the server suite (539 unit, 219
+  world) and all 23 checks green; renders in `F:\Projects\terrain_sample_renders\mountain_foot`
+  and `\wraith_gate`; `terrain_and_swimming_checklist.md` section 8 (7 rows). Next by the
+  agreed order: a river design (decisions first), then a fuzz hour on the `walk` target.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

@@ -91,11 +91,49 @@ build settled.
 - **Records on the branch:** rule A9 in `invariants.md`, the probe row in `commands.md`,
   `pose_relay_checklist.md` (two seats, 24 rows).
 
+## 6. The mountains' foot broken up (client `0e1ad07`, server `6d54d45`)
+
+The user, asked what was next for terrain: "This all sounds great. Go ahead." (in order: the
+mountains' foot, a river design, bigger rocks at the Wraith Gate, a fuzz hour). On
+`feat/terrain-sample`'s descendant `feat/swimming-air`, local.
+
+- **Ground** (`tools/author_terrain.gd`, `[[mountains]]` in `data/terrain_features.toml`): the
+  cliff at the zone's edge varies along its length (`cliff_height` 55 m, `cliff_vary` 45%
+  either way, buttresses `buttress_height` 20 m), so the foot runs about 30 to 85 m; scree
+  aprons up to 20 m in stretches, carried under the cliff and falling away inside the edge over
+  70 m, none within 150 m of a road's door. The first `guard_depth` 10 m past the edge still
+  rise 30 m whatever the noise, so every triangle across the edge stays a face.
+- **Rocks:** at 10 m cells the ground's variation alone read as too subtle in the renders;
+  clusters of large crags did the work. `tools/suggest_cliff_rocks.gd` gained a foot mode that
+  walks every basin's edge and writes 546 rocks between the `FOOT_BEGIN` and `FOOT_END` markers
+  in `ZoneLayout.ROCKS`, leaving out every rock the author's report would fail. I carried it all
+  the way round rather than sending a sample first.
+- **Check:** `check_zone_scenery.gd` held every hand-placed rock to the scatter's 1.5 m sink, and
+  planted order is by bucket, not by row; it now matches each rock to its row by position and
+  holds it to its own declared sink (a rock with no row fails).
+- Server: `terrain.toml` hash `eb112b5511cc`, obstacles 44,716 prisms, hash `709ebfead2d7`.
+  The author's report is clean (nothing outside the edge walked to); the server suite (539 unit,
+  219 world: nobody walks out, no pocket) and all 23 checks and 37 probes green.
+- Renders: `F:\Projects\terrain_sample_renders\mountain_foot\before` and `\after` (custom_2 to
+  custom_6, the same viewpoints).
+- Sheet: `terrain_and_swimming_checklist.md` section 8.
+
+## 7. Bigger rocks along the Wraith Gate cliff (client `5ee4929`, `a674154`; server `3a2347a`)
+
+The 60 m wall read as flat facets with a few life-size crags at its foot. The foot rows in
+`ZoneLayout.ROCKS` are now 26 crags at scale 2.0 to 3.2 in clusters, standing out from the face
+by their own width, plus the four on the lip. Obstacles 44,728 prisms, hash `10ee8623f3e9` (the
+terrain unchanged). Report clean, server suite and all 23 checks green. Renders:
+`F:\Projects\terrain_sample_renders\wraith_gate\d_wraith_gate.png` and `custom_3.png`. Two rows
+in the sheet's section 8.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
 - The pose relay's look in play (`pose_relay_checklist.md`), and my three numbers: a seat at
   40% height, the crouch's lean, the swimmer's depth.
-- Still flagged: Enduring Breath, breaking up the mountains' foot cliff, the WSL fuzz hour on
-  the `walk` target, the minimum client not raised. Nothing is shipped: the user's "we arent
-  done yet" stands.
+- The user's eye on the mountains' foot and the Wraith Gate renders.
+- Next by the agreed order: the river design (a doc with decisions, no build), then the WSL fuzz
+  hour on the `walk` target while the animation session is idle.
+- Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
+  "we arent done yet" stands.
