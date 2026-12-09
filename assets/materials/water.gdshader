@@ -3,8 +3,13 @@
 // buffer, so the shallows show the bed and the middle is dark; small ripples
 // move the highlights. No texture: the ripples are sums of sines on the world
 // position, so every client draws the same water.
+//
+// The same sheet is drawn from below for a camera under it (its back face): a
+// swimmer looking up sees a bright window of sky overhead, about fifty degrees
+// wide, and round it the surface mirroring the dark water under it, as still
+// water does. The ripples shake the window's rim.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx;
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 shallow_color : source_color = vec3(0.24, 0.42, 0.40);
@@ -14,6 +19,14 @@ uniform float deep_at = 5.0;
 // Metres over which the water fades in at the shore.
 uniform float shore_fade = 0.35;
 uniform float ripple_height = 0.07;
+// From below: the sky's light through the surface, and the surface where it
+// mirrors the depths instead.
+uniform vec3 under_window_color : source_color = vec3(0.50, 0.80, 0.82);
+uniform vec3 under_mirror_color : source_color = vec3(0.03, 0.11, 0.14);
+// How bright the sky over the water is: 1 by day, little at night. The
+// underside is lit by nothing in the scene (the sun is on its far side), so
+// scripts/zone/zone_water.gd sets this from the game's clock.
+uniform float under_light = 1.0;
 
 varying vec3 world_pos;
 
@@ -35,25 +48,46 @@ vec2 ripple_slope(vec2 p, float t) {
 }
 
 void fragment() {
-	// How far the ground behind this pixel lies under the surface, along the
-	// view ray, then as a depth straight down.
-	float raw = texture(depth_texture, SCREEN_UV).r;
-	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
-	behind.xyz /= behind.w;
-	float through = max(VERTEX.z - behind.z, 0.0);
 	vec3 view_dir = normalize(VERTEX);
 	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	float below = through * abs(dot(view_dir, up_view));
-
-	float deep = clamp(below / deep_at, 0.0, 1.0);
-	ALBEDO = mix(shallow_color, deep_color, deep);
-	// Clear at the very edge, then mostly hiding the bed as it deepens.
-	ALPHA = smoothstep(0.0, shore_fade, below) * mix(0.55, 0.93, deep);
-
 	vec2 slope = ripple_slope(world_pos.xz, TIME) * ripple_height;
-	vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
-	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
-	ROUGHNESS = 0.08;
-	METALLIC = 0.0;
-	SPECULAR = 0.6;
+
+	if (!FRONT_FACING) {
+		// Seen from under the water. How nearly straight up the eye looks at
+		// this pixel, 1 overhead; light from above only gets through within
+		// about 49 degrees of that (0.66), and past it the surface is a
+		// mirror of what lies below. The ripples tilt the surface, which
+		// moves the rim to and fro and puts moving light in the window.
+		float up = abs(dot(view_dir, up_view));
+		float tilt = (slope.x * 0.7 + slope.y) * 0.5;
+		float window = smoothstep(0.60, 0.72, up + tilt);
+		// Brightest straight overhead, and brighter where a ripple leans
+		// toward the eye.
+		float shimmer = mix(0.85, 1.1, smoothstep(0.72, 1.0, up)) + tilt * 5.0;
+		ALBEDO = vec3(0.0);
+		EMISSION = mix(under_mirror_color, under_window_color * shimmer, window) * under_light;
+		ALPHA = mix(0.94, 0.62, window);
+		ROUGHNESS = 1.0;
+		METALLIC = 0.0;
+		SPECULAR = 0.0;
+	} else {
+		// How far the ground behind this pixel lies under the surface, along
+		// the view ray, then as a depth straight down.
+		float raw = texture(depth_texture, SCREEN_UV).r;
+		vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+		behind.xyz /= behind.w;
+		float through = max(VERTEX.z - behind.z, 0.0);
+		float below = through * abs(dot(view_dir, up_view));
+
+		float deep = clamp(below / deep_at, 0.0, 1.0);
+		ALBEDO = mix(shallow_color, deep_color, deep);
+		// Clear at the very edge, then mostly hiding the bed as it deepens.
+		ALPHA = smoothstep(0.0, shore_fade, below) * mix(0.55, 0.93, deep);
+
+		vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+		ROUGHNESS = 0.08;
+		METALLIC = 0.0;
+		SPECULAR = 0.6;
+	}
 }

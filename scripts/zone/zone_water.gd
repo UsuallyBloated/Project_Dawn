@@ -11,9 +11,13 @@ extends Node3D
 # Drawn only, and never a physics body (invariant L2). What the water does to
 # a body is the server's (world/water.rs) and the player's own prediction of
 # it (scripts/player.gd); this node also washes the screen when the camera is
-# under a surface.
+# under a surface, and tells the shader how bright the sky is, for the
+# surface seen from below (its underside is lit by nothing in the scene).
 
 const SHADER := preload("res://assets/materials/water.gdshader")
+# The game's clock (autoloads/time_of_day.gd), found by path so a tool that
+# loads this script without the autoloads still compiles.
+const CLOCK_PATH := ^"/root/TimeOfDay"
 
 @export var terrain_path := NodePath("../TerrainMesh")
 
@@ -22,6 +26,8 @@ const SHADER := preload("res://assets/materials/water.gdshader")
 const UNDER_COLOR := Color(0.06, 0.24, 0.28)
 const UNDER_ALPHA := Vector2(0.38, 0.72)
 const UNDER_FULL_AT := 6.0
+# How bright the surface is from below in the dark of night, against 1 by day.
+const UNDER_NIGHT_LIGHT := 0.12
 
 # The surface of each water, by name, for the tools.
 var surfaces: Dictionary = {}
@@ -62,6 +68,21 @@ func _process(_delta: float) -> void:
 	if _wash.visible:
 		var t := clampf(depth / UNDER_FULL_AT, 0.0, 1.0)
 		_wash.color = Color(UNDER_COLOR, lerpf(UNDER_ALPHA.x, UNDER_ALPHA.y, t))
+		# Only a camera under a surface sees its underside, so the sky's
+		# brightness is read only then.
+		var light := under_light_now()
+		for surface: MeshInstance3D in surfaces.values():
+			(surface.material_override as ShaderMaterial).set_shader_parameter(&"under_light", light)
+
+
+# How bright the sky over the water is for the surface seen from below: 1 by
+# day, UNDER_NIGHT_LIGHT in the dark, between through dusk and dawn. 1 where no
+# clock runs (a tool).
+func under_light_now() -> float:
+	var clock := get_node_or_null(CLOCK_PATH)
+	if clock == null or not clock.has_method("night_factor"):
+		return 1.0
+	return lerpf(1.0, UNDER_NIGHT_LIGHT, clampf(clock.night_factor(), 0.0, 1.0))
 
 
 func build() -> void:
