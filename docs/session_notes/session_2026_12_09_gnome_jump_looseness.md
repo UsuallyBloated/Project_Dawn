@@ -506,3 +506,80 @@ behind and catch up. It goes once and stops.
 - A dead Gnome, who already lies down and keeps breathing, now shifts his weight too (the
   death clip is what is missing).
 - The model grew by half (three 96-frame clips, sampled every frame by the exporter).
+
+## The idle's third note: he looks round, the torso softly following
+
+The user, on `idle_preview_v3.mp4`: "pretty fucking cool. nice work. please have the the
+head look around and the torso to softly follow". (So the weight shift stands as built.)
+
+### The shape
+
+A look is made the way the shift is: one loop of a stand, the same breath, in which he looks
+round and comes back; the stand exactly at both ends (6 frames); played by the game between
+loops. Not part of the loop (a look every 3.2 s would be a metronome) and not code turning
+bones in the game (the clip script stays the one source, and the build checks a look like
+any clip).
+
+Measured on the rig first: the head, the chest and the hips are each turned from straight
+ahead (the head does not ride the chest's twist; the neck's two bones share each), and more
+than 0 is to his left for all three.
+
+- **Two looks from each stand, not one mirrored.** The long look (`LOOK_LONG`): the head goes
+  40 degrees to his left between frames 8 and 22 (half a second), chin 2.5 degrees up, on to
+  46 by frame 40, holds, and is back by frame 75 after passing 1.5 degrees the other way.
+  The double take (`LOOK_TWICE`): a quick glance 27 degrees to his right by frame 15, chin 3
+  degrees down, then on to 47 by frame 36 with the chin at 6, and back by frame 75. Each has
+  a small tilt of the head. The right-footed stand's two are these mirrored, so across both
+  feet he has each look to each side.
+- **The torso follows softly** (`trailing`): the chest takes 30% of the head's turn in the
+  long look (14 degrees) and 24% in the double take (11), starting 4 frames after the head
+  with each of the head's moves spread over 8 frames more, so it is still arriving when the
+  head has stopped and still going home when the head is back. The hips take 7% (3 degrees),
+  5 frames late. The arms hang back from the shoulders by 0.8 of how far the chest has moved
+  in the last 3 frames.
+- **In game** (`scripts/race_animator.gd`): a look after 1 to 3 plain loops since the last
+  (`LOOK_LOOPS_MIN`, `LOOK_LOOPS_MAX`: one starts every 6 to 13 seconds), one of the
+  stand's two at random, the same one drawn again only if it comes up twice; a shift of
+  weight due on the same loop goes first; a look counts as a loop toward the next shift, so
+  the shift keeps its 10 to 19 seconds.
+
+### What was built (`81fa883` on `feat/gnome-animation`, client only, local)
+
+- `tools/blender/gnome_clips.py`: `LOOK_LONG`, `LOOK_TWICE` and the `LOOK_` numbers;
+  `trailing`, `look_pose`, `key_idle_look`; an optional head `tilt` in `key_pose` and
+  `mirror_pose`; four rows in `CLIPS` (`idle_look_long`, `idle_look_twice`,
+  `idle_r_look_long`, `idle_r_look_twice`); each stand one-shot now carries its `edge`.
+- `tools/blender/build_gnome_anims.py`: `check_shift` reads the clip's own `edge`.
+- `scripts/race_animator.gd`: `_looks` beside `_shifts`; `_fidget` (the look or shift in
+  play) and the stand it ends in; `_next_look`; `look_after(loops)` for probes.
+- `tools/blender/preview_gnome_anims.py`: a look's video is its stand as the game plays it
+  (a loop, a look, a loop, the other look, a loop); a shift's is both stands that way.
+- `tools/probe_race_animator.gd`: 143 checks (118).
+- The model: 16 clips; `gnome.glb` is 1,380,884 bytes (958,648).
+
+### Verified
+
+- The build's checks pass; each look's seams with its stand at 0.0000 m (the first cut left
+  0.2 mm at frame 90 from the arms' lag; the heads now come home by frame 75 and the arms
+  lag 3 frames, not 5). `gnome.blend` unchanged.
+- The probe passes: in the middle of a look the head is turned 42 degrees and the chest 11.
+  Five faults planted in the look logic, one at a time, each fail it: a look ending in the
+  other stand; no look ever; a look from the first stand whatever foot he is on; a look
+  going before a shift due on the same loop; a look every loop whatever its count.
+- Looked at: front, quarter and back strips of both looks, the sheet, and
+  `idle_preview_v4.mp4` (16 s: a loop, the long look, a loop, the double take, a loop).
+
+### Calls I made, the user's to overrule
+
+- Two looks a stand, of different character; how far (46 and 47 degrees), how fast, how
+  long held; the chest's share and softness; how often.
+- He looks at nothing in particular: not at his target, not at who spoke.
+- When he looks is each client's own dice, as with the shift.
+
+### Flagged
+
+- The model is 1.38 MB, up from 0.64 MB before the stand's seven new clips (the exporter
+  samples every frame of every joint; each 3.2 s clip is about 105 KB).
+- A dead Gnome now looks round too (the death clip is what is missing).
+- Not filmed in the engine: the hand-overs are exact and the probe holds them, so the
+  Blender preview is the game's picture.

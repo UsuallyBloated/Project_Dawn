@@ -5961,7 +5961,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   stand (after moving or a jump) is always the left-footed one. When he shifts is each
   client's own dice (a fidget; nothing is sent). Build seams exact, probe 118 checks, five
   planted faults each caught. My numbers, the user's to change: how often, how far.
-  `idle_preview_v3.mp4` is with the user, not answered.
+  The user on `idle_preview_v3.mp4`: "pretty fucking cool. nice work."
+  **The idle's third note, the same day (`81fa883`):** "please have the the head look around
+  and the torso to softly follow". Two looks from each stand, made as the shift is (one loop
+  of the stand, the stand exactly at both ends, played between loops): a long look (the head
+  40 degrees to one side in half a second, a little up, on to 46, held, back) and a double
+  take to the other side (a quick glance 27 degrees and down, then on to 47, back); the
+  right-footed stand's two are the mirrors. The head leads; the chest takes 30% (24% in the
+  double take) of its turn, starting 4 frames later with each move spread over 8 more; the
+  hips take 7%; the arms hang back. `RaceAnimator` plays a look after 1 to 3 plain loops (one
+  starts every 6 to 13 s), a shift of weight due on the same loop going first. He looks at
+  nothing in particular, and when is each client's own dice. Build seams exact, probe 143
+  checks, five more planted faults each caught. The model is 1.38 MB with its 16 clips (0.64
+  before the stand's seven). `idle_preview_v4.mp4` is with the user, not answered.
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.
