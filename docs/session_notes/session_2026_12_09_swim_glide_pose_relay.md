@@ -172,6 +172,18 @@ WSL, on server `3a2347a` (before the river), an hour each: `walk` 12.6 million w
 `handle_arbitrary` 13.5 million messages, `decode_and_handle` 19.7 million. No crash, timeout
 or out-of-memory.
 
+## 11. The second fuzz hour, the foam handoff, standing on scenery designed
+
+The user: "go ahead with 1 then 3. Please write the plan for 2 and i will pass it to a Fable
+session." The walk fuzz on `b701903` stopped after 44 s on a soak rule: a body far off a 2 m
+random plate walked across the edge of a random river's reach where the river stood 2 m over the
+floor (a wall of water) and was set afloat 0.7 m up. The zone cannot have such an edge (the
+compiled waters are held closed), so the soak now reads the surface at each end of the step
+whatever the ground and counts a step in across an open edge without judging its lift (server
+`d26ce3b`); the crash input passes and is in the corpus; the hour reran. Foam:
+`docs/design/handoff_river_foam.md`. Standing on scenery: `docs/design/standing_on_scenery.md`,
+seven decisions for the user.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.

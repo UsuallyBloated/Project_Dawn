@@ -4456,6 +4456,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   all 38 probes green against the branch. Renders: `F:\Projects\terrain_sample_renders\river_v2`.
   **Flagged:** no foam; the soak bounds the drift from above only, so a current that carried
   nobody is caught by the unit and end-to-end tests, not the soak.
+  **Next, the user's order (2026-12-09: "go ahead with 1 then 3", and the foam to a Fable
+  session):** (1) a second fuzz hour on `walk`, now with rivers: its first run found within 44 s
+  that the soak's wade-in rule assumed every water's edge is closed (a body far off a tiny random
+  plate walked into a river standing over the floor); not a server fault, since the compiled
+  waters are held closed, and the soak now judges the lift against the surface (server
+  `d26ce3b`); the hour reran on it. (2) Foam at the chute and the mouth, handed off:
+  `docs/design/handoff_river_foam.md` (client only, its own worktree `feat/river-foam`). (3)
+  **Standing on scenery DESIGNED: `docs/design/standing_on_scenery.md`, seven decisions waiting
+  on the user (its section 8), nothing built**: a standable flag on flat-topped pieces, the floor
+  under a body asked with the body's own height (TrinityCore's `Map::GetHeight` shape), a solid a
+  wall only where it meets the body's span (so bridges and arches can be walked under), a 0.5 m
+  step, the jump simulated by the server (the `jumping` flag starts a jump from the ground and
+  nothing else), mobs stepping up but never jumping (the evade rule covers a jumped-to perch), a
+  bridge over the Coldrun and the dais and steps made real first; no wire change.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
