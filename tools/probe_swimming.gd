@@ -104,6 +104,7 @@ func _run() -> void:
 	var waded := false
 	var lowest_gap := INF
 	var slowest_afloat := INF
+	var fastest_afloat := 0.0
 	for _i in 600:
 		var before := swimmer.global_position.x
 		var was_swimming: bool = swimmer.is_swimming
@@ -114,6 +115,7 @@ func _run() -> void:
 			waded = true
 		if was_swimming and swimmer.is_swimming:
 			slowest_afloat = minf(slowest_afloat, (swimmer.global_position.x - before) * 60.0)
+			fastest_afloat = maxf(fastest_afloat, (swimmer.global_position.x - before) * 60.0)
 		var ground: float = swimmer._ground_of(terrain, swimmer.global_position.x, swimmer.global_position.z)
 		lowest_gap = minf(lowest_gap, swimmer.global_position.y - ground)
 		if _x(swimmer) > -2.0:
@@ -122,8 +124,8 @@ func _run() -> void:
 	_check(swimmer.is_swimming and absf(swimmer.global_position.y - floating) < 0.06,
 		"over the deep it floats at the floating height (y %.2f, floating %.2f, the bed 4.7 m below)" % [swimmer.global_position.y, floating])
 	_check(lowest_gap > -0.06, "it was never under the ground on the way in (lowest %.3f m)" % lowest_gap)
-	_check(slowest_afloat > run_speed * share * 0.9,
-		"running in, it keeps its way at a swimmer's speed and does not stall at the waterline (slowest %.2f m/s afloat)" % slowest_afloat)
+	_check(slowest_afloat > run_speed * share * 0.9 and fastest_afloat < run_speed * share * 1.05,
+		"running in, it goes on at a swimmer's speed: no stall at the waterline, and none of the run's speed kept (%.2f to %.2f m/s afloat)" % [slowest_afloat, fastest_afloat])
 	var from_x := swimmer.global_position.x
 	await _wait_physics(60)
 	var swim_speed := swimmer.global_position.x - from_x
