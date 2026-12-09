@@ -5783,7 +5783,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   nearly all of it at the touch); the landing clip is two frames longer. **Seventh note,
   the same day (`971972a`):** the head dips on landing (user: "give the head a little more dip
   on impact"): 10 degrees, a frame after the trunk is lowest; it rode the landing level
-  before. `jump_preview_v8.mp4` is with the user, not answered.
+  before. **Eighth note, the same day (`96ba6a1`):** the arms are not a mirror as he lands
+  (user: "after impact the arms appear to be tightly mirrored. can we add variation
+  please"): the left is late and still up in front of him at the bottom of the crouch, the
+  right drops to the side of the thigh first. `jump_preview_v9.mp4` is with the user, not
+  answered.
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two

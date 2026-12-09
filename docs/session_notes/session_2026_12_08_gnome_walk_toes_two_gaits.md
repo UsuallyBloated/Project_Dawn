@@ -265,4 +265,25 @@ The user on v7: "give the head a little more dip on impact."
   is lowest, back to level as he stands. `key_land` builds the stand's pose and adds it.
 - Verified: the build's checks for every clip, the probe (71). `check_all.ps1` not rerun;
   not tried in the running game. Sent `jump_preview_v8.mp4` and `land_v8_over_v7.png` (new
-  over old). No answer yet.
+  over old). Answered the same day: the next subsection.
+
+### The jump's eighth note: the arms are not a mirror as he lands (`96ba6a1`)
+
+The user on v8: "after impact the arms appear to be tightly mirrored. can we add variation
+please." They were exactly mirrored: the landing keyed the stand's crouch, whose two arms
+are one set of numbers.
+
+- `LAND_ARM_HIGH` (the left, the arm that was high in the air) and `LAND_ARM_LOW` (the
+  right) are (share, down, swing, elbow) rows added to the crouch's own arm. Both start
+  higher and further forward than the crouch has them, nearer where the jump left them
+  (which also makes the join from the air smaller).
+- The left is late: at the bottom of the crouch it is still up in front of him (about 35
+  degrees forward, elbow about 62) and a little out, and it is the last thing to settle.
+- The right drops first: by share 0.28, before the trunk is lowest, it is at the side of
+  the thigh and nearly straight (about 9 degrees forward, elbow 37).
+- Both rows end at 0, so the clip still ends in the stand's pose.
+- The legs and the trunk are still the same on both sides through the landing; the user
+  spoke of the arms only.
+- Verified: the build's checks for every clip (land: arms clear of the body), the probe
+  (71). `check_all.ps1` not rerun; not tried in the running game. Sent `jump_preview_v9.mp4`
+  and `land_v9_over_v8.png` (new over old). No answer yet.
