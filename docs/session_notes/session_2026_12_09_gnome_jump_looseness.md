@@ -647,8 +647,9 @@ sliding too.
   turn (29 degrees at one turn a second, just under the 30 that swaps clips; 45 at two),
   so a flick of the mouse would have swung the legs out. Hence the body's own frame.
 - A to D at once (and W to S, since backing up was built): the settled speed passes
-  through nothing, so for about 0.15 s the walk and the stand play. In the film it reads
-  as a check and a push off the other way, and the hips come round by the front.
+  through zero, so for about a tenth of a second the walk plays (and the stand, for a
+  tick). In the film it reads as a check and a push off the other way, and the hips come
+  round by the front.
 
 ### Verified
 
