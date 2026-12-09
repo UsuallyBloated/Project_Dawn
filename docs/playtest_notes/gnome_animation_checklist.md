@@ -6,8 +6,8 @@ is the character's own way of moving, at the game's speed and with any speed buf
 between steps, calm arms, a softened landing, the push off the toes. The `walk` is for slowed
 movement, under 2 m/s. There was a third gait between them, a short-striding jog; you dropped
 it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe joint since
-2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle is a first
-version nobody has given notes on yet. Client only: no server change, no redeploy, nothing on
+2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had one
+note (2026-12-09: the hips no longer swing from side to side). Client only: no server change, no redeploy, nothing on
 the wire.
 
 **This is on a side branch, not in any zip.** To see it:
@@ -18,7 +18,7 @@ the wire.
 
 | Thing | What it is | Where the number lives |
 |---|---|---|
-| `idle` | 3.2 s loop: one breath, the weight drifting from foot to foot, the head wandering | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
+| `idle` | 3.2 s loop: one breath, the weight a little over the left foot and staying there, the head wandering | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
 | `walk` | a foot always on the ground, heel then toe, 0.85 m a cycle; 2.4 steps a second at 1 m/s | same file, `WALK` |
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
@@ -39,7 +39,7 @@ missing or frozen, look there first.
 > forward gait; every other race is still a capsule.
 
 ## 1 — Standing
-- [ ] **Stand still and watch for ten seconds** → he breathes, his weight drifts from one foot to the other, his head wanders a little; nothing snaps or hitches where the loop repeats. notes:
+- [ ] **Stand still and watch for ten seconds** → he breathes (the chest opens, he rises and settles a few millimetres), his head wanders a little, his arms hang and stir; his hips do not swing from side to side or go round (they did: "hoola-hooping really slowly"); he stands with his weight a little over his left foot; nothing snaps or hitches where the loop repeats. Is he now too still? notes:
 - [ ] **Look at his feet** → both flat on the ground, not sunk into it and not floating. notes:
 - [ ] **Look at the pose itself** → a relaxed stand you are happy with (arms, hands, knees, how wide he stands). Say what you would change, as with the run. notes:
 

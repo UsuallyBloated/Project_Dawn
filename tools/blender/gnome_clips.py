@@ -755,15 +755,29 @@ WALK = Gait(
 
 
 # ---- the idle -------------------------------------------------------------------------------
-# Standing and breathing: one breath a loop, the weight drifting onto one foot and back onto
-# the other, the head wandering a little. A first version, 2026-12-02; not yet tuned with the
-# user as the gaits were.
+# Standing and breathing: one breath a loop, the weight a little over the left foot, the head
+# wandering a little. A first version, 2026-12-02.
+#
+# First note (the user, 2026-12-09: "the way his hips move back and forth look like he is
+# hoola-hooping really slowly"). The weight drifted onto one foot and back onto the other once
+# a loop, on a sine: the pelvis swung 26 mm from side to side and tilted 5.4 degrees, one hip
+# then the other riding 6 mm higher, while it rose and fell 6 mm with the breath a quarter of
+# a loop behind. So the hips went round an ellipse every 3.2 s under a chest that moved 7 mm
+# and a head that moved 8 the other way. Now the weight stays where the loop's first frame
+# has it (IDLE_WEIGHT) and the hips do not swing at all; the breath, the head and the arms
+# are what move. A shift of weight, when he gets one, will be a thing he does once in a
+# while (a fidget), not part of the loop.
 IDLE_FRAMES = 96              # 3.2 seconds
 IDLE_TRACK = 0.095            # each ankle this far off the centre line (the rest pose: 0.129)
 IDLE_TOES_OUT = 8.0
 IDLE_DROP = -0.005            # the body sits this much under its rest height: knees not locked
 IDLE_BREATH = 0.003           # and rises this much on the in-breath
-IDLE_SHIFT = 0.008            # metres the body drifts over one foot, then the other
+IDLE_SHIFT = 0.008            # metres the body would stand over a foot with all its weight on it
+# The share of that the weight sits over the left foot (less than 0 would be the right): the
+# trunk a little to that side and leaning back toward the middle, that hip a little higher.
+# It is what the loop's first frame always had, and the wind-up begins in that frame's pose
+# and the landing ends in it, so the jump's clips are as they were.
+IDLE_WEIGHT = math.sin(2.2)
 IDLE_CHEST = 1.6              # degrees the chest opens on the in-breath
 IDLE_LOOK = 3.0               # degrees the head wanders to either side
 IDLE_ARM_DOWN = 36.0
@@ -820,12 +834,12 @@ def stand_pose(t, crouch=0.0, fold=None, curl=None):
     turn = 2.0 * math.pi * t
     breath = math.sin(turn)                           # +1 at the top of the in-breath
     after = math.sin(turn - 0.5)                      # what follows the chest: head, arms
-    shift = math.sin(turn + 2.2)                      # +1 with the weight over the left foot
+    shift = IDLE_WEIGHT                               # +1 with the weight over the left foot
     look = math.sin(turn + 4.0) + 0.3 * math.sin(2.0 * turn + 1.0)
     pose = {
         "shift": IDLE_SHIFT * shift,
         "sink": IDLE_DROP + IDLE_BREATH * breath - CROUCH_DROP * crouch,
-        # the trunk leans back toward the middle as the hips drift out from under it
+        # the trunk leans back toward the middle, the hips being out from under it
         "roll": -1.2 * shift,
         "lean": 1.5 + CROUCH_LEAN * fold,
         # the hip over the planted foot rides a little higher
