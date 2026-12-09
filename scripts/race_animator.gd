@@ -11,6 +11,13 @@ extends Node
 # ground. A body moving against the way it faces (backing
 # up) plays the same gait in reverse.
 #
+# Standing is not one loop for ever. A model whose notes give it a second stand
+# (the weight on the other foot) and a shift of weight between the two stays on
+# one foot for a few loops, then lets the weight go over to the other, and so
+# on for as long as it stands. Which foot, and when, is this client's own
+# picture: nothing about it is sent, so two players need not see it on the same
+# second.
+#
 # On top of that it plays one-shot clips: a clip played once over whatever the
 # body is doing, which then hands back to it. The jump is one: the player
 # scripts say when the body leaves the ground (`jumped`) and when it is down
@@ -24,9 +31,9 @@ extends Node
 # the same way.
 #
 # Which clips are gaits, how fast each covers ground at its own rate, from what
-# speed each is used and which one-shots are a gait's own jumps all come from
-# the model's notes file, so a new gait is a line in the clip script and
-# nothing here.
+# speed each is used, which one-shots are a gait's own jumps and which take one
+# stand to another all come from the model's notes file, so a new gait is a
+# line in the clip script and nothing here.
 #
 # Purely cosmetic: nothing here feeds position, speed or anything the server
 # hears about.
@@ -69,6 +76,11 @@ const MIN_AIR_TIME: float = 0.1
 # for the ground, before the fall takes over. On flat ground the foot lands on
 # that pose, a tick or two after the clip ends.
 const LEAP_HOLD: float = 0.1
+# How many times round the stand's loop the weight stays on one foot before it
+# goes over to the other: picked afresh each time, from MIN to MAX. With the
+# Gnome's 3.2 s loop that is a shift every 10 to 19 seconds.
+const STAND_LOOPS_MIN: int = 3
+const STAND_LOOPS_MAX: int = 6
 # How far a gait is sped up or slowed to match the body's speed. Outside this
 # the feet slide a little: under MIN the gait would crawl (the run takes over
 # from the walk at about four fifths of its own rate), over MAX the legs would
@@ -103,13 +115,21 @@ var _air_time: float = 0.0
 var _stride_after: float = -1.0
 var _held: float = 0.0            # seconds a gait's own jump has waited on its last pose
 var _windup_left: float = 0.0     # seconds of the wind-up still to play; under 0, time since it ended
+# The shifts of weight: the stand a shift leaves -> { clip: StringName (the
+# shift), to: StringName (the stand it goes to) }. Empty for a model with one stand.
+var _shifts: Dictionary = {}
+var _stand: StringName = CLIP_IDLE   # the stand's loop in play, or the one the shift in play is leaving
+var _shift: StringName = &""         # the shift of weight in play, or &"" for none
+var _stand_loops: int = 0            # times round the loop still to go before the weight goes over
+var _stand_at: float = 0.0           # where the stand's loop was a tick ago, to see it come round
 
 
 # Add an animator under `model` (a freshly instanced race model) if it came
 # with an AnimationPlayer. `notes` is the model's `*_anim.tres`: a Resource
 # whose `clips` metadata says which clips loop, for a gait how fast it covers
 # ground and from what speed it is used, and for a gait's own jump which gait
-# and where in its cycle. Returns the animator, or null for a model with no clips.
+# and where in its cycle, and for a shift of weight which stand it leaves and
+# which it goes to. Returns the animator, or null for a model with no clips.
 static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty() or notes == null:
@@ -136,7 +156,13 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		return a["from_speed"] < b["from_speed"])
 	for clip: String in clips:
 		var facts: Dictionary = clips[clip]
-		if not facts.has("of_gait") or not player.has_animation(clip):
+		if not player.has_animation(clip):
+			continue
+		var leaves := StringName(str(facts.get("from_idle", "")))
+		var goes_to := StringName(str(facts.get("to_idle", "")))
+		if player.has_animation(leaves) and player.has_animation(goes_to):
+			animator._shifts[leaves] = {"clip": StringName(clip), "to": goes_to}
+		if not facts.has("of_gait"):
 			continue
 		for gait: Dictionary in animator._gaits:
 			if gait["clip"] == StringName(str(facts["of_gait"])):
@@ -152,8 +178,7 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 func _ready() -> void:
 	_body = _find_body()
 	_last_pos = _body.global_position
-	if _player.has_animation(CLIP_IDLE):
-		_player.play(CLIP_IDLE)
+	_stand_afresh(0.0)
 
 
 # The body the model rides: the nearest CharacterBody3D above it (the player or
@@ -327,8 +352,7 @@ func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 	var want: int = _wanted_gait()
 	if want != _gait:
 		if want < 0:
-			if _player.has_animation(CLIP_IDLE):
-				_player.play(CLIP_IDLE, blend)
+			_stand_afresh(blend)
 		else:
 			# From one gait to another the step carries over: every gait starts as
 			# the left foot lands, so the same share of the way through the new clip
@@ -338,10 +362,56 @@ func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 			if through > 0.0:
 				_player.seek(through * _player.current_animation_length, true)
 		_gait = want
+	elif _gait < 0:
+		_tend_stand()
 	if _gait < 0:
 		_player.speed_scale = 1.0
 	else:
 		_player.speed_scale = gait_rate(_gait, _speed) * (-1.0 if _backing else 1.0)
+
+
+# Standing, from anything else. Always the same stand: the landing ends in it
+# and the wind-up starts from it. The weight goes over a few loops on.
+func _stand_afresh(blend: float) -> void:
+	_stand = CLIP_IDLE
+	_shift = &""
+	_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+	_stand_at = 0.0
+	if _player.has_animation(CLIP_IDLE):
+		_player.play(CLIP_IDLE, blend)
+
+
+# Standing on: once in a while the weight goes over to the other foot. A shift
+# is as long as the stand's loop and is that loop exactly as it begins, so it
+# takes over as the loop comes round with nothing to blend; it ends as the other
+# stand's loop begins, and that takes over the same way.
+func _tend_stand() -> void:
+	if _shifts.is_empty():
+		return
+	if _shift != &"":
+		if _player.is_playing():
+			return
+		_stand = _shifts[_stand]["to"]
+		_shift = &""
+		_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+		_stand_at = 0.0
+		_player.play(_stand, 0.0)
+		return
+	var at: float = _player.current_animation_position
+	if at < _stand_at:
+		_stand_loops -= 1
+		if _stand_loops <= 0 and _shifts.has(_stand):
+			_shift = _shifts[_stand]["clip"]
+			_player.play(_shift, 0.0)
+			_player.seek(at, true)
+			return
+	_stand_at = at
+
+
+## Have the weight go over to the other foot the next time the stand's loop
+## comes round, without waiting out its count: for probes and previews.
+func shift_weight_soon() -> void:
+	_stand_loops = 1
 
 
 # Which gait suits the speed now: -1 for standing. The gait that is playing is

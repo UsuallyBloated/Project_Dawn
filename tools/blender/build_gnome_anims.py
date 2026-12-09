@@ -12,8 +12,8 @@
 #   out_anim.tres    beside it: what the game needs to know about the clips that the glTF
 #                    cannot carry (which loop, how fast each gait covers ground and from what
 #                    speed it is used, which one-shots are a gait's own jump and where in its
-#                    stride each begins and ends) and where the model's feet are, so no number
-#                    is copied by hand into the game's code
+#                    stride each begins and ends, which take one stand to the other) and where
+#                    the model's feet are, so no number is copied by hand into the game's code
 #   copy.blend       only with --blend: a copy of the rig file with the clips in it, one NLA
 #                    track each, to open and look at. Script output; never edit it by hand.
 #
@@ -48,6 +48,7 @@ GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
+SHIFT_EDGE = 16          # frames at each end of a shift of weight that are the stand's own
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -106,7 +107,7 @@ def check_gait(name, rig, scene, measure, rest, sole, checks):
 
 
 def check_idle(name, rig, scene, measure, rest, sole, checks):
-    frames = clips.IDLE_FRAMES
+    frames = clips.CLIPS[name]["frames"]
     straightest, off, deepest, where = 0.0, 0.0, 0.0, "-"
     for frame in range(0, frames, 4):
         scene.frame_set(frame)
@@ -118,10 +119,10 @@ def check_idle(name, rig, scene, measure, rest, sole, checks):
             if depth > deepest:
                 deepest, where = depth, "%s at frame %d" % (at, frame)
     checks.need(straightest <= LEG_LIMIT,
-                "idle: no leg straighter than %.3f of its length (straightest %.3f)" % (LEG_LIMIT, straightest))
-    checks.need(off <= GROUND_SLACK, "idle: both feet stay on the ground (furthest off %.3f m)" % off)
-    checks.need(deepest <= CLIP_SLACK, "idle: arms clear of the body (deepest %.3f m, %s)" % (deepest, where))
-    check_loop(rig, scene, "idle", frames, checks)
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(off <= GROUND_SLACK, "%s: both feet stay on the ground (furthest off %.3f m)" % (name, off))
+    checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
+    check_loop(rig, scene, name, frames, checks)
 
 
 def arms_clear(name, rig, scene, measure, frames, checks, every=1):
@@ -167,7 +168,7 @@ def check_air(name, rig, scene, measure, rest, sole, checks):
 
 
 def check_land(name, rig, scene, measure, rest, sole, checks):
-    """The landing: both feet stay down while the knees take the weight."""
+    """The landing, the wind-up and a shift of weight: both feet stay down throughout."""
     frames = clips.CLIPS[name]["frames"]
     straightest, off = 0.0, 0.0
     for frame, sub, _ in half_frames(frames):
@@ -191,6 +192,25 @@ def check_seam(rig, scene, first, second, checks):
     worst = max((p - q).length for p, q in zip(a, joints(rig)))
     checks.need(worst <= LOOP_SLACK, "%s ends in the pose %s begins with (joints differ by %.4f m)" % (
         first[0], second[0], worst))
+
+
+def check_shift(name, rig, scene, checks):
+    """A shift of weight is the stand it leaves for its first SHIFT_EDGE frames and the stand
+    it goes to for its last, so the game can change from one to the other with nothing to blend."""
+    clip = clips.CLIPS[name]
+    last = clip["frames"]
+    pairs = [((clip["from_idle"], frame), (name, frame)) for frame in range(0, SHIFT_EDGE + 1, 4)]
+    pairs += [((name, frame), (clip["to_idle"], frame % last)) for frame in range(last - SHIFT_EDGE, last + 1, 4)]
+    worst = 0.0
+    for first, second in pairs:
+        rig.show(first[0])
+        scene.frame_set(first[1])
+        a = joints(rig)
+        rig.show(second[0])
+        scene.frame_set(second[1])
+        worst = max(worst, max((p - q).length for p, q in zip(a, joints(rig))))
+    checks.need(worst <= LOOP_SLACK, "%s begins as %s and ends as %s (joints differ by %.4f m at most)" % (
+        name, clip["from_idle"], clip["to_idle"], worst))
 
 
 # The pieces the jump is held to: name -> (the bone at one end, the bone at the other; None is
@@ -326,6 +346,10 @@ def write_notes(path, feet_y):
         if "gait" in clip:
             fields.append('"ground_speed": %.3f' % clip["gait"].ground_speed)
             fields.append('"from_speed": %.2f' % clip["from_speed"])
+        if "from_idle" in clip:
+            # the stand this one-shot leaves and the stand it goes to
+            fields.append('"from_idle": "%s"' % clip["from_idle"])
+            fields.append('"to_idle": "%s"' % clip["to_idle"])
         if "of_gait" in clip:
             # where in the gait's cycle (0 to 1) its own jump begins and ends
             cycle = clips.CLIPS[clip["of_gait"]]["frames"]
@@ -380,7 +404,7 @@ def main():
                     crease.y, crease.z))
 
     clips.build(rig)
-    kinds = {"idle": check_idle, "air": check_air, "land": check_land}
+    kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -389,8 +413,11 @@ def main():
     check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
-    # a gait's own jump begins in the gait's pose and ends in it
+    # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
+    # one stand as it begins and the other as it ends
     for name, clip in clips.CLIPS.items():
+        if "from_idle" in clip:
+            check_shift(name, rig, scene, checks)
         if "of_gait" in clip:
             check_seam(rig, scene, (clip["of_gait"], clip["leaves_at"]), (name, 0), checks)
             check_seam(rig, scene, (name, clip["frames"]), (clip["of_gait"], clip["lands_at"]), checks)

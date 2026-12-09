@@ -765,8 +765,23 @@ WALK = Gait(
 # a loop behind. So the hips went round an ellipse every 3.2 s under a chest that moved 7 mm
 # and a head that moved 8 the other way. Now the weight stays where the loop's first frame
 # has it (IDLE_WEIGHT) and the hips do not swing at all; the breath, the head and the arms
-# are what move. A shift of weight, when he gets one, will be a thing he does once in a
-# while (a fidget), not part of the loop.
+# are what move.
+#
+# Second note (the user, the same day, on that: "Can we have an occasional light weight shift
+# from one foot to the other?"). So there are two stands and a way between them. `idle` has
+# the weight over the left foot and `idle_r`, its mirror, over the right. `idle_shift_r` is
+# one loop of the stand in which the weight goes over from the left foot to the right, and
+# `idle_shift_l` is its mirror, back again. The game plays a stand for a few loops, then the
+# shift, then the other stand (scripts/race_animator.gd: how many loops is its number). A
+# shift is as long as a loop and breathes as the loop does, so it takes over from a stand as
+# the loop comes round and hands on to the other with nothing to blend: its first frames are
+# the one stand exactly and its last are the other.
+#
+# The shift itself is light and takes about a second, on the out-breath, as he settles: the
+# hips go over first (21 mm, and the tilt of the pelvis with them), the trunk's lean follows
+# a few frames behind and the head after that, he sinks 2 mm as the weight passes between
+# the feet, and the arms are left behind a little and catch up. It goes once and stops; it
+# does not come back by itself, which is what made the hoop.
 IDLE_FRAMES = 96              # 3.2 seconds
 IDLE_TRACK = 0.095            # each ankle this far off the centre line (the rest pose: 0.129)
 IDLE_TOES_OUT = 8.0
@@ -778,6 +793,13 @@ IDLE_SHIFT = 0.008            # metres the body would stand over a foot with all
 # It is what the loop's first frame always had, and the wind-up begins in that frame's pose
 # and the landing ends in it, so the jump's clips are as they were.
 IDLE_WEIGHT = math.sin(2.2)
+IDLE_SHIFT_AT = 26            # the frame of the loop at which the weight starts to go over
+IDLE_SHIFT_FRAMES = 30        # how long the hips take to go over: a second
+IDLE_SHIFT_TRUNK = 4          # frames the trunk's lean runs behind the hips
+IDLE_SHIFT_HEAD = 7           # and the head behind them
+IDLE_SHIFT_DIP = 0.002        # metres he sinks as the weight passes between the feet
+IDLE_SHIFT_ARMS = 1.5         # degrees the arms are left behind as the trunk goes over
+IDLE_SHIFT_ARMS_LATE = 3      # frames after the hips the arms are furthest behind
 IDLE_CHEST = 1.6              # degrees the chest opens on the in-breath
 IDLE_LOOK = 3.0               # degrees the head wanders to either side
 IDLE_ARM_DOWN = 36.0
@@ -823,6 +845,16 @@ def mix_pose(a, b, w):
     return {k: mix_pose(v, b[k], w) if isinstance(v, dict) else lerp(v, b[k], w) for k, v in a.items()}
 
 
+def mirror_pose(p):
+    """The same pose with left and right changed over."""
+    mirrored = dict(p)
+    for part in ("shift", "roll", "hips", "turn", "twist", "look"):
+        mirrored[part] = -p[part]
+    for side, other in (("L", "R"), ("R", "L")):
+        mirrored[side] = dict(p[other], across=-p[other]["across"])
+    return mirrored
+
+
 def stand_pose(t, crouch=0.0, fold=None, curl=None):
     """The stand at share t of the idle's loop, sunk by `crouch` (0 to 1) toward a crouch, in
     key_pose's numbers. With no crouch it is the idle exactly (the crouch terms add nothing).
@@ -866,6 +898,45 @@ def stand_pose(t, crouch=0.0, fold=None, curl=None):
 
 def key_idle(rig, rest, frame, t, crouch=0.0):
     key_pose(rig, rest, frame, stand_pose(t, crouch))
+
+
+def key_idle_r(rig, rest, frame, t):
+    key_pose(rig, rest, frame, mirror_pose(stand_pose(t)))
+
+
+def shift_pose(t):
+    """The stand at share t of its loop, with the weight going over from the left foot to
+    the right on the way: the first frames are `idle` exactly and the last are `idle_r`."""
+    frame = t * IDLE_FRAMES
+
+    def over(late):
+        """How far over the weight is `late` frames behind the hips: 0 on the left foot, 1 on the right."""
+        return smooth((frame - IDLE_SHIFT_AT - late) / IDLE_SHIFT_FRAMES)
+
+    pose = stand_pose(t)
+    hips = over(0.0)
+    # the mirror of each of these is its negative, so 1 - 2 x takes it from one stand to the other
+    pose["shift"] *= 1.0 - 2.0 * hips
+    pose["hips"] *= 1.0 - 2.0 * hips
+    pose["roll"] *= 1.0 - 2.0 * over(IDLE_SHIFT_TRUNK)
+    pose["look"] *= 1.0 - 2.0 * over(IDLE_SHIFT_HEAD)
+    pose["sink"] -= IDLE_SHIFT_DIP * math.sin(math.pi * hips)
+    # the trunk goes to his right; the arms hang back to his left for a moment, the left one
+    # out from the body and the right one in toward it
+    behind = IDLE_SHIFT_ARMS * math.sin(math.pi * over(IDLE_SHIFT_ARMS_LATE))
+    pose["L"]["arm_down"] -= behind
+    pose["R"]["arm_down"] += behind
+    return pose
+
+
+def key_idle_shift(mirrored):
+    """The keyer of a shift of weight: onto the right foot, or with `mirrored` onto the left."""
+
+    def key(rig, rest, frame, t):
+        pose = shift_pose(t)
+        key_pose(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
+
+    return key
 
 
 # ---- the jump: four clips -----------------------------------------------------------------------
@@ -1406,16 +1477,6 @@ def gait_pose(gait, phi):
     return pose
 
 
-def mirror_pose(p):
-    """The same pose with left and right changed over."""
-    mirrored = dict(p)
-    for part in ("shift", "roll", "hips", "turn", "twist", "look"):
-        mirrored[part] = -p[part]
-    for side, other in (("L", "R"), ("R", "L")):
-        mirrored[side] = dict(p[other], across=-p[other]["across"])
-    return mirrored
-
-
 def leap_phase(t):
     """The run's phase at share t of the leap. It leaves and arrives at (3 - 2 LEAP_HANG)
     times its mean rate, near the rate the run itself plays at in the game, and goes at
@@ -1474,10 +1535,20 @@ def key_run_jump(mirrored):
 # wind-up, the jump and the landing), and `kind` says which of the build's checks it gets.
 # A one-shot `of_gait` is that gait's own jump: it begins in the gait's pose at frame
 # `leaves_at` of the gait and ends in its pose at frame `lands_at`, and the game plays it,
-# in place of `jump`, for a jump out of that gait.
+# in place of `jump`, for a jump out of that gait. A one-shot with `from_idle` and `to_idle`
+# takes one stand to another: it is those two loops' length, the first exactly at its start
+# and the second at its end, and the game plays it between them now and then.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
+    "idle_r": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_idle_r, "kind": "idle"},
+    "idle_shift_r": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_idle_shift(False), "kind": "stand",
+                     "from_idle": "idle", "to_idle": "idle_r"},
+    "idle_shift_l": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_idle_shift(True), "kind": "stand",
+                     "from_idle": "idle_r", "to_idle": "idle"},
     "walk": {"frames": WALK.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
              "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,

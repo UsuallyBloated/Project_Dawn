@@ -11,7 +11,9 @@
 #   <clip>_preview.mp4   side and front views looping. A running gait is shown as the game
 #                        plays it (SHOW_SPEED: the clip sped up to the body's speed, since
 #                        that is what a player sees, not the clip's own rate), then at half
-#                        that, with a close strip of the feet along the bottom.
+#                        that, with a close strip of the feet along the bottom. A jump's
+#                        clip is shown as one whole jump, and a shift of weight as the game
+#                        plays it: a stand, the shift, the other stand, and back.
 #
 # With `numbers` it renders nothing and prints the left leg every half frame instead: how
 # straight it is, the knee's bend, the thigh's and shin's angles, where the ankle is and
@@ -43,6 +45,20 @@ SHOW_SECONDS = 4.0           # of video at each of the two speeds
 # 7 m/s up, 20 m/s2 down), since the clips key only what the limbs do against it.
 JUMP_CLIPS = ("windup", "jump", "fall", "land")
 STAND_FRAMES = 12            # of the idle before and after the jump, at its own rate
+
+
+def stand_sequence():
+    """(clip, clip frame, height) for each frame of a shift of weight's video: the stand on
+    one foot, the weight going over, the stand on the other, the weight coming back, the
+    first stand again. One loop of each, as the game hands them on."""
+    order = []
+    stand = "idle"
+    for _ in range(2):
+        shift = next(n for n, c in clips.CLIPS.items() if c.get("from_idle") == stand)
+        order += [stand, shift]
+        stand = clips.CLIPS[shift]["to_idle"]
+    order.append(stand)
+    return [(clip, float(f), 0.0) for clip in order for f in range(clips.CLIPS[clip]["frames"])]
 
 
 def jump_sequence():
@@ -190,6 +206,10 @@ def main():
         steps = jump_sequence()
         times = [s[1] for s in steps]
         print("video: a standing jump, wound up and on the game's arc, twice at its own speed, then at half")
+    elif "from_idle" in clips.CLIPS[name]:
+        steps = stand_sequence()
+        times = [s[1] for s in steps]
+        print("video: a loop of the stand, the weight going over, a loop on the other foot, and back")
     elif gait is None:
         times = [float(f) for f in range(frames)] * 3
     else:

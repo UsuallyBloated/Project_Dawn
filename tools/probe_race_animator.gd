@@ -7,13 +7,18 @@ extends SceneTree
 # run for the rest), a gait not keeping pace with the ground, the two gaits
 # flickering at one speed or swapping feet as one takes over, a teleport read as a
 # sprint, a jump on the run that is not the run's own leap off the nearer foot or does
-# not set the stride down where the run takes it up. Exits 1 on any miss. Run:
+# not set the stride down where the run takes it up, a stand that never shifts its weight,
+# shifts it too soon, or jumps as the shift takes over. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
 
 const RACE := "Gnome"
 # How far the soles may sit off the ground, and how near the run's rate must be.
 const FOOT_SLACK := 0.01
 const RATE_SLACK := 0.05
+# Metres the pelvis may move in one physics tick while standing: a shift of weight moves
+# it about half a millimetre a tick at its fastest, a clip taking over on the wrong foot
+# twenty at once.
+const STAND_STEP := 0.003
 
 var _fails: int = 0
 
@@ -37,6 +42,28 @@ func _move(body: Node3D, dir: Vector3, speed: float, seconds: float) -> void:
 func _bone(skel: Skeleton3D, bone: String) -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin
 
+# Stand for up to `ticks` physics ticks, until `animator` plays `clip` and then four ticks
+# more. Returns how far the pelvis moved in the worst single tick on the way: one clip
+# taking over from another with a jump in the pose shows as one big step.
+func _stand_until(animator: RaceAnimator, skel: Skeleton3D, clip: StringName, ticks: int) -> float:
+	var worst: float = 0.0
+	var last: Vector3 = _bone(skel, "DEF-spine")
+	var after: int = 4
+	for i in ticks:
+		await physics_frame
+		var now: Vector3 = _bone(skel, "DEF-spine")
+		worst = maxf(worst, now.distance_to(last))
+		last = now
+		if animator.current_clip() == clip:
+			after -= 1
+			if after <= 0:
+				break
+	return worst
+
+# Put the playing clip a tenth of a second from its end.
+func _to_end(player: AnimationPlayer) -> void:
+	player.seek(player.current_animation_length - 0.1, true)
+
 func _run() -> void:
 	var cfg: Dictionary = RaceModel.MODELS[RACE]
 	var notes: Resource = load(cfg["anim"])
@@ -58,6 +85,23 @@ func _run() -> void:
 	for one_shot: String in ["windup", "jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
+	# The stand: a loop on each foot and a shift of weight each way between them, each
+	# shift as long as the loop it takes over from.
+	var shifts: Dictionary = {}
+	for clip: String in clips:
+		if clips[clip].has("from_idle"):
+			shifts[str(clips[clip]["from_idle"])] = clip
+	var other: String = str(clips.get(shifts.get("idle", ""), {}).get("to_idle", ""))
+	_check(shifts.size() == 2 and other != "" and other != "idle" and clips.has(other) and bool(clips[other]["loop"]),
+		"the notes list a second stand, a loop (%s), and a shift of weight to it from idle (%s)" % [other, shifts.get("idle", "none")])
+	if shifts.size() != 2 or not clips.has(other):
+		quit(1)
+		return
+	_check(str(clips[shifts.get(other, "")].get("to_idle", "")) == "idle",
+		"and a shift back from it to idle (%s)" % shifts.get(other, "none"))
+	_check(shifts.values().all(func(c: String) -> bool:
+			return not bool(clips[c]["loop"]) and is_equal_approx(float(clips[c]["length"]), float(clips["idle"]["length"]))),
+		"each shift is a one-shot as long as the stand's loop (%.1f s)" % float(clips["idle"]["length"]))
 	# The run's own jumps: a leap off each foot, half a stride apart, each as long in the
 	# stride as the other.
 	var leaps: Array = clips.keys().filter(func(c: String) -> bool: return str(clips[c].get("of_gait", "")) == "run")
@@ -189,6 +233,64 @@ func _run() -> void:
 	for i in 6:
 		await physics_frame
 	_check(animator.current_clip() == &"idle", "a teleport is not read as a sprint")
+
+	# Standing on: the weight stays on one foot for a few loops, then goes over to the
+	# other, and later back. Each clip takes over from the last with no jump in the pose.
+	var hips: float = _bone(skel, "DEF-spine").x - body.global_position.x
+	_check(hips < -0.005, "the stand has the weight over the left foot (the pelvis %.1f mm to his left)" % (-hips * 1000.0))
+	var step: float = 0.0
+	for i in RaceAnimator.STAND_LOOPS_MIN - 1:
+		_to_end(player)
+		step = maxf(step, await _stand_until(animator, skel, &"none", 14))
+	_check(animator.current_clip() == &"idle",
+		"%d times round the loop, the weight has not moved (it stays at least %d)" % [
+			RaceAnimator.STAND_LOOPS_MIN - 1, RaceAnimator.STAND_LOOPS_MIN])
+	animator.shift_weight_soon()
+	_to_end(player)
+	step = maxf(step, await _stand_until(animator, skel, StringName(shifts["idle"]), 30))
+	_check(animator.current_clip() == StringName(shifts["idle"]) and player.current_animation_position < 0.5,
+		"as the loop next comes round the shift of weight takes over, from its start (%s, %.2f s in)" % [
+			animator.current_clip(), player.current_animation_position])
+	_to_end(player)
+	step = maxf(step, await _stand_until(animator, skel, StringName(other), 30))
+	hips = _bone(skel, "DEF-spine").x - body.global_position.x
+	_check(animator.current_clip() == StringName(other) and hips > 0.005,
+		"the shift ends in the other stand, the weight over the right foot (%s, the pelvis %.1f mm to his right)" % [
+			animator.current_clip(), hips * 1000.0])
+	_to_end(player)
+	step = maxf(step, await _stand_until(animator, skel, &"none", 14))
+	_check(animator.current_clip() == StringName(other), "and stays there as its loop comes round")
+	animator.shift_weight_soon()
+	_to_end(player)
+	step = maxf(step, await _stand_until(animator, skel, StringName(shifts[other]), 30))
+	_check(animator.current_clip() == StringName(shifts[other]), "later the weight comes back (%s)" % animator.current_clip())
+	_to_end(player)
+	step = maxf(step, await _stand_until(animator, skel, &"idle", 30))
+	hips = _bone(skel, "DEF-spine").x - body.global_position.x
+	_check(animator.current_clip() == &"idle" and hips < -0.005, "onto the left foot again (%s)" % animator.current_clip())
+	_check(step <= STAND_STEP,
+		"through all of it the pelvis never jumped (%.2f mm in the worst tick; %.0f mm allowed)" % [step * 1000.0, STAND_STEP * 1000.0])
+	# Moving takes the model at once, mid-shift too, and standing again starts over on
+	# the stand everything else hands back to, whichever foot the weight was on.
+	animator.shift_weight_soon()
+	_to_end(player)
+	await _stand_until(animator, skel, StringName(shifts["idle"]), 30)
+	_to_end(player)
+	await _stand_until(animator, skel, StringName(other), 30)
+	animator.shift_weight_soon()
+	_to_end(player)
+	await _stand_until(animator, skel, StringName(shifts[other]), 30)
+	player.seek(player.current_animation_length * 0.45, true)
+	await _move(body, Vector3.FORWARD, 5.0, 0.4)
+	_check(animator.current_clip() == &"run", "moving in the middle of a shift plays the run")
+	for i in 40:
+		await physics_frame
+	_check(animator.current_clip() == &"idle", "and stopping stands him on the first stand again")
+	animator.shift_weight_soon()
+	_to_end(player)
+	await _stand_until(animator, skel, StringName(shifts["idle"]), 30)
+	_check(animator.current_clip() == StringName(shifts["idle"]),
+		"from which the weight next goes over as from any fresh stand, whichever foot it was on before (%s)" % animator.current_clip())
 
 	# A standing jump is wound up first: the knees bend while the body waits on the
 	# ground, and the pose holds, up on the toes, until the body leaves.

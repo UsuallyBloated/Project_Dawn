@@ -6,8 +6,9 @@ is the character's own way of moving, at the game's speed and with any speed buf
 between steps, calm arms, a softened landing, the push off the toes. The `walk` is for slowed
 movement, under 2 m/s. There was a third gait between them, a short-striding jog; you dropped
 it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe joint since
-2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had one
-note (2026-12-09: the hips no longer swing from side to side). Client only: no server change, no redeploy, nothing on
+2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had two
+notes (2026-12-09: the hips no longer swing from side to side; and once in a while he shifts
+his weight from one foot to the other). Client only: no server change, no redeploy, nothing on
 the wire.
 
 **This is on a side branch, not in any zip.** To see it:
@@ -18,7 +19,9 @@ the wire.
 
 | Thing | What it is | Where the number lives |
 |---|---|---|
-| `idle` | 3.2 s loop: one breath, the weight a little over the left foot and staying there, the head wandering | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
+| `idle`, `idle_r` | 3.2 s loop: one breath, the head wandering, the weight a little over one foot and staying there; `idle` is on the left foot and `idle_r`, its mirror, on the right | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
+| `idle_shift_r`, `idle_shift_l` | one loop of the stand in which the weight goes over to the other foot: the hips move 21 mm across in about a second, the trunk's lean follows four frames behind and the head seven, he sinks 2 mm on the way | same file, the `IDLE_SHIFT_` numbers |
+| How often he shifts | after 3 to 6 loops on one foot (10 to 19 seconds), picked afresh each time; after moving or jumping he always starts on the left foot | `STAND_LOOPS_MIN` and `STAND_LOOPS_MAX` in `scripts/race_animator.gd` |
 | `walk` | a foot always on the ground, heel then toe, 0.85 m a cycle; 2.4 steps a second at 1 m/s | same file, `WALK` |
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
@@ -36,10 +39,13 @@ missing or frozen, look there first.
 > **Known for now, not bugs** (each is a later clip or a later build): a seated or camping
 > Gnome still stands; a dead Gnome lies down but keeps breathing; casting and swinging play
 > no clip of their own (the idle or a gait carries on through them); strafing plays the
-> forward gait; every other race is still a capsule.
+> forward gait; every other race is still a capsule. When a standing Gnome shifts his weight
+> is each screen's own picture: you and a partner will not see it happen on the same second.
 
 ## 1 — Standing
-- [ ] **Stand still and watch for ten seconds** → he breathes (the chest opens, he rises and settles a few millimetres), his head wanders a little, his arms hang and stir; his hips do not swing from side to side or go round (they did: "hoola-hooping really slowly"); he stands with his weight a little over his left foot; nothing snaps or hitches where the loop repeats. Is he now too still? notes:
+- [ ] **Stand still and watch for ten seconds** → he breathes (the chest opens, he rises and settles a few millimetres), his head wanders a little, his arms hang and stir; his hips do not swing from side to side or go round (they did: "hoola-hooping really slowly"); he stands with his weight a little over his left foot; nothing snaps or hitches where the loop repeats. notes:
+- [ ] **Keep standing for a minute** → every 10 to 19 seconds his weight goes over to the other foot: the hips slide across (about two centimetres) in about a second, the shoulders follow a moment later and the head after that, and he settles there; it goes once and stops, and never comes straight back (no sway, no hoop); nothing snaps as it starts or ends. Too often, too rare, too small, too big? notes:
+- [ ] **Move or jump, then stand again** → he always settles with his weight on the left foot first, whichever foot it was on before. notes:
 - [ ] **Look at his feet** → both flat on the ground, not sunk into it and not floating. notes:
 - [ ] **Look at the pose itself** → a relaxed stand you are happy with (arms, hands, knees, how wide he stands). Say what you would change, as with the run. notes:
 

@@ -6,6 +6,9 @@ metadata/feet_y = -0.014
 metadata/clips = {
 "fall": { "length": 0.8000, "loop": true },
 "idle": { "length": 3.2000, "loop": true },
+"idle_r": { "length": 3.2000, "loop": true },
+"idle_shift_l": { "length": 3.2000, "loop": false, "from_idle": "idle_r", "to_idle": "idle" },
+"idle_shift_r": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle_r" },
 "jump": { "length": 0.7000, "loop": false },
 "land": { "length": 0.5333, "loop": false },
 "run": { "length": 1.0667, "loop": true, "ground_speed": 2.482, "from_speed": 2.00 },
