@@ -93,7 +93,8 @@ numbers are not given because they drift.
   version, `16933ad`: `run_jump_l` and its mirror `run_jump_r`, a leap off one foot with the
   other knee leading, out of the run's stride and back into it (section 5). Filmed in the
   engine as `gnome_run_jump_v1.mp4` (`--take run_jump`: a jump as each foot pushes off and
-  one from mid-stride, full speed then half). **No answer on it yet.** The user also asked
+  one from mid-stride, full speed then half). The user: "looking pretty cool!", no notes.
+  The user also asked
   for clickable links to files in chat: give every file as a markdown link relative to the
   workspace root (`../gnome_animation_test/<file>`) as well as sending it.
 - `idle`: first version, video sent (`idle_preview_v1.mp4`), **no notes from the user yet**.
@@ -334,9 +335,9 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the running jump** (`gnome_run_jump_v1.mp4` in
-   `F:\Projects\gnome_animation_test\`; they have not answered the film of walk, run and jump
-   together either, `gnome_walk_run_jump_v1.mp4`, whose jump on the run is the leap now and
+1. **Whatever the user asks for next.** The running jump was liked as sent
+   (`gnome_run_jump_v1.mp4` in `F:\Projects\gnome_animation_test\`: "looking pretty cool!");
+   they have not answered the film of walk, run and jump together, `gnome_walk_run_jump_v1.mp4`, whose jump on the run is the leap now and
    would want refilming). Calls I made in the leap, theirs to overrule: a leap off one foot;
    it leaves at once from wherever the stride is (the other way is to wait for a foot to
    push off, up to 0.13 s at 5 m/s); the landing goes straight into the run with no extra

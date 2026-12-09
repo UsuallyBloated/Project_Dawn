@@ -384,6 +384,8 @@ two cancelled on the screen (the lean now turns later).
 - Not rerun: `check_all.ps1`. Not refilmed: the whole walk, run and jump take (its jump on
   the run is the leap now).
 
+The user on `gnome_run_jump_v1.mp4`: "looking pretty cool!" No notes.
+
 ### Calls I made, the user's to overrule
 
 - A leap off one foot, not a two-footed jump taken at a run.

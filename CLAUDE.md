@@ -5911,8 +5911,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `RaceAnimator` plays the leap that leaves from nearer where the stride is and takes the
   run up where the leap set it down; backing up and the walk keep the standing jump; other
   players see it as the jumper does. Build 63 checks, probe 95. `gnome_run_jump_v1.mp4`
-  (filmed in the engine, `--take run_jump`: off each foot, then from mid-stride) is with
-  the user, not answered. My calls, the user's to overrule: a leap off one foot; it leaves
+  (filmed in the engine, `--take run_jump`: off each foot, then from mid-stride): the user,
+  "looking pretty cool!", no notes. My calls, not remarked on, still the user's to overrule: a leap off one foot; it leaves
   at once from wherever the stride is (waiting for a foot to push off would delay the jump
   key up to 0.13 s); the landing goes straight into the run with no extra give.
   Still parked by the user: clips blending as the character moves. **Found:** this
