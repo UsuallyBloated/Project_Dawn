@@ -782,6 +782,23 @@ WALK = Gait(
 # a few frames behind and the head after that, he sinks 2 mm as the weight passes between
 # the feet, and the arms are left behind a little and catch up. It goes once and stops; it
 # does not come back by itself, which is what made the hoop.
+#
+# Third note (the user, the same day, on the shift: "pretty fucking cool. nice work. please
+# have the the head look around and the torso to softly follow"). A look is made the way the
+# shift is: one loop of a stand, the same breath, in which he looks round and comes back, the
+# stand exactly at both ends, played by the game between loops now and then. Each stand has
+# two, and they are not one look mirrored: a long look (round to one side and a little up,
+# held, a little further, back) and a double take to the other side (a quick glance down,
+# then further round, back). The right-footed stand's two are the mirrors of the left's, so
+# across both feet he has each look to each side.
+#
+# The head leads. The chest takes a share of the head's turn and takes it softly: it starts a
+# few frames after the head and spreads each of the head's moves over more frames, so it is
+# still arriving when the head has stopped and still going home when the head is back. The
+# hips take a little of it, later still, and the arms hang back from the shoulders as the
+# chest turns under them. The head, the chest and the hips are each turned from straight
+# ahead (on this rig the head does not ride the chest's twist), so the head's number is where
+# he looks and the others are what follows.
 IDLE_FRAMES = 96              # 3.2 seconds
 IDLE_TRACK = 0.095            # each ankle this far off the centre line (the rest pose: 0.129)
 IDLE_TOES_OUT = 8.0
@@ -800,6 +817,34 @@ IDLE_SHIFT_HEAD = 7           # and the head behind them
 IDLE_SHIFT_DIP = 0.002        # metres he sinks as the weight passes between the feet
 IDLE_SHIFT_ARMS = 1.5         # degrees the arms are left behind as the trunk goes over
 IDLE_SHIFT_ARMS_LATE = 3      # frames after the hips the arms are furthest behind
+LOOK_EDGE = 6                 # frames at each end of a look that are the stand's own
+SHIFT_EDGE = 16               # and at each end of a shift of weight
+LOOK_HIPS = 0.07              # of the head's turn the hips take
+LOOK_CHEST_LATE = 4           # frames the chest starts after the head
+LOOK_CHEST_OVER = 8           # and the frames it spreads each of the head's moves over
+LOOK_HIPS_LATE = 5
+LOOK_HIPS_OVER = 8
+LOOK_ARMS = 0.8               # of how far the chest's turn is ahead of them, the arms hang back
+LOOK_ARMS_LATE = 3            # frames the arms run behind the chest
+# A look: where the head is turned, frame of the loop by frame (degrees: `head` to his left,
+# `nod` chin down, `tilt` the top of the head toward his left shoulder), eased from row to
+# row, and the share of the head's turn the chest takes. The head is home by frame 75: the
+# chest is then home 12 frames later and the arms 3 after that, on the frame the look's last
+# LOOK_EDGE frames begin.
+# The long look: round to his left and a little up, a little further, held, and back.
+LOOK_LONG = {
+    "head": [(8, 0.0), (22, 40.0), (40, 46.0), (50, 44.0), (70, -1.5), (75, 0.0)],
+    "nod": [(9, 0.0), (24, -2.5), (50, -2.0), (72, 0.0)],
+    "tilt": [(10, 0.0), (26, 3.0), (52, 2.5), (74, 0.0)],
+    "chest": 0.30,
+}
+# The double take: a quick glance to his right and down, then further round, and back.
+LOOK_TWICE = {
+    "head": [(6, 0.0), (15, -27.0), (27, -25.0), (36, -47.0), (53, -45.0), (71, 1.0), (75, 0.0)],
+    "nod": [(6, 0.0), (16, 3.0), (27, 2.5), (38, 6.0), (53, 5.5), (73, 0.0)],
+    "tilt": [(7, 0.0), (17, -1.5), (28, -1.5), (39, -4.0), (54, -3.5), (75, 0.0)],
+    "chest": 0.24,
+}
 IDLE_CHEST = 1.6              # degrees the chest opens on the in-breath
 IDLE_LOOK = 3.0               # degrees the head wanders to either side
 IDLE_ARM_DOWN = 36.0
@@ -816,7 +861,8 @@ CROUCH_ELBOW = 25.0           # and the elbows bend this much more
 
 def key_pose(rig, rest, frame, p):
     """Key one frame of a standing or airborne pose from its numbers: the trunk (`shift`
-    sideways, `sink`, `roll`, `lean`), `hips`, `chest`, the head (`look`, `nod`) and, for each
+    sideways, `sink`, `roll`, `lean`), `hips`, `chest`, the head (`look`, `nod`, and `tilt`
+    where a pose gives it) and, for each
     side, the foot (`track` off the centre line, then `across` and `fwd` over the ground and
     `lift`; turned `out`, pitched `pitch` with its toes at `toes`, folding at the crease) and
     the arm (`arm_down` from the A-pose rest, `arm_in`, `swing`, `elbow`, `wrist`; `arm_turn`,
@@ -827,7 +873,8 @@ def key_pose(rig, rest, frame, p):
     rig.key_rot("torso", frame, ry(p["roll"]) @ rx(p["lean"]))
     rig.key_rot("hips", frame, rz(p["turn"]) @ ry(p["hips"]))
     rig.key_rot("chest", frame, rz(p["twist"]) @ rx(p["chest"]))
-    rig.key_rot("head", frame, rz(p["look"]) @ rx(p["nod"]))
+    head = rz(p["look"]) @ rx(p["nod"])
+    rig.key_rot("head", frame, head @ ry(p["tilt"]) if p.get("tilt") else head)
     for side, sign in (("L", 1.0), ("R", -1.0)):
         f = p[side]
         out = rz(sign * f["out"])
@@ -850,6 +897,8 @@ def mirror_pose(p):
     mirrored = dict(p)
     for part in ("shift", "roll", "hips", "turn", "twist", "look"):
         mirrored[part] = -p[part]
+    if "tilt" in p:
+        mirrored["tilt"] = -p["tilt"]
     for side, other in (("L", "R"), ("R", "L")):
         mirrored[side] = dict(p[other], across=-p[other]["across"])
     return mirrored
@@ -934,6 +983,50 @@ def key_idle_shift(mirrored):
 
     def key(rig, rest, frame, t):
         pose = shift_pose(t)
+        key_pose(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
+
+    return key
+
+
+def trailing(path, frame, late, over):
+    """`path` (a number for each frame) as something heavy follows it: `late` frames behind,
+    and each move spread over `over` frames more. It starts softly, is still arriving when
+    what it follows has stopped, and never goes past it."""
+    steps = max(1, round(over / FOLLOW_STEP))
+    return sum(path(frame - late - over * k / steps) for k in range(steps + 1)) / (steps + 1)
+
+
+def look_pose(t, look):
+    """The left-footed stand at share t of its loop, looking round as `look` says: the first
+    and last LOOK_EDGE frames are `idle` exactly."""
+    frame = t * IDLE_FRAMES
+
+    def head(f):
+        return keyed(look["head"], f)
+
+    def chest(f):
+        return look["chest"] * trailing(head, f, LOOK_CHEST_LATE, LOOK_CHEST_OVER)
+
+    pose = stand_pose(t)
+    pose["look"] += head(frame)
+    pose["nod"] += keyed(look["nod"], frame)
+    pose["tilt"] = keyed(look["tilt"], frame)
+    pose["twist"] += chest(frame)
+    pose["turn"] += LOOK_HIPS * trailing(head, frame, LOOK_HIPS_LATE, LOOK_HIPS_OVER)
+    # the chest turning to his left brings the right shoulder forward: the right arm hangs
+    # back from it and the left arm, whose shoulder goes back, hangs forward
+    ahead = LOOK_ARMS * (chest(frame) - chest(frame - LOOK_ARMS_LATE))
+    pose["R"]["swing"] += ahead
+    pose["L"]["swing"] -= ahead
+    return pose
+
+
+def key_idle_look(look, mirrored):
+    """The keyer of a look from the left-footed stand, or with `mirrored` the same look to
+    the other side from the right-footed one."""
+
+    def key(rig, rest, frame, t):
+        pose = look_pose(t, look)
         key_pose(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
 
     return key
@@ -1536,8 +1629,9 @@ def key_run_jump(mirrored):
 # A one-shot `of_gait` is that gait's own jump: it begins in the gait's pose at frame
 # `leaves_at` of the gait and ends in its pose at frame `lands_at`, and the game plays it,
 # in place of `jump`, for a jump out of that gait. A one-shot with `from_idle` and `to_idle`
-# takes one stand to another: it is those two loops' length, the first exactly at its start
-# and the second at its end, and the game plays it between them now and then.
+# is something he does while standing: it is those two loops' length, the first exactly for
+# its first `edge` frames and the second for its last, and the game plays it between them now
+# and then. With two different stands it is a shift of weight; with the same one, a look.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -1545,10 +1639,22 @@ CLIPS = {
                "key": key_idle_r, "kind": "idle"},
     "idle_shift_r": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                      "key": key_idle_shift(False), "kind": "stand",
-                     "from_idle": "idle", "to_idle": "idle_r"},
+                     "from_idle": "idle", "to_idle": "idle_r", "edge": SHIFT_EDGE},
     "idle_shift_l": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                      "key": key_idle_shift(True), "kind": "stand",
-                     "from_idle": "idle_r", "to_idle": "idle"},
+                     "from_idle": "idle_r", "to_idle": "idle", "edge": SHIFT_EDGE},
+    "idle_look_long": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                       "key": key_idle_look(LOOK_LONG, False), "kind": "stand",
+                       "from_idle": "idle", "to_idle": "idle", "edge": LOOK_EDGE},
+    "idle_look_twice": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                        "key": key_idle_look(LOOK_TWICE, False), "kind": "stand",
+                        "from_idle": "idle", "to_idle": "idle", "edge": LOOK_EDGE},
+    "idle_r_look_long": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                         "key": key_idle_look(LOOK_LONG, True), "kind": "stand",
+                         "from_idle": "idle_r", "to_idle": "idle_r", "edge": LOOK_EDGE},
+    "idle_r_look_twice": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                          "key": key_idle_look(LOOK_TWICE, True), "kind": "stand",
+                          "from_idle": "idle_r", "to_idle": "idle_r", "edge": LOOK_EDGE},
     "walk": {"frames": WALK.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
              "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,

@@ -11,12 +11,12 @@ extends Node
 # ground. A body moving against the way it faces (backing
 # up) plays the same gait in reverse.
 #
-# Standing is not one loop for ever. A model whose notes give it a second stand
-# (the weight on the other foot) and a shift of weight between the two stays on
-# one foot for a few loops, then lets the weight go over to the other, and so
-# on for as long as it stands. Which foot, and when, is this client's own
-# picture: nothing about it is sent, so two players need not see it on the same
-# second.
+# Standing is not one loop for ever. A model whose notes give it things to do
+# while standing does them between loops of the stand: every loop or few it
+# looks round (the head, with the chest following), and every few more it lets
+# its weight go over to the other foot, where it has a second stand. Which,
+# and when, is this client's own picture: nothing about it is sent, so two
+# players need not see it on the same second.
 #
 # On top of that it plays one-shot clips: a clip played once over whatever the
 # body is doing, which then hands back to it. The jump is one: the player
@@ -31,9 +31,9 @@ extends Node
 # the same way.
 #
 # Which clips are gaits, how fast each covers ground at its own rate, from what
-# speed each is used, which one-shots are a gait's own jumps and which take one
-# stand to another all come from the model's notes file, so a new gait is a
-# line in the clip script and nothing here.
+# speed each is used, which one-shots are a gait's own jumps and which are a
+# stand's looks and shifts of weight all come from the model's notes file, so a
+# new gait or a new look is a line in the clip script and nothing here.
 #
 # Purely cosmetic: nothing here feeds position, speed or anything the server
 # hears about.
@@ -78,9 +78,14 @@ const MIN_AIR_TIME: float = 0.1
 const LEAP_HOLD: float = 0.1
 # How many times round the stand's loop the weight stays on one foot before it
 # goes over to the other: picked afresh each time, from MIN to MAX. With the
-# Gnome's 3.2 s loop that is a shift every 10 to 19 seconds.
+# Gnome's 3.2 s loop that is a shift every 10 to 19 seconds. A look counts as a
+# loop: it is one, with the head turned.
 const STAND_LOOPS_MIN: int = 3
 const STAND_LOOPS_MAX: int = 6
+# How many plain loops of the stand pass before he looks round again: picked
+# afresh after each look. A look starts every 6 to 13 seconds.
+const LOOK_LOOPS_MIN: int = 1
+const LOOK_LOOPS_MAX: int = 3
 # How far a gait is sped up or slowed to match the body's speed. Outside this
 # the feet slide a little: under MIN the gait would crawl (the run takes over
 # from the walk at about four fifths of its own rate), over MAX the legs would
@@ -118,9 +123,15 @@ var _windup_left: float = 0.0     # seconds of the wind-up still to play; under 
 # The shifts of weight: the stand a shift leaves -> { clip: StringName (the
 # shift), to: StringName (the stand it goes to) }. Empty for a model with one stand.
 var _shifts: Dictionary = {}
-var _stand: StringName = CLIP_IDLE   # the stand's loop in play, or the one the shift in play is leaving
-var _shift: StringName = &""         # the shift of weight in play, or &"" for none
+# The looks: a stand -> the clips (Array of StringName) in which he looks round
+# from it and comes back to it. Empty for a model with none.
+var _looks: Dictionary = {}
+var _stand: StringName = CLIP_IDLE   # the stand's loop in play, or the one the fidget in play began in
+var _fidget: StringName = &""        # the look or shift of weight in play, or &"" for none
+var _fidget_to: StringName = &""     # the stand it ends in
+var _last_look: StringName = &""     # the look played last, so the same one seldom follows itself
 var _stand_loops: int = 0            # times round the loop still to go before the weight goes over
+var _look_loops: int = 0             # plain loops still to go before he looks round
 var _stand_at: float = 0.0           # where the stand's loop was a tick ago, to see it come round
 
 
@@ -128,8 +139,9 @@ var _stand_at: float = 0.0           # where the stand's loop was a tick ago, to
 # with an AnimationPlayer. `notes` is the model's `*_anim.tres`: a Resource
 # whose `clips` metadata says which clips loop, for a gait how fast it covers
 # ground and from what speed it is used, and for a gait's own jump which gait
-# and where in its cycle, and for a shift of weight which stand it leaves and
-# which it goes to. Returns the animator, or null for a model with no clips.
+# and where in its cycle, and for a look or a shift of weight which stand it
+# leaves and which it goes to (a look: the same one). Returns the animator, or
+# null for a model with no clips.
 static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty() or notes == null:
@@ -161,7 +173,12 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		var leaves := StringName(str(facts.get("from_idle", "")))
 		var goes_to := StringName(str(facts.get("to_idle", "")))
 		if player.has_animation(leaves) and player.has_animation(goes_to):
-			animator._shifts[leaves] = {"clip": StringName(clip), "to": goes_to}
+			if leaves == goes_to:
+				if not animator._looks.has(leaves):
+					animator._looks[leaves] = []
+				animator._looks[leaves].append(StringName(clip))
+			else:
+				animator._shifts[leaves] = {"clip": StringName(clip), "to": goes_to}
 		if not facts.has("of_gait"):
 			continue
 		for gait: Dictionary in animator._gaits:
@@ -371,47 +388,77 @@ func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 
 
 # Standing, from anything else. Always the same stand: the landing ends in it
-# and the wind-up starts from it. The weight goes over a few loops on.
+# and the wind-up starts from it. The first look and the first shift of weight
+# come a few loops on.
 func _stand_afresh(blend: float) -> void:
 	_stand = CLIP_IDLE
-	_shift = &""
+	_fidget = &""
 	_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+	_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
 	_stand_at = 0.0
 	if _player.has_animation(CLIP_IDLE):
 		_player.play(CLIP_IDLE, blend)
 
 
-# Standing on: once in a while the weight goes over to the other foot. A shift
-# is as long as the stand's loop and is that loop exactly as it begins, so it
-# takes over as the loop comes round with nothing to blend; it ends as the other
-# stand's loop begins, and that takes over the same way.
+# Standing on: every loop or few he looks round, and every few more the weight
+# goes over to the other foot. Each of those is a clip as long as the stand's
+# loop that is the loop exactly as it begins, so it takes over as the loop comes
+# round with nothing to blend; it ends as the loop of the stand it goes to
+# begins, and that takes over the same way.
 func _tend_stand() -> void:
-	if _shifts.is_empty():
+	if _shifts.is_empty() and _looks.is_empty():
 		return
-	if _shift != &"":
+	if _fidget != &"":
 		if _player.is_playing():
 			return
-		_stand = _shifts[_stand]["to"]
-		_shift = &""
-		_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+		if _fidget_to != _stand:
+			_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+		else:
+			_stand_loops -= 1
+			_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
+		_stand = _fidget_to
+		_fidget = &""
 		_stand_at = 0.0
 		_player.play(_stand, 0.0)
 		return
 	var at: float = _player.current_animation_position
 	if at < _stand_at:
 		_stand_loops -= 1
+		_look_loops -= 1
 		if _stand_loops <= 0 and _shifts.has(_stand):
-			_shift = _shifts[_stand]["clip"]
-			_player.play(_shift, 0.0)
+			_fidget = _shifts[_stand]["clip"]
+			_fidget_to = _shifts[_stand]["to"]
+		elif _look_loops <= 0 and _looks.has(_stand):
+			_fidget = _next_look(_looks[_stand])
+			_fidget_to = _stand
+		if _fidget != &"":
+			_player.play(_fidget, 0.0)
 			_player.seek(at, true)
 			return
 	_stand_at = at
+
+
+# One of a stand's looks, at random. The one played last is drawn again only if
+# it comes up twice running, so he seldom looks the same way twice.
+func _next_look(looks: Array) -> StringName:
+	var look: StringName = looks[randi() % looks.size()]
+	if look == _last_look:
+		look = looks[randi() % looks.size()]
+	_last_look = look
+	return look
 
 
 ## Have the weight go over to the other foot the next time the stand's loop
 ## comes round, without waiting out its count: for probes and previews.
 func shift_weight_soon() -> void:
 	_stand_loops = 1
+
+
+## Have him look round after `loops` more plain loops of the stand (1: the next
+## time it comes round; a large number: not at all), in place of the count
+## picked for him: for probes and previews.
+func look_after(loops: int) -> void:
+	_look_loops = loops
 
 
 # Which gait suits the speed now: -1 for standing. The gait that is playing is

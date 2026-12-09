@@ -48,7 +48,6 @@ GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
-SHIFT_EDGE = 16          # frames at each end of a shift of weight that are the stand's own
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -195,12 +194,13 @@ def check_seam(rig, scene, first, second, checks):
 
 
 def check_shift(name, rig, scene, checks):
-    """A shift of weight is the stand it leaves for its first SHIFT_EDGE frames and the stand
-    it goes to for its last, so the game can change from one to the other with nothing to blend."""
+    """A shift of weight, or a look, is the stand it leaves for its first `edge` frames and
+    the stand it goes to for its last, so the game can change from one to the other with
+    nothing to blend."""
     clip = clips.CLIPS[name]
-    last = clip["frames"]
-    pairs = [((clip["from_idle"], frame), (name, frame)) for frame in range(0, SHIFT_EDGE + 1, 4)]
-    pairs += [((name, frame), (clip["to_idle"], frame % last)) for frame in range(last - SHIFT_EDGE, last + 1, 4)]
+    last, edge = clip["frames"], clip["edge"]
+    pairs = [((clip["from_idle"], frame), (name, frame)) for frame in (0, edge // 2, edge)]
+    pairs += [((name, frame), (clip["to_idle"], frame % last)) for frame in (last - edge, last - edge // 2, last)]
     worst = 0.0
     for first, second in pairs:
         rig.show(first[0])
@@ -414,7 +414,7 @@ def main():
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
     # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
-    # one stand as it begins and the other as it ends
+    # one stand as it begins and the other as it ends, and a look is its stand at both ends
     for name, clip in clips.CLIPS.items():
         if "from_idle" in clip:
             check_shift(name, rig, scene, checks)

@@ -6,9 +6,10 @@ is the character's own way of moving, at the game's speed and with any speed buf
 between steps, calm arms, a softened landing, the push off the toes. The `walk` is for slowed
 movement, under 2 m/s. There was a third gait between them, a short-striding jog; you dropped
 it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe joint since
-2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had two
-notes (2026-12-09: the hips no longer swing from side to side; and once in a while he shifts
-his weight from one foot to the other). Client only: no server change, no redeploy, nothing on
+2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had three
+notes (2026-12-09: the hips no longer swing from side to side; once in a while he shifts
+his weight from one foot to the other; and he looks round, the chest softly following the
+head). Client only: no server change, no redeploy, nothing on
 the wire.
 
 **This is on a side branch, not in any zip.** To see it:
@@ -22,6 +23,8 @@ the wire.
 | `idle`, `idle_r` | 3.2 s loop: one breath, the head wandering, the weight a little over one foot and staying there; `idle` is on the left foot and `idle_r`, its mirror, on the right | `tools/blender/gnome_clips.py`, the `IDLE_` numbers |
 | `idle_shift_r`, `idle_shift_l` | one loop of the stand in which the weight goes over to the other foot: the hips move 21 mm across in about a second, the trunk's lean follows four frames behind and the head seven, he sinks 2 mm on the way | same file, the `IDLE_SHIFT_` numbers |
 | How often he shifts | after 3 to 6 loops on one foot (10 to 19 seconds), picked afresh each time; after moving or jumping he always starts on the left foot | `STAND_LOOPS_MIN` and `STAND_LOOPS_MAX` in `scripts/race_animator.gd` |
+| `idle_look_long`, `idle_look_twice` (and `idle_r_look_long`, `idle_r_look_twice`, their mirrors on the right foot) | one loop of the stand in which he looks round and back. The long look: the head goes 40 degrees to one side in half a second, a little up, on to 46, holds, and comes back. The double take: a quick glance 27 degrees to the other side and down, then on to 47, and back. The chest takes 30% (long) or 24% (double take) of the head's turn, starting 4 frames after it and spread over 8 more; the hips 7%; the arms hang back from the shoulders | same file, `LOOK_LONG`, `LOOK_TWICE` and the `LOOK_` numbers |
+| How often he looks | after 1 to 3 plain loops since the last look (a look starts every 6 to 13 seconds), one of the stand's two at random, the same one seldom twice running | `LOOK_LOOPS_MIN` and `LOOK_LOOPS_MAX` in `scripts/race_animator.gd` |
 | `walk` | a foot always on the ground, heel then toe, 0.85 m a cycle; 2.4 steps a second at 1 m/s | same file, `WALK` |
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
@@ -40,12 +43,16 @@ missing or frozen, look there first.
 > Gnome still stands; a dead Gnome lies down but keeps breathing; casting and swinging play
 > no clip of their own (the idle or a gait carries on through them); strafing plays the
 > forward gait; every other race is still a capsule. When a standing Gnome shifts his weight
-> is each screen's own picture: you and a partner will not see it happen on the same second.
+> or looks round is each screen's own picture: you and a partner will not see it happen on
+> the same second. He looks at nothing in particular (not at his target, not at who spoke).
 
 ## 1 — Standing
 - [ ] **Stand still and watch for ten seconds** → he breathes (the chest opens, he rises and settles a few millimetres), his head wanders a little, his arms hang and stir; his hips do not swing from side to side or go round (they did: "hoola-hooping really slowly"); he stands with his weight a little over his left foot; nothing snaps or hitches where the loop repeats. notes:
 - [ ] **Keep standing for a minute** → every 10 to 19 seconds his weight goes over to the other foot: the hips slide across (about two centimetres) in about a second, the shoulders follow a moment later and the head after that, and he settles there; it goes once and stops, and never comes straight back (no sway, no hoop); nothing snaps as it starts or ends. Too often, too rare, too small, too big? notes:
 - [ ] **Move or jump, then stand again** → he always settles with his weight on the left foot first, whichever foot it was on before. notes:
+- [ ] **Keep standing and watch his head** → every 6 to 13 seconds he looks round: either a long look to one side (the head turns about 45 degrees, chin a little up, holds a second and comes back) or a double take to the other side (a quick glance down that way, then further round, and back); the chest turns the same way, less far and later, still arriving after the head has stopped and still going home after the head is back; the shoulders bring the arms round with them, hanging back a little; the feet do not move; nothing snaps as a look starts or ends. On the right foot the same two looks go to the opposite sides. Too often, too far, too quick, the torso too much or too little? notes:
+- [ ] **Watch it from behind, as the game's camera sees it** → the head's turn reads (the ears swing round), the shoulders follow, and the neck does not pinch or twist oddly at the far end of a look. notes:
+- [ ] **Move in the middle of a look** → he sets off at once, facing ahead; no stuck head. notes:
 - [ ] **Look at his feet** → both flat on the ground, not sunk into it and not floating. notes:
 - [ ] **Look at the pose itself** → a relaxed stand you are happy with (arms, hands, knees, how wide he stands). Say what you would change, as with the run. notes:
 

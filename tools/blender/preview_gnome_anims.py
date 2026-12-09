@@ -12,8 +12,10 @@
 #                        plays it (SHOW_SPEED: the clip sped up to the body's speed, since
 #                        that is what a player sees, not the clip's own rate), then at half
 #                        that, with a close strip of the feet along the bottom. A jump's
-#                        clip is shown as one whole jump, and a shift of weight as the game
-#                        plays it: a stand, the shift, the other stand, and back.
+#                        clip is shown as one whole jump. A look is shown as the game plays
+#                        its stand (a loop, a look, a loop, the stand's other look, a loop),
+#                        and a shift of weight as the game plays both stands: that on each
+#                        foot in turn, with the weight going over between.
 #
 # With `numbers` it renders nothing and prints the left leg every half frame instead: how
 # straight it is, the knee's bend, the thigh's and shin's angles, where the ankle is and
@@ -47,18 +49,29 @@ JUMP_CLIPS = ("windup", "jump", "fall", "land")
 STAND_FRAMES = 12            # of the idle before and after the jump, at its own rate
 
 
-def stand_sequence():
-    """(clip, clip frame, height) for each frame of a shift of weight's video: the stand on
-    one foot, the weight going over, the stand on the other, the weight coming back, the
-    first stand again. One loop of each, as the game hands them on."""
-    order = []
-    stand = "idle"
-    for _ in range(2):
-        shift = next(n for n, c in clips.CLIPS.items() if c.get("from_idle") == stand)
-        order += [stand, shift]
-        stand = clips.CLIPS[shift]["to_idle"]
-    order.append(stand)
-    return [(clip, float(f), 0.0) for clip in order for f in range(clips.CLIPS[clip]["frames"])]
+def stand_sequence(name):
+    """(clip, clip frame, height) for each frame of the stand's video, as the game hands its
+    clips on, with a plain loop between any two. For a look: a loop of its stand, a look, a
+    loop, the stand's other look, a loop. For a shift of weight: that on one foot, the weight
+    going over, the same on the other foot, and the weight coming back, so the video loops."""
+    def looks_from(stand):
+        order = []
+        for n, c in clips.CLIPS.items():
+            if c.get("from_idle") == stand and c["to_idle"] == stand:
+                order += [stand, n]
+        return order + [stand]
+
+    clip = clips.CLIPS[name]
+    if clip["from_idle"] == clip["to_idle"]:
+        order = looks_from(clip["from_idle"])
+    else:
+        order, stand = [], "idle"
+        for _ in range(2):
+            shift = next(n for n, c in clips.CLIPS.items()
+                         if c.get("from_idle") == stand and c["to_idle"] != stand)
+            order += looks_from(stand) + [shift]
+            stand = clips.CLIPS[shift]["to_idle"]
+    return [(c, float(f), 0.0) for c in order for f in range(clips.CLIPS[c]["frames"])]
 
 
 def jump_sequence():
@@ -207,9 +220,9 @@ def main():
         times = [s[1] for s in steps]
         print("video: a standing jump, wound up and on the game's arc, twice at its own speed, then at half")
     elif "from_idle" in clips.CLIPS[name]:
-        steps = stand_sequence()
+        steps = stand_sequence(name)
         times = [s[1] for s in steps]
-        print("video: a loop of the stand, the weight going over, a loop on the other foot, and back")
+        print("video: the stand as the game plays it, %.0f seconds" % (len(steps) / clips.FPS))
     elif gait is None:
         times = [float(f) for f in range(frames)] * 3
     else:

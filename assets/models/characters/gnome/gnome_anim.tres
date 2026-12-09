@@ -6,7 +6,11 @@ metadata/feet_y = -0.014
 metadata/clips = {
 "fall": { "length": 0.8000, "loop": true },
 "idle": { "length": 3.2000, "loop": true },
+"idle_look_long": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle" },
+"idle_look_twice": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle" },
 "idle_r": { "length": 3.2000, "loop": true },
+"idle_r_look_long": { "length": 3.2000, "loop": false, "from_idle": "idle_r", "to_idle": "idle_r" },
+"idle_r_look_twice": { "length": 3.2000, "loop": false, "from_idle": "idle_r", "to_idle": "idle_r" },
 "idle_shift_l": { "length": 3.2000, "loop": false, "from_idle": "idle_r", "to_idle": "idle" },
 "idle_shift_r": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle_r" },
 "jump": { "length": 0.7000, "loop": false },
