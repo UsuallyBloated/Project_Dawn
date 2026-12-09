@@ -232,7 +232,34 @@ func _run() -> void:
 	# body over the next tick, so a server that swims every direction for one
 	# tick at the swimmer's speed stands where the body does at each tick's end
 	# while the keys hold still, and no direction is longer than a swimmer's.
+	# First the real body: every third physics frame is a server tick, and the
+	# direction the body worked out on it is swum by a model server, through a
+	# start, a stop, a dive on the down key and another stop.
 	var tick := 0.05
+	var model_at: Vector3 = swimmer.global_position
+	var model_gap := 0.0
+	var longest_move := 0.0
+	for leg in [["forward", 10], ["", 20], ["down", 10], ["", 20]]:
+		swimmer._autorun = leg[0] == "forward"
+		if leg[0] == "down":
+			Input.action_press("fly_down")
+		else:
+			Input.action_release("fly_down")
+		for _t in int(leg[1]):
+			# The signal comes before the frame's step, so the frame that works
+			# out this tick's Move has run once the next one is announced.
+			await physics_frame
+			var move_dir: Vector3 = swimmer._move_dir
+			longest_move = maxf(longest_move, move_dir.length())
+			model_at += move_dir * run_speed * share * tick
+			await _wait_physics(2)
+			model_gap = maxf(model_gap, swimmer.global_position.distance_to(model_at))
+	_check(model_gap < 0.02 and longest_move <= 1.000001 and longest_move > 0.9,
+		"the body's own Moves: a server swimming each for a tick stays beside it (%.4f m apart at worst over 60 ticks; longest Move %.4f)" % [model_gap, longest_move])
+	Input.action_press("jump")
+	await _wait_physics(240)
+	Input.action_release("jump")
+	await _wait_physics(60)
 	var keys: Array[Vector3] = []
 	for _i in 20: keys.append(Vector3(1.0, 0.0, 0.0))
 	for _i in 10: keys.append(Vector3(0.0, -1.0, 0.0))

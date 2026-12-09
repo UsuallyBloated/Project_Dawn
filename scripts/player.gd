@@ -183,6 +183,10 @@ var _obstacles: ZoneObstacles
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
+# The direction the last physics step worked out for its Move (sent or not:
+# one goes out per server tick). Kept so tools/probe_swimming.gd can swim a
+# model server on the body's own Moves.
+var _move_dir := Vector3.ZERO
 # Whether a text field has the keyboard, as the last physics step found it.
 # The answer walks the whole scene tree (about a millisecond in the zone), so
 # the frame step in flight reads this instead of asking again every frame.
@@ -643,6 +647,7 @@ func _physics_process(delta: float) -> void:
 		_cam_yaw = lerp_angle(_cam_yaw, 0.0, recenter)
 		_apply_camera_pivot()
 
+	_move_dir = server_dir
 	# No Move before the first server Position: a Move carries this body's yaw,
 	# and until that Position has seeded it the yaw is the scene's default,
 	# which would overwrite the facing the server saved at the last logout
