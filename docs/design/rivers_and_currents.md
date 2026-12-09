@@ -1,6 +1,6 @@
 # Rivers and currents
 
-**Status: DESIGNED 2026-12-09; seven decisions wait on the user (section 8). Nothing built.**
+**Status: DESIGNED 2026-12-09; ALL SEVEN DECIDED the same day (user: "All 7 sound great. Go ahead."), each as recommended. BUILT the same day on `feat/swimming-air` in both repos (server `b701903`, client `74a079e`), local, not shipped; section 9 says what differs.**
 
 The user, 2026-12-09, on the next terrain steps (the mountains' foot, a river design, the
 Wraith Gate's rocks, a fuzz hour): "This all sounds great. Go ahead." The zone is the sample
@@ -191,6 +191,8 @@ comes, per GW2's lesson); sound; rivers in other zones; a current in lakes (wind
 
 ## 8. Decisions (user)
 
+**All seven DECIDED 2026-12-09 (user: "All 7 sound great. Go ahead."): each as recommended.**
+
 1. **Site and size.** One river of about 600 m, from a spring at the eastern range's foot by
    the plateau's north end, west into Scar Tarn; 20 to 30 m wide; one ford. Surveyed and
    rendered first, as the cliffs were, before anything ships. *Recommended.* The ground there
@@ -208,6 +210,56 @@ comes, per GW2's lesson); sound; rivers in other zones; a current in lakes (wind
    *Recommended* (an AFK farm otherwise).
 7. **Order.** Both slices together on `feat/swimming-air`, shipping with the terrain.
    *Recommended.* Alternative: the river first with no current.
+
+## 9. As built (2026-12-09)
+
+Both slices together on `feat/swimming-air` in both repos, local, as decided. What differs
+from the design above:
+
+- **The site.** The river does not run into Scar Tarn: the tarn sits in a hollow, and the low
+  valley east of it lies below its level, so a river into it would have had to rise. It runs
+  instead into a new lake, **Coldrun Mere** (map (1160, 732), level 22.5 m, radius 32), dug in
+  that valley. The river is **the Coldrun**: nine points from a spring at the eastern range's
+  foot (map (1530, 590), level 32.6) to the mere, about **390 m** long (not 600: the walkable
+  ground between the range's foot and the valley is no longer), 24 m wide, falling 10.1 m,
+  0.8 to 1.2 m/s.
+- **The reach.** A river's water is within **2.25 half widths** of its line (`RIVER_REACH`),
+  where the design said "a little slack". The bed's blend into the banks needs that much
+  before the ground stands above the surface at every point the author checks (at 1.5, 46
+  bank points were open).
+- **Rivers before lakes.** Within a river's reach the river decides the level, on both sides;
+  a lake's surface is not drawn there and a lake's closed-edge check skips it. At the mouth
+  the two meet at one level (the load rule: a river ends inside a lake's radius at that
+  lake's level, within 1 cm).
+- **No true fall.** The ground there allows a drop of 3.2 m, not a face: on 10 m cells a face
+  needs a rise of about 18 m, and anything lower is climbed as its banks are. So the Coldrun
+  has a **chute** (map (1240, 692) to (1213, 704), 26.6 to 23.4 m, the current at its fastest,
+  1.2 m/s) into a pool 3.0 m deep, and the swimmer rides the sloped surface down it; nothing
+  leaves the water and nothing falls. Section 3.5's "climbed by nobody" does not hold for a
+  chute, and does not need to: rule A holds there as everywhere, so it can be swum up. The
+  load rules allow a grade of at most 1 in 1 (`RIVER_MAX_GRADE`); a reach steeper than 1 in
+  10 must end in a pool at least 2 m deep (the author's report).
+- **The ford** is one point of the line at 0.9 m deep, map (1335, 698), so the land east of
+  the river is reached on foot (the mere's north shore meets the ridge's foot, which would
+  otherwise have closed it off). The report finds every camp still walked to and no road in
+  swimming depth.
+- **Training** needs a stroke: a Swimming roll counts only time in which the body's own
+  displacement, the drift taken away, was more than a hair.
+- **The soak's find.** On a sloped river a walker stepping into deeper water upstream is set
+  at the floating height there, which can stand above where it was by the surface's rise over
+  one step. The soak's rule (a step into water never lifts the body) was written for still
+  water; it now allows exactly the rise of the surface, no more. Not a server fault.
+- **Shown:** the surface is laid cell by cell, sloped with the level, its ripples carried
+  downstream by the current (two phases blended so they never stretch). No foam yet.
+
+Server: `world/water.rs` (`River`, `RiverPoint`, the load rules, `current_at`),
+`Terrain::current`, the swimming branch of `tick/movement.rs` (the drift added before the
+plate, the obstacles and the slope rule; the stroke rule for training), the walk soak laying a
+straight river across half its watered grounds, `waters.toml`. Client: `ZoneLayout.RIVERS`
+and `current_over`, `player.gd`'s `_current_drift`, `ZoneWater`'s river surface,
+`water.gdshader`'s flow, the terrain author's `[[river]]` and its report,
+`check_water_lockstep.gd`, three new constant pairs, `tools/probe_river.gd`. Rule A10 in
+`invariants.md`. Checklist: `terrain_and_swimming_checklist.md` section 9.
 
 ## Sources
 

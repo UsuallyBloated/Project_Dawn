@@ -4429,6 +4429,33 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   catch a body, fords where crossings are needed, and the current never training Swimming.
   Recommended site: a stream of about 600 m from the eastern range's foot into Scar Tarn. No
   wire change. Then, by the agreed order, a fuzz hour on the `walk` target.
+  **The fuzz hour RAN 2026-12-09** (WSL, on server `3a2347a`, before the river): `walk` 12.6
+  million walks, `handle_arbitrary` 13.5 million messages, `decode_and_handle` 19.7 million, no
+  crash, timeout or out-of-memory. **ALL SEVEN river decisions DECIDED the same day (user: "All 7
+  sound great. Go ahead."), each as recommended, and the river BUILT, local on
+  `feat/swimming-air`** (server `b701903`, client `74a079e`; no wire change, no migration;
+  `terrain_and_swimming_checklist.md` section 9, 11 rows; the design's section 9 "As built";
+  rule A10). **The Coldrun**: about 390 m from a spring at the eastern range's foot (map
+  (1530, 590)) to a new lake, **Coldrun Mere** (map (1160, 732), level 22.5), 24 m wide, falling
+  10.1 m, 0.8 to 1.2 m/s, a ford at map (1335, 698), a chute of 3.2 m into a 3 m pool. Not into
+  Scar Tarn (it sits in a hollow, and the valley east of it is below its level) and not 600 m
+  (the walkable ground is no longer); no true fall (the ground allows 3.2 m, and on 10 m cells
+  anything under about 18 m is climbed, so the chute is swum down and up). The river decides
+  the level within 2.25 half widths of its line, before any lake. The current carries a swimmer
+  (a lingering one too) and nothing else, is added before the plate's edge, the solids and the
+  slope rule, is at most 1.3 m/s (a fresh swimmer makes headway, a master is never faster than a
+  run; held at load), and never trains Swimming (a roll needs a stroke). The client's body
+  predicts it, the surface slopes with the level and its ripples run downstream. The walk soak
+  lays a river across half its watered grounds; its first run found its own still-water rule
+  too strict on a sloped river (a step upstream into deeper water lifts the body by the
+  surface's rise), not a server fault. Hashes: terrain `f38b0f870655`, obstacles `c10b33f44688`
+  (44,720 prisms); boot line `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)`.
+  Tests: six server unit tests on the river, three on the swimming step, one end to end (carried
+  at the current's rate, headway upstream), `probe_river.gd` (15 checks); three planted faults
+  each caught; the server suite (547 unit, 220 world), fmt and clippy clean; all 23 checks and
+  all 38 probes green against the branch. Renders: `F:\Projects\terrain_sample_renders\river_v2`.
+  **Flagged:** no foam; the soak bounds the drift from above only, so a current that carried
+  nobody is caught by the unit and end-to-end tests, not the soak.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4683,6 +4710,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **Flagged, not built:** a feign is not drawn on the feigner's own body; the player's own
   client is still not told its pose by the server (the design's section 7); emotes; poses for
   mobs and pets.
+  **A river with a current BUILT 2026-12-09** (the Coldrun into Coldrun Mere, server `b701903`,
+  client `74a079e`; the terrain entry above has it): swimming, wading, air and the fall cushion
+  work in it as in a lake, against a level that falls along the river; the current carries
+  swimmers only and never trains Swimming (rule A10).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

@@ -138,14 +138,47 @@ ground east of Scar Tarn: about 23 to 33 m against the tarn's 29 m level, room f
 stream only. Exploit points the design closes: a river as a road faster than running, the
 current as an AFK Swimming farm, a fall as a clamp, a trap a fresh swimmer cannot leave.
 
+## 9. The river built (server `b701903`, client `74a079e`)
+
+The user: "All 7 sound great. Go ahead." Both slices together. The Coldrun runs about 390 m
+from a spring at the eastern range's foot into a new lake, Coldrun Mere; the design's "into
+Scar Tarn, about 600 m" did not survive the survey (the tarn sits in a hollow with lower ground
+east of it, and the walkable ground ends sooner). Data: `[[river]]` in the server's
+`waters.toml` (points with level and speed), `ZoneLayout.RIVERS` on the client, the author's
+`[[river]]` in `terrain_features.toml` (with per-point depths: the ford 0.9 m, the chute's pool
+3 m). Found while building:
+
+- A reach of 1.5 half widths left 46 bank points open; 2.25 closes every one (`RIVER_REACH`,
+  both sides, a lockstep pair).
+- Where the river meets the mere both claimed the water: the river decides within its reach,
+  the lake's surface and its edge check skip it.
+- The ground allows a 3.2 m drop at most there, which is no face at 10 m cells, so there is a
+  chute, not a fall; rule A holds on it, so it is swum up as well as down.
+- Training: a roll needs a stroke of the body's own, the drift taken off.
+- The soak's first run with rivers failed its own rule that a step into water never lifts the
+  body: upstream the surface stands higher, so it now allows exactly that rise.
+
+Tests: six unit tests on the river, three on the swimming step, one end to end (its drift is a
+rate against elapsed time, since the fuzz load made a fixed distance flaky); `probe_river.gd`;
+three planted faults (no drift; the drift training; the client body with no current) each
+caught; the soak alone does not catch a current that carries nobody (it bounds the drift from
+above). Suite 547 unit and 220 world, fmt and clippy clean, all 23 checks and 38 probes green.
+Renders: `F:\Projects\terrain_sample_renders\river_v2` (`spring`, `from_above`, `ford`,
+`chute_into_mere`). Checklist section 9, rule A10, the design's section 9.
+
+## 10. The fuzz hour
+
+WSL, on server `3a2347a` (before the river), an hour each: `walk` 12.6 million walks,
+`handle_arbitrary` 13.5 million messages, `decode_and_handle` 19.7 million. No crash, timeout
+or out-of-memory.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
 - The pose relay's look in play (`pose_relay_checklist.md`), and my three numbers: a seat at
   40% height, the crouch's lean, the swimmer's depth.
-- The user's eye on the mountains' foot and the Wraith Gate renders.
-- The river design's seven decisions (`rivers_and_currents.md` section 8).
-- Next by the agreed order: the WSL fuzz hour on the `walk` target while the animation session
-  is idle.
+- The user's eye on the mountains' foot, the Wraith Gate and the river renders.
+- The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
+- A fuzz hour on `walk` with rivers in it (the corpus there predates them).
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.
