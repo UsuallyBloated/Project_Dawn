@@ -243,7 +243,8 @@ trunk turns under it.
   from the front the left arm is visibly wider than the right through the impact).
 - Not done: `check_all.ps1` not rerun; not tried in the running game.
 
-Sent `jump_preview_v12.mp4` and `land_v12_over_v11.png` (new over old). No answer yet.
+Sent `jump_preview_v12.mp4` and `land_v12_over_v11.png` (new over old). The user: "I like
+this."
 
 ### Calls I made, the user's to overrule
 
@@ -254,3 +255,38 @@ Sent `jump_preview_v12.mp4` and `land_v12_over_v11.png` (new over old). No answe
   frame 11 on). They differ through the impact: their furthest points are two frames and 7
   degrees apart (at frame 6 the arms are 11 degrees apart), and the left is held wider.
 - The air, the fall and the rest of the landing are as they were in v11.
+
+## Walk, run and jump together, filmed in the engine
+
+The user, after v12: "I like this. Now I would like to see the run, walk, and jump together.
+can you show me an MP4 of that?" Branch commit `d981378`, client only, local.
+
+The Blender previews show one clip at a time and cut between them. The game blends from one
+clip to the next, so the honest picture of the clips together is the engine's own, and until
+now nothing in this work had been looked at in the engine at all.
+
+- **`tools/film_race_model.gd`** (a windowed Godot run): a bare body is driven through one
+  take, standing, walking at 1 m/s, running at 5, a jump on the run, slowing to a walk and
+  a stop, and a standing jump. The model's own `RaceAnimator` chooses and blends the clips
+  from how the body moves, and the jumps are told to it as `scripts/player.gd` tells them
+  (`wind_up`, wait, `jumped`, `landed`). It writes numbered 1280 x 720 pictures: the side
+  view on the left, the game camera's view on the right, with what the body is doing and
+  which clip is playing (and how fast) written on them. It needs `--fixed-fps` equal to its
+  ticks and refuses to run otherwise, since the time a picture takes to save would count as
+  game time. A second folder filmed at 120 ticks plays at half speed.
+- **`tools/blender/frames_to_mp4.py`** joins folders of pictures into one MP4.
+- Sent `gnome_walk_run_jump_v1.mp4` (`F:\Projects\gnome_animation_test\`): the take at
+  full speed (14 s, 60 frames a second), then at half speed.
+
+What the film shows that the previews could not: the walk played at 0.95 of its own rate at
+1 m/s and the run at 2.0 times its own at 5 m/s; the hand-over from walk to run and back
+(0.15 s blends, the step carried over); a jump on the run, which has no wind-up, blends into
+the standing jump's clip in 0.06 s and lands straight back into the run; and a standing jump
+with its wind-up and landing. The model is white in it because the game's model has no
+texture yet.
+
+A trap met: the project stretches its 2D to the window and fonts everywhere are drawn at
+that scale, so with a small window the captions inside the sub-viewports came out blurred
+(a quarter of their resolution) until the window's content scale was turned off.
+
+Not done: `check_all.ps1` not rerun.

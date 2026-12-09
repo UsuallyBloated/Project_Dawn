@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `9257cd6`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `d981378`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -79,7 +79,12 @@ numbers are not given because they drift.
   A table's first row is a stop unless the column is read with `thrown`, and its last row
   is a stop unless it is past share 1: a new table for the jump should not stop on the
   frame he leaves the ground or touches it. The user has
-  `jump_preview_v12.mp4` and `land_v12_over_v11.png` and **has not answered yet**. They
+  `jump_preview_v12.mp4` and `land_v12_over_v11.png`: "I like this." They then asked to see
+  the run, walk and jump together, and have `gnome_walk_run_jump_v1.mp4`, filmed in the
+  engine by `tools/film_race_model.gd` (one take with the game's own blending, side view
+  and game camera, full speed then half; `docs/reference/commands.md` has the two
+  commands). **Use that film, not the Blender preview, whenever the question is how clips
+  go together.** No answer on it yet. They
   notice mirrored limbs every time: do not key two limbs from one set of numbers. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
@@ -304,8 +309,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the landing's arms** (`jump_preview_v12.mp4`,
-   `land_v12_over_v11.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the film of walk, run and jump together**
+   (`gnome_walk_run_jump_v1.mp4` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none

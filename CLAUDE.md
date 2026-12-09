@@ -5871,7 +5871,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   little past where it hangs, comes back and settles: the right first and less far, the
   left later, further and held a little wider; neither comes forward of its rest by more
   than 2 degrees. The two-frame rule still holds. 45 build checks and the probe (71)
-  pass. `jump_preview_v12.mp4` is with the user, not answered (session note
+  pass. The user on `jump_preview_v12.mp4`: "I like this." **Then (user: "I would like
+  to see the run, walk, and jump together. can you show me an MP4 of that?"):** a tool
+  films the model in the engine (`tools/film_race_model.gd` and
+  `tools/blender/frames_to_mp4.py`, `d981378`): one take of standing, walking, running, a
+  jump on the run, slowing to a stop and a standing jump, the clips chosen and blended by
+  the game's own `RaceAnimator`, side view and the game camera's view, at full speed and
+  at half. `gnome_walk_run_jump_v1.mp4` is with the user, not answered (session note
   `session_2026_12_09_gnome_jump_looseness.md`).
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
