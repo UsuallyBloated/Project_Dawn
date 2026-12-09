@@ -8,8 +8,11 @@ extends Node
 # body it rides is moving over the ground and plays "idle", or the gait that
 # suits the speed (a "walk" for slowed movement, a long-striding "run" for
 # the rest), sped up or slowed with the body so the feet keep pace with the
-# ground. A body moving against the way it faces (backing
-# up) plays the same gait in reverse.
+# ground. A body does not always move the way it faces: a gait may come with
+# clips of itself run to one side (the legs pointing the way he goes, the trunk
+# turned back toward the way he faces), and the one whose way is nearest the
+# body's is played, backward for a body going the opposite way. A gait with
+# none plays forward or, for a body backing up, in reverse.
 #
 # Standing is not one loop for ever. A model whose notes give it things to do
 # while standing does them between loops of the stand: every loop or few it
@@ -52,11 +55,19 @@ const MOVE_STOP_SPEED: float = 0.25
 # Metres a second a body must drop under a gait's own starting speed before the
 # slower gait takes over again: the same guard, between two gaits.
 const GAIT_SLACK: float = 0.3
-# Backing up: the share of the body's speed that is against its facing. Past
-# START it is backing up, and it stays so until the share falls under STOP. A
-# straight strafe (none of it against the facing) plays the forward gait.
-const BACK_START: float = 0.4
-const BACK_STOP: float = 0.2
+# Degrees nearer the body's way another of a gait's clips must be before it
+# takes over from the one playing, so a body moving between two of them does
+# not flicker.
+const WAY_SLACK: float = 15.0
+# Seconds one of a gait's clips takes to blend into another of them: the legs
+# swing round to the new way.
+const WAY_BLEND: float = 0.2
+# Degrees further off a clip played backward is counted than the same clip
+# played forward. Straight to his left is the run to the left forward and,
+# just as near, the run to the right backward: forward wins.
+const BACKWARD_SHY: float = 2.0
+# Metres a second under which the body's movement says nothing about its way.
+const HEADING_MIN_SPEED: float = 0.05
 # Seconds the measured movement takes to settle (a remote body arrives in
 # steps), and seconds one clip takes to blend into the next.
 const SPEED_SETTLE: float = 0.1
@@ -102,11 +113,19 @@ const NOTHING: int = -2
 var _player: AnimationPlayer
 var _body: Node3D                 # whose movement is read
 # The gaits, slowest first: { clip: StringName, ground_speed: float, from_speed: float,
-# jumps: Array }. A gait's jumps are its own leaps, each { clip: StringName,
+# jumps: Array, ways: Array }. A gait's jumps are its own leaps, each { clip: StringName,
 # leaves_at: float, lands_at: float }: the shares of the gait's cycle the leap
-# begins in and ends in.
+# begins in and ends in. Its ways are its clips, each { clip: StringName,
+# turned: float }: how many degrees to the left of the way he faces its legs
+# run (the gait's own clip: 0).
 var _gaits: Array[Dictionary] = []
 var _gait: int = -1               # which of them is playing; -1 standing, NOTHING under a one-shot
+var _way: float = 0.0             # how far round the legs of the clip in play run (its `turned`)
+var _heading: float = 0.0         # the way the body moves, degrees to the left of the way it faces
+# The settled movement again, in the body's own frame (x to its left, y ahead):
+# kept apart from `_vel` so a body turning as it runs is not read as sliding
+# sideways while the world-frame figure catches up with the turn.
+var _drift: Vector2 = Vector2.ZERO
 var _last_pos: Vector3
 var _vel: Vector2 = Vector2.ZERO  # settled movement over the ground, metres a second (x, z)
 var _speed: float = 0.0
@@ -163,6 +182,7 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 				"ground_speed": float(facts["ground_speed"]),
 				"from_speed": float(facts.get("from_speed", 0.0)),
 				"jumps": [],
+				"ways": [{"clip": StringName(clip), "turned": 0.0}],
 			})
 	animator._gaits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["from_speed"] < b["from_speed"])
@@ -179,6 +199,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 				animator._looks[leaves].append(StringName(clip))
 			else:
 				animator._shifts[leaves] = {"clip": StringName(clip), "to": goes_to}
+		for gait: Dictionary in animator._gaits:
+			if gait["clip"] == StringName(str(facts.get("turned_of", ""))):
+				gait["ways"].append({"clip": StringName(clip), "turned": float(facts.get("turned", 0.0))})
 		if not facts.has("of_gait"):
 			continue
 		for gait: Dictionary in animator._gaits:
@@ -215,9 +238,15 @@ func _physics_process(delta: float) -> void:
 	_last_pos = here
 	if delta <= 0.0 or step.length() > TELEPORT_STEP:
 		return
-	_vel = _vel.lerp(step / delta, 1.0 - exp(-delta / SPEED_SETTLE))
+	var settle: float = 1.0 - exp(-delta / SPEED_SETTLE)
+	_vel = _vel.lerp(step / delta, settle)
 	_speed = _vel.length()
-	_backing = _is_backing()
+	# the body faces its -Z with its left at -X
+	var ahead: Vector3 = -_body.global_basis.z
+	var left: Vector3 = -_body.global_basis.x
+	var own := Vector2(step.dot(Vector2(left.x, left.z)), step.dot(Vector2(ahead.x, ahead.z)))
+	_drift = _drift.lerp(own / delta, settle)
+	_heading = _heading_now()
 	if _airborne:
 		_air_time += delta
 		# The jump runs out while the body is still coming down (off a ledge,
@@ -320,10 +349,10 @@ func _near_end() -> bool:
 # The playing gait's own jump for where its stride is now: the leap that leaves
 # from nearest this point of the cycle, so the legs have the least to make up
 # (with a leap off either foot, never more than a quarter of a stride). Empty
-# when standing, backing up, under a one-shot, or in a gait with no leap of its
-# own: the standing jump serves.
+# when standing, backing up, running to one side, under a one-shot, or in a
+# gait with no leap of its own: the standing jump serves.
 func _gait_jump() -> Dictionary:
-	if _gait < 0 or _backing or _action != &"":
+	if _gait < 0 or _backing or _way != 0.0 or _action != &"":
 		return {}
 	var through: float = _through()
 	var best: Dictionary = {}
@@ -350,37 +379,74 @@ func _jump_over(delta: float) -> bool:
 
 # ---- movement ----------------------------------------------------------------
 
-# Whether the body is moving against the way it faces, by more than the
-# thresholds' share of its speed. The body faces its -Z.
-func _is_backing() -> bool:
-	if _speed <= 0.0:
-		return _backing
-	var ahead: Vector3 = -_body.global_basis.z
-	var facing := Vector2(ahead.x, ahead.z)
-	if facing.length_squared() <= 0.0:
-		return false
-	var along: float = _vel.dot(facing.normalized()) / _speed
-	return along < (-BACK_STOP if _backing else -BACK_START)
+# The way the body is moving, in degrees to the left of the way it faces: 0
+# ahead, 90 to its left, -90 to its right, 180 back. Standing still, the way it
+# last moved.
+func _heading_now() -> float:
+	if _drift.length_squared() <= HEADING_MIN_SPEED * HEADING_MIN_SPEED:
+		return _heading
+	return rad_to_deg(atan2(_drift.x, _drift.y))
+
+
+# Which of gait `index`'s clips suits the way the body is moving, and whether it
+# is to play backward: [turned, backing]. The clip whose legs run nearest the
+# body's way, or nearest the opposite way for a body backing up along it. A way
+# the legs can run forward is taken before the same one backward (to his left
+# is a run to the left, not a run to the right in reverse: BACKWARD_SHY), and
+# the clip in play is kept until another is nearer by WAY_SLACK.
+func _wanted_way(index: int) -> Array:
+	var turned: float = 0.0
+	var backing: bool = false
+	var nearest: float = INF
+	if index == _gait:
+		turned = _way
+		backing = _backing
+		nearest = _off_way(_way, _backing) - WAY_SLACK
+	for back: bool in [false, true]:
+		for way: Dictionary in _gaits[index]["ways"]:
+			var off: float = _off_way(float(way["turned"]), back) + (BACKWARD_SHY if back else 0.0)
+			if off < nearest:
+				nearest = off
+				turned = float(way["turned"])
+				backing = back
+	return [turned, backing]
+
+
+# Degrees between the way the body moves and the way a clip whose legs run
+# `turned` round carries it, played forward or backward.
+func _off_way(turned: float, backing: bool) -> float:
+	return absf(wrapf(_heading - turned - (180.0 if backing else 0.0), -180.0, 180.0))
+
+
+# Gait `index`'s clip whose legs run `turned` round.
+func _way_clip(index: int, turned: float) -> StringName:
+	for way: Dictionary in _gaits[index]["ways"]:
+		if is_equal_approx(float(way["turned"]), turned):
+			return way["clip"]
+	return _gaits[index]["clip"]
 
 
 # `stride` is where in its cycle a gait starting afresh takes up (after a
 # gait's own jump: where the leap set it down); under 0, at its start.
 func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 	var want: int = _wanted_gait()
-	if want != _gait:
+	var way: Array = _wanted_way(want) if want >= 0 else [0.0, false]
+	if want != _gait or (want >= 0 and not is_equal_approx(float(way[0]), _way)):
 		if want < 0:
 			_stand_afresh(blend)
 		else:
-			# From one gait to another the step carries over: every gait starts as
-			# the left foot lands, so the same share of the way through the new clip
-			# has the same foot forward.
+			# From one gait to another, and from one of a gait's clips to another,
+			# the step carries over: every one starts as the left foot lands, so
+			# the same share of the way through the new clip has the same foot forward.
 			var through: float = _through() if _gait >= 0 else maxf(stride, 0.0)
-			_player.play(_gaits[want]["clip"], blend)
+			_player.play(_way_clip(want, float(way[0])), WAY_BLEND if want == _gait else blend)
 			if through > 0.0:
 				_player.seek(through * _player.current_animation_length, true)
 		_gait = want
+		_way = float(way[0])
 	elif _gait < 0:
 		_tend_stand()
+	_backing = bool(way[1])
 	if _gait < 0:
 		_player.speed_scale = 1.0
 	else:
@@ -498,6 +564,13 @@ func current_clip() -> StringName:
 	return StringName(now if now != "" else _player.assigned_animation)
 
 
-# Whether the body is read as backing up: for probes.
+# Whether the clip in play is played backward (the body is backing up along the
+# way its legs run): for probes.
 func is_backing() -> bool:
 	return _backing
+
+
+# How far round, in degrees to the left of the way he faces, the legs of the
+# clip in play run: for probes.
+func way() -> float:
+	return _way

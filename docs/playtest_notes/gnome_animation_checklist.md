@@ -9,8 +9,9 @@ it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe 
 2026-12-07, so a push folds at the toes and not at the ball of the foot. The idle has had three
 notes (2026-12-09: the hips no longer swing from side to side; once in a while he shifts
 his weight from one foot to the other; and he looks round, the chest softly following the
-head). Client only: no server change, no redeploy, nothing on
-the wire.
+head). Since 2026-12-09 he also runs sideways and on the diagonals: his legs run the way he
+goes while his chest and head turn back toward where he faces (section 2c). Client only: no
+server change, no redeploy, nothing on the wire.
 
 **This is on a side branch, not in any zip.** To see it:
 
@@ -27,6 +28,8 @@ the wire.
 | How often he looks | after 1 to 3 plain loops since the last look (a look starts every 6 to 13 seconds), one of the stand's two at random, the same one seldom twice running | `LOOK_LOOPS_MIN` and `LOOK_LOOPS_MAX` in `scripts/race_animator.gd` |
 | `walk` | a foot always on the ground, heel then toe, 0.85 m a cycle; 2.4 steps a second at 1 m/s | same file, `WALK` |
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
+| `run_left`, `run_right`, `run_fwd_left`, `run_fwd_right` | the run with its legs pointed the way he goes: the hips turned 90 degrees to that side (45 on the diagonals), the chest half as far, the head an eighth as far, so he goes on looking where he faces. The legs are the approved run's own, carried round; nothing about the stride differs | same file: `key_gait(RUN, <degrees>)`, `TURNED_CHEST` (0.5) and `TURNED_HEAD` (0.13) |
+| Which way | the clip whose legs run nearest the way the body moves, measured against where it faces; behind the sides, the opposite diagonal played backward (S+A is the forward-right run in reverse); the clip in play is kept until another is nearer by 15 degrees; one way blends into the next in 0.2 s with the stride carried on. The walk has no side clips | `WAY_SLACK`, `WAY_BLEND` and `BACKWARD_SHY` in `scripts/race_animator.gd` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -71,8 +74,6 @@ missing or frozen, look there first.
 
 ## 2b — Backing up, the walk and the jump (added 2026-12-02)
 - [ ] **Back up (S) at full speed** → the run plays in reverse: the feet step backward and keep pace with the ground. notes:
-- [ ] **Strafe left and right** → still the forward gait for now (side steps are a later clip); no reversing. notes:
-- [ ] **Back up diagonally (S+A)** → reversed, like straight back. notes:
 - [ ] **Move slowly (heavily loaded, under about 2 m/s)** → he walks: a foot always on the ground, heel then toe, upright, arms swinging a little; near 2 m/s the walk is hurried, almost five steps a second. Speeding up past 2 m/s, the run takes over without a hitch or a swapped foot. notes:
 - [ ] **Judge the walk** → the pace, the bob, the arms: what would you change? notes:
 - [ ] **Jump standing still** → he bends his knees first, arms going back (about a tenth of a second down), springs up onto his toes, and only then leaves the ground, legs long; in the air he is not a mirror: both arms lift in front, the left high and nearly straight (fist above the brow), the right lower and more bent (fist in front of the chest) and a little later; the right knee leads and the left leg trails back behind him and is drawn up under him just after the top; the way down is not the way up run backwards: the high arm floats on up, both arms come out to the sides and the front, the leading leg goes long with its toes pointed down and the trailing leg follows, the trunk comes upright; the leading foot touches first, then the knees take the weight: the trunk goes on down after the feet have touched, to a crouch a little deeper than the wind-up's, the head nodding down with the impact a moment after; the arms come down with the impact and are not a mirror: each drops, swings a little past where it hangs with the elbow opening, comes back to its hang and settles there as he stands (the right arm first and less far, the left later, further and held a little wider), the hands bent back as the arms drop and flopping down as they stop; neither arm swings back up in front of him; he rises into the stand; nothing in it is stiff: the hands trail the forearms (hanging back as the arms swing up, bent up as they come down), the arms do not stop as he leaves the ground or as he touches it, the chin dips as he is driven up and the head comes up at the top and looks down for the landing, the chest opens at the take-off and curls a little over the knee at the top, the landing goes down the body (knees, then the trunk's lean, then the chest, then the head), and the head comes up a little past level before it settles; no part of him holds still for more than two frames anywhere in it, until he is standing. notes:
@@ -82,11 +83,24 @@ missing or frozen, look there first.
 - [ ] **Jump while running** → no wind-up, he leaves the ground on the key press, and it is a leap, not the standing jump: he goes up off one foot with the other knee leading, bent, the foot under it; the leg that pushed stays long behind him and its heel is then drawn up; the arm opposite the leading knee reaches forward and up and the other goes back and out; he comes a little upright at the top; on the way down the leading leg unfolds and reaches for the ground and he lands on it, heel first, with the run already under him: no crouch, no stutter, the next stride follows. Nothing in it holds still. notes:
 - [ ] **Jump several times in a row while running** → some leaps go off the right foot and some off the left (whichever was nearer pushing off when you pressed), each the mirror of the other; none starts with a snap of the legs, the worst being a quick scissor of about a quarter of a stride. notes:
 - [ ] **Jump while backing up, and while slowed to a walk** → the standing jump's pose in the air, as before (the leap is for a forward run). notes:
+- [ ] **Jump while strafing or on a diagonal** → the standing jump's pose in the air, facing ahead, as when backing up; on landing he goes straight back into the sideways run. Say if a sideways jump should be a clip of its own. notes:
 - [ ] **Run off a ledge with a jump** → if he is still in the air when the leap ends, he holds its last pose (the leading foot reaching for the ground) for a moment, then the fall's pedalling takes over until he lands. notes:
 - [ ] **Judge the running jump** → how high the leading knee comes and how long it stays bent, how far the trailing leg goes back and how high its heel comes, how far the arms reach, how upright he gets, whether the landing reads as heavy enough for a jump that high, whether the leap should wait for a foot to push off (it leaves at once now), and anything that looks like a slowed-down stride: what would you change? notes:
 - [ ] **Jump off a ledge or down a slope** → if he is still falling when the jump ends, he holds the end of the jump (one leg reaching, the other a little behind, arms out in front and to the sides) his feet pedalling and his arms circling slowly, one side against the other, until he lands; nothing in it holds still. notes:
 - [ ] **Watch a partner jump** → the same jump on their Gnome: standing, the knees bend first and the hop follows; running, the hop is at once and it is the leap. notes:
 - [ ] **Judge the jump** → the pose at the top (how different the two arms are, which is the high one, how far the legs split, which side leads), the way down (how far the arms spread, how early the leg reaches, one foot landing ahead of the other), the landing's crouch (how low the trunk drops after the feet touch, how far the head dips, how different the two arms are, how long he takes to stand up), how loose it is (how far the hands trail, how much the head and chest move), the arms on landing (how far they swing past their hang, how fast they settle, how different the two sides are, whether anything rises that should not), and whether anything still freezes: what would you change? notes:
+
+## 2c — Running sideways and on the diagonals (added 2026-12-09)
+Your character keeps facing where the camera's right-drag left it; these rows are about the
+keys alone.
+- [ ] **Strafe left (A) and right (D) at full speed** → his legs run the way he goes: the hips square to that side, the chest about half way round, the head still looking where he faces (turned a little); the feet keep pace with the ground, no slide. notes:
+- [ ] **Run on a forward diagonal (W+A, W+D)** → the same, turned half as far. notes:
+- [ ] **Run on a back diagonal (S+A, S+D)** → the opposite forward diagonal played backward: on S+A his hips are turned to his right and he steps backward; the feet keep pace with the ground. notes:
+- [ ] **Go round the keys: W, W+A, A, S+A, S, S+D, D, W+D** → at each change the legs swing round to the new way in about a fifth of a second and the stride goes on; no swapped foot, no flicker, no pop. notes:
+- [ ] **A, then D at once (and W, then S)** → he checks, is nearly upright and square for an instant, and pushes off the other way; the hips come round by the front, never by the back. notes:
+- [ ] **Run ahead while turning fast with the right-drag** → still the forward run: the legs do not swing out to a side as he turns. notes:
+- [ ] **Strafe while slowed under 2 m/s** → the walk, facing ahead as before (the walk has no side clips yet), so the feet slide sideways. Say if a slowed character needs them. notes:
+- [ ] **Judge the sideways run** → how far the chest comes round (half way now) and the head (an eighth), whether a straight strafe should be a side shuffle instead of a twisted run, how quick the swing from one way to the next is, and the check between A and D: what would you change? notes:
 
 ## 3 — Other players (two seats, both on this branch)
 Run two copies from the editor (Debug, Customize Run Instances, two instances) and log a
@@ -94,6 +108,7 @@ second account in. A seat on the `fb88546` zip sees the old still model; that is
 - [ ] **Run past your partner** → on their screen your Gnome runs while you move and stands when you stop. notes:
 - [ ] **Watch your partner's Gnome** → the same on your screen, and their feet keep pace with the ground. notes:
 - [ ] **Walk out of view and back** → the Gnome is animated again when it reappears. notes:
+- [ ] **Strafe and circle round your partner** → on their screen your legs run the way you go while your body faces where you look, as on your own. notes:
 
 ## 4 — Regression: nearby behaviour unchanged
 - [ ] **Zoom to first person** → your own model is hidden, as before. notes:

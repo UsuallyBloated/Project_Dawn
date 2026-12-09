@@ -27,7 +27,7 @@
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from rigify_keys import hermite, keyed, lerp, rx, ry, rz, smooth
 
@@ -45,6 +45,29 @@ class Rest:
                     + (rig.world("DEF-shin.L") - rig.world("DEF-foot.L")).length)
         self.toe_joint = rig.world("DEF-foot.L") - rig.world("DEF-toe.L")   # joint -> ankle
         self.head_top = rig.world("DEF-spine.006", True).z
+        self.ankle = rig.world("DEF-foot.L")                       # where the left foot's target rests
+        self.pivot = rig.world("torso")                            # the point the trunk turns about
+        self.pelvis_pivots = {}                # a turned clip's `turned` -> pelvis_pivot() for it
+
+
+def pelvis_pivot(rig, turn):
+    """The point, seen from above, the pelvis turns about when the hips control is turned
+    `turn` degrees under a trunk at rest. Measured: this rig turns the pelvis about a point a
+    centimetre off the trunk's own pivot, and not quite the same point for every angle."""
+    hips = rig.bones["hips"]
+    rig.reset_pose()
+    bpy.context.view_layer.update()
+    before = rig.world("DEF-thigh.L").to_2d()
+    at_rest = hips.bone.matrix_local.to_3x3()
+    hips.rotation_mode = "QUATERNION"
+    hips.rotation_quaternion = (at_rest.inverted() @ rig._in_arm(rz(turn)) @ at_rest).to_quaternion()
+    bpy.context.view_layer.update()
+    after = rig.world("DEF-thigh.L").to_2d()
+    rig.reset_pose()
+    bpy.context.view_layer.update()
+    round_by = rz(turn).to_2x2()
+    centre = (Matrix.Identity(2) - round_by).inverted() @ (after - round_by @ before)
+    return Vector((centre.x, centre.y, 0.0))
 
 
 def setup(rig):
@@ -57,7 +80,12 @@ def setup(rig):
         rig.bones["thigh_parent." + side]["pole_parent"] = 0     # which stays put in the world
     add_toe_tips(rig)
     bpy.context.view_layer.update()
-    return Rest(rig)
+    rest = Rest(rig)
+    for clip in CLIPS.values():
+        turned = clip.get("turned", 0.0)
+        if turned and turned not in rest.pelvis_pivots:
+            rest.pelvis_pivots[turned] = pelvis_pivot(rig, turned - TURNED_CHEST * turned)
+    return rest
 
 
 def add_toe_tips(rig):
@@ -108,17 +136,26 @@ def add_toe_tips(rig):
                 group_toe.add([v.index], w * (1.0 - share), "REPLACE")
 
 
-def key_modes(rig, knee_aim):
+def key_modes(rig, knee_aim, turned=0.0, rest=None):
     """Key the limb switches into the clip, and aim each knee: `knee_aim` is how far off the
     centre line, how far ahead and how high the point each knee points at is. Without an aim
-    of its own a knee follows the pelvis as it turns, and the leg bows in and out."""
+    of its own a knee follows the pelvis as it turns, and the leg bows in and out. In a clip
+    whose legs run `turned` degrees to the left of straight ahead, the aims are turned with
+    them (about `rest`'s pivot)."""
     for side, sign in (("L", 1.0), ("R", -1.0)):
         rig.key_prop("upper_arm_parent." + side, "IK_FK", 1.0)
         rig.key_prop("thigh_parent." + side, "IK_FK", 0.0)
         rig.key_prop("thigh_parent." + side, "pole_vector", True)
         rig.key_prop("thigh_parent." + side, "pole_parent", 0)
-        rig.key_at("thigh_ik_target." + side, 0,
-                   (sign * knee_aim[0], -knee_aim[1], knee_aim[2]))
+        aim = Vector((sign * knee_aim[0], -knee_aim[1], knee_aim[2]))
+        rig.key_at("thigh_ik_target." + side, 0, turned_about(rest, turned, aim) if turned else aim)
+
+
+def turned_about(rest, turned, point):
+    """`point` (in the world) carried `turned` degrees to the left about the upright line
+    through the trunk's pivot: where a thing of the legs' is when they run that way."""
+    pivot = Vector((rest.pivot.x, rest.pivot.y, 0.0))
+    return pivot + rz(turned) @ (Vector(point) - pivot)
 
 
 def key_toes(rig, side, frame, foot, toes, at_crease=False):
@@ -202,6 +239,15 @@ ARM_IN = 4.0                  # the whole arm turns toward the centre line in fr
 TWIST_BACK, TWIST_FRONT = 4.0, 14.0      # the forearm points in across the chest in front
 ELBOW_LAG = 0.06              # share of a cycle the elbow runs behind the shoulder
 WRIST_LAG = 0.07              # and the hand behind the forearm
+# A gait run to one side (the user, 2026-12-09, on the animation list's next item: "Strafing
+# sounds good! go ahead."). The game moves a body sideways and on the diagonals as fast as
+# forward, facing the way it faced. So the legs run the gait exactly as they run it ahead,
+# pelvis, knees and feet turned to point along the way he travels, and the trunk above them
+# turns back toward where he faces: the chest part of the way, the head nearly all of it.
+# He leans the way he runs. `turned` is how far to the left of straight ahead the legs run:
+# 90 is a run to his left, 45 the diagonal, less than 0 to his right.
+TURNED_CHEST = 0.5            # of the legs' turn the chest keeps
+TURNED_HEAD = 0.13            # and the head
 
 
 class Gait:
@@ -339,8 +385,9 @@ def arm_state(gait, ph):
             lerp(gait.elbow_front, gait.elbow_back, late))
 
 
-def key_gait(gait):
-    """The per-frame keyer of a running gait."""
+def key_gait(gait, turned=0.0):
+    """The per-frame keyer of a running gait: straight ahead, or with `turned` the same gait
+    run that many degrees to the left of the way he faces."""
 
     lean = gait.get("lean", LEAN)
     hip_turn = gait.get("hip_turn", HIP_TURN)
@@ -357,19 +404,44 @@ def key_gait(gait):
         c = math.cos(2.0 * math.pi * phi)             # +1 when the left foot lands in front
         # the body: leaning in, over the planted foot, rising and falling with the steps
         sway = sway_by * math.cos(2.0 * math.pi * (phi - gait.sway_at))
-        rig.key_loc("torso", frame, (sway, 0.0, gait.height(gait, phi)))
-        rig.key_rot("torso", frame, rx(lean))
-        rig.key_rot("hips", frame, rz(-hip_turn * c))  # the hip of the leading leg goes forward
-        # shoulders counter the hips; the chest gives a little on each footfall
-        rig.key_rot("chest", frame, rz(chest_turn * c) @ rx(2.0 + chest_give * impact(phi, CHEST_LAG)))
-        # eyes stay on the road; the head nods as the foot lands, a moment after the chest
-        rig.key_rot("head", frame, rz(-gait.head_turn * c) @ rx(head_pitch + head_nod * impact(phi, HEAD_LAG)))
+        if turned:
+            # the pelvis and the legs are the gait's own, carried round by `way`; the trunk
+            # leans the way he runs and faces `chest_way`, between that and straight ahead
+            way = rz(turned)
+            chest_way = TURNED_CHEST * turned
+            trunk = way @ rx(lean) @ rz(chest_way - turned)
+            # the pelvis turns under the trunk about a point of its own, a little off the
+            # trunk's: without this it would sit that far from where the gait has it
+            off = rest.pelvis_pivots[turned] - Vector((rest.pivot.x, rest.pivot.y, 0.0))
+            slip = way @ rx(lean) @ (rz(chest_way - turned) @ off - off)
+            rig.key_loc("torso", frame, way @ Vector((sway, 0.0, gait.height(gait, phi))) - slip)
+            rig.key_rot("torso", frame, trunk)
+            rig.key_rot("hips", frame, rz(turned - chest_way - hip_turn * c))
+            rig.key_rot("chest", frame, rz(chest_turn * c) @ rx(2.0 + chest_give * impact(phi, CHEST_LAG)))
+            # the head is turned from straight ahead, whatever the trunk under it does
+            head = (rz(TURNED_HEAD * turned) @ rx(lean) @ rz(-gait.head_turn * c)
+                    @ rx(head_pitch + head_nod * impact(phi, HEAD_LAG)))
+            rig.key_rot("head", frame, head, trunk)
+        else:
+            rig.key_loc("torso", frame, (sway, 0.0, gait.height(gait, phi)))
+            rig.key_rot("torso", frame, rx(lean))
+            rig.key_rot("hips", frame, rz(-hip_turn * c))  # the hip of the leading leg goes forward
+            # shoulders counter the hips; the chest gives a little on each footfall
+            rig.key_rot("chest", frame, rz(chest_turn * c) @ rx(2.0 + chest_give * impact(phi, CHEST_LAG)))
+            # eyes stay on the road; the head nods as the foot lands, a moment after the chest
+            rig.key_rot("head", frame, rz(-gait.head_turn * c) @ rx(head_pitch + head_nod * impact(phi, HEAD_LAG)))
 
         for side, sign, ph in (("L", 1.0, phi), ("R", -1.0, phi + 0.5)):
             fwd, lift, pitch, toes, track = foot_state(gait, ph)
-            rig.key_loc("foot_ik." + side, frame, (sign * (track - rest.ankle_x), -fwd, lift))
-            rig.key_rot("foot_ik." + side, frame, rx(pitch))
-            key_toes(rig, side, frame, rx(pitch), rx(toes), gait.get("hinge", "ball") == "crease")
+            step = (sign * (track - rest.ankle_x), -fwd, lift)
+            foot, front = rx(pitch), rx(toes)
+            if turned:
+                spot = Vector((sign * rest.ankle.x, rest.ankle.y, rest.ankle.z))
+                step = turned_about(rest, turned, spot + Vector(step)) - spot
+                foot, front = way @ foot, way @ front
+            rig.key_loc("foot_ik." + side, frame, step)
+            rig.key_rot("foot_ik." + side, frame, foot)
+            key_toes(rig, side, frame, foot, front, gait.get("hinge", "ball") == "crease")
             # arms: opposite the legs
             back, swing, bend = arm_state(gait, ph)
             _, swing_was, bend_was = arm_state(gait, ph - WRIST_LAG)
@@ -1632,6 +1704,9 @@ def key_run_jump(mirrored):
 # is something he does while standing: it is those two loops' length, the first exactly for
 # its first `edge` frames and the second for its last, and the game plays it between them now
 # and then. With two different stands it is a shift of weight; with the same one, a look.
+# A loop `turned_of` a gait is that gait run `turned` degrees to the left of the way he faces
+# (to his right, less than 0): the game plays the one whose way is nearest the way the body
+# moves, at the gait's own pace, and backward for a body going the other way.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -1659,6 +1734,14 @@ CLIPS = {
              "key": key_gait(WALK), "gait": WALK, "from_speed": 0.0},
     "run": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
             "key": key_gait(RUN), "gait": RUN, "from_speed": 2.0},
+    "run_left": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
+                 "key": key_gait(RUN, 90.0), "kind": "turned", "turned_of": "run", "turned": 90.0},
+    "run_right": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
+                  "key": key_gait(RUN, -90.0), "kind": "turned", "turned_of": "run", "turned": -90.0},
+    "run_fwd_left": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
+                     "key": key_gait(RUN, 45.0), "kind": "turned", "turned_of": "run", "turned": 45.0},
+    "run_fwd_right": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
+                      "key": key_gait(RUN, -45.0), "kind": "turned", "turned_of": "run", "turned": -45.0},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
@@ -1682,7 +1765,7 @@ def build(rig):
     rest = setup(rig)
     for name, clip in CLIPS.items():
         action = rig.begin_clip(name)
-        key_modes(rig, clip["knee_aim"])
+        key_modes(rig, clip["knee_aim"], clip.get("turned", 0.0), rest)
         frames = clip["frames"]
         for frame in range(0, frames + 1, clip["step"]):
             clip["key"](rig, rest, frame, frame / frames)

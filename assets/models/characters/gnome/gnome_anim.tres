@@ -16,8 +16,12 @@ metadata/clips = {
 "jump": { "length": 0.7000, "loop": false },
 "land": { "length": 0.5333, "loop": false },
 "run": { "length": 1.0667, "loop": true, "ground_speed": 2.482, "from_speed": 2.00 },
+"run_fwd_left": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": 45.0 },
+"run_fwd_right": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": -45.0 },
 "run_jump_l": { "length": 0.7000, "loop": false, "of_gait": "run", "leaves_at": 0.6562, "lands_at": 0.0000 },
 "run_jump_r": { "length": 0.7000, "loop": false, "of_gait": "run", "leaves_at": 0.1562, "lands_at": 0.5000 },
+"run_left": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": 90.0 },
+"run_right": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": -90.0 },
 "walk": { "length": 0.8000, "loop": true, "ground_speed": 1.056, "from_speed": 0.00 },
 "windup": { "length": 0.2000, "loop": false }
 }

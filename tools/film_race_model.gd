@@ -13,7 +13,10 @@ extends SceneTree
 #   godot --path . -s tools/film_race_model.gd --fixed-fps 120 -- --out <dir> --ticks 120
 # `--take run_jump` films the running jump alone instead: the run, a jump as each foot
 # pushes off (the run has a leap off either), and one from the worst moment for it, a
-# quarter of a stride from both.
+# quarter of a stride from both. `--take strafe` films the run in each of the eight ways
+# the keys can send a body that keeps facing ahead (round the circle, then from the left
+# straight to the right, then a jump on the way), with the left picture taken from in
+# front of him.
 # It writes <dir>/f_00001.jpg and so on, 1280 x 720: from the side on the left, from behind
 # as the game's camera sees it on the right, over a chequered floor of 1 m squares (so a foot
 # that slides shows). tools/blender/frames_to_mp4.py joins the frames into an MP4.
@@ -36,6 +39,10 @@ const SIDE_FROM := Vector3(-3.2, 0.55, 0.0)
 const SIDE_AT := Vector3(0.0, 0.8, 0.0)
 const BEHIND_FROM := Vector3(0.9, 1.5, 3.0)
 const BEHIND_AT := Vector3(0.0, 0.6, 0.0)
+# The first camera for a take about which way he runs: in front of him and to his left,
+# so the turn of his hips, chest and head shows.
+const FRONT_FROM := Vector3(-0.9, 1.5, -3.0)
+const FRONT_AT := Vector3(0.0, 0.6, 0.0)
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
@@ -57,6 +64,9 @@ var _dt := 1.0 / 60.0
 var _frame_delta := 0.0
 var _body: CharacterBody3D
 var _animator: RaceAnimator
+var _way := Vector3.FORWARD       # the way the body goes; it faces -Z (its left at -X) all take
+var _first_from := SIDE_FROM      # the first camera's place and aim
+var _first_at := SIDE_AT
 var _height := 0.0
 var _panes: Array[SubViewport] = []
 var _cameras: Array[Camera3D] = []
@@ -170,11 +180,11 @@ func _caption(pane: SubViewport) -> Label:
 
 # ---- one frame ---------------------------------------------------------------
 
-# The next physics tick: the body moves `speed` forward at the jump's height, before the
-# animator reads it (its own tick comes after this signal, as it comes after the player's).
+# The next physics tick: the body moves `speed` along its way at the jump's height, before
+# the animator reads it (its own tick comes after this signal, as it comes after the player's).
 func _tick(speed: float) -> void:
 	await physics_frame
-	_body.global_position += Vector3.FORWARD * speed * _dt
+	_body.global_position += _way * speed * _dt
 	_place()
 
 
@@ -182,8 +192,8 @@ func _tick(speed: float) -> void:
 func _place() -> void:
 	_body.global_position.y = _height
 	var under := Vector3(_body.global_position.x, FOLLOW_JUMP * _height, _body.global_position.z)
-	_cameras[0].global_position = under + SIDE_FROM
-	_cameras[0].look_at(under + SIDE_AT)
+	_cameras[0].global_position = under + _first_from
+	_cameras[0].look_at(under + _first_at)
 	under.y = BEHIND_FOLLOW_JUMP * _height
 	_cameras[1].global_position = under + BEHIND_FROM
 	_cameras[1].look_at(under + BEHIND_AT)
@@ -296,6 +306,38 @@ func _take_run_jump() -> void:
 	await _move(1.2, RUN_SPEED, running)
 
 
+# Run `way` (as the body's own keys send it: it goes on facing -Z) for `seconds`.
+func _go(way: Vector3, seconds: float, doing: String) -> void:
+	_way = way.normalized()
+	await _move(seconds, RUN_SPEED, doing)
+
+
+# Which way he runs: the eight ways the keys can send a body that keeps facing ahead, taken
+# round the circle; then from the left straight to the right, and a jump on the way.
+func _take_strafe() -> void:
+	_first_from = FRONT_FROM
+	_first_at = FRONT_AT
+	var left := Vector3.LEFT
+	var right := Vector3.RIGHT
+	var ahead := Vector3.FORWARD
+	var back := Vector3.BACK
+	await _move(0.5, 0.0, "standing, facing away from the right-hand camera")
+	await _go(ahead, 1.2, "running ahead (W)")
+	await _go(ahead + left, 1.3, "ahead and to his left (W + A)")
+	await _go(left, 1.8, "to his left (A)")
+	await _go(back + left, 1.3, "back and to his left (S + A)")
+	await _go(back, 1.0, "backing up (S)")
+	await _go(back + right, 1.3, "back and to his right (S + D)")
+	await _go(right, 1.8, "to his right (D)")
+	await _go(ahead + right, 1.3, "ahead and to his right (W + D)")
+	await _go(ahead, 0.8, "running ahead (W)")
+	await _go(left, 1.0, "to his left (A)")
+	await _go(right, 1.2, "straight over to his right (D)")
+	await _jump(RUN_SPEED, "a jump on the way")
+	await _go(right, 0.8, "to his right (D)")
+	await _move(0.8, 0.0, "standing")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -319,6 +361,8 @@ func _run() -> void:
 
 	if _take == "run_jump":
 		await _take_run_jump()
+	elif _take == "strafe":
+		await _take_strafe()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])

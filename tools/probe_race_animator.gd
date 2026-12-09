@@ -6,7 +6,9 @@ extends SceneTree
 # clip for how the body moves (standing, the walk for slowed movement, the long-striding
 # run for the rest), a gait not keeping pace with the ground, the two gaits
 # flickering at one speed or swapping feet as one takes over, a teleport read as a
-# sprint, a jump on the run that is not the run's own leap off the nearer foot or does
+# sprint, a body running sideways or on a diagonal with its legs still running ahead (or
+# pointing the wrong way, or its feet sliding, or the clips flickering between two ways),
+# a jump on the run that is not the run's own leap off the nearer foot or does
 # not set the stride down where the run takes it up, a stand that never shifts its weight
 # or never looks round, shifts too soon, looks round from the wrong stand, turns the chest
 # further than the head, or jumps as one of those takes over. Exits 1 on any miss. Run:
@@ -20,6 +22,16 @@ const RATE_SLACK := 0.05
 # it about half a millimetre a tick at its fastest, a clip taking over on the wrong foot
 # twenty at once.
 const STAND_STEP := 0.003
+# The trunk's bones: the pelvis, the chest and the head.
+const PELVIS := "DEF-spine"
+const CHEST := "DEF-spine.003"
+const HEAD := "DEF-spine.006"
+# How far a planted foot's ankle may travel over the ground, as a share of how far the
+# body does in the same time. The run's own reads about 0.3 (the ankle rolls forward over
+# the foot); legs still running ahead under a body going sideways read 1, and legs running
+# the wrong way 2. And how near the pelvis must be turned to what the notes say, in degrees.
+const PLANT_SLIP := 0.6
+const TURNED_SLACK := 3.0
 
 var _fails: int = 0
 
@@ -74,6 +86,27 @@ func _turned(skel: Skeleton3D, bone: String, rest: Dictionary) -> float:
 		rest[bone] = now
 	return wrapf(now - float(rest[bone]), -180.0, 180.0)
 
+# Which way `bone` points, to compare with another time: its basis in the world.
+func _basis(skel: Skeleton3D, bone: String) -> Basis:
+	return (skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone))).basis.orthonormalized()
+
+# How far round `bone` is turned from where `was` had it, in degrees to the left of a body
+# facing -Z, seen from above.
+func _round(skel: Skeleton3D, bone: String, was: Basis) -> float:
+	var ahead: Vector3 = (_basis(skel, bone) * was.inverse()) * Vector3.FORWARD
+	return rad_to_deg(atan2(ahead.dot(Vector3.LEFT), ahead.dot(Vector3.FORWARD)))
+
+# With the playing gait put `through` of the way into its cycle, where its left foot is on
+# the ground, move `body` along `dir` for three ticks: how far the left ankle travelled
+# over the ground along `dir`, as a share of how far the body did. Near 0 for a foot that
+# holds its ground.
+func _plant_slip(body: Node3D, skel: Skeleton3D, player: AnimationPlayer, dir: Vector3, through: float) -> float:
+	player.seek(through * player.current_animation_length, true)
+	var ankle: Vector3 = _bone(skel, "DEF-foot.L")
+	var from: Vector3 = body.global_position
+	await _move(body, dir, 5.0, 0.05)
+	return (_bone(skel, "DEF-foot.L") - ankle).dot(dir) / (body.global_position - from).dot(dir)
+
 func _run() -> void:
 	var cfg: Dictionary = RaceModel.MODELS[RACE]
 	var notes: Resource = load(cfg["anim"])
@@ -95,6 +128,22 @@ func _run() -> void:
 	for one_shot: String in ["windup", "jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
+	# The run to each side and on each forward diagonal: the run's own clips, its legs
+	# turned that far round. The walk has none.
+	var sides: Dictionary = {}
+	for clip: String in clips:
+		if str(clips[clip].get("turned_of", "")) == "run":
+			sides[float(clips[clip].get("turned", 0.0))] = StringName(clip)
+	_check(sides.size() == 4 and sides.has(90.0) and sides.has(-90.0) and sides.has(45.0) and sides.has(-45.0),
+		"the notes list the run turned to each side and each forward diagonal (%s)" % [sides])
+	if not (sides.has(90.0) and sides.has(-90.0) and sides.has(45.0) and sides.has(-45.0)):
+		quit(1)
+		return
+	_check(sides.values().all(func(c: StringName) -> bool:
+			return bool(clips[String(c)]["loop"]) and is_equal_approx(float(clips[String(c)]["length"]), float(clips["run"]["length"]))),
+		"each is a loop as long as the run (%.3f s)" % float(clips["run"]["length"]))
+	_check(not clips.values().any(func(facts: Dictionary) -> bool: return str(facts.get("turned_of", "")) == "walk"),
+		"the walk has no clips of its own to the side")
 	# The stand: a loop on each foot and a shift of weight each way between them, each
 	# shift as long as the loop it takes over from.
 	var shifts: Dictionary = {}
@@ -230,7 +279,7 @@ func _run() -> void:
 	await _move(body, Vector3.FORWARD, run_from + 0.2, 0.6)
 	_check(animator.current_clip() == &"run", "past the run's starting speed (%.1f m/s) the run takes over" % run_from)
 
-	# Backing up plays the gait in reverse; a strafe plays it forward. The body faces -Z.
+	# Backing up plays the gait in reverse. The body faces -Z with its left at -X.
 	await _move(body, Vector3.BACK, 5.0, 0.6)
 	_check(animator.current_clip() == &"run" and animator.is_backing(), "backing up at run speed plays the run, read as backing up")
 	_check(absf(player.speed_scale + want) <= RATE_SLACK,
@@ -240,14 +289,115 @@ func _run() -> void:
 	var went: float = fposmod(player.current_animation_position - pos_a + player.current_animation_length * 0.5,
 		player.current_animation_length) - player.current_animation_length * 0.5
 	_check(went < -0.05, "backing up, the clip runs backward (%.3f s in 0.1 s)" % went)
+
+	# Sideways and on the diagonals the run plays its own clip run that way, the legs
+	# pointing the way the body goes; behind the sides, the opposite diagonal backward.
+	# The eight ways the keys can send a body, taken in turn round the circle.
+	var fwd_left: Vector3 = (Vector3.FORWARD + Vector3.LEFT).normalized()
+	var fwd_right: Vector3 = (Vector3.FORWARD + Vector3.RIGHT).normalized()
+	var eight: Array = [
+		[Vector3.FORWARD, &"run", false, "ahead"],
+		[fwd_left, sides[45.0], false, "ahead and to its left"],
+		[Vector3.LEFT, sides[90.0], false, "to its left"],
+		[-fwd_right, sides[-45.0], true, "back and to its left"],
+		[Vector3.BACK, &"run", true, "back"],
+		[-fwd_left, sides[45.0], true, "back and to its right"],
+		[Vector3.RIGHT, sides[-90.0], false, "to its right"],
+		[fwd_right, sides[-45.0], false, "ahead and to its right"],
+	]
+	for way: Array in eight:
+		await _move(body, way[0], 5.0, 0.6)
+		_check(animator.current_clip() == way[1] and animator.is_backing() == way[2]
+				and absf(player.speed_scale - (-want if way[2] else want)) <= RATE_SLACK,
+			"a body moving %s at 5 m/s plays %s %s at the run's rate (it plays %s at %.2f)" % [
+				way[3], way[1], "backward" if way[2] else "forward", animator.current_clip(), player.speed_scale])
+		# the planted foot holds its ground: the legs really do run the way the body goes
+		var slip: float = await _plant_slip(body, skel, player, way[0], 0.15 if way[2] else 0.02)
+		_check(absf(slip) <= PLANT_SLIP,
+			"and its planted foot holds its ground (it travels %.2f of what the body does; %.2f allowed)" % [slip, PLANT_SLIP])
+	# In each of the run's side clips the pelvis is turned as far round as the notes say
+	# (the legs point the way they run), the chest the same way and about half as far, the
+	# head less again: he goes on looking where he faces. Measured against the run itself
+	# at the same point of the stride.
+	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	var at: float = 0.3 * player.current_animation_length
+	player.seek(at, true)
+	var ahead: Dictionary = {PELVIS: _basis(skel, PELVIS), CHEST: _basis(skel, CHEST), HEAD: _basis(skel, HEAD)}
+	for turned: float in [90.0, -90.0, 45.0, -45.0]:
+		await _move(body, Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(turned)), 5.0, 0.6)
+		_check(is_equal_approx(animator.way(), turned), "running %.0f degrees round, the clip in play is the one turned %.0f (%s)" % [
+			turned, animator.way(), animator.current_clip()])
+		player.seek(at, true)
+		var pelvis: float = _round(skel, PELVIS, ahead[PELVIS])
+		var chest: float = _round(skel, CHEST, ahead[CHEST])
+		var head: float = _round(skel, HEAD, ahead[HEAD])
+		_check(absf(pelvis - turned) <= TURNED_SLACK, "in %s the pelvis is turned %.0f degrees to his left (the notes say %.0f)" % [
+			animator.current_clip(), pelvis, turned])
+		_check(chest * turned > 0.0 and absf(chest) > 0.3 * absf(turned) and absf(chest) < 0.7 * absf(turned),
+			"the chest the same way, about half as far (%.0f degrees)" % chest)
+		_check(head * turned > 0.0 and absf(head) > 2.0 and absf(head) < 0.5 * absf(chest),
+			"and the head less again: he looks where he faces (%.0f degrees)" % head)
+	# From one way to another the step carries over: the same foot is forward as each clip
+	# takes over. Ahead to the left goes by the diagonal.
+	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	var clip_was: StringName = animator.current_clip()
+	var through_was: float = player.current_animation_position / player.current_animation_length
+	var swaps: int = 0
+	var worst_swap: float = 0.0
+	for i in 30:
+		await _move(body, Vector3.LEFT, 5.0, 0.02)
+		var through_now: float = player.current_animation_position / player.current_animation_length
+		if animator.current_clip() != clip_was:
+			swaps += 1
+			worst_swap = maxf(worst_swap, absf(fposmod(through_now - through_was + 0.5, 1.0) - 0.5))
+			clip_was = animator.current_clip()
+		through_was = through_now
+	_check(animator.current_clip() == sides[90.0] and swaps >= 1 and worst_swap < 0.1,
+		"turning from ahead to the left, each clip takes over where the last was in its step (%d swaps, at most %.2f of a cycle apart)" % [swaps, worst_swap])
+	# Between two ways the clip in play is kept: a body wavering about the halfway line
+	# (18 to 27 degrees round, the line at 22.5) does not flicker between them.
+	await _move(body, Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(18.0)), 5.0, 0.5)
+	clip_was = animator.current_clip()
+	swaps = 0
+	for i in 8:
+		await _move(body, Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(27.0 if i % 2 == 0 else 18.0)), 5.0, 0.3)
+		if animator.current_clip() != clip_was:
+			swaps += 1
+			clip_was = animator.current_clip()
+	_check(swaps == 0, "a body wavering between two ways keeps the clip it has (%s; %d swaps)" % [clip_was, swaps])
+	# The way is read against the body's own facing, wherever the body faces.
+	body.rotation.y = PI * 0.5            # now facing -X, its left at +Z
 	await _move(body, Vector3.RIGHT, 5.0, 0.6)
-	_check(not animator.is_backing() and player.speed_scale > 0.0, "a strafe plays the gait forward (rate %.2f)" % player.speed_scale)
-	body.rotation.y = PI * 0.5            # now facing -X
-	await _move(body, Vector3.RIGHT, 5.0, 0.6)
-	_check(animator.is_backing() and player.speed_scale < 0.0, "turned to face -X, moving +X is backing up (rate %.2f)" % player.speed_scale)
+	_check(animator.current_clip() == &"run" and animator.is_backing() and player.speed_scale < 0.0,
+		"turned to face -X, moving +X is backing up (%s at %.2f)" % [animator.current_clip(), player.speed_scale])
 	await _move(body, Vector3.LEFT, 5.0, 0.6)
-	_check(not animator.is_backing() and player.speed_scale > 0.0, "and moving -X is forward again (rate %.2f)" % player.speed_scale)
+	_check(animator.current_clip() == &"run" and not animator.is_backing() and player.speed_scale > 0.0,
+		"moving -X is ahead again (%s at %.2f)" % [animator.current_clip(), player.speed_scale])
+	await _move(body, Vector3.BACK, 5.0, 0.6)
+	_check(animator.current_clip() == sides[90.0] and not animator.is_backing(),
+		"and moving +Z is to its left (%s)" % animator.current_clip())
 	body.rotation.y = 0.0
+	# A body turning as it runs ahead is not read as sliding sideways: spun two full turns
+	# a second (a flick of the mouse), running the way it faces all the while, it keeps the
+	# run. Read against the world, its settled movement would trail the turn by 45 degrees.
+	await _move(body, Vector3.FORWARD, 5.0, 0.6)
+	swaps = 0
+	var tick: float = 1.0 / Engine.physics_ticks_per_second
+	for i in Engine.physics_ticks_per_second:
+		body.rotation.y += 2.0 * TAU * tick
+		body.global_position += -body.global_basis.z * 5.0 * tick
+		await physics_frame
+		if animator.current_clip() != &"run":
+			swaps += 1
+	_check(swaps == 0, "a body spun two full circles a second as it runs ahead keeps the run (off it for %d ticks)" % swaps)
+	body.rotation.y = 0.0
+	# The walk has no side clips: sideways it plays as it is, forward; behind, in reverse.
+	await _move(body, Vector3.LEFT, 0.8, 1.0)
+	_check(animator.current_clip() == &"walk" and not animator.is_backing() and player.speed_scale > 0.0,
+		"sideways at a walk's speed the walk plays forward (%s at %.2f)" % [animator.current_clip(), player.speed_scale])
+	await _move(body, -fwd_right, 0.8, 1.0)
+	_check(animator.current_clip() == &"walk" and animator.is_backing() and player.speed_scale < 0.0,
+		"back and to one side at a walk's speed the walk plays in reverse (%s at %.2f)" % [animator.current_clip(), player.speed_scale])
 
 	for i in 40:
 		await physics_frame
@@ -457,12 +607,19 @@ func _run() -> void:
 	animator.landed()
 	await _move(body, Vector3.FORWARD, 5.0, 0.05)
 	_check(animator.current_clip() == &"run", "landing on the run goes straight back into the run")
-	# Backing up and walking have no leap: the standing jump serves.
+	# Backing up, running to one side and walking have no leap: the standing jump serves.
 	await _move(body, Vector3.BACK, 5.0, 0.6)
 	animator.jumped()
 	await _move(body, Vector3.BACK, 5.0, 0.2)
 	_check(animator.current_clip() == &"jump", "a jump while backing up plays the standing jump")
 	animator.landed()
+	await _move(body, Vector3.LEFT, 5.0, 0.6)
+	animator.jumped()
+	await _move(body, Vector3.LEFT, 5.0, 0.2)
+	_check(animator.current_clip() == &"jump", "a jump while running to one side plays the standing jump")
+	animator.landed()
+	await _move(body, Vector3.LEFT, 5.0, 0.1)
+	_check(animator.current_clip() == sides[90.0], "and landing goes back into the run to that side (%s)" % animator.current_clip())
 	await _move(body, Vector3.FORWARD, 0.8, 1.0)
 	animator.jumped()
 	await _move(body, Vector3.FORWARD, 0.8, 0.2)

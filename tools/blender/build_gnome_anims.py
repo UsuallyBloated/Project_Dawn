@@ -11,8 +11,9 @@
 #                    clip of gnome_clips.py (default: assets/models/characters/gnome/gnome.glb)
 #   out_anim.tres    beside it: what the game needs to know about the clips that the glTF
 #                    cannot carry (which loop, how fast each gait covers ground and from what
-#                    speed it is used, which one-shots are a gait's own jump and where in its
-#                    stride each begins and ends, which take one stand to the other) and where
+#                    speed it is used, which loops are a gait run to one side and how far
+#                    round, which one-shots are a gait's own jump and where in its stride each
+#                    begins and ends, which are a stand's looks and shifts of weight) and where
 #                    the model's feet are, so no number is copied by hand into the game's code
 #   copy.blend       only with --blend: a copy of the rig file with the clips in it, one NLA
 #                    track each, to open and look at. Script output; never edit it by hand.
@@ -26,6 +27,7 @@
 
 import argparse
 import json
+import math
 import os
 import shutil
 import struct
@@ -48,6 +50,7 @@ GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
+TURNED_SLACK = 0.001     # metres a leg joint of a gait run to one side may sit off the gait's own, carried round
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -121,6 +124,47 @@ def check_idle(name, rig, scene, measure, rest, sole, checks):
                 "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
     checks.need(off <= GROUND_SLACK, "%s: both feet stay on the ground (furthest off %.3f m)" % (name, off))
     checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
+    check_loop(rig, scene, name, frames, checks)
+
+
+def leg_joints(rig):
+    """The pelvis and every joint of both legs, down to the tips of the toes."""
+    legs = ("DEF-thigh", "DEF-shin", "DEF-foot", "DEF-toe")
+    names = ["DEF-spine"] + [pb.name for pb in rig.bones if pb.name.startswith(legs)]
+    return [rig.world(n).copy() for n in names] + [rig.world(clips.TIP_BONE + side, True).copy() for side in "LR"]
+
+
+def facing(rig, bone):
+    """How far round `bone` is turned, seen from above, in degrees (more is to the left)."""
+    side = (rig.arm.matrix_world @ rig.bones[bone].matrix).col[0]
+    return math.degrees(math.atan2(side.y, side.x))
+
+
+def check_turned(name, rig, scene, measure, rest, sole, checks):
+    """A gait run to one side. Its pelvis and legs are the gait's own, carried round to point
+    the way he runs, so every check the gait's legs pass these pass too; and the trunk turns
+    back toward the way he faces, the chest part of the way and the head further."""
+    clip = clips.CLIPS[name]
+    own, turned, frames = clip["turned_of"], clip["turned"], clip["frames"]
+    spine = ("DEF-spine", "DEF-spine.003", "DEF-spine.006")
+    off, turns = 0.0, []
+    for frame in range(frames):
+        rig.show(own)
+        scene.frame_set(frame)
+        legs, was = leg_joints(rig), [facing(rig, b) for b in spine]
+        rig.show(name)
+        scene.frame_set(frame)
+        off = max(off, max((clips.turned_about(rest, turned, p) - q).length
+                           for p, q in zip(legs, leg_joints(rig))))
+        turns.append([(facing(rig, b) - a + 180.0) % 360.0 - 180.0 for b, a in zip(spine, was)])
+    checks.need(off <= TURNED_SLACK, "%s: the legs are %s's own, carried %.0f degrees round (furthest off %.4f m)" % (
+        name, own, turned, off))
+    way = 1.0 if turned > 0.0 else -1.0
+    pelvis, chest, head = (way * sum(t[i] for t in turns) / len(turns) for i in range(3))
+    checks.need(0.0 < head < chest < pelvis,
+                "%s: the trunk turns back toward the way he faces (pelvis %.0f, chest %.0f, head %.0f degrees round)" % (
+                    name, pelvis, chest, head))
+    arms_clear(name, rig, scene, measure, frames, checks)
     check_loop(rig, scene, name, frames, checks)
 
 
@@ -346,6 +390,10 @@ def write_notes(path, feet_y):
         if "gait" in clip:
             fields.append('"ground_speed": %.3f' % clip["gait"].ground_speed)
             fields.append('"from_speed": %.2f' % clip["from_speed"])
+        if "turned_of" in clip:
+            # the gait this is, run so many degrees to the left of the way he faces
+            fields.append('"turned_of": "%s"' % clip["turned_of"])
+            fields.append('"turned": %.1f' % clip["turned"])
         if "from_idle" in clip:
             # the stand this one-shot leaves and the stand it goes to
             fields.append('"from_idle": "%s"' % clip["from_idle"])
@@ -404,7 +452,8 @@ def main():
                     crease.y, crease.z))
 
     clips.build(rig)
-    kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land}
+    kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
+             "turned": check_turned}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
