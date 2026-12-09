@@ -968,6 +968,16 @@ LAND_CROUCH = [(0.0, 0.6), (0.3, 1.4), (1.0, 0.0)]
 # a little more dip on impact"): it nods down as the trunk drops and is lowest a frame after
 # the trunk is, as a thing carried on top of it would be, then comes up as he stands.
 LAND_NOD = [(0.0, 0.0), (0.38, 10.0), (1.0, 0.0)]
+# And the arms: (share, down, swing, elbow), each added to the crouch's own arm, which is the
+# same on both sides (the user, 2026-12-08: "after impact the arms appear to be tightly
+# mirrored. can we add variation please"). They come down from where the jump left them, so
+# each starts higher and further forward than the crouch has it. The arm that was high (the
+# left) is late: at the bottom of the crouch it is still up in front of the chest, bent, and
+# it is the last thing to settle. The arm that was low (the right) drops first, to the side
+# of the thigh and nearly straight, and is there before the trunk is lowest. Both end where
+# the stand has them.
+LAND_ARM_HIGH = [(0.0, -12.0, -24.0, 0.0), (0.42, -8.0, -16.0, 10.0), (1.0, 0.0, 0.0, 0.0)]
+LAND_ARM_LOW = [(0.0, -10.0, -8.0, -2.0), (0.28, 3.0, 12.0, -18.0), (1.0, 0.0, 0.0, 0.0)]
 
 
 def takeoff_foot(share=1.0):
@@ -1062,6 +1072,9 @@ def key_fall(rig, rest, frame, t):
 def key_land(rig, rest, frame, t):
     pose = stand_pose(0.0, keyed(LAND_CROUCH, t))
     pose["nod"] += keyed(LAND_NOD, t)
+    for side, arms in (("L", LAND_ARM_HIGH), ("R", LAND_ARM_LOW)):
+        for column, part in enumerate(("arm_down", "swing", "elbow"), 1):
+            pose[side][part] += interp(arms, t, column)
     key_pose(rig, rest, frame, pose)
 
 
