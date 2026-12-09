@@ -774,7 +774,8 @@ IDLE_KNEE_AIM = (0.45, 5.0, 0.22)        # the knees point a little out, with th
 # What a crouch adds to the stand (the landing's knees taking the weight), at its deepest.
 CROUCH_DROP = 0.060           # metres the body sinks
 CROUCH_LEAN = 12.0            # degrees the trunk leans forward over the knees
-CROUCH_ARMS = 18.0            # degrees the arms come forward, and the elbows bend 25 more
+CROUCH_ARMS = 18.0            # degrees the arms come forward, which keeps them hanging as he leans
+CROUCH_ELBOW = 25.0           # and the elbows bend this much more
 
 
 def key_pose(rig, rest, frame, p):
@@ -842,7 +843,7 @@ def stand_pose(t, crouch=0.0, fold=None, curl=None):
             "arm_down": IDLE_ARM_DOWN - 1.0 * breath - 8.0 * crouch,
             "arm_in": 3.0,
             "swing": 4.0 + 1.2 * after - CROUCH_ARMS * crouch,
-            "elbow": IDLE_ELBOW + 1.5 * after + 25.0 * crouch,
+            "elbow": IDLE_ELBOW + 1.5 * after + CROUCH_ELBOW * crouch,
             "wrist": 5.0,
         }
     return pose
@@ -1062,26 +1063,35 @@ LAND_CURL = [(0.0, 0.6), (0.3625, 2.6), (0.84, -0.5), (1.0, 0.0)]
 # the jump leaves him looking at the ground, and it comes up a little past level before it
 # settles.
 LAND_NOD = [(0.0, 2.0), (0.40, 13.0), (0.86, -3.0), (1.0, 0.0)]
-# And the arms: (share, down, swing, elbow), each added to the crouch's own arm, which is the
-# same on both sides (the user, 2026-12-08: "after impact the arms appear to be tightly
-# mirrored. can we add variation please"). They come down from where the jump left them, so
-# each starts higher and further forward than the crouch has it, and the arm that was low
-# (the right) is ahead of the arm that was high (the left) all the way down. Both end where
-# the stand has them.
+# And the arms: (share, down, swing, elbow). Down and swing are added to the crouch's own
+# arm, which swings forward as the trunk leans and so keeps hanging; the elbow is given whole,
+# from the stand's bend (the crouch folds the elbows, forearms out in front, and a landing's
+# arms hang). The two sides are not a mirror (the user, 2026-12-08: "after impact the arms
+# appear to be tightly mirrored. can we add variation please"). Both start where the jump
+# leaves them (within a few degrees) and are moving as he touches (THROWN).
 #
-# They bounce (the user, 2026-12-09: "hands and arms need a little more bounce when landing.
-# now they just freeze in place"). The left had been held up in front through the crouch and
-# the right, once down, rode the body: against the chest its upper arm moved under 3 mm a
-# frame for six frames. Now the impact carries each arm down past where it hangs, the elbow
-# opening; it comes back up in front as he rises, the elbow folding; drops behind again, less
-# far; and comes to rest as he does. The right arm, lower and nearer, is a frame and a half
-# ahead of the left all the way, so the two are never in the same place. The hands follow
-# the forearms (`following`), so they flick the other way at each turn. Both arms start
-# where the jump leaves them (within a few degrees) and are moving as he touches (THROWN).
-LAND_ARM_HIGH = [(0.0, -16.0, -34.0, -4.0), (0.31, 2.0, 14.0, -32.0), (0.59, -5.0, -13.0, 12.0),
-                 (0.86, 1.0, 7.0, -7.0), (1.0, 0.0, 0.0, 0.0)]
-LAND_ARM_LOW = [(0.0, -17.0, -16.0, -4.0), (0.22, 2.0, 12.0, -30.0), (0.50, -4.0, -12.0, 10.0),
-                (0.78, 1.0, 7.0, -7.0), (1.0, 0.0, 0.0, 0.0)]
+# The impact takes them down (the user, 2026-12-09: "hands and arms need a little more bounce
+# when landing. now they just freeze in place": the left had been held up in front through
+# the crouch, and the right, once down, rode the chest). Each arm drops, swings past where it
+# hangs with the elbow opening, comes back to its hang and settles there as he stands. It
+# does not swing back up in front: that was built first, the arms rising to the waist as he
+# rose and dropping again, and it read as goofy (the user, the same day: "lets remove the
+# upward bounce in the arms"). So after the drop a row only brings a column back toward 0.
+# From the side, in degrees below level (90 is straight down; the stand has the upper arm at
+# 103 and the forearm at 54):
+#   - the right arm, lower at the touch (82), has less far to fall: it is 110 at frame 4 and
+#     back at its hang by frame 7, its forearm at 66;
+#   - the left, up in front at the touch (64, the forearm level), swings further and later:
+#     116 at frame 6, back by frame 10, its forearm at 72. It is also held wider from the
+#     body through the impact and comes in as he rises.
+# Neither comes forward of where it rests by more than 2 degrees on the way back. The hands
+# follow the forearms (`following`): bent back as the arms drop, flopping down as they stop.
+LAND_ARM_HIGH = [(0.0, -16.0, -34.0, 11.0), (0.30, -9.0, None, None), (0.36, None, 16.0, None),
+                 (0.42, None, None, -12.0), (0.60, None, 2.5, None), (0.68, 2.0, None, None),
+                 (1.0, 0.0, 0.0, 0.0)]
+LAND_ARM_LOW = [(0.0, -17.0, -16.0, 11.0), (0.20, None, 13.0, None), (0.27, None, None, -7.0),
+                (0.33, 2.0, None, None), (0.42, None, 2.0, None), (0.66, None, None, -5.5),
+                (1.0, 0.0, 0.0, 0.0)]
 LAND_BEFORE = 10              # frames of the jump's end the landing's following is worked out from
 LAND_REST = 4                 # frames before the landing's end over which the following is let go
 
@@ -1175,9 +1185,13 @@ def land_pose(t):
     """The landing at share t, before the forearms and hands are let follow: the stand, sunk
     into a crouch that goes down the body from the knees up, with the head's dip and each
     arm's own way down on top."""
-    pose = stand_pose(0.0, interp(LAND_CROUCH, t, 1, THROWN), keyed(LAND_FOLD, t), keyed(LAND_CURL, t))
+    crouch = interp(LAND_CROUCH, t, 1, THROWN)
+    pose = stand_pose(0.0, crouch, keyed(LAND_FOLD, t), keyed(LAND_CURL, t))
     pose["nod"] += keyed(LAND_NOD, t)
     for side, arms in (("L", LAND_ARM_HIGH), ("R", LAND_ARM_LOW)):
+        # The crouch folds the elbows, forearms out in front; the landing's arms hang, so its
+        # tables give each elbow whole, from the stand's bend.
+        pose[side]["elbow"] -= CROUCH_ELBOW * crouch
         for column, part in enumerate(("arm_down", "swing", "elbow"), 1):
             pose[side][part] += interp(arms, t, column, THROWN)
     return pose
