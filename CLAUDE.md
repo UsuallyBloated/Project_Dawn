@@ -5809,8 +5809,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   before. **Eighth note, the same day (`96ba6a1`):** the arms are not a mirror as he lands
   (user: "after impact the arms appear to be tightly mirrored. can we add variation
   please"): the left is late and still up in front of him at the bottom of the crouch, the
-  right drops to the side of the thigh first. `jump_preview_v9.mp4` is with the user, not
-  answered.
+  right drops to the side of the thigh first. **Ninth note, 2026-12-09 (`8744781`):** looser
+  (user: "We could use a little more looseness in the movements to make it less rigid").
+  Measured first: every limb stopped on the frame he left the ground and the frame he
+  touched it (the arm at 40 degrees a frame, then 1), the hands were fixed to the forearms,
+  and the head's pitch moved 2 degrees in the whole jump. Now a limb in motion leaves a
+  clip's first row at speed and the jump's tables end past share 1; the forearms and hands
+  follow late, as in the gaits; the chest and head have paths of their own in the air
+  (chin down as he is driven up, head up at the top, looking down for the landing); the
+  landing goes down the body (knees, the trunk's lean, the chest, the head) and the arms
+  and head settle a little past their rest. The landing clip is 16 frames (14), standing at
+  frame 14 as before. 43 build checks and the probe (71) pass. `jump_preview_v10.mp4` is
+  with the user, not answered (session note
+  `session_2026_12_09_gnome_jump_looseness.md`).
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two

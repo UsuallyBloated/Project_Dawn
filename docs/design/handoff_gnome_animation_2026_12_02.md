@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `96ba6a1`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `8744781`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -19,7 +19,7 @@ numbers are not given because they drift.
 - **The jog is gone.** The user dropped it on 2026-12-08: "we will just use the walk and the
   run." Its last tuned state is commit `48ba102` if it is ever wanted back. The run takes
   over from the walk at 2 m/s (my number; one line in `CLIPS`).
-- **The jump is being tuned with the user (2026-12-08).** Eight notes so far, all built: the
+- **The jump is being tuned with the user (2026-12-08 and 12-09).** Nine notes so far, all built: the
   take-off folds at the toe crease (`ed7b90e`); a standing jump is wound up first, on
   the user's "he will have to bend his knees. he is currently springing into the air
   without preloading energy" (`60222d8`: a `windup` clip, section 5); the jump is not
@@ -41,8 +41,20 @@ numbers are not given because they drift.
   frame after the trunk's lowest; the crouch alone held the head dead level); and the arms
   are not a mirror as he lands, on the user's "after impact the arms appear to be tightly
   mirrored" (`96ba6a1`: `LAND_ARM_HIGH`, `LAND_ARM_LOW`, each arm's own path added to the
-  crouch's; the left late and up in front, the right down by the thigh first). The user has
-  `jump_preview_v9.mp4` and `land_v9_over_v8.png` and **has not answered yet**. They
+  crouch's; the left late and up in front, the right down by the thigh first); and it is
+  looser, on the user's "We could use a little more looseness in the movements to make it
+  less rigid" (`8744781`, 2026-12-09; `session_2026_12_09_gnome_jump_looseness.md` has the
+  measurements): limbs in motion leave a clip's first row at speed (`THROWN`) and the
+  jump's arm, trunk and turn tables end at share 1.15, still moving at the touch; the arms
+  lead the wind-up's spring (`SPRING_ARMS`); `following` lets each forearm and hand run
+  behind, worked out over `takeoff_line` (wind-up and jump on one clock) and
+  `landing_line`; `JUMP_SPINE` gives the chest and head paths of their own in the air; the
+  landing goes down the body (`LAND_CROUCH`, `LAND_FOLD`, `LAND_CURL`, `LAND_NOD`) and the
+  arms, chest and head settle past their rest; `LAND_FRAMES` 16, standing at frame 14.
+  A table's first row is a stop unless the column is read with `thrown`, and its last row
+  is a stop unless it is past share 1: a new table for the jump should not stop on the
+  frame he leaves the ground or touches it. The user has
+  `jump_preview_v10.mp4` and `jump_v10_over_v9.png` and **has not answered yet**. They
   notice mirrored limbs every time: do not key two limbs from one set of numbers. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
@@ -267,8 +279,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the landing** (`jump_preview_v9.mp4`,
-   `land_v9_over_v8.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the looser jump** (`jump_preview_v10.mp4`,
+   `jump_v10_over_v9.png` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
