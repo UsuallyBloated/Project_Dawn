@@ -107,6 +107,8 @@ aprons up to 20 m in some stretches, and clusters of large crags all along its f
 - [ ] **Try to climb out over a crag or a buttress anywhere** → never; a crag stops a body and is never stood on, and the cliff above refuses the step. notes:
 - [ ] **Walk to each of the three doors** → the ground by the doors is as before (no scree, no crags within about 90 m). notes:
 - [ ] **Look at the crags from the side, on scree** → none hangs in the air on its downhill side. notes:
+- [ ] **Walk the foot of the Wraith Gate cliff, north to south, and look up at it from the east road** → clusters of tall crags (two to three times the usual size) stand out from the 60 m wall along its length, with a few on the lip; the wall no longer reads as flat facets. notes:
+- [ ] **Walk between those crags and the cliff** → there is room to pass behind most of them; nowhere you can get in and not get out. notes:
 
 ## Notes / observations
 -
