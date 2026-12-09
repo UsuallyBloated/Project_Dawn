@@ -1,6 +1,6 @@
 # The pose relay: other players see what a character is doing
 
-**Status: DESIGNED 2026-12-09, five decisions waiting on the user (section 8). Nothing built.**
+**Status: DESIGNED 2026-12-09; all five decisions taken the same day (user: "yes to all five, go ahead and build the pose relay"); BUILT on `feat/swimming-air` in both repos (server `804a6b8`, client `cb14868`), pending the ship and `pose_relay_checklist.md`. Section 9 is the as-built note.**
 
 The user's rule, 2026-12-02: "Players should see each other's characters emoting correctly.
 Sitting when sitting, running when running, fishing hole fishing etc." Today a seated player
@@ -143,6 +143,28 @@ themselves.
 5. **Until a race has clips, a pose is drawn on the capsule:** seated at half height, lying
    flat, crouched at the crouch height, for the player's own body and for others. *Recommended*,
    so the relay can be seen and playtested before the Gnome's sit clip exists.
+
+## 9. As built (2026-12-09)
+
+As designed, every decision as recommended. Where the build settled what the design left open:
+
+- **The step** is `tick/pose_relay.rs`, after regen and before the position fan. The pose is
+  `PerConnection::pose()`; what viewers were last told, and when, is `pose_told` /
+  `pose_told_at`, recorded whether or not anyone is watching (a later newcomer is given it).
+- **The newcomer rule** sends `pose_told`, not the live pose, so a newcomer always holds what
+  every other viewer holds; the step then tells them all together.
+- **A dead body is Standing** on the server, and the client keeps a pose told to a corpse and
+  draws it on the respawn.
+- **The capsule's numbers** (`scripts/pose_capsule.gd`): seated at 40% height (half would
+  have read the same as the crouch, which is half), crouched at half height leaning 0.25 rad,
+  lying flat on its back, swimming face down with its centre 1.1 m above the feet (the back
+  just under the surface, which is 1.3 m up), flying upright. A race model rides inside the
+  visual, so it is squashed and tipped with it.
+- **The player's own body** draws the pose from what its client knows (flying, swimming,
+  seated, crouched); a feign death is the server's, so others see the feigner lie and the
+  feigner's own body stands.
+- **The wire:** `send_move` takes the crouch as a fifth argument, so an older DLL fails at the
+  call; `check_wire_layer.gd` reports it, as it reports a missing `player_pose`.
 
 ## Sources
 

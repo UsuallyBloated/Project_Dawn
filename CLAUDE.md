@@ -4629,6 +4629,40 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   a player not standing. EverQuest's `OP_SpawnAppearance` is the precedent (read in EQEmu's
   source). Recommended: ride the unshipped PD_W0033; a cosmetic crouch flag on `Move`; feign
   shows as lying; poses drawn on the capsule until a race has clips.
+  **ALL FIVE DECIDED 2026-12-09 (user: "yes to all five, go ahead and build the pose relay")
+  and BUILT the same day on `feat/swimming-air` in BOTH repos, local, pending the ship and
+  `pose_relay_checklist.md` (two seats, 24 rows, on the client branch)** (server `804a6b8` in
+  `F:\Projects\server-terrain`, client `cb14868` in `F:\Projects\Project_Dawn-terrain`; it
+  rides PD_W0033 with air, no migration). Server: `PerConnection::pose()` (flight, swimming,
+  a feign, the seated flag, the crouch flag, else standing; a dead body stands),
+  `tick/pose_relay.rs` after regen and before the position fan tells the players who can see
+  the character (the `Position` audience, never the character) when the pose moves off what
+  they were last told, at most once per `POSE_RELAY_MIN_INTERVAL` (500 ms), states compared
+  so a burst ends on the true pose; `send_entity_spawn` follows a spawn with the pose told
+  when it is not standing (the newcomer rule, at all four call sites at once). Wire:
+  `PlayerPose { id, pose }` and a `Pose` enum appended to `ServerWorldMsg`, a trailing
+  `crouching` on `Move`; the DLL's `player_pose(id, pose)` signal and a five-argument
+  `send_move`. Client: `Net.world_player_pose`, `RemotePlayer.set_pose` (a dead body keeps
+  the pose and draws it on the respawn; a relayed hop rides on top), `scripts/pose_capsule.gd`
+  drawing each pose on the body's visual (seated 40% height, crouched half height leaning in,
+  lying flat, swimming face down just under the surface, flying upright), the player's own
+  body the same from its own state (`player.gd` `own_pose`; a feign is the server's, so others
+  see it and the feigner does not), the crouch sent on every Move. Tests: two unit tests (the
+  order, the interval) and four end to end (a watcher told the sit, the step, a forged burst
+  and the crouch while the sitter and a player out of view are told nothing; a newcomer told
+  after the spawn; a GM's takeoff and landing; a swimmer seen from the bank), six planted
+  faults each caught, 539 unit and 219 world tests green, fmt and clippy clean;
+  `tools/probe_pose_relay.gd` (21 checks, two planted faults caught), all 23 checks and all
+  37 probes green against the server branch. Rule A9 in `invariants.md` on the branch. **My
+  numbers, the user's to change:** a seat at 40% height (the design's half would look like the
+  crouch, which is half), the crouch's lean, the swimmer's depth. **For the animation work:**
+  a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s `_draw_own_pose`
+  (one call each), and `RaceModel`'s model rides inside the visual `PoseCapsule` squashes, so
+  a Gnome is drawn squashed until its sit clip exists; the animation branch has conflicted
+  with this one in `player.gd` since `e201ea0` and now does in `remote_player.gd` too.
+  **Flagged, not built:** a feign is not drawn on the feigner's own body; the player's own
+  client is still not told its pose by the server (the design's section 7); emotes; poses for
+  mobs and pets.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -5737,13 +5771,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and a melee swing, each tuned with the user as the run was. Jump, cast, swing and death
   need no wire change (peers already receive `PlayerJumped`, `CastStart` / `CastComplete` /
   `CastFail`, `Hit` / `Miss` with the attacker's id, and `EntityDied`). **The pose relay
-  (the user's rule, not designed yet):** sitting, swimming and every later activity (fishing,
-  crafting, emotes) need the server to tell the players in view what a character is doing;
-  it holds `is_sitting` and never sends it, and `EntitySpawn` carries no pose, so a late
-  arrival needs a seed. Shape proposed to the user: a pose per player decided from the
-  server's own state, never a client's claim, fanned on change with a rate cap like the jump
-  relay's, one value added per mechanic. A wire change, so it rides a bump day. **Open
-  (user):** whether it rides the same bump as swimming's unshipped PD_W0033.
+  is BUILT (2026-12-09, on `feat/swimming-air`, riding PD_W0033; the Water and swimming
+  entry has it):** other players are told standing, crouching, sitting, lying, swimming or
+  flying, and a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s
+  `_draw_own_pose`, which draw the pose on the capsule until then.
   **The animation list (user, 2026-12-02: "Build a todo list for these animations"; order
   agreed the same day: backing up, then one-shot clips with the jump, then the walk; the jog
   stays as tuned).** Each clip is tuned with the user on its video before it counts as built:

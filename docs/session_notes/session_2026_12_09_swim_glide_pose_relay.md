@@ -65,10 +65,37 @@ lying, feign death included), relayed to the zone and re-sent on zone-in for any
 standing. Ours differs: the pose comes from the server's state, never the client's word.
 Found while reading: a player's `Position.vel` is always zero on the wire.
 
+## 5. The pose relay built (afternoon, Opus 5.5)
+
+The user: "yes to all five, go ahead and build the pose relay." Built on `feat/swimming-air`
+in both repos, local: server `804a6b8`, client `cb14868`. The design's section 9 has what the
+build settled.
+
+- **Server:** `PerConnection::pose()` and `pose_due()`, `tick/pose_relay.rs` (after regen,
+  before the position fan), the newcomer rule inside `send_entity_spawn`, the crouch flag read
+  in the Move handler, `buffs::is_feigning`. Wire: `PlayerPose` and `Pose` appended, `Move`'s
+  trailing `crouching`; the DLL's `player_pose` signal and a five-argument `send_move`.
+- **Client:** `Net.world_player_pose`, `RemotePlayerManager` to `RemotePlayer.set_pose`,
+  `scripts/pose_capsule.gd`, the own body's `own_pose()` / `_draw_own_pose()`, the crouch on
+  every Move, `check_wire_layer.gd`.
+- **Tests:** two unit and four end to end on the server, each failing with its rule removed
+  (six planted faults; the interval was at first held only by the unit test, so the burst in
+  the end-to-end test was slowed to one intent a tick, and now catches it too); 539 unit and
+  219 world tests, fmt and clippy clean. `tools/probe_pose_relay.gd` (21 checks, two planted
+  faults); all 23 checks and all 37 probes against `server-terrain`.
+- **Two traps met, both in tests:** the harness's `pump_both_for` fails on a client that has
+  already sent its Disconnect (each test's teardown pumps the clients one by one, as the others
+  do), and a watcher that sends nothing for ten seconds is reaped by the server (the swimming
+  test beats its heart while it watches). In the probe, a hop timed in frames ran short
+  headless, where frames outrun real time; it is timed by the clock.
+- **Records on the branch:** rule A9 in `invariants.md`, the probe row in `commands.md`,
+  `pose_relay_checklist.md` (two seats, 24 rows).
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
-- The pose relay's five decisions; then the build (server, wire on PD_W0033, client).
+- The pose relay's look in play (`pose_relay_checklist.md`), and my three numbers: a seat at
+  40% height, the crouch's lean, the swimmer's depth.
 - Still flagged: Enduring Breath, breaking up the mountains' foot cliff, the WSL fuzz hour on
   the `walk` target, the minimum client not raised. Nothing is shipped: the user's "we arent
   done yet" stands.
