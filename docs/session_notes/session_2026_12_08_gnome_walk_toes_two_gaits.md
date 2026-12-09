@@ -250,4 +250,19 @@ The user on v6: "looking better. Lets have his torso drop a little lower on impa
 - Nothing else changed: the jump, the fall and the wind-up are as they were.
 - Verified: the build's checks for every clip (land: both feet on the ground, arms clear),
   the probe (71). `check_all.ps1` not rerun; not tried in the running game. Sent
-  `jump_preview_v7.mp4` and `land_sheet_v7.png`. No answer yet.
+  `jump_preview_v7.mp4` and `land_sheet_v7.png`. Answered the same day: the next subsection.
+
+### The jump's seventh note: the head dips on landing (`971972a`)
+
+The user on v7: "give the head a little more dip on impact."
+
+- Measured first: through the whole landing the head pointed exactly where it does in the
+  stand (0.0 degrees off, every frame). The crouch's own nod brings the head up as the trunk
+  leans, to keep the eyes ahead, and it cancelled the lean and the chest to the degree, so
+  the head rode the impact level.
+- `LAND_NOD = [(0.0, 0.0), (0.38, 10.0), (1.0, 0.0)]` adds a nod on top of the crouch's: 10
+  degrees down, lowest at share 0.38 (0.18 s after the feet touch), a frame after the trunk
+  is lowest, back to level as he stands. `key_land` builds the stand's pose and adds it.
+- Verified: the build's checks for every clip, the probe (71). `check_all.ps1` not rerun;
+  not tried in the running game. Sent `jump_preview_v8.mp4` and `land_v8_over_v7.png` (new
+  over old). No answer yet.

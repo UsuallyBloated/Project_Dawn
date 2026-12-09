@@ -5780,8 +5780,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   more bent and a little later; the arm lifted behind is gone. **Sixth note, the same day
   (`0136664`):** the trunk drops lower on landing (user: "Lets have his torso drop a little
   lower on impact"): 8 cm under the stand, reached after the feet touch (5.7 cm before,
-  nearly all of it at the touch); the landing clip is two frames longer.
-  `jump_preview_v7.mp4` is with the user, not answered.
+  nearly all of it at the touch); the landing clip is two frames longer. **Seventh note,
+  the same day (`971972a`):** the head dips on landing (user: "give the head a little more dip
+  on impact"): 10 degrees, a frame after the trunk is lowest; it rode the landing level
+  before. `jump_preview_v8.mp4` is with the user, not answered.
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two

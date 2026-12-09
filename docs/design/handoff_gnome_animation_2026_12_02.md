@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `0136664`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `971972a`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -19,7 +19,7 @@ numbers are not given because they drift.
 - **The jog is gone.** The user dropped it on 2026-12-08: "we will just use the walk and the
   run." Its last tuned state is commit `48ba102` if it is ever wanted back. The run takes
   over from the walk at 2 m/s (my number; one line in `CLIPS`).
-- **The jump is being tuned with the user (2026-12-08).** Six notes so far, all built: the
+- **The jump is being tuned with the user (2026-12-08).** Seven notes so far, all built: the
   take-off folds at the toe crease (`ed7b90e`); a standing jump is wound up first, on
   the user's "he will have to bend his knees. he is currently springing into the air
   without preloading energy" (`60222d8`: a `windup` clip, section 5); the jump is not
@@ -36,8 +36,10 @@ numbers are not given because they drift.
   `JUMP_ARM_HIGH`, `JUMP_ARM_LOW`; the arm lifted behind is gone); and the trunk drops
   lower on landing, on the user's "Lets have his torso drop a little lower on impact"
   (`0136664`: `LAND_CROUCH` to 1.4 at share 0.3 from a start of 0.6, 8 cm under the stand
-  0.14 s after the feet touch; `LAND_FRAMES` 14). The user has `jump_preview_v7.mp4` and
-  `land_sheet_v7.png` and **has not answered yet**. The preview cuts from the jump to
+  0.14 s after the feet touch; `LAND_FRAMES` 14); and the head dips on landing, on the
+  user's "give the head a little more dip on impact" (`971972a`: `LAND_NOD`, 10 degrees, a
+  frame after the trunk's lowest; the crouch alone held the head dead level). The user has
+  `jump_preview_v8.mp4` and `land_v8_over_v7.png` and **has not answered yet**. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
   need different clips, and said they want clips to blend as the character moves (a
@@ -261,8 +263,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the landing** (`jump_preview_v7.mp4`,
-   `land_sheet_v7.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the landing** (`jump_preview_v8.mp4`,
+   `land_v8_over_v7.png` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
