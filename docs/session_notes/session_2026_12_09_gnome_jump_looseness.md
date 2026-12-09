@@ -587,3 +587,104 @@ than 0 is to his left for all three.
 ### The user's answer
 
 On `idle_preview_v4.mp4`: "Looking pretty fucking cool". No notes; the looks stand as built.
+
+## Strafing: the run to each side and on the diagonals
+
+The user, offered strafing next (item (5) of the animation list): "Strafing sounds good!
+go ahead." Until now a body moving sideways played the forward run, so the feet slid.
+
+What I told them before building: the strafe is built from the run they approved. The legs
+run exactly as they do now but pointed along the way he travels, the chest and head turn
+back toward where he faces, and the two diagonals are made the same way so W+A stops
+sliding too.
+
+### The clips (branch `fa6220a`)
+
+- `run_left`, `run_right` (the legs 90 degrees round), `run_fwd_left`, `run_fwd_right`
+  (45): `key_gait(RUN, turned)` in `tools/blender/gnome_clips.py`. A clip of kind `turned`
+  names its gait (`turned_of`) and how far round, in degrees to his left.
+- The pelvis and legs are the run's own, carried round about the trunk's pivot. Measured
+  on the way: the rig's hips control turns the pelvis about a point of its own, a few
+  centimetres off the trunk's (and a little different at each angle), so the build measures
+  it per angle (`pelvis_pivot`) and takes the slip out. The legs come out within 0.4 mm of
+  the run's at 90 degrees and 0.2 mm at 45; the build holds them to a millimetre.
+- The trunk comes back toward where he faces: at 90 degrees the pelvis is 90 round, the
+  chest 46, the neck 46 and 29, the head 12; on a diagonal 45, 23 and 6. `TURNED_CHEST`
+  0.5, `TURNED_HEAD` 0.13. The trunk control is turned to the chest's way and the hips
+  take the rest, so the spine does not kink.
+- The 16 clips that existed are byte for byte what they were (compared in the exported
+  file). The model is 1.60 MB with its 20 clips (1.38 before).
+
+### The game (`scripts/race_animator.gd`)
+
+- The way the body moves is read in the body's own frame (a second settled velocity,
+  `_drift`: x to its left, y ahead), in degrees to the left of where it faces.
+- A gait's notes row lists its clips run to a side; the one whose legs run nearest the
+  body's way is played, backward for a body going the opposite way:
+
+| keys | clip | played |
+|---|---|---|
+| W | `run` | forward |
+| W+A, W+D | `run_fwd_left`, `run_fwd_right` | forward |
+| A, D | `run_left`, `run_right` | forward |
+| S+A | `run_fwd_right` | backward |
+| S+D | `run_fwd_left` | backward |
+| S | `run` | backward |
+
+- Forward play wins a tie (`BACKWARD_SHY`, 2 degrees), the clip in play is kept until
+  another is nearer by `WAY_SLACK` (15 degrees), and one way blends into the next in
+  `WAY_BLEND` (0.2 s) with the stride carried on.
+- The walk has no side clips: under 2 m/s a sideways body plays the walk forward, as before.
+- A jump while running to a side plays the standing jump, as backing up does.
+- Nothing is sent. Another player's body is read the same way, from how it moves against
+  how it faces, so they see it too (not looked at on two seats).
+
+### Found on the way
+
+- The probe's first run read straight left as "the run to the right, backward": the two
+  are exactly as near, and rounding decided. Hence `BACKWARD_SHY`.
+- Read against the world, the settled movement of a body turning as it runs trails the
+  turn (29 degrees at one turn a second, just under the 30 that swaps clips; 45 at two),
+  so a flick of the mouse would have swung the legs out. Hence the body's own frame.
+- A to D at once (and W to S, since backing up was built): the settled speed passes
+  through nothing, so for about 0.15 s the walk and the stand play. In the film it reads
+  as a check and a push off the other way, and the hips come round by the front.
+
+### Verified
+
+- The build's checks pass, the new one included (`check_turned`: the legs are the gait's
+  own carried round, the head turned less than the chest and the chest less than the
+  pelvis, the arms clear, the loop closed). `gnome.blend` unchanged.
+- The probe passes: 197 checks (143 before). New: each of the eight ways plays the right
+  clip, forward or backward, at the run's rate, with its planted foot holding its ground
+  (the ankle travels about 0.3 of what the body does; legs still running ahead read 1,
+  the wrong way 2); the pelvis, chest and head turns in each clip, measured in the engine
+  against the run at the same point of the stride; the stride carried from one way to the
+  next (0.02 of a cycle apart); a body wavering between two ways keeps its clip; the way
+  read against a turned body's facing; a body spun two turns a second keeps the run; the
+  walk unchanged; a jump on the way.
+- Seven faults planted in the animator, one at a time, each fail it: no slack between
+  ways; left and right swapped; a side run taking the run's leap; no stride carried
+  between ways; the heading read against the world; the side clips never offered;
+  forward and backward play mixed up.
+- Filmed in the engine with a new take (`tools/film_race_model.gd --take strafe`: round
+  the eight ways, then left straight to right, then a jump on the way; the left picture
+  from in front of him) and looked at: frames in every way, the A to D change, the jump.
+  `gnome_strafe_v1.mp4` (50 s: full speed, then half) is with the user.
+- Not run: `check_all.ps1` in full; two seats.
+
+### Calls I made, the user's to overrule
+
+- A twisted run, not a side shuffle: at 5 m/s a shuffle would be a scuttle, and the run is
+  the clip they approved.
+- The chest half way round and the head an eighth; the diagonals built the same way.
+- Behind the sides, the opposite diagonal backward (no clips of their own).
+- A jump on the way is the standing jump, facing ahead.
+- 15 degrees of slack between ways and 0.2 s to swing from one to the next.
+
+### Flagged
+
+- Slowed under 2 m/s, a sideways body still slides (the walk has no side clips).
+- The check between A and D is the settled speed's doing, not a clip; it could be made a
+  direct swing if the user prefers.
+- The model grows about 54 KB a clip of the run.

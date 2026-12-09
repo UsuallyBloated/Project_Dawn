@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `81fa883`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `fa6220a`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -112,9 +112,22 @@ numbers are not given because they drift.
   degrees), the chest takes 30% or 24% of it late and softly, the hips 7%. The game plays
   one after 1 to 3 plain loops. The user on `idle_preview_v4.mp4`: "Looking pretty fucking
   cool", no notes: the stand, its shift and its looks stand as built.
+- **He runs sideways and on the diagonals (2026-12-09, `fa6220a`; the user's "Strafing
+  sounds good! go ahead."; `gnome_strafe_v1.mp4` is with them, not answered).** Four clips
+  made from the approved run, `run_left`, `run_right`, `run_fwd_left`, `run_fwd_right`
+  (`key_gait(RUN, <degrees to his left>)`): the pelvis and legs are the run's own carried
+  round (the build holds them to a millimetre), the chest comes half way back toward where
+  he faces (`TURNED_CHEST`) and the head nearly all the way (`TURNED_HEAD`). A change to
+  `RUN` changes all five clips together. The game (`RaceAnimator`) reads the way the body
+  moves in the body's own frame and plays the gait's clip whose legs run nearest it,
+  backward for a body going the opposite way (S+A is `run_fwd_right` in reverse), with
+  15 degrees of slack and a 0.2 s swing that carries the stride. The walk has no side
+  clips; a jump on the way is the standing jump. A new gait gets side clips by adding
+  rows of kind `turned` that name it: nothing in the game's code changes. To film it:
+  `tools/film_race_model.gd --take strafe`.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
-  passes (95 checks; the build has 63). `check_all.ps1` was last run in full at `e201ea0`;
+  passes (197 checks). `check_all.ps1` was last run in full at `e201ea0`;
   rerun it before a merge.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
@@ -376,8 +389,11 @@ with the user's words. The shape:
    idle (`idle_preview_v4.mp4`, the stand with its looks; the shift of weight was liked as built. My numbers, theirs to change: a look after 1 to 3 plain loops, 46 and 47 degrees, the chest 30% and 24% of it). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
    on the move; the legs leave the ground long (knee about 30 degrees).
-2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,
-   lean, idle fidgets, then sit and stand, death, cast and a melee swing.
+2. **The animation list in the To-Do entry, from item (6):** (5), strafing, is built and
+   waits on the user's eye (`gnome_strafe_v1.mp4`; my calls, theirs to overrule: a twisted
+   run and not a side shuffle, the chest half way round and the head an eighth, the
+   standing jump on the way, no side clips for the walk). Then turning on the spot, lean,
+   then sit and stand, death, cast and a melee swing.
 3. **What the client already has to drive those:** `RaceAnimator.play_once` plays a clip once
    over the movement and hands back. `remote_player.gd` has `play_jump()`, `apply_death()`
    (it tips the whole body 90 degrees; a death clip would replace that), `cast_started` and

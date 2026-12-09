@@ -5988,6 +5988,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   nothing in particular, and when is each client's own dice. Build seams exact, probe 143
   checks, five more planted faults each caught. The model is 1.38 MB with its 16 clips (0.64
   before the stand's seven). The user on `idle_preview_v4.mp4`: "Looking pretty fucking cool", no notes.
+  **Strafing, the list's item (5), the same day (`fa6220a`; user: "Strafing sounds good!
+  go ahead."), with the user for their eye:** a body moving sideways used to play the
+  forward run, its feet sliding. Four clips made from the approved run, `run_left`,
+  `run_right`, `run_fwd_left` and `run_fwd_right`: the run's own pelvis and legs pointed
+  the way he goes (the build holds them to a millimetre of the run's, carried round), the
+  chest half way back toward where he faces and the head nearly all the way (at 90
+  degrees: pelvis 90, chest 46, head 12). `RaceAnimator` reads the way the body moves in
+  the body's own frame and plays the nearest, backward behind the sides (S+A is the
+  forward-right run in reverse), keeping the clip in play until another is nearer by 15
+  degrees and swinging from one to the next in 0.2 s with the stride carried on. The walk
+  has no side clips (a slowed body still slides sideways) and a jump on the way is the
+  standing jump. Nothing is sent: other players' bodies are read the same way (not looked
+  at on two seats). The 16 earlier clips are byte for byte unchanged; the model is 1.60 MB.
+  Probe 197 checks, seven planted faults each caught. `gnome_strafe_v1.mp4` (filmed in the
+  engine, `--take strafe`: the eight ways, left straight to right, a jump on the way).
+  My calls, the user's to overrule: a twisted run and not a side shuffle; how far the
+  chest and head come round; the standing jump on the way.
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.
