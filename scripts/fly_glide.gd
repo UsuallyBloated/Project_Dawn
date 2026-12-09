@@ -18,6 +18,10 @@ class_name FlyGlide
 # faster than the boosted speed. The keys can never ask for more; a flight
 # speed lowered mid-flight can leave more, which `carry_over` cuts.
 # Pure (no nodes) so tools/probe_fly_reconciler.gd can replay it.
+#
+# A swimmer moves by the same ease at slower rates of its own
+# (scripts/swim_glide.gd), which is why every function takes the two rates;
+# left out, they are the flight's.
 
 # How fast the velocity closes on a moving target, per second (95% in 0.25 s).
 const ACCEL_RATE := 12.0
@@ -27,14 +31,15 @@ const STOP_RATE := 15.0
 const SETTLE := 0.01
 
 
-static func rate_for(target: Vector3) -> float:
-	return STOP_RATE if target == Vector3.ZERO else ACCEL_RATE
+static func rate_for(target: Vector3, accel: float = ACCEL_RATE, stop: float = STOP_RATE) -> float:
+	return stop if target == Vector3.ZERO else accel
 
 
 # Fly `dt` seconds from velocity `vel` toward `target`: [displacement, the
 # velocity at the end]. Exact for any dt: v(t) = target + (vel - target)e^(-rt).
-static func advance(vel: Vector3, target: Vector3, dt: float) -> Array:
-	var rate := rate_for(target)
+static func advance(vel: Vector3, target: Vector3, dt: float,
+		accel: float = ACCEL_RATE, stop: float = STOP_RATE) -> Array:
+	var rate := rate_for(target, accel, stop)
 	var decay := exp(-rate * dt)
 	var gap := vel - target
 	var disp := target * dt + gap * ((1.0 - decay) / rate)
@@ -46,10 +51,11 @@ static func advance(vel: Vector3, target: Vector3, dt: float) -> Array:
 
 # The direction to send so the server's tick flies where the body will over the
 # next `tick` seconds: the displacement over `speed * tick`.
-static func plan(vel: Vector3, target: Vector3, speed: float, tick: float, max_len: float) -> Vector3:
+static func plan(vel: Vector3, target: Vector3, speed: float, tick: float, max_len: float,
+		accel: float = ACCEL_RATE, stop: float = STOP_RATE) -> Vector3:
 	if speed <= 0.0:
 		return Vector3.ZERO
-	var disp: Vector3 = advance(vel, target, tick)[0]
+	var disp: Vector3 = advance(vel, target, tick, accel, stop)[0]
 	return (disp / (speed * tick)).limit_length(max_len)
 
 

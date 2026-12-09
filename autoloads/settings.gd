@@ -41,9 +41,11 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{id = "toggle_autorun",    label = "Autorun",           category = "Movement", default_key = KEY_BACKSLASH},
 	{id = "toggle_crouch",     label = "Crouch",            category = "Movement", default_key = KEY_X},
 	{id = "toggle_sit",        label = "Sit / Rest",        category = "Movement", default_key = KEY_Z},
-	# GM flight (docs/design/handoff_gm_flight.md): Minecraft's sneak and sprint.
-	# Held, not toggled, so neither can share Crouch's X. Only a GM's body reads them.
-	{id = "fly_down",          label = "Fly Down (GM)",     category = "Movement", default_key = KEY_SHIFT},
+	# The down key and the boost key: Minecraft's sneak and sprint. Held, not
+	# toggled, so neither can share Crouch's X. Down dives a swimmer (everyone;
+	# the jump key rises) and lowers a GM in flight
+	# (docs/design/handoff_gm_flight.md); the boost is read by a GM's body only.
+	{id = "fly_down",          label = "Swim / Fly Down",   category = "Movement", default_key = KEY_SHIFT},
 	{id = "fly_boost",         label = "Fly Boost (GM)",    category = "Movement", default_key = KEY_CTRL},
 ]
 

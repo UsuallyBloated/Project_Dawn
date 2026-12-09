@@ -8,6 +8,10 @@ extends SceneTree
 # the floating height; be held in the water by a face; walk out up a bank; and
 # refuse to sit while afloat.
 #
+# And the glide (scripts/swim_glide.gd): the body gathers way and drifts to a
+# stop, keeps the way it ran in with, dives on the down key with the camera
+# level, and sends Moves a server swimming each one for a tick ends up beside.
+#
 # The ground is a small lake of the probe's own, set where the zone's Scar Tarn
 # is (the body reads the water from ZoneLayout.WATERS, so the probe's ground
 # sits under that water's level). Exits 1 on any miss. Run:
@@ -99,13 +103,17 @@ func _run() -> void:
 	var run_speed := 0.0
 	var waded := false
 	var lowest_gap := INF
+	var slowest_afloat := INF
 	for _i in 600:
 		var before := swimmer.global_position.x
+		var was_swimming: bool = swimmer.is_swimming
 		await physics_frame
 		if _x(swimmer) < -14.0:
 			run_speed = maxf(run_speed, (swimmer.global_position.x - before) * 60.0)
 		if _x(swimmer) > -9.0 and _x(swimmer) < -8.2 and not swimmer.is_swimming:
 			waded = true
+		if was_swimming and swimmer.is_swimming:
+			slowest_afloat = minf(slowest_afloat, (swimmer.global_position.x - before) * 60.0)
 		var ground: float = swimmer._ground_of(terrain, swimmer.global_position.x, swimmer.global_position.z)
 		lowest_gap = minf(lowest_gap, swimmer.global_position.y - ground)
 		if _x(swimmer) > -2.0:
@@ -114,6 +122,8 @@ func _run() -> void:
 	_check(swimmer.is_swimming and absf(swimmer.global_position.y - floating) < 0.06,
 		"over the deep it floats at the floating height (y %.2f, floating %.2f, the bed 4.7 m below)" % [swimmer.global_position.y, floating])
 	_check(lowest_gap > -0.06, "it was never under the ground on the way in (lowest %.3f m)" % lowest_gap)
+	_check(slowest_afloat > run_speed * share * 0.9,
+		"running in, it keeps its way at a swimmer's speed and does not stall at the waterline (slowest %.2f m/s afloat)" % slowest_afloat)
 	var from_x := swimmer.global_position.x
 	await _wait_physics(60)
 	var swim_speed := swimmer.global_position.x - from_x
@@ -122,9 +132,11 @@ func _run() -> void:
 
 	# With all of the Swimming skill the same body swims twice as fast (70% of
 	# its run speed against 35%); the skill is the server's, mirrored here.
+	# Measured once the turn has swung round and the glide has settled.
 	var utility: Node = root.get_node("UtilitySkills")
 	utility.apply_remote_score("swimming", UtilitySkillDefinitions.SWIM_SKILL_MAX)
 	swimmer.rotation.y = atan2(1.0, 0.0)
+	await _wait_physics(60)
 	from_x = swimmer.global_position.x
 	await _wait_physics(60)
 	var skilled_speed := from_x - swimmer.global_position.x
@@ -163,6 +175,96 @@ func _run() -> void:
 	_check(absf(swimmer.global_position.y - floating) < 0.06 and highest <= floating + 0.01,
 		"the jump key rises to the floating height and no further (y %.2f, highest %.3f)" % [swimmer.global_position.y, highest])
 	_check(swimmer.is_swimming, "still swimming at the surface")
+
+	# The glide. From rest the body gathers way: its first frame is a small
+	# part of a full-speed one, and half a second on it is all but there.
+	await _wait_physics(120)
+	var full_step := run_speed * share / 60.0
+	swimmer._autorun = true
+	var x_before := swimmer.global_position.x
+	await physics_frame
+	var first_step := swimmer.global_position.x - x_before
+	await _wait_physics(29)
+	x_before = swimmer.global_position.x
+	await physics_frame
+	var half_second_step := swimmer.global_position.x - x_before
+	_check(first_step > 0.0 and first_step < full_step * 0.25 and half_second_step > full_step * 0.93,
+		"from rest it gathers way: %.0f%% of a full-speed step on the first frame, %.0f%% half a second on" % [
+			first_step / full_step * 100.0, half_second_step / full_step * 100.0])
+
+	# Letting go, it drifts to a stop: speed / STOP_RATE metres on, then still.
+	await _wait_physics(90)
+	swimmer._autorun = false
+	x_before = swimmer.global_position.x
+	await _wait_physics(240)
+	var drift := swimmer.global_position.x - x_before
+	var drift_due := run_speed * share / SwimGlide.STOP_RATE
+	x_before = swimmer.global_position.x
+	await physics_frame
+	_check(absf(drift - drift_due) < 0.06 and absf(swimmer.global_position.x - x_before) < 0.0001,
+		"letting go, it drifts %.2f m to a stop (%.2f m due) and lies still" % [drift, drift_due])
+
+	# The down key dives with the camera level, straight down; with the jump
+	# key held as well the two cancel.
+	x_before = swimmer.global_position.x
+	Input.action_press("fly_down")
+	await _wait_physics(60)
+	Input.action_release("fly_down")
+	var dived := floating - swimmer.global_position.y
+	_check(dived > 1.0 and absf(swimmer.global_position.x - x_before) < 0.02,
+		"the down key dives with the camera level (%.2f m in a second, %.3f m sideways)" % [
+			dived, absf(swimmer.global_position.x - x_before)])
+	await _wait_physics(180)
+	var y_before := swimmer.global_position.y
+	Input.action_press("fly_down")
+	Input.action_press("jump")
+	await _wait_physics(60)
+	Input.action_release("fly_down")
+	Input.action_release("jump")
+	_check(absf(swimmer.global_position.y - y_before) < 0.01,
+		"the down key and the jump key held together cancel (moved %.3f m)" % absf(swimmer.global_position.y - y_before))
+	Input.action_press("jump")
+	await _wait_physics(300)
+	Input.action_release("jump")
+	await _wait_physics(60)
+
+	# What the server makes of it. Each Move carries where the ease takes the
+	# body over the next tick, so a server that swims every direction for one
+	# tick at the swimmer's speed stands where the body does at each tick's end
+	# while the keys hold still, and no direction is longer than a swimmer's.
+	var tick := 0.05
+	var keys: Array[Vector3] = []
+	for _i in 20: keys.append(Vector3(1.0, 0.0, 0.0))
+	for _i in 10: keys.append(Vector3(0.0, -1.0, 0.0))
+	for _i in 14: keys.append(Vector3(-0.6, 0.0, 0.8))
+	for _i in 40: keys.append(Vector3.ZERO)
+	var speed := run_speed * share
+	var vel := Vector3.ZERO
+	var body_at := Vector3.ZERO
+	var server_at := Vector3.ZERO
+	var worst_gap := 0.0
+	var longest_dir := 0.0
+	for key in keys:
+		var target := key * speed
+		var dir := SwimGlide.plan(vel, target, speed, tick)
+		longest_dir = maxf(longest_dir, dir.length())
+		# The body takes the tick in three uneven frames.
+		for part in [0.2, 0.5, 0.3]:
+			var glided := SwimGlide.advance(vel, target, tick * float(part))
+			body_at += glided[0]
+			vel = glided[1]
+		server_at += dir * speed * tick
+		worst_gap = maxf(worst_gap, body_at.distance_to(server_at))
+	_check(worst_gap < 0.02,
+		"a server swimming each Move for a tick stays beside the body (%.4f m apart at worst over %d ticks)" % [worst_gap, keys.size()])
+	_check(longest_dir <= 1.000001 and vel == Vector3.ZERO,
+		"no Move is longer than a swimmer's (longest %.4f), and the glide ends at rest" % longest_dir)
+	# A run carried into the water, or a speed that falls mid-stroke, is cut to
+	# what a Move can carry.
+	var cut := SwimGlide.carry_over(Vector3(5.0, 0.0, 0.0), speed)
+	_check(absf(cut.length() - speed) < 0.0001
+			and SwimGlide.plan(cut, Vector3(speed, 0.0, 0.0), speed, tick).length() <= 1.000001,
+		"more way than a swimmer's speed is cut to it (5.00 m/s to %.2f)" % cut.length())
 
 	# East into the face: held in the water at its foot.
 	swimmer._autorun = true

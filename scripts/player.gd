@@ -124,6 +124,10 @@ const SWIM_BANK_LIMIT_DEG := 60.0
 # Whether this body is in swimming-depth water this frame (afloat or under).
 var is_swimming := false
 signal swimming_changed(swimming: bool)
+# The swimmer's velocity (m/s), eased toward what the keys ask for
+# (scripts/swim_glide.gd): a body in the water gathers way and drifts to a
+# stop. The server knows none of it; each Move carries where the ease goes.
+var _swim_vel := Vector3.ZERO
 
 enum PlayerState { STANDING, CROUCHING, SITTING }
 
@@ -478,6 +482,7 @@ func _physics_process(delta: float) -> void:
 	# the camera stays live so you can look around while awaiting respawn.
 	if PlayerDeath.is_dead:
 		velocity = Vector3.ZERO
+		_swim_vel = Vector3.ZERO
 		move_and_slide()
 		return
 	# Flight moves the body every rendered frame, in _process.
@@ -497,7 +502,8 @@ func _physics_process(delta: float) -> void:
 			Input.is_action_pressed("move_left") or
 			Input.is_action_pressed("move_backward") or
 			Input.is_action_pressed("move_right") or
-			Input.is_action_pressed("jump")):
+			Input.is_action_pressed("jump") or
+			(is_swimming and Input.is_action_pressed("fly_down"))):
 		Spells.cancel_cast()
 		CombatLog.add_line("You stop casting.", CombatLog.MsgType.INFO)
 
@@ -526,15 +532,24 @@ func _physics_process(delta: float) -> void:
 		swimming_changed.emit(swimming)
 		if swimming:
 			# Walking down a bank or dropping in from above, the body comes to
-			# rest at the floating height, as the server puts it there.
+			# rest at the floating height, as the server puts it there. The way
+			# it had along the ground carries on into the water (the swim
+			# branch below cuts it to a swimmer's speed); its fall does not.
 			global_position.y = float_here
+			_swim_vel = Vector3(velocity.x, 0.0, velocity.z)
 			if state == PlayerState.CROUCHING:
 				_enter_state(PlayerState.STANDING)
+		else:
+			# Out of the water (up a bank, or over an edge into a fall): the
+			# glide ends with it, and the fall, if it is one, starts from rest.
+			_swim_vel = Vector3.ZERO
+			velocity.y = 0.0
 
 	# Falls are the server's to judge (docs/design/server_fall_damage.md); the
-	# client computes no fall damage.
+	# client computes no fall damage. A swimmer is carried, not dropped: its
+	# whole velocity is the glide's, set in the swim branch below.
 	if swimming:
-		velocity.y = 0.0
+		pass
 	elif is_on_floor():
 		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
 			velocity.y = JUMP_VELOCITY
@@ -569,23 +584,42 @@ func _physics_process(delta: float) -> void:
 	# heading scaled by how much of a run it is (a crouch is half); swimming,
 	# the whole three-dimensional heading.
 	var server_dir := Vector3.ZERO
+	# How far the glide carries a swimmer this frame (the swim branch sets it).
+	var swim_move := Vector3.ZERO
 	if swimming:
 		# Swim where you look (EverQuest's and WoW's way): forward follows the
 		# camera's pitch, so looking down and pressing forward dives; strafing
-		# stays level; the jump key rises. A swimmer moves at a share of its
-		# run speed, snare and load included, as the server has it.
+		# stays level; the jump key rises and the down key dives, whatever the
+		# camera is doing (held together they cancel). A swimmer moves at a
+		# share of its run speed, snare and load included, as the server has it.
 		var along := direction.dot(-transform.basis.z)
 		var across := direction.dot(transform.basis.x)
 		var swim_dir := -transform.basis.z * along * cos(_cam_pitch) \
 				+ Vector3.UP * along * sin(_cam_pitch) \
 				+ transform.basis.x * across
-		if not chat_focused and Input.is_action_pressed("jump"):
-			swim_dir += Vector3.UP
+		if not chat_focused:
+			if Input.is_action_pressed("jump"):
+				swim_dir += Vector3.UP
+			if Input.is_action_pressed("fly_down"):
+				swim_dir += Vector3.DOWN
 		if swim_dir.length() > 1.0:
 			swim_dir = swim_dir.normalized()
-		velocity = swim_dir * SPEED * BuffManager.get_speed_mult() \
+		var swim_speed := SPEED * BuffManager.get_speed_mult() \
 				* Encumbrance.get_speed_mult() * UtilitySkills.swim_speed_share()
-		server_dir = swim_dir
+		var swim_target := swim_dir * swim_speed
+		# The body gathers way and drifts to a stop (scripts/swim_glide.gd):
+		# its velocity eases toward what the keys ask for. The Move carries
+		# where that ease takes it over the next server tick, a direction the
+		# server takes as it is (never longer than 1), so the server swims the
+		# same track a tick behind and still decides every step itself. A
+		# velocity past the swim speed (a run carried into the water, a snare
+		# landing mid-stroke) is cut to it first: no Move could carry more.
+		_swim_vel = SwimGlide.carry_over(_swim_vel, swim_speed)
+		server_dir = SwimGlide.plan(_swim_vel, swim_target, swim_speed, MOVE_SEND_INTERVAL)
+		var glided := SwimGlide.advance(_swim_vel, swim_target, delta)
+		swim_move = glided[0]
+		_swim_vel = glided[1]
+		velocity = _swim_vel
 		_heading_train_accum = 0.0
 	elif direction != Vector3.ZERO:
 		direction = direction.normalized()
@@ -625,7 +659,7 @@ func _physics_process(delta: float) -> void:
 	# sent between frames): the start of the step the obstacles judge below.
 	var frame_start := Vector2(global_position.x, global_position.z)
 	if swimming:
-		_swim_step(delta, terrain, float_here)
+		_swim_step(swim_move, terrain, float_here)
 	else:
 		move_and_slide()
 
@@ -729,6 +763,7 @@ func start_flight(speed: float) -> void:
 	is_flying = true
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
+	_swim_vel = Vector3.ZERO
 	_jump_pending = false
 	_autorun = false
 	if state != PlayerState.STANDING:
@@ -763,6 +798,8 @@ func _on_world_teleport(pos: Vector3) -> void:
 	stop_flight(false)
 	_server_pos_target = pos
 	_fly_recon.reset()
+	# A swimmer moved by the server (a port, a summon) arrives at rest.
+	_swim_vel = Vector3.ZERO
 
 func _on_died_in_flight() -> void:
 	if not is_flying:
@@ -900,14 +937,16 @@ func _fly_ground_at(x: float, z: float) -> float:
 	return _ground_of(_zone_terrain(), x, z)
 
 # One frame of swimming, taken as the server takes a swimmer's tick
-# (tick/movement.rs): the body is carried along its velocity with no collider
-# in the way; ground standing above it there is climbed if it is ground a body
-# walks up and is a wall if it is a face; over swimming depth the body stays
-# between the bed and the floating height; out of it, it stands on the ground.
-func _swim_step(delta: float, terrain: TerrainMesh, float_here: float) -> void:
+# (tick/movement.rs): the body is carried by `move` (the glide's step for the
+# frame) with no collider in the way; ground standing above it there is
+# climbed if it is ground a body walks up and is a wall if it is a face; over
+# swimming depth the body stays between the bed and the floating height; out
+# of it, it stands on the ground. Way the body had into a face, the bed or the
+# surface is spent there, so it does not go on pressing once the key is let go.
+func _swim_step(move: Vector3, terrain: TerrainMesh, float_here: float) -> void:
 	var from := global_position
 	from.y = minf(from.y, float_here)
-	var to := from + velocity * delta
+	var to := from + move
 	var ground := _ground_of(terrain, to.x, to.z)
 	if ground > from.y + 0.02 and terrain != null:
 		var steep := terrain.slope_at(to.x - terrain.global_position.x, to.z - terrain.global_position.z)
@@ -915,12 +954,17 @@ func _swim_step(delta: float, terrain: TerrainMesh, float_here: float) -> void:
 			# Held where it is; it still rises and dives.
 			to.x = from.x
 			to.z = from.z
+			_swim_vel.x = 0.0
+			_swim_vel.z = 0.0
 			ground = _ground_of(terrain, to.x, to.z)
 	var float_there := _float_height_at(terrain, to.x, to.z)
+	var wanted_y := to.y
 	if float_there > -INF:
 		to.y = clampf(to.y, ground, float_there)
 	else:
 		to.y = maxf(to.y, ground)
+	if (to.y > wanted_y and _swim_vel.y < 0.0) or (to.y < wanted_y and _swim_vel.y > 0.0):
+		_swim_vel.y = 0.0
 	global_position = to
 
 # The height a floating body's feet ride at over a world point (the server's

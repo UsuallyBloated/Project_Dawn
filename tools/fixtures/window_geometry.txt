@@ -373,8 +373,8 @@ hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VB
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[34] | 650,338 200x28 | shown
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[34]/Label[0] | 650,338 68x23 | shown
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[34]/Button[1] | 650,338 120x28 | shown
-hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[35] | 650,338 244x28 | shown
-hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[35]/Label[0] | 650,338 112x23 | shown
+hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[35] | 650,338 259x28 | shown
+hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[35]/Label[0] | 650,338 127x23 | shown
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[35]/Button[1] | 650,338 120x28 | shown
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[36] | 650,338 243x28 | shown
 hud/options_screen.gd | TabContainer[1]/MarginContainer[3]/ScrollContainer[0]/VBoxContainer[0]/HBoxContainer[36]/Label[0] | 650,338 111x23 | shown
