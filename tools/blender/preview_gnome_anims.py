@@ -41,7 +41,6 @@ SHOW_SPEED = {"run": 5.0, "walk": 1.0}
 SHOW_SECONDS = 4.0           # of video at each of the two speeds
 # The jump's clips are shown as one jump, the body raised along the game's own arc (player.gd:
 # 7 m/s up, 20 m/s2 down), since the clips key only what the limbs do against it.
-JUMP_UP, GRAVITY = 7.0, 20.0
 JUMP_CLIPS = ("windup", "jump", "fall", "land")
 STAND_FRAMES = 12            # of the idle before and after the jump, at its own rate
 
@@ -53,8 +52,7 @@ def jump_sequence():
     once = [("idle", float(f), 0.0) for f in range(STAND_FRAMES)]
     once += [("windup", float(f), 0.0) for f in range(clips.WINDUP_FRAMES)]
     for f in range(clips.JUMP_FRAMES + 1):
-        t = f / clips.FPS
-        once.append(("jump", float(f), max(0.0, JUMP_UP * t - 0.5 * GRAVITY * t * t)))
+        once.append(("jump", float(f), clips.jump_height(f)))
     once += [("land", float(f), 0.0) for f in range(1, clips.LAND_FRAMES + 1)]
     once += [("idle", float(f), 0.0) for f in range(1, STAND_FRAMES)]
     slow = [step for step in once for _ in range(2)]

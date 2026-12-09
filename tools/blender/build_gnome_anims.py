@@ -19,7 +19,8 @@
 # Before it exports, every clip is checked against the things that went wrong while the run
 # was being tuned: a leg stretched past its length, a planted foot off the ground or under
 # it, a knee bowed off the line from hip to foot, a hand sunk into the body, a loop whose end
-# does not meet its start. A failed check stops the build with exit code 1.
+# does not meet its start; and, in the jump, any piece of the body held still for more than
+# two frames (`check_alive`). A failed check stops the build with exit code 1.
 
 import argparse
 import json
@@ -30,6 +31,7 @@ import sys
 import tempfile
 
 import bpy
+from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gnome_clips as clips  # noqa: E402
@@ -44,6 +46,8 @@ GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
+STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
+STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
 
 class Checks:
@@ -181,6 +185,87 @@ def check_seam(rig, scene, first, second, checks):
         first[0], second[0], worst))
 
 
+# The pieces the jump is held to: name -> (the bone at one end, the bone at the other; None is
+# the first bone's own tail) and the part of the trunk it hangs from.
+PIECES = {"head": ("DEF-spine.006", None, None), "chest": ("DEF-spine.003", None, None),
+          "hips": ("DEF-spine", None, None)}
+for _side in ("L", "R"):
+    PIECES.update({
+        "upper arm " + _side: ("DEF-upper_arm." + _side, "DEF-forearm." + _side, "DEF-spine.003"),
+        "forearm " + _side: ("DEF-forearm." + _side, "DEF-hand." + _side, "DEF-spine.003"),
+        "hand " + _side: ("DEF-hand." + _side, None, "DEF-spine.003"),
+        "thigh " + _side: ("DEF-thigh." + _side, "DEF-shin." + _side, "DEF-spine"),
+        "shin " + _side: ("DEF-shin." + _side, "DEF-foot." + _side, "DEF-spine"),
+        "foot " + _side: ("DEF-foot." + _side, "DEF-toe." + _side, "DEF-spine"),
+    })
+
+
+def check_alive(rig, scene, checks):
+    """No piece of the body holds still for more than STILL_FRAMES frames, from the wind-up's
+    first frame to the landing's last, or in the fall (the user, 2026-12-09: "Lets avoid any
+    piece freezing in one place for longer than 2 frames"). A piece is still over a frame
+    when neither of its ends moves STILL. A limb's piece is measured twice, as the eye has it:
+    where it is on the screen, and against the part of the trunk it hangs from (an arm that
+    rides the chest rigidly is held, however the chest moves; so is a hand that stays put in
+    the air while the body moves under it). The head, the chest and the hips are measured on
+    the screen alone, with the game's own rise and fall added in the air. A foot on the
+    ground is where it should be: feet are measured only in the air.
+
+    The wind-up, the jump and the landing are one line, as a standing jump on flat ground
+    plays them (the landing from its second frame: its first is the moment the jump ends on),
+    so a piece held across a seam is counted whole. The fall is a loop and is measured once
+    round and far enough on that a hold across its seam is counted whole too."""
+    def shot(clip, frame, lift, _in_air=False):
+        rig.show(clip)
+        scene.frame_set(frame)
+        up = Vector((0.0, 0.0, lift))
+        found = {}
+        for name, (a, b, trunk) in PIECES.items():
+            ends = (rig.world(a).copy(), rig.world(b).copy() if b else rig.world(a, True).copy())
+            if trunk is None:
+                found[name] = [(ends[0] + up, ends[1] + up)]
+            else:
+                inside = (rig.arm.matrix_world @ rig.bones[trunk].matrix).inverted()
+                found[name] = [ends, (inside @ ends[0], inside @ ends[1])]
+        return found
+
+    # (clip, frame, the game's lift, whether the feet are off the ground from here to the next)
+    jump = ([("windup", f, 0.0, f == clips.WINDUP_FRAMES) for f in range(clips.WINDUP_FRAMES + 1)]
+            + [("jump", f, clips.jump_height(f), f < clips.JUMP_FRAMES)
+               for f in range(1, clips.JUMP_FRAMES + 1)]
+            + [("land", f, 0.0, False) for f in range(1, clips.LAND_FRAMES + 1)])
+    lines = {
+        "wind-up, jump and landing": jump,
+        "fall": [("fall", f % clips.FALL_FRAMES, 0.0, True)
+                 for f in range(clips.FALL_FRAMES + STILL_FRAMES + 2)],
+    }
+    for title, frames in lines.items():
+        shots = [shot(*frame) for frame in frames]
+        held = []
+        for name in PIECES:
+            if title == "fall" and PIECES[name][2] is None:
+                continue                    # the body is dropping through the air
+            steps = []                      # the still frames in a row so far, mm moved in each
+            for i in range(len(shots)):
+                moved = STILL
+                if i < len(shots) - 1:
+                    # the least it moved, of the ways it is measured
+                    moved = min(max((p[0] - q[0]).length, (p[1] - q[1]).length)
+                                for p, q in zip(shots[i][name], shots[i + 1][name]))
+                    if name.startswith("foot") and not frames[i][3]:
+                        moved = STILL
+                if moved < STILL:
+                    steps.append("%.1f" % (moved * 1000.0))
+                    continue
+                if len(steps) > STILL_FRAMES:
+                    first = frames[i - len(steps)]
+                    held.append("%s for %d frames from %s frame %d (mm a frame: %s)" % (
+                        name, len(steps), first[0], first[1], " ".join(steps)))
+                steps = []
+        checks.need(not held, "%s: no piece still for more than %d frames (%s)" % (
+            title, STILL_FRAMES, "; ".join(held) if held else "none"))
+
+
 def export_glb(rig, scene, path):
     """The body, its deform bones and every clip, as one .glb."""
     rig.show_all()
@@ -284,6 +369,7 @@ def main():
     check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
+    check_alive(rig, scene, checks)
     if checks.failed:
         print("%d check(s) failed; nothing exported" % checks.failed)
         sys.exit(1)

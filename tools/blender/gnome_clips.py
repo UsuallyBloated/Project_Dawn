@@ -888,6 +888,16 @@ def key_idle(rig, rest, frame, t, crouch=0.0):
 #     the chest behind the lean and the head behind the chest;
 #   - the landing's arms, chest and head go a little past where they rest and come back.
 # The poses at the rows are as they were; what changed is how he gets from one to the next.
+#
+# No piece holds still (the user, 2026-12-09, on the looser jump: "hands and arms need a
+# little more bounce when landing. now they just freeze in place. Lets avoid any piece
+# freezing in one place for longer than 2 frames"). A row stops every column it has a value
+# in, so a limb whose columns shared their rows stopped whole at each one, and a limb with
+# little way to go was slow enough between them to read as held. So the columns of one limb
+# now turn round on different frames (a None in a row is a column passing through): the
+# elbow is folding and the arm moving out as its swing tops, the trailing ankle is coming
+# forward as its lift tops. The build measures it (`check_alive` in build_gnome_anims.py)
+# and refuses a clip that holds any piece still for more than two frames.
 THROWN = 2.4                  # the speed a moving limb leaves a first row at, over its mean speed
 #                               to the next row (3: slowing evenly all the way; 0: from rest)
 FOREARM_LAG = 1.5             # frames the forearm runs behind the upper arm
@@ -912,6 +922,7 @@ SPRING_ARMS = 0.35
 WINDUP_CROUCH = 1.3
 WINDUP_ARMS = (26.0, 36.0, 14.0)           # down from the A-pose rest, swing back, elbow bend
 JUMP_FRAMES = 21
+JUMP_UP, JUMP_GRAVITY = 7.0, 20.0          # the game's jump (player.gd): m/s up, m/s2 down
 FALL_FRAMES = 24
 LAND_FRAMES = 16
 JUMP_TRACK = 0.075            # each ankle this far off the centre line in the air
@@ -950,16 +961,27 @@ JUMP_PUSH = (0.0, 40.0, 15.0)
 JUMP_FOOT_LEAD = [
     (0.18, 0.004, 0.061, 42.0, 32.0),      # just left the ground, toes still pointed
     (0.54, 0.130, 0.160, 10.0, 10.0),      # the knee up in front
-    (0.84, 0.060, 0.000, 32.0, 24.0),      # the leg long, toes pointed down at the ground
+    (0.84, None, 0.000, 32.0, 24.0),       # the leg long, toes pointed down at the ground; the
+    #                                        foot is still coming back under him (0.06 ahead)
     (1.00, 0.035, 0.016, 8.0, 6.0),        # touching, toes first, the knee starting to give
 ]
 # The trailing leg (the left) hangs lower and behind, its toes pointed back, and is drawn up
 # a little later; it follows the leading foot down and is still coming as that one touches,
-# so he lands one foot a beat ahead of the other.
+# so he lands one foot a beat ahead of the other. Its thigh had held one angle to the hips
+# from the fourth frame of the jump to the touch while the shin folded and unfolded under
+# it. Now the leg trails back first (the thigh swings to about 5 degrees behind straight
+# down, at frame 8), is drawn up under him after the top (the thigh about 20 ahead, at frame
+# 15) and reaches down and back from there (the thigh nearly straight down at the touch, the
+# foot about 5 cm behind where it will stand and 3 cm off the ground): the foot is furthest
+# back before it is highest and is still coming forward as its lift tops. It does not come
+# forward again on the way down: a foot coming forward as its leg straightens leaves the
+# thigh where it is, which is the hold this replaced.
 JUMP_FOOT_TRAIL = [
     (0.18, -0.044, 0.055, 50.0, 40.0),
-    (0.62, -0.035, 0.150, 38.0, 38.0),     # trailing at the top
-    (1.20, -0.005, 0.030, 10.0, 8.0),      # where it is headed: down beside the other
+    (0.40, -0.110, None, None, None),      # trailing furthest back
+    (0.62, None, 0.150, 38.0, 38.0),       # highest
+    (0.72, -0.040, None, None, None),      # drawn up under him
+    (1.12, -0.050, 0.012, 10.0, 8.0),      # where it is headed: down, a little behind the other
 ]
 # The trunk: (share, sink, lean). It leaves the ground at the top of the spring, up on its
 # toes with the legs long (knee about 35), 5.5 cm above the stand, and is back at its height
@@ -993,31 +1015,44 @@ JUMP_SPINE = [(0.0, -3.0, 7.0), (0.32, None, -4.0), (0.60, 7.0, None), (0.86, No
 # them forward and wide, for balance, not where they began. The arms do not stop as he leaves
 # the ground: they carry on up out of the spring's swing, slowing to their tops as a thing
 # thrown does (THROWN). Nor do they stop as he touches: the last row is past share 1, set so
-# that at the touch they are where they were (the high arm down 11, swing -42, elbow 30; the
-# low arm 9, -22, 30) and still coming down.
-JUMP_ARM_HIGH = [(0.0, 24.0, -40.0, 22.0), (0.58, 18.0, -105.0, 24.0), (0.84, 7.0, None, None),
+# that at the touch they are about where they were (the high arm down 11, swing -42, elbow
+# 32; the low arm 9, -22, 28) and still coming down.
+# An arm's three columns turn round on different frames, so the arm never stops whole. The
+# high arm straightens as it reaches up (elbow 14 at share 0.42) and is folding again and
+# moving out as its swing tops (0.58), where it is about what it was (down 16.5, elbow 22;
+# 18 and 24 before). The low arm's elbow flares out a little as it lifts and tucks back in
+# (down 17 at 0.33, 26 at 0.60), its forearm is folded before the swing tops (elbow 52 at
+# 0.52), and it is moving out as the swing tops (0.66).
+JUMP_ARM_HIGH = [(0.0, 24.0, -40.0, 22.0), (0.40, 22.0, None, None), (0.42, None, None, 14.0),
+                 (0.58, None, -105.0, None), (0.78, None, None, 34.0), (0.84, 7.0, None, None),
                  (1.15, 14.5, -29.0, 31.0)]
-JUMP_ARM_LOW = [(0.0, 26.0, -14.0, 28.0), (0.66, 26.0, -46.0, 52.0), (0.88, 6.0, None, None),
+JUMP_ARM_LOW = [(0.0, 26.0, -14.0, 28.0), (0.33, 17.0, None, None), (0.52, None, None, 52.0),
+                (0.60, 26.0, None, None), (0.66, None, -46.0, None), (0.88, 6.0, None, None),
                 (1.15, 13.0, -15.0, 23.5)]
-# The fall's small loop on the jump's last pose: the feet paddle in turn, the arms flutter.
-FALL_PADDLE = 0.010
-FALL_FLUTTER = 4.0
+# The fall's loop on the jump's last pose: the feet pedal and the arms circle, one side
+# against the other, FALL_BEATS times in a pass of the loop. Each goes round a small circle
+# that starts where the jump left it, so nothing in it turns round and stops (it was a
+# 1 cm paddle and a 4 degree flutter, back and forth, slow enough to read as a held pose).
+FALL_BEATS = 2
+FALL_PADDLE = 0.015           # metres: the radius of each ankle's circle
+FALL_FLUTTER = 5.0            # degrees: the radius of each upper arm's
 # The landing's crouch through the clip: (share of the landing, crouch). He meets the ground
 # with the knees already giving and the trunk goes on down after the feet have touched (the
 # user, 2026-12-08: "Lets have his torso drop a little lower on impact"): to 8 cm under the
 # stand, a little deeper than the wind-up's crouch, 0.14 s after the feet touch; it stopped
 # at 5.7 cm before, nearly all of it there at the touch. The clip is two frames longer than
 # it was, so he stands up out of the deeper crouch no faster; and two longer again since the
-# arms, chest and head were given their settle, which comes after he is up (he is standing at
-# frame 14 of 16, as he was at the end of 14).
+# arms, chest and head were given their settle.
 # The drop does not start from rest (THROWN): the body is coming down as the feet touch, so
 # most of it is in the first two frames and it slows into the bottom. The trunk does not all
 # go down with the knees: its lean over them (LAND_FOLD) is deepest a frame after the knees
 # are, and the chest's give (LAND_CURL) a frame after that, rounding further than the crouch
 # alone had it; then the chest opens a little past where it rests before it settles.
-LAND_CROUCH = [(0.0, 0.6), (0.2625, 1.4), (0.875, 0.0)]
-LAND_FOLD = [(0.0, 0.6), (0.3125, 1.4), (0.906, 0.0)]
-LAND_CURL = [(0.0, 0.6), (0.3625, 2.6), (0.8125, -0.5), (1.0, 0.0)]
+# Nothing in it is up early and waiting: the knees, the lean, the chest and the head all
+# arrive on the last frame (the knees were up at frame 14 of 16 and stood there).
+LAND_CROUCH = [(0.0, 0.6), (0.2625, 1.4), (1.0, 0.0)]
+LAND_FOLD = [(0.0, 0.6), (0.3125, 1.4), (1.0, 0.0)]
+LAND_CURL = [(0.0, 0.6), (0.3625, 2.6), (0.84, -0.5), (1.0, 0.0)]
 # And the head's dip: (share, degrees it nods down past where the crouch holds it). The crouch
 # by itself brings the head up as the trunk leans, to keep the eyes ahead, so the head rode
 # the landing nearly level. Now the impact takes it too (the user, 2026-12-08: "give the head
@@ -1026,21 +1061,27 @@ LAND_CURL = [(0.0, 0.6), (0.3625, 2.6), (0.8125, -0.5), (1.0, 0.0)]
 # the last of the trunk to go down (a frame after the chest), it starts a little down, where
 # the jump leaves him looking at the ground, and it comes up a little past level before it
 # settles.
-LAND_NOD = [(0.0, 2.0), (0.40, 13.0), (0.85, -3.0), (1.0, 0.0)]
+LAND_NOD = [(0.0, 2.0), (0.40, 13.0), (0.86, -3.0), (1.0, 0.0)]
 # And the arms: (share, down, swing, elbow), each added to the crouch's own arm, which is the
 # same on both sides (the user, 2026-12-08: "after impact the arms appear to be tightly
 # mirrored. can we add variation please"). They come down from where the jump left them, so
-# each starts higher and further forward than the crouch has it. The arm that was high (the
-# left) is late: at the bottom of the crouch it is still up in front of the chest, bent, and
-# it is the last thing to settle. The arm that was low (the right) drops first, to the side
-# of the thigh and nearly straight, and is there before the trunk is lowest. Both end where
-# the stand has them, but neither stops dead there: the high arm comes down, swings a little
-# behind where it hangs and comes back; the low arm, already behind, swings a little in front
-# first. Both are moving as he touches (THROWN).
-LAND_ARM_HIGH = [(0.0, -12.0, -24.0, 0.0), (0.37, -8.0, -16.0, 10.0), (0.80, 1.5, 6.0, -5.0),
-                 (1.0, 0.0, 0.0, 0.0)]
-LAND_ARM_LOW = [(0.0, -10.0, -8.0, -2.0), (0.245, 3.0, 12.0, -18.0), (0.655, 0.0, -5.0, 4.0),
-                (1.0, 0.0, 0.0, 0.0)]
+# each starts higher and further forward than the crouch has it, and the arm that was low
+# (the right) is ahead of the arm that was high (the left) all the way down. Both end where
+# the stand has them.
+#
+# They bounce (the user, 2026-12-09: "hands and arms need a little more bounce when landing.
+# now they just freeze in place"). The left had been held up in front through the crouch and
+# the right, once down, rode the body: against the chest its upper arm moved under 3 mm a
+# frame for six frames. Now the impact carries each arm down past where it hangs, the elbow
+# opening; it comes back up in front as he rises, the elbow folding; drops behind again, less
+# far; and comes to rest as he does. The right arm, lower and nearer, is a frame and a half
+# ahead of the left all the way, so the two are never in the same place. The hands follow
+# the forearms (`following`), so they flick the other way at each turn. Both arms start
+# where the jump leaves them (within a few degrees) and are moving as he touches (THROWN).
+LAND_ARM_HIGH = [(0.0, -16.0, -34.0, -4.0), (0.31, 2.0, 14.0, -32.0), (0.59, -5.0, -13.0, 12.0),
+                 (0.86, 1.0, 7.0, -7.0), (1.0, 0.0, 0.0, 0.0)]
+LAND_ARM_LOW = [(0.0, -17.0, -16.0, -4.0), (0.22, 2.0, 12.0, -30.0), (0.50, -4.0, -12.0, 10.0),
+                (0.78, 1.0, 7.0, -7.0), (1.0, 0.0, 0.0, 0.0)]
 LAND_BEFORE = 10              # frames of the jump's end the landing's following is worked out from
 LAND_REST = 4                 # frames before the landing's end over which the following is let go
 
@@ -1097,8 +1138,10 @@ def air_pose(t):
             "fwd": interp(foot, t, 1), "lift": interp(foot, t, 2),
             "out": IDLE_TOES_OUT * (1.0 - gathered),
             "pitch": interp(foot, t, 3), "toes": interp(foot, t, 4),
-            "arm_down": interp(arms, t, 1, THROWN), "arm_in": 0.0,
-            "swing": interp(arms, t, 2, THROWN), "elbow": interp(arms, t, 3, THROWN),
+            # the swing carries on up out of the spring; the arm's way out and the elbow
+            # start afresh
+            "arm_down": interp(arms, t, 1), "arm_in": 0.0,
+            "swing": interp(arms, t, 2, THROWN), "elbow": interp(arms, t, 3),
             "wrist": 0.0,
         }
     return pose
@@ -1195,12 +1238,21 @@ def key_jump(rig, rest, frame, t):
     key_pose(rig, rest, frame, following(takeoff_line, -WINDUP_FRAMES, t * JUMP_FRAMES))
 
 
+def jump_height(frame):
+    """How high the game has the body at a frame of the jump, on flat ground."""
+    t = frame / FPS
+    return max(0.0, JUMP_UP * t - 0.5 * JUMP_GRAVITY * t * t)
+
+
 def key_fall(rig, rest, frame, t):
-    wave = math.sin(2.0 * math.pi * t)                # 0 at the start: the jump's last pose
+    turn = 2.0 * math.pi * FALL_BEATS * t
+    up, along = math.sin(turn), 1.0 - math.cos(turn)  # both 0 at the start: the jump's last pose
     pose = following(takeoff_line, -WINDUP_FRAMES, JUMP_FRAMES)
     for side, sign in (("L", 1.0), ("R", -1.0)):
-        pose[side]["lift"] += sign * FALL_PADDLE * wave
-        pose[side]["arm_down"] -= sign * FALL_FLUTTER * wave
+        pose[side]["lift"] += sign * FALL_PADDLE * up
+        pose[side]["fwd"] += sign * FALL_PADDLE * along
+        pose[side]["arm_down"] -= sign * FALL_FLUTTER * up
+        pose[side]["swing"] += sign * FALL_FLUTTER * along
     key_pose(rig, rest, frame, pose)
 
 
