@@ -1,4 +1,4 @@
-# Session 2026-12-09: the Gnome's jump loosened, then its landing bounces and nothing freezes
+# Session 2026-12-09: the Gnome's jump loosened, nothing in it freezes, and its arms settle on landing
 
 On `feat/gnome-animation` (worktree `F:\Projects\Project_Dawn-anim`), client only, local:
 nothing pushed, merged or exported. One commit, `8744781`. The eight notes before this one
@@ -172,7 +172,8 @@ ground is left out. No piece may be still for more than two frames in a row.
 - Looked at: the jump's and the landing's sheets.
 - Not done: `check_all.ps1` not rerun; not tried in the running game.
 
-Sent `jump_preview_v11.mp4` and `land_v11_over_v10.png` (new over old). No answer yet.
+Sent `jump_preview_v11.mp4` and `land_v11_over_v10.png` (new over old). Answered by the
+eleventh note, below.
 
 ### Calls I made, the user's to overrule
 
@@ -186,3 +187,70 @@ Sent `jump_preview_v11.mp4` and `land_v11_over_v10.png` (new over old). No answe
   24; the low arm's 48 where it was 52, and its elbow flares out as it lifts).
 - The stand after the landing is the idle, which is nearly still by nature; the rule is not
   applied to it.
+
+## The jump's eleventh note: no swing back up in the arms
+
+The user's answer on v11: "lets remove the upward bounce in the arms. that is making it
+look pretty goofy". Branch commit `9257cd6`, client only, local.
+
+### What was goofy, measured on v11
+
+After the drop each arm came back up in front of him as he rose and dropped again. From the
+side, in degrees below level (90 is straight down; the stand has the upper arm at 103 and
+the forearm at 54): the left upper arm went 115 at frame 5, 88 at frame 10, 108 at frame 14;
+its forearm went 59, then 11 (about level, out in front, at frame 9), then 61. The right did
+the same a frame and a half earlier (forearm 8 at frame 8). The forearms at level were the
+goofy part.
+
+### What was built
+
+- **One drop and one settle** (`LAND_ARM_HIGH`, `LAND_ARM_LOW`): each arm drops with the
+  impact, swings past where it hangs with the elbow opening, comes back to its hang and
+  settles there. After the drop no row takes a column away from 0 again.
+  - The right arm, lower at the touch (82), is down first and swings less far: 110 at frame
+    4, back at its hang by frame 7, its forearm at 66.
+  - The left, up in front at the touch (64, forearm level), swings further and later: 116 at
+    frame 6, back by frame 10, its forearm at 72. It is held about 10 degrees wider from
+    the body through the impact and comes in as he rises.
+  - Neither comes forward of its rest by more than 2 degrees on the way back (left 101.8,
+    right 100.9, against 103.1; the forearms 53.3 and 53.2 against 54).
+  - The hands: bent back as the arms drop (left 17 degrees, right 11), flopping down as they
+    stop, one way only.
+- **The landing's elbows are given whole**, from the stand's bend. The crouch pose folds the
+  elbows 25 degrees per unit of crouch, forearms out in front, and the old tables fought it
+  with offsets; now `land_pose` takes that fold out (`CROUCH_ELBOW`, a named constant where
+  `stand_pose` had a bare 25) and the elbow column is the deviation from the stand.
+- Why the arm table's swing column reads as "away from the hang": the crouch's own arm
+  swings forward 18 degrees per unit of crouch, which about cancels the trunk's lean, so a
+  swing offset of 0 is an arm hanging plumb all through the landing.
+
+### The two-frame rule, and a thing learned about it
+
+It still holds: 45 build checks, both "no piece still" lines read none. Getting there took
+three builds, and the cause is worth keeping: **a slow return of the arm toward its hang
+while he stands up cancels the trunk's own un-leaning**, so against the chest the arm does
+not move (the first long settle failed: left upper arm 2.7, 1.6, 0.5 mm a frame over the
+last three frames). The cure was to finish most of the return before he is halfway up and
+leave only a small drift for the end, so that through the rise the arm hangs while the
+trunk turns under it.
+
+### Verified
+
+- The build: 45 checks, none failed.
+- `tools/probe_race_animator.gd`: all passed (71).
+- `gnome.blend` unchanged (same SHA-1).
+- Looked at: the landing's sheet (no frame has a forearm raised in front after the touch;
+  from the front the left arm is visibly wider than the right through the impact).
+- Not done: `check_all.ps1` not rerun; not tried in the running game.
+
+Sent `jump_preview_v12.mp4` and `land_v12_over_v11.png` (new over old). No answer yet.
+
+### Calls I made, the user's to overrule
+
+- I kept the swing past the hang (down and back, 13 degrees on the left, 7 on the right) and
+  removed only the swing back up in front. If "bounce" should go altogether, the arms would
+  drop to their hang and stop there.
+- The two arms end the landing nearly alike (both are settling into the same stand from
+  frame 11 on). They differ through the impact: their furthest points are two frames and 7
+  degrees apart (at frame 6 the arms are 11 degrees apart), and the left is held wider.
+- The air, the fall and the rest of the landing are as they were in v11.

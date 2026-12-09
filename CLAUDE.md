@@ -5864,8 +5864,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and foot) is still over a frame when neither end moves 3 mm, on the screen or against
   the chest or hips it hangs from; none may be still for more than two frames from the
   wind-up to the landing's end or in the fall; two planted holds fail it. My definition,
-  the user's to change. 45 build checks and the probe (71) pass. `jump_preview_v11.mp4`
-  is with the user, not answered (session note
+  the user's to change. **Eleventh note, the same day (`9257cd6`):** no swing back up
+  (user: "lets remove the upward bounce in the arms. that is making it look pretty
+  goofy"). The tenth note's bounce had the arms rise in front of him as he rose, the
+  forearms to about level, and drop again. Now each arm drops with the impact, swings a
+  little past where it hangs, comes back and settles: the right first and less far, the
+  left later, further and held a little wider; neither comes forward of its rest by more
+  than 2 degrees. The two-frame rule still holds. 45 build checks and the probe (71)
+  pass. `jump_preview_v12.mp4` is with the user, not answered (session note
   `session_2026_12_09_gnome_jump_looseness.md`).
   Parked by the user until the jump is right: whether a standing and a running jump need
   different clips, and clips blending as the character moves. **Found:** this

@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `b9cd5a8`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `9257cd6`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -64,11 +64,22 @@ numbers are not given because they drift.
   hips it hangs from, and none may be still for more than two frames from the wind-up's
   first frame to the landing's last, or in the fall. When it fails it names the piece
   and the frames; the usual cure is to stagger that limb's columns. A foot brought
-  forward as its leg straightens leaves the thigh still.
+  forward as its leg straightens leaves the thigh still. **Then the arms' swing back up
+  was removed**, on the user's "lets remove the upward bounce in the arms. that is making
+  it look pretty goofy" (`9257cd6`, 2026-12-09): the first bounce had the arms rise in
+  front as he rose (forearms to level) and drop again. Now each arm drops, swings a
+  little past its hang, comes back and settles; the right is down first and swings less,
+  the left later, further and held wider. **Do not bring a limb back up past its rest
+  after an impact; this user reads it as goofy.** The landing's elbow column is now the
+  whole deviation from the stand's bend (`land_pose` takes out the crouch's own fold,
+  `CROUCH_ELBOW`), and a swing offset of 0 is an arm hanging plumb (the crouch's own
+  swing cancels the lean). A slow return of an arm toward its hang while he stands
+  cancels the trunk's un-leaning and fails `check_alive` against the chest: finish the
+  return before he is halfway up.
   A table's first row is a stop unless the column is read with `thrown`, and its last row
   is a stop unless it is past share 1: a new table for the jump should not stop on the
   frame he leaves the ground or touches it. The user has
-  `jump_preview_v11.mp4` and `land_v11_over_v10.png` and **has not answered yet**. They
+  `jump_preview_v12.mp4` and `land_v12_over_v11.png` and **has not answered yet**. They
   notice mirrored limbs every time: do not key two limbs from one set of numbers. The preview cuts from the jump to
   the landing where the game blends over 0.08 s; say so if they remark on the landing.
   They also asked, for after the jump is right, whether a standing jump and a running jump
@@ -293,8 +304,8 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-1. **The user's answer on the landing's bounce** (`jump_preview_v11.mp4`,
-   `land_v11_over_v10.png` in `F:\Projects\gnome_animation_test\`), then their question of
+1. **The user's answer on the landing's arms** (`jump_preview_v12.mp4`,
+   `land_v12_over_v11.png` in `F:\Projects\gnome_animation_test\`), then their question of
    jump variations and blending (standing against running), then the idle
    (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
