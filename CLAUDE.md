@@ -5915,6 +5915,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   "looking pretty cool!", no notes. My calls, not remarked on, still the user's to overrule: a leap off one foot; it leaves
   at once from wherever the stride is (waiting for a foot to push off would delay the jump
   key up to 0.13 s); the landing goes straight into the run with no extra give.
+  **The idle's first note, the same day (`623320a`):** "his hips move back and forth look like he
+  is hoola-hooping really slowly". Measured: the pelvis swung 26 mm side to side and tilted
+  5.4 degrees once a loop, rising and falling 6 mm a quarter-loop behind, under a head that
+  stayed put. The weight now stays a little over the left foot and the hips do not swing;
+  the breath, the head and the arms move as before; the jump's clips are unchanged.
+  `idle_preview_v2.mp4` is with the user, not answered.
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.

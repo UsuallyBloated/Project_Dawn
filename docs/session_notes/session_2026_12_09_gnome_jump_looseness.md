@@ -405,3 +405,30 @@ The standing jump hands over to the fall 0.15 s before its own end (`_near_end`)
 ground its last four frames are blended into the fall's first pose, which is the jump's last:
 the landing reach arrives a little early. It has been so since the fall was built and is in
 the films the user has seen. The running jump is played to its last frame instead.
+
+## The idle's first note: no hula hoop
+
+The user, on `idle_preview_v1.mp4` (sent 12-02, no notes until now): "In the Idle animation
+the way his hips move back and forth look like he is hoola-hooping really slowly".
+
+Measured on v1, over the 3.2 s loop: the pelvis swung 26 mm from side to side and tilted 5.4
+degrees, one hip then the other riding 6 mm higher; it rose and fell 6 mm with the breath, a
+quarter of a loop behind the swing; the chest moved 7 mm sideways and the head 8 mm the other
+way. So the hips went round an ellipse once a loop under a head that stayed put. The cause
+was one line: the weight drifted to the other foot and back on a sine.
+
+Built (`623320a` on `feat/gnome-animation`): the weight stays where the loop's first frame has it
+(`IDLE_WEIGHT`, a little over the left foot: pelvis 10 mm to that side, tilted 2.2 degrees,
+that hip 5 mm higher) and the hips do not swing. Measured after: pelvis sideways 0.0 mm,
+tilt 0.0 degrees; the rise and fall with the breath is the 6 mm it was; the chest still opens
+1.6 degrees each way, the head still wanders, the arms still stir. The wind-up begins in the
+first frame's pose and the landing ends in it, so the jump's clips are as they were.
+
+Verified: the build's 63 checks and the probe's 95 pass; `gnome.blend` unchanged. Sent
+`idle_preview_v2.mp4`.
+
+Calls I made, the user's to overrule: the swing is gone entirely, not made smaller (a small
+one still goes round); he stands with his weight a little to the left for good; a shift of
+weight should come back as something he does once in a while (a fidget, item 8 of the list),
+not as part of the loop. He may now read as too still below the chest: that is the question
+for the next look.

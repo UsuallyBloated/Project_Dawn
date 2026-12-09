@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `16933ad`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `623320a`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -97,7 +97,11 @@ numbers are not given because they drift.
   The user also asked
   for clickable links to files in chat: give every file as a markdown link relative to the
   workspace root (`../gnome_animation_test/<file>`) as well as sending it.
-- `idle`: first version, video sent (`idle_preview_v1.mp4`), **no notes from the user yet**.
+- `idle`: one note so far (2026-12-09: "his hips ... look like he is hoola-hooping really
+  slowly"). The weight drifted from foot to foot on a sine, so the pelvis went round an
+  ellipse 26 mm wide once a loop; now it stays over the left foot (`IDLE_WEIGHT`) and the
+  hips do not swing. `idle_preview_v2.mp4` sent, **not answered**; he may read as too still
+  below the chest. A shift of weight belongs in a fidget, not in the loop.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
   passes (95 checks; the build has 63). `check_all.ps1` was last run in full at `e201ea0`;
@@ -284,7 +288,9 @@ with the user's words. The shape:
   over, so the same foot stays forward. At 2 m/s the walk is at 1.9 times its own rate and
   the run at 0.8 of its own; between 2 and about 3.5 m/s (a crouch, a snare) the run reads as
   slow motion, which the user accepted when they dropped the jog.
-- **`idle`:** 96 frames, one breath, the weight drifting foot to foot, the head wandering.
+- **`idle`:** 96 frames, one breath, the weight held a little over the left foot, the head
+  wandering. `stand_pose(0.0)` is also where the wind-up begins and the landing ends: a
+  change to the idle that moves its first frame moves the jump's clips with it.
 - **`windup`, `jump`, `fall`, `land`:** one-shots over the movement (session note 12-02,
   section 7; the wind-up in session note 12-08, section 8). The stand, the air poses and
   the wind-up are keyed from poses held as numbers (`stand_pose`, `air_pose`, `windup_pose`,
