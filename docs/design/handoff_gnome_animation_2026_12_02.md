@@ -10,7 +10,7 @@ numbers are not given because they drift.
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `623320a`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `7b8fca8`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -100,8 +100,12 @@ numbers are not given because they drift.
 - `idle`: one note so far (2026-12-09: "his hips ... look like he is hoola-hooping really
   slowly"). The weight drifted from foot to foot on a sine, so the pelvis went round an
   ellipse 26 mm wide once a loop; now it stays over the left foot (`IDLE_WEIGHT`) and the
-  hips do not swing. `idle_preview_v2.mp4` sent, **not answered**; he may read as too still
-  below the chest. A shift of weight belongs in a fidget, not in the loop.
+  hips do not swing. Second note, the same day ("Can we have an occasional light weight
+  shift from one foot to the other?"): there are two stands now, `idle` (left foot) and its
+  mirror `idle_r`, and a shift of weight each way (`idle_shift_r`, `idle_shift_l`: one loop
+  of the stand, the hips going 21 mm across in a second with the trunk and head following).
+  The game plays a stand for 3 to 6 loops, then the shift as the loop comes round, with no
+  blend. `idle_preview_v3.mp4` sent, **not answered**. A sway never goes in a loop.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
   passes (95 checks; the build has 63). `check_all.ps1` was last run in full at `e201ea0`;
@@ -145,9 +149,9 @@ All paths are in the worktree `F:\Projects\Project_Dawn-anim` unless they start 
 | `tools/blender/anim_measure.py` | Reads a posed body: leg straightness, knee bend, knee against the hip-to-ankle line, what touches the ground, an arm inside the trunk. |
 | `tools/blender/build_gnome_anims.py` | Checks every clip, exports `assets/models/characters/gnome/gnome.glb`, writes `gnome_anim.tres` beside it. |
 | `tools/blender/preview_gnome_anims.py` | Renders a clip (sheet and video), or prints the tuning table with `numbers`. |
-| `scripts/race_animator.gd` | In game: picks `idle` or a gait from the body's speed and paces it to the ground. |
+| `scripts/race_animator.gd` | In game: picks the stand or a gait from the body's speed and paces it to the ground; standing, shifts the weight to the other foot every few loops. |
 | `scripts/race_model.gd` | Mounts the model and attaches the animator. |
-| `tools/probe_race_animator.gd` | Headless probe of the game side, 30 checks. |
+| `tools/probe_race_animator.gd` | Headless probe of the game side, 118 checks. |
 | `tools/shot_race_model.gd` | Windowed: pictures of the model animating in the engine. |
 
 **The user's rig file is `F:\Projects\Project_Dawn_Source\models\characters\gnome\gnome.blend`.
@@ -291,6 +295,14 @@ with the user's words. The shape:
 - **`idle`:** 96 frames, one breath, the weight held a little over the left foot, the head
   wandering. `stand_pose(0.0)` is also where the wind-up begins and the landing ends: a
   change to the idle that moves its first frame moves the jump's clips with it.
+- **The second stand and the shift:** `idle_r` is `mirror_pose` of `idle`. `shift_pose` is
+  the stand with four of its numbers (`shift`, `hips`, `roll`, `look`) taken to their
+  negatives, each on its own delay (`IDLE_SHIFT_` numbers), so its first frames are `idle`
+  and its last `idle_r`; the build checks 16 frames at each end. A clip row with `from_idle`
+  and `to_idle` is such a shift, and `RaceAnimator` plays it between the two
+  (`STAND_LOOPS_MIN`, `STAND_LOOPS_MAX`). A fresh stand is always `idle`. Anything new
+  added to `stand_pose` that is not symmetric must be handled in `shift_pose` too, or the
+  shift's end will not meet `idle_r` and the build will say so.
 - **`windup`, `jump`, `fall`, `land`:** one-shots over the movement (session note 12-02,
   section 7; the wind-up in session note 12-08, section 8). The stand, the air poses and
   the wind-up are keyed from poses held as numbers (`stand_pose`, `air_pose`, `windup_pose`,
@@ -348,7 +360,7 @@ with the user's words. The shape:
    it leaves at once from wherever the stride is (the other way is to wait for a foot to
    push off, up to 0.13 s at 5 m/s); the landing goes straight into the run with no extra
    give; backing up and the walk keep the standing jump; one clip for every speed. Then the
-   idle (`idle_preview_v1.mp4`). Calls I made in the wind-up, theirs to
+   idle (`idle_preview_v3.mp4`, the stand with its shift of weight; my numbers, theirs to change: a shift every 3 to 6 loops, 21 mm across in a second). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
    on the move; the legs leave the ground long (knee about 30 degrees).
 2. **The animation list in the To-Do entry, from item (5):** strafing, turning on the spot,

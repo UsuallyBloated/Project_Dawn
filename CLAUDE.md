@@ -5951,7 +5951,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   5.4 degrees once a loop, rising and falling 6 mm a quarter-loop behind, under a head that
   stayed put. The weight now stays a little over the left foot and the hips do not swing;
   the breath, the head and the arms move as before; the jump's clips are unchanged.
-  `idle_preview_v2.mp4` is with the user, not answered.
+  **The idle's second note, the same day (`7b8fca8`):** "Can we have an occasional light weight
+  shift from one foot to the other?" A second stand, `idle_r` (the mirror, the weight on the
+  right foot), and a shift of weight each way (`idle_shift_r`, `idle_shift_l`): one loop of
+  the stand in which the hips go 21 mm across in about a second, the trunk's lean following
+  four frames behind and the head seven. `RaceAnimator` plays a stand for 3 to 6 loops (10
+  to 19 s, picked afresh each time), then the shift as the loop comes round, then the other
+  stand; each clip is the last one exactly where it takes over, so nothing blends. A fresh
+  stand (after moving or a jump) is always the left-footed one. When he shifts is each
+  client's own dice (a fidget; nothing is sent). Build seams exact, probe 118 checks, five
+  planted faults each caught. My numbers, the user's to change: how often, how far.
+  `idle_preview_v3.mp4` is with the user, not answered.
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.

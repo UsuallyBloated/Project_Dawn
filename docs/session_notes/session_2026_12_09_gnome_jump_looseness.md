@@ -432,3 +432,77 @@ one still goes round); he stands with his weight a little to the left for good; 
 weight should come back as something he does once in a while (a fidget, item 8 of the list),
 not as part of the loop. He may now read as too still below the chest: that is the question
 for the next look.
+
+## The idle's second note: an occasional light shift of weight
+
+The user, on `idle_preview_v2.mp4`: "Can we have an occasional light weight shift from one
+foot to the other?"
+
+### The shape
+
+The first note's lesson stands: a sway that is part of the loop goes round. So the shift is
+not in the loop. There are two stands and a way between them:
+
+- `idle` (the weight over the left foot, as before) and `idle_r`, its mirror.
+- `idle_shift_r`: one loop of the stand, the same breath, in which the weight goes over from
+  the left foot to the right; `idle_shift_l`, its mirror, brings it back.
+- The game (`scripts/race_animator.gd`) plays a stand for 3 to 6 loops (`STAND_LOOPS_MIN`,
+  `STAND_LOOPS_MAX`: 10 to 19 seconds at the 3.2 s loop), picked afresh each time, then the
+  shift as the loop comes round, then the other stand, and so on while he stands.
+
+A shift is as long as the loop and is the loop exactly for its first 26 frames, and the other
+stand exactly from frame 63, so each clip takes over from the last with no blend at all. The
+build holds that (16 frames at each end, compared joint by joint).
+
+The shift itself, measured: the hips go over 21.0 mm between frames 26 and 56 (a second, on
+the out-breath), the pelvis tilting from 2.2 degrees one way to 2.2 the other; the trunk's
+lean follows 4 frames behind and the head 7 (the head goes 1.4 mm the wrong way first, then
+across); he sinks 2 mm as the weight passes between the feet; the arms are left 1.5 degrees
+behind and catch up. It goes once and stops.
+
+### What was built (`7b8fca8` on `feat/gnome-animation`, client only, local)
+
+- `tools/blender/gnome_clips.py`: `mirror_pose` moved up beside the stand; `key_idle_r`,
+  `shift_pose`, `key_idle_shift`; the `IDLE_SHIFT_` numbers; three rows in `CLIPS`
+  (`idle_r`; `idle_shift_r` and `idle_shift_l` with `from_idle` and `to_idle`).
+- `tools/blender/build_gnome_anims.py`: the stand's checks run by name for both stands; a
+  shift is held to the ground and arm checks (`kind: "stand"`) and to `check_shift` (it
+  begins as the stand it leaves and ends as the stand it goes to, `SHIFT_EDGE` 16 frames at
+  each end); the notes file carries `from_idle` and `to_idle`.
+- `scripts/race_animator.gd`: `_stand_afresh` (standing, from anything else: always `idle`,
+  the stand the landing ends in and the wind-up begins from), `_tend_stand` (counts the
+  loop coming round, hands to the shift at the same moment of the loop with no blend, hands
+  to the other stand when the shift ends), `shift_weight_soon()` for probes.
+- `tools/blender/preview_gnome_anims.py`: a shift's video is the stand as the game plays it
+  (a loop, the shift, a loop on the other foot, the shift back, a loop).
+- `tools/probe_race_animator.gd`: 118 checks (95).
+- The model: 12 clips; `gnome.glb` is 958,648 bytes (637,676), three more 3.2 s clips.
+
+### Verified
+
+- The build's checks pass, the two shifts' seams at 0.0000 m; `gnome.blend` unchanged
+  (SHA-1 as before).
+- The probe passes, and each of five faults planted in the animator, one at a time, fails
+  it: the shift ending back in the stand it left (a 21 mm jump of the pelvis in one tick);
+  the weight going over the first time the loop comes round; the stand never tended; the
+  shift started with a blend from its own beginning (10.8 mm in a tick); a fresh stand
+  keeping the foot he was on.
+- Through the whole sequence in the engine the pelvis moves 0.13 mm in the worst tick
+  across the hand-overs.
+- Looked at: the sheet and `idle_preview_v3.mp4` (five loops, 16 s: left, over, right,
+  back, left).
+
+### Calls I made, the user's to overrule
+
+- How often: every 3 to 6 loops (10 to 19 s). How light: 21 mm across in a second.
+- After moving or jumping he always starts with the weight on the left foot (the landing
+  ends there and the wind-up begins there). A standing jump from the right-footed stand
+  crosses to the wind-up's pose inside its 0.06 s blend, hidden in the crouch.
+- When he shifts is each client's own dice: two players do not see a standing Gnome shift
+  on the same second. It is a fidget, not a state; nothing is sent.
+
+### Flagged
+
+- A dead Gnome, who already lies down and keeps breathing, now shifts his weight too (the
+  death clip is what is missing).
+- The model grew by half (three 96-frame clips, sampled every frame by the exporter).
