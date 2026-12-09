@@ -67,6 +67,12 @@ var _jump_t := -1.0
 var _visual_base_y := 0.0
 var _label_base_y := 0.0
 
+# What this player is doing, as the server tells it (the pose relay,
+# docs/design/pose_relay.md): "standing", "crouching", "sitting", "lying",
+# "swimming" or "flying". Drawn on the capsule (PoseCapsule) until the race
+# has clips; a race's animator is handed it in `_draw_pose`.
+var pose := "standing"
+
 @onready var name_label: Label3D = $NameLabel
 
 func _ready() -> void:
@@ -179,6 +185,8 @@ func apply_death() -> void:
 		return
 	is_dead = true
 	died.emit(self)
+	# The corpse falls as a standing body falls, whatever the pose was.
+	PoseCapsule.apply($Visual, "standing", _visual_base_y)
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
 	if name_label:
@@ -193,6 +201,7 @@ func _apply_respawn() -> void:
 	# to snap (cold-start branch in _physics_process).
 	_snapshots.clear()
 	_last_seq = -1
+	_draw_pose()
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:x", 0.0, 0.3)
 	if name_label:
@@ -206,6 +215,16 @@ func play_jump() -> void:
 		return
 	_jump_t = 0.0
 
+## The pose relay's cue: the server's word on what this player is doing. Kept
+## while dead (the corpse lies as it fell) and drawn again on the respawn.
+func set_pose(new_pose: String) -> void:
+	pose = new_pose if new_pose in PoseCapsule.POSES else "standing"
+	if not is_dead:
+		_draw_pose()
+
+func _draw_pose(lift: float = 0.0) -> void:
+	PoseCapsule.apply($Visual, pose, _visual_base_y, lift)
+
 func _advance_jump(delta: float) -> void:
 	if _jump_t < 0.0:
 		return
@@ -215,7 +234,7 @@ func _advance_jump(delta: float) -> void:
 		_jump_t = -1.0
 	else:
 		lift = JUMP_VELOCITY * _jump_t + 0.5 * GRAVITY * _jump_t * _jump_t
-	$Visual.position.y = _visual_base_y + lift
+	_draw_pose(lift)
 	if name_label:
 		name_label.position.y = _label_base_y + lift
 

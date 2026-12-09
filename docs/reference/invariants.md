@@ -325,6 +325,22 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_racial_start_above_the_cap_stands_and_waits_for_the_cap`, and the walk soak, which keeps
 its own book of every body's air
 
+### A9. What other players see a character doing is the server's, and it moves nothing
+The pose the players in view are told (`PlayerPose`: standing, crouching, sitting, lying,
+swimming, flying) is worked out by the server from its own state: its flight, its swimming,
+its feign roll, the seated flag set by the Sit intent it checks. The one exception is the
+crouch flag on a Move, read into the pose and into nothing else. It goes only to the players
+who already receive the character's position, never to the character, at most once per
+half second however many Sit and Stand a client sends, and a newcomer is told it with the
+spawn. Nothing reads a pose back: not movement, combat, regen or any mob. Why: a stance
+another player could fake would lie to every screen in view, and a relay with no limit is a
+flood any client can start.
+Held by: `a_pose_is_the_first_state_that_holds`,
+`a_pose_is_told_on_change_and_not_again_inside_the_interval`,
+`a_watcher_is_told_a_players_pose_and_nobody_else_is`,
+`a_newcomer_is_told_the_pose_with_the_spawn`, `a_flier_is_told_as_flying`,
+`a_watcher_on_the_bank_is_told_a_swimmer_swims`, `probe_pose_relay.gd`
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and

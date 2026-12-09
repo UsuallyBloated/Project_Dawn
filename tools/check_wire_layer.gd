@@ -15,7 +15,8 @@ extends SceneTree
 # Add a name here whenever Net gains another by-name lookup.
 
 const SIGNALS: Array[String] = ["time_of_day", "kick_retry_after", "entity_replaced", "hunger_update", "player_jumped", "spell_gems",
-	"skill_fail", "faction_update", "alignment_update", "breath_update", "utility_skill_snapshot"]
+	"skill_fail", "faction_update", "alignment_update", "breath_update", "utility_skill_snapshot",
+	"player_pose"]
 const METHODS: Array[String] = ["rtt_ms", "packet_loss", "send_dev_despawn_enemies",
 	"send_memorize_start", "send_memorize_finish", "send_forget_spell", "send_seed_spell_gems", "send_use_skill",
 	"send_stop_song", "send_consider", "send_dev_set_faction", "send_dev_fling", "send_bank_move_item"]
@@ -26,8 +27,8 @@ const METHODS: Array[String] = ["rtt_ms", "packet_loss", "send_dev_despawn_enemi
 const SIGNAL_ARGS: Dictionary = {"group_roster": 7, "bank_item_snapshot": 8}
 # Methods whose argument count grew: Net calls with the new count, so an older
 # DLL fails at the call. PD_W0032 gave send_bank_withdraw_item the inner slot
-# of a banked bag.
-const METHOD_ARGS: Dictionary = {"send_bank_withdraw_item": 3}
+# of a banked bag; PD_W0033 gave send_move the crouch flag (the pose relay).
+const METHOD_ARGS: Dictionary = {"send_bank_withdraw_item": 3, "send_move": 5}
 
 
 func _init() -> void:

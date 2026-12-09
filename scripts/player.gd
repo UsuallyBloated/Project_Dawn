@@ -207,11 +207,16 @@ var _pre_death_zoom: float = 0.0
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var visual: MeshInstance3D = $Visual
+# The pose drawn on the visual (`_draw_own_pose`) and the visual's standing
+# height, the capsule's centre above the feet.
+var _own_pose_drawn := "standing"
+var _visual_base_y := 1.0
 
 func _ready() -> void:
 	# Swap the capsule for the local player's race model (no-op for races
 	# without a custom model). Remote peers do the same from their own race.
 	RaceModel.apply(visual, PlayerStats.race)
+	_visual_base_y = visual.position.y
 	process_priority = FRAME_STEP_PRIORITY
 	_obstacles = ZoneObstacles.shared()
 	# The camera stops at walls and buildings (zone_camera_blockers.gd): shapes
@@ -656,8 +661,9 @@ func _physics_process(delta: float) -> void:
 		if _move_due(delta):
 			# Which way, and how much of a run (a crouch is half); the speed
 			# is the server's. The jump flag goes once per jump. The body's
-			# yaw rides along so other players see this one turn.
-			Net.send_movement(server_dir, _jump_pending, rotation.y)
+			# yaw rides along so other players see this one turn, and the
+			# crouch so they see it crouch (the pose relay).
+			Net.send_movement(server_dir, _jump_pending, rotation.y, is_crouching)
 			_jump_pending = false
 
 	# Where the body stood when this frame began (after any snap the server
@@ -732,6 +738,31 @@ func _move_due(delta: float) -> bool:
 func _process(delta: float) -> void:
 	if is_flying and not PlayerDeath.is_dead:
 		_fly_tick(delta, _text_focused)
+	_draw_own_pose()
+
+# What this body is doing, drawn on its own capsule as other players are told
+# it (the pose relay, PoseCapsule): from the states this client knows. A feign
+# death is the server's alone, so others see this body lie and it does not.
+func own_pose() -> String:
+	if PlayerDeath.is_dead:
+		return "standing"
+	if is_flying:
+		return "flying"
+	if is_swimming:
+		return "swimming"
+	match state:
+		PlayerState.SITTING:
+			return "sitting"
+		PlayerState.CROUCHING:
+			return "crouching"
+	return "standing"
+
+func _draw_own_pose() -> void:
+	var now_pose := own_pose()
+	if now_pose == _own_pose_drawn:
+		return
+	_own_pose_drawn = now_pose
+	PoseCapsule.apply(visual, now_pose, _visual_base_y)
 
 # Whether this body may take to the air: a GM account (display gating; the
 # server's gate is the rule), alive, in the world and past the first Position.

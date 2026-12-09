@@ -226,6 +226,11 @@ signal hand_eat_requested(is_food: bool, is_drink: bool)
 # for the rising edge of their Move's `jumping` flag. RemotePlayerManager
 # plays a hop on that body; nothing about position rides on it.
 signal world_player_jumped(id: int)
+# The pose relay (PD_W0033): what a player you can see is doing, as the server
+# works it out ("standing", "crouching", "sitting", "lying", "swimming",
+# "flying"), on a change and right after the spawn that shows them to you.
+# Never your own. RemotePlayerManager hands it to that body.
+signal world_player_pose(id: int, pose: String)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -401,6 +406,13 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the jump relay (no player_jumped "
 			+ "signal); other players' jumps will read as slides. Rebuild the DLL with "
 			+ "addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs other players' poses, not the client.
+	if has_signal("player_pose"):
+		connect("player_pose", _on_player_pose)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
+			+ "signal); other players will look standing whatever they do. Rebuild the "
+			+ "DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -548,14 +560,17 @@ func is_gm() -> bool:
 # Send a Move intent. Server clamps the direction to unit length. Sequence
 # is auto-incremented; out-of-order packets are dropped server-side. `yaw` is
 # the body's facing (PD_W0029), which the server relays to peers as sent.
+# `crouching` (PD_W0033) is read by the server into the pose other players
+# are told (the pose relay) and into nothing else.
 # Returns the Move's sequence number (the one the server echoes on the Position
 # it fans for it), or -1 when nothing was sent. A GM in flight keys its
 # prediction by it (scripts/fly_reconciler.gd).
-func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0) -> int:
+func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0,
+		crouching: bool = false) -> int:
 	if _state != State.CONNECTED_APP:
 		return -1
 	_move_sequence += 1
-	send_move(_move_sequence, direction, jumping, yaw)
+	send_move(_move_sequence, direction, jumping, yaw, crouching)
 	return _move_sequence
 
 # Track 6: Sit / Stand intents — server uses them to scale regen rates
@@ -1369,6 +1384,9 @@ func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Arra
 
 func _on_player_jumped(id: int) -> void:
 	world_player_jumped.emit(id)
+
+func _on_player_pose(id: int, pose: String) -> void:
+	world_player_pose.emit(id, pose)
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)
