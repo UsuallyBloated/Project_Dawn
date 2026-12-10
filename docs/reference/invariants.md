@@ -395,6 +395,8 @@ Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 hillside onto a top stands on it), `a_step_up_under_a_deck_stops_before_the_head_meets_it`
 and `a_body_walking_up_under_a_deck_stops_with_its_head_under_it` (a step up a ramp under a
 deck stops before the head meets the underside; the walk soak's two finds of 2026-12-10),
+`a_body_is_not_put_where_it_would_be_lifted_into_a_deck` (a body put down is judged where it
+comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd`, `check_standables.gd`, and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
