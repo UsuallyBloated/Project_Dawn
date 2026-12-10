@@ -672,7 +672,9 @@ sliding too.
   the eight ways, then left straight to right, then a jump on the way; the left picture
   from in front of him) and looked at: frames in every way, the A to D change, the jump.
   `gnome_strafe_v1.mp4` (50 s: full speed, then half) is with the user.
-- Not run: `check_all.ps1` in full; two seats.
+- `check_all.ps1` in full on the branch at `fa6220a`: all 22 checks pass (run after the
+  user came back, the same day).
+- Not done: two seats.
 
 ### Calls I made, the user's to overrule
 

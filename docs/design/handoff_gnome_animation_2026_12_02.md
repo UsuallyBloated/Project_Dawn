@@ -127,7 +127,7 @@ numbers are not given because they drift.
   `tools/film_race_model.gd --take strafe`.
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
-  passes (197 checks). `check_all.ps1` was last run in full at `e201ea0`;
+  passes (197 checks). `check_all.ps1` was last run in full at `fa6220a` (2026-12-09, all 22 pass);
   rerun it before a merge.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
