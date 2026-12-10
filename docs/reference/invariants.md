@@ -296,8 +296,10 @@ Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
 `swimming_depth_is_never_roamable`,
 `every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
 `a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`,
-`a_body_let_go_under_deep_water_stays_at_its_depth`, and the walk soak
-(`random_walks_never_break_the_rules_of_where_a_body_may_be`), which swims half its walks
+`a_body_let_go_under_deep_water_stays_at_its_depth`,
+`a_jump_stopped_under_a_floating_height_is_afloat` (a jump held by an underside under deep
+water's floating height is afloat: the walk soak's find of 2026-12-10), and the walk soak
+(`random_walks_never_break_the_rules_of_where_a_body_may_be`), which swims half its walks.
 
 ### A8. Air is the server's, and leaving is no way to a fresh breath
 A body whose head is under water uses a second of air a second on the server's count, and
