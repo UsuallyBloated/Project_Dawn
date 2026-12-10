@@ -1,0 +1,82 @@
+# Standing on Scenery Playtest Checklist — 2026-12-09
+
+Bodies can now stand on scenery built to be stood on, jump (the server simulates the jump),
+step up 0.5 m, and walk or swim under a solid whose underside is above their head. The first
+pieces: a bridge over the Coldrun, two lookout tors, the Ossuary's dais, and the Wraith
+Gate's and the Broken Crypt's steps. Everything else (trees, crags, walls, houses) is still a
+column nobody stands on.
+
+**Build prerequisite:** both halves of `feat/swimming-air` together (server
+`F:\Projects\server-terrain`, client `F:\Projects\Project_Dawn-terrain`). Not on the R720:
+run a local server from the worktree and play from the editor or a scratch export of the
+worktree. The server's boot line names the obstacle file; it must match the client's
+(`check_obstacle_lockstep.gd` holds them equal).
+
+Where things are, as `/loc` prints them (north, west, height):
+
+| Piece | `/loc` north, west | What to expect |
+|---|---|---|
+| Coldrun bridge | 693, -1260 | Deck 4 m wide and 30 m long, one step at each end (two at the north), rails along both sides, three piers |
+| Lookout tor (east) | 292, -226 | Three tiers: about 0.95 m, 1.4 m and 2.3 m above the ground |
+| Lookout tor (west) | 228, 414 | The same three tiers |
+| Ossuary dais | 105, 1765 | A raised floor 29.6 m round under the spires and arches |
+| Wraith Gate steps | -40, -1506 | Steps of 0.45 m up to the arch |
+| Broken Crypt steps | 1262, -20 | Two slabs, 0.45 m apart, at the crypt's door |
+
+Tip: the server counts refused climbs in the once-a-minute `world health` line
+(`slope_refusals`); `/loc` reads your height, which is how a row checks "on top" and not "in
+it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then walk.
+
+## Setup
+- [ ] Start the server from `F:\Projects\server-terrain` (`$env:PD_DEV_CMDS=1; cargo run -p projectdawn-server` for the GM tools) → the boot line has `obstacles=44742 prisms`. notes:
+- [ ] Log in from the terrain worktree's client (editor or a scratch export) on a GM account; a second seat for section 6 → both in the world. notes:
+
+## 1 — The jump
+- [ ] **Jump on flat ground** → one hop about 1.2 m high, the same arc every time; you land where you took off when standing still. notes:
+- [ ] **Hold Space** → one jump per landing, never a second one in the air. notes:
+- [ ] **Jump while running** → the hop carries you forward and you land running; the run is not slowed or sped up. notes:
+- [ ] **Jump while sitting, while swimming, and while dead** → sitting: no jump (stand first); swimming: Space rises, no jump; dead: nothing. notes:
+- [ ] **Jump straight up into a crag or tree trunk standing beside it** → you come back down; you do not climb it, however many times you jump. notes:
+
+## 2 — The Coldrun bridge
+- [ ] **Walk onto the bridge from the south bank** → the end step takes you up without a jump; `/loc` height on the deck is about 29. notes:
+- [ ] **Walk the length of the deck** → smooth, no stutter at the piers, no sinking into the boards. notes:
+- [ ] **Walk into a rail** → it stops you as a wall does; you cannot walk off the side. notes:
+- [ ] **Jump onto a rail** → you come back down on the deck; the rail is not a floor. notes:
+- [ ] **Walk off the north end** → down the two steps onto the bank, no fall, no damage. notes:
+- [ ] **Swim or wade down the river under the deck** → you pass under it between the piers; a pier stops you; you are never put on top of the deck from below. notes:
+- [ ] **Jump while standing under the deck's edge on the bank** → your head stops at the underside and you drop back; you do not come out on top. notes:
+- [ ] **Jump off the deck into the river** → a short drop into the water; at most a point or two of damage if the water there is shallow. notes:
+
+## 3 — The lookout tors
+- [ ] **Walk into the lowest tier** → it stops you (it is higher than a step). notes:
+- [ ] **Jump onto the lowest tier** → you land on top; `/loc` height is about a metre above the ground beside it. notes:
+- [ ] **Walk from the lowest tier to the middle one** → a step up, no jump needed. notes:
+- [ ] **Jump from the middle tier to the top** → you land on top; the view is the point of it. notes:
+- [ ] **Walk off the top tier** → a drop of about 2.3 m to the ground; a point of damage at most. notes:
+- [ ] **Both tors** → the west tor behaves the same as the east one. notes:
+
+## 4 — Steps and the dais
+- [ ] **Walk up the Wraith Gate's steps** → each step is taken by walking, no jump. notes:
+- [ ] **Walk up the Broken Crypt's two slabs** → the same. notes:
+- [ ] **Walk onto the Ossuary's dais from several sides** → where the ground meets it low, a walk; where the hill falls away under it, a jump; once on it you walk among the spires and arches standing on its floor, not sunk into it. notes:
+- [ ] **Walk into a spire on the dais** → it stops you as any solid does. notes:
+
+## 5 — What did not change
+- [ ] **Run into trees, crags, house walls and the town wall** → they stop you as before; you cannot stand on any of them, by jumping or otherwise. notes:
+- [ ] **Swim and dive in Scar Tarn and the Coldrun** → as before (air bar, drift with the current, the bed). notes:
+- [ ] **Fly as a GM and land on the bridge deck with `/fly off`** → you come down onto the deck, not through it. notes:
+- [ ] **Walk the town and through its gates** → no new stops, no stutter on the cobbles. notes:
+
+## 6 — Seen from another seat (two seats)
+- [ ] **Seat B watches seat A jump** → B sees A rise and fall once, at the height A sees, with no second hop drawn on top. notes:
+- [ ] **A stands on the bridge deck and on a tor's top** → B sees A standing on it, not sunk into it or floating above it. notes:
+- [ ] **A walks under the deck on the bank or in the river** → B sees A under the deck, not on it. notes:
+
+## 7 — Trying to break it
+- [ ] **Press Space as fast as you can beside the top tier of a tor and beside a crag** → no extra height from mashing; the tor's top is reached only by the honest jump, the crag never. notes:
+- [ ] **Jump and walk at the mountains' foot, at the cliffs and at the plate's edge** → no new way out of the zone and no new way up a cliff. notes:
+- [ ] **Log out standing on the bridge deck and on a tor's top, then log back in** → you come back standing on it, not inside it and not dropped through. notes:
+
+## 8 — The journal
+- [ ] **Read the server's console after the sitting** → no `ERROR`; `slope_refusals` only in minutes spent pushing at cliffs. notes:
