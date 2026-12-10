@@ -5979,7 +5979,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `tools/blender/frames_to_mp4.py`, `d981378`): one take of standing, walking, running, a
   jump on the run, slowing to a stop and a standing jump, the clips chosen and blended by
   the game's own `RaceAnimator`, side view and the game camera's view, at full speed and
-  at half. `gnome_walk_run_jump_v1.mp4` is with the user, not answered (session note
+  at half. `gnome_walk_run_jump_v1.mp4` (refilmed with the running leap as `v2`) is with the user, not answered (session note
   `session_2026_12_09_gnome_jump_looseness.md`).
   **Then the running jump (user: "lets build a running jump clip"), the same day
   (`16933ad`):** a jump out of the run is a leap, not the standing jump played over the
@@ -6045,6 +6045,33 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Still parked by the user: clips blending as the character moves. **Found:** this
   branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
   small hunks, merged by hand; the handoff says how), where the records said it did not.
+  **Turning on the spot, the list's item (6), 2026-12-10 (`6e91d11`; user: "go ahead with
+  turning on the spot. Good work."):** a standing body turned by the mouse used to be
+  carried round like a figure on a turntable. `turn_left` and its mirror `turn_right`
+  (two steps to every 80 degrees, a down foot keyed where the ground has it) are moved on
+  each drawn frame by the degrees the body actually turned, so a planted foot moves 2 to
+  4 mm (a turntable carried it 9 cm) and the feet stop on the frame the body does; ten
+  closing steps a side bring the feet home into the stand. The user on the films ("Looking
+  pretty fucking awesome!"): no notes. **The lean, item (7), DROPPED by the user**; the
+  smaller gaps (side-steps for the walk, a strafe jump) wait ("We will revisit the
+  "smaller gaps" idea later."). **Then item (9), on "Go ahead with sit and stand, then
+  death, then melee, then casting", BUILT the same day, each filmed in the engine and with
+  the user, not answered:** sit down, a seat loop and stand up (`c613d4a`; other players
+  see it once the branch meets the pose relay on `feat/swimming-air`); a death he falls
+  into from a stand, a run or the seat and lies in until revived, played for other players
+  in place of the stiff tip-over (`bab0a2c`); a chop for the main hand and a thrust for the
+  off hand (`4b1ecb1`); a cast loop held while the spell's bar runs and a push as it goes
+  off, the push alone for an instant spell (`8937b45`). Swings and casts are laid over
+  whatever the legs are doing by a new `RaceOverlay` (the imported skeleton's arm roots are
+  not children of the chest, so a plain blend tears the arm off a running body). Other
+  players' swings are read from their physical hit, miss or evade within 6 m; their casts
+  from the cast messages already sent, so their instant spells show nothing. Client only,
+  nothing on the wire. Probe 392 checks; all 22 project checks pass at `8937b45`; the
+  model is 2.75 MB. Session note `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`
+  has my calls (upper body only, no swing during a cast, a song uses the cast's hands, a
+  bow plays nothing). **Next, the user's word:** their notes on the strafe, walk-run-jump
+  (v2), sit, death, swing and cast films; then (10) swimming strokes and (11) feet on
+  slopes.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

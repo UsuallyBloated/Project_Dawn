@@ -7,10 +7,12 @@ numbers are not given because they drift.
 ## 1. Where it stands
 
 *(Rewritten 2026-12-08. What happened between 12-04 and 12-08 is in
-`docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`.)*
+`docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`; 12-09 in
+`session_2026_12_09_gnome_jump_looseness.md`; 12-10 (turning, sitting, dying, swinging,
+casting) in `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`.)*
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
-  `F:\Projects\Project_Dawn-anim`), tip `fa6220a`. Everything is local: nothing pushed,
+  `F:\Projects\Project_Dawn-anim`), tip `8937b45`. Everything is local: nothing pushed,
   nothing merged, nothing exported. Client only: no server change, nothing on the wire.
 - **Two gaits, both approved by the user on video:** `walk` (nineteen passes; "Sick! Looking
   good.", 2026-12-08) and `run` (the long-stride gait; "Looking great" on 12-02, then its
@@ -80,7 +82,7 @@ numbers are not given because they drift.
   is a stop unless it is past share 1: a new table for the jump should not stop on the
   frame he leaves the ground or touches it. The user has
   `jump_preview_v12.mp4` and `land_v12_over_v11.png`: "I like this." They then asked to see
-  the run, walk and jump together, and have `gnome_walk_run_jump_v1.mp4`, filmed in the
+  the run, walk and jump together, and have `gnome_walk_run_jump_v1.mp4` (refilmed as `v2` with the running leap), filmed in the
   engine by `tools/film_race_model.gd` (one take with the game's own blending, side view
   and game camera, full speed then half; `docs/reference/commands.md` has the two
   commands). **Use that film, not the Blender preview, whenever the question is how clips
@@ -125,10 +127,21 @@ numbers are not given because they drift.
   clips; a jump on the way is the standing jump. A new gait gets side clips by adding
   rows of kind `turned` that name it: nothing in the game's code changes. To film it:
   `tools/film_race_model.gd --take strafe`.
+- **He turns on the spot (2026-12-10, `6e91d11`; the user on the films: "Looking pretty
+  fucking awesome!", no notes).** `turn_left` / `turn_right` are moved each drawn frame by the
+  degrees the body actually turned, and one of ten closes a side steps the feet home
+  (section 5). **The lean is dropped by the user; the smaller gaps (walk side-steps, a strafe
+  jump) wait** ("We will revisit the "smaller gaps" idea later.").
+- **Sitting, dying, swinging and casting (2026-12-10, on "Go ahead with sit and stand, then
+  death, then melee, then casting"), first versions, each filmed in the engine and sent, none
+  answered:** `sit_down` / `sit_idle` / `stand_up` (`c613d4a`, `gnome_sit_v1.mp4`); `death`
+  (`bab0a2c`, `gnome_death_v1.mp4`); `swing_r` / `swing_l` (`4b1ecb1`, `gnome_swing_v1.mp4`);
+  `cast` / `cast_release` (`8937b45`, `gnome_cast_v1.mp4`). Swings and casts are laid over
+  the body by `scripts/race_overlay.gd` (section 6).
 - The toes have a bone of their own, added at build time (section 4).
 - After the last change the build's own checks pass for every clip and the animation probe
-  passes (197 checks). `check_all.ps1` was last run in full at `fa6220a` (2026-12-09, all 22 pass);
-  rerun it before a merge.
+  passes (392 checks). `check_all.ps1` was last run in full at `8937b45` (2026-12-10, all 22
+  pass); rerun it before a merge. The model is 2.75 MB.
 
 **Records:** To-Do entry "Character animation: the Gnome's clips, and a pose relay so everyone
 sees them" (CLAUDE.md, under UI polish), the two session notes, the checklist
@@ -352,6 +365,31 @@ with the user's words. The shape:
   The same recipe would give any gait a one-shot that begins and ends in its stride (a
   heavier landing stride, a stumble): a row in `CLIPS` with `of_gait`, `leaves_at`,
   `lands_at`.
+- **`turn_left`, `turn_right` and their closes:** 20 frames, 80 degrees a loop in two steps,
+  the inside foot lifted first and set down opened 32 degrees; a down foot is keyed
+  world-fixed while the body turns about the model's origin. Each close
+  (`turn_left_close_0` to `_9`, 12 frames) starts in the loop's pose at k/10 of the way
+  round and ends exactly in `idle` (left) or `idle_r` (right). Blender's Bezier rounds
+  corners between keys on half frames; check a planted foot on whole frames (what the
+  export samples). `TURN_CLOSES` is the size knob (the 20 closes are 0.75 MB).
+- **`sit_down`, `sit_idle`, `stand_up`:** a pose may give `aft` (the trunk behind the stand)
+  and a knee aim; a seated trunk leans by rolling on its seat. The build holds the seat on
+  the ground while seated and the four seams between the stand and the seat.
+- **`death`:** keyed from a lying pose with the trunk set on the ground from the skin each
+  frame and each heel kept down as the foot turns; a pose may give `tilt` for the head. The
+  notes' `down_at` (0.37 s) is where its seat is on the ground: a death from the seat is
+  taken up from there.
+- **`swing_r`, `swing_l`, `cast`, `cast_release`: clips laid `over` the stand.** Keyed on
+  `stand_pose(0.0)` held still with tables of what is ADDED to it (`over_pose`, `over_line`,
+  `key_over`; `following` lags the forearms and hands, let go over `OVER_LOOSE` frames at
+  the end); a one-shot's tables are 0 at both ends; `cast` is a loop made from `cast_adds`
+  (each hand on its own circle, `CAST_ARMS`, `CAST_CIRCLE`) and `cast_release` begins in its
+  first pose (`cast_release_tables`, which also asserts the two have the same parts). Never
+  use the `torso` control in an `over` clip: it moves the pelvis. **Rig fact:** the head
+  keeps its own facing when the chest twists, so a `look` in an overlay is small and WITH the
+  chest (a counter-turn pointed his head 18 degrees off his target). `check_over` holds that
+  nothing below the chest moves and the arms clear the body; the no-freeze rule is held for
+  the arms only (`NOT_LAID`; my call), right round the loop for `cast`.
 
 ## 6. The game side
 
@@ -374,6 +412,24 @@ with the user's words. The shape:
   keeps swimming's `if swimming:` ahead of this branch's floor branch; the move step keeps
   swimming's `_swim_step` and this branch's `landed()` call), and one in
   `docs/reference/commands.md`. A swimmer must never start a wind-up.
+- **What tells the animator (2026-12-10):** `set_seated` (player.gd from the body's
+  state; other players' from the pose relay once the branches meet); `died` / `revived`
+  (player.gd on `PlayerDeath`'s signals, remote_player.gd's `apply_death` / respawn);
+  `swing(offhand)` (player.gd on `Combat.player_swung` and a skill that strikes; other
+  players' `swing_seen` from `RemotePlayerManager` on their physical Hit, Miss or Evade
+  within `SWING_SEEN_REACH`, 6 m); `cast_begun` / `cast_released` / `cast_broken`
+  (player.gd on `Spells.casting_started`, `spell_cast`, `casting_cancelled`; other players'
+  from `apply_cast_start`, `apply_cast_complete`, `apply_cast_fail` and the bar's time-out).
+  A peer's instant spell sends no cast message, so it shows nothing.
+- **`scripts/race_overlay.gd`** lays an `over` clip on the AnimationPlayer's pose, on its
+  `mixer_applied` (or from the last captured pose when the player holds still). In the
+  imported skeleton the shoulders, upper arms and breasts are ROOT bones keyed in the
+  model's own space, not children of the chest; so the trunk takes the clip's turn from the
+  stand added to the body's own, the arm roots are carried to where the body's chest now is,
+  the breasts keep their place on the chest, and the rest of each arm takes the clip's own
+  turn. Weight eases in 0.1 s, out 0.18 s; one overlay taking over from another is
+  cross-faded 0.1 s. `RaceAnimator` puts off looks and shifts while anything is laid over,
+  ignores a swing while a cast is held, and drops the overlay at death.
 - Cosmetic: it feeds nothing back, sends nothing, trusts nothing. Keep it that way; if a
   later clip needs a state the client only knows locally, see section 7.
 
@@ -381,26 +437,29 @@ with the user's words. The shape:
 
 1. **Whatever the user asks for next.** The running jump was liked as sent
    (`gnome_run_jump_v1.mp4` in `F:\Projects\gnome_animation_test\`: "looking pretty cool!");
-   they have not answered the film of walk, run and jump together, `gnome_walk_run_jump_v1.mp4`, whose jump on the run is the leap now and
-   would want refilming). Calls I made in the leap, theirs to overrule: a leap off one foot;
+   they have not answered the film of walk, run and jump together, refilmed with the leap as
+   `gnome_walk_run_jump_v2.mp4`). **As of 2026-12-10 also unanswered:**
+   `gnome_strafe_v1.mp4`, `gnome_sit_v1.mp4`, `gnome_death_v1.mp4`, `gnome_swing_v1.mp4`,
+   `gnome_cast_v1.mp4`; my calls in each are in the 12-10 session note. Calls I made in the leap, theirs to overrule: a leap off one foot;
    it leaves at once from wherever the stride is (the other way is to wait for a foot to
    push off, up to 0.13 s at 5 m/s); the landing goes straight into the run with no extra
    give; backing up and the walk keep the standing jump; one clip for every speed. Then the
    idle (`idle_preview_v4.mp4`, the stand with its looks; the shift of weight was liked as built. My numbers, theirs to change: a look after 1 to 3 plain loops, 46 and 47 degrees, the chest 30% and 24% of it). Calls I made in the wind-up, theirs to
    overrule: 0.2 s long, so a standing jump leaves the ground 0.2 s after the key; none
    on the move; the legs leave the ground long (knee about 30 degrees).
-2. **The animation list in the To-Do entry, from item (6):** (5), strafing, is built and
-   waits on the user's eye (`gnome_strafe_v1.mp4`; my calls, theirs to overrule: a twisted
-   run and not a side shuffle, the chest half way round and the head an eighth, the
-   standing jump on the way, no side clips for the walk). Then turning on the spot, lean,
-   then sit and stand, death, cast and a melee swing.
+2. **The animation list in the To-Do entry:** items (5) to (9) are built (strafing,
+   turning, the idle's notes, sit, death, cast, swing); (7), the lean, was dropped by the
+   user, and the smaller gaps (walk side-steps, a strafe jump) wait on them. Left: (10)
+   swimming strokes (the pose relay on `feat/swimming-air` says who is swimming) and (11)
+   feet on slopes. Also open: a bow's shot, a singing clip for a Bard's song, a weapon in
+   the hands.
 3. **What the client already has to drive those:** `RaceAnimator.play_once` plays a clip once
    over the movement and hands back. `remote_player.gd` has `play_jump()`, `apply_death()`
    (it tips the whole body 90 degrees; a death clip would replace that), `cast_started` and
    `cast_ended` signals, and `is_dead`; the local player's death is `PlayerDeath.is_dead`.
    Peers receive `PlayerJumped`, `CastStart` / `CastComplete` / `CastFail`, `Hit` / `Miss` /
    `Evade` with the attacker's id, and `EntityDied` (`F:\Projects\server\crates\protocol\src\world.rs`).
-   Today a dead Gnome keeps breathing and a seated one stands.
+   *(2026-12-10: the death, the swings and the casts now use these; section 6.)*
 4. **The pose relay** (the user's rule). **Built 2026-12-09 by the swimming session, on
    `feat/swimming-air` (the To-Do's Water and swimming entry and `docs/design/pose_relay.md`
    have it): a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s
