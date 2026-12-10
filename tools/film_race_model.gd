@@ -411,8 +411,17 @@ func _take_sit() -> void:
 	_first_from = SIT_FROM
 	_first_at = SIT_AT
 	await _move(1.0, 0.0, "standing")
-	await _sit(true, 4.2, "sitting down, and sitting")
-	await _sit(false, 1.8, "getting up")
+	await _sit(true, 2.0, "sitting down, and sitting")
+	# what he does now and then while he sits, each shown once (in the game: one every
+	# 1 to 3 loops of the seat, drawn at random)
+	for fidget: StringName in [&"sit_look_round", &"sit_resettle", &"sit_look_up"]:
+		_animator.look_after(1, fidget)
+		while _animator.current_clip() != fidget:
+			await _move(_dt * 1.5, 0.0, "sitting")
+		while _animator.current_clip() == fidget:
+			await _move(_dt * 1.5, 0.0, "sitting: now and then he looks round or resettles")
+	await _move(0.6, 0.0, "sitting")
+	await _sit(false, 1.4, "getting up")
 	await _move(0.6, 0.0, "standing")
 	await _sit(true, 2.4, "sitting down again")
 	_animator.set_seated(false)
@@ -476,6 +485,16 @@ func _take_swing() -> void:
 	_animator.set_seated(false)
 	await _swing(false, 1.6, 0.0, "a swing from the seat: he gets up swinging")
 	await _move(0.4, 0.0, "standing")
+
+
+# Sitting down and getting up alone, for a film at half speed.
+func _take_sit_close() -> void:
+	_first_from = SIT_FROM
+	_first_at = SIT_AT
+	await _move(0.8, 0.0, "standing")
+	await _sit(true, 1.6, "sitting down")
+	await _sit(false, 1.2, "getting up")
+	await _move(0.6, 0.0, "standing")
 
 
 # He casts as the player scripts tell the animator: the hands at work from the moment a
@@ -545,6 +564,8 @@ func _run() -> void:
 		await _take_turn()
 	elif _take == "sit":
 		await _take_sit()
+	elif _take == "sit_close":
+		await _take_sit_close()
 	elif _take == "death":
 		await _take_death()
 	elif _take == "swing":

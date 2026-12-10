@@ -47,6 +47,8 @@ extends Node
 # still. The body's script says when it sits and when it gets up (`set_seated`):
 # the model sits down, plays the seat's loop until told otherwise, and gets up,
 # or is blended straight onto its feet when the body is already moving off.
+# Seated, the seat is the stand: now and then he looks round or resettles, each
+# one loop of the seat that begins and ends as the seat does (its looks).
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -256,6 +258,7 @@ var _stand: StringName = CLIP_IDLE   # the stand's loop in play, or the one the 
 var _fidget: StringName = &""        # the look or shift of weight in play, or &"" for none
 var _fidget_to: StringName = &""     # the stand it ends in
 var _last_look: StringName = &""     # the look played last, so the same one seldom follows itself
+var _look_asked: StringName = &""    # a look asked for by name (`look_after`), played next in place of a drawn one
 var _stand_loops: int = 0            # times round the loop still to go before the weight goes over
 var _look_loops: int = 0             # plain loops still to go before he looks round
 var _stand_at: float = 0.0           # where the stand's loop was a tick ago, to see it come round
@@ -403,10 +406,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if _seated:
 		# Sitting down runs to its last pose, which is the seat's first: the
-		# seat's loop takes over with nothing to blend.
+		# seat's loop takes over with nothing to blend, and its looks come round
+		# as the stand's do.
 		if _action == CLIP_SIT_DOWN and not _player.is_playing():
 			_action = &""
-			_player.play(CLIP_SIT, 0.0)
+			_seat_afresh(0.0)
+		elif _action == &"":
+			_tend_stand()
 		return
 	if _airborne:
 		_air_time += delta
@@ -525,7 +531,7 @@ func set_seated(seated: bool, at_once: bool = false) -> void:
 		_gait = NOTHING
 		if at_once or not _player.has_animation(CLIP_SIT_DOWN):
 			_action = &""
-			_player.play(CLIP_SIT, 0.0 if at_once else BLEND)
+			_seat_afresh(0.0 if at_once else BLEND)
 		else:
 			_action = CLIP_SIT_DOWN
 			_player.play(CLIP_SIT_DOWN, SIT_BLEND)
@@ -866,6 +872,17 @@ func _stand_afresh(blend: float) -> void:
 		_player.play(CLIP_IDLE, blend)
 
 
+# Seated, from sitting down (or coming into view seated): the seat is the stand
+# whose looks are played, the first a few loops on.
+func _seat_afresh(blend: float) -> void:
+	_stand = CLIP_SIT
+	_fidget = &""
+	_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
+	_stand_loops = STAND_LOOPS_MAX
+	_stand_at = 0.0
+	_player.play(CLIP_SIT, blend)
+
+
 # Standing on: every loop or few he looks round, and every few more the weight
 # goes over to the other foot. Each of those is a clip as long as the stand's
 # loop that is the loop exactly as it begins, so it takes over as the loop comes
@@ -895,7 +912,8 @@ func _tend_stand() -> void:
 			_fidget = _shifts[_stand]["clip"]
 			_fidget_to = _shifts[_stand]["to"]
 		elif _look_loops <= 0 and _looks.has(_stand) and (_overlay == null or not _overlay.is_active()):
-			_fidget = _next_look(_looks[_stand])
+			_fidget = _look_asked if _looks[_stand].has(_look_asked) else _next_look(_looks[_stand])
+			_look_asked = &""
 			_fidget_to = _stand
 		if _fidget != &"":
 			_player.play(_fidget, 0.0)
@@ -939,9 +957,11 @@ func shift_weight_soon() -> void:
 
 ## Have him look round after `loops` more plain loops of the stand (1: the next
 ## time it comes round; a large number: not at all), in place of the count
-## picked for him: for probes and previews.
-func look_after(loops: int) -> void:
+## picked for him, and with `look` that one of the stand's looks: for probes
+## and previews.
+func look_after(loops: int, look: StringName = &"") -> void:
 	_look_loops = loops
+	_look_asked = look
 
 
 # Which gait suits the speed now: -1 for standing. The gait that is playing is

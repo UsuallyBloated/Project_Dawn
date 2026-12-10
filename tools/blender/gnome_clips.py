@@ -1926,13 +1926,16 @@ def key_run_jump(mirrored):
 #     and pushes up, where on the way down he reaches back with his hips and lowers himself.
 # Nothing in the seat is a mirror: the left knee is up with the forearm laid across it, the
 # right knee has fallen outward with the hand on the shin, and he sits a little onto his
-# right hip.
+# right hip. The feet stand where they stood until the seat is on the ground, then slide out
+# in front (SEAT_FEET); getting up draws them back under him first.
+# The user, 2026-12-10, on the first version: the way up was long for a game (1.0 s), so it
+# is 0.6 s now.
 SIT_DOWN_FRAMES = 26
-STAND_UP_FRAMES = 30
+STAND_UP_FRAMES = 18
 SIT_BEFORE = 4                # frames of the pose before a clip the arms' following is run in from
 SIT_LOOSE = 6                 # frames at the end of a clip over which the following is let go
 SIT_DOWN_SEATED = 15          # the frame of sitting down at which the seat is on the ground
-STAND_UP_SEATED = 7           # and the frame of getting up to which it still is
+STAND_UP_SEATED = 4           # and the frame of getting up to which it still is
 SEAT_AFT = 0.31               # metres the hips sit behind where they stand
 SEAT_SINK = -0.341            # and under: the seat on the ground
 SEAT_SHIFT = -0.010           # the trunk a little to his right
@@ -1947,6 +1950,11 @@ SEAT_ROLLS_IN = 0.0019
 SEAT_ROLLS_BACK = 0.0010
 SEAT_AIMS = {"L": (1.5, 5.0, 14.0), "R": (9.0, 5.0, 9.0)}    # where each knee points: up, the right one outward
 SEAT_FOOT_OUT = {"L": IDLE_TOES_OUT, "R": 30.0}               # the right foot turns out with its knee
+# The user, 2026-12-10, on the first seat ("reads close to a squat": heels by the seat, knees
+# high): once the seat is down the feet slide out in front, so the legs lie longer and the
+# knees lower; each its own way. Metres ahead of where the foot stood, and the foot's pitch
+# (its heel on the ground, the toes coming up a little).
+SEAT_FEET = {"L": {"fwd": 0.030, "pitch": 0.0}, "R": {"fwd": 0.048, "pitch": 0.0}}
 SEAT_ARMS = {
     "L": {"arm_down": 38.0, "arm_in": 4.0, "swing": -50.0, "elbow": 28.0, "wrist": 22.0, "arm_turn": 28.0},
     "R": {"arm_down": 36.0, "arm_in": 0.0, "swing": -22.0, "elbow": 68.0, "wrist": 6.0, "arm_turn": 8.0},
@@ -1969,6 +1977,9 @@ SIT_DOWN_GO = {
     "aim L": [(0, 0.0), (6, 0.45), (15, 0.9), (24, 1.0)],
     "aim R": [(0, 0.0), (7, 0.35), (15, 0.75), (26, 1.0)],
     "foot R": [(7, 0.0), (15, 1.0)],
+    # the feet slide out only once the seat is down, the right one a little after the left
+    "fwd L": [(15, 0.0), (23, 1.0)],
+    "fwd R": [(16, 0.0), (25, 1.0)],
     "arm L": [(0, 0.0), (6, 0.5), (13, 0.95), (18, 1.0)],
     "arm R": [(0, 0.0), (7, 0.4), (14, 0.85), (20, 1.0)],
 }
@@ -1988,37 +1999,41 @@ SIT_DOWN_ADD = {
     ("L", "arm_down"): [(0, 0.0), (7, -8.0), (15, -3.0), (26, 0.0)],
     ("R", "arm_down"): [(0, 0.0), (8, -12.0), (16, -4.0), (26, 0.0)],
 }
-# Getting up, from the seat to the stand: he leans in, the hips come forward over the feet
-# into a squat, and the legs push him up; the arms come down last.
+# Getting up, from the seat to the stand: the feet are drawn in under him as he leans in,
+# the hips come forward over the feet into a squat, and the legs push him up; the arms come
+# down last. (The first version took 30 frames; these are its tables at 0.6 of that.)
 STAND_UP_GO = {
-    "rest": [(0, 0.0), (30, 1.0)],
-    "aft": [(0, 0.0), (6, 0.04), (10, 0.25), (13, 0.46), (18, 0.80), (26, 0.97), (30, 1.0)],
-    "sink": [(0, 0.0), (7, 0.0), (10, 0.18), (13, 0.45), (19, 0.78), (26, 0.93), (30, 1.0)],
-    "shift": [(0, 0.0), (10, 0.6), (20, 1.0)],
-    "roll": [(0, 0.0), (9, 0.5), (22, 1.0)],
-    "lean": [(0, 0.0), (14, 0.3), (27, 1.0)],
-    "chest": [(0, 0.0), (16, 0.4), (28, 1.0)],
-    "nod": [(0, 0.0), (18, 0.4), (30, 1.0)],
-    "aim L": [(0, 0.0), (10, 0.3), (18, 0.8), (25, 1.0)],
-    "aim R": [(0, 0.0), (8, 0.3), (17, 0.85), (23, 1.0)],
-    "foot R": [(2, 0.0), (10, 1.0)],
-    "arm L": [(0, 0.0), (14, 0.15), (21, 0.8), (25, 1.0)],
-    "arm R": [(0, 0.0), (12, 0.2), (19, 0.75), (23, 1.0)],
+    "rest": [(0, 0.0), (18, 1.0)],
+    "aft": [(0, 0.0), (4, 0.04), (6, 0.25), (8, 0.46), (11, 0.80), (16, 0.97), (18, 1.0)],
+    "sink": [(0, 0.0), (4, 0.0), (6, 0.18), (8, 0.45), (11, 0.78), (16, 0.93), (18, 1.0)],
+    "shift": [(0, 0.0), (6, 0.6), (12, 1.0)],
+    "roll": [(0, 0.0), (5, 0.5), (13, 1.0)],
+    "lean": [(0, 0.0), (8, 0.3), (16, 1.0)],
+    "chest": [(0, 0.0), (10, 0.4), (17, 1.0)],
+    "nod": [(0, 0.0), (11, 0.4), (18, 1.0)],
+    "aim L": [(0, 0.0), (6, 0.3), (11, 0.8), (15, 1.0)],
+    "aim R": [(0, 0.0), (5, 0.3), (10, 0.85), (14, 1.0)],
+    "foot R": [(1, 0.0), (6, 1.0)],
+    # the feet come in under him before the hips leave the ground
+    "fwd L": [(0, 0.0), (4, 1.0)],
+    "fwd R": [(0, 0.0), (5, 1.0)],
+    "arm L": [(0, 0.0), (8, 0.15), (13, 0.8), (15, 1.0)],
+    "arm R": [(0, 0.0), (7, 0.2), (11, 0.75), (14, 1.0)],
 }
 STAND_UP_ADD = {
     # he leans in over his knees, furthest as the hips leave the ground, and straightens as
     # the legs push
-    "lean": [(0, 0.0), (7, 22.0), (11, 32.0), (20, 12.0), (30, 0.0)],
-    "chest": [(0, 0.0), (10, 5.0), (20, 2.0), (30, 0.0)],
-    "nod": [(0, 0.0), (7, -12.0), (12, -20.0), (22, -4.0), (30, 0.0)],
+    "lean": [(0, 0.0), (3, 5.0), (5, 22.0), (8, 32.0), (12, 12.0), (18, 0.0)],
+    "chest": [(0, 0.0), (6, 5.0), (12, 2.0), (18, 0.0)],
+    "nod": [(0, 0.0), (4, -12.0), (7, -20.0), (13, -4.0), (18, 0.0)],
     # the hands push on the knees, elbows out, each arm its own way; then the arms come down,
     # swing a little past where they hang and settle
-    ("L", "swing"): [(0, 0.0), (8, 9.0), (16, -26.0), (21, -8.0), (25, 7.0), (30, 0.0)],
-    ("R", "swing"): [(0, 0.0), (7, -20.0), (13, -26.0), (19, -6.0), (24, 8.0), (29, 0.0)],
-    ("L", "elbow"): [(0, 0.0), (9, 36.0), (16, 12.0), (24, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (7, -12.0), (14, -20.0), (22, -3.0), (30, 0.0)],
-    ("L", "arm_down"): [(0, 0.0), (11, -16.0), (21, -4.0), (30, 0.0)],
-    ("R", "arm_down"): [(0, 0.0), (9, -22.0), (19, -5.0), (30, 0.0)],
+    ("L", "swing"): [(0, 0.0), (5, 9.0), (10, -26.0), (13, -8.0), (15, 7.0), (18, 0.0)],
+    ("R", "swing"): [(0, 0.0), (4, -20.0), (8, -26.0), (11, -6.0), (14, 8.0), (17, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (5, 36.0), (10, 12.0), (14, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (4, -12.0), (8, -20.0), (13, -3.0), (18, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (7, -16.0), (13, -4.0), (18, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -22.0), (11, -5.0), (18, 0.0)],
 }
 
 
@@ -2055,8 +2070,8 @@ def seat_pose(t):
     for side in ("L", "R"):
         aim = SEAT_AIMS[side]
         arm = SEAT_ARMS[side]
-        pose[side] = dict(arm, track=IDLE_TRACK, across=0.0, fwd=0.0, lift=0.0,
-                          out=SEAT_FOOT_OUT[side], pitch=0.0, toes=0.0,
+        pose[side] = dict(arm, track=IDLE_TRACK, across=0.0, fwd=SEAT_FEET[side]["fwd"], lift=0.0,
+                          out=SEAT_FOOT_OUT[side], pitch=SEAT_FEET[side]["pitch"], toes=0.0,
                           aim_x=aim[0], aim_y=aim[1], aim_z=aim[2])
         # the forearms ride the breath a hair, each a little after the chest
         pose[side]["elbow"] = arm["elbow"] + 1.2 * after
@@ -2081,7 +2096,9 @@ def staged(a, b, go, add, s):
         pose[key] = {}
         for part, v in value.items():
             group = "aim" if part.startswith("aim_") else "arm" if part in ARM_PARTS else "foot"
-            pose[key][part] = lerp(v, b[key][part], share(group + " " + key)) + extra((key, part))
+            # a part may go on its own table ("fwd L"), ahead of its group's
+            own = part + " " + key
+            pose[key][part] = lerp(v, b[key][part], share(own if own in go else group + " " + key)) + extra((key, part))
     return pose
 
 
@@ -2117,6 +2134,73 @@ def key_sit_idle(rig, rest, frame, t):
 def key_stand_up(rig, rest, frame, t):
     s = t * STAND_UP_FRAMES
     key_pose(rig, rest, frame, following(stand_up_line, -SIT_BEFORE, s, smooth((STAND_UP_FRAMES - s) / SIT_LOOSE)))
+
+
+# ---- seated fidgets ----------------------------------------------------------------------------
+# The user, 2026-12-10, on the first seat ("very still: only the breath moves"): seated he
+# does now and then what the stand does, each one loop of the seat and the seat exactly for
+# its first and last LOOK_EDGE frames, so the game plays one as the loop comes round with
+# nothing to blend (as it plays the stand's looks). Each its own kind of thing, none a mirror
+# of another: a long look over his right shoulder; a look up and to his left, as at the sky;
+# and a resettle, leaning back on the seat propped on his left hand, the right leg drawn in,
+# then back as he was. A table is (frame, degrees or metres added to the
+# seat); one not given adds nothing.
+SEAT_LOOK_CHEST = 0.18        # of the head's turn the chest takes, seated (0.30 standing): the arms rest on the knees
+SIT_LOOK_ROUND = {
+    "head": [(8, 0.0), (26, -34.0), (44, -38.0), (58, -37.0), (72, 1.0), (76, 0.0)],
+    "nod": [(9, 0.0), (28, -4.0), (56, -3.0), (74, 0.0)],
+    "tilt": [(10, 0.0), (28, -2.5), (56, -2.0), (75, 0.0)],
+}
+SIT_LOOK_UP = {
+    "head": [(10, 0.0), (30, 14.0), (48, 20.0), (62, 18.0), (78, 0.0)],
+    "nod": [(8, 0.0), (26, -15.0), (40, -19.0), (60, -17.0), (80, 1.0), (84, 0.0)],
+    "tilt": [(10, 0.0), (32, 5.0), (60, 4.0), (82, 0.0)],
+    "lean": [(9, 0.0), (30, -5.0), (60, -4.0), (82, 0.0)],
+}
+SIT_RESETTLE = {
+    "lean": [(7, 0.0), (22, -6.0), (40, -7.0), (58, 1.0), (74, -0.5), (86, 0.0)],
+    "nod": [(8, 0.0), (24, 6.0), (44, 5.0), (62, -3.0), (82, 0.0)],
+    "look": [(10, 0.0), (30, 6.0), (56, 4.0), (80, 0.0)],
+    ("R", "fwd"): [(12, 0.0), (32, -0.035), (52, -0.030), (72, 0.0)],
+    # the left hand goes back to the ground behind him as he leans back, and comes home to
+    # its knee as he sits up
+    # (out from the body first, so the hand clears the thigh on its way back)
+    ("L", "swing"): [(9, 0.0), (14, 6.0), (26, 31.0), (42, 33.0), (56, 15.0), (64, -5.0), (76, 0.0)],
+    ("L", "elbow"): [(10, 0.0), (22, -4.0), (30, -7.0), (44, -8.0), (58, 4.0), (70, 0.0)],
+    ("L", "arm_down"): [(8, 0.0), (15, -26.0), (26, -24.0), (44, -23.0), (58, -6.0), (66, 2.0), (74, 0.0)],
+    ("R", "elbow"): [(14, 0.0), (32, -10.0), (50, -8.0), (70, 2.0), (82, 0.0)],
+}
+
+
+def seat_fidget_pose(t, fidget):
+    """The seat at share t of its loop with `fidget`'s tables added: a look turns the head
+    (`head`, degrees to his left) with the chest following late and softly; the rest add to
+    the seat's own numbers. The seat stays on the ground whatever the trunk's lean."""
+    frame = t * IDLE_FRAMES
+    pose = seat_pose(t)
+    pose["L"], pose["R"] = dict(pose["L"]), dict(pose["R"])
+    if "head" in fidget:
+        def head(f):
+            return keyed(fidget["head"], f)
+        pose["look"] += head(frame)
+        pose["twist"] += SEAT_LOOK_CHEST * trailing(head, frame, LOOK_CHEST_LATE, LOOK_CHEST_OVER)
+    for part, rows in fidget.items():
+        if part == "head":
+            continue
+        if isinstance(part, tuple):
+            pose[part[0]][part[1]] += keyed(rows, frame)
+        else:
+            pose[part] = pose.get(part, 0.0) + keyed(rows, frame)
+    return on_seat(pose, True)
+
+
+def key_seat_fidget(fidget):
+    """The keyer of a seated fidget."""
+
+    def key(rig, rest, frame, t):
+        key_pose(rig, rest, frame, seat_fidget_pose(t, fidget))
+
+    return key
 
 
 # ---- dying -----------------------------------------------------------------------------------
@@ -2479,6 +2563,15 @@ CLIPS = {
                  "key": key_sit_idle, "kind": "seat", "seated": (0, IDLE_FRAMES)},
     "stand_up": {"frames": STAND_UP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                  "key": key_stand_up, "kind": "sit", "seated": (0, STAND_UP_SEATED)},
+    "sit_look_round": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                       "key": key_seat_fidget(SIT_LOOK_ROUND), "kind": "seat", "seated": (0, IDLE_FRAMES),
+                       "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
+    "sit_look_up": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                    "key": key_seat_fidget(SIT_LOOK_UP), "kind": "seat", "seated": (0, IDLE_FRAMES),
+                    "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
+    "sit_resettle": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_seat_fidget(SIT_RESETTLE), "kind": "seat", "seated": (0, IDLE_FRAMES),
+                     "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
     "death": {"frames": DEATH_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
               "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},
     "swing_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
