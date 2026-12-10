@@ -217,6 +217,45 @@ Green: the server suite (559 unit, 220 world, the rest), fmt and clippy; all 24 
 and all 39 probes against the branch. Sheet: `standing_on_scenery_checklist.md` (36 rows).
 Renders: `F:\Projects\terrain_sample_renders\standing_pass_1`. Rule A11.
 
+## 13. The fuzz hours on standing on scenery (2026-12-10)
+
+The user: "Go ahead with fuzz". Six runs of the `walk` target in WSL at `-fork=20` (the user
+asked to keep 20 workers). The first five each stopped on a find; the sixth, on `ad861c7`, ran
+the full hour clean: 12.4 million walks, 0/0/0. Each find was replayed on Windows with a
+temporary test reading the crash file, fixed, and given a test that fails without the fix.
+
+1. Under a minute in: a step bent along a hillside by the slope rule ended on a standable
+   block's edge and left the body on the ground under the block's top. `foot_step` chose the
+   ground or the top by where the step was aimed; the ground step's end now stands on its
+   footing, as the client's body already did (server `927caf2`,
+   `a_step_bent_onto_a_top_stands_on_it`).
+2. 73 s in: walking up a ramp under a deck, the step was judged by the span before it, so the
+   head went 0.1 mm into the underside, and a jump from there did not see the deck as a
+   ceiling. `Terrain::head_meets_underside`: a step that would do that is not taken, for
+   players and both mob steps (server `2786de2`). The client's body had the same gap, wider:
+   it walked right up through the deck (head 3.0 m against 2.6 in the probe); `player.gd`
+   `_hold_head_under` mirrors the rule (client `e0e9a6d`, a probe check).
+3. 349 s in: the soak's own rule was too strict. A swimmer drifted 0.16 mm by a slow current
+   into a rock was put clear of it 0.26 mm further, the solids' promised slide margin; the
+   soak allows it now (server `21a86cb`).
+4. 35 min in: a GM's flight ended on a plate a deck covered whole, the body already in the
+   deck's solid. GM-only and nowhere free; the soak's jump-head rule now judges a body that
+   began free. That hid find 2, so a new exact rule on the walking step holds it; and that rule
+   found `place` judging a spot at the height it was asked with, so a body asked at 0 was put
+   on the ground in a low step's footprint and lifted onto the step the next tick, its head
+   into a deck over it. `place` now follows tops within a step to where the body comes to
+   rest (`PLACE_STEPS`) (server `492169c`,
+   `a_body_is_not_put_where_it_would_be_lifted_into_a_deck`).
+5. 5 min in: a jump upstream toward a river's rising surface, stopped by an underside, was
+   held 3.5 cm under deep water's floating height in the air for a tick (the water's catch
+   judged the rise before the clamp). Afloat there now (server `ad861c7`,
+   `a_jump_stopped_under_a_floating_height_is_afloat`; the seeded soak's 200,000 walks did not
+   reach it).
+
+None was an exploit a plain player could use. Rules A7 and A11 name the new tests (client
+`f32a018`, `6b95b19`, `629b0b7`, `3d84637`). Green: the server suite (564 unit, 220 world),
+fmt and clippy; all 24 client checks and the movement probes.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
@@ -226,6 +265,5 @@ Renders: `F:\Projects\terrain_sample_renders\standing_pass_1`. Rule A11.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
 - Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
   renders.
-- A fuzz hour on `walk` with the standable blocks and bridges in it.
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.

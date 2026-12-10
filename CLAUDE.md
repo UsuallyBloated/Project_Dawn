@@ -4497,6 +4497,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the client's jump peaks at 1.28 m against the server's 1.225 (content stays out of the band);
   a refused jump still sends the `PlayerJumped` cue; no integration test of a mob below a tor;
   upstairs is slice 3, later.
+  **Fuzzed 2026-12-10 (user: "Go ahead with fuzz"), local on `feat/swimming-air`:** six hours of
+  the `walk` target; the first five each stopped on a find, the sixth (server `ad861c7`) ran
+  clean, 12.4 million walks. Fixed, each with a test that fails without it: a step bent along a
+  hillside onto a block's edge stands on the block (`927caf2`); a step up a ramp under a deck
+  stops before the head meets its underside, players and mobs (`2786de2`; the client's body
+  walked right up through such a deck and now stops too, client `e0e9a6d`); `place` judges a
+  spot where the body comes to rest on the tops within a step (`492169c`); a jump held by an
+  underside under deep water's floating height is afloat (`ad861c7`). The soak's own rules were
+  corrected twice (`21a86cb`, `492169c`). None was usable by a plain player. Session note
+  section 13; rules A7 and A11.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
