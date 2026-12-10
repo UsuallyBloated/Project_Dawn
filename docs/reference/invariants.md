@@ -251,7 +251,9 @@ scenery, baked and compiled in). The server takes every step itself and turns it
 stops it at a solid, so a client that ignores its own obstacles is held at the server's. No
 step crosses a solid, however fast or however squeezed. Everything put somewhere without
 walking there (a login, a respawn, a port, a resurrection summon, a spawn, a landing) stands
-at a point clear of every solid that a body can also walk away from, and a pet is summoned
+at a point clear of every solid that a body can also walk away from, and that its feet could
+have taken it to from where it was asked (never the top of a cliff over it: at the mountains'
+foot that is outside the zone), and a pet is summoned
 on its owner's side of a wall. Nothing targeted reaches through a solid: every sight check
 asks the ground, and the ground carries what stands on it. And nothing in the zone closes
 ground a body could be put on and never leave. Why: a modified client that walked through
@@ -272,7 +274,11 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_file_round_trips_and_a_damaged_one_is_refused`,
 `a_body_moved_out_of_a_solid_is_stood_on_a_floor`,
 `a_line_from_inside_a_crown_sees_out_and_other_solids_still_block`,
-`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`
+`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`,
+`a_body_put_out_of_a_rock_at_a_cliff_foot_is_not_put_on_the_cliff_top`,
+`nobody_is_put_out_of_the_zone` (every solid near the zone's edge, a body put inside it: 41 of
+237,947 bodies put inside solids on walkable ground were set on the mountains before
+2026-12-10)
 
 ### A7. Water is the server's
 Where water is, and what it does to a body, is the server's own (`data/waters.toml`, held to
@@ -399,7 +405,8 @@ and `a_body_walking_up_under_a_deck_stops_with_its_head_under_it` (a step up a r
 deck stops before the head meets the underside; the walk soak's two finds of 2026-12-10),
 `a_body_is_not_put_where_it_would_be_lifted_into_a_deck` (a body put down is judged where it
 comes to rest, on the tops within a step of it),
-`probe_standing_on_scenery.gd`, `check_standables.gd`, and the walk soak, which stands
+`probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
+1.283 m before 2026-12-10), `check_standables.gd`, and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
 ### D1. Dev tools are gated and audited, or refused

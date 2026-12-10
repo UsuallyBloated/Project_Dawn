@@ -570,7 +570,13 @@ func _physics_process(delta: float) -> void:
 		_on_deck = false
 	elif grounded:
 		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
-			velocity.y = JUMP_VELOCITY
+			# Half a frame of gravity off the jump's speed, so every frame from
+			# here moves the body at its average speed over that frame and the
+			# arc is the exact parabola the server's jump takes (1.225 m at the
+			# top). At full speed on this frame and the frame's end speed after,
+			# the body rose an extra half frame of gravity every frame: 1.283 m
+			# at 60 Hz, a top in between landed on here and refused there.
+			velocity.y = JUMP_VELOCITY + GRAVITY * delta * 0.5
 			_jump_pending = true
 			_on_deck = false
 		elif _on_deck:

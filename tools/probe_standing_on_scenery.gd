@@ -92,6 +92,25 @@ func _run() -> void:
 	var yard := _yard()
 	await _wait_physics(5)
 
+	# A standing jump on open ground peaks where the server's does: its arc is
+	# the exact parabola of 7 m/s against 20 m/s², 1.225 m (world/fall.rs). It
+	# peaked at 1.283 m before 2026-12-10, so a top between the two was landed
+	# on here and refused by the server.
+	var jumper := _body_at(-20.0, yard)
+	await _wait_physics(20)
+	var rest := jumper.global_position.y
+	await _jump()
+	var jump_top := rest
+	for _i in 60:
+		await physics_frame
+		jump_top = maxf(jump_top, jumper.global_position.y)
+	_check(absf(jump_top - rest - 1.225) < 0.005,
+		"a standing jump peaks at the server's 1.225 m (%.4f)" % (jump_top - rest))
+	_check(absf(jumper.global_position.y - rest) < 0.02,
+		"and lands where it left (y %.3f)" % jumper.global_position.y)
+	jumper.queue_free()
+	await _wait_physics(2)
+
 	# Onto the step and off it.
 	var walker := _body_at(2.0, yard)
 	await _wait_physics(10)

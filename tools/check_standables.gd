@@ -11,9 +11,11 @@ extends SceneTree
 #   DRY    no water stands over it: a top in the water would be stood on by a
 #          swimmer (the server keeps tops out of the water, and so does this).
 #   JUMP   it is not in the band where a jump reaches it on one side and not
-#          the other: the server's jump peaks at 1.225 m and the body drawn
-#          here at about 1.28 m, so a top 1.1 to 1.4 m over the ground beside
-#          it would be landed on here and refused there.
+#          the other: both jumps peak at 1.225 m (the client's arc is the
+#          server's parabola since 2026-12-10), but the server's body moves in
+#          20 Hz steps and the client's capsule slides, so they meet a top
+#          near the peak differently; a top 1.1 to 1.4 m over the ground beside
+#          it could be landed on here and refused there.
 #   HIDDEN no solid that is not a floor stands inside it with its top under
 #          the floor's: such a solid is a column from its underside up, an
 #          invisible wall on the deck.
