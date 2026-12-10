@@ -3,6 +3,13 @@
 [resource]
 metadata/built_by = "tools/blender/build_gnome_anims.py"
 metadata/feet_y = -0.014
+metadata/over_bones = {
+"chest": "DEF-spine.003",
+"trunk": ["DEF-spine.001", "DEF-spine.002", "DEF-spine.003", "DEF-spine.004", "DEF-spine.005", "DEF-spine.006"],
+"carried": ["DEF-breast.L", "DEF-breast.R"],
+"riders": ["DEF-shoulder.L", "DEF-shoulder.R", "DEF-upper_arm.L", "DEF-upper_arm.R"],
+"limbs": ["DEF-upper_arm.L.001", "DEF-forearm.L", "DEF-forearm.L.001", "DEF-hand.L", "DEF-upper_arm.R.001", "DEF-forearm.R", "DEF-forearm.R.001", "DEF-hand.R"]
+}
 metadata/clips = {
 "death": { "length": 1.2000, "loop": false, "down_at": 0.3667 },
 "fall": { "length": 0.8000, "loop": true },
@@ -26,6 +33,8 @@ metadata/clips = {
 "sit_down": { "length": 0.8667, "loop": false },
 "sit_idle": { "length": 3.2000, "loop": true },
 "stand_up": { "length": 1.0000, "loop": false },
+"swing_l": { "length": 0.6000, "loop": false, "over": "idle", "strike_at": 0.2667 },
+"swing_r": { "length": 0.7000, "loop": false, "over": "idle", "strike_at": 0.3000 },
 "turn_left": { "length": 0.6667, "loop": true, "turns": 80.0 },
 "turn_left_close_0": { "length": 0.4000, "loop": false, "closes": "turn_left", "at": 0.0000, "stand": "idle" },
 "turn_left_close_1": { "length": 0.4000, "loop": false, "closes": "turn_left", "at": 0.1000, "stand": "idle" },

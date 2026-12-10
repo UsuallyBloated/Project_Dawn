@@ -215,6 +215,12 @@ func _apply_respawn() -> void:
 	if name_label:
 		tw.tween_property(name_label, "modulate", Color.WHITE, 0.3)
 
+## This player was seen to swing at something in reach (RemotePlayerManager, from
+## the hit, miss or evade the server sent): the model swings. A corpse does not.
+func show_swing() -> void:
+	if _race_anim and not is_dead:
+		_race_anim.swing_seen()
+
 ## The jump relay's cue: play the hop from the start (a second cue mid-air
 ## restarts it, which is what a real double-tap looks like too). A corpse
 ## does not jump. Standing, a model with a wind-up bends its knees first and

@@ -375,6 +375,32 @@ def check_death(name, rig, scene, measure, rest, sole, checks):
     arms_clear(name, rig, scene, measure, frames, checks)
 
 
+def check_over(name, rig, scene, measure, rest, sole, checks):
+    """A clip the game lays over the body: it moves nothing but the bones the game lays over
+    (what is below the chest is the body's own clip's), and its arms stay clear of the body."""
+    clip = clips.CLIPS[name]
+    frames = clip["frames"]
+    laid = set(clips.OVER_BONES["trunk"]) | {clips.OVER_BONES["chest"]}
+    for part in ("carried", "riders", "limbs"):
+        laid |= set(clips.OVER_BONES[part])
+    names = {pb.name for pb in rig.bones}
+    missing = sorted(laid - names)
+    checks.need(not missing, "%s: the model has every bone the game lays over (%s)" % (
+        name, ", ".join(missing) if missing else "all there"))
+    below = [pb.name for pb in rig.bones if pb.name.startswith("DEF-") and pb.name not in laid]
+    scene.frame_set(0)
+    first = [(rig.world(b).copy(), rig.world(b, True).copy()) for b in below]
+    moved = 0.0
+    for frame in range(1, frames + 1):
+        scene.frame_set(frame)
+        for (head, tail), b in zip(first, below):
+            moved = max(moved, (rig.world(b) - head).length, (rig.world(b, True) - tail).length)
+    checks.need(moved <= LOOP_SLACK, "%s: nothing below the chest moves (furthest %.4f m)" % (name, moved))
+    arms_clear(name, rig, scene, measure, frames, checks)
+    if clip["loop"]:
+        check_loop(rig, scene, name, frames, checks)
+
+
 def check_seam(rig, scene, first, second, checks):
     """One clip ends in the pose the next begins with: (clip, frame) pairs."""
     rig.show(first[0])
@@ -409,6 +435,10 @@ def check_shift(name, rig, scene, checks):
 
 # Seated, the hips are on the ground and each leg runs from them to a foot on the ground.
 SEATED = ("hips", "thigh L", "thigh R", "shin L", "shin R")
+# What a clip laid over the body is not held to the rule for: the legs and hips are the
+# body's own clip's, and the chest and head turn on their own axes, which the ends of a
+# bone do not show.
+NOT_LAID = frozenset(("head", "chest", "hips", "thigh L", "thigh R", "shin L", "shin R", "foot L", "foot R"))
 # The pieces the jump is held to: name -> (the bone at one end, the bone at the other; None is
 # the first bone's own tail) and the part of the trunk it hangs from.
 PIECES = {"head": ("DEF-spine.006", None, None), "chest": ("DEF-spine.003", None, None),
@@ -443,7 +473,8 @@ def check_alive(rig, scene, checks):
     so a piece held across a seam is counted whole. A running jump is a line of its own, from
     the frame it leaves the run to the frame it meets it again. Sitting down and getting up
     are a line each, and so is dying, from its first frame to the one his back is down on:
-    after that he is coming to rest, and a body that lies dead is still. The fall is a loop and is
+    after that he is coming to rest, and a body that lies dead is still. A one-shot laid over
+    the body (a swing) is a line too, for its arms alone (NOT_LAID). The fall is a loop and is
     measured once round and far enough on that a hold across its seam is counted whole too."""
     def shot(clip, frame, lift, _in_air=False):
         rig.show(clip)
@@ -480,6 +511,9 @@ def check_alive(rig, scene, checks):
             first, last = clip["seated"]
             lines[name] = [(name, f, 0.0, frozenset(("foot L", "foot R") + (SEATED if first <= f < last else ())))
                            for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
+        if clip.get("kind") == "over" and not clip["loop"]:
+            # a swing: both arms, from its first frame to its last
+            lines[name] = [(name, f, 0.0, NOT_LAID) for f in range(clip["frames"] + 1)]
     for title, frames in lines.items():
         shots = [shot(*frame) for frame in frames]
         held = []
@@ -576,6 +610,11 @@ def write_notes(path, feet_y):
             fields.append('"of_gait": "%s"' % clip["of_gait"])
             fields.append('"leaves_at": %.4f' % (clip["leaves_at"] / cycle))
             fields.append('"lands_at": %.4f' % (clip["lands_at"] / cycle))
+        if "over" in clip:
+            # laid over the body's own clip as a change from this clip's first pose
+            fields.append('"over": "%s"' % clip["over"])
+            if "strike" in clip:
+                fields.append('"strike_at": %.4f' % (clip["strike"] / clips.FPS))
         if clip.get("kind") == "death":
             # seconds in, his seat is on the ground: where a death begun sitting picks it up
             fields.append('"down_at": %.4f' % (clip["seated"][0] / clips.FPS))
@@ -586,6 +625,10 @@ def write_notes(path, feet_y):
         "[resource]",
         'metadata/built_by = "tools/blender/build_gnome_anims.py"',
         "metadata/feet_y = %.3f" % feet_y,
+        "metadata/over_bones = {",
+        ",\n".join('"%s": %s' % (part, json.dumps(clips.OVER_BONES[part]))
+                   for part in ("chest", "trunk", "carried", "riders", "limbs")),
+        "}",
         "metadata/clips = {",
         ",\n".join(lines),
         "}",
@@ -629,7 +672,7 @@ def main():
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
              "turned": check_turned, "turn": check_turn, "close": check_close,
-             "sit": check_sit, "seat": check_sit, "death": check_death}
+             "sit": check_sit, "seat": check_sit, "death": check_death, "over": check_over}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -644,6 +687,12 @@ def main():
     check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
     check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
     check_seam(rig, scene, ("idle", 0), ("death", 0), checks)
+    # a one-shot laid over the body begins and ends in the pose it is laid over: the game
+    # lays it on as a change from that pose, so there it changes nothing
+    for name, clip in clips.CLIPS.items():
+        if "over" in clip and not clip["loop"]:
+            check_seam(rig, scene, (clip.get("from", clip["over"]), 0), (name, 0), checks)
+            check_seam(rig, scene, (name, clip["frames"]), (clip["over"], 0), checks)
     # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
     # one stand as it begins and the other as it ends, and a look is its stand at both ends
     for name, clip in clips.CLIPS.items():

@@ -2220,6 +2220,110 @@ def key_death(rig, rest, frame, t):
         rig.key_loc("torso", frame, (pose["shift"], pose["aft"], pose["sink"] - low))
 
 
+# ---- laid over the body: a swing ------------------------------------------------------------
+# These clips are not played whole. The game lays their upper body over whatever the legs are
+# doing (a swing on the run is the run with this on top): the chest and the head as a change
+# from the stand, the arms as they are. So each is keyed on the stand held still, moves
+# nothing below the chest, and ends where it began. A table gives, frame by frame, what is
+# added to the stand's own number for one part of the pose.
+OVER_BEFORE = 4               # frames before a clip the arms' following is run in from
+OVER_LOOSE = 5                # frames at the end of a clip over which the following is let go
+OVER_BONES = {                # what the game lays over, by the model's own bone names
+    # the frame the arms and breasts ride
+    "chest": "DEF-spine.003",
+    # turned by as much as the clip turns them from the stand
+    "trunk": ["DEF-spine.001", "DEF-spine.002", "DEF-spine.003",
+              "DEF-spine.004", "DEF-spine.005", "DEF-spine.006"],
+    # carried with the chest, each where the body's own clip has it on the chest
+    "carried": ["DEF-breast.L", "DEF-breast.R"],
+    # carried with the chest, where this clip has them on its chest
+    "riders": ["DEF-shoulder.L", "DEF-shoulder.R", "DEF-upper_arm.L", "DEF-upper_arm.R"],
+    # turned as this clip turns them
+    "limbs": ["DEF-upper_arm.L.001", "DEF-forearm.L", "DEF-forearm.L.001", "DEF-hand.L",
+              "DEF-upper_arm.R.001", "DEF-forearm.R", "DEF-forearm.R.001", "DEF-hand.R"],
+}
+
+# The main hand's swing, the right: a chop. The hand goes up beside the head as the chest
+# winds back to his right, comes down and across to his left hip as the chest follows it
+# round, and is brought back to his side. The head stays on what he is hitting (the rig's
+# head keeps its own facing when the chest turns under it, so `look` here is the little it
+# goes with the chest, not a turn against it); the left arm goes forward as the right goes
+# back and is pulled in as the blow lands.
+SWING_R_FRAMES = 21
+SWING_R_STRIKE = 9            # the frame the blow lands
+SWING_R = {
+    "twist": [(0, 0.0), (5, -20.0), (9, 16.0), (12, 25.0), (16, 9.0), (21, 0.0)],
+    "chest": [(0, 0.0), (5, -7.0), (10, 10.0), (14, 6.0), (21, 0.0)],
+    "look": [(0, 0.0), (5, -4.0), (10, 3.0), (13, 5.0), (17, 2.0), (21, 0.0)],
+    "nod": [(0, 0.0), (5, -4.0), (10, 7.0), (15, 3.0), (21, 0.0)],
+    "tilt": [(0, 0.0), (6, -3.0), (11, 4.0), (21, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, -52.0), (6, -124.0), (8, -104.0), (10, -74.0), (13, -50.0), (16, -26.0), (19, -8.0), (21, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (4, 62.0), (6, 92.0), (8, 48.0), (10, -6.0), (13, -6.0), (17, 6.0), (21, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -22.0), (9, -14.0), (13, -12.0), (17, -6.0), (21, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (6, -10.0), (10, 6.0), (13, 12.0), (16, 6.0), (21, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (6, -6.0), (10, 4.0), (14, 8.0), (21, 0.0)],
+    ("R", "wrist"): [(0, 0.0), (6, -16.0), (10, 14.0), (14, 4.0), (21, 0.0)],
+    ("L", "swing"): [(0, 0.0), (4, -12.0), (7, -16.0), (11, 14.0), (15, 8.0), (21, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (5, 10.0), (8, 14.0), (12, 34.0), (16, 16.0), (21, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (6, -8.0), (11, 3.0), (15, -3.0), (21, 0.0)],
+}
+
+# The off hand's swing, the left, is not the right's mirror: a thrust. The hand is drawn
+# back beside the ribs as the chest turns its shoulder away, is driven straight out in front
+# of him with the shoulder behind it, and comes home. It is shorter than the main hand's. The
+# right arm is drawn in as a guard and let go again.
+SWING_L_FRAMES = 18
+SWING_L_STRIKE = 8
+SWING_L = {
+    "twist": [(0, 0.0), (4, 13.0), (8, -14.0), (10, -20.0), (14, -7.0), (18, 0.0)],
+    "chest": [(0, 0.0), (4, -3.0), (8, 7.0), (12, 4.0), (18, 0.0)],
+    "look": [(0, 0.0), (4, 3.0), (8, -3.0), (11, -4.0), (15, -1.0), (18, 0.0)],
+    "nod": [(0, 0.0), (5, -2.0), (9, 5.0), (18, 0.0)],
+    "tilt": [(0, 0.0), (5, 3.0), (10, -3.0), (18, 0.0)],
+    ("L", "swing"): [(0, 0.0), (2, 12.0), (5, 34.0), (7, -10.0), (9, -72.0), (11, -66.0), (14, -28.0), (18, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (3, 48.0), (5, 78.0), (7, 60.0), (9, -8.0), (11, -2.0), (14, 22.0), (18, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (5, -6.0), (9, -16.0), (13, -8.0), (18, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (5, -4.0), (9, 12.0), (13, 6.0), (18, 0.0)],
+    ("L", "wrist"): [(0, 0.0), (5, 18.0), (9, -10.0), (13, -2.0), (18, 0.0)],
+    ("R", "swing"): [(0, 0.0), (6, -26.0), (12, -10.0), (18, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (4, 26.0), (8, 44.0), (13, 26.0), (18, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (6, 6.0), (10, 10.0), (18, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (7, -8.0), (13, -3.0), (18, 0.0)],
+}
+
+
+def over_line(tables):
+    """The stand held still with `tables` added to it: a pose for each frame. Before a
+    table's first row and after its last it adds what that row says (nothing, for a clip
+    that begins and ends in the stand)."""
+    stand = stand_pose(0.0)
+
+    def line(s):
+        pose = dict(stand, tilt=0.0)
+        for side in ("L", "R"):
+            pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0))
+        for part, rows in tables.items():
+            if isinstance(part, tuple):
+                pose[part[0]][part[1]] += along(rows, s)
+            else:
+                pose[part] += along(rows, s)
+        return pose
+
+    return line
+
+
+def key_over(tables, frames):
+    """The keyer of a one-shot laid over the body: `tables` over the stand, the forearms and
+    hands following late, and let go of as it ends so that it ends in the stand exactly."""
+    line = over_line(tables)
+
+    def key(rig, rest, frame, t):
+        s = t * frames
+        key_pose(rig, rest, frame, following(line, -OVER_BEFORE, s, smooth((frames - s) / OVER_LOOSE)))
+
+    return key
+
+
 # ---- the list -------------------------------------------------------------------------------
 # name -> frames in one pass of the clip, frames between keys, whether it loops (its last key
 # then equals its first), where the knees aim and the per-frame keyer. A clip that moves the
@@ -2246,6 +2350,9 @@ def key_death(rig, rest, frame, t):
 # A one-shot that `closes` a turn ends it: it begins in the turn's pose at share `at` of its
 # loop, steps the feet home, and ends in the first pose of `stand`. The game plays the one
 # whose `at` is nearest where the turning stopped, then that stand.
+# A clip `over` a stand is never played whole: the game lays its upper body (OVER_BONES) over
+# the clip the body is playing, as a change from that stand's first pose. `strike` is the
+# frame its blow lands.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -2295,6 +2402,12 @@ CLIPS = {
                  "key": key_stand_up, "kind": "sit", "seated": (0, STAND_UP_SEATED)},
     "death": {"frames": DEATH_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
               "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},
+    "swing_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                "key": key_over(SWING_R, SWING_R_FRAMES), "kind": "over", "over": "idle",
+                "strike": SWING_R_STRIKE},
+    "swing_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                "key": key_over(SWING_L, SWING_L_FRAMES), "kind": "over", "over": "idle",
+                "strike": SWING_L_STRIKE},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,

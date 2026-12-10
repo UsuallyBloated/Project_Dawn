@@ -169,6 +169,41 @@ func _plant_slip(body: Node3D, skel: Skeleton3D, player: AnimationPlayer, dir: V
 	await _move(body, dir, 5.0, 0.05)
 	return (_bone(skel, "DEF-foot.L") - ankle).dot(dir) / (body.global_position - from).dot(dir)
 
+# Watch a swing laid over `body` for `seconds`, moving it at `speed` along `dir`. Returns
+# what was seen: how high `hand` got over the chest's foot ("high") and how far ahead of it
+# ("ahead"), the furthest that hand went in one tick ("step"), how far the arm's root
+# (`arm`) strayed from its place by the chest ("loose": `held` is its distance from the
+# chest standing), how far the ankles moved over the ground when the body stood ("feet"),
+# and how far round the chest went to his right and to his left ("wound", "struck") and the
+# head either way ("head") from where each was as the watch began, in degrees.
+func _watch_swing(body: Node3D, skel: Skeleton3D, hand: String, arm: String, held: float,
+		dir: Vector3, speed: float, seconds: float) -> Dictionary:
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	var seen: Dictionary = {"high": -INF, "ahead": -INF, "step": 0.0, "loose": 0.0, "feet": 0.0,
+			"wound": 0.0, "struck": 0.0, "head": 0.0}
+	var chest_was: Basis = _basis(skel, CHEST)
+	var head_was: Basis = _basis(skel, HEAD)
+	var last: Vector3 = body.global_transform.affine_inverse() * _bone(skel, hand)
+	var ankles: Array[Vector3] = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
+	for i in int(seconds / dt):
+		body.global_position += dir * speed * dt
+		await physics_frame
+		var chest: Vector3 = _bone(skel, CHEST)
+		var at: Vector3 = _bone(skel, hand)
+		seen["high"] = maxf(seen["high"], at.y - chest.y)
+		seen["ahead"] = maxf(seen["ahead"], (at - chest).dot(-body.global_basis.z))
+		var in_body: Vector3 = body.global_transform.affine_inverse() * at
+		seen["step"] = maxf(seen["step"], in_body.distance_to(last))
+		last = in_body
+		seen["loose"] = maxf(seen["loose"], absf(_bone(skel, arm).distance_to(chest) - held))
+		var chest_round: float = _round(skel, CHEST, chest_was)
+		seen["wound"] = minf(seen["wound"], chest_round)
+		seen["struck"] = maxf(seen["struck"], chest_round)
+		seen["head"] = maxf(seen["head"], absf(_round(skel, HEAD, head_was)))
+		seen["feet"] = maxf(seen["feet"], maxf(_bone(skel, "DEF-foot.L").distance_to(ankles[0]),
+				_bone(skel, "DEF-foot.R").distance_to(ankles[1])))
+	return seen
+
 func _run() -> void:
 	var cfg: Dictionary = RaceModel.MODELS[RACE]
 	var notes: Resource = load(cfg["anim"])
@@ -1002,6 +1037,111 @@ func _run() -> void:
 	await _move(body, own_way, 0.0, 0.8)
 	_check(animator.current_clip() == &"idle" and not animator.is_seated(),
 		"and revived he stands, not seated (%s)" % animator.current_clip())
+
+	# ---- swinging ----
+	# A swing is laid over the body's clip, not played in place of it: the chest, head and
+	# arms of `swing_r` (the main hand) or `swing_l` (the off hand) over whatever the legs do.
+	var over_bones: Dictionary = notes.get_meta("over_bones", {})
+	_check(clips.has("swing_r") and str(clips["swing_r"].get("over", "")) == "idle"
+			and clips.has("swing_l") and str(clips["swing_l"].get("over", "")) == "idle"
+			and skel.find_bone(str(over_bones.get("chest", ""))) >= 0,
+		"the notes list a swing for each hand, laid over the stand, and the bones to lay over")
+	var swing_length: float = float(clips["swing_r"]["length"])
+	var thrust_length: float = float(clips["swing_l"]["length"])
+	own_way = -body.global_basis.z
+	await _move(body, own_way, 0.0, 1.0)
+	var sw_chest: Vector3 = _bone(skel, CHEST)
+	var hung_r: Vector3 = _bone(skel, "DEF-hand.R") - sw_chest
+	var hung_l: Vector3 = _bone(skel, "DEF-hand.L") - sw_chest
+	var held_r: float = _bone(skel, "DEF-upper_arm.R").distance_to(sw_chest)
+	var held_l: float = _bone(skel, "DEF-upper_arm.L").distance_to(sw_chest)
+	var breast_held: float = _bone(skel, "DEF-breast.R").distance_to(sw_chest)
+	var stood_clip: StringName = animator.current_clip()
+	animator.swing()
+	await _move(body, own_way, 0.0, 0.03)
+	_check(animator.laid_over() == &"swing_r" and animator.current_clip() == stood_clip,
+		"told to swing, the main hand's swing is laid over the stand, which plays on (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(animator.laid_over_weight() < 0.7, "it comes in over a moment, not at once (%.2f of it after two ticks)" % animator.laid_over_weight())
+	var sw_stand: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, swing_length - 0.03)
+	_check(sw_stand["high"] > hung_r.y + 0.25, "the hand goes up over the shoulder (%.2f m higher than it hangs)" % (sw_stand["high"] - hung_r.y))
+	_check(sw_stand["ahead"] > hung_r.dot(own_way) + 0.12, "and is brought down in front of him (%.2f m ahead of where it hangs)" % (sw_stand["ahead"] - hung_r.dot(own_way)))
+	_check(sw_stand["feet"] < 0.003, "his feet stay where they stand (they moved %.1f mm)" % (sw_stand["feet"] * 1000.0))
+	_check(sw_stand["wound"] < -10.0 and sw_stand["wound"] > -30.0 and sw_stand["struck"] > 12.0 and sw_stand["struck"] < 35.0,
+		"his chest winds back and comes round with the blow (%.0f degrees one way, %.0f the other)" % [sw_stand["wound"], sw_stand["struck"]])
+	_check(sw_stand["head"] < 14.0, "while his head stays on what he hits (it turns %.0f degrees at most)" % sw_stand["head"])
+	_check(sw_stand["loose"] < 0.012, "the arm stays on its shoulder (%.1f mm off its place by the chest)" % (sw_stand["loose"] * 1000.0))
+	await _move(body, own_way, 0.0, 0.3)
+	_check(animator.laid_over() == &"" and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02,
+		"the swing over, nothing is laid over him and the hand hangs where it did (%s, %.1f mm off)" % [
+			animator.laid_over(), (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) * 1000.0])
+	# The off hand's is a different swing: a thrust with the left.
+	animator.swing(true)
+	await _move(body, own_way, 0.0, 0.03)
+	_check(animator.laid_over() == &"swing_l", "the off hand's swing is its own clip (%s)" % animator.laid_over())
+	var sw_off: Dictionary = await _watch_swing(body, skel, "DEF-hand.L", "DEF-upper_arm.L", held_l, own_way, 0.0, thrust_length - 0.03)
+	_check(sw_off["ahead"] > hung_l.dot(own_way) + 0.12 and sw_off["high"] < hung_l.y + 0.25,
+		"a thrust: the left hand driven out in front (%.2f m ahead), not raised (%.2f m up)" % [
+			sw_off["ahead"] - hung_l.dot(own_way), sw_off["high"] - hung_l.y])
+	await _move(body, own_way, 0.0, 0.3)
+	# On the run the legs go on running under it, and the arm is carried on the running chest.
+	await _move(body, own_way, 5.0, 0.6)
+	var run_clip: StringName = animator.current_clip()
+	var stride_at: float = player.current_animation_position
+	animator.swing()
+	var sw_run: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 5.0, swing_length * 0.6)
+	_check(animator.current_clip() == &"run" and run_clip == &"run" and animator.laid_over() == &"swing_r"
+			and player.current_animation_position != stride_at,
+		"on the run the swing is laid over the run, which runs on (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(sw_run["high"] > hung_r.y + 0.2, "the hand goes up as it does standing (%.2f m higher than it hangs)" % (sw_run["high"] - hung_r.y))
+	_check(sw_run["loose"] < 0.012, "and the arm is carried on the running chest (%.1f mm off its place by it)" % (sw_run["loose"] * 1000.0))
+	_check(absf(_bone(skel, "DEF-breast.R").distance_to(_bone(skel, CHEST)) - breast_held) < 0.006,
+		"with what rides the chest still on it (%.1f mm off)" % (absf(_bone(skel, "DEF-breast.R").distance_to(_bone(skel, CHEST)) - breast_held) * 1000.0))
+	await _move(body, own_way, 5.0, swing_length * 0.4 + 0.3)
+	_check(animator.laid_over() == &"" and animator.current_clip() == &"run", "and the run has its arms back when the swing is over (%s)" % animator.laid_over())
+	await _move(body, own_way, 0.0, 0.8)
+	# Another player's swing comes with no word of which hand: a second one seen while the
+	# main hand's is in play is the off hand's, and it takes over without a jump in the pose.
+	animator.swing_seen()
+	var sw_first: StringName = animator.laid_over()
+	var sw_plain: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, 0.25)
+	animator.swing_seen()
+	var sw_second: StringName = animator.laid_over()
+	var sw_cross: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, 0.2)
+	_check(sw_first == &"swing_r" and sw_second == &"swing_l", "a swing seen is the main hand's, and one seen during it the off hand's (%s, then %s)" % [sw_first, sw_second])
+	_check(sw_cross["step"] < sw_plain["step"] * 1.6 + 0.01,
+		"one swing takes over from another with no jump in the pose (the hand's biggest step %.0f mm, %.0f in a swing alone)" % [
+			sw_cross["step"] * 1000.0, sw_plain["step"] * 1000.0])
+	await _move(body, own_way, 0.0, thrust_length + 0.3)
+	animator.swing_seen()
+	_check(animator.laid_over() == &"swing_r", "and with none in play it is the main hand's again (%s)" % animator.laid_over())
+	# A body that swings is fighting: a look round in play gives way to the stand.
+	await _move(body, own_way, 0.0, swing_length + 0.3)
+	animator.look_after(1)
+	var sw_looked: bool = false
+	for _k: int in 500:
+		await physics_frame
+		if str(animator.current_clip()).contains("look"):
+			sw_looked = true
+			break
+	await _move(body, own_way, 0.0, 0.8)
+	var sw_looking: StringName = animator.current_clip()
+	animator.swing()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(sw_looked and str(sw_looking).contains("look") and not str(animator.current_clip()).contains("look"),
+		"looking round when he swings, he gives the look up for the stand (%s, then %s)" % [sw_looking, animator.current_clip()])
+	await _move(body, own_way, 0.0, swing_length + 0.3)
+	# A body that dies mid-swing drops it, and a dead one does not swing.
+	animator.swing()
+	await _move(body, own_way, 0.0, 0.2)
+	var sw_dying: StringName = animator.laid_over()
+	animator.died()
+	var sw_dropped: StringName = animator.laid_over()
+	animator.swing()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(sw_dying == &"swing_r" and sw_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
+		"killed mid-swing he drops it, and dead he does not swing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")

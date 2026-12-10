@@ -8,6 +8,9 @@ signal player_took_damage(attacker_name: String, amount: int)
 # Fired when the auto-attack toggle flips. UI subscribers (e.g. a HUD
 # indicator) and combat_log render based on this.
 signal auto_attack_toggled(on: bool)
+# Fired as a melee swing goes out to the server, with the hand it was swung
+# with: what the player's model swings to. A bow's shot is not a swing.
+signal player_swung(is_offhand: bool)
 
 const MELEE_RANGE             := 3.0
 const RANGED_RANGE            := 25.0
@@ -290,6 +293,8 @@ func _on_auto_attack() -> void:
 	deal_damage_to_target(calc_damage())
 	if is_ranged_weapon and is_instance_valid(current_target):
 		_spawn_arrow_fx(current_target.global_position)
+	elif not is_ranged_weapon:
+		player_swung.emit(false)
 	# Weapon procs are server-authoritative (PD_W0025): the server rolls
 	# proc_chance on the landed swing, applies proc_damage, and sends
 	# ProcTriggered, which RemotePlayerManager renders. The client no longer
@@ -328,6 +333,7 @@ func _on_offhand_attack() -> void:
 		return
 	# The server rolls the off-hand miss too (see _on_auto_attack).
 	deal_damage_to_target(calc_offhand_damage(), NetProtocol.DamageType.PHYSICAL, true)
+	player_swung.emit(true)
 	# Procs are server-authoritative now (see the main-hand note in _on_auto_attack).
 	_update_offhand_interval()
 

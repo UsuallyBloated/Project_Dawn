@@ -39,6 +39,7 @@ wire.
 | `sit_idle` | the seat (a 3.2 s loop): on the ground behind where the feet stand, knees up, the left forearm across the left knee, the right hand on the right knee, a little onto the right hip; he breathes and the head wanders | same file, the `SEAT_` numbers |
 | `stand_up` | getting up (1.0 s), from the seat: he leans in over his knees, the hips come up over the feet into a squat, the legs push and the arms come down last. Not the way down run backward | same file, `STAND_UP_GO` and `STAND_UP_ADD` |
 | `death` | dying (1.2 s, then held on its last pose): his knees give and he drops onto his seat (frame 11 of 36), falls onto his back (down at frame 21) with the head following the trunk, and his legs slide out; the left arm falls wide, the right across his chest, the head rolls to his left. He lies behind where he stood. From the frame the seat lands the trunk's height is measured on the body's skin, so nothing is in the ground or over it | `tools/blender/gnome_clips.py`, `DEATH_GO`, `DEATH_ADD` and the `LIE` numbers |
+| `swing_r`, `swing_l` | a swing of the main hand (0.7 s, a chop: the right hand goes up beside the head as the chest winds back, comes down in front of him at frame 9 of 21 and is brought home) and of the off hand (0.6 s, a thrust: the left hand drawn back beside the ribs and driven straight out). Never played whole: the game lays the chest, head and arms of the clip over whatever the legs are doing | `tools/blender/gnome_clips.py`, the `SWING_R` and `SWING_L` tables; the laying over is `scripts/race_overlay.gd` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -145,6 +146,20 @@ Die to a mob, or with the Test Panel's Trigger Death on a GM account.
 - [ ] **Die seated** → he falls back from where he sits; he does not stand up first. notes:
 - [ ] **A partner dies in front of you (two seats)** → their Gnome falls the same way on your screen and lies there; it is no longer tipped over stiff. It stands again when they respawn. notes:
 - [ ] **Judge the death** → the fall onto the seat and then the back, how fast it is (0.7 s to the ground, 1.2 s in all), the way he lies (on his back, behind where he stood, next to his corpse's marker): what would you change? notes:
+
+## 2g — Swinging (added 2026-12-10)
+Fight a mob with auto-attack on (Q). The hands are empty: no weapon is drawn in them yet.
+- [ ] **Swing standing** → each swing of the main hand, his right arm goes up beside his head and chops down in front of him as his chest turns into it; his head stays on the target; his feet do not move. The swing starts as the attack goes out, so the damage number comes up about as the hand comes down. notes:
+- [ ] **Swing on the run** (chase a mob, or run past one) → the legs go on running under the swing; the arm stays on its shoulder (nothing tears or stretches at the chest). notes:
+- [ ] **Swing running sideways, walking (snared), and in the air (jump while fighting)** → the same swing over each. notes:
+- [ ] **Two weapons** (a class and level that dual wields, a weapon in each hand) → the off hand's swing is a different one: a thrust with the left. When it comes before the main hand's swing is over, one runs into the other with no snap. notes:
+- [ ] **A skill that strikes** (Kick, Backstab, any damage skill) → a swing of the main hand. notes:
+- [ ] **Sit, then attack** → he gets up swinging. notes:
+- [ ] **A bow** → no swing (a bow's shot has no clip yet; the arrow effect is as before). notes:
+- [ ] **Stand still and fight for a minute** → he does not look round between blows (the idle's looks wait until the fight is over). notes:
+- [ ] **Die mid-swing** → the swing is dropped; the death plays. notes:
+- [ ] **A partner fights in front of you (two seats)** → their Gnome swings as each of their hits or misses arrives; with two weapons you see both swings. A partner shooting a bow from range does not swing. notes:
+- [ ] **Judge the swings** → the chop and the thrust, how long each is (0.7 and 0.6 s), that only the chest, head and arms take part (the legs and hips do not step into the blow): what would you change? notes:
 
 Other players do not see you sit on this branch: they are told who is sitting by the pose
 relay, which is on the swimming branch (`feat/swimming-air`). When the two meet, the relay

@@ -57,6 +57,9 @@ const SIT_AT := Vector3(0.0, 0.36, 0.15)
 # Dying: the first camera at his left side, wide enough for a body lying behind where it stood.
 const DEATH_FROM := Vector3(-3.6, 0.7, 0.45)
 const DEATH_AT := Vector3(0.0, 0.4, 0.45)
+# Swinging: the first camera in front of him and to his right, where the main hand shows.
+const SWING_FROM := Vector3(1.5, 1.1, -2.6)
+const SWING_AT := Vector3(0.0, 0.55, 0.0)
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
@@ -226,6 +229,8 @@ func _shoot() -> void:
 	await process_frame
 	var player: AnimationPlayer = _body.find_children("*", "AnimationPlayer", true, false)[0]
 	_playing.text = "clip: %s" % _animator.current_clip()
+	if _animator.laid_over() != &"":
+		_playing.text += "  with %s over it" % _animator.laid_over()
 	if player.speed_scale != 1.0:
 		_playing.text += "  x %.2f" % player.speed_scale
 	await RenderingServer.frame_post_draw
@@ -434,6 +439,42 @@ func _take_death() -> void:
 	await _move(2.8, 0.0, "killed where he sits")
 
 
+# He swings as the player scripts tell the animator: on the tick the swing goes out to the
+# server, whatever the body is doing.
+func _swing(offhand: bool, seconds: float, speed: float, doing: String) -> void:
+	_animator.swing(offhand)
+	await _move(seconds, speed, doing)
+
+
+func _take_swing() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(0.8, 0.0, "standing")
+	await _swing(false, 1.3, 0.0, "a swing of the main hand")
+	await _swing(false, 1.3, 0.0, "and again")
+	await _swing(true, 1.2, 0.0, "a swing of the off hand")
+	# two weapons: each hand on its own timer, here a third of a second apart
+	await _swing(false, 0.35, 0.0, "two weapons: the main hand")
+	await _swing(true, 1.0, 0.0, "two weapons: the off hand, before the main hand's swing is over")
+	await _swing(false, 0.35, 0.0, "two weapons: the main hand")
+	await _swing(true, 1.2, 0.0, "two weapons: the off hand")
+	await _move(0.6, RUN_SPEED, "running")
+	await _swing(false, 1.0, RUN_SPEED, "a swing of the main hand on the run")
+	await _swing(true, 1.0, RUN_SPEED, "a swing of the off hand on the run")
+	_way = Vector3.LEFT
+	await _move(0.5, RUN_SPEED, "running to his left")
+	await _swing(false, 1.0, RUN_SPEED, "a swing while running to his left")
+	_way = Vector3.FORWARD
+	await _move(0.5, WALK_SPEED, "walking")
+	await _swing(false, 1.1, WALK_SPEED, "a swing at a walk")
+	await _move(0.4, 0.0, "standing")
+	await _sit(true, 1.6, "sitting")
+	# the game stands a seated body that swings: both on the same tick
+	_animator.set_seated(false)
+	await _swing(false, 1.6, 0.0, "a swing from the seat: he gets up swinging")
+	await _move(0.4, 0.0, "standing")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -465,6 +506,8 @@ func _run() -> void:
 		await _take_sit()
 	elif _take == "death":
 		await _take_death()
+	elif _take == "swing":
+		await _take_swing()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])

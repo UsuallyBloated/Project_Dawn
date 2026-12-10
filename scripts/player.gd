@@ -229,6 +229,8 @@ func _ready() -> void:
 	PlayerDeath.player_died.connect(_on_died_in_flight)
 	PlayerDeath.player_died.connect(_on_died_model)
 	PlayerDeath.player_respawned.connect(_on_respawned_model)
+	Combat.player_swung.connect(_on_swung_model)
+	Skills.skill_used.connect(_on_skill_used_model)
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
@@ -931,6 +933,19 @@ func _on_died_model() -> void:
 func _on_respawned_model() -> void:
 	if _race_anim:
 		_race_anim.revived()
+
+
+# The race model swings with the hand the swing went out for. A skill that
+# strikes (Backstab, Kick) is a swing of the main hand; a bow's is not one.
+func _on_swung_model(is_offhand: bool) -> void:
+	if _race_anim:
+		_race_anim.swing(is_offhand)
+
+
+func _on_skill_used_model(skill: SkillData) -> void:
+	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY \
+			and skill.damage_multiplier > 0.0 and not Combat.wields_ranged_weapon():
+		_race_anim.swing()
 
 
 func _on_respawn_camera() -> void:

@@ -52,6 +52,11 @@ extends Node
 # Killed where it sits it falls back from the seat: the death is taken up
 # from the moment its own seat is on the ground (the note `down_at`).
 #
+# A swing is laid over all of that, not played in place of it: the body's
+# script says when it swings (`swing`), and the swing's chest, head and arms go
+# over whatever the legs are doing (RaceOverlay), so he swings standing, on the
+# run, in the air. Clips the notes mark `over` are never played whole.
+#
 # Which clips are gaits, how fast each covers ground at its own rate, from what
 # speed each is used, which one-shots are a gait's own jumps and which are a
 # stand's looks and shifts of weight all come from the model's notes file, so a
@@ -69,6 +74,9 @@ const CLIP_SIT_DOWN: StringName = &"sit_down"
 const CLIP_SIT: StringName = &"sit_idle"
 const CLIP_STAND_UP: StringName = &"stand_up"
 const CLIP_DEATH: StringName = &"death"
+# Laid over the body, not played whole: the main hand's swing and the off hand's.
+const CLIP_SWING_MAIN: StringName = &"swing_r"
+const CLIP_SWING_OFF: StringName = &"swing_l"
 
 # Metres a second. Faster than START is moving; slower than STOP is standing
 # again. Two numbers, so a body moving at about one speed does not flicker
@@ -219,6 +227,9 @@ var _seated: bool = false
 # Dead: the model has fallen (`death`) and lies on that clip's last pose, and
 # nothing else is played, until the body lives again.
 var _dead: bool = false
+# What is laid over the body's clip (a swing), or null for a model with nothing
+# to lay over.
+var _overlay: RaceOverlay
 var _death_down_at: float = 0.0   # seconds into the death at which the seat is on the ground
 # Where in its cycle the gait takes up again after the jump in play: the share
 # a gait's own jump ends in, or under 0 for wherever the gait starts.
@@ -308,6 +319,12 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 					"leaves_at": float(facts.get("leaves_at", 0.0)),
 					"lands_at": float(facts.get("lands_at", 0.0)),
 				})
+	animator._overlay = RaceOverlay.make(player, notes)
+	if animator._overlay != null:
+		for clip: String in clips:
+			var over: String = str((clips[clip] as Dictionary).get("over", ""))
+			if over != "":
+				animator._overlay.add(StringName(clip), StringName(over))
 	model.add_child(animator)
 	# Ahead of the model's AnimationPlayer in the tree, so each frame this reads
 	# the body's turn and sets the clip's rate before the player moves the clip on.
@@ -327,6 +344,8 @@ func _ready() -> void:
 # much of its loop as the body has turned since the last one (backward, if the
 # body has turned back), as far as its fastest rate allows.
 func _process(delta: float) -> void:
+	if _overlay != null:
+		_overlay.advance(delta)
 	var facing: float = _facing()
 	var turned: float = rad_to_deg(wrapf(facing - _geared_facing, -PI, PI))
 	_geared_facing = facing
@@ -422,6 +441,34 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 	_player.play(clip, blend)
 
 
+## The body swings: the main hand's swing, or with `offhand` the off hand's, is
+## laid over whatever the model is doing. A model with no swing ignores it, and
+## so does a dead body.
+func swing(offhand: bool = false) -> void:
+	if _dead or _overlay == null:
+		return
+	_eyes_front()
+	_overlay.play(CLIP_SWING_OFF if offhand and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN)
+
+
+## The body was seen to swing, and nothing says with which hand (another
+## player's hit or miss: the wire names the attacker alone). No hand swings
+## twice while its own swing is still in play, so a swing seen during the main
+## hand's is the off hand's; any other is the main hand's.
+func swing_seen() -> void:
+	swing(_overlay != null and _overlay.clip() == CLIP_SWING_MAIN)
+
+
+## The clip laid over the body (a swing), or &"" for none: for probes.
+func laid_over() -> StringName:
+	return _overlay.clip() if _overlay != null else &""
+
+
+## How much of it shows, 0 to 1: for probes.
+func laid_over_weight() -> float:
+	return _overlay.weight() if _overlay != null and _overlay.is_active() else 0.0
+
+
 ## The body sits down (true) or gets up. Seated, the model plays `sit_down` and
 ## then the seat's loop, whatever the body does, until it is told to get up:
 ## then `stand_up`, unless the body is already moving off or had barely begun to
@@ -485,6 +532,8 @@ func died() -> void:
 	_action = CLIP_DEATH
 	_gait = NOTHING
 	_player.speed_scale = 1.0
+	if _overlay != null:
+		_overlay.drop()
 	if down and _death_down_at > 0.0:
 		_player.play(CLIP_DEATH, DOWN_BLEND)
 		_player.seek(_death_down_at, true)
@@ -815,6 +864,22 @@ func _tend_stand() -> void:
 			_player.play(_fidget, 0.0)
 			_player.seek(at, true)
 			return
+	_stand_at = at
+
+
+# A body that swings is fighting: it does not look round between blows. A look
+# in play gives way to its stand (the look is that stand's loop with the look on
+# top, so the stand takes over at the same point of the loop), and the next
+# look and the next shift of weight are put off.
+func _eyes_front() -> void:
+	_look_loops = maxi(_look_loops, LOOK_LOOPS_MAX)
+	_stand_loops = maxi(_stand_loops, STAND_LOOPS_MIN)
+	if _fidget == &"" or _fidget_to != _stand or _player.current_animation != _fidget:
+		return
+	var at: float = _player.current_animation_position
+	_fidget = &""
+	_player.play(_stand, BLEND)
+	_player.seek(at, true)
 	_stand_at = at
 
 
