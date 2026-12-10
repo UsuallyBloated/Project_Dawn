@@ -351,7 +351,7 @@ const SITE_CLEARINGS := {
 const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
-	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 10.0], [LOOKOUT_TORS[1], 10.0],
+	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 20.0], [LOOKOUT_TORS[1], 20.0],
 ]
 # Nor inside the town's walls, nor on the open ground just outside them (the
 # wall's corners are 71 m from the middle).

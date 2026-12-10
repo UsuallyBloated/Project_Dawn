@@ -189,6 +189,31 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 	tri(a, c, d, color)
 
 
+# A solid drawn face by face (`outward_tri`, `outward_quad`) between these two:
+# every triangle between them is one solid, as a box's are.
+func solid_begin() -> void:
+	_begin_volume()
+
+
+func solid_end(sight_scale: float = 1.0) -> void:
+	_end_volume(sight_scale)
+
+
+# A triangle facing away from `inside`, a point inside the solid, whichever
+# order its corners come in. A front face here is one whose (b - a) x (c - a)
+# points into the solid (as `box` draws them).
+func outward_tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, color: Color) -> void:
+	if (b - a).cross(c - a).dot(inside - a) < 0.0:
+		tri(a, c, b, color)
+	else:
+		tri(a, b, c, color)
+
+
+func outward_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3, color: Color) -> void:
+	outward_tri(a, b, c, inside, color)
+	outward_tri(a, c, d, inside, color)
+
+
 # A box standing on its transform's origin: `size.x` by `size.z` on the
 # ground, `size.y` tall. `top` colours its lid (a wall's walk, a table's top).
 func box(xf: Transform3D, size: Vector3, color: Color, top: Variant = null) -> void:

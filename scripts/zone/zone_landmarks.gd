@@ -618,33 +618,148 @@ func _build_coldrun_bridge() -> void:
 	add_piece(b, "ColdrunBridge", 1200.0)
 
 
-# Two stepped tors, lookouts in the open fields near the town: three flat
-# slabs of stone, the first a jump up from the ground, the second a step up
-# from the first, the third a jump up from the second
-# (docs/design/standing_on_scenery.md). Each slab's top is set from the
-# highest ground under the tor, so the first is a jump from its high side.
+# Two stepped tors, lookouts in the open fields near the town
+# (docs/design/standing_on_scenery.md): seven tiers of weathered stone, each
+# rising a jump or a step over the one below (TOR_TIERS), each set well off the
+# middle of the one below on a turning heading, so the climb winds round the
+# tor. A tier is an angular flat-topped block with straight sides (the obstacle
+# bake makes a solid its outline from above and its highest point, so a lumpy
+# top would be a floor in the air) and its top edge chiselled a little, with a
+# smaller block shouldered against it a hand's breadth lower (TOR_LEDGE), so no
+# tier reads as a disc. Round the foot, tall slabs leaning away, boulders and
+# scree a body walks through. The first tier's top is set from the highest
+# ground under the tor, so it is a jump from its high side.
+const TOR_TIERS := [
+	# [radius on the map, rise over the floor below it]
+	# (a jump's rise plus TOR_LEDGE stays within check_standables.gd's JUMP_REACH)
+	[8.5, 0.8], [7.0, STEP_RISE], [5.9, 0.85], [4.8, STEP_RISE], [3.9, 0.85], [3.0, STEP_RISE], [2.2, 0.85]]
+# How far each tier's middle sits off the one below, and how far the heading
+# it sits off on turns from one tier to the next.
+const TOR_SHIFT := 1.5
+const TOR_TURN := 2.1
+# The chiselled band round a tier's top edge.
+const TOR_BEVEL := 0.12
+# How far under its tier's top the shouldered block's top sits.
+const TOR_LEDGE := 0.12
+# How far a tier's outline can reach from its middle, as a share of its radius
+# (`_rock_outline`: 1.08 at most, stretched 1.3 at most).
+const TOR_REACH := 1.41
+const TOR_STONE := Color(0.50, 0.49, 0.45)
+
+
 func _build_lookout_tors() -> void:
 	var b := LowPoly.new(261)
-	b.standable = true
-	var tiers := [[Vector2(6.5, 6.0), 0.95, 0.0], [Vector2(4.2, 3.8), 0.95 + STEP_RISE, 0.35], [Vector2(2.4, 2.2), 0.95 + STEP_RISE + 0.9, -0.25]]
+	var rng := _rng(261)
 	var n := 0
 	for at in ZoneLayout.LOOKOUT_TORS:
+		var reach: float = TOR_TIERS[0][0] + 0.5
 		var high := -INF
 		var low := INF
-		for dx in [-3.5, 0.0, 3.5]:
-			for dz in [-3.5, 0.0, 3.5]:
-				var g := ground(at + Vector2(dx, dz))
+		for i in 7:
+			for j in 7:
+				var q: Vector2 = at + Vector2(i - 3, j - 3) * (reach / 3.0)
+				if q.distance_to(at) > reach:
+					continue
+				var g := ground(q)
 				high = maxf(high, g)
 				low = minf(low, g)
+		var mid: Vector2 = at
+		var heading := rng.randf() * TAU
+		var floor_y := high
+		b.standable = true
 		var k := 0
-		for tier in tiers:
-			var size: Vector2 = tier[0]
-			var offset := Vector2(tier[2], -float(tier[2]) * 0.5)
-			_slab(b, at + offset, size, low - 1.0 - 0.1 * k, high + float(tier[1]), ZoneProps.STONE_PALE.darkened(0.1 + 0.04 * k), 0.3 * n + 0.2 * k)
+		for tier in TOR_TIERS:
+			if k > 0:
+				mid += Vector2.from_angle(heading) * TOR_SHIFT
+				heading += TOR_TURN
+			floor_y += float(tier[1])
+			var radius := float(tier[0])
+			var color := TOR_STONE.darkened(0.025 * k + rng.randf_range(-0.03, 0.03))
+			_rock_tier(b, _rock_outline(rng, mid, radius), low - 1.0 - 0.1 * k, floor_y, color, rng)
+			var shoulder := mid + Vector2.from_angle(rng.randf() * TAU) * radius * 0.75
+			_rock_tier(b, _rock_outline(rng, shoulder, radius * 0.5), low - 1.05 - 0.1 * k, floor_y - TOR_LEDGE, color.darkened(0.05), rng)
 			k += 1
+		b.standable = false
+		_tor_dressing(b, rng, at, float(TOR_TIERS[0][0]), heading + n)
 		n += 1
-	b.standable = false
 	add_piece(b, "LookoutTors", 900.0)
+
+
+# A convex outline of six corners round `mid` (map), `radius` give or take a
+# fifth, longer one way than the other. Convex because the bake
+# takes a solid's outline as the hull of its corners: a notch would be floor
+# in the air.
+func _rock_outline(rng: RandomNumberGenerator, mid: Vector2, radius: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var stretch := rng.randf_range(1.0, 1.3)
+	var turn := rng.randf() * TAU
+	for i in 6:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / 6.0
+		var r := radius * rng.randf_range(0.8, 1.08)
+		var v := Vector2(cos(a) * r * stretch, sin(a) * r).rotated(turn)
+		pts.append(mid + v)
+	return ZoneObstacleBake.convex_hull(pts)
+
+
+# One tier: `outline` (map) stood from `y_from` to `y_to` (world heights),
+# straight sides, a flat top whose edge is cut back by TOR_BEVEL. Each side its
+# own shade, the top lighter.
+func _rock_tier(b: LowPoly, outline: PackedVector2Array, y_from: float, y_to: float, color: Color, rng: RandomNumberGenerator) -> void:
+	var count := outline.size()
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	mid /= count
+	var bottom: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	for p in outline:
+		bottom.append(ZoneLayout.to_world(p, y_from))
+		edge.append(ZoneLayout.to_world(p, y_to - TOR_BEVEL))
+		var inset := p + (mid - p).normalized() * TOR_BEVEL
+		top.append(ZoneLayout.to_world(inset, y_to))
+	var centre := ZoneLayout.to_world(mid, y_to)
+	var inside := ZoneLayout.to_world(mid, (y_from + y_to) * 0.5)
+	b.solid_begin()
+	for i in count:
+		var j := (i + 1) % count
+		var shade := color.darkened(rng.randf_range(0.0, 0.16))
+		b.outward_quad(bottom[i], bottom[j], edge[j], edge[i], inside, shade)
+		b.outward_quad(edge[i], edge[j], top[j], top[i], inside, shade.lightened(0.05))
+		b.outward_tri(top[i], top[j], centre, inside, color.lightened(0.08))
+	b.solid_end(1.0)
+
+
+# Round a tor's foot: three tall slabs leaning out from it on headings well
+# apart, a few boulders, and scree a body walks through. Each slab and boulder
+# stands clear of the first tier's outline, so it is no solid inside a floor
+# (check_standables.gd HIDDEN).
+func _tor_dressing(b: LowPoly, rng: RandomNumberGenerator, at: Vector2, radius: float, heading: float) -> void:
+	for i in 3:
+		var a := heading + i * TAU / 3.0 + rng.randf_range(-0.3, 0.3)
+		# Past the first tier's widest reach by more than the slab's own depth.
+		var p := at + Vector2.from_angle(a) * (radius * TOR_REACH + 3.0 + rng.randf_range(0.0, 1.0))
+		var tall := rng.randf_range(4.0, 6.5)
+		var foot := ZoneLayout.to_world(p, ground(p) - 0.3)
+		var out := foot - ZoneLayout.to_world(at, foot.y)
+		out = out.normalized()
+		var tilt := rng.randf_range(0.12, 0.25)
+		var up := (Vector3.UP * cos(tilt) + out * sin(tilt)).normalized()
+		var side := up.cross(out).normalized()
+		var lean := Transform3D(Basis(side, up, side.cross(up)), foot)
+		b.blob(lean * Transform3D(Basis(), Vector3(0, tall * 0.5, 0)), Vector3(1.7, tall * 0.5, 0.8) * rng.randf_range(0.9, 1.1), 0.15, TOR_STONE.darkened(0.12))
+	for i in 4:
+		var a := heading + PI / 3.0 + i * TAU / 4.0 + rng.randf_range(-0.4, 0.4)
+		var p := at + Vector2.from_angle(a) * (radius * TOR_REACH + 2.8 + rng.randf_range(0.0, 1.5))
+		var s := rng.randf_range(1.2, 2.2)
+		b.blob(stand(p, rng.randf() * TAU, s * 0.35), Vector3(1.1, 0.8, 1.0) * s * 0.5, 0.25, TOR_STONE.darkened(rng.randf_range(0.05, 0.18)))
+	b.solid = false
+	for i in 26:
+		var a := rng.randf() * TAU
+		var p := at + Vector2.from_angle(a) * (radius * rng.randf_range(1.0, TOR_REACH) + rng.randf_range(0.2, 2.0))
+		var s := rng.randf_range(0.12, 0.3)
+		b.blob(stand(p, rng.randf() * TAU, s * 0.3), Vector3(1.2, 0.7, 1.0) * s, 0.3, TOR_STONE.darkened(rng.randf_range(0.0, 0.2)))
+	b.solid = true
 
 
 # A flat-topped block on the map: `size` across (map x and z), from `y_from`
