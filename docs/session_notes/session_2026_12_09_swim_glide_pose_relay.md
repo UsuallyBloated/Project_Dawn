@@ -180,9 +180,42 @@ random plate walked across the edge of a random river's reach where the river st
 floor (a wall of water) and was set afloat 0.7 m up. The zone cannot have such an edge (the
 compiled waters are held closed), so the soak now reads the surface at each end of the step
 whatever the ground and counts a step in across an open edge without judging its lift (server
-`d26ce3b`); the crash input passes and is in the corpus; the hour reran. Foam:
+`d26ce3b`); the crash input passes and is in the corpus; the hour reran, clean (19.5 million
+walks). Foam:
 `docs/design/handoff_river_foam.md`. Standing on scenery: `docs/design/standing_on_scenery.md`,
 seven decisions for the user.
+
+## 12. Standing on scenery built (server `ec8f09c`, `fa5af01`, `915063f`; client `a2465f9`)
+
+The user: "yes to all seven, go ahead and build it". Slices 1 and 2 together, on
+`feat/swimming-air`, local, no wire change, no migration; the design's section 9 has the
+as-built detail. The server: obstacle file version 2 with a standable flag; a body's span
+(feet, and a 0.5 m step on foot) decides what meets it; the floor is the higher of the ground
+and a standable top within the step; a top over the head is a ceiling, over the body's whole
+radius; the jump is simulated (7 m/s, the exact parabola, 1.225 m) and taken only from a
+footing; mobs and pets step and walk under the same way and never jump. The old per-tick fall
+step lost 0.17 m off a jump's top, so the integrator is now exact. The client mirrors the rule
+(`check_obstacle_rule.gd` replays step, top and ceiling answers) and its remote hop is gone.
+
+Content: the Coldrun bridge, two lookout tors, the Ossuary's dais (a column sunk 5 m into the
+hill, its spires and stones lifted onto it), the Wraith Gate's and the crypt's steps.
+`tools/check_standables.gd` holds every top reachable, leavable, dry, out of the 1.1 to 1.4 m
+band (the client's jump peaks at 1.28 m, the server's at 1.225) and hiding no sunk column; its
+first run found the dais's foot stones and arch bases, now lifted. `nobody_jumps_out_of_the_zone`
+runs the real step from every free walkable triangle with the jump held; its first runs
+flagged starts that `place` had moved out of a crag past the mountain face, so it starts only
+from free ground (`place` not knowing the zone's edge is flagged). The exporter's default
+output is the deploy checkout: it wrote there once and was reverted at once.
+
+Found on the way: `a_swimmer_is_carried_down_a_river_and_can_swim_up_it` failed 1 run in 3
+alone, reading 0.96 m/s for a 1.2 m/s current by the wall clock (the world loop delays a late
+tick). It now takes the median drift between consecutive Positions (`median_step`, now
+horizontal); 5 of 5 pass and a river at 0.9 fails it. The crest drop of
+`probe_zone_world_loads.gd` sat inside the new dais and moved 22 m off it.
+
+Green: the server suite (559 unit, 220 world, the rest), fmt and clippy; all 24 client checks
+and all 39 probes against the branch. Sheet: `standing_on_scenery_checklist.md` (36 rows).
+Renders: `F:\Projects\terrain_sample_renders\standing_pass_1`. Rule A11.
 
 ## Left
 
@@ -191,6 +224,8 @@ seven decisions for the user.
   40% height, the crouch's lean, the swimmer's depth.
 - The user's eye on the mountains' foot, the Wraith Gate and the river renders.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
-- A fuzz hour on `walk` with rivers in it (the corpus there predates them).
+- Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
+  renders.
+- A fuzz hour on `walk` with the standable blocks and bridges in it.
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.

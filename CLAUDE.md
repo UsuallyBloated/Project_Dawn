@@ -4461,7 +4461,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   that the soak's wade-in rule assumed every water's edge is closed (a body far off a tiny random
   plate walked into a river standing over the floor); not a server fault, since the compiled
   waters are held closed, and the soak now judges the lift against the surface (server
-  `d26ce3b`); the hour reran on it. (2) Foam at the chute and the mouth, handed off:
+  `d26ce3b`); the hour reran on it, clean (19.5 million walks). (2) Foam at the chute and the mouth, handed off:
   `docs/design/handoff_river_foam.md` (client only, its own worktree `feat/river-foam`). (3)
   **Standing on scenery DESIGNED: `docs/design/standing_on_scenery.md`, seven decisions waiting
   on the user (its section 8), nothing built**: a standable flag on flat-topped pieces, the floor
@@ -4470,6 +4470,33 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   step, the jump simulated by the server (the `jumping` flag starts a jump from the ground and
   nothing else), mobs stepping up but never jumping (the evade rule covers a jumped-to perch), a
   bridge over the Coldrun and the dais and steps made real first; no wire change.
+  **ALL SEVEN DECIDED 2026-12-09 (user: "yes to all seven, go ahead and build it"), each as
+  recommended, and slices 1 and 2 BUILT the same day on `feat/swimming-air` in both repos,
+  local** (server `ec8f09c`, `fa5af01`, `915063f`; client `a2465f9`, rule A11 `1864c44`;
+  `standing_on_scenery_checklist.md`, 36 rows, `6748cce`; no wire change, no migration; the
+  design's section 9 "As built"). The obstacle file (version 2) carries a standable flag; a
+  body's span decides what meets it (a solid with its base 2 m or more over the feet is walked
+  or swum under; any other column meets it from the ground up; a standable top meets it only
+  above the 0.5 m step), the floor is the higher of the ground and a standable top within the
+  step, and a top over the head is a ceiling. The server simulates the jump (7 m/s, 20 m/s²,
+  the exact parabola: 1.225 m), taken only from a footing and not afloat, flying, dead, rooted,
+  stunned or mezzed; a fall counts from its top. Mobs and pets step up and walk under by the
+  same rule and never jump. The client's body mirrors it (`check_obstacle_rule.gd` replays the
+  server's step, top and ceiling answers); the remote hop is retired (the arc arrives in the
+  Positions). Content: a bridge over the Coldrun, two lookout tors of three tiers, the
+  Ossuary's dais, the Wraith Gate's and the crypt's steps; obstacles 44,742 prisms.
+  `tools/check_standables.gd` (now 24 checks) holds every top reachable, leavable, dry, out of
+  the client's jump band and hiding nothing; `nobody_jumps_out_of_the_zone` runs the real
+  step from every walkable triangle with the jump held. Tests: eleven new server tests, the
+  walk soak with standable blocks and bridges, `probe_standing_on_scenery.gd`; the suite 559
+  unit and 220 world, fmt and clippy clean; all 24 checks and 39 probes green. Found on the
+  way: the river test measured the current by the wall clock and failed 1 run in 3 on a loaded
+  machine (the world loop delays a late tick); it now measures per tick. Renders:
+  `F:\Projects\terrain_sample_renders\standing_pass_1`. **Flagged:** `place` does not know the
+  zone's edge (a body moved out of a crag at the mountains' foot could be set past the face);
+  the client's jump peaks at 1.28 m against the server's 1.225 (content stays out of the band);
+  a refused jump still sends the `PlayerJumped` cue; no integration test of a mob below a tor;
+  upstairs is slice 3, later.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

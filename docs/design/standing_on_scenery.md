@@ -164,3 +164,54 @@ Climbing; ladders; moving platforms; boats; player-placed objects; standing on o
    real; two or three flat-topped lookouts reached by a jump. *Recommended.*
 7. **Order.** Slice 1, then slice 2, both on `feat/swimming-air` with the rest of the terrain
    work, shipping with it; upstairs later. *Recommended.*
+
+**All seven DECIDED 2026-12-09 (user: "yes to all seven, go ahead and build it"), each as
+recommended.**
+
+## 9. As built (2026-12-09)
+
+Slices 1 and 2 together, on `feat/swimming-air` in both repos (server `ec8f09c`, `fa5af01`
+and `915063f`; client `a2465f9`, the sheet `6748cce`, rule A11 `1864c44`; local, not pushed).
+No wire change, no migration. Where it differs from section 3, or adds to it:
+
+- **The span rule (3.3), as written in code.** A body's span is its feet and how far up it
+  may step (`Span::on_foot`: 0.5 m; `Span::in_air`: 0). A prism whose base is at least a body
+  height (2 m) above the feet never meets the body (walked or swum under). Otherwise a solid
+  that is not standable meets it from the ground up, whatever its base (a column: a tree's
+  crown over a crouching body is still a tree), and a standable one meets it only if its top
+  is above feet plus the span's step. So "a solid entirely under the body is walked over"
+  holds for standable tops only; nobody walks over a rock.
+- **The ceiling** is asked over the body's whole radius, not at its middle (a body under a
+  deck's edge is under the deck), and stops a rising jump and a rising swimmer.
+- **The fall integrator is the exact parabola** (`vy - g dt`, `y + vy dt - g dt² / 2`): the
+  old per-tick step lost 0.17 m off a jump's top at 20 Hz. The server's jump peaks at 1.225 m;
+  the client's body, integrated per frame by Godot, at about 1.28 m. Content keeps out of that
+  gap (below).
+- **Content rules**, held by `tools/check_standables.gd` in `check_all.ps1` (24 checks now):
+  every standable top can be reached from walkable ground or another top by a step or a jump
+  (REACH, a jump's reach taken as 1.0 m), can be left the same way (LEAVE), is not under
+  water (DRY), has no rise in the band 1.1 to 1.4 m that the client reaches and the server
+  might not (JUMP), and hides no column whose top is under the floor (HIDDEN: a spire's foot
+  stone sunk in the dais would be a wall nobody can see). 21 tops, no failure.
+- **The walk-out proof jumps.** `nobody_jumps_out_of_the_zone` runs the real body step from
+  every free walkable triangle with the jump held, over the compiled obstacles; no jumper
+  stands on unreached ground that runs to the plate's edge or spreads past eight triangles,
+  and single-triangle ledges a jump reaches are perches the evade rule covers.
+- **The remote hop is retired.** A peer's jump arrives as its Positions; the `PlayerJumped`
+  cue is still sent and `RemotePlayer.play_jump` kept as the hook for a jump clip.
+- **The content.** The Coldrun bridge (map 1260, 693: a deck at 29.0 m, 0.3 m thick, 4 m
+  wide, 30 m long, rails, three piers, steps at both ends); two lookout tors (map 226, 292 and
+  -414, 228: three tiers 0.95, 1.4 and 2.3 m above the high side's ground); the Ossuary's
+  dais (a standable column 29.6 m round sunk 5 m into the hill, so it has no underside to walk
+  under; the spires, arches and stones on it stand on its top); the Wraith Gate's steps and
+  the crypt's two slabs at 0.45 m each. Renders: `F:\Projects\terrain_sample_renders\standing_pass_1`.
+- **Mobs and pets** step and walk under by the same span and never jump (`Span::on_foot` in
+  their step, `footing` for their height); there is no integration test of a mob held below a
+  tor, the rule being the stuck clock's, which is tested below cliffs.
+- **The walk soak** stands columns, standable blocks (some lifted, some sunk) and bridges on
+  its random grounds and jumps; its tick rules hold a body never inside a solid it meets,
+  never on a top it did not step or jump onto, and never under a top it was not under.
+- **Flagged, not built:** `place` does not know the zone's edge, so a body moved out of a crag
+  at the mountains' foot could be set past the face (only if new rocks ever cover a saved
+  position); the dais's outer 0.4 m band is a floor at the dais's height; a refused jump still
+  sends the `PlayerJumped` cue (cosmetic); upstairs (slice 3).
