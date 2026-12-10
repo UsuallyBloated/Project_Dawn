@@ -163,5 +163,31 @@ func _run() -> void:
 	_check(peak > 0.1 and peak + ZoneObstacles.BODY_HEIGHT <= 2.5 + 0.001 and absf(under.global_position.y) < 0.02,
 		"a jump under the bridge stops with the head at its underside (top %.3f)" % peak)
 
+	# Up a ramp under a deck: the body stops where its head would meet the
+	# underside, as the server's body does (terrain.rs `head_meets_underside`).
+	# The ramp rises 0.1 m a metre east of x 40; the deck's underside is 2.6 m
+	# up, so the head meets it where the ramp is 0.6 m high, at x 46.
+	under.queue_free()
+	var ramp_body := StaticBody3D.new()
+	var ramp_shape := CollisionShape3D.new()
+	var ramp_plane := WorldBoundaryShape3D.new()
+	var tilt := atan(0.1)
+	ramp_plane.plane = Plane(Vector3(-sin(tilt), cos(tilt), 0.0), 0.0)
+	ramp_shape.shape = ramp_plane
+	ramp_body.add_child(ramp_shape)
+	ramp_body.position = Vector3(40.0, 0.0, 0.0)
+	root.add_child(ramp_body)
+	var floats := PackedFloat32Array()
+	floats.append_array(_box(40.0, 60.0, 2.6, 2.9))
+	var ramp_deck := ZoneObstacles.from_bytes(ZoneObstacles.encode_file(1, floats))
+	var climber := _body_at(41.0, ramp_deck)
+	climber.global_position.y = 0.15
+	await _wait_physics(10)
+	await _run_east(climber, 50.0, 240)
+	await _wait_physics(5)
+	_check(climber.global_position.x > 45.0 and climber.global_position.y + ZoneObstacles.BODY_HEIGHT <= 2.6 + 0.0001,
+		"a body walking up a ramp under a deck stops with its head under it (x %.3f, head %.4f)" % [
+			climber.global_position.x, climber.global_position.y + ZoneObstacles.BODY_HEIGHT])
+
 	print("standing on scenery probe: %d failed" % _fails)
 	quit(1 if _fails > 0 else 0)

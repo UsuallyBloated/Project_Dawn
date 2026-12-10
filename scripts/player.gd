@@ -687,6 +687,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		move_and_slide()
 		_deck_step(terrain, feet_before, grounded)
+		_hold_head_under(frame_start, feet_before, grounded)
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -762,6 +763,22 @@ func _deck_step(terrain: TerrainMesh, feet_before: float, grounded: bool) -> voi
 		_on_deck = true
 	else:
 		_on_deck = false
+
+# A step up a slope or onto a top under a deck is not taken where it would put
+# the head into the deck's underside: the body stays where its frame began.
+# The server's rule (terrain.rs `head_meets_underside`): the obstacle step
+# judges the body by its feet before the step, so the deck that cleared the
+# head there would otherwise let the head into it. A body that began inside a
+# solid is left to the obstacle step, which puts it out.
+func _hold_head_under(frame_start: Vector2, feet_before: float, grounded: bool) -> void:
+	if _obstacles == null or not grounded or velocity.y > 0.0 or global_position.y <= feet_before:
+		return
+	if not _obstacles.is_free_at(frame_start, ZoneObstacles.BODY_RADIUS, Vector2(feet_before, ZoneObstacles.STEP_UP)):
+		return
+	var over := _obstacles.ceiling(Vector2(global_position.x, global_position.z),
+		ZoneObstacles.BODY_RADIUS, feet_before + ZoneObstacles.BODY_HEIGHT)
+	if not is_nan(over) and global_position.y + ZoneObstacles.BODY_HEIGHT > over:
+		global_position = Vector3(frame_start.x, feet_before, frame_start.y)
 
 # Whether a Move is due: one per server tick (20 Hz), whatever the frame rate.
 # What is left over after a send is carried, so the average rate stays exact
