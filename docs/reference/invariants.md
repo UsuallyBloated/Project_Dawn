@@ -391,8 +391,10 @@ Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 `no_jump_reaches_a_block_higher_than_a_jump`,
 `a_jump_is_taken_only_from_a_footing_and_a_fall_counts_from_its_top`,
 `a_body_walks_under_a_bridge_and_a_jump_under_it_stops_at_its_underside`,
-`nobody_jumps_out_of_the_zone`, `probe_standing_on_scenery.gd`, `check_standables.gd`, and
-the walk soak, which stands columns, standable blocks and bridges on its grounds and jumps
+`nobody_jumps_out_of_the_zone`, `a_step_bent_onto_a_top_stands_on_it` (a step bent along a
+hillside onto a top stands on it: the walk soak's find of 2026-12-10),
+`probe_standing_on_scenery.gd`, `check_standables.gd`, and the walk soak, which stands
+columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
