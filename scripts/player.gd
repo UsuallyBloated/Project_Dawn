@@ -252,6 +252,8 @@ func _cancel_jump_windup() -> void:
 
 func _enter_state(new_state: PlayerState) -> void:
 	state = new_state
+	if _race_anim:
+		_race_anim.set_seated(state == PlayerState.SITTING)
 	var shape := collision_shape.shape as CapsuleShape3D
 	match state:
 		PlayerState.CROUCHING:

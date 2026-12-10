@@ -51,6 +51,9 @@ const FRONT_AT := Vector3(0.0, 0.6, 0.0)
 # one side, and staying where it is while he turns.
 const FEET_FROM := Vector3(-1.5, 0.75, -2.0)
 const FEET_AT := Vector3(0.0, 0.38, 0.0)
+# Sitting: the first camera low at his front left quarter, where the arms and the knees show.
+const SIT_FROM := Vector3(-2.1, 0.7, -1.7)
+const SIT_AT := Vector3(0.0, 0.36, 0.15)
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
@@ -386,6 +389,28 @@ func _take_turn() -> void:
 	await _move(0.8, 0.0, "standing")
 
 
+# He sits and gets up as scripts/player.gd tells the animator: on the tick the body's state
+# changes, with the body standing where it is.
+func _sit(seated: bool, seconds: float, doing: String) -> void:
+	_animator.set_seated(seated)
+	await _move(seconds, 0.0, doing)
+
+
+func _take_sit() -> void:
+	_first_from = SIT_FROM
+	_first_at = SIT_AT
+	await _move(1.0, 0.0, "standing")
+	await _sit(true, 4.2, "sitting down, and sitting")
+	await _sit(false, 1.8, "getting up")
+	await _move(0.6, 0.0, "standing")
+	await _sit(true, 2.4, "sitting down again")
+	_animator.set_seated(false)
+	await _move(1.2, RUN_SPEED, "running off from where he sat")
+	await _move(0.8, 0.0, "standing")
+	await _sit(true, 0.25, "starting to sit")
+	await _sit(false, 1.2, "told to stand before he is half way down")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -413,6 +438,8 @@ func _run() -> void:
 		await _take_strafe()
 	elif _take == "turn":
 		await _take_turn()
+	elif _take == "sit":
+		await _take_sit()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])

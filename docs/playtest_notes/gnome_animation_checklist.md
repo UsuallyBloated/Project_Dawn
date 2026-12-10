@@ -35,6 +35,9 @@ wire.
 | `turn_left`, `turn_right` | the shuffle round while a standing body is turned (the right-drag turns it): two steps to a loop, 80 degrees of turn to a loop. The inside foot lifts and is set down opened 32 degrees the way he turns, the body comes round over it, the outside foot follows and is set down beside it. Each foot is down three fifths of the time and lifts 2.5 cm; the head looks 9 degrees into the turn and the chest 4. `turn_right` is the mirror | same file, the `TURN_` numbers |
 | How the turn is played | geared to the turn itself: each frame the clip is moved on by as much of its loop as the body turned, so a foot that is down stays where it was put however unevenly the mouse moves, and the feet stop the moment the body does. He starts stepping when the body turns faster than 40 degrees a second and stops under 25; a turn faster than 480 degrees a second is faster than the feet go, and they slide | `TURN_START_SPEED`, `TURN_STOP_SPEED`, `TURN_RATE_MAX` in `scripts/race_animator.gd` |
 | `turn_left_close_0` to `_9`, `turn_right_close_0` to `_9` | the steps that end a turn (0.4 s): one for every second frame of the loop, each beginning in the loop's own pose there. The foot in the air (or the one further from home) steps home first, then the other, the body over whichever is down; it ends in the stand (a left turn's on the left foot, a right turn's on the right). The game plays the one nearest where the turning stopped, 0.06 s after it stops | same file, the `CLOSE_` numbers; `TURN_REST` in `scripts/race_animator.gd` |
+| `sit_down` | sitting down (0.87 s), from the stand: the hips reach back and down with the arms out in front, the seat is on the ground at frame 15 of 26, then the trunk rocks back a little and comes forward and each arm settles onto its knee. The feet stay where they stood | `tools/blender/gnome_clips.py`, `SIT_DOWN_GO` (how far each part has gone, frame by frame) and `SIT_DOWN_ADD` (what is put on top on the way) |
+| `sit_idle` | the seat (a 3.2 s loop): on the ground behind where the feet stand, knees up, the left forearm across the left knee, the right hand on the right knee, a little onto the right hip; he breathes and the head wanders | same file, the `SEAT_` numbers |
+| `stand_up` | getting up (1.0 s), from the seat: he leans in over his knees, the hips come up over the feet into a squat, the legs push and the arms come down last. Not the way down run backward | same file, `STAND_UP_GO` and `STAND_UP_ADD` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -120,6 +123,21 @@ against the ground look down at them, or stand a second seat beside him (section
 - [ ] **Turn, and press W in the middle of it** → off at a run with no hitch. **Turn, and press Space** → the standing jump, wound up first, then he stands. notes:
 - [ ] **Run in a tight curve** → the run throughout: the shuffle is only for a body that stands. notes:
 - [ ] **Judge the turn** → the size of the steps (two to every 80 degrees), how high the feet lift, how far the head and chest lead, the steps home at the end, and the slow turn under 40 degrees a second: what would you change? notes:
+
+## 2e — Sitting down, sitting and getting up (added 2026-12-10)
+Sit and stand with your sit key. A seated Gnome used to stand there breathing.
+- [ ] **Stand still and sit** → he reaches back with his hips, arms out in front, lowers himself onto the ground and settles: knees up, the left forearm across the left knee, the right hand on the right knee. His feet stay where he stood. notes:
+- [ ] **Stay seated half a minute** → he breathes and his head wanders; nothing else moves. notes:
+- [ ] **Stand** → he leans in over his knees, his hips come up over his feet into a squat and he pushes up; the arms come down last. His feet stay where they were. notes:
+- [ ] **Sit, then press W** → he is off at a run at once; he does not get up on the spot while the body slides away. notes:
+- [ ] **Sit and stand again inside a quarter of a second** → he straightens back up without going to the ground. notes:
+- [ ] **Sit, and turn with the right-drag** → he is carried round where he sits (a seated turn has no steps of its own). notes:
+- [ ] **Sit and do something that stands you** (a cast, taking a hit) → he gets up. notes:
+- [ ] **Judge the seat and the two ways** → how he sits (knees up, leaning in over them), how far back, the time each way takes (0.87 s down, 1.0 s up), the arms: what would you change? notes:
+
+Other players do not see you sit on this branch: they are told who is sitting by the pose
+relay, which is on the swimming branch (`feat/swimming-air`). When the two meet, the relay
+calls `RaceAnimator.set_seated` from `RemotePlayer._draw_pose` and the same clips play.
 
 ## 3 — Other players (two seats, both on this branch)
 Run two copies from the editor (Debug, Customize Run Instances, two instances) and log a

@@ -43,6 +43,11 @@ extends Node
 # else is read from movement, so your own character and everyone else's animate
 # the same way.
 #
+# Sitting is not read from movement either: a seated body is one that stands
+# still. The body's script says when it sits and when it gets up (`set_seated`):
+# the model sits down, plays the seat's loop until told otherwise, and gets up,
+# or is blended straight onto its feet when the body is already moving off.
+#
 # Which clips are gaits, how fast each covers ground at its own rate, from what
 # speed each is used, which one-shots are a gait's own jumps and which are a
 # stand's looks and shifts of weight all come from the model's notes file, so a
@@ -56,6 +61,9 @@ const CLIP_WINDUP: StringName = &"windup"
 const CLIP_JUMP: StringName = &"jump"
 const CLIP_FALL: StringName = &"fall"
 const CLIP_LAND: StringName = &"land"
+const CLIP_SIT_DOWN: StringName = &"sit_down"
+const CLIP_SIT: StringName = &"sit_idle"
+const CLIP_STAND_UP: StringName = &"stand_up"
 
 # Metres a second. Faster than START is moving; slower than STOP is standing
 # again. Two numbers, so a body moving at about one speed does not flicker
@@ -90,6 +98,14 @@ const LAND_BLEND: float = 0.08
 # the movement takes the model back (a jump called off without a word).
 const WINDUP_BLEND: float = 0.06
 const WINDUP_GRACE: float = 0.25
+# Sitting down and getting up blend in over SIT_BLEND from whatever the model
+# was doing. A body told to get up before it is SIT_COMMITTED of the way through
+# sitting down, or one that is already moving off, is blended back onto its feet
+# in RISE_BLEND: getting up starts from the ground, and that body is not on it
+# (or is not waiting).
+const SIT_BLEND: float = 0.12
+const SIT_COMMITTED: float = 0.5
+const RISE_BLEND: float = 0.2
 # A landing told sooner than this after the jump is the take-off frame's own
 # floor contact, not a landing.
 const MIN_AIR_TIME: float = 0.1
@@ -184,6 +200,9 @@ var _owed: float = 0.0            # degrees the body has turned that the turn in
 var _action: StringName = &""
 var _airborne: bool = false
 var _air_time: float = 0.0
+# Seated: the model sits down and plays the seat, whatever the body's movement
+# would choose, until it is told to get up.
+var _seated: bool = false
 # Where in its cycle the gait takes up again after the jump in play: the share
 # a gait's own jump ends in, or under 0 for wherever the gait starts.
 var _stride_after: float = -1.0
@@ -332,6 +351,13 @@ func _physics_process(delta: float) -> void:
 	var own := Vector2(step.dot(Vector2(left.x, left.z)), step.dot(Vector2(ahead.x, ahead.z)))
 	_drift = _drift.lerp(own / delta, settle)
 	_heading = _heading_now()
+	if _seated:
+		# Sitting down runs to its last pose, which is the seat's first: the
+		# seat's loop takes over with nothing to blend.
+		if _action == CLIP_SIT_DOWN and not _player.is_playing():
+			_action = &""
+			_player.play(CLIP_SIT, 0.0)
+		return
 	if _airborne:
 		_air_time += delta
 		# The jump runs out while the body is still coming down (off a ledge,
@@ -349,6 +375,12 @@ func _physics_process(delta: float) -> void:
 		_action = &""
 		_gait = NOTHING
 	elif _action != &"":
+		if _action == CLIP_STAND_UP and _speed > MOVE_START_SPEED:
+			# moving off before he is up: the gait takes him from where he is
+			_action = &""
+			_gait = NOTHING
+			_choose_clip(RISE_BLEND)
+			return
 		if not _near_end():
 			return
 		_action = &""
@@ -369,11 +401,52 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 	_player.play(clip, blend)
 
 
+## The body sits down (true) or gets up. Seated, the model plays `sit_down` and
+## then the seat's loop, whatever the body does, until it is told to get up:
+## then `stand_up`, unless the body is already moving off or had barely begun to
+## sit, when it is blended straight back onto its feet. `at_once` puts a body
+## that is already seated (a player who comes into view sitting) in the seat
+## with no sitting down. A model with no seat ignores it.
+func set_seated(seated: bool, at_once: bool = false) -> void:
+	if seated == _seated or not _player.has_animation(CLIP_SIT):
+		return
+	_seated = seated
+	_airborne = false
+	_stride_after = -1.0
+	_turn = 0.0
+	_fidget = &""
+	_player.speed_scale = 1.0
+	if seated:
+		_gait = NOTHING
+		if at_once or not _player.has_animation(CLIP_SIT_DOWN):
+			_action = &""
+			_player.play(CLIP_SIT, 0.0 if at_once else BLEND)
+		else:
+			_action = CLIP_SIT_DOWN
+			_player.play(CLIP_SIT_DOWN, SIT_BLEND)
+		return
+	var barely: bool = _action == CLIP_SIT_DOWN and _player.is_playing() \
+			and _player.current_animation_position < SIT_COMMITTED * _player.current_animation_length
+	_action = &""
+	_gait = NOTHING
+	if barely or _speed > MOVE_START_SPEED or not _player.has_animation(CLIP_STAND_UP):
+		_choose_clip(RISE_BLEND)
+	else:
+		play_once(CLIP_STAND_UP, SIT_BLEND)
+
+
+## Whether the model is seated (or sitting down): for probes.
+func is_seated() -> bool:
+	return _seated
+
+
 ## A jump is asked for. Standing, the model first bends its knees and springs
 ## (the `windup` clip) and the body should leave the ground only as that ends:
 ## this returns the seconds to wait before `jumped`. Moving, already in the
 ## air, or on a model with no wind-up, it plays nothing and returns 0: jump now.
 func wind_up() -> float:
+	if _seated:
+		return 0.0
 	if _action == CLIP_WINDUP:
 		return maxf(_windup_left, 0.0)
 	if _airborne or _speed > MOVE_START_SPEED or not _player.has_animation(CLIP_WINDUP):
@@ -386,6 +459,7 @@ func wind_up() -> float:
 ## The body has left the ground in a jump. Out of a gait with leaps of its own
 ## it plays the one that suits the stride; otherwise the standing jump.
 func jumped() -> void:
+	_seated = false          # a body in the air is not sitting, whatever it was last told
 	var leap: Dictionary = _gait_jump()
 	var clip: StringName = leap.get("clip", CLIP_JUMP)
 	if not _player.has_animation(clip):
@@ -419,7 +493,7 @@ func landed() -> void:
 func stop_actions() -> void:
 	_airborne = false
 	_stride_after = -1.0
-	if _action == &"":
+	if _action == &"" or _seated:
 		return
 	_action = &""
 	_gait = NOTHING

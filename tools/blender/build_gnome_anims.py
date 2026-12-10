@@ -58,6 +58,7 @@ TURNED_SLACK = 0.001     # metres a leg joint of a gait run to one side may sit 
 TURN_SLIP = 0.0005       # metres a foot on the ground may move over it while he turns on the spot
 TURN_STEP = 0.02         # metres a stepping foot must clear the ground by, turning on the spot
 CLOSE_DOWN = 0.001       # metres off the ground under which a foot is down, in a turn's close
+SEAT_PARTS = ("DEF-spine", "DEF-pelvis", "DEF-thigh")   # what he sits on
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -318,6 +319,35 @@ def check_land(name, rig, scene, measure, rest, sole, checks):
     arms_clear(name, rig, scene, measure, frames, checks)
 
 
+def check_sit(name, rig, scene, measure, rest, sole, checks):
+    """Sitting down, the seat and getting up: both feet stay on the ground, nothing goes
+    under it, and through the frames the clip says he is `seated` the seat is on it."""
+    clip = clips.CLIPS[name]
+    frames = clip["frames"]
+    straightest, off, under = 0.0, 0.0, 0.0
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+            off = max(off, abs(measure.lowest(("DEF-foot", "DEF-toe"), side) - sole))
+        under = max(under, sole - measure.lowest())
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(off <= GROUND_SLACK, "%s: both feet stay on the ground (furthest off %.3f m)" % (name, off))
+    checks.need(under <= GROUND_SLACK, "%s: nothing goes under the ground (deepest %.3f m)" % (name, under))
+    first, last = clip["seated"]
+    lifted = 0.0
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        lifted = max(lifted, abs(measure.lowest(SEAT_PARTS) - sole))
+    checks.need(lifted <= GROUND_SLACK,
+                "%s: he sits on the ground from frame %d to %d (the seat furthest off it %.3f m)" % (
+                    name, first, last, lifted))
+    arms_clear(name, rig, scene, measure, frames, checks)
+    if clip["loop"]:
+        check_loop(rig, scene, name, frames, checks)
+
+
 def check_seam(rig, scene, first, second, checks):
     """One clip ends in the pose the next begins with: (clip, frame) pairs."""
     rig.show(first[0])
@@ -350,6 +380,8 @@ def check_shift(name, rig, scene, checks):
         name, clip["from_idle"], clip["to_idle"], worst))
 
 
+# Seated, the hips are on the ground and each leg runs from them to a foot on the ground.
+SEATED = ("hips", "thigh L", "thigh R", "shin L", "shin R")
 # The pieces the jump is held to: name -> (the bone at one end, the bone at the other; None is
 # the first bone's own tail) and the part of the trunk it hangs from.
 PIECES = {"head": ("DEF-spine.006", None, None), "chest": ("DEF-spine.003", None, None),
@@ -375,12 +407,15 @@ def check_alive(rig, scene, checks):
     rides the chest rigidly is held, however the chest moves; so is a hand that stays put in
     the air while the body moves under it). The head, the chest and the hips are measured on
     the screen alone, with the game's own rise and fall added in the air. A foot on the
-    ground is where it should be: feet are measured only in the air.
+    ground is where it should be: feet are measured only in the air. So is a seat on the
+    ground: sitting down and getting up, the hips and the legs between them and the feet are
+    measured only while he is off it.
 
     The wind-up, the jump and the landing are one line, as a standing jump on flat ground
     plays them (the landing from its second frame: its first is the moment the jump ends on),
     so a piece held across a seam is counted whole. A running jump is a line of its own, from
-    the frame it leaves the run to the frame it meets it again. The fall is a loop and is
+    the frame it leaves the run to the frame it meets it again. Sitting down and getting up
+    are a line each. The fall is a loop and is
     measured once round and far enough on that a hold across its seam is counted whole too."""
     def shot(clip, frame, lift, _in_air=False):
         rig.show(clip)
@@ -396,7 +431,8 @@ def check_alive(rig, scene, checks):
                 found[name] = [ends, (inside @ ends[0], inside @ ends[1])]
         return found
 
-    # (clip, frame, the game's lift, whether the feet are off the ground from here to the next)
+    # (clip, frame, the game's lift, whether the feet are off the ground from here to the next;
+    # or, in place of that, the pieces that are on the ground from here to the next)
     jump = ([("windup", f, 0.0, f == clips.WINDUP_FRAMES) for f in range(clips.WINDUP_FRAMES + 1)]
             + [("jump", f, clips.jump_height(f), f < clips.JUMP_FRAMES)
                for f in range(1, clips.JUMP_FRAMES + 1)]
@@ -409,6 +445,11 @@ def check_alive(rig, scene, checks):
     for name, clip in clips.CLIPS.items():
         if "of_gait" in clip:
             lines[name] = [(name, f, clips.jump_height(f), f < clip["frames"])
+                           for f in range(clip["frames"] + 1)]
+    for name, clip in clips.CLIPS.items():
+        if clip.get("kind") == "sit":
+            first, last = clip["seated"]
+            lines[name] = [(name, f, 0.0, frozenset(("foot L", "foot R") + (SEATED if first <= f < last else ())))
                            for f in range(clip["frames"] + 1)]
     for title, frames in lines.items():
         shots = [shot(*frame) for frame in frames]
@@ -423,7 +464,8 @@ def check_alive(rig, scene, checks):
                     # the least it moved, of the ways it is measured
                     moved = min(max((p[0] - q[0]).length, (p[1] - q[1]).length)
                                 for p, q in zip(shots[i][name], shots[i + 1][name]))
-                    if name.startswith("foot") and not frames[i][3]:
+                    grounded = frames[i][3]
+                    if name in grounded if isinstance(grounded, frozenset) else name.startswith("foot") and not grounded:
                         moved = STILL
                 if moved < STILL:
                     steps.append("%.1f" % (moved * 1000.0))
@@ -554,7 +596,8 @@ def main():
 
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
-             "turned": check_turned, "turn": check_turn, "close": check_close}
+             "turned": check_turned, "turn": check_turn, "close": check_close,
+             "sit": check_sit, "seat": check_sit}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -563,6 +606,11 @@ def main():
     check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
     check_seam(rig, scene, ("land", clips.LAND_FRAMES), ("idle", 0), checks)
+    # he sits down out of the stand into the seat, and gets up out of the seat into the stand
+    check_seam(rig, scene, ("idle", 0), ("sit_down", 0), checks)
+    check_seam(rig, scene, ("sit_down", clips.SIT_DOWN_FRAMES), ("sit_idle", 0), checks)
+    check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
+    check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
     # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
     # one stand as it begins and the other as it ends, and a look is its stand at both ends
     for name, clip in clips.CLIPS.items():

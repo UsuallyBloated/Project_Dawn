@@ -16,7 +16,9 @@ extends SceneTree
 # way round, or not as far as the body turns, or going on shuffling after the turning
 # stops, or sliding its feet home when it does in place of stepping them home, or
 # shuffling for a facing that was set at once, or under a body that is running or lying
-# down). Exits 1 on any miss. Run:
+# down), a seated body left standing there, or sitting with its feet slid out from under
+# it, or shuffling round when it is turned where it sits, or getting up on the spot while
+# the body runs off). Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
 
 const RACE := "Gnome"
@@ -43,6 +45,10 @@ const TURNED_SLACK := 3.0
 const TURN_DRIFT := 0.012
 # How far above its standing height an ankle may be and still count as down.
 const DOWN := 0.004
+# Metres an ankle may be from where it stood while he sits down, sits and gets up. The clips
+# hold both feet still (the build measures it); the model's import thins the keys of every
+# bone to within a small angle, which down a folded leg is a few millimetres at the ankle.
+const SEAT_DRIFT := 0.010
 
 var _fails: int = 0
 
@@ -860,6 +866,78 @@ func _run() -> void:
 	animator.landed()
 	await _move(body, Vector3.FORWARD, 0.0, 1.2)
 	_check(animator.current_clip() == &"idle", "after which he stands (%s)" % animator.current_clip())
+
+	# ---- sitting down, sitting and getting up ----
+	# A seated body used to stand there breathing. The notes give a way down, the seat's loop
+	# and a way up, and the body tells the animator when it sits (player.gd, from its state).
+	_check(clips.has("sit_down") and not bool(clips["sit_down"]["loop"]) and clips.has("stand_up")
+			and not bool(clips["stand_up"]["loop"]) and clips.has("sit_idle") and bool(clips["sit_idle"]["loop"]),
+		"the notes list sitting down and getting up as one-shots and the seat as a loop")
+	var sit_length: float = float(clips["sit_down"]["length"])
+	var rise_length: float = float(clips["stand_up"]["length"])
+	var hz: int = Engine.physics_ticks_per_second
+	await _move(body, Vector3.FORWARD, 0.0, 0.5)
+	var feet_stood: Array = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
+	var hips_stood: float = _bone(skel, PELVIS).y
+	animator.set_seated(true)
+	await _move(body, Vector3.FORWARD, 0.0, 0.1)
+	_check(animator.current_clip() == &"sit_down" and animator.is_seated(),
+		"told to sit, he sits down (%s)" % animator.current_clip())
+	var sit_slip: float = 0.0
+	for sit_tick in int((sit_length + 0.3) * hz):
+		await physics_frame
+		sit_slip = maxf(sit_slip, maxf(_bone(skel, "DEF-foot.L").distance_to(feet_stood[0]),
+			_bone(skel, "DEF-foot.R").distance_to(feet_stood[1])))
+	_check(animator.current_clip() == &"sit_idle", "and then sits (%s)" % animator.current_clip())
+	_check(sit_slip < SEAT_DRIFT, "with his feet where they stood (the ankles moved %.1f mm at most on the way down)" % (sit_slip * 1000.0))
+	var sank: float = hips_stood - _bone(skel, PELVIS).y
+	_check(sank > 0.25, "and his hips down by the ground (%.2f m lower than he stands)" % sank)
+	await _spin(body, pace, 1.0)
+	_check(animator.current_clip() == &"sit_idle",
+		"turned where he sits, he goes on sitting (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 0.3)
+	var feet_sat: Array = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
+	animator.set_seated(false)
+	await _move(body, Vector3.FORWARD, 0.0, 0.1)
+	_check(animator.current_clip() == &"stand_up" and not animator.is_seated(),
+		"told to stand, he gets up (%s)" % animator.current_clip())
+	var rise_slip: float = 0.0
+	for rise_tick in int((rise_length + 0.4) * hz):
+		await physics_frame
+		rise_slip = maxf(rise_slip, maxf(_bone(skel, "DEF-foot.L").distance_to(feet_sat[0]),
+			_bone(skel, "DEF-foot.R").distance_to(feet_sat[1])))
+	_check(animator.current_clip() == &"idle", "and stands (%s)" % animator.current_clip())
+	_check(rise_slip < SEAT_DRIFT, "with his feet where they were (the ankles moved %.1f mm at most on the way up)" % (rise_slip * 1000.0))
+	_check(absf(_bone(skel, PELVIS).y - hips_stood) < 0.01,
+		"at the height he stood at (%.1f mm off it)" % (absf(_bone(skel, PELVIS).y - hips_stood) * 1000.0))
+	# A body that moves off from the seat stands and goes on the same tick (player.gd): the
+	# run takes him from where he is, he does not get up on the spot while the body slides.
+	animator.set_seated(true)
+	await _move(body, Vector3.FORWARD, 0.0, sit_length + 0.3)
+	animator.set_seated(false)
+	await _move(body, -body.global_basis.z, 5.0, 0.4)
+	_check(animator.current_clip() == &"run",
+		"a body that runs off from the seat is running within 0.4 s (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 1.0)
+	# Told to stand when he has barely begun to sit, he straightens up: getting up starts
+	# on the ground, and he is not there.
+	animator.set_seated(true)
+	await _move(body, Vector3.FORWARD, 0.0, 0.2)
+	animator.set_seated(false)
+	await _move(body, Vector3.FORWARD, 0.0, 0.1)
+	_check(animator.current_clip() == &"idle",
+		"told to stand when he has barely begun to sit, he straightens up (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 0.5)
+	# A player who comes into view already seated is in the seat, with no sitting down.
+	animator.set_seated(true, true)
+	await _move(body, Vector3.FORWARD, 0.0, 0.05)
+	_check(animator.current_clip() == &"sit_idle",
+		"a body that is already seated is in the seat at once (%s)" % animator.current_clip())
+	_check(animator.wind_up() == 0.0 and animator.current_clip() == &"sit_idle",
+		"and a jump asked of a seated body winds nothing up (%s)" % animator.current_clip())
+	animator.set_seated(false)
+	await _move(body, Vector3.FORWARD, 0.0, rise_length + 0.5)
+	_check(animator.current_clip() == &"idle", "after which he gets up and stands (%s)" % animator.current_clip())
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
