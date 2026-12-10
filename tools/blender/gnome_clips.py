@@ -2292,22 +2292,27 @@ SWING_L = {
 }
 
 
+def over_pose(adds):
+    """The stand held still with `adds` added to it: a number for a part of the trunk, or
+    for (side, part) of an arm."""
+    stand = stand_pose(0.0)
+    pose = dict(stand, tilt=0.0)
+    for side in ("L", "R"):
+        pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0))
+    for part, value in adds.items():
+        if isinstance(part, tuple):
+            pose[part[0]][part[1]] += value
+        else:
+            pose[part] += value
+    return pose
+
+
 def over_line(tables):
     """The stand held still with `tables` added to it: a pose for each frame. Before a
     table's first row and after its last it adds what that row says (nothing, for a clip
     that begins and ends in the stand)."""
-    stand = stand_pose(0.0)
-
     def line(s):
-        pose = dict(stand, tilt=0.0)
-        for side in ("L", "R"):
-            pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0))
-        for part, rows in tables.items():
-            if isinstance(part, tuple):
-                pose[part[0]][part[1]] += along(rows, s)
-            else:
-                pose[part] += along(rows, s)
-        return pose
+        return over_pose({part: along(rows, s) for part, rows in tables.items()})
 
     return line
 
@@ -2322,6 +2327,80 @@ def key_over(tables, frames):
         key_pose(rig, rest, frame, following(line, -OVER_BEFORE, s, smooth((frames - s) / OVER_LOOSE)))
 
     return key
+
+
+# ---- laid over the body: a cast -------------------------------------------------------------
+# While a spell's bar runs he holds his hands up in front of his chest and works them: each
+# hand goes round a small circle of its own, the left higher and further forward than the
+# right and the two going round opposite ways, the chest curled a little over them and the
+# head down to watch. A loop, one circle long. When the spell goes off (`cast_release`) the
+# hands are pushed out in front of him, the right leading and higher, and come home to his
+# sides. The release begins in the loop's first pose; the game crosses over to it from
+# wherever the loop has got to.
+CAST_FRAMES = 36              # one circle of the hands: 1.2 seconds
+CAST_ARMS = {                 # where each arm is held, added to the stand's
+    "L": {"swing": -34.0, "elbow": 46.0, "arm_down": -19.0, "arm_in": 4.0, "arm_turn": 12.0, "wrist": 8.0},
+    "R": {"swing": -27.0, "elbow": 54.0, "arm_down": -17.0, "arm_in": 2.0, "arm_turn": 16.0, "wrist": -6.0},
+}
+# each hand's circle: degrees across, which way round, and how far round it starts (radians)
+CAST_CIRCLE = {"L": (14.0, 1.0, 0.0), "R": (13.0, -1.0, 2.4)}
+CAST_CHEST = 5.0              # degrees the chest curls in over the hands
+CAST_NOD = 7.0                # and the head comes down to them
+CAST_RELEASE_FRAMES = 15
+# The release: each table's rows after its first, which is where the cast's loop begins.
+CAST_RELEASE = {
+    "chest": [(3, 11.0), (7, 3.0), (15, 0.0)],
+    "twist": [(3, 7.0), (8, -3.0), (15, 0.0)],
+    "look": [(3, 2.0), (8, -1.0), (15, 0.0)],
+    "nod": [(2, 10.0), (6, -5.0), (11, 1.0), (15, 0.0)],
+    "tilt": [(5, -2.0), (15, 0.0)],
+    ("R", "swing"): [(1, -42.0), (4, -92.0), (7, -84.0), (11, -30.0), (15, 0.0)],
+    ("R", "elbow"): [(1, 86.0), (4, -6.0), (7, -2.0), (11, 14.0), (15, 0.0)],
+    ("R", "arm_down"): [(4, -14.0), (9, -8.0), (15, 0.0)],
+    ("R", "arm_in"): [(4, 4.0), (15, 0.0)],
+    ("R", "arm_turn"): [(4, 6.0), (15, 0.0)],
+    ("R", "wrist"): [(2, -20.0), (5, 22.0), (9, 6.0), (15, 0.0)],
+    ("L", "swing"): [(2, -58.0), (5, -84.0), (8, -76.0), (12, -26.0), (15, 0.0)],
+    ("L", "elbow"): [(2, 66.0), (5, 2.0), (8, 4.0), (12, 14.0), (15, 0.0)],
+    ("L", "arm_down"): [(5, -20.0), (10, -10.0), (15, 0.0)],
+    ("L", "arm_in"): [(5, 2.0), (15, 0.0)],
+    ("L", "arm_turn"): [(5, 4.0), (15, 0.0)],
+    ("L", "wrist"): [(3, -14.0), (6, 18.0), (10, 4.0), (15, 0.0)],
+}
+
+
+def cast_adds(t):
+    """What the cast adds to the stand at share t of its loop."""
+    turn = 2.0 * math.pi * t
+    adds = {
+        "chest": CAST_CHEST + 1.5 * math.sin(turn + 0.6),
+        "twist": 3.0 * math.sin(turn + 1.3),
+        "look": 1.0 * math.sin(turn + 1.0),
+        "nod": CAST_NOD + 1.5 * math.sin(turn + 2.2),
+        "tilt": 1.5 * math.sin(turn + 3.0),
+    }
+    for side in ("L", "R"):
+        across, way, start = CAST_CIRCLE[side]
+        at = way * turn + start
+        arm = CAST_ARMS[side]
+        adds[(side, "swing")] = arm["swing"] + across * math.sin(at)
+        adds[(side, "arm_down")] = arm["arm_down"] + across * math.cos(at)
+        adds[(side, "elbow")] = arm["elbow"] + 0.8 * across * math.sin(at + 1.0)
+        adds[(side, "arm_in")] = arm["arm_in"]
+        adds[(side, "arm_turn")] = arm["arm_turn"] + 0.5 * across * math.cos(at + 0.5)
+        adds[(side, "wrist")] = arm["wrist"] + across * math.sin(at + 2.0)
+    return adds
+
+
+def key_cast(rig, rest, frame, t):
+    key_pose(rig, rest, frame, over_pose(cast_adds(t)))
+
+
+def cast_release_tables():
+    """The release's tables: each begins where the cast's loop does."""
+    first = cast_adds(0.0)
+    assert set(first) == set(CAST_RELEASE), "the release must bring home every part the cast moves"
+    return {part: [(0, first[part])] + rows for part, rows in CAST_RELEASE.items()}
 
 
 # ---- the list -------------------------------------------------------------------------------
@@ -2352,7 +2431,7 @@ def key_over(tables, frames):
 # whose `at` is nearest where the turning stopped, then that stand.
 # A clip `over` a stand is never played whole: the game lays its upper body (OVER_BONES) over
 # the clip the body is playing, as a change from that stand's first pose. `strike` is the
-# frame its blow lands.
+# frame its blow lands. One that begins in another such clip's first pose says so (`from`).
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -2408,6 +2487,11 @@ CLIPS = {
     "swing_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                 "key": key_over(SWING_L, SWING_L_FRAMES), "kind": "over", "over": "idle",
                 "strike": SWING_L_STRIKE},
+    "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+             "key": key_cast, "kind": "over", "over": "idle"},
+    "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_over(cast_release_tables(), CAST_RELEASE_FRAMES), "kind": "over",
+                     "over": "idle", "from": "cast"},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,

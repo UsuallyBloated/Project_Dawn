@@ -11,6 +11,8 @@ metadata/over_bones = {
 "limbs": ["DEF-upper_arm.L.001", "DEF-forearm.L", "DEF-forearm.L.001", "DEF-hand.L", "DEF-upper_arm.R.001", "DEF-forearm.R", "DEF-forearm.R.001", "DEF-hand.R"]
 }
 metadata/clips = {
+"cast": { "length": 1.2000, "loop": true, "over": "idle" },
+"cast_release": { "length": 0.5000, "loop": false, "over": "idle" },
 "death": { "length": 1.2000, "loop": false, "down_at": 0.3667 },
 "fall": { "length": 0.8000, "loop": true },
 "idle": { "length": 3.2000, "loop": true },

@@ -135,6 +135,8 @@ func apply_cast_start(spell_name: String, duration: float) -> void:
 	cast_duration = maxf(duration, 0.0)
 	cast_start_time = Time.get_unix_time_from_system()
 	cast_started.emit(spell_name, duration)
+	if _race_anim and not is_dead:
+		_race_anim.cast_begun()
 
 func apply_cast_complete(_spell_name: String) -> void:
 	if cast_spell_name == "":
@@ -142,6 +144,8 @@ func apply_cast_complete(_spell_name: String) -> void:
 	cast_spell_name = ""
 	cast_duration = 0.0
 	cast_ended.emit()
+	if _race_anim and not is_dead:
+		_race_anim.cast_released()
 
 func apply_cast_fail(_reason: String) -> void:
 	if cast_spell_name == "":
@@ -149,6 +153,8 @@ func apply_cast_fail(_reason: String) -> void:
 	cast_spell_name = ""
 	cast_duration = 0.0
 	cast_ended.emit()
+	if _race_anim:
+		_race_anim.cast_broken()
 
 # Track 22.H — server-fanned EntityTarget for this peer. ToT HUD
 # subscribes via target_changed; refreshes on any transition
@@ -274,4 +280,6 @@ func _process(delta: float) -> void:
 		cast_spell_name = ""
 		cast_duration = 0.0
 		cast_ended.emit()
+		if _race_anim:
+			_race_anim.cast_broken()
 

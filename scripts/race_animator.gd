@@ -57,6 +57,13 @@ extends Node
 # over whatever the legs are doing (RaceOverlay), so he swings standing, on the
 # run, in the air. Clips the notes mark `over` are never played whole.
 #
+# A cast is laid over the same way, in two parts: while the spell's bar runs
+# the hands work in front of the chest (`cast_begun`, a loop that goes on until
+# it is told otherwise), and as the spell goes off they are pushed out and come
+# home (`cast_released`, which an instant spell plays by itself). A cast that
+# is stopped lets the hands fall (`cast_broken`). Hands that are casting do not
+# swing.
+#
 # Which clips are gaits, how fast each covers ground at its own rate, from what
 # speed each is used, which one-shots are a gait's own jumps and which are a
 # stand's looks and shifts of weight all come from the model's notes file, so a
@@ -77,6 +84,9 @@ const CLIP_DEATH: StringName = &"death"
 # Laid over the body, not played whole: the main hand's swing and the off hand's.
 const CLIP_SWING_MAIN: StringName = &"swing_r"
 const CLIP_SWING_OFF: StringName = &"swing_l"
+# Laid over too: the hands at work while a spell's bar runs, and the spell let go.
+const CLIP_CAST: StringName = &"cast"
+const CLIP_CAST_RELEASE: StringName = &"cast_release"
 
 # Metres a second. Faster than START is moving; slower than STOP is standing
 # again. Two numbers, so a body moving at about one speed does not flicker
@@ -227,8 +237,8 @@ var _seated: bool = false
 # Dead: the model has fallen (`death`) and lies on that clip's last pose, and
 # nothing else is played, until the body lives again.
 var _dead: bool = false
-# What is laid over the body's clip (a swing), or null for a model with nothing
-# to lay over.
+# What is laid over the body's clip (a swing, a cast), or null for a model with
+# nothing to lay over.
 var _overlay: RaceOverlay
 var _death_down_at: float = 0.0   # seconds into the death at which the seat is on the ground
 # Where in its cycle the gait takes up again after the jump in play: the share
@@ -445,7 +455,7 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 ## laid over whatever the model is doing. A model with no swing ignores it, and
 ## so does a dead body.
 func swing(offhand: bool = false) -> void:
-	if _dead or _overlay == null:
+	if _dead or _overlay == null or (_overlay.clip() == CLIP_CAST and _overlay.held()):
 		return
 	_eyes_front()
 	_overlay.play(CLIP_SWING_OFF if offhand and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN)
@@ -459,7 +469,34 @@ func swing_seen() -> void:
 	swing(_overlay != null and _overlay.clip() == CLIP_SWING_MAIN)
 
 
-## The clip laid over the body (a swing), or &"" for none: for probes.
+## The body begins a spell with a bar to run: its hands work in front of it,
+## over whatever the model is doing, until the cast is released or broken. A
+## model with no cast ignores it, and so does a dead body.
+func cast_begun() -> void:
+	if _dead or _overlay == null or not _overlay.has(CLIP_CAST):
+		return
+	_eyes_front()
+	_overlay.play(CLIP_CAST)
+
+
+## The spell goes off: the hands are pushed out and come home. After
+## `cast_begun` it takes over from the loop; with no cast begun (an instant
+## spell) it is the whole of the cast.
+func cast_released() -> void:
+	if _dead or _overlay == null or not _overlay.has(CLIP_CAST_RELEASE):
+		return
+	_eyes_front()
+	_overlay.play(CLIP_CAST_RELEASE)
+
+
+## The cast was stopped before it went off (the caster moved, was hit, let it
+## go): the hands fall. Nothing else that is laid over is touched.
+func cast_broken() -> void:
+	if _overlay != null and _overlay.clip() == CLIP_CAST and _overlay.held():
+		_overlay.stop()
+
+
+## The clip laid over the body (a swing, a cast), or &"" for none: for probes.
 func laid_over() -> StringName:
 	return _overlay.clip() if _overlay != null else &""
 
@@ -857,7 +894,7 @@ func _tend_stand() -> void:
 		if _stand_loops <= 0 and _shifts.has(_stand):
 			_fidget = _shifts[_stand]["clip"]
 			_fidget_to = _shifts[_stand]["to"]
-		elif _look_loops <= 0 and _looks.has(_stand):
+		elif _look_loops <= 0 and _looks.has(_stand) and (_overlay == null or not _overlay.is_active()):
 			_fidget = _next_look(_looks[_stand])
 			_fidget_to = _stand
 		if _fidget != &"":
@@ -867,7 +904,8 @@ func _tend_stand() -> void:
 	_stand_at = at
 
 
-# A body that swings is fighting: it does not look round between blows. A look
+# A body that swings or casts has its eyes on what it is doing: it does not
+# look round between blows, or while its hands are at work. A look
 # in play gives way to its stand (the look is that stand's loop with the look on
 # top, so the stand takes over at the same point of the loop), and the next
 # look and the next shift of weight are put off.

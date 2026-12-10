@@ -198,6 +198,12 @@ func clip() -> StringName:
 	return _clip
 
 
+# Whether that clip is being held on the body, not let go of (`stop`, or a
+# one-shot's own last moments).
+func held() -> bool:
+	return is_active() and _wanted > 0.0
+
+
 # Seconds into that clip.
 func through() -> float:
 	return _time

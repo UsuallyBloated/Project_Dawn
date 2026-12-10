@@ -473,8 +473,8 @@ def check_alive(rig, scene, checks):
     so a piece held across a seam is counted whole. A running jump is a line of its own, from
     the frame it leaves the run to the frame it meets it again. Sitting down and getting up
     are a line each, and so is dying, from its first frame to the one his back is down on:
-    after that he is coming to rest, and a body that lies dead is still. A one-shot laid over
-    the body (a swing) is a line too, for its arms alone (NOT_LAID). The fall is a loop and is
+    after that he is coming to rest, and a body that lies dead is still. A clip laid over
+    the body (a swing, a cast) is a line too, for its arms alone (NOT_LAID). The fall is a loop and is
     measured once round and far enough on that a hold across its seam is counted whole too."""
     def shot(clip, frame, lift, _in_air=False):
         rig.show(clip)
@@ -511,9 +511,11 @@ def check_alive(rig, scene, checks):
             first, last = clip["seated"]
             lines[name] = [(name, f, 0.0, frozenset(("foot L", "foot R") + (SEATED if first <= f < last else ())))
                            for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
-        if clip.get("kind") == "over" and not clip["loop"]:
-            # a swing: both arms, from its first frame to its last
-            lines[name] = [(name, f, 0.0, NOT_LAID) for f in range(clip["frames"] + 1)]
+        if clip.get("kind") == "over":
+            # a swing, a cast: both arms, from its first frame to its last, and a loop
+            # far enough on that a hold across its seam is counted whole
+            last = clip["frames"] + (STILL_FRAMES + 2 if clip["loop"] else 0)
+            lines[name] = [(name, f % clip["frames"] if clip["loop"] else f, 0.0, NOT_LAID) for f in range(last + 1)]
     for title, frames in lines.items():
         shots = [shot(*frame) for frame in frames]
         held = []

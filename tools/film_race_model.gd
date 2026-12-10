@@ -21,6 +21,9 @@ extends SceneTree
 # that goes straight into a run. Its left picture is from a camera that stays put, low and
 # in front, over a floor of 20 cm squares (so a foot that moves over the ground shows); its
 # right picture is from behind and turns with him, as the game's camera does.
+# `--take sit`, `death`, `swing` and `cast` film him sitting down and getting up, dying and
+# revived, swinging each hand, and casting (a bar, an instant spell, a cast broken off, a song
+# on the run), each as the player scripts tell the animator.
 # It writes <dir>/f_00001.jpg and so on, 1280 x 720: from the side on the left, from behind
 # as the game's camera sees it on the right, over a chequered floor of 1 m squares (so a foot
 # that slides shows). tools/blender/frames_to_mp4.py joins the frames into an MP4.
@@ -475,6 +478,44 @@ func _take_swing() -> void:
 	await _move(0.4, 0.0, "standing")
 
 
+# He casts as the player scripts tell the animator: the hands at work from the moment a
+# spell's bar starts, the release as it goes off (an instant spell is the release alone),
+# or the cast broken off.
+func _take_cast() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(0.8, 0.0, "standing")
+	_animator.cast_begun()
+	await _move(2.5, 0.0, "a spell with a 2.5 second bar")
+	_animator.cast_released()
+	await _move(1.2, 0.0, "the spell goes off")
+	_animator.cast_released()
+	await _move(1.2, 0.0, "an instant spell")
+	_animator.cast_begun()
+	await _move(1.2, 0.0, "a spell begun")
+	_animator.cast_broken()
+	await _move(0.9, 0.0, "and broken off (he moved, or was hit)")
+	await _move(0.5, RUN_SPEED, "running")
+	_animator.cast_begun()
+	await _move(2.5, RUN_SPEED, "a song begun on the run (a song is sung on the move)")
+	_animator.cast_released()
+	await _move(0.9, RUN_SPEED, "the song begins")
+	await _move(0.4, WALK_SPEED, "walking")
+	_animator.cast_released()
+	await _move(1.1, WALK_SPEED, "an instant spell at a walk")
+	await _move(0.4, 0.0, "standing")
+	# a fight: a swing, a spell begun, a swing that comes due during its bar, the release
+	_animator.swing()
+	await _move(0.9, 0.0, "a swing")
+	_animator.cast_begun()
+	await _move(0.9, 0.0, "a spell begun")
+	_animator.swing()
+	await _move(0.9, 0.0, "a swing due during the bar: his hands are busy")
+	_animator.cast_released()
+	await _move(1.1, 0.0, "the spell goes off")
+	await _move(0.4, 0.0, "standing")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -508,6 +549,8 @@ func _run() -> void:
 		await _take_death()
 	elif _take == "swing":
 		await _take_swing()
+	elif _take == "cast":
+		await _take_cast()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])

@@ -231,6 +231,9 @@ func _ready() -> void:
 	PlayerDeath.player_respawned.connect(_on_respawned_model)
 	Combat.player_swung.connect(_on_swung_model)
 	Skills.skill_used.connect(_on_skill_used_model)
+	Spells.casting_started.connect(_on_cast_begun_model)
+	Spells.casting_cancelled.connect(_on_cast_broken_model)
+	Spells.spell_cast.connect(_on_cast_released_model)
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
@@ -946,6 +949,23 @@ func _on_skill_used_model(skill: SkillData) -> void:
 	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY \
 			and skill.damage_multiplier > 0.0 and not Combat.wields_ranged_weapon():
 		_race_anim.swing()
+
+
+# The race model's hands work while a spell's bar runs, push out as it goes off
+# (an instant spell is that push alone) and fall when the cast is stopped.
+func _on_cast_begun_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_begun()
+
+
+func _on_cast_broken_model() -> void:
+	if _race_anim:
+		_race_anim.cast_broken()
+
+
+func _on_cast_released_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_released()
 
 
 func _on_respawn_camera() -> void:

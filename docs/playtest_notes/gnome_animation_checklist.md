@@ -40,6 +40,7 @@ wire.
 | `stand_up` | getting up (1.0 s), from the seat: he leans in over his knees, the hips come up over the feet into a squat, the legs push and the arms come down last. Not the way down run backward | same file, `STAND_UP_GO` and `STAND_UP_ADD` |
 | `death` | dying (1.2 s, then held on its last pose): his knees give and he drops onto his seat (frame 11 of 36), falls onto his back (down at frame 21) with the head following the trunk, and his legs slide out; the left arm falls wide, the right across his chest, the head rolls to his left. He lies behind where he stood. From the frame the seat lands the trunk's height is measured on the body's skin, so nothing is in the ground or over it | `tools/blender/gnome_clips.py`, `DEATH_GO`, `DEATH_ADD` and the `LIE` numbers |
 | `swing_r`, `swing_l` | a swing of the main hand (0.7 s, a chop: the right hand goes up beside the head as the chest winds back, comes down in front of him at frame 9 of 21 and is brought home) and of the off hand (0.6 s, a thrust: the left hand drawn back beside the ribs and driven straight out). Never played whole: the game lays the chest, head and arms of the clip over whatever the legs are doing | `tools/blender/gnome_clips.py`, the `SWING_R` and `SWING_L` tables; the laying over is `scripts/race_overlay.gd` |
+| `cast`, `cast_release` | a cast in two parts, both laid over the body like the swings. `cast` (a 1.2 s loop, held for as long as a spell's bar runs): both hands held out in front of the chest, each going round a small circle of its own, opposite ways, the left a little higher, the chest curled 5 degrees and the head down 7. `cast_release` (0.5 s, as the spell goes off, and the whole of an instant spell): the hands drawn up by the shoulders, pushed straight out in front at shoulder height, the right leading and higher, then brought home to his sides | `tools/blender/gnome_clips.py`: `CAST_ARMS`, `CAST_CIRCLE`, `cast_adds` and the `CAST_RELEASE` table |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -52,10 +53,11 @@ missing or frozen, look there first.
 - [ ] Godot opened on `F:\Projects\Project_Dawn-anim`, the import finished. notes:
 - [ ] Logged in to the R720 on a Gnome, third-person camera. notes:
 
-> **Known for now, not bugs** (each is a later clip or a later build): a seated or camping
-> Gnome still stands; a dead Gnome lies down but keeps breathing; casting and swinging play
-> no clip of their own (the idle or a gait carries on through them); strafing plays the
-> forward gait; every other race is still a capsule. When a standing Gnome shifts his weight
+> **Known for now, not bugs** (each is a later clip or a later build): a bow's shot plays no
+> clip; a Bard's song uses the cast's hands (there is no singing clip); other players see no
+> clip for your instant spells (nothing about them is sent) and do not see you sit on this
+> branch (the pose relay is on another); a slowed body moving sideways plays the forward
+> walk; no weapon is drawn in the hands; every other race is still a capsule. When a standing Gnome shifts his weight
 > or looks round is each screen's own picture: you and a partner will not see it happen on
 > the same second. He looks at nothing in particular (not at his target, not at who spoke).
 
@@ -160,6 +162,23 @@ Fight a mob with auto-attack on (Q). The hands are empty: no weapon is drawn in 
 - [ ] **Die mid-swing** → the swing is dropped; the death plays. notes:
 - [ ] **A partner fights in front of you (two seats)** → their Gnome swings as each of their hits or misses arrives; with two weapons you see both swings. A partner shooting a bow from range does not swing. notes:
 - [ ] **Judge the swings** → the chop and the thrust, how long each is (0.7 and 0.6 s), that only the chest, head and arms take part (the legs and hips do not step into the blow): what would you change? notes:
+
+## 2h — Casting (added 2026-12-10)
+A caster with a spell that has a bar (Healing Light, Gate)
+and an instant one; a Bard for the song row.
+- [ ] **Cast a spell with a bar, standing** → as the bar starts both hands come up in front of his chest and work: each goes round a small circle of its own, not together and not as a mirror, the left a little higher; his chest curls a little and his head is down on his hands; his feet do not move. It goes on for as long as the bar runs, however long. notes:
+- [ ] **Let it finish** → as the spell goes off the hands are drawn up by the shoulders and pushed straight out in front of him, the right leading and a little higher, then come home to his sides; about half a second; no snap where the push takes over from the circling. notes:
+- [ ] **Cast an instant spell** → the push alone, from his sides: hands up, out, home. notes:
+- [ ] **Break a cast off** (move, press ESC, or get hit and interrupted) → the hands fall to his sides over a moment; no push. notes:
+- [ ] **A fizzle on a spell with a bar** → the hands come up and fall again at once (the server ends the bar). An instant spell that fizzles has already shown its push: the fizzle is known only after it. notes:
+- [ ] **Cast with an instant spell while running, walking and in the air** → the push is laid over the run, the walk and the jump; the legs carry on. notes:
+- [ ] **Bard: sing a song on the move** → the hands work in front of him for the three seconds of the bar while he runs, then the push. (A song has no clip of its own yet.) notes:
+- [ ] **Fight and cast** (auto-attack on, cast a spell with a bar) → a swing that comes due while the bar runs does not play (his hands are busy); the swings come back when the spell has gone or is broken off. notes:
+- [ ] **Sit, then cast** → he gets up casting. notes:
+- [ ] **Stand casting a long spell** → he does not look round while his hands are at work. notes:
+- [ ] **Die mid-cast** → the cast is dropped; the death plays. notes:
+- [ ] **A partner casts a spell with a bar in front of you (two seats)** → their Gnome's hands work while their bar runs over their head, and push as it lands; a cast they break off lets the hands fall. Their instant spells show no clip (known, above). notes:
+- [ ] **Judge the cast** → where the hands are held (how high, how far out, how far apart), the circles (size, speed: one round in 1.2 s), the curl of the chest and the head, the push (how high, how hard, how long it is held out), that the legs and hips take no part, and whether a song should have this at all until it has its own clip: what would you change? notes:
 
 Other players do not see you sit on this branch: they are told who is sitting by the pose
 relay, which is on the swimming branch (`feat/swimming-air`). When the two meet, the relay

@@ -204,6 +204,59 @@ func _watch_swing(body: Node3D, skel: Skeleton3D, hand: String, arm: String, hel
 				_bone(skel, "DEF-foot.R").distance_to(ankles[1])))
 	return seen
 
+# Watch both hands for `seconds` while the body moves at `speed` along `dir`. For the left
+# hand and the right ("_l", "_r") it returns the lowest and the mean height over the chest
+# ("low", "mean"), the least and the most it was ahead of the chest ("near", "far"), the
+# furthest it was from its own shoulder ("reach": a straight arm's is its length) and how
+# far across the path it went round was, in the body's own frame ("span"); and for both
+# together the biggest step either took in one tick ("step"), how far either arm came off
+# its place by the chest ("loose": `held_l` and `held_r` are those distances standing) and
+# how far the ankles moved over the ground ("feet").
+func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
+		dir: Vector3, speed: float, seconds: float) -> Dictionary:
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	var seen: Dictionary = {"step": 0.0, "loose": 0.0, "feet": 0.0}
+	var sides: Dictionary = {"_l": ["DEF-hand.L", "DEF-upper_arm.L", held_l], "_r": ["DEF-hand.R", "DEF-upper_arm.R", held_r]}
+	var last: Dictionary = {}
+	var least: Dictionary = {}
+	var most: Dictionary = {}
+	var sum: Dictionary = {}
+	for side: String in sides:
+		seen["low" + side] = INF
+		seen["near" + side] = INF
+		seen["far" + side] = -INF
+		seen["reach" + side] = 0.0
+		sum[side] = 0.0
+		last[side] = body.global_transform.affine_inverse() * _bone(skel, sides[side][0])
+		least[side] = last[side]
+		most[side] = last[side]
+	var ankles: Array[Vector3] = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
+	var ticks: int = int(seconds / dt)
+	for i in ticks:
+		body.global_position += dir * speed * dt
+		await physics_frame
+		var chest: Vector3 = _bone(skel, CHEST)
+		for side: String in sides:
+			var at: Vector3 = _bone(skel, sides[side][0])
+			var ahead: float = (at - chest).dot(-body.global_basis.z)
+			seen["low" + side] = minf(seen["low" + side], at.y - chest.y)
+			seen["near" + side] = minf(seen["near" + side], ahead)
+			seen["far" + side] = maxf(seen["far" + side], ahead)
+			seen["reach" + side] = maxf(seen["reach" + side], at.distance_to(_bone(skel, sides[side][1])))
+			sum[side] += at.y - chest.y
+			var in_body: Vector3 = body.global_transform.affine_inverse() * at
+			seen["step"] = maxf(seen["step"], in_body.distance_to(last[side]))
+			last[side] = in_body
+			least[side] = (least[side] as Vector3).min(in_body)
+			most[side] = (most[side] as Vector3).max(in_body)
+			seen["loose"] = maxf(seen["loose"], absf(_bone(skel, sides[side][1]).distance_to(chest) - float(sides[side][2])))
+		seen["feet"] = maxf(seen["feet"], maxf(_bone(skel, "DEF-foot.L").distance_to(ankles[0]),
+				_bone(skel, "DEF-foot.R").distance_to(ankles[1])))
+	for side: String in sides:
+		seen["mean" + side] = float(sum[side]) / maxi(ticks, 1)
+		seen["span" + side] = ((most[side] as Vector3) - (least[side] as Vector3)).length()
+	return seen
+
 func _run() -> void:
 	var cfg: Dictionary = RaceModel.MODELS[RACE]
 	var notes: Resource = load(cfg["anim"])
@@ -1140,6 +1193,126 @@ func _run() -> void:
 	await _move(body, own_way, 0.0, 0.1)
 	_check(sw_dying == &"swing_r" and sw_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
 		"killed mid-swing he drops it, and dead he does not swing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
+
+	# ---- casting ----
+	# A cast is laid over the body as a swing is, in two parts: `cast`, a loop that holds for
+	# as long as the spell's bar runs, and `cast_release`, the spell let go.
+	_check(clips.has("cast") and bool(clips["cast"].get("loop", false)) and str(clips["cast"].get("over", "")) == "idle"
+			and clips.has("cast_release") and not bool(clips["cast_release"].get("loop", false))
+			and str(clips["cast_release"].get("over", "")) == "idle",
+		"the notes list a cast that loops and its release, both laid over the stand")
+	var cast_length: float = float(clips["cast"]["length"])
+	var release_length: float = float(clips["cast_release"]["length"])
+	own_way = -body.global_basis.z
+	await _move(body, own_way, 0.0, 0.5)
+	var ca_stood: StringName = animator.current_clip()
+	animator.cast_begun()
+	await _move(body, own_way, 0.0, 0.03)
+	_check(animator.laid_over() == &"cast" and animator.current_clip() == ca_stood,
+		"told a cast has begun, the cast is laid over the stand, which plays on (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	await _move(body, own_way, 0.0, 0.3)
+	var ca_hold: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, cast_length * 2.5)
+	_check(animator.laid_over() == &"cast" and animator.laid_over_weight() > 0.99,
+		"and it holds for as long as the bar runs (%s, all of it, two and a half loops on)" % animator.laid_over())
+	_check(ca_hold["low_l"] > hung_l.y + 0.1 and ca_hold["low_r"] > hung_r.y + 0.1,
+		"both hands are held up (never less than %.2f and %.2f m higher than they hang)" % [ca_hold["low_l"] - hung_l.y, ca_hold["low_r"] - hung_r.y])
+	_check(ca_hold["near_l"] > hung_l.dot(own_way) + 0.08 and ca_hold["near_r"] > hung_r.dot(own_way) + 0.08,
+		"in front of his chest (never less than %.2f and %.2f m ahead of where they hang)" % [
+			ca_hold["near_l"] - hung_l.dot(own_way), ca_hold["near_r"] - hung_r.dot(own_way)])
+	_check(ca_hold["span_l"] > 0.03 and ca_hold["span_r"] > 0.03,
+		"each going round a path of its own (%.0f and %.0f mm across)" % [ca_hold["span_l"] * 1000.0, ca_hold["span_r"] * 1000.0])
+	_check(absf(ca_hold["mean_l"] - ca_hold["mean_r"]) > 0.01,
+		"and not a mirror of the other (the left is held %.0f mm higher than the right)" % ((ca_hold["mean_l"] - ca_hold["mean_r"]) * 1000.0))
+	_check(ca_hold["feet"] < 0.003 and ca_hold["loose"] < 0.012,
+		"his feet stay where they stand and his arms on their shoulders (%.1f mm, %.1f mm)" % [ca_hold["feet"] * 1000.0, ca_hold["loose"] * 1000.0])
+	# The spell goes off: the release takes over from the loop, wherever the loop had got to.
+	animator.cast_released()
+	var ca_let: StringName = animator.laid_over()
+	var ca_push: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, release_length - 0.05)
+	_check(ca_let == &"cast_release", "released, the spell's release takes over from the loop (%s)" % ca_let)
+	_check(ca_push["reach_l"] > ca_hold["reach_l"] + 0.015 and ca_push["reach_r"] > ca_hold["reach_r"] + 0.015
+			and ca_push["far_l"] > ca_hold["far_l"] and ca_push["far_r"] > ca_hold["far_r"],
+		"the arms are pushed out straight in front of him (the hands %.0f and %.0f mm further from their shoulders than they were held)" % [
+			(ca_push["reach_l"] - ca_hold["reach_l"]) * 1000.0, (ca_push["reach_r"] - ca_hold["reach_r"]) * 1000.0])
+	await _move(body, own_way, 0.0, 0.3)
+	_check(animator.laid_over() == &"" and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02
+			and (_bone(skel, "DEF-hand.L") - _bone(skel, CHEST)).distance_to(hung_l) < 0.02,
+		"the spell gone, nothing is laid over him and his hands hang where they did (%s, %.1f and %.1f mm off)" % [animator.laid_over(),
+			(_bone(skel, "DEF-hand.L") - _bone(skel, CHEST)).distance_to(hung_l) * 1000.0,
+			(_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) * 1000.0])
+	# An instant spell has no bar: the release alone, from his sides.
+	animator.cast_released()
+	var ca_alone: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, release_length - 0.05)
+	_check(ca_alone["far_r"] > hung_r.dot(own_way) + 0.12 and ca_alone["far_l"] > hung_l.dot(own_way) + 0.12,
+		"an instant spell is the release alone: from his sides the hands are pushed out (%.2f and %.2f m ahead of where they hang)" % [
+			ca_alone["far_l"] - hung_l.dot(own_way), ca_alone["far_r"] - hung_r.dot(own_way)])
+	_check(ca_push["step"] < ca_alone["step"] * 1.6 + 0.01,
+		"and after a bar it takes over from the loop with no jump in the pose (a hand's biggest step %.0f mm, %.0f in a release alone)" % [
+			ca_push["step"] * 1000.0, ca_alone["step"] * 1000.0])
+	await _move(body, own_way, 0.0, 0.3)
+	_check(animator.laid_over() == &"", "and it is over when the hands are home (%s)" % animator.laid_over())
+	# A cast broken off (he moved, was hit, let it go): the hands fall, over a moment.
+	animator.cast_begun()
+	await _move(body, own_way, 0.0, 0.5)
+	animator.cast_broken()
+	await _move(body, own_way, 0.0, 0.06)
+	var ca_falling: float = animator.laid_over_weight()
+	await _move(body, own_way, 0.0, 0.3)
+	_check(ca_falling > 0.0 and ca_falling < 1.0 and animator.laid_over() == &""
+			and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02,
+		"a cast broken off lets the hands fall over a moment (%.2f of it left after three ticks, then %s)" % [ca_falling, animator.laid_over()])
+	# Hands that are casting do not swing; let go, they can at once. And breaking off a
+	# cast that is not there leaves a swing alone.
+	animator.cast_begun()
+	await _move(body, own_way, 0.0, 0.3)
+	animator.swing()
+	var ca_swung: StringName = animator.laid_over()
+	animator.cast_broken()
+	animator.swing()
+	var ca_then: StringName = animator.laid_over()
+	_check(ca_swung == &"cast" and ca_then == &"swing_r",
+		"hands that are casting do not swing, and with the cast broken off they do at once (%s, then %s)" % [ca_swung, ca_then])
+	await _move(body, own_way, 0.0, 0.15)
+	animator.cast_broken()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(animator.laid_over() == &"swing_r" and animator.laid_over_weight() > 0.9,
+		"and a cast broken off that was not there leaves a swing alone (%s, %.2f of it)" % [animator.laid_over(), animator.laid_over_weight()])
+	await _move(body, own_way, 0.0, swing_length + 0.3)
+	# On the run (a song is sung on the move) the legs run on under it.
+	await _move(body, own_way, 5.0, 0.6)
+	animator.cast_begun()
+	await _move(body, own_way, 5.0, 0.3)
+	var ca_run: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 5.0, cast_length)
+	_check(animator.current_clip() == &"run" and animator.laid_over() == &"cast",
+		"on the run the cast is laid over the run (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(ca_run["low_l"] > hung_l.y + 0.08 and ca_run["low_r"] > hung_r.y + 0.08 and ca_run["loose"] < 0.012,
+		"the hands held up as they are standing, the arms carried on the running chest (%.2f and %.2f m up, %.1f mm off)" % [
+			ca_run["low_l"] - hung_l.y, ca_run["low_r"] - hung_r.y, ca_run["loose"] * 1000.0])
+	animator.cast_released()
+	await _move(body, own_way, 5.0, release_length + 0.3)
+	_check(animator.laid_over() == &"" and animator.current_clip() == &"run", "and the run has its arms back when the spell has gone (%s)" % animator.laid_over())
+	await _move(body, own_way, 0.0, 0.8)
+	# His eyes stay on what his hands are doing: no look round while a cast is held.
+	animator.cast_begun()
+	animator.look_after(1)
+	var ca_looked: bool = false
+	for _k: int in int(7.0 * Engine.physics_ticks_per_second):
+		await physics_frame
+		if str(animator.current_clip()).contains("look"):
+			ca_looked = true
+	_check(not ca_looked and animator.laid_over() == &"cast",
+		"he does not look round while his hands are at work (a look was due; none in two loops of the stand)")
+	# A body that dies mid-cast drops it, and a dead one casts nothing.
+	var ca_dying: StringName = animator.laid_over()
+	animator.died()
+	var ca_dropped: StringName = animator.laid_over()
+	animator.cast_begun()
+	animator.cast_released()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(ca_dying == &"cast" and ca_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
+		"killed mid-cast he drops it, and dead he casts nothing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)
 
