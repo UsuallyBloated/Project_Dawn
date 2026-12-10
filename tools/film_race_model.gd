@@ -54,6 +54,9 @@ const FEET_AT := Vector3(0.0, 0.38, 0.0)
 # Sitting: the first camera low at his front left quarter, where the arms and the knees show.
 const SIT_FROM := Vector3(-2.1, 0.7, -1.7)
 const SIT_AT := Vector3(0.0, 0.36, 0.15)
+# Dying: the first camera at his left side, wide enough for a body lying behind where it stood.
+const DEATH_FROM := Vector3(-3.6, 0.7, 0.45)
+const DEATH_AT := Vector3(0.0, 0.4, 0.45)
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
@@ -411,6 +414,26 @@ func _take_sit() -> void:
 	await _sit(false, 1.2, "told to stand before he is half way down")
 
 
+# He dies and lives again as the player scripts tell the animator; a body that dies stops
+# where it is.
+func _take_death() -> void:
+	_first_from = DEATH_FROM
+	_first_at = DEATH_AT
+	await _move(1.0, 0.0, "standing")
+	_animator.died()
+	await _move(3.4, 0.0, "killed where he stands")
+	_animator.revived()
+	await _move(1.0, 0.0, "revived (in the game he is at his bind point by now)")
+	await _move(1.0, RUN_SPEED, "running")
+	_animator.died()
+	await _move(2.8, 0.0, "killed on the run")
+	_animator.revived()
+	await _move(0.8, 0.0, "revived")
+	await _sit(true, 1.8, "sitting")
+	_animator.died()
+	await _move(2.8, 0.0, "killed where he sits")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -440,6 +463,8 @@ func _run() -> void:
 		await _take_turn()
 	elif _take == "sit":
 		await _take_sit()
+	elif _take == "death":
+		await _take_death()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])

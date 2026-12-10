@@ -4,6 +4,7 @@
 metadata/built_by = "tools/blender/build_gnome_anims.py"
 metadata/feet_y = -0.014
 metadata/clips = {
+"death": { "length": 1.2000, "loop": false, "down_at": 0.3667 },
 "fall": { "length": 0.8000, "loop": true },
 "idle": { "length": 3.2000, "loop": true },
 "idle_look_long": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle" },

@@ -59,6 +59,7 @@ TURN_SLIP = 0.0005       # metres a foot on the ground may move over it while he
 TURN_STEP = 0.02         # metres a stepping foot must clear the ground by, turning on the spot
 CLOSE_DOWN = 0.001       # metres off the ground under which a foot is down, in a turn's close
 SEAT_PARTS = ("DEF-spine", "DEF-pelvis", "DEF-thigh")   # what he sits on
+LYING = 0.30             # metres over the ground under which the top of the head of a body that lies is
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -348,6 +349,32 @@ def check_sit(name, rig, scene, measure, rest, sole, checks):
         check_loop(rig, scene, name, frames, checks)
 
 
+def check_death(name, rig, scene, measure, rest, sole, checks):
+    """Dying: nothing goes under the ground on the way down, and from the frame the back is
+    down to the last he lies on it, the trunk on the ground and the head low."""
+    clip = clips.CLIPS[name]
+    frames = clip["frames"]
+    straightest, under = 0.0, 0.0
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+        under = max(under, sole - measure.lowest())
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(under <= GROUND_SLACK, "%s: nothing goes under the ground (deepest %.3f m)" % (name, under))
+    down = clip["seated"][1]
+    lifted, head = 0.0, 0.0
+    for frame in range(down, frames + 1):
+        scene.frame_set(frame)
+        lifted = max(lifted, abs(measure.lowest(rest.trunk) - sole))
+        head = max(head, rig.world("DEF-spine.006", True).z - sole)
+    checks.need(lifted <= GROUND_SLACK and head <= LYING,
+                "%s: he lies on the ground from frame %d on (the trunk furthest off it %.3f m, the top of the head %.2f m up)" % (
+                    name, down, lifted, head))
+    arms_clear(name, rig, scene, measure, frames, checks)
+
+
 def check_seam(rig, scene, first, second, checks):
     """One clip ends in the pose the next begins with: (clip, frame) pairs."""
     rig.show(first[0])
@@ -415,7 +442,8 @@ def check_alive(rig, scene, checks):
     plays them (the landing from its second frame: its first is the moment the jump ends on),
     so a piece held across a seam is counted whole. A running jump is a line of its own, from
     the frame it leaves the run to the frame it meets it again. Sitting down and getting up
-    are a line each. The fall is a loop and is
+    are a line each, and so is dying, from its first frame to the one his back is down on:
+    after that he is coming to rest, and a body that lies dead is still. The fall is a loop and is
     measured once round and far enough on that a hold across its seam is counted whole too."""
     def shot(clip, frame, lift, _in_air=False):
         rig.show(clip)
@@ -447,10 +475,11 @@ def check_alive(rig, scene, checks):
             lines[name] = [(name, f, clips.jump_height(f), f < clip["frames"])
                            for f in range(clip["frames"] + 1)]
     for name, clip in clips.CLIPS.items():
-        if clip.get("kind") == "sit":
+        if clip.get("kind") in ("sit", "death"):
+            # dying is held to the rule while he falls: to the frame his back is down
             first, last = clip["seated"]
             lines[name] = [(name, f, 0.0, frozenset(("foot L", "foot R") + (SEATED if first <= f < last else ())))
-                           for f in range(clip["frames"] + 1)]
+                           for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
     for title, frames in lines.items():
         shots = [shot(*frame) for frame in frames]
         held = []
@@ -547,6 +576,9 @@ def write_notes(path, feet_y):
             fields.append('"of_gait": "%s"' % clip["of_gait"])
             fields.append('"leaves_at": %.4f' % (clip["leaves_at"] / cycle))
             fields.append('"lands_at": %.4f' % (clip["lands_at"] / cycle))
+        if clip.get("kind") == "death":
+            # seconds in, his seat is on the ground: where a death begun sitting picks it up
+            fields.append('"down_at": %.4f' % (clip["seated"][0] / clips.FPS))
         lines.append('"%s": { %s }' % (name, ", ".join(fields)))
     text = "\n".join([
         '[gd_resource type="Resource" format=3]',
@@ -597,7 +629,7 @@ def main():
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
              "turned": check_turned, "turn": check_turn, "close": check_close,
-             "sit": check_sit, "seat": check_sit}
+             "sit": check_sit, "seat": check_sit, "death": check_death}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -611,6 +643,7 @@ def main():
     check_seam(rig, scene, ("sit_down", clips.SIT_DOWN_FRAMES), ("sit_idle", 0), checks)
     check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
     check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
+    check_seam(rig, scene, ("idle", 0), ("death", 0), checks)
     # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
     # one stand as it begins and the other as it ends, and a look is its stand at both ends
     for name, clip in clips.CLIPS.items():

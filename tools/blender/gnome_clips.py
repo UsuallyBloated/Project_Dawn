@@ -31,11 +31,15 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+from anim_measure import Measure
 from rigify_keys import hermite, keyed, lerp, rx, ry, rz, smooth
 
 FPS = 30
 
 # ---- the rig's own measurements, taken on the rest pose -------------------------------------
+
+
+LIMBS = ("DEF-upper_arm", "DEF-forearm", "DEF-hand", "DEF-thigh", "DEF-shin", "DEF-foot", "DEF-toe")
 
 
 class Rest:
@@ -83,6 +87,11 @@ def setup(rig):
     add_toe_tips(rig)
     bpy.context.view_layer.update()
     rest = Rest(rig)
+    # for a clip that lays the body on the ground: the body's skin, where the soles are, and
+    # which of its parts are the trunk and the head
+    rest.measure = Measure(rig)
+    rest.sole = rest.measure.lowest()
+    rest.trunk = tuple(sorted({name for name in rest.measure.top if name and not name.startswith(LIMBS)}))
     for clip in CLIPS.values():
         turned = clip.get("turned", 0.0)
         if turned and turned not in rest.pelvis_pivots:
@@ -2110,6 +2119,107 @@ def key_stand_up(rig, rest, frame, t):
     key_pose(rig, rest, frame, following(stand_up_line, -SIT_BEFORE, s, smooth((STAND_UP_FRAMES - s) / SIT_LOOSE)))
 
 
+# ---- dying -----------------------------------------------------------------------------------
+# The user, 2026-12-10: "then death". A dead Gnome used to stand there breathing (on other
+# players' screens it was tipped over stiff, still breathing). `death` is one clip, played
+# once and held on its last pose: his knees give and he drops onto his seat, falls onto his
+# back, the head following the trunk down, and his legs slide out; the left arm falls wide,
+# the right across his belly, the head rolls to his left. He ends lying behind where he
+# stood. From the frame the seat lands the trunk lies as the ground lets it: its height is
+# measured on the body's skin, frame by frame, so nothing of it is in the ground or over it.
+DEATH_FRAMES = 36
+DEATH_SEAT = 11               # the frame the seat lands
+DEATH_FALLS_TO = 21           # the frame the back is down: to here he is falling, after it settling
+LIE_SINK = -0.320             # a first height for the hips, lying; the ground decides it
+LIE = {"shift": 0.02, "roll": 5.0, "lean": -80.0, "hips": 0.0, "turn": 6.0, "twist": -5.0,
+       "chest": 4.0, "look": 40.0, "nod": 8.0, "tilt": 5.0}
+LIE_FEET = {      # the left leg slid out long, the right knee still bent and fallen outward
+    "L": {"track": 0.110, "fwd": 0.113, "out": 38.0, "pitch": -62.0, "aim": (4.0, 0.0, 10.0)},
+    "R": {"track": 0.105, "fwd": 0.04, "out": 58.0, "pitch": -35.0, "aim": (9.0, 0.0, 6.0)},
+}
+LIE_ARMS = {      # the left arm wide on the ground, the right across the belly
+    "L": {"arm_down": -26.0, "arm_in": 0.0, "swing": 30.0, "elbow": 22.0, "wrist": -8.0, "arm_turn": 10.0},
+    "R": {"arm_down": 26.0, "arm_in": 0.0, "swing": -26.0, "elbow": 78.0, "wrist": 12.0, "arm_turn": 75.0},
+}
+DEATH_GO = {
+    "rest": [(0, 0.0), (36, 1.0)],
+    "aft": [(0, 0.0), (4, 0.25), (8, 0.80), (11, 1.0)],
+    "sink": [(0, 0.0), (3, 0.06), (7, 0.50), (11, 1.0)],
+    "shift": [(0, 0.0), (20, 1.0)],
+    "roll": [(10, 0.0), (22, 1.0)],
+    "lean": [(0, 0.0), (5, 0.04), (11, 0.30), (17, 0.75), (21, 1.0)],
+    "turn": [(8, 0.0), (24, 1.0)],
+    "twist": [(10, 0.0), (26, 1.0)],
+    "chest": [(0, 0.0), (21, 0.6), (28, 1.0)],
+    "look": [(18, 0.0), (26, 0.5), (34, 1.0)],
+    "nod": [(0, 0.0), (24, 0.6), (32, 1.0)],
+    "tilt": [(20, 0.0), (33, 1.0)],
+    "foot L": [(9, 0.0), (15, 0.5), (24, 1.0)],
+    "foot R": [(12, 0.0), (20, 0.6), (30, 1.0)],
+    "aim L": [(0, 0.0), (6, 0.30), (11, 0.60), (20, 0.90), (27, 1.0)],
+    "aim R": [(0, 0.0), (6, 0.25), (12, 0.50), (22, 0.80), (34, 1.0)],
+    "arm L": [(0, 0.0), (8, 0.10), (18, 0.55), (25, 1.0)],
+    "arm R": [(0, 0.0), (10, 0.10), (21, 0.60), (29, 1.0)],
+}
+DEATH_ADD = {
+    # the blow throws the chest and the head back; the head then hangs behind the trunk as
+    # it falls, chin to the chest, and goes down after the back does
+    "chest": [(0, 0.0), (3, -10.0), (9, 2.0), (18, 10.0), (23, 0.0)],
+    "nod": [(0, 0.0), (3, -12.0), (8, 4.0), (16, 24.0), (21, 12.0), (25, 0.0)],
+    # the arms are left in the air as the trunk goes back, and fall after it, each its own way
+    ("L", "swing"): [(0, 0.0), (4, 8.0), (11, -40.0), (18, -75.0), (22, -40.0), (25, 0.0)],
+    ("R", "swing"): [(0, 0.0), (4, -6.0), (13, -34.0), (20, -60.0), (25, -25.0), (29, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (6, -14.0), (14, -6.0), (25, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -22.0), (12, -26.0), (21, -8.0), (29, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (6, 20.0), (16, 5.0), (25, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (12, -30.0), (20, -45.0), (26, -15.0), (30, 0.0)],
+}
+
+
+def lie_pose():
+    """Lying dead, in key_pose's numbers: on his back, each foot's toes up and fallen
+    outward. A foot's `fwd` is how far its heel has slid out from where it stood."""
+    pose = dict(LIE, aft=SEAT_AFT, sink=LIE_SINK)
+    for side in ("L", "R"):
+        foot = LIE_FEET[side]
+        aim = foot["aim"]
+        pose[side] = dict(LIE_ARMS[side], track=foot["track"], across=0.0, fwd=foot["fwd"], lift=0.0,
+                          out=foot["out"], pitch=foot["pitch"], toes=0.0,
+                          aim_x=aim[0], aim_y=aim[1], aim_z=aim[2])
+    return pose
+
+
+def on_heels(pose):
+    """`pose` with each foot standing on its heel's back corner, however far its toes are
+    up and turned out: the corner is on the ground where the foot's `fwd` and `across` put
+    it, and the ankle goes where that leaves it."""
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        foot = pose[side]
+        moved = rz(sign * foot["out"]) @ rx(foot["pitch"]) @ HEEL - rz(sign * IDLE_TOES_OUT) @ HEEL
+        pose[side] = dict(foot, across=foot["across"] + moved.x, fwd=foot["fwd"] - moved.y,
+                          lift=foot["lift"] + moved.z)
+    return pose
+
+
+def death_line(s):
+    """Dying at frame s, before the ground has had its say; before 0, the stand."""
+    stand = aimed(stand_pose(0.0), IDLE_KNEE_AIM)
+    stand["tilt"] = 0.0
+    return on_heels(staged(stand, lie_pose(), DEATH_GO, DEATH_ADD, s))
+
+
+def key_death(rig, rest, frame, t):
+    s = t * DEATH_FRAMES
+    pose = following(death_line, -SIT_BEFORE, s, smooth((DEATH_FRAMES - s) / SIT_LOOSE))
+    key_pose(rig, rest, frame, pose)
+    # The trunk and the head on the ground: once the seat is down they lie on it, and
+    # before that they are never in it.
+    bpy.context.view_layer.update()
+    low = rest.measure.lowest(rest.trunk) - rest.sole
+    if s >= DEATH_SEAT or low < 0.0:
+        rig.key_loc("torso", frame, (pose["shift"], pose["aft"], pose["sink"] - low))
+
+
 # ---- the list -------------------------------------------------------------------------------
 # name -> frames in one pass of the clip, frames between keys, whether it loops (its last key
 # then equals its first), where the knees aim and the per-frame keyer. A clip that moves the
@@ -2183,6 +2293,8 @@ CLIPS = {
                  "key": key_sit_idle, "kind": "seat", "seated": (0, IDLE_FRAMES)},
     "stand_up": {"frames": STAND_UP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                  "key": key_stand_up, "kind": "sit", "seated": (0, STAND_UP_SEATED)},
+    "death": {"frames": DEATH_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+              "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,

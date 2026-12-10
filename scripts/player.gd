@@ -227,6 +227,8 @@ func _ready() -> void:
 	# a resurrection summon, a fling all arrive as a Teleport; a death as HP 0).
 	Net.world_teleport.connect(_on_world_teleport)
 	PlayerDeath.player_died.connect(_on_died_in_flight)
+	PlayerDeath.player_died.connect(_on_died_model)
+	PlayerDeath.player_respawned.connect(_on_respawned_model)
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
@@ -917,6 +919,18 @@ func _on_death_camera() -> void:
 	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(spring_arm, "spring_length", DEATH_CAM_DISTANCE, DEATH_CAM_TWEEN_SECS)
 	tw.parallel().tween_property(camera_pivot, "rotation:x", DEATH_CAM_PITCH, DEATH_CAM_TWEEN_SECS)
+
+
+# The race model falls and lies where it died, and is on its feet again at the
+# respawn. A model with no death of its own stays as it stood.
+func _on_died_model() -> void:
+	if _race_anim:
+		_race_anim.died()
+
+
+func _on_respawned_model() -> void:
+	if _race_anim:
+		_race_anim.revived()
 
 
 func _on_respawn_camera() -> void:

@@ -18,7 +18,8 @@ extends SceneTree
 # shuffling for a facing that was set at once, or under a body that is running or lying
 # down), a seated body left standing there, or sitting with its feet slid out from under
 # it, or shuffling round when it is turned where it sits, or getting up on the spot while
-# the body runs off). Exits 1 on any miss. Run:
+# the body runs off, a dead body left standing or breathing, or one that gets up, sits,
+# jumps or shuffles while it lies there). Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
 
 const RACE := "Gnome"
@@ -938,6 +939,69 @@ func _run() -> void:
 	animator.set_seated(false)
 	await _move(body, Vector3.FORWARD, 0.0, rise_length + 0.5)
 	_check(animator.current_clip() == &"idle", "after which he gets up and stands (%s)" % animator.current_clip())
+
+	# ---- dying ----
+	# A dead body used to stand there breathing (other players' were tipped over stiff). The
+	# model has a death of its own: it falls, and lies on the clip's last pose until revived.
+	_check(clips.has("death") and not bool(clips["death"]["loop"]) and animator.has_death(),
+		"the notes list a death, played once")
+	var death_length: float = float(clips["death"]["length"])
+	var own_way: Vector3 = -body.global_basis.z
+	await _move(body, own_way, 0.0, 0.5)
+	animator.died()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(animator.current_clip() == &"death" and animator.is_dead(), "killed, he falls (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, death_length + 0.4)
+	_check(animator.current_clip() == &"death" and not player.is_playing(),
+		"and lies on the death's last pose (%s, %s)" % [animator.current_clip(), "held" if not player.is_playing() else "still playing"])
+	var head_up: float = _bone(skel, HEAD).y - body.global_position.y
+	_check(head_up < 0.25, "his head by the ground (%.2f m up)" % head_up)
+	var lay_at: Vector3 = _bone(skel, PELVIS)
+	animator.set_seated(true)
+	var dead_wind: float = animator.wind_up()
+	animator.jumped()
+	await _spin(body, pace, 0.5)
+	animator.landed()
+	_check(animator.current_clip() == &"death" and dead_wind == 0.0 and not animator.is_seated(),
+		"told to sit, jump and turn, a dead body goes on lying (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, 0.3)
+	animator.revived()
+	# The game tells the animator "on the ground" every frame: the jump asked of the corpse
+	# must not have left a landing owed to the living body.
+	await _move(body, own_way, 0.0, 0.2)
+	animator.landed()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(animator.current_clip() != &"land", "revived, no landing is owed for a jump asked of the corpse (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, 0.5)
+	_check(animator.current_clip() == &"idle" and not animator.is_dead()
+			and absf(_bone(skel, PELVIS).y - body.global_position.y - (hips_stood - body.global_position.y)) < 0.01,
+		"revived, he is on his feet (%s)" % animator.current_clip())
+	_check(lay_at.y < hips_stood - 0.25, "where dead his hips had been by the ground (%.2f m under where he stands)" % (hips_stood - lay_at.y))
+	# Killed on the run, and killed where he sits: the death takes over from either.
+	own_way = -body.global_basis.z
+	await _move(body, own_way, 5.0, 0.5)
+	animator.died()
+	await _move(body, own_way, 0.0, 0.2)
+	_check(animator.current_clip() == &"death", "killed on the run, he falls (%s)" % animator.current_clip())
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.8)
+	animator.set_seated(true)
+	await _move(body, own_way, 0.0, sit_length + 0.3)
+	var sat_hips: float = _bone(skel, PELVIS).y
+	animator.died()
+	# Seated, he is on the ground already: he must fall back from there, not stand up to fall.
+	var rose: float = 0.0
+	for _i: int in 24:
+		await _move(body, own_way, 0.0, 0.02)
+		rose = maxf(rose, _bone(skel, PELVIS).y - sat_hips)
+	_check(animator.current_clip() == &"death", "killed where he sits, he falls (%s)" % animator.current_clip())
+	_check(rose < 0.03, "from where he sits, not from a stand (his hips rose %.0f mm)" % (rose * 1000.0))
+	_check(clips["death"].has("down_at") and float(clips["death"]["down_at"]) > 0.0
+			and float(clips["death"]["down_at"]) < death_length, "the notes say when the death has him on the ground")
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.8)
+	_check(animator.current_clip() == &"idle" and not animator.is_seated(),
+		"and revived he stands, not seated (%s)" % animator.current_clip())
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")

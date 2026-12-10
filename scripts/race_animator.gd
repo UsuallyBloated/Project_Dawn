@@ -47,6 +47,10 @@ extends Node
 # still. The body's script says when it sits and when it gets up (`set_seated`):
 # the model sits down, plays the seat's loop until told otherwise, and gets up,
 # or is blended straight onto its feet when the body is already moving off.
+# Dying is told the same way (`died`, `revived`): the model falls and lies on
+# its death's last pose, and does nothing else until the body lives again.
+# Killed where it sits it falls back from the seat: the death is taken up
+# from the moment its own seat is on the ground (the note `down_at`).
 #
 # Which clips are gaits, how fast each covers ground at its own rate, from what
 # speed each is used, which one-shots are a gait's own jumps and which are a
@@ -64,6 +68,7 @@ const CLIP_LAND: StringName = &"land"
 const CLIP_SIT_DOWN: StringName = &"sit_down"
 const CLIP_SIT: StringName = &"sit_idle"
 const CLIP_STAND_UP: StringName = &"stand_up"
+const CLIP_DEATH: StringName = &"death"
 
 # Metres a second. Faster than START is moving; slower than STOP is standing
 # again. Two numbers, so a body moving at about one speed does not flicker
@@ -106,6 +111,14 @@ const WINDUP_GRACE: float = 0.25
 const SIT_BLEND: float = 0.12
 const SIT_COMMITTED: float = 0.5
 const RISE_BLEND: float = 0.2
+# Dying blends in over DEATH_BLEND from whatever the model was doing, and a
+# body that lives again is blended back onto its feet in REVIVE_BLEND (a
+# respawn has moved it elsewhere by then; nobody watches it get up).
+const DEATH_BLEND: float = 0.08
+# Killed where he sits, the death is taken up from where his seat is already on
+# the ground (he does not stand to fall); the blend into it.
+const DOWN_BLEND: float = 0.2
+const REVIVE_BLEND: float = 0.3
 # A landing told sooner than this after the jump is the take-off frame's own
 # floor contact, not a landing.
 const MIN_AIR_TIME: float = 0.1
@@ -203,6 +216,10 @@ var _air_time: float = 0.0
 # Seated: the model sits down and plays the seat, whatever the body's movement
 # would choose, until it is told to get up.
 var _seated: bool = false
+# Dead: the model has fallen (`death`) and lies on that clip's last pose, and
+# nothing else is played, until the body lives again.
+var _dead: bool = false
+var _death_down_at: float = 0.0   # seconds into the death at which the seat is on the ground
 # Where in its cycle the gait takes up again after the jump in play: the share
 # a gait's own jump ends in, or under 0 for wherever the gait starts.
 var _stride_after: float = -1.0
@@ -245,6 +262,8 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		var facts: Dictionary = clips[clip]
 		if bool(facts.get("loop", false)):
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		if StringName(clip) == CLIP_DEATH:
+			animator._death_down_at = float(facts.get("down_at", 0.0))
 		if not is_zero_approx(float(facts.get("turns", 0.0))):
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
 		if float(facts.get("ground_speed", 0.0)) > 0.0:
@@ -351,6 +370,8 @@ func _physics_process(delta: float) -> void:
 	var own := Vector2(step.dot(Vector2(left.x, left.z)), step.dot(Vector2(ahead.x, ahead.z)))
 	_drift = _drift.lerp(own / delta, settle)
 	_heading = _heading_now()
+	if _dead:
+		return
 	if _seated:
 		# Sitting down runs to its last pose, which is the seat's first: the
 		# seat's loop takes over with nothing to blend.
@@ -393,7 +414,7 @@ func _physics_process(delta: float) -> void:
 ## Play `clip` once over whatever the body is doing; the movement takes the
 ## model back as the clip ends. A clip the model lacks is ignored.
 func play_once(clip: StringName, blend: float = BLEND) -> void:
-	if not _player.has_animation(clip):
+	if _dead or not _player.has_animation(clip):
 		return
 	_action = clip
 	_turn = 0.0
@@ -408,7 +429,7 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 ## that is already seated (a player who comes into view sitting) in the seat
 ## with no sitting down. A model with no seat ignores it.
 func set_seated(seated: bool, at_once: bool = false) -> void:
-	if seated == _seated or not _player.has_animation(CLIP_SIT):
+	if _dead or seated == _seated or not _player.has_animation(CLIP_SIT):
 		return
 	_seated = seated
 	_airborne = false
@@ -440,12 +461,58 @@ func is_seated() -> bool:
 	return _seated
 
 
+## Whether the model has a death of its own. The body's script then leaves the
+## falling and the lying to it, and does not tip the body over itself.
+func has_death() -> bool:
+	return _player.has_animation(CLIP_DEATH)
+
+
+## The body has died: the model falls and lies where it fell, whatever it was
+## doing, and plays nothing else until `revived`.
+func died() -> void:
+	if _dead or not has_death():
+		return
+	# On the ground already: seated, or far enough into sitting down that getting
+	# up again would play (`set_seated`'s own line).
+	var down: bool = _seated and (_action != CLIP_SIT_DOWN or not _player.is_playing()
+			or _player.current_animation_position >= SIT_COMMITTED * _player.current_animation_length)
+	_dead = true
+	_seated = false
+	_airborne = false
+	_stride_after = -1.0
+	_turn = 0.0
+	_fidget = &""
+	_action = CLIP_DEATH
+	_gait = NOTHING
+	_player.speed_scale = 1.0
+	if down and _death_down_at > 0.0:
+		_player.play(CLIP_DEATH, DOWN_BLEND)
+		_player.seek(_death_down_at, true)
+	else:
+		_player.play(CLIP_DEATH, DEATH_BLEND)
+
+
+## The body lives again (a respawn, a resurrection): it is on its feet.
+func revived() -> void:
+	if not _dead:
+		return
+	_dead = false
+	_action = &""
+	_gait = NOTHING
+	_choose_clip(REVIVE_BLEND)
+
+
+## Whether the model lies dead: for probes.
+func is_dead() -> bool:
+	return _dead
+
+
 ## A jump is asked for. Standing, the model first bends its knees and springs
 ## (the `windup` clip) and the body should leave the ground only as that ends:
 ## this returns the seconds to wait before `jumped`. Moving, already in the
 ## air, or on a model with no wind-up, it plays nothing and returns 0: jump now.
 func wind_up() -> float:
-	if _seated:
+	if _seated or _dead:
 		return 0.0
 	if _action == CLIP_WINDUP:
 		return maxf(_windup_left, 0.0)
@@ -459,6 +526,8 @@ func wind_up() -> float:
 ## The body has left the ground in a jump. Out of a gait with leaps of its own
 ## it plays the one that suits the stride; otherwise the standing jump.
 func jumped() -> void:
+	if _dead:
+		return
 	_seated = false          # a body in the air is not sitting, whatever it was last told
 	var leap: Dictionary = _gait_jump()
 	var clip: StringName = leap.get("clip", CLIP_JUMP)
@@ -493,7 +562,7 @@ func landed() -> void:
 func stop_actions() -> void:
 	_airborne = false
 	_stride_after = -1.0
-	if _action == &"" or _seated:
+	if _action == &"" or _seated or _dead:
 		return
 	_action = &""
 	_gait = NOTHING

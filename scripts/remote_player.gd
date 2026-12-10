@@ -188,11 +188,17 @@ func apply_death() -> void:
 	_jump_wait = -1.0
 	if _race_anim:
 		_race_anim.stop_actions()
-	var tw := create_tween()
-	tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
-	if name_label:
-		var faded := Color(0.6, 0.6, 0.6, 1.0)
-		tw.parallel().tween_property(name_label, "modulate", faded, 0.5)
+	# A model with a death of its own falls and lies by itself; any other body
+	# is tipped onto its back.
+	var model_falls: bool = _race_anim != null and _race_anim.has_death()
+	if model_falls:
+		_race_anim.died()
+	if not model_falls or name_label:
+		var tw := create_tween().set_parallel(true)
+		if not model_falls:
+			tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
+		if name_label:
+			tw.tween_property(name_label, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.5)
 
 func _apply_respawn() -> void:
 	is_dead = false
@@ -202,10 +208,12 @@ func _apply_respawn() -> void:
 	# to snap (cold-start branch in _physics_process).
 	_snapshots.clear()
 	_last_seq = -1
-	var tw := create_tween()
+	if _race_anim:
+		_race_anim.revived()
+	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "rotation:x", 0.0, 0.3)
 	if name_label:
-		tw.parallel().tween_property(name_label, "modulate", Color.WHITE, 0.3)
+		tw.tween_property(name_label, "modulate", Color.WHITE, 0.3)
 
 ## The jump relay's cue: play the hop from the start (a second cue mid-air
 ## restarts it, which is what a real double-tap looks like too). A corpse

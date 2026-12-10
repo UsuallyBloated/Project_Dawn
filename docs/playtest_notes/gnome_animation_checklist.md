@@ -38,6 +38,7 @@ wire.
 | `sit_down` | sitting down (0.87 s), from the stand: the hips reach back and down with the arms out in front, the seat is on the ground at frame 15 of 26, then the trunk rocks back a little and comes forward and each arm settles onto its knee. The feet stay where they stood | `tools/blender/gnome_clips.py`, `SIT_DOWN_GO` (how far each part has gone, frame by frame) and `SIT_DOWN_ADD` (what is put on top on the way) |
 | `sit_idle` | the seat (a 3.2 s loop): on the ground behind where the feet stand, knees up, the left forearm across the left knee, the right hand on the right knee, a little onto the right hip; he breathes and the head wanders | same file, the `SEAT_` numbers |
 | `stand_up` | getting up (1.0 s), from the seat: he leans in over his knees, the hips come up over the feet into a squat, the legs push and the arms come down last. Not the way down run backward | same file, `STAND_UP_GO` and `STAND_UP_ADD` |
+| `death` | dying (1.2 s, then held on its last pose): his knees give and he drops onto his seat (frame 11 of 36), falls onto his back (down at frame 21) with the head following the trunk, and his legs slide out; the left arm falls wide, the right across his chest, the head rolls to his left. He lies behind where he stood. From the frame the seat lands the trunk's height is measured on the body's skin, so nothing is in the ground or over it | `tools/blender/gnome_clips.py`, `DEATH_GO`, `DEATH_ADD` and the `LIE` numbers |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -134,6 +135,16 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Sit, and turn with the right-drag** → he is carried round where he sits (a seated turn has no steps of its own). notes:
 - [ ] **Sit and do something that stands you** (a cast, taking a hit) → he gets up. notes:
 - [ ] **Judge the seat and the two ways** → how he sits (knees up, leaning in over them), how far back, the time each way takes (0.87 s down, 1.0 s up), the arms: what would you change? notes:
+
+## 2f — Dying (added 2026-12-10)
+Die to a mob, or with the Test Panel's Trigger Death on a GM account.
+- [ ] **Die standing** → his knees give, he drops onto his seat and falls onto his back; his legs slide out, one arm falls wide and the other across his chest, his head rolls to one side. Nothing sinks into the ground. notes:
+- [ ] **Lie there until the respawn** → he lies still: no breathing, no looks, no steps if you turn the mouse. notes:
+- [ ] **Respawn** → he is on his feet at the bind point. notes:
+- [ ] **Die on the run** → the same fall takes over from the run. notes:
+- [ ] **Die seated** → he falls back from where he sits; he does not stand up first. notes:
+- [ ] **A partner dies in front of you (two seats)** → their Gnome falls the same way on your screen and lies there; it is no longer tipped over stiff. It stands again when they respawn. notes:
+- [ ] **Judge the death** → the fall onto the seat and then the back, how fast it is (0.7 s to the ground, 1.2 s in all), the way he lies (on his back, behind where he stood, next to his corpse's marker): what would you change? notes:
 
 Other players do not see you sit on this branch: they are told who is sitting by the pose
 relay, which is on the swimming branch (`feat/swimming-air`). When the two meet, the relay
