@@ -619,7 +619,7 @@ func _build_coldrun_bridge() -> void:
 
 
 # Two stepped tors, lookouts in the open fields near the town
-# (docs/design/standing_on_scenery.md): seven tiers of weathered stone, each
+# (docs/design/standing_on_scenery.md): eleven tiers of weathered stone, each
 # rising a jump or a step over the one below (TOR_TIERS), each set well off the
 # middle of the one below on a turning heading, so the climb winds round the
 # tor. A tier is an angular flat-topped block with straight sides (the obstacle
@@ -632,10 +632,11 @@ func _build_coldrun_bridge() -> void:
 const TOR_TIERS := [
 	# [radius on the map, rise over the floor below it]
 	# (a jump's rise plus TOR_LEDGE stays within check_standables.gd's JUMP_REACH)
-	[8.5, 0.8], [7.0, STEP_RISE], [5.9, 0.85], [4.8, STEP_RISE], [3.9, 0.85], [3.0, STEP_RISE], [2.2, 0.85]]
+	[10.5, 0.8], [9.5, STEP_RISE], [8.6, 0.85], [7.7, STEP_RISE], [6.8, 0.85], [6.0, STEP_RISE],
+	[5.2, 0.85], [4.4, STEP_RISE], [3.6, 0.85], [2.9, STEP_RISE], [2.2, 0.85]]
 # How far each tier's middle sits off the one below, and how far the heading
 # it sits off on turns from one tier to the next.
-const TOR_SHIFT := 1.5
+const TOR_SHIFT := 1.2
 const TOR_TURN := 2.1
 # The chiselled band round a tier's top edge.
 const TOR_BEVEL := 0.12
