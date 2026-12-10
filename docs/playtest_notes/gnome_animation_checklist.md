@@ -10,8 +10,10 @@ it on 2026-12-08 ("we will just use the walk and the run"). The feet have a toe 
 notes (2026-12-09: the hips no longer swing from side to side; once in a while he shifts
 his weight from one foot to the other; and he looks round, the chest softly following the
 head). Since 2026-12-09 he also runs sideways and on the diagonals: his legs run the way he
-goes while his chest and head turn back toward where he faces (section 2c). Client only: no
-server change, no redeploy, nothing on the wire.
+goes while his chest and head turn back toward where he faces (section 2c). Since 2026-12-10
+he steps round on the spot when you turn him standing still, and steps his feet home when
+the turning stops (section 2d). Client only: no server change, no redeploy, nothing on the
+wire.
 
 **This is on a side branch, not in any zip.** To see it:
 
@@ -30,6 +32,9 @@ server change, no redeploy, nothing on the wire.
 | `run` | a foot on the ground a sixth of the time, 2.65 m a cycle, a glide between steps | same file, `RUN` and `RUN_PATH` |
 | `run_left`, `run_right`, `run_fwd_left`, `run_fwd_right` | the run with its legs pointed the way he goes: the hips turned 90 degrees to that side (45 on the diagonals), the chest half as far, the head an eighth as far, so he goes on looking where he faces. The legs are the approved run's own, carried round; nothing about the stride differs | same file: `key_gait(RUN, <degrees>)`, `TURNED_CHEST` (0.5) and `TURNED_HEAD` (0.13) |
 | Which way | the clip whose legs run nearest the way the body moves, measured against where it faces; behind the sides, the opposite diagonal played backward (S+A is the forward-right run in reverse); the clip in play is kept until another is nearer by 15 degrees; one way blends into the next in 0.2 s with the stride carried on. The walk has no side clips | `WAY_SLACK`, `WAY_BLEND` and `BACKWARD_SHY` in `scripts/race_animator.gd` |
+| `turn_left`, `turn_right` | the shuffle round while a standing body is turned (the right-drag turns it): two steps to a loop, 80 degrees of turn to a loop. The inside foot lifts and is set down opened 32 degrees the way he turns, the body comes round over it, the outside foot follows and is set down beside it. Each foot is down three fifths of the time and lifts 2.5 cm; the head looks 9 degrees into the turn and the chest 4. `turn_right` is the mirror | same file, the `TURN_` numbers |
+| How the turn is played | geared to the turn itself: each frame the clip is moved on by as much of its loop as the body turned, so a foot that is down stays where it was put however unevenly the mouse moves, and the feet stop the moment the body does. He starts stepping when the body turns faster than 40 degrees a second and stops under 25; a turn faster than 480 degrees a second is faster than the feet go, and they slide | `TURN_START_SPEED`, `TURN_STOP_SPEED`, `TURN_RATE_MAX` in `scripts/race_animator.gd` |
+| `turn_left_close_0` to `_9`, `turn_right_close_0` to `_9` | the steps that end a turn (0.4 s): one for every second frame of the loop, each beginning in the loop's own pose there. The foot in the air (or the one further from home) steps home first, then the other, the body over whichever is down; it ends in the stand (a left turn's on the left foot, a right turn's on the right). The game plays the one nearest where the turning stopped, 0.06 s after it stops | same file, the `CLOSE_` numbers; `TURN_REST` in `scripts/race_animator.gd` |
 | Which gait | the run from 2 m/s up (given up again under 1.7), the walk below; each sped up or slowed to the body's speed, so the feet keep pace with the ground | `from_speed` in `gnome_clips.py`; `scripts/race_animator.gd` |
 | At the game's 5 m/s | the run, about four steps a second | |
 | `windup` | 0.2 s on the ground before a standing jump: three frames down into a crouch, three springing up onto the toes | same file, the `WINDUP_` numbers |
@@ -102,6 +107,20 @@ keys alone.
 - [ ] **Strafe while slowed under 2 m/s** → the walk, facing ahead as before (the walk has no side clips yet), so the feet slide sideways. Say if a slowed character needs them. notes:
 - [ ] **Judge the sideways run** → how far the chest comes round (half way now) and the head (an eighth), whether a straight strafe should be a side shuffle instead of a twisted run, how quick the swing from one way to the next is, and the check between A and D: what would you change? notes:
 
+## 2d — Turning on the spot (added 2026-12-10)
+Stand still and turn with the right-drag. The camera turns with him, so to watch his feet
+against the ground look down at them, or stand a second seat beside him (section 3).
+- [ ] **Turn him at an easy pace, to each side** → he steps round: the inside foot lifts and opens the way he turns, the body comes over it, the other foot follows. A foot that is on the ground stays where it was put: nothing slides. notes:
+- [ ] **Turn slowly, then quickly** → the steps keep pace with the turn: slow steps for a slow turn, quick ones for a quick turn. Slower than about 40 degrees a second he does not step and is carried round as before. notes:
+- [ ] **Stop turning** → the feet stop at once, wherever they are; a moment later he steps them home (one foot, then the other) and stands. No foot glides over the ground. notes:
+- [ ] **Move the mouse unevenly: fast, slow, a pause, on again** → the feet follow the turn exactly and never run on ahead of it or lag behind. notes:
+- [ ] **A quick flick of the mouse, a quarter turn** → a quick scurry round, then the feet step home. notes:
+- [ ] **Turn one way, then straight back the other** → he steps back the way he came, then shuffles the other way; no pop. notes:
+- [ ] **Turn to his left and stop; turn to his right and stop** → after a left turn he stands with his weight on the left foot, after a right turn on the right. notes:
+- [ ] **Turn, and press W in the middle of it** → off at a run with no hitch. **Turn, and press Space** → the standing jump, wound up first, then he stands. notes:
+- [ ] **Run in a tight curve** → the run throughout: the shuffle is only for a body that stands. notes:
+- [ ] **Judge the turn** → the size of the steps (two to every 80 degrees), how high the feet lift, how far the head and chest lead, the steps home at the end, and the slow turn under 40 degrees a second: what would you change? notes:
+
 ## 3 — Other players (two seats, both on this branch)
 Run two copies from the editor (Debug, Customize Run Instances, two instances) and log a
 second account in. A seat on the `fb88546` zip sees the old still model; that is expected.
@@ -109,6 +128,7 @@ second account in. A seat on the `fb88546` zip sees the old still model; that is
 - [ ] **Watch your partner's Gnome** → the same on your screen, and their feet keep pace with the ground. notes:
 - [ ] **Walk out of view and back** → the Gnome is animated again when it reappears. notes:
 - [ ] **Strafe and circle round your partner** → on their screen your legs run the way you go while your body faces where you look, as on your own. notes:
+- [ ] **Stand and turn in front of your partner** → on their screen you step round as you turn and step your feet home when you stop, as on your own. notes:
 
 ## 4 — Regression: nearby behaviour unchanged
 - [ ] **Zoom to first person** → your own model is hidden, as before. notes:

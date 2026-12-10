@@ -11,7 +11,12 @@ extends SceneTree
 # a jump on the run that is not the run's own leap off the nearer foot or does
 # not set the stride down where the run takes it up, a stand that never shifts its weight
 # or never looks round, shifts too soon, looks round from the wrong stand, turns the chest
-# further than the head, or jumps as one of those takes over. Exits 1 on any miss. Run:
+# further than the head, or jumps as one of those takes over, a standing body turned on
+# the spot with its feet carried round under it like a turntable's (or shuffling the wrong
+# way round, or not as far as the body turns, or going on shuffling after the turning
+# stops, or sliding its feet home when it does in place of stepping them home, or
+# shuffling for a facing that was set at once, or under a body that is running or lying
+# down). Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_race_animator.gd
 
 const RACE := "Gnome"
@@ -32,6 +37,12 @@ const HEAD := "DEF-spine.006"
 # the wrong way 2. And how near the pelvis must be turned to what the notes say, in degrees.
 const PLANT_SLIP := 0.6
 const TURNED_SLACK := 3.0
+# Metres an ankle that is down may move over the ground from where it was put, while the
+# body is turned on the spot. A foot carried round with the body, as the stand's are, moves
+# nine centimetres in the time one of the turn's is down.
+const TURN_DRIFT := 0.012
+# How far above its standing height an ankle may be and still count as down.
+const DOWN := 0.004
 
 var _fails: int = 0
 
@@ -71,6 +82,50 @@ func _stand_until(animator: RaceAnimator, skel: Skeleton3D, clips: Array, ticks:
 			after -= 1
 			if after <= 0:
 				break
+	return worst
+
+# Turn `body` on the spot `rate` degrees a second to its left (less than 0, to its right)
+# for `seconds`, a physics tick at a time.
+func _spin(body: Node3D, rate: float, seconds: float) -> void:
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	for i in int(seconds / dt):
+		body.rotation.y += deg_to_rad(rate) * dt
+		await physics_frame
+
+# Turn `body` on as `_spin` does: how many times round its loop the clip in play went
+# (less than 0, backward).
+func _turn_loops(body: Node3D, player: AnimationPlayer, rate: float, seconds: float) -> float:
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	var length: float = player.current_animation_length
+	var last: float = player.current_animation_position
+	var loops: float = 0.0
+	for i in int(seconds / dt):
+		body.rotation.y += deg_to_rad(rate) * dt
+		await physics_frame
+		var now: float = player.current_animation_position
+		loops += (fposmod(now - last + 0.5 * length, length) - 0.5 * length) / length
+		last = now
+	return loops
+
+# Turn `body` on as `_spin` does and watch both ankles: how far the one that moved most
+# went over the ground from where it was put down, while it stayed down (`ankle_y` is an
+# ankle's height when its foot is flat on the ground).
+func _turn_drift(body: Node3D, skel: Skeleton3D, rate: float, seconds: float, ankle_y: float) -> float:
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	var put: Dictionary = {}
+	var worst: float = 0.0
+	for i in int(seconds / dt):
+		body.rotation.y += deg_to_rad(rate) * dt
+		await physics_frame
+		for bone: String in ["DEF-foot.L", "DEF-foot.R"]:
+			var at: Vector3 = _bone(skel, bone)
+			if at.y > ankle_y + DOWN:
+				put.erase(bone)
+			elif not put.has(bone):
+				put[bone] = at
+			else:
+				var was: Vector3 = put[bone]
+				worst = maxf(worst, Vector2(at.x - was.x, at.z - was.z).length())
 	return worst
 
 # Put the playing clip a tenth of a second from its end.
@@ -637,6 +692,174 @@ func _run() -> void:
 	animator.landed()
 	await _move(body, Vector3.FORWARD, 5.0, 0.1)
 	_check(animator.current_clip() == &"run", "and a later floor contact plays no landing")
+
+	# ---- turning on the spot ----
+	# A standing body can still be turned (the mouse turns it). The notes give a loop for
+	# each side, and how far round one loop brings the body.
+	var turn_left: String = ""
+	var turn_right: String = ""
+	for clip: String in clips:
+		var round_by: float = float(clips[clip].get("turns", 0.0))
+		if round_by > 0.0:
+			turn_left = clip
+		elif round_by < 0.0:
+			turn_right = clip
+	_check(turn_left != "" and turn_right != "" and bool(clips[turn_left]["loop"]) and bool(clips[turn_right]["loop"]),
+		"the notes list a turn on the spot to each side, both loops (%s, %s)" % [turn_left, turn_right])
+	if turn_left == "" or turn_right == "":
+		quit(1)
+		return
+	var loop_turn: float = float(clips[turn_left]["turns"])
+	var loop_length: float = float(clips[turn_left]["length"])
+	_check(is_equal_approx(float(clips[turn_right]["turns"]), -loop_turn) and is_equal_approx(float(clips[turn_right]["length"]), loop_length),
+		"each brings the body as far round in a loop as the other (%.0f degrees in %.2f s)" % [loop_turn, loop_length])
+	var pace: float = loop_turn / loop_length       # degrees a second at the clip's own rate
+	body.rotation = Vector3.ZERO
+	await _move(body, Vector3.FORWARD, 0.0, 1.2)
+	_check(animator.current_clip() == &"idle", "standing again, he stands (%s)" % animator.current_clip())
+	var ankle_y: float = _bone(skel, "DEF-foot.L").y
+	# Turned slowly, under the speed the shuffle starts at, he stands as before.
+	await _spin(body, 0.75 * RaceAnimator.TURN_START_SPEED, 1.0)
+	_check(animator.current_clip() == &"idle",
+		"turned slowly (%.0f degrees a second) he goes on standing (%s)" % [0.75 * RaceAnimator.TURN_START_SPEED, animator.current_clip()])
+	# At the clip's own pace: the turn for that side, at its own rate, with each foot that
+	# is down staying where it was put.
+	await _spin(body, pace, 1.0)
+	_check(animator.current_clip() == StringName(turn_left),
+		"a standing body turned to its left shuffles round to its left (%s)" % animator.current_clip())
+	_check(absf(animator.spin() - pace) < 2.0, "it reads the turning as %.0f degrees a second (%.0f)" % [pace, animator.spin()])
+	# The clip is geared to the turn: it goes round its loop as far as the body turns over
+	# what one loop is worth, at any speed, and each foot that is down stays where it was put.
+	var loops: float = await _turn_loops(body, player, pace, 1.0)
+	_check(absf(loops - pace / loop_turn) < RATE_SLACK * pace / loop_turn,
+		"turned %.0f degrees in a second, the clip's own pace, it goes %.2f times round its loop (%.2f)" % [pace, pace / loop_turn, loops])
+	var drift: float = await _turn_drift(body, skel, pace, 2.0 * loop_length, ankle_y)
+	_check(drift < TURN_DRIFT, "a foot that is down stays where it was put as he turns (the furthest one moves %.3f m)" % drift)
+	# Slower than the shuffle starts at, but still turning: the shuffle in play is kept,
+	# and steps as slowly as the body turns.
+	var slow_turn: float = 0.5 * (RaceAnimator.TURN_START_SPEED + RaceAnimator.TURN_STOP_SPEED)
+	loops = await _turn_loops(body, player, slow_turn, 1.0)
+	_check(animator.current_clip() == StringName(turn_left) and absf(loops - slow_turn / loop_turn) < RATE_SLACK,
+		"slowed to %.0f degrees a second he keeps shuffling, as slowly as he turns (%s, %.2f times round for %.2f)" % [
+			slow_turn, animator.current_clip(), loops, slow_turn / loop_turn])
+	# Twice as fast goes twice as far round the loop, the feet still staying put.
+	await _spin(body, 2.0 * pace, 0.3)
+	loops = await _turn_loops(body, player, 2.0 * pace, 0.5)
+	_check(animator.current_clip() == StringName(turn_left) and absf(loops - pace / loop_turn) < RATE_SLACK * pace / loop_turn,
+		"turned twice as fast it steps twice as fast (%.2f times round in half a second, for %.2f)" % [loops, pace / loop_turn])
+	drift = await _turn_drift(body, skel, 2.0 * pace, loop_length, ankle_y)
+	_check(drift < TURN_DRIFT, "and a foot that is down still stays put (%.3f m)" % drift)
+	# The body stops: the feet stop with it at once, where they are (a shuffle paced by
+	# the settled speed would go on stepping under a still body).
+	var dt: float = 1.0 / Engine.physics_ticks_per_second
+	drift = await _turn_drift(body, skel, 0.0, 2.5 * dt, ankle_y)
+	_check(drift < 0.5 * TURN_DRIFT, "when the body stops turning the feet stop with it (they move %.3f m in the next two ticks)" % drift)
+	# A moment later the turning is over: a close, the one for where the loop stopped,
+	# steps the feet home, with a foot that is down not moving; then the stand.
+	var closes: Dictionary = {turn_left: [], turn_right: []}
+	for clip: String in clips:
+		if closes.has(str(clips[clip].get("closes", ""))):
+			closes[str(clips[clip]["closes"])].append(float(clips[clip]["at"]))
+	_check(closes[turn_left].size() >= 5 and closes[turn_left].size() == closes[turn_right].size(),
+		"the notes list as many closes for each turn (%d and %d), from all round its loop" % [closes[turn_left].size(), closes[turn_right].size()])
+	var stopped_at: float = player.current_animation_position / player.current_animation_length
+	await _move(body, Vector3.FORWARD, 0.0, RaceAnimator.TURN_REST + 0.03)
+	var closing: String = animator.current_clip()
+	_check(str(clips.get(closing, {}).get("closes", "")) == turn_left,
+		"%.2f s after the turning stops, one of that turn's closes plays (%s)" % [RaceAnimator.TURN_REST + 2.5 * dt + 0.03, closing])
+	if clips.has(closing) and clips[closing].has("closes"):
+		var loop_apart: float = absf(fposmod(stopped_at - float(clips[closing]["at"]) + 0.5, 1.0) - 0.5)
+		_check(loop_apart <= 0.5 / closes[turn_left].size() + 0.01,
+			"it is the close for where the loop stopped (%.2f of the way round; the close begins at %.2f)" % [stopped_at, float(clips[closing]["at"])])
+		drift = await _turn_drift(body, skel, 0.0, float(clips[closing]["length"]) - 0.05, ankle_y)
+		_check(drift < TURN_DRIFT, "through the close a foot that is down does not move (%.3f m): the feet are stepped home, not slid" % drift)
+		await _move(body, Vector3.FORWARD, 0.0, 0.15)
+		_check(animator.current_clip() == StringName(str(clips[closing]["stand"])) and animator.current_clip() == &"idle",
+			"and after it he stands (%s)" % animator.current_clip())
+	# Faster than feet can follow, the clip goes as fast as it may and no faster.
+	await _spin(body, 6.0 * pace, 0.3)
+	loops = await _turn_loops(body, player, 6.0 * pace, 0.4)
+	var most: float = RaceAnimator.TURN_RATE_MAX * 0.4 / loop_length
+	_check(absf(loops - most) < RATE_SLACK * most,
+		"turned faster than feet can follow (%.0f degrees a second) it steps as fast as it may (%.2f times round in 0.4 s, for %.2f)" % [6.0 * pace, loops, most])
+	# What the feet could not keep up with is let go: they do not go on stepping to make it up.
+	drift = await _turn_drift(body, skel, 0.0, 2.5 * dt, ankle_y)
+	_check(drift < 0.5 * TURN_DRIFT, "and when that stops the feet stop too (they move %.3f m in the next two ticks)" % drift)
+	await _move(body, Vector3.FORWARD, 0.0, 1.0)
+	# To his right: the other clip, and its feet stay put too (the wrong one's would go
+	# round twice as fast as a turntable's). Its close ends in the stand on the other foot.
+	await _spin(body, -pace, 1.0)
+	_check(animator.current_clip() == StringName(turn_right),
+		"turned to its right it shuffles round to its right (%s)" % animator.current_clip())
+	drift = await _turn_drift(body, skel, -pace, 2.0 * loop_length, ankle_y)
+	_check(drift < TURN_DRIFT, "a foot that is down stays where it was put, turning to his right (%.3f m)" % drift)
+	await _move(body, Vector3.FORWARD, 0.0, RaceAnimator.TURN_REST + 0.08)
+	closing = animator.current_clip()
+	_check(str(clips.get(closing, {}).get("closes", "")) == turn_right, "stopped, one of the right turn's closes plays (%s)" % closing)
+	await _move(body, Vector3.FORWARD, 0.0, 0.6)
+	_check(animator.current_clip() == StringName(other), "and it ends in the stand on the other foot (%s)" % animator.current_clip())
+	# An uneven turn (the hand does not move a mouse evenly): the feet still stay put.
+	await _spin(body, pace, 0.6)
+	var put: Dictionary = {}
+	drift = 0.0
+	for i in int(1.2 / dt):
+		body.rotation.y += deg_to_rad(pace * (1.8 if i % 6 < 3 else 0.2)) * dt
+		await physics_frame
+		for bone: String in ["DEF-foot.L", "DEF-foot.R"]:
+			var foot_at: Vector3 = _bone(skel, bone)
+			if foot_at.y > ankle_y + DOWN:
+				put.erase(bone)
+			elif not put.has(bone):
+				put[bone] = foot_at
+			else:
+				drift = maxf(drift, Vector2(foot_at.x - put[bone].x, foot_at.z - put[bone].z).length())
+	_check(drift < TURN_DRIFT, "turned unevenly, fast and slow by turns, a foot that is down still stays put (%.3f m)" % drift)
+	# Turned back the other way, the clip in play runs backward until the other takes over.
+	loops = await _turn_loops(body, player, -0.9 * RaceAnimator.TURN_START_SPEED, 2.0 * dt)
+	_check(loops < 0.0, "turned back a little, the shuffle in play steps backward (%.3f of a loop)" % loops)
+	await _spin(body, -pace, 0.5)
+	_check(animator.current_clip() == StringName(turn_right), "turned back the other way he shuffles the other way (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 1.2)
+	# A facing that is set at once (a login, a respawn, a port) is not a turn.
+	body.rotation.y += deg_to_rad(120.0)
+	var shuffled: bool = false
+	for i in 20:
+		await physics_frame
+		shuffled = shuffled or clips[String(animator.current_clip())].has("turns")
+	_check(not shuffled, "a facing set at once, 120 degrees round in a tick, starts no shuffle")
+	# A body lying down (a dead player's is tipped over) has no facing to turn.
+	body.rotation.x = deg_to_rad(80.0)
+	await _spin(body, pace, 0.8)
+	_check(not clips[String(animator.current_clip())].has("turns"), "a body tipped over shuffles for no turn of its own (%s)" % animator.current_clip())
+	body.rotation = Vector3.ZERO
+	await _move(body, Vector3.FORWARD, 0.0, 0.5)
+	# Running in a curve is the run: the shuffle is for a body that stands.
+	var only_ran: bool = true
+	for i in int(1.2 / dt):
+		body.rotation.y += deg_to_rad(pace) * dt
+		body.global_position += -body.global_basis.z * 5.0 * dt
+		await physics_frame
+		if i > int(0.4 / dt):
+			only_ran = only_ran and animator.current_clip() == &"run"
+	_check(only_ran, "a body running in a curve, turning as fast, plays the run throughout")
+	body.rotation = Vector3.ZERO
+	await _move(body, Vector3.FORWARD, 0.0, 1.0)
+	# Turning, then off at a run; and a jump out of a turn is the standing jump, wound up.
+	await _spin(body, pace, 0.6)
+	await _move(body, -body.global_basis.z, 5.0, 0.5)
+	_check(animator.current_clip() == &"run", "from a turn on the spot he goes off at a run (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 1.0)
+	await _spin(body, pace, 0.6)
+	var wound: float = animator.wind_up()
+	_check(wound > 0.0 and animator.current_clip() == &"windup",
+		"a jump asked for in mid-turn is wound up like any standing jump (%s, %.2f s)" % [animator.current_clip(), wound])
+	await _spin(body, pace, wound)
+	animator.jumped()
+	await _spin(body, pace, 0.2)
+	_check(animator.current_clip() == &"jump", "and plays the standing jump (%s)" % animator.current_clip())
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 0.0, 1.2)
+	_check(animator.current_clip() == &"idle", "after which he stands (%s)" % animator.current_clip())
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")

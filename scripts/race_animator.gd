@@ -21,6 +21,16 @@ extends Node
 # and when, is this client's own picture: nothing about it is sent, so two
 # players need not see it on the same second.
 #
+# A standing body can still be turned (the player turns it with the mouse). A
+# model whose notes give it a turn on the spot shuffles round with the body:
+# the clip for that side, geared to the turning itself. Each frame the clip is
+# moved on by as much of its loop as the body has turned, so a foot that is
+# down stays where it was put on the ground however unevenly the body turns,
+# and stops stepping the moment the body stops. When the turning is over the
+# feet are wherever the shuffle had them: one of the turn's closes (a few steps
+# that bring them home) plays from the nearest point of the loop, and then the
+# stand it ends in.
+#
 # On top of that it plays one-shot clips: a clip played once over whatever the
 # body is doing, which then hands back to it. The jump is one: the player
 # scripts say when the body leaves the ground (`jumped`) and when it is down
@@ -97,6 +107,34 @@ const STAND_LOOPS_MAX: int = 6
 # afresh after each look. A look starts every 6 to 13 seconds.
 const LOOK_LOOPS_MIN: int = 1
 const LOOK_LOOPS_MAX: int = 3
+# Degrees a second. A standing body whose facing turns faster than START
+# shuffles round with it; slower than STOP it stands again (slower still, and
+# each step would hang in the air).
+const TURN_START_SPEED: float = 40.0
+const TURN_STOP_SPEED: float = 25.0
+# The fastest a turn on the spot plays, over its own rate. A flick of the mouse
+# can turn the body faster than any feet could follow: past this they slide.
+const TURN_RATE_MAX: float = 4.0
+# How much turning the shuffle may still owe, as seconds at its fastest: a
+# frame's worth. More than that is not made up later (the feet would go on
+# stepping under a body that had stopped).
+const TURN_OWED: float = 0.02
+# Seconds the stand takes to blend into the shuffle, the shuffle into the
+# close that ends it, and (for a model with no closes) into the stand.
+const TURN_BLEND: float = 0.12
+const CLOSE_BLEND: float = 0.06
+const TURN_SETTLE: float = 0.25
+# A facing that comes round faster than this (degrees a second) was set, not
+# turned: a login, a respawn, a port.
+const TURN_SNAP_SPEED: float = 2400.0
+# The settled turn speed trails off for a while after the turning stops. A body
+# that has turned slower than REST_SPEED for REST seconds has stopped, and the
+# figure is dropped at once: the close does not wait for it.
+const TURN_REST_SPEED: float = 5.0
+const TURN_REST: float = 0.06
+# How far the body's own up may lean before its facing says nothing (a body
+# lying down has no way it faces).
+const UPRIGHT: float = 0.9
 # How far a gait is sped up or slowed to match the body's speed. Outside this
 # the feet slide a little: under MIN the gait would crawl (the run takes over
 # from the walk at about four fifths of its own rate), over MAX the legs would
@@ -130,6 +168,18 @@ var _last_pos: Vector3
 var _vel: Vector2 = Vector2.ZERO  # settled movement over the ground, metres a second (x, z)
 var _speed: float = 0.0
 var _backing: bool = false
+# The turns on the spot: each { clip: StringName, turns: float (the degrees to
+# the left one loop brings the body round; less than 0, to the right), closes:
+# Array }. A turn's closes are the clips that end it, each { clip: StringName,
+# at: float (the share of the turn's loop it takes over from), stand:
+# StringName (the stand it ends in) }. Empty for a model with none.
+var _turns: Array[Dictionary] = []
+var _turn: float = 0.0            # the `turns` of the turn in play, or 0 for none
+var _spin: float = 0.0            # settled turn of the body's facing, degrees a second to its left
+var _last_facing: float = 0.0     # the facing a physics tick ago
+var _turn_rest: float = 0.0       # seconds the facing has been still
+var _geared_facing: float = 0.0   # the facing a drawn frame ago
+var _owed: float = 0.0            # degrees the body has turned that the turn in play has yet to step
 # The one-shot playing over the movement, or &"" for none.
 var _action: StringName = &""
 var _airborne: bool = false
@@ -176,6 +226,8 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		var facts: Dictionary = clips[clip]
 		if bool(facts.get("loop", false)):
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		if not is_zero_approx(float(facts.get("turns", 0.0))):
+			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
 		if float(facts.get("ground_speed", 0.0)) > 0.0:
 			animator._gaits.append({
 				"clip": StringName(clip),
@@ -199,6 +251,13 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 				animator._looks[leaves].append(StringName(clip))
 			else:
 				animator._shifts[leaves] = {"clip": StringName(clip), "to": goes_to}
+		for turn: Dictionary in animator._turns:
+			if turn["clip"] == StringName(str(facts.get("closes", ""))) and player.has_animation(str(facts.get("stand", ""))):
+				turn["closes"].append({
+					"clip": StringName(clip),
+					"at": float(facts.get("at", 0.0)),
+					"stand": StringName(str(facts["stand"])),
+				})
 		for gait: Dictionary in animator._gaits:
 			if gait["clip"] == StringName(str(facts.get("turned_of", ""))):
 				gait["ways"].append({"clip": StringName(clip), "turned": float(facts.get("turned", 0.0))})
@@ -212,13 +271,35 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 					"lands_at": float(facts.get("lands_at", 0.0)),
 				})
 	model.add_child(animator)
+	# Ahead of the model's AnimationPlayer in the tree, so each frame this reads
+	# the body's turn and sets the clip's rate before the player moves the clip on.
+	model.move_child(animator, 0)
 	return animator
 
 
 func _ready() -> void:
 	_body = _find_body()
 	_last_pos = _body.global_position
+	_last_facing = _facing()
+	_geared_facing = _last_facing
 	_stand_afresh(0.0)
+
+
+# The gearing of a turn on the spot: the clip is moved on, this frame, by as
+# much of its loop as the body has turned since the last one (backward, if the
+# body has turned back), as far as its fastest rate allows.
+func _process(delta: float) -> void:
+	var facing: float = _facing()
+	var turned: float = rad_to_deg(wrapf(facing - _geared_facing, -PI, PI))
+	_geared_facing = facing
+	if _turn == 0.0 or delta <= 0.0:
+		return
+	var length: float = _player.current_animation_length
+	var most: float = TURN_RATE_MAX * absf(_turn) / length      # degrees a second
+	_owed = clampf(_owed + turned, -most * TURN_OWED, most * TURN_OWED)
+	var stepped: float = clampf(_owed, -most * delta, most * delta)
+	_owed -= stepped
+	_player.speed_scale = stepped / _turn * length / delta
 
 
 # The body the model rides: the nearest CharacterBody3D above it (the player or
@@ -236,8 +317,12 @@ func _physics_process(delta: float) -> void:
 	var here: Vector3 = _body.global_position
 	var step := Vector2(here.x - _last_pos.x, here.z - _last_pos.z)
 	_last_pos = here
+	var facing: float = _facing()
+	var turned: float = wrapf(facing - _last_facing, -PI, PI)
+	_last_facing = facing
 	if delta <= 0.0 or step.length() > TELEPORT_STEP:
 		return
+	_note_turn(rad_to_deg(turned), delta)
 	var settle: float = 1.0 - exp(-delta / SPEED_SETTLE)
 	_vel = _vel.lerp(step / delta, settle)
 	_speed = _vel.length()
@@ -279,6 +364,7 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 	if not _player.has_animation(clip):
 		return
 	_action = clip
+	_turn = 0.0
 	_player.speed_scale = 1.0
 	_player.play(clip, blend)
 
@@ -426,13 +512,71 @@ func _way_clip(index: int, turned: float) -> StringName:
 	return _gaits[index]["clip"]
 
 
+# The way the body faces, in radians round its upright (more is to its left).
+func _facing() -> float:
+	var back: Vector3 = _body.global_basis.z
+	return atan2(back.x, back.z)
+
+
+# The body's facing came `turned` degrees round to its left in a tick `delta`
+# long: settle that into how fast it is turning.
+func _note_turn(turned: float, delta: float) -> void:
+	var rate: float = turned / delta
+	if absf(rate) > TURN_SNAP_SPEED:
+		return
+	if _body.global_basis.y.y < UPRIGHT:
+		rate = 0.0
+	if absf(rate) < TURN_REST_SPEED:
+		_turn_rest += delta
+		if _turn_rest >= TURN_REST:
+			_spin = 0.0
+			return
+	else:
+		_turn_rest = 0.0
+	_spin = lerpf(_spin, rate, 1.0 - exp(-delta / SPEED_SETTLE))
+
+
+# The turn on the spot that suits how the standing body's facing is turning:
+# its `turns`, or 0 for none (the model has none, or the body is not turning
+# fast enough to step round). The turn in play is kept until the turning has
+# clearly stopped or gone the other way.
+func _wanted_turn() -> float:
+	var fast: float = absf(_spin)
+	var same: bool = _turn != 0.0 and signf(_turn) == signf(_spin)
+	if fast < (TURN_STOP_SPEED if same else TURN_START_SPEED):
+		return 0.0
+	for turn: Dictionary in _turns:
+		if signf(float(turn["turns"])) == signf(_spin):
+			return float(turn["turns"])
+	return 0.0
+
+
+# The turn on the spot whose loop brings the body `turns` degrees round.
+func _turn_of(turns: float) -> Dictionary:
+	for turn: Dictionary in _turns:
+		if is_equal_approx(float(turn["turns"]), turns):
+			return turn
+	return {}
+
+
 # `stride` is where in its cycle a gait starting afresh takes up (after a
 # gait's own jump: where the leap set it down); under 0, at its start.
 func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 	var want: int = _wanted_gait()
 	var way: Array = _wanted_way(want) if want >= 0 else [0.0, false]
-	if want != _gait or (want >= 0 and not is_equal_approx(float(way[0]), _way)):
-		if want < 0:
+	var turn: float = _wanted_turn() if want < 0 else 0.0
+	if want != _gait or (want >= 0 and not is_equal_approx(float(way[0]), _way)) \
+			or not is_equal_approx(turn, _turn):
+		if want < 0 and turn != 0.0:
+			# The shuffle from its start, where the inside foot lifts and the other
+			# is where the stand has it. Held there: `_process` moves it on.
+			_fidget = &""
+			_owed = 0.0
+			_player.speed_scale = 0.0
+			_player.play(_turn_of(turn)["clip"], TURN_BLEND if _gait == -1 else blend)
+		elif want < 0 and _turn != 0.0:
+			_close_turn()
+		elif want < 0:
 			_stand_afresh(blend)
 		else:
 			# From one gait to another, and from one of a gait's clips to another,
@@ -444,13 +588,40 @@ func _choose_clip(blend: float = BLEND, stride: float = -1.0) -> void:
 				_player.seek(through * _player.current_animation_length, true)
 		_gait = want
 		_way = float(way[0])
-	elif _gait < 0:
+		_turn = turn
+	elif _gait < 0 and _turn == 0.0:
 		_tend_stand()
 	_backing = bool(way[1])
-	if _gait < 0:
-		_player.speed_scale = 1.0
-	else:
+	if _gait >= 0:
 		_player.speed_scale = gait_rate(_gait, _speed) * (-1.0 if _backing else 1.0)
+	elif _turn == 0.0:
+		_player.speed_scale = 1.0
+
+
+# The turning has stopped with the feet wherever the shuffle had them. The
+# turn's close for the nearest point of its loop steps them home and ends in a
+# stand's first pose; `_tend_stand` then plays that stand on, as it does after a
+# look. A model with no closes blends back into the stand.
+func _close_turn() -> void:
+	var through: float = _through()
+	var best: Dictionary = {}
+	var nearest: float = INF
+	for close: Dictionary in _turn_of(_turn)["closes"]:
+		var apart: float = absf(fposmod(through - float(close["at"]) + 0.5, 1.0) - 0.5)
+		if apart < nearest:
+			nearest = apart
+			best = close
+	if best.is_empty():
+		_stand_afresh(TURN_SETTLE)
+		return
+	_stand = best["stand"]
+	_fidget = best["clip"]
+	_fidget_to = _stand
+	_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
+	_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
+	_stand_at = 0.0
+	_player.speed_scale = 1.0
+	_player.play(_fidget, CLOSE_BLEND)
 
 
 # Standing, from anything else. Always the same stand: the landing ends in it
@@ -472,8 +643,6 @@ func _stand_afresh(blend: float) -> void:
 # round with nothing to blend; it ends as the loop of the stand it goes to
 # begins, and that takes over the same way.
 func _tend_stand() -> void:
-	if _shifts.is_empty() and _looks.is_empty():
-		return
 	if _fidget != &"":
 		if _player.is_playing():
 			return
@@ -486,6 +655,8 @@ func _tend_stand() -> void:
 		_fidget = &""
 		_stand_at = 0.0
 		_player.play(_stand, 0.0)
+		return
+	if _shifts.is_empty() and _looks.is_empty():
 		return
 	var at: float = _player.current_animation_position
 	if at < _stand_at:
@@ -574,3 +745,9 @@ func is_backing() -> bool:
 # clip in play run: for probes.
 func way() -> float:
 	return _way
+
+
+# How fast the body's facing is turning, settled, in degrees a second to its
+# left: for probes.
+func spin() -> float:
+	return _spin

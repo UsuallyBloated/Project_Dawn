@@ -13,7 +13,9 @@
 #                    cannot carry (which loop, how fast each gait covers ground and from what
 #                    speed it is used, which loops are a gait run to one side and how far
 #                    round, which one-shots are a gait's own jump and where in its stride each
-#                    begins and ends, which are a stand's looks and shifts of weight) and where
+#                    begins and ends, which are a stand's looks and shifts of weight, which
+#                    loops are a turn on the spot and how far round one loop brings him, which
+#                    one-shots close a turn, from where in its loop and into which stand) and where
 #                    the model's feet are, so no number is copied by hand into the game's code
 #   copy.blend       only with --blend: a copy of the rig file with the clips in it, one NLA
 #                    track each, to open and look at. Script output; never edit it by hand.
@@ -22,6 +24,8 @@
 # was being tuned: a leg stretched past its length, a planted foot off the ground or under
 # it, a knee bowed off the line from hip to foot, a hand sunk into the body, a loop whose end
 # does not meet its start; a running jump that does not begin and end in the run's own pose;
+# a foot that moves over the ground while he turns on the spot, or while it is down in the
+# steps that end a turn; a close that does not begin in the turn's pose and end in the stand's;
 # and, in the jumps, any piece of the body held still for more than two frames
 # (`check_alive`). A failed check stops the build with exit code 1.
 
@@ -40,7 +44,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gnome_clips as clips  # noqa: E402
 from anim_measure import Measure, half_frames  # noqa: E402
-from rigify_keys import Rig, find_character  # noqa: E402
+from rigify_keys import Rig, find_character, rz  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_OUT = os.path.join(REPO, "assets", "models", "characters", "gnome", "gnome.glb")
@@ -51,6 +55,9 @@ KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle li
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
 TURNED_SLACK = 0.001     # metres a leg joint of a gait run to one side may sit off the gait's own, carried round
+TURN_SLIP = 0.0005       # metres a foot on the ground may move over it while he turns on the spot
+TURN_STEP = 0.02         # metres a stepping foot must clear the ground by, turning on the spot
+CLOSE_DOWN = 0.001       # metres off the ground under which a foot is down, in a turn's close
 STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
@@ -166,6 +173,92 @@ def check_turned(name, rig, scene, measure, rest, sole, checks):
                     name, pelvis, chest, head))
     arms_clear(name, rig, scene, measure, frames, checks)
     check_loop(rig, scene, name, frames, checks)
+
+
+def check_turn(name, rig, scene, measure, rest, sole, checks):
+    """A turn on the spot. While it plays the game turns the body at an even rate, `turns`
+    degrees to the loop, about the upright line through the model's origin. So a foot on the
+    ground must be carried round the other way at that rate about that line: seen from the
+    ground, it stays where it was put. Each foot steps, and the loop begins with the foot
+    that steps second where the stand has it, so a turn begun from the stand has that foot
+    to stand on.
+
+    Where a foot is on the ground is read on whole frames, which are what the export samples
+    and the game plays between; between two keys Blender's own curves round the corner where
+    a foot lands or lifts, by a millimetre or two, and none of that reaches the game."""
+    clip = clips.CLIPS[name]
+    frames, turns, lifts = clip["frames"], clip["turns"], clip["lifts"]
+    air = 1.0 - clips.TURN_PLANTED
+    straightest, sunk, off, slid = 0.0, 0.0, 0.0, 0.0
+    put, rose = {}, {"L": 0.0, "R": 0.0}
+    for frame, sub, phase in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+            low = measure.lowest(("DEF-foot", "DEF-toe"), side)
+            sunk = max(sunk, sole - low)
+            rose[side] = max(rose[side], low - sole)
+            since = (phase - lifts[side]) % 1.0        # share of the loop since this foot lifted
+            if since < air - 1e-9:
+                continue
+            off = max(off, abs(low - sole))
+            if sub:
+                continue
+            # where the foot is on the ground: the body has come this far round since it lifted
+            round_by = rz(turns * (lifts[side] + since))
+            spots = [round_by @ p for p in (rig.world("DEF-foot." + side), rig.world("DEF-toe." + side),
+                                             rig.world(clips.TIP_BONE + side, True))]
+            if side not in put:
+                put[side] = spots
+            slid = max(slid, max((a - b).length for a, b in zip(spots, put[side])))
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(sunk <= GROUND_SLACK, "%s: no foot under the ground (deepest %.3f m)" % (name, sunk))
+    checks.need(off <= GROUND_SLACK, "%s: a foot that is down stays on the ground (furthest off %.3f m)" % (name, off))
+    checks.need(slid <= TURN_SLIP,
+                "%s: a foot that is down stays where it was put as the body turns %.0f degrees a loop (furthest %.4f m)" % (
+                    name, turns, slid))
+    checks.need(min(rose.values()) >= TURN_STEP,
+                "%s: each foot steps clear of the ground (left %.3f m, right %.3f m)" % (name, rose["L"], rose["R"]))
+    second = max(lifts, key=lifts.get)
+    rig.show("idle")
+    scene.frame_set(0)
+    stood = rig.world("DEF-foot." + second).copy()
+    rig.show(name)
+    scene.frame_set(0)
+    apart = (rig.world("DEF-foot." + second) - stood).length
+    checks.need(apart <= GROUND_SLACK,
+                "%s: it begins with the foot that steps second where the stand has it (%.4f m off)" % (name, apart))
+    arms_clear(name, rig, scene, measure, frames, checks)
+    check_loop(rig, scene, name, frames, checks)
+
+
+def check_close(name, rig, scene, measure, rest, sole, checks):
+    """The steps that end a turn. The body is not turning now, so a foot that is down must
+    not move at all: each foot goes home through the air. (The clip's two ends, the turn's
+    pose and the stand's, are held by check_seam in main.)"""
+    frames = clips.CLIPS[name]["frames"]
+    straightest, sunk, slid = 0.0, 0.0, 0.0
+    before = {}
+    for frame in range(frames + 1):
+        scene.frame_set(frame)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+            low = measure.lowest(("DEF-foot", "DEF-toe"), side)
+            sunk = max(sunk, sole - low)
+            spots = [rig.world(b).copy() for b in ("DEF-foot." + side, "DEF-toe." + side)]
+            spots.append(rig.world(clips.TIP_BONE + side, True).copy())
+            down = low - sole < CLOSE_DOWN
+            if down and before.get(side) is not None:
+                # over the ground: the last of its way down onto it is not a slide
+                slid = max(slid, max((a - b).to_2d().length for a, b in zip(spots, before[side])))
+            before[side] = spots if down else None
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(sunk <= GROUND_SLACK, "%s: no foot under the ground (deepest %.3f m)" % (name, sunk))
+    checks.need(slid <= TURN_SLIP,
+                "%s: a foot that is down does not move over the ground (furthest %.4f m in a frame)" % (name, slid))
+    arms_clear(name, rig, scene, measure, frames, checks)
 
 
 def arms_clear(name, rig, scene, measure, frames, checks, every=1):
@@ -394,6 +487,14 @@ def write_notes(path, feet_y):
             # the gait this is, run so many degrees to the left of the way he faces
             fields.append('"turned_of": "%s"' % clip["turned_of"])
             fields.append('"turned": %.1f' % clip["turned"])
+        if "turns" in clip:
+            # a turn on the spot: degrees to his left one loop brings the body round
+            fields.append('"turns": %.1f' % clip["turns"])
+        if "closes" in clip:
+            # the turn this ends, where in its loop (0 to 1) it takes over, the stand it ends in
+            fields.append('"closes": "%s"' % clip["closes"])
+            fields.append('"at": %.4f' % clip["at"])
+            fields.append('"stand": "%s"' % clip["stand"])
         if "from_idle" in clip:
             # the stand this one-shot leaves and the stand it goes to
             fields.append('"from_idle": "%s"' % clip["from_idle"])
@@ -453,7 +554,7 @@ def main():
 
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
-             "turned": check_turned}
+             "turned": check_turned, "turn": check_turn, "close": check_close}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -467,6 +568,10 @@ def main():
     for name, clip in clips.CLIPS.items():
         if "from_idle" in clip:
             check_shift(name, rig, scene, checks)
+        if "closes" in clip:
+            turn = clips.CLIPS[clip["closes"]]
+            check_seam(rig, scene, (clip["closes"], round(clip["at"] * turn["frames"])), (name, 0), checks)
+            check_seam(rig, scene, (name, clip["frames"]), (clip["stand"], 0), checks)
         if "of_gait" in clip:
             check_seam(rig, scene, (clip["of_gait"], clip["leaves_at"]), (name, 0), checks)
             check_seam(rig, scene, (name, clip["frames"]), (clip["of_gait"], clip["lands_at"]), checks)

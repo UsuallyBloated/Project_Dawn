@@ -7,8 +7,10 @@
 # The body faces -Y, its left is +X, up is +Z; lengths are metres on a body 0.98 m tall whose
 # leg, hip to ankle, is 0.32 m. Angles are degrees. In a pitch, more than 0 is toes down.
 #
-# The clips: `idle`; two gaits, `walk` and `run`; and the jump's three, `jump`, `fall` and
-# `land` (see "the jump" further down).
+# The clips: `idle`; two gaits, `walk` and `run`; the jump's three, `jump`, `fall` and
+# `land` (see "the jump" further down); and `turn_left` and `turn_right`, the shuffle round
+# while the game turns a standing body, with the closing steps that end one (see "turning
+# on the spot").
 #
 #   walk  a foot always on the ground, heel then toe, the trunk nearly upright. For slowed
 #         movement (crouched, snared, overloaded): the game uses it up to 2 m/s.
@@ -1104,6 +1106,217 @@ def key_idle_look(look, mirrored):
     return key
 
 
+# ---- turning on the spot ----------------------------------------------------------------------
+# `turn_left` loops while the body, standing, is turned to its left (the player turns it with
+# the mouse, as fast or as slowly as the hand moves); `turn_right` is its mirror. The game
+# turns the body itself, about the upright line through the model's origin; the clip keys
+# what he does against that: a shuffle round, two steps to a loop. The inside foot lifts and
+# is set down opened the way he turns, the body comes round over it, and the outside foot
+# follows it round and is set down beside it.
+#
+# One loop is TURN_PER_LOOP degrees of turn, and the game moves the clip on by how far the
+# body has turned over that, frame by frame: the clip is geared to the turn, and stops when
+# the turning does. So a foot on the ground is carried round the other way by exactly as
+# much as the body turns, about that same line: seen from the ground it stays where it was
+# put (`check_turn` in build_gnome_anims.py holds it to that).
+# A foot in the air leaves the ground and meets it again at the ground's own rate, so it
+# neither scuffs as it lifts nor skids as it lands.
+#
+# The loop begins as the inside foot lifts, with the outside foot where the stand has it
+# (TURN_PLANTED and TURN_PER_LOOP put it there), so a turn begun from the stand has little to
+# blend. Nothing in it is a mirror: the feet do different things by nature (one opens, one
+# closes), and the arms are given apart.
+#
+# The turning can stop anywhere in the loop, with a foot in the air or both feet down and
+# turned out. Blended back into the stand from there, the feet would slide home over the
+# ground. So the turn has closes: `turn_left_close_0` to `_9` (and the right's), one for
+# every second frame of the loop. A close begins in the loop's own pose at that frame and
+# steps the feet home: the foot that is in the air (or, with both down, the one further from
+# home) first, then the other, the weight over whichever is down; and it ends in the first
+# pose of the stand (the right's closes: of the stand on the right foot). The game plays
+# the close nearest to where the turning stopped, then the stand.
+TURN_FRAMES = 20              # two steps: two thirds of a second at the clip's own rate
+TURN_PER_LOOP = 80.0          # degrees the body comes round in a loop: 120 a second at its own rate
+TURN_PLANTED = 0.6            # share of the loop each foot is on the ground
+TURN_OPEN = 32.0              # degrees round from where the stand has it the inside foot is set down
+TURN_LIFT = 0.040             # metres a stepping ankle rises
+TURN_TOES_DOWN = 10.0         # degrees a stepping foot hangs from its ankle, toes down, soon after it lifts
+TURN_KNEE = 0.8               # of a foot's turn its knee points round with it
+TURN_SINK = -0.011            # the body sits lower than in the stand: the legs reach round
+TURN_BOB = 0.003              # and rises this much as each foot steps
+TURN_SHIFT = 0.012            # metres the body goes over the foot that is down
+TURN_WEIGHT_AT = 0.2          # share of the loop at which the inside foot is mid-step: the weight is on the other
+TURN_HIPS = 3.0               # degrees the pelvis runs ahead of the body as a foot steps, and behind as one lifts
+TURN_CHEST = 4.0              # degrees the chest is turned into the turn
+TURN_HEAD = 9.0               # and the head: he looks where he is turning to
+# The arms, given apart: how far `down` from the A-pose rest and `in`; the `swing`, how far it
+# rocks with the steps and the share of the loop at which it is furthest forward; the `elbow`,
+# how far it gives and when; the wrist. The outside shoulder is the one coming round: its arm
+# hangs a little out and forward, and the inside arm stays close.
+TURN_ARM_INSIDE = {"down": 34.0, "in": 3.0, "swing": 2.0, "rock": 4.0, "rock_at": 0.55,
+                   "elbow": 27.0, "give": 3.0, "give_at": 0.70, "wrist": 6.0}
+TURN_ARM_OUTSIDE = {"down": 31.0, "in": 2.0, "swing": 6.0, "rock": 3.0, "rock_at": 0.08,
+                    "elbow": 23.0, "give": 2.5, "give_at": 0.20, "wrist": 4.0}
+TURN_CLOSES = 10              # closes to a loop: one for every second frame
+CLOSE_FRAMES = 12             # two fifths of a second
+CLOSE_LIFT = 0.030            # metres an ankle rises stepping home from as far out as it gets
+CLOSE_FAR = 20.0              # degrees from home at which a step home is that high; nearer, it is lower
+CLOSE_NEAR = 0.5              # degrees from home under which a foot is home already and does not step
+CLOSE_FIRST = (0.0, 0.46)     # the shares of the close the first foot's step takes,
+CLOSE_SECOND = (0.46, 0.92)   # and the second's
+CLOSE_SHIFT = 0.008           # metres the body goes over the foot that is down as the other steps
+CLOSE_OVER_BY = 0.85          # share of its step by which a foot is over its place: it comes straight down onto it
+CLOSE_DIP = 0.004             # metres the body sinks on the standing leg as the other foot steps
+# When each part of the body sets off for the stand and when it is there, as shares of the
+# close: no two on the same frame.
+# The body rises to the stand's height only as the second foot comes home: sooner, the leg
+# still reaching out to it would be pulled straight.
+CLOSE_PARTS = {"shift": (0.0, 1.0), "roll": (0.05, 1.0), "hips": (0.0, 0.95), "sink": (0.35, 1.0),
+               "lean": (0.0, 0.9), "chest": (0.05, 0.85), "turn": (0.0, 0.7), "twist": (0.1, 0.9),
+               "look": (0.15, 1.0), "nod": (0.0, 0.8)}
+CLOSE_ARMS = {"L": (0.05, 1.0), "R": (0.0, 0.9)}
+
+
+def turn_foot(t, lifts_at, set_down):
+    """One foot at share t of the turn's loop: how far round it is from where the stand has
+    it (degrees, the way he turns), its lift, and its pitch. It lifts at share `lifts_at` and
+    is set down `set_down` degrees round, 1 - TURN_PLANTED of the loop later."""
+    air = 1.0 - TURN_PLANTED
+    since = (t - lifts_at) % 1.0
+    if since >= air:
+        # on the ground: carried back against the body's turn, at the body's own rate
+        return set_down - TURN_PER_LOOP * (since - air), 0.0, 0.0
+    step = since / air
+    carried = -TURN_PER_LOOP * air          # the ground's rate, per share of the step
+    round_by = hermite(set_down - TURN_PER_LOOP * TURN_PLANTED, carried, set_down, carried, step)
+    lift = TURN_LIFT * math.sin(math.pi * step ** 0.85) ** 1.5
+    # the heel leaves first: the foot hangs toes down early in the step, and is level again
+    # before it is set down
+    pitch = TURN_TOES_DOWN * math.sin(math.pi * min(1.0, step / 0.9) ** 0.7) ** 2
+    return round_by, lift, pitch
+
+
+def turn_pose(t, rest):
+    """Turning to his left on the spot, at share t of the loop, in key_pose's numbers. Each
+    foot also has `knee_out`: how far round, away from the centre line, its knee points
+    beyond where the stand aims it."""
+    turn = 2.0 * math.pi * t
+    at = 2.0 * math.pi * TURN_WEIGHT_AT
+    over = -math.cos(turn - at)                       # +1 with the weight on the left foot
+    stepping = math.cos(2.0 * (turn - at))            # +1 as either foot is mid-step
+    # the pelvis runs ahead as a foot steps round and is behind as the next one lifts, a
+    # little more for the inside foot's step than for the outside one's
+    hips = TURN_HIPS * math.sin(2.0 * turn - 2.0 * math.pi * 0.31) + 0.8 * math.sin(turn - 2.0 * math.pi * 0.6)
+    pose = {
+        "shift": TURN_SHIFT * over,
+        "sink": TURN_SINK + TURN_BOB * stepping,
+        "roll": -1.2 * over,
+        "lean": 3.0,
+        "hips": -2.0 * over,
+        "turn": hips,
+        # the chest follows the pelvis a moment later and less
+        "twist": TURN_CHEST + 1.2 * math.sin(2.0 * turn - 2.0 * math.pi * 0.45),
+        "chest": -1.0 + 0.5 * stepping,
+        "look": TURN_HEAD + 1.5 * math.sin(turn - 1.1),
+        "nod": 1.5 - 0.8 * math.cos(2.0 * turn - 2.0 * math.pi * 0.52),
+    }
+    for side, sign, lifts_at, set_down, arm in (
+            ("L", 1.0, 0.0, TURN_OPEN, TURN_ARM_INSIDE),
+            ("R", -1.0, 0.5, TURN_PER_LOOP * (TURN_PLANTED - 0.5), TURN_ARM_OUTSIDE)):
+        round_by, lift, pitch = turn_foot(t, lifts_at, set_down)
+        # the foot goes round the line the game turns the body about: the model's origin
+        stood = Vector((sign * IDLE_TRACK, rest.ankle.y, 0.0))
+        spot = rz(round_by) @ stood
+        pose[side] = {
+            "track": IDLE_TRACK, "across": spot.x - stood.x, "fwd": stood.y - spot.y, "lift": lift,
+            "out": IDLE_TOES_OUT + sign * round_by, "pitch": pitch, "toes": pitch,
+            "knee_out": sign * TURN_KNEE * round_by,
+            "arm_down": arm["down"], "arm_in": arm["in"],
+            "swing": arm["swing"] + arm["rock"] * math.cos(turn - 2.0 * math.pi * arm["rock_at"]),
+            "elbow": arm["elbow"] + arm["give"] * math.cos(turn - 2.0 * math.pi * arm["give_at"]),
+            "wrist": arm["wrist"],
+        }
+    return pose
+
+
+def key_turning(rig, rest, frame, pose):
+    """Key one frame of a turn's pose or a close's: key_pose's numbers, and each knee pointing
+    round with its foot (key_modes aimed both where the stand has them)."""
+    key_pose(rig, rest, frame, pose)
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        aim = Vector((sign * IDLE_KNEE_AIM[0], -IDLE_KNEE_AIM[1], IDLE_KNEE_AIM[2]))
+        rig.key_at("thigh_ik_target." + side, frame, rz(sign * pose[side]["knee_out"]) @ aim)
+
+
+def key_turn(mirrored):
+    """The keyer of a turn on the spot: to his left, or with `mirrored` to his right."""
+
+    def key(rig, rest, frame, t):
+        pose = turn_pose(t, rest)
+        key_turning(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
+
+    return key
+
+
+def eased(u, span):
+    """0 until share span[0] of a clip, 1 from span[1], smoothly between."""
+    return smooth(min(1.0, max(0.0, (u - span[0]) / (span[1] - span[0]))))
+
+
+def close_pose(at, u, rest):
+    """Share u of the close that ends a turn to his left stopped at share `at` of its loop:
+    the loop's pose there at u = 0, the stand's first pose at u = 1, the feet stepping home
+    one at a time between."""
+    was, stand = turn_pose(at, rest), stand_pose(0.0)
+    feet = {"L": turn_foot(at, 0.0, TURN_OPEN),
+            "R": turn_foot(at, 0.5, TURN_PER_LOOP * (TURN_PLANTED - 0.5))}
+    # the foot in the air goes first; with both down, the one further from home
+    first = max("LR", key=lambda side: (feet[side][1] > 0.0, abs(feet[side][0])))
+    second = "R" if first == "L" else "L"
+    slots = {first: CLOSE_FIRST, second: CLOSE_SECOND}
+    pose = {part: lerp(was[part], stand[part], eased(u, span)) for part, span in CLOSE_PARTS.items()}
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        round_by, lift, pitch = feet[side]
+        w = min(1.0, max(0.0, (u - slots[side][0]) / (slots[side][1] - slots[side][0])))
+        if abs(round_by) > CLOSE_NEAR or lift > 0.0:
+            # a step home: the lower the nearer home it starts
+            high = CLOSE_LIFT * (0.25 + 0.75 * min(1.0, abs(round_by) / CLOSE_FAR))
+            bump = math.sin(math.pi * w) ** 1.3
+            lift = lift * (1.0 - smooth(w)) + max(0.0, high - lift) * bump
+            pitch = pitch * (1.0 - smooth(min(1.0, 2.0 * w))) + (0.0 if feet[side][1] > 0.0 else 6.0 * bump * bump)
+            round_by *= 1.0 - smooth(min(1.0, w / CLOSE_OVER_BY))
+            # the body goes over the other foot while this one is off the ground
+            over = -sign * math.sin(math.pi * w)
+            pose["shift"] += CLOSE_SHIFT * over
+            pose["hips"] += -1.0 * over
+            pose["roll"] += -1.0 * over
+            pose["sink"] -= CLOSE_DIP * math.sin(math.pi * w)
+        else:
+            round_by, lift, pitch = round_by * (1.0 - smooth(u)), 0.0, 0.0
+        stood = Vector((sign * IDLE_TRACK, rest.ankle.y, 0.0))
+        spot = rz(round_by) @ stood
+        arm = eased(u, CLOSE_ARMS[side])
+        pose[side] = {
+            "track": IDLE_TRACK, "across": spot.x - stood.x, "fwd": stood.y - spot.y, "lift": lift,
+            "out": IDLE_TOES_OUT + sign * round_by, "pitch": pitch, "toes": pitch,
+            "knee_out": sign * TURN_KNEE * round_by,
+        }
+        for part in ("arm_down", "arm_in", "swing", "elbow", "wrist"):
+            pose[side][part] = lerp(was[side][part], stand[side][part], arm)
+    return pose
+
+
+def key_turn_close(at, mirrored):
+    """The keyer of the close for a turn stopped at share `at` of its loop: of the turn to
+    his left, or with `mirrored` of the turn to his right."""
+
+    def key(rig, rest, frame, t):
+        pose = close_pose(at, t, rest)
+        key_turning(rig, rest, frame, mirror_pose(pose) if mirrored else pose)
+
+    return key
+
+
 # ---- the jump: four clips -----------------------------------------------------------------------
 # `windup` plays once on the ground before a standing jump: the knees bend to load the legs,
 # then the legs straighten, the heels come up and the arms swing through, and the body leaves
@@ -1707,6 +1920,13 @@ def key_run_jump(mirrored):
 # A loop `turned_of` a gait is that gait run `turned` degrees to the left of the way he faces
 # (to his right, less than 0): the game plays the one whose way is nearest the way the body
 # moves, at the gait's own pace, and backward for a body going the other way.
+# A loop that `turns` is a turn on the spot: the game plays it while a standing body is
+# turned that way, at the rate that brings the body `turns` degrees round (to his left;
+# less than 0, to his right) in one loop. `lifts` is the share of the loop at which each
+# foot leaves the ground; it is down again 1 - TURN_PLANTED of the loop later.
+# A one-shot that `closes` a turn ends it: it begins in the turn's pose at share `at` of its
+# loop, steps the feet home, and ends in the first pose of `stand`. The game plays the one
+# whose `at` is nearest where the turning stopped, then that stand.
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
@@ -1742,6 +1962,12 @@ CLIPS = {
                      "key": key_gait(RUN, 45.0), "kind": "turned", "turned_of": "run", "turned": 45.0},
     "run_fwd_right": {"frames": RUN.frames, "step": 1, "loop": True, "knee_aim": KNEE_AIM,
                       "key": key_gait(RUN, -45.0), "kind": "turned", "turned_of": "run", "turned": -45.0},
+    "turn_left": {"frames": TURN_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+                  "key": key_turn(False), "kind": "turn", "turns": TURN_PER_LOOP,
+                  "lifts": {"L": 0.0, "R": 0.5}},
+    "turn_right": {"frames": TURN_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+                   "key": key_turn(True), "kind": "turn", "turns": -TURN_PER_LOOP,
+                   "lifts": {"R": 0.0, "L": 0.5}},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},
     "jump": {"frames": JUMP_FRAMES, "step": 1, "loop": False, "knee_aim": KNEE_AIM,
@@ -1757,6 +1983,13 @@ CLIPS = {
                    "key": key_run_jump(True), "kind": "air", "of_gait": "run",
                    "leaves_at": LEAP_FROM_FRAME - RUN.frames // 2, "lands_at": RUN.frames // 2},
 }
+
+for _close in range(TURN_CLOSES):
+    for _turn, _mirrored, _stand in (("turn_left", False, "idle"), ("turn_right", True, "idle_r")):
+        CLIPS["%s_close_%d" % (_turn, _close)] = {
+            "frames": CLOSE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+            "key": key_turn_close(_close / TURN_CLOSES, _mirrored), "kind": "close",
+            "closes": _turn, "at": _close / TURN_CLOSES, "stand": _stand}
 
 
 def build(rig):

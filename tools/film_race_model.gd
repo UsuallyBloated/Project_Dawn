@@ -16,7 +16,11 @@ extends SceneTree
 # quarter of a stride from both. `--take strafe` films the run in each of the eight ways
 # the keys can send a body that keeps facing ahead (round the circle, then from the left
 # straight to the right, then a jump on the way), with the left picture taken from in
-# front of him.
+# front of him. `--take turn` films him turned on the spot, as the mouse turns a standing
+# body: to each side at the clip's own rate, slowly, quickly, a flick each way, and a turn
+# that goes straight into a run. Its left picture is from a camera that stays put, low and
+# in front, over a floor of 20 cm squares (so a foot that moves over the ground shows); its
+# right picture is from behind and turns with him, as the game's camera does.
 # It writes <dir>/f_00001.jpg and so on, 1280 x 720: from the side on the left, from behind
 # as the game's camera sees it on the right, over a chequered floor of 1 m squares (so a foot
 # that slides shows). tools/blender/frames_to_mp4.py joins the frames into an MP4.
@@ -43,14 +47,19 @@ const BEHIND_AT := Vector3(0.0, 0.6, 0.0)
 # so the turn of his hips, chest and head shows.
 const FRONT_FROM := Vector3(-0.9, 1.5, -3.0)
 const FRONT_AT := Vector3(0.0, 0.6, 0.0)
+# The first camera for a take about his feet as he turns on the spot: low, in front and to
+# one side, and staying where it is while he turns.
+const FEET_FROM := Vector3(-1.5, 0.75, -2.0)
+const FEET_AT := Vector3(0.0, 0.38, 0.0)
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
 shader_type spatial;
+uniform float cell = 1.0;
 varying vec3 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	float square = mod(floor(at.x) + floor(at.z), 2.0);
+	float square = mod(floor(at.x / cell) + floor(at.z / cell), 2.0);
 	ALBEDO = mix(vec3(0.15, 0.18, 0.14), vec3(0.21, 0.25, 0.19), square);
 	ROUGHNESS = 1.0;
 }
@@ -67,6 +76,9 @@ var _animator: RaceAnimator
 var _way := Vector3.FORWARD       # the way the body goes; it faces -Z (its left at -X) all take
 var _first_from := SIDE_FROM      # the first camera's place and aim
 var _first_at := SIDE_AT
+var _spin := 0.0                  # degrees a second the body is being turned to its left
+var _behind_turns := false        # whether the camera behind turns with the body, as the game's does
+var _floor: ShaderMaterial
 var _height := 0.0
 var _panes: Array[SubViewport] = []
 var _cameras: Array[Camera3D] = []
@@ -135,6 +147,7 @@ func _stage() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	floor_mesh.material_override = material
+	_floor = material
 	root.add_child(floor_mesh)
 
 	# A body with a capsule "Visual" a metre up, as the player scenes have.
@@ -185,6 +198,7 @@ func _caption(pane: SubViewport) -> Label:
 func _tick(speed: float) -> void:
 	await physics_frame
 	_body.global_position += _way * speed * _dt
+	_body.rotation.y += deg_to_rad(_spin) * _dt
 	_place()
 
 
@@ -195,8 +209,9 @@ func _place() -> void:
 	_cameras[0].global_position = under + _first_from
 	_cameras[0].look_at(under + _first_at)
 	under.y = BEHIND_FOLLOW_JUMP * _height
-	_cameras[1].global_position = under + BEHIND_FROM
-	_cameras[1].look_at(under + BEHIND_AT)
+	var round_by: float = _body.rotation.y if _behind_turns else 0.0
+	_cameras[1].global_position = under + BEHIND_FROM.rotated(Vector3.UP, round_by)
+	_cameras[1].look_at(under + BEHIND_AT.rotated(Vector3.UP, round_by))
 
 
 # That tick's picture, once it is drawn. The caption is written after the animator's own
@@ -338,6 +353,39 @@ func _take_strafe() -> void:
 	await _move(0.8, 0.0, "standing")
 
 
+# Turn the standing body `rate` degrees a second to its left (less than 0, to its right)
+# for `seconds`, as the mouse turns it.
+func _turn(rate: float, seconds: float, doing: String) -> void:
+	_spin = rate
+	await _move(seconds, 0.0, doing)
+	_spin = 0.0
+
+
+# Turned on the spot: to each side at the clip's own rate, slowly, quickly, a flick of the
+# mouse each way, and a turn that goes straight into a run.
+func _take_turn() -> void:
+	_first_from = FEET_FROM
+	_first_at = FEET_AT
+	_behind_turns = true
+	_floor.set_shader_parameter("cell", 0.2)
+	await _move(0.8, 0.0, "standing (the floor's squares are 20 cm)")
+	await _turn(120.0, 3.0, "turning to his left, 120 degrees a second")
+	await _move(1.0, 0.0, "standing")
+	await _turn(-120.0, 3.0, "turning to his right, 120 degrees a second")
+	await _move(1.0, 0.0, "standing")
+	await _turn(60.0, 2.0, "slowly to his left, 60 degrees a second")
+	await _turn(240.0, 1.5, "quickly to his left, 240 degrees a second")
+	await _move(1.0, 0.0, "standing")
+	await _turn(-450.0, 0.2, "a flick of the mouse: 90 degrees to his right")
+	await _move(1.0, 0.0, "standing")
+	await _turn(450.0, 0.2, "a flick to his left")
+	await _move(1.0, 0.0, "standing")
+	await _turn(180.0, 0.6, "turning to his left, 180 degrees a second")
+	_way = -_body.global_basis.z
+	await _move(1.2, RUN_SPEED, "and off at a run the way he faces")
+	await _move(0.8, 0.0, "standing")
+
+
 func _run() -> void:
 	if not RaceModel.MODELS.has(_race):
 		push_error("no model for race %s" % _race)
@@ -363,6 +411,8 @@ func _run() -> void:
 		await _take_run_jump()
 	elif _take == "strafe":
 		await _take_strafe()
+	elif _take == "turn":
+		await _take_turn()
 	else:
 		await _take_all()
 	print("wrote %d frames to %s (%d ticks a second)" % [_count, _out, _ticks])
