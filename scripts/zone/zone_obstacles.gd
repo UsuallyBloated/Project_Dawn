@@ -9,11 +9,19 @@ extends RefCounted
 # The data (data/zone_obstacles.bin, written by tools/export_obstacles.gd) is
 # a list of prisms. A prism is one solid of the scenery seen from above: a
 # convex outline in world x and z, with the height of its lowest and highest
-# point. Each carries two flags:
-#   WALK   it stands in a body's way. For walking a prism is a column of any
-#          height: nothing is stood on or jumped over.
+# point. Each carries flags:
+#   WALK   it stands in a body's way, from its underside up, as a column: a
+#          body walks under one whose underside is above its head, and never
+#          over one that is not a floor (docs/design/standing_on_scenery.md).
+#   STAND  its top is a flat floor (a deck, a step, a dais): a body on foot
+#          steps onto it from STEP_UP below and stands on it. Only with WALK.
 #   SIGHT  it blocks a line of sight where the line passes through the
 #          outline between its base and its top.
+#
+# A body's span, for the walking rule, is a Vector2: its feet's height and how
+# far over them a floor may be and still be stepped onto (STEP_UP on foot,
+# nothing in the air). COLUMN (feet at minus infinity) is the old rule, every
+# solid a column: what a question with no body in it asks.
 #
 # The rule (`resolve`): a step is taken in short pieces; after each, a body
 # whose centre is inside a WALK outline grown by the body's radius is moved
@@ -32,14 +40,18 @@ const FILE_PATH := "res://data/zone_obstacles.bin"
 # then x and z of each corner, counter-clockwise), then the SHA-256 of
 # everything before it.
 const MAGIC := 0x424F4450  # "PDOB"
-const VERSION := 1
+const VERSION := 2
 const HEADER_BYTES := 12
 const HASH_BYTES := 32
 const FLAG_WALK := 1
 const FLAG_SIGHT := 2
+const FLAG_STAND := 4
 
 # The rule's numbers (lockstep with world/obstacles.rs).
 const BODY_RADIUS := 0.4
+const BODY_HEIGHT := 2.0
+const STEP_UP := 0.5
+const COLUMN := Vector2(-INF, 0.0)
 const CELL := 8.0
 const SUBSTEP := 0.1
 const PIECE_STRETCH := 1.5
@@ -129,7 +141,7 @@ static func from_bytes(bytes: PackedByteArray, problem: Array = []) -> ZoneObsta
 	if bytes.size() < HEADER_BYTES + HASH_BYTES or (bytes.size() - HEADER_BYTES - HASH_BYTES) % 4 != 0:
 		problem.append("the obstacle data is %d bytes: not a whole file" % bytes.size())
 		return null
-	if bytes.decode_u32(0) != MAGIC or bytes.decode_u32(4) != VERSION:
+	if bytes.decode_u32(0) != MAGIC or not (bytes.decode_u32(4) == 1 or bytes.decode_u32(4) == VERSION):
 		problem.append("the obstacle data has the wrong magic or version")
 		return null
 	var body_end := bytes.size() - HASH_BYTES
@@ -145,6 +157,11 @@ static func from_bytes(bytes: PackedByteArray, problem: Array = []) -> ZoneObsta
 	while i < f.size():
 		if i + 5 > f.size():
 			problem.append("the obstacle data ends inside a prism")
+			return null
+		var flags := f[i]
+		if flags != floorf(flags) or flags < 1.0 or flags > 7.0 \
+				or (int(flags) & FLAG_STAND != 0 and int(flags) & FLAG_WALK == 0):
+			problem.append("a prism has flags %s" % flags)
 			return null
 		var n := int(f[i + 4])
 		if n < 3 or i + 5 + 2 * n > f.size():
@@ -263,6 +280,72 @@ func walk_near(p: Vector2, reach: float) -> PackedInt32Array:
 	return _gather(_walk_cells, p.x - reach, p.y - reach, p.x + reach, p.y + reach)
 
 
+# The WALK prisms near `p` that stand in the way of a body filling `span`.
+func walk_near_span(p: Vector2, reach: float, span: Vector2) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in walk_near(p, reach):
+		if meets(i, span):
+			out.append(i)
+	return out
+
+
+# Whether prism i stands in the way of a body filling `span`: its underside
+# below the body's head, and then, for a standable prism, its top more than
+# the span's step over the feet; any other prism is a column from its
+# underside up, however high the feet. Every prism meets COLUMN, and a span
+# that is not a number.
+func meets(i: int, span: Vector2) -> bool:
+	if not (is_finite(span.x) and is_finite(span.y)):
+		return true
+	if _base[i] >= span.x + BODY_HEIGHT:
+		return false
+	return _flags[i] & FLAG_STAND == 0 or _top[i] > span.x + span.y
+
+
+# The highest top of a standable prism whose outline holds `p`, no higher than
+# `max_y`: the floor a body over `p` could stand on besides the ground. NAN
+# where there is none (and for a point or a height that is not a number).
+func stand_top(p: Vector2, max_y: float) -> float:
+	if not (is_finite(p.x) and is_finite(p.y) and is_finite(max_y)):
+		return NAN
+	var best := NAN
+	for i in walk_near(p, 0.0):
+		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _holds(i, p):
+			continue
+		if is_nan(best) or _top[i] > best:
+			best = _top[i]
+	return best
+
+
+# The lowest underside of a WALK prism over any part of a body of `radius` at
+# `p`, at or above `above`: the ceiling over the body. NAN where nothing hangs
+# over it.
+func ceiling(p: Vector2, radius: float, above: float) -> float:
+	if not (is_finite(p.x) and is_finite(p.y) and is_finite(above) and is_finite(radius)):
+		return NAN
+	var best := NAN
+	for i in walk_near(p, radius):
+		if _base[i] < above or not _blocks(i, p, radius):
+			continue
+		if is_nan(best) or _base[i] < best:
+			best = _base[i]
+	return best
+
+
+# Whether prism i's outline holds the point (its edge included).
+func _holds(i: int, q: Vector2) -> bool:
+	var first := _first[i]
+	var n := _count[i]
+	var a := Vector2(_pts[first + 2 * (n - 1)], _pts[first + 2 * (n - 1) + 1])
+	for k in n:
+		var b := Vector2(_pts[first + 2 * k], _pts[first + 2 * k + 1])
+		var e := b - a
+		if (q - a).dot(Vector2(e.y, -e.x)) > 0.0:
+			return false
+		a = b
+	return true
+
+
 # Every prism, of either kind, with a corner's cell inside the box from
 # (x0, z0) to (x1, z1): what the dev outline view draws.
 func prisms_near(x0: float, z0: float, x1: float, z1: float) -> PackedInt32Array:
@@ -342,7 +425,14 @@ func _push_from(i: int, p: Vector2, radius: float) -> Vector2:
 # Whether a body of `radius` at `p` touches no WALK prism (a millimetre of
 # overlap is allowed: a body pushed out to exactly its radius is free).
 func is_free(p: Vector2, radius: float) -> bool:
-	for i in walk_near(p, radius):
+	return is_free_at(p, radius, COLUMN)
+
+
+# `is_free` for a body filling `span`: only the solids that meet it.
+func is_free_at(p: Vector2, radius: float, span: Vector2) -> bool:
+	if not (is_finite(p.x) and is_finite(p.y)):
+		return false
+	for i in walk_near_span(p, radius, span):
 		if _blocks(i, p, radius - FREE_SLACK):
 			return false
 	return true
@@ -369,10 +459,10 @@ func _blocks(i: int, p: Vector2, radius: float) -> bool:
 
 # `p` after every nearby prism has pushed it, up to `passes` times over (a
 # corner between two solids takes more than one).
-func _settle(p: Vector2, radius: float, passes: int) -> Vector2:
+func _settle(p: Vector2, radius: float, passes: int, span: Vector2 = COLUMN) -> Vector2:
 	for _pass in passes:
 		var moved := false
-		for i in walk_near(p, radius):
+		for i in walk_near_span(p, radius, span):
 			var q := _push_from(i, p, radius)
 			if q != p:
 				moved = true
@@ -386,6 +476,12 @@ func _settle(p: Vector2, radius: float, passes: int) -> Vector2:
 # `last_deflected` says whether anything turned it aside or stopped it. With
 # nothing near the step, `to` comes back untouched.
 func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
+	return resolve_at(from, to, radius, COLUMN)
+
+
+# `resolve` for a body filling `span`: a solid whose span does not meet the
+# body's is no wall to it (a floor it steps onto, a deck it walks under).
+func resolve_at(from: Vector2, to: Vector2, radius: float, span: Vector2) -> Vector2:
 	last_deflected = false
 	if not (is_finite(from.x) and is_finite(from.y) and is_finite(to.x) and is_finite(to.y)):
 		return from
@@ -393,11 +489,11 @@ func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
 	if _gather(_walk_cells, minf(from.x, to.x) - radius, minf(from.y, to.y) - radius,
 			maxf(from.x, to.x) + radius, maxf(from.y, to.y) + radius).is_empty():
 		return to
-	if not is_free(from, radius):
+	if not is_free_at(from, radius, span):
 		# Standing inside something (a scenery edit since the body was put
 		# here): the step is spent getting out. (The flag is set after the
 		# search, which takes trial steps of its own.)
-		var out := clear_of(from, radius)
+		var out := clear_of_at(from, radius, span)
 		last_deflected = true
 		return out
 	var whole := to - from
@@ -412,8 +508,8 @@ func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
 	var p := from
 	for _s in pieces:
 		var want := p + piece
-		var got := _settle(want, radius, PASSES)
-		if not is_free(got, radius) or got.distance_squared_to(p) > furthest * furthest:
+		var got := _settle(want, radius, PASSES, span)
+		if not is_free_at(got, radius, span) or got.distance_squared_to(p) > furthest * furthest:
 			last_deflected = true
 			return p
 		if got.distance_squared_to(want) > DEFLECT_EPS * DEFLECT_EPS:
@@ -422,7 +518,7 @@ func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
 	# Pieces each turned by less than DEFLECT_EPS can add up to a step that
 	# ends short of a target inside a solid (the server's resolve has the
 	# find); a target that is not free means the step was turned.
-	if not last_deflected and not is_free(to, radius):
+	if not last_deflected and not is_free_at(to, radius, span):
 		last_deflected = true
 	return p
 
@@ -431,10 +527,14 @@ func resolve(from: Vector2, to: Vector2, radius: float) -> Vector2:
 # ESCAPE_REACH in one of the ring directions ends ESCAPE_NEED or more from
 # `p`. False in a gap closed all round by solids.
 func can_leave(p: Vector2, radius: float) -> bool:
-	if walk_near(p, radius + ESCAPE_REACH).is_empty():
+	return can_leave_at(p, radius, COLUMN)
+
+
+func can_leave_at(p: Vector2, radius: float, span: Vector2) -> bool:
+	if walk_near_span(p, radius + ESCAPE_REACH, span).is_empty():
 		return true
 	for spoke in CLEAR_SPOKES:
-		var ended := resolve(p, p + spoke * ESCAPE_REACH, radius)
+		var ended := resolve_at(p, p + spoke * ESCAPE_REACH, radius, span)
 		if ended.distance_squared_to(p) >= ESCAPE_NEED * ESCAPE_NEED:
 			return true
 	return false
@@ -442,7 +542,11 @@ func can_leave(p: Vector2, radius: float) -> bool:
 
 # Whether a body may be put at `p`: free of every solid, and able to walk away.
 func stands(p: Vector2, radius: float) -> bool:
-	return is_free(p, radius) and can_leave(p, radius)
+	return stands_at(p, radius, COLUMN)
+
+
+func stands_at(p: Vector2, radius: float, span: Vector2) -> bool:
+	return is_free_at(p, radius, span) and can_leave_at(p, radius, span)
 
 
 # The nearest place to `p` a body of `radius` can be put (`stands`): `p` itself
@@ -451,18 +555,22 @@ func stands(p: Vector2, radius: float) -> bool:
 # walking it there goes through this, so nothing ever stands inside a solid or
 # in a gap it cannot leave.
 func clear_of(p: Vector2, radius: float) -> Vector2:
+	return clear_of_at(p, radius, COLUMN)
+
+
+func clear_of_at(p: Vector2, radius: float, span: Vector2) -> Vector2:
 	if not (is_finite(p.x) and is_finite(p.y)):
 		return p
-	if stands(p, radius):
+	if stands_at(p, radius, span):
 		return p
-	var q := _settle(p, radius, CLEAR_PASSES)
-	if stands(q, radius):
+	var q := _settle(p, radius, CLEAR_PASSES, span)
+	if stands_at(q, radius, span):
 		return q
 	for ring in range(1, CLEAR_RINGS + 1):
 		var reach := ring * CLEAR_RING_STEP
 		for spoke in CLEAR_SPOKES:
 			var c := p + spoke * reach
-			if stands(c, radius):
+			if stands_at(c, radius, span):
 				return c
 	return p
 

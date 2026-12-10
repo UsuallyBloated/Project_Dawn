@@ -15,8 +15,13 @@ extends RefCounted
 # and tools/export_obstacles.gd turns each into a boundary that follows the
 # solid's own shape. Loose triangles and sheets (a banner, a web, a tent's
 # flap) are surfaces, not solids, and record nothing. Set `solid = false`
-# round anything a player is meant to walk on or through (a dais, a flight of
-# steps): it is drawn and records nothing.
+# round anything a player is meant to walk through: it is drawn and records
+# nothing. Set `standable = true` round anything with a flat top a player is
+# meant to stand on (a dais, a step, a deck, a bridge and its piers; see
+# docs/design/standing_on_scenery.md): its solids are recorded as floors, which
+# a body steps onto from half a metre below and walks under where their
+# underside clears its head. Only a piece whose top is flat and level may be
+# marked so: the floor is the top of its highest corner, everywhere over it.
 #
 # Two more things a builder can be told. `blocks_camera` (off by default) marks
 # the solids of a building a body walks into: its thin walls and its roof stop
@@ -49,11 +54,14 @@ var jitter := 0.06
 var solid := true
 # Whether they also stop the chase camera whatever their size (see the header).
 var blocks_camera := false
+# Whether their tops are floors a body stands on (see the header).
+var standable := false
 # Tools only: keep every primitive's triangles (see the header).
 static var record_faces := false
 # One entry per recorded solid: [its corners (PackedVector3Array), how much of
 # its outline blocks a line of sight (1 for a box, less for a shape that
-# tapers: a cone is half as wide on average as its foot)].
+# tapers: a cone is half as wide on average as its foot), whether its top is a
+# floor (`standable`)].
 var _volumes: Array = []
 # The corners of every solid added while `blocks_camera` was on.
 var _camera_volumes: Array = []
@@ -152,7 +160,7 @@ func _begin_volume() -> void:
 func _end_volume(sight_scale: float) -> void:
 	if _capture.size() >= 3:
 		if solid:
-			_volumes.append([_capture, sight_scale])
+			_volumes.append([_capture, sight_scale, standable])
 		if blocks_camera:
 			_camera_volumes.append(_capture)
 		if record_faces:

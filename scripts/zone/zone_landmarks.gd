@@ -20,6 +20,11 @@ extends ZoneDressing
 # across the zone (0: always).
 const CAMP_RANGE := 1100.0
 const LANDMARK_RANGE := 0.0
+# Standing on scenery (docs/design/standing_on_scenery.md): a step rises no more
+# than this, under the half metre a body steps up (world/obstacles.rs STEP_UP).
+const STEP_RISE := 0.45
+# How far the Ossuary's dais is set down into its hillside.
+const DAIS_SUNK := 5.0
 
 const MOSSY_STONE := Color(0.40, 0.43, 0.37)
 const BONE_STONE := Color(0.80, 0.77, 0.67)
@@ -47,6 +52,8 @@ func _build() -> void:
 	_build_doors()
 	_build_overlook()
 	_build_milestones()
+	_build_coldrun_bridge()
+	_build_lookout_tors()
 
 
 func _site(site_name: String) -> Vector2:
@@ -156,21 +163,31 @@ func _build_ossuary() -> void:
 	var b := LowPoly.new(121)
 	var rng := _rng(121)
 	var at := ZoneLayout.OSSUARY_RUIN
+	# What stands within the dais stands on its floor, not on the hillside
+	# under it (a foot sunk under the floor would stand up through it as a
+	# wall nobody sees; tools/check_standables.gd).
+	var dais_top := ground(at) + 0.9
+	var on_dais := func(p: Vector2) -> float:
+		return maxf(0.0, dais_top - ground(p)) if p.distance_to(at) < 30.5 else 0.0
 	ZoneProps.spire(b, stand(at), 3.4, 46.0, BONE_STONE)
 	var ring := 9
 	for i in ring:
 		var p := _around(at, 24.0 + rng.randf_range(-3, 3), i * TAU / ring + rng.randf_range(-0.1, 0.1))
-		ZoneProps.spire(b, stand(p, rng.randf() * TAU), rng.randf_range(1.6, 2.5), rng.randf_range(20.0, 36.0), BONE_STONE, i % 3 == 1)
+		ZoneProps.spire(b, stand(p, rng.randf() * TAU, on_dais.call(p)), rng.randf_range(1.6, 2.5), rng.randf_range(20.0, 36.0), BONE_STONE, i % 3 == 1)
 	for i in 3:
 		var p := _around(at, 13.0, i * TAU / 3.0 + 0.5)
-		ZoneProps.arch(b, stand(p, i * TAU / 3.0 + 0.5), 9.0, 6.0, 1.6, 1.8, BONE_STONE.darkened(0.06), 7)
-	# The dais the spires stand on: a floor, not an obstacle.
-	b.solid = false
-	b.column(stand(at), 30.0, 28.0, 0.9, 12, BONE_STONE.darkened(0.18))
-	b.solid = true
+		ZoneProps.arch(b, stand(p, i * TAU / 3.0 + 0.5, on_dais.call(p)), 9.0, 6.0, 1.6, 1.8, BONE_STONE.darkened(0.06), 7)
+	# The dais the spires stand on, a floor (docs/design/standing_on_scenery.md):
+	# 0.9 m over the ground at its middle and set down into the hillside, so
+	# its west side is level with the slope and walked onto, and its east side
+	# is a plinth over the falling ground, a drop.
+	b.standable = true
+	b.column(stand(at, 0.0, -DAIS_SUNK), 30.0, 29.6, 0.9 + DAIS_SUNK, 12, BONE_STONE.darkened(0.18))
+	b.standable = false
+	# Fallen stones, those on the dais lying on its floor.
 	for i in 12:
 		var p := _around(at, rng.randf_range(8, 40), rng.randf() * TAU)
-		b.blob(stand(p, rng.randf() * TAU, 0.3), Vector3(1.3, 0.9, 1.1) * rng.randf_range(0.7, 1.6), 0.25, BONE_STONE)
+		b.blob(stand(p, rng.randf() * TAU, 0.3 + on_dais.call(p)), Vector3(1.3, 0.9, 1.1) * rng.randf_range(0.7, 1.6), 0.25, BONE_STONE)
 	add_piece(b, "Ossuary", LANDMARK_RANGE)
 
 
@@ -188,14 +205,15 @@ func _build_wraith_gate() -> void:
 	# The arch runs north to south, so its opening faces west and east.
 	var xf := stand(at, PI * 0.5)
 	ZoneProps.arch(b, xf, span, pier, 6.0, 7.0, ZoneProps.STONE_DARK, 11)
-	# The steps under the arch: a floor, not an obstacle.
-	b.solid = false
+	# The steps under the arch, a floor (docs/design/standing_on_scenery.md):
+	# each rises STEP_RISE, a step a body takes.
+	b.standable = true
 	for step in 3:
 		# Each step stands on the one below (sunk a finger into it) and not on
 		# the ground, where three undersides would lie in one plane.
-		var foot := 0.0 if step == 0 else 0.6 * step - 0.02
-		b.box(xf.translated_local(Vector3(0, foot, 0)), Vector3(span + 18.0 - step * 4.0, 0.6 * (step + 1) - foot, 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
-	b.solid = true
+		var foot := 0.0 if step == 0 else STEP_RISE * step - 0.02
+		b.box(xf.translated_local(Vector3(0, foot, 0)), Vector3(span + 18.0 - step * 4.0, STEP_RISE * (step + 1) - foot, 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
+	b.standable = false
 	for i in 6:
 		var p := at + Vector2(rng.randf_range(-34, 34), rng.randf_range(-44, 44))
 		if absf(p.y - at.y) < 18.0 and absf(p.x - at.x) < 8.0:
@@ -248,11 +266,17 @@ func _build_crypt() -> void:
 			b.column(stand(p), 0.7, 0.6, rng.randf_range(2.5, 6.0), 6, ZoneProps.STONE_PALE.darkened(0.15))
 	b.box(stand(at), Vector3(1.6, 1.1, 3.2), ZoneProps.STONE_DARK)
 	b.box(stand(at + Vector2(1.0, 0.4), 0.35, 0.7) * Transform3D(Basis(Vector3(0, 0, 1), -0.5), Vector3.ZERO), Vector3(1.8, 0.25, 3.4), ZoneProps.STONE_DARK.lightened(0.08))
-	# The two steps up to the crypt's door: a floor, not an obstacle.
-	b.solid = false
-	b.box(stand(at + Vector2(0, -19.0)), Vector3(4.0, 0.5, 3.0), MOSSY_STONE)
-	b.box(stand(at + Vector2(0, -22.0)), Vector3(4.0, 0.25, 3.0), MOSSY_STONE)
-	b.solid = true
+	# The two steps up to the crypt's door, a floor: the lower one STEP_RISE
+	# over the ground at its south edge, the upper one STEP_RISE over that
+	# (the ground falls to the south, so each is set by the one below it).
+	b.standable = true
+	var low := at + Vector2(0, -22.0)
+	var high := at + Vector2(0, -19.0)
+	var low_top := ground(low + Vector2(0, -1.5)) + STEP_RISE * 0.6
+	var high_top := low_top + STEP_RISE
+	_slab(b, low, Vector2(4.0, 3.0), 0.0, low_top, MOSSY_STONE)
+	_slab(b, high, Vector2(4.0, 3.0), 0.0, high_top, MOSSY_STONE.lightened(0.03))
+	b.standable = false
 	add_piece(b, "BrokenCrypt", 1800.0)
 
 
@@ -560,6 +584,74 @@ func _build_overlook() -> void:
 	ZoneProps.standing_stone(b, stand(at + Vector2(-3.0, -1.5), 0.6), 1.3, 4.6, 0.06)
 	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6))
 	add_piece(b, "Overlook", 900.0)
+
+
+# A stone bridge over the Coldrun's lower reach, north to south across it
+# (docs/design/standing_on_scenery.md). Everything here is a floor: the deck
+# (its underside clears a swimmer's head, so the river can be swum under it),
+# the piers it stands on (walls to a swimmer, their tops under the deck), the
+# rails along it (walls to a body on the deck, more than a step over it) and
+# the steps down off each end to the banks. The heights are the bank's and the
+# river's own (data/zone_layout.gd RIVERS; the author's report checks them).
+func _build_coldrun_bridge() -> void:
+	const DECK := 29.0
+	const THICK := 0.3
+	const WIDTH := 4.0
+	const NORTH_END := 708.0
+	const SOUTH_END := 678.0
+	var b := LowPoly.new(251)
+	var x := ZoneLayout.COLDRUN_BRIDGE.x
+	b.standable = true
+	var mid := Vector2(x, (NORTH_END + SOUTH_END) * 0.5)
+	_slab(b, mid, Vector2(WIDTH, NORTH_END - SOUTH_END), DECK - THICK, DECK, ZoneProps.STONE_PALE.darkened(0.08))
+	for side in [-1.0, 1.0]:
+		var rail := Vector2(x + side * (WIDTH * 0.5 - 0.15), mid.y)
+		_slab(b, rail, Vector2(0.24, NORTH_END - SOUTH_END - 0.4), DECK - 0.02, DECK + 0.9, ZoneProps.STONE_PALE.darkened(0.16))
+	for z in [686.0, 693.0, 700.0]:
+		var pier := Vector2(x, z)
+		_slab(b, pier, Vector2(WIDTH - 0.6, 1.2), ground(pier) - 0.5, DECK - THICK + 0.01, ZoneProps.STONE_DARK)
+	# Steps down to the banks: two at the north end, one at the south.
+	_slab(b, Vector2(x, NORTH_END + 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
+	_slab(b, Vector2(x, NORTH_END + 1.8), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 1.8)) - 0.6, DECK - 2.0 * STEP_RISE, ZoneProps.STONE_PALE.darkened(0.14))
+	_slab(b, Vector2(x, SOUTH_END - 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, SOUTH_END - 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
+	b.standable = false
+	add_piece(b, "ColdrunBridge", 1200.0)
+
+
+# Two stepped tors, lookouts in the open fields near the town: three flat
+# slabs of stone, the first a jump up from the ground, the second a step up
+# from the first, the third a jump up from the second
+# (docs/design/standing_on_scenery.md). Each slab's top is set from the
+# highest ground under the tor, so the first is a jump from its high side.
+func _build_lookout_tors() -> void:
+	var b := LowPoly.new(261)
+	b.standable = true
+	var tiers := [[Vector2(6.5, 6.0), 0.95, 0.0], [Vector2(4.2, 3.8), 0.95 + STEP_RISE, 0.35], [Vector2(2.4, 2.2), 0.95 + STEP_RISE + 0.9, -0.25]]
+	var n := 0
+	for at in ZoneLayout.LOOKOUT_TORS:
+		var high := -INF
+		var low := INF
+		for dx in [-3.5, 0.0, 3.5]:
+			for dz in [-3.5, 0.0, 3.5]:
+				var g := ground(at + Vector2(dx, dz))
+				high = maxf(high, g)
+				low = minf(low, g)
+		var k := 0
+		for tier in tiers:
+			var size: Vector2 = tier[0]
+			var offset := Vector2(tier[2], -float(tier[2]) * 0.5)
+			_slab(b, at + offset, size, low - 1.0 - 0.1 * k, high + float(tier[1]), ZoneProps.STONE_PALE.darkened(0.1 + 0.04 * k), 0.3 * n + 0.2 * k)
+			k += 1
+		n += 1
+	b.standable = false
+	add_piece(b, "LookoutTors", 900.0)
+
+
+# A flat-topped block on the map: `size` across (map x and z), from `y_from`
+# to `y_to` (world heights), turned `yaw` radians on the map.
+func _slab(b: LowPoly, at: Vector2, size: Vector2, y_from: float, y_to: float, color: Color, yaw: float = 0.0) -> void:
+	var xf := LowPoly.at(ZoneLayout.to_world(at, y_from), ZoneLayout.yaw_to_world(yaw))
+	b.box(xf, Vector3(size.x, y_to - y_from, size.y), color)
 
 
 # A stone every MILESTONE_GAP metres along each road, on its right-hand edge.

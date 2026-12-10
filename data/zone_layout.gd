@@ -249,6 +249,13 @@ const BARROW_MOUTH := Vector2(-1612, -60)
 const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
+# Standing on scenery (docs/design/standing_on_scenery.md): a bridge over the
+# Coldrun's lower reach, running north to south across it at its middle, and
+# two stepped tors in the open fields near the town, climbed by a jump, a step
+# and a jump (a lookout each: the Shepherd's Tor by the Sheepstones, the Old
+# Men's Tor in the western fields).
+const COLDRUN_BRIDGE := Vector2(1260, 693)
+const LOOKOUT_TORS := [Vector2(226, 292), Vector2(-414, 228)]
 # The pass through the ridge: its floor's half width and where it runs (east of
 # its middle, and north of the town at its two mouths, map values like all here).
 const PASS_X := 0.0
@@ -344,6 +351,7 @@ const SITE_CLEARINGS := {
 const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
+	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 10.0], [LOOKOUT_TORS[1], 10.0],
 ]
 # Nor inside the town's walls, nor on the open ground just outside them (the
 # wall's corners are 71 m from the middle).

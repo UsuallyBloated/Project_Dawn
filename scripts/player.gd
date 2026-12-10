@@ -180,6 +180,11 @@ var _server_pos_target: Vector3 = Vector3.ZERO
 # and the server's own rule for it, run on this body so it stops where the
 # server will stop it. Null when the data did not load.
 var _obstacles: ZoneObstacles
+# Whether the body stands on the top of a standable piece of scenery (a step,
+# a deck, a bridge: docs/design/standing_on_scenery.md). No scenery is a
+# physics body (invariant L2), so the collider never stands it there: the
+# frame's deck step below does, by the server's rule (`stand_top`).
+var _on_deck := false
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
@@ -557,12 +562,19 @@ func _physics_process(delta: float) -> void:
 	# Falls are the server's to judge (docs/design/server_fall_damage.md); the
 	# client computes no fall damage. A swimmer is carried, not dropped: its
 	# whole velocity is the glide's, set in the swim branch below.
+	# The jump is the server's (it takes one only from a body standing on its
+	# footing, the ground or a top); this body jumps with it, from the ground
+	# or a deck, so the picture rises when the server's body does.
+	var grounded := is_on_floor() or _on_deck
 	if swimming:
-		pass
-	elif is_on_floor():
+		_on_deck = false
+	elif grounded:
 		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
 			velocity.y = JUMP_VELOCITY
 			_jump_pending = true
+			_on_deck = false
+		elif _on_deck:
+			velocity.y = 0.0
 		else:
 			velocity.y = maxf(velocity.y, 0.0)
 	else:
@@ -669,10 +681,12 @@ func _physics_process(delta: float) -> void:
 	# Where the body stood when this frame began (after any snap the server
 	# sent between frames): the start of the step the obstacles judge below.
 	var frame_start := Vector2(global_position.x, global_position.z)
+	var feet_before := global_position.y
 	if swimming:
 		_swim_step(swim_move, terrain, float_here)
 	else:
 		move_and_slide()
+		_deck_step(terrain, feet_before, grounded)
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -712,10 +726,42 @@ func _physics_process(delta: float) -> void:
 	# the step it takes for this player, so the two agree; this is only the
 	# picture. No scenery is a physics body (invariant L2).
 	if _obstacles != null:
-		var held := _obstacles.resolve(frame_start, Vector2(global_position.x, global_position.z), ZoneObstacles.BODY_RADIUS)
+		# What is in the way is what meets the body's own span: on foot a top
+		# within a step is no wall, in the air or the water nothing is
+		# stepped onto, and a deck whose underside clears the head is walked
+		# under (docs/design/standing_on_scenery.md).
+		var span := Vector2(feet_before, ZoneObstacles.STEP_UP if grounded and not swimming else 0.0)
+		var held := _obstacles.resolve_at(frame_start, Vector2(global_position.x, global_position.z), ZoneObstacles.BODY_RADIUS, span)
 		if _obstacles.last_deflected:
 			global_position = _hold_to_plate(frame_start,
 				Vector3(held.x, global_position.y, held.y), terrain)
+
+# The standable scenery under the body after its frame's step, by the server's
+# rule (terrain.rs `support`, obstacles.rs `stand_top`): on foot it steps onto
+# a top no more than STEP_UP over its feet; in the air it lands on one it comes
+# down onto, never one above its feet. Off a top it is the collider's again (it
+# walks down onto the ground or falls). Going up, its head stops under the
+# underside of anything over it.
+func _deck_step(terrain: TerrainMesh, feet_before: float, grounded: bool) -> void:
+	if _obstacles == null:
+		_on_deck = false
+		return
+	var at := Vector2(global_position.x, global_position.z)
+	if velocity.y > 0.0:
+		var over := _obstacles.ceiling(at, ZoneObstacles.BODY_RADIUS, feet_before + ZoneObstacles.BODY_HEIGHT)
+		if not is_nan(over) and global_position.y + ZoneObstacles.BODY_HEIGHT > over:
+			global_position.y = maxf(over - ZoneObstacles.BODY_HEIGHT, feet_before)
+			velocity.y = 0.0
+		_on_deck = false
+		return
+	var up := ZoneObstacles.STEP_UP if grounded else 0.0
+	var top := _obstacles.stand_top(at, feet_before + up)
+	if not is_nan(top) and top > _ground_of(terrain, at.x, at.y) and global_position.y <= top + 0.02:
+		global_position.y = top
+		velocity.y = 0.0
+		_on_deck = true
+	else:
+		_on_deck = false
 
 # Whether a Move is due: one per server tick (20 Hz), whatever the frame rate.
 # What is left over after a send is carried, so the average rate stays exact
@@ -995,6 +1041,11 @@ func _swim_step(move: Vector3, terrain: TerrainMesh, float_here: float) -> void:
 			ground = _ground_of(terrain, to.x, to.z)
 	var float_there := _float_height_at(terrain, to.x, to.z)
 	var wanted_y := to.y
+	# Under a deck or a bridge the head stops at its underside.
+	if _obstacles != null:
+		var over := _obstacles.ceiling(Vector2(to.x, to.z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
+		if not is_nan(over):
+			to.y = minf(to.y, maxf(over - ZoneObstacles.BODY_HEIGHT, from.y))
 	if float_there > -INF:
 		to.y = clampf(to.y, ground, float_there)
 	else:
@@ -1056,7 +1107,7 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 		# not the scene's default. Only this once: from here the body's own
 		# facing is the truth, carried on every Move.
 		_received_first_pos = true
-		global_position = Vector3(pos.x, global_position.y, pos.z)
+		global_position = Vector3(pos.x, _height_from_server(pos, global_position.y), pos.z)
 		_server_pos_target = global_position
 		rotation.y = yaw
 		return
@@ -1065,10 +1116,24 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 	var dz := pos.z - global_position.z
 	var horiz := sqrt(dx * dx + dz * dz)
 	if horiz > SERVER_SNAP_THRESHOLD:
-		global_position = Vector3(pos.x, global_position.y, pos.z)
+		global_position = Vector3(pos.x, _height_from_server(pos, global_position.y), pos.z)
 		_server_pos_target = global_position
 	else:
 		_server_pos_target = Vector3(pos.x, global_position.y, pos.z)
+
+# The height to put the body at when the server's position replaces it whole
+# (the first one, a snap): on foot the height is otherwise this body's own (its
+# collider on the ground), but the collider does not know the scenery, so a
+# body the server has standing on a deck or a bridge is put there, on the top.
+func _height_from_server(pos: Vector3, own_y: float) -> float:
+	if _obstacles == null:
+		return own_y
+	var top := _obstacles.stand_top(Vector2(pos.x, pos.z), pos.y + 0.05)
+	if not is_nan(top) and absf(top - pos.y) <= 0.05:
+		_on_deck = true
+		velocity.y = 0.0
+		return top
+	return own_y
 
 # The soul drifts up: ease the spring arm out and the pitch down over the
 # body. The player can still orbit (EQ let you look around while dead).

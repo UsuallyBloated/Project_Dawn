@@ -55,17 +55,10 @@ var cast_spell_name: String = ""
 var cast_duration: float = 0.0
 var cast_start_time: float = 0.0
 
-# The hop a relayed jump plays on this body: the local player's own jump
-# arc (player.gd's JUMP_VELOCITY and GRAVITY, kept in step by hand), drawn
-# as an offset on the visual and the nameplate, never on the body's
-# position, which stays the server's interpolated ground track. 0.7 s in
-# the air, 1.2 m at the apex.
-const JUMP_VELOCITY := 7.0
-const GRAVITY := -20.0
-const JUMP_AIRTIME := -2.0 * JUMP_VELOCITY / GRAVITY
-var _jump_t := -1.0
+# The visual's resting height (the pose capsule is drawn from it). A jump
+# needs nothing of its own: the server simulates it, so its arc arrives in
+# this body's Positions (docs/design/standing_on_scenery.md).
 var _visual_base_y := 0.0
-var _label_base_y := 0.0
 
 # What this player is doing, as the server tells it (the pose relay,
 # docs/design/pose_relay.md): "standing", "crouching", "sitting", "lying",
@@ -83,8 +76,6 @@ func _ready() -> void:
 	# everyone, not just to themselves. race is set pre-add by the manager.
 	RaceModel.apply($Visual, race)
 	_visual_base_y = $Visual.position.y
-	if name_label:
-		_label_base_y = name_label.position.y
 	# Same group enemies use for "the local target can be set to this" —
 	# Targeting.click_target / Combat.set_target branch on the group.
 	add_to_group("remote_players")
@@ -207,13 +198,11 @@ func _apply_respawn() -> void:
 	if name_label:
 		tw.parallel().tween_property(name_label, "modulate", Color.WHITE, 0.3)
 
-## The jump relay's cue: play the hop from the start (a second cue mid-air
-## restarts it, which is what a real double-tap looks like too). A corpse
-## does not jump.
+## The jump relay's cue. The arc is in the Positions; this is where a race's
+## jump clip will be started. A corpse does not jump.
 func play_jump() -> void:
 	if is_dead:
 		return
-	_jump_t = 0.0
 
 ## The pose relay's cue: the server's word on what this player is doing. Kept
 ## while dead (the corpse lies as it fell) and drawn again on the respawn.
@@ -225,21 +214,7 @@ func set_pose(new_pose: String) -> void:
 func _draw_pose(lift: float = 0.0) -> void:
 	PoseCapsule.apply($Visual, pose, _visual_base_y, lift)
 
-func _advance_jump(delta: float) -> void:
-	if _jump_t < 0.0:
-		return
-	_jump_t += delta
-	var lift := 0.0
-	if _jump_t >= JUMP_AIRTIME:
-		_jump_t = -1.0
-	else:
-		lift = JUMP_VELOCITY * _jump_t + 0.5 * GRAVITY * _jump_t * _jump_t
-	_draw_pose(lift)
-	if name_label:
-		name_label.position.y = _label_base_y + lift
-
 func _process(delta: float) -> void:
-	_advance_jump(delta)
 	super(delta)
 	# Defensive cast-bar auto-end: if the casting peer crashed before
 	# sending CastComplete / CastFail, the cast bar would linger

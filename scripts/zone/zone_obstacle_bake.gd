@@ -48,7 +48,8 @@ static func bake(world: Node) -> Dictionary:
 			return {"error": "the scene has no %s node" % dressing_name}
 		var xf := node.global_transform
 		for v in node.volumes():
-			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain)
+			var standable: bool = v.size() > 2 and v[2]
+			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain, standable)
 	var flora := world.get_node_or_null("Flora") as ZoneFlora
 	if flora == null:
 		return {"error": "the scene has no Flora node"}
@@ -118,8 +119,12 @@ static func _unique(pts: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-# One solid (its corners in world space) as a prism, if it is one.
-static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh) -> void:
+# One solid (its corners in world space) as a prism, if it is one. A standable
+# solid (LowPoly.standable) is a floor wherever it stands, a deck in the air
+# as much as a step on the ground: it always stands in a body's way (from its
+# underside up, so a body walks under a deck that clears its head) and its top
+# is stood on.
+static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, standable: bool = false) -> void:
 	var base := INF
 	var top := -INF
 	var flat := PackedVector2Array()
@@ -137,7 +142,9 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	var origin := terrain.global_position
 	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
 	var flags := 0
-	if base < ground + WALK_REACH and top >= ground + WALK_MIN_HEIGHT:
+	if standable:
+		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
+	elif base < ground + WALK_REACH and top >= ground + WALK_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_WALK
 	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, ground) >= SIGHT_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_SIGHT
@@ -149,6 +156,8 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 		stats["walk"] += 1
 	if flags & ZoneObstacles.FLAG_SIGHT:
 		stats["sight"] += 1
+	if flags & ZoneObstacles.FLAG_STAND:
+		stats["stand"] = int(stats.get("stand", 0)) + 1
 	stats["sources"][source] = int(stats["sources"].get(source, 0)) + 1
 
 

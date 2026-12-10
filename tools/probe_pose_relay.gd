@@ -3,7 +3,7 @@ extends SceneTree
 # Net's world_player_pose reaches the remote body through RemotePlayerManager;
 # each pose is drawn on the capsule with the feet on the ground (PoseCapsule,
 # decision 5); an unknown pose draws as standing; a dead body keeps the pose
-# and draws it again on the respawn; a hop rides on top of a pose; the
+# and draws it again on the respawn; a jump cue draws no hop of its own; the
 # player's own body draws its own sit, crouch, swim and flight. Exits 1 on any
 # miss. Run:
 #   godot --headless --path . -s tools/probe_pose_relay.gd
@@ -75,19 +75,17 @@ func _probe_remote() -> void:
 	net.world_player_pose.emit(net.get_player_id(), "sitting")
 	_check(rp.pose == own_before, "a pose for our own id touches no peer")
 
-	# A hop on a seated body rides on top of the seat and comes back down to it.
+	# A jump cue lifts nothing: the server simulates the jump and its arc
+	# reaches the body in its Positions (docs/design/standing_on_scenery.md),
+	# so a hop drawn on top would be a second jump. The seated body stays seated.
 	net.world_player_pose.emit(PEER_ID, "sitting")
-	# Timed by the clock, not by frames: headless frames run far faster than
-	# real time, and the hop runs on frame deltas (0.7 s in the air).
 	rp.play_jump()
 	var top := 0.0
-	var until := Time.get_ticks_msec() + 1000
-	while Time.get_ticks_msec() < until:
+	for _i in 30:
 		await process_frame
 		top = maxf(top, visual.position.y)
-	_check(top > PoseCapsule.SIT_SCALE + 0.2 and absf(visual.scale.y - PoseCapsule.SIT_SCALE) < EPS,
-		"a hop lifts the seated body and keeps it seated (top %.2f)" % top)
-	_check(absf(visual.position.y - PoseCapsule.SIT_SCALE) < EPS, "and lands back on the seat")
+	_check(absf(top - PoseCapsule.SIT_SCALE) < EPS and absf(visual.scale.y - PoseCapsule.SIT_SCALE) < EPS,
+		"a jump cue draws no hop of its own (top %.2f)" % top)
 
 	# Dead: the corpse falls as a standing body; a pose told meanwhile is kept
 	# and drawn when the body stands up again.

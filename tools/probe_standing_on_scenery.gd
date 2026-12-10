@@ -1,0 +1,167 @@
+extends SceneTree
+# Headless probe for the body's half of standing on scenery
+# (docs/design/standing_on_scenery.md; scripts/player.gd `_deck_step`). The
+# server stands a body on the flat top of a standable piece, lets it step onto
+# one no more than half a metre up, walks it under one whose underside clears
+# its head, and simulates its jump (world/terrain.rs `support`,
+# world/obstacles.rs `Span`). The real player body must draw the same: onto a
+# step and off it again, held at a block higher than a step, up onto that
+# block by a jump and down off it, under a bridge, and with its head never
+# into the bridge when it jumps under it. No scenery is a physics body
+# (invariant L2): the floor is a plain plane at 0, and everything else is the
+# obstacle data. Exits 1 on any miss. Run:
+#   godot --headless --path . -s tools/probe_standing_on_scenery.gd
+
+const PLAYER_SCENE := "res://scenes/player.tscn"
+# Each piece runs from z -3 to 3: a step 0.4 m high at x 4 to 6, a block
+# 1.0 m high at x 10 to 12, a block 1.6 m high at x 16 to 18 and a bridge
+# 0.3 m thick with its underside 2.5 m up at x 22 to 26 (the server's
+# movement tests use the same yard, tick/movement.rs).
+const STAND := 7
+
+var _fails: int = 0
+
+
+func _check(ok: bool, what: String) -> void:
+	if ok:
+		print("ok    " + what)
+	else:
+		print("FAIL  " + what)
+		_fails += 1
+
+
+func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _box(x0: float, x1: float, base: float, top: float) -> PackedFloat32Array:
+	return ZoneObstacles.encode_prism(STAND, base, top, 1.0, PackedVector2Array([
+		Vector2(x0, -3.0), Vector2(x1, -3.0), Vector2(x1, 3.0), Vector2(x0, 3.0)]))
+
+
+func _yard() -> ZoneObstacles:
+	var floats := PackedFloat32Array()
+	floats.append_array(_box(4.0, 6.0, -1.0, 0.4))
+	floats.append_array(_box(10.0, 12.0, -1.0, 1.0))
+	floats.append_array(_box(16.0, 18.0, -1.0, 1.6))
+	floats.append_array(_box(22.0, 26.0, 2.5, 2.8))
+	return ZoneObstacles.from_bytes(ZoneObstacles.encode_file(4, floats))
+
+
+func _wait_physics(frames: int) -> void:
+	for _i in frames:
+		await physics_frame
+
+
+# A body standing at (x, 0), facing east, with the probe's yard.
+func _body_at(x: float, yard: ZoneObstacles) -> CharacterBody3D:
+	var player: CharacterBody3D = load(PLAYER_SCENE).instantiate()
+	root.add_child(player)
+	player.global_position = Vector3(x, 0.05, 0.0)
+	player.rotation.y = -PI * 0.5
+	player._obstacles = yard
+	return player
+
+
+# Runs east until x passes `until` or `frames` go by; the highest the feet were.
+func _run_east(body: CharacterBody3D, until: float, frames: int) -> float:
+	body._autorun = true
+	var top := body.global_position.y
+	for _i in frames:
+		await physics_frame
+		top = maxf(top, body.global_position.y)
+		if body.global_position.x >= until:
+			break
+	body._autorun = false
+	return top
+
+
+# One press of the jump key, held for a frame.
+func _jump() -> void:
+	Input.action_press("jump")
+	await physics_frame
+	Input.action_release("jump")
+
+
+func _run() -> void:
+	var floor_body := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	root.add_child(floor_body)
+	var yard := _yard()
+	await _wait_physics(5)
+
+	# Onto the step and off it.
+	var walker := _body_at(2.0, yard)
+	await _wait_physics(10)
+	await _run_east(walker, 5.0, 120)
+	await _wait_physics(3)
+	_check(absf(walker.global_position.y - 0.4) < 0.01 and walker._on_deck,
+		"a body walks onto a step 0.4 m high and stands on it (y %.3f)" % walker.global_position.y)
+	await _run_east(walker, 8.0, 120)
+	await _wait_physics(40)
+	_check(absf(walker.global_position.y) < 0.02 and not walker._on_deck,
+		"and walks off it onto the ground (y %.3f)" % walker.global_position.y)
+
+	# A block higher than a step is a wall. (Each body is freed before the
+	# next: two capsules in one place would stand one on the other's head.)
+	walker.queue_free()
+	var blocked := _body_at(8.0, yard)
+	await _wait_physics(10)
+	await _run_east(blocked, 11.0, 90)
+	_check(blocked.global_position.x <= 10.0 - ZoneObstacles.BODY_RADIUS + 0.01 and absf(blocked.global_position.y) < 0.02,
+		"a block 1.0 m high stops a walker at its face (x %.3f)" % blocked.global_position.x)
+
+	# A jump carries it up onto the block, and the block holds it.
+	blocked._autorun = true
+	await _jump()
+	var top := 0.0
+	for _i in 90:
+		await physics_frame
+		top = maxf(top, blocked.global_position.y)
+		if blocked.global_position.x > 10.6:
+			blocked._autorun = false
+	blocked._autorun = false
+	await _wait_physics(20)
+	_check(absf(blocked.global_position.y - 1.0) < 0.01 and blocked._on_deck,
+		"a jump carries the body up onto the block (y %.3f, the top of the jump %.2f)" % [blocked.global_position.y, top])
+	_check(top > 1.1 and top < 1.3, "the jump peaks near 1.2 m, as the server's does (%.3f)" % top)
+	# A jump from the top of the block lands back on it.
+	await _jump()
+	var rose := 0.0
+	for _i in 60:
+		await physics_frame
+		rose = maxf(rose, blocked.global_position.y)
+	_check(rose > 2.0 and absf(blocked.global_position.y - 1.0) < 0.01 and blocked._on_deck,
+		"a jump from the block rises from it and lands back on it (top %.2f)" % rose)
+
+	# No jump reaches the 1.6 m block.
+	blocked.queue_free()
+	var short := _body_at(15.0, yard)
+	await _wait_physics(10)
+	short._autorun = true
+	for _n in 3:
+		await _jump()
+		await _wait_physics(50)
+	short._autorun = false
+	_check(short.global_position.x < 16.0 and absf(short.global_position.y) < 0.02,
+		"no jump gets a body onto a block 1.6 m high (x %.3f, y %.3f)" % [short.global_position.x, short.global_position.y])
+
+	# Under the bridge, walking and jumping.
+	short.queue_free()
+	var under := _body_at(20.0, yard)
+	await _wait_physics(10)
+	var highest := await _run_east(under, 24.0, 120)
+	_check(under.global_position.x >= 24.0 and highest < 0.02,
+		"a body walks under a bridge whose underside clears its head (x %.2f)" % under.global_position.x)
+	await _jump()
+	var peak := 0.0
+	for _i in 60:
+		await physics_frame
+		peak = maxf(peak, under.global_position.y)
+	_check(peak > 0.1 and peak + ZoneObstacles.BODY_HEIGHT <= 2.5 + 0.001 and absf(under.global_position.y) < 0.02,
+		"a jump under the bridge stops with the head at its underside (top %.3f)" % peak)
+
+	print("standing on scenery probe: %d failed" % _fails)
+	quit(1 if _fails > 0 else 0)
