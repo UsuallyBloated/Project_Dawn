@@ -365,6 +365,35 @@ Held by: `a_rivers_level_falls_along_its_line`,
 `a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
 `probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
 
+### A11. Only what is built to be stood on is a floor, and the jump is the server's
+A solid carries a standable flag or it does not, and the server's compiled obstacle file
+says which (the client's scenery marks it, the bake writes it, the lockstep check holds the
+two copies equal). A body stands on a standable top only when it reached that top by a step
+of at most `STEP_UP` (0.5 m) or by a jump; everything else (trees, crags, walls, houses, the
+rails of a bridge) is a column from the ground up that nobody stands on, however they jump.
+A solid whose underside is above a body's head is walked or swum under, and a top over the
+head stops a rising body there. The jump is the server's: the client's flag asks for one,
+and the server takes it only from a body standing on its footing (the ground or a top), not
+afloat, flying, dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's
+gravity, so it rises about 1.2 m whatever the client says, and a fall counts from the top of
+the jump. Every standable top is reachable from walkable ground, can be left again, is out
+of the water, and is not in the last band a jump barely reaches (`tools/check_standables.gd`),
+and no jumper gets out of the zone or onto ground it could not leave. Why: a modified client
+that jumped higher or twice, stood on a tree, climbed a cliff by hopping up crags, or put
+itself on a perch nothing can reach; and a bridge or an arch that could not be walked under.
+Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
+`a_body_walks_under_a_bridge_whose_underside_clears_its_head`,
+`the_top_under_a_point_and_the_ceiling_over_a_body`,
+`a_stand_flag_without_the_walk_flag_is_refused`,
+`a_body_steps_onto_a_low_deck_and_off_it_again`,
+`a_block_higher_than_a_step_is_a_wall_to_a_walker`,
+`a_body_jumps_onto_a_block_and_lands_on_it_for_nothing`,
+`no_jump_reaches_a_block_higher_than_a_jump`,
+`a_jump_is_taken_only_from_a_footing_and_a_fall_counts_from_its_top`,
+`a_body_walks_under_a_bridge_and_a_jump_under_it_stops_at_its_underside`,
+`nobody_jumps_out_of_the_zone`, `probe_standing_on_scenery.gd`, `check_standables.gd`, and
+the walk soak, which stands columns, standable blocks and bridges on its grounds and jumps
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and
