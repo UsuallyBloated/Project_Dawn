@@ -23,7 +23,7 @@ extends SceneTree
 # right picture is from behind and turns with him, as the game's camera does.
 # `--take crouch` films him crouched: still, moving, turned, and in and out of it.
 # `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
-# swimming to the side and backing up.
+# swimming to the side and backing up (the backstroke).
 # `--take sit`, `death`, `swing` and `cast` film him sitting down and getting up, dying and
 # revived, swinging each hand, and casting (a bar, an instant spell, a cast broken off, a song
 # on the run), each as the player scripts tell the animator.
@@ -500,7 +500,8 @@ func _take_swim() -> void:
 	await _swim_go(Vector3(0.0, -1.0, -1.0), 2.2, SWIM_SLOW, "diving")
 	await _swim_go(Vector3(0.0, 1.0, -1.0), 2.2, SWIM_SLOW, "coming back up")
 	await _swim_go(Vector3.LEFT, 2.4, SWIM_SLOW, "swimming to his left")
-	await _swim_go(Vector3.BACK, 2.0, SWIM_SLOW, "backing up")
+	await _swim_go(Vector3.BACK, 3.0, SWIM_SLOW, "backing up: the backstroke")
+	await _swim_go((Vector3.BACK + Vector3.LEFT).normalized(), 2.0, SWIM_SLOW, "backing up to his left")
 	await _swim_go(Vector3.FORWARD, 2.0, 0.0, "treading water")
 
 

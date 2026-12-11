@@ -60,7 +60,8 @@ extends Node
 # body stays and swims the stroke, paced by its speed in three dimensions, where
 # it moves. The model is lifted so the surface is where the notes put it on him
 # (`swim_water`) when the body floats, and turned to swim the way it goes: its
-# head down as it dives, up as it rises, round to the side it swims to.
+# head down as it dives, up as it rises, round to the side it swims to. Backing
+# up, a model with a backstroke (`back_speed`) swims on its back, head first.
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -280,6 +281,10 @@ var _swimming: bool = false
 var _swim_clip: StringName = &""
 var _tread_clip: StringName = &""
 var _swim_speed: float = 1.0
+# The backstroke, if the model has one: played forward when the swimmer backs up
+# (its head leads the way he goes); without one the stroke plays backward.
+var _back_clip: StringName = &""
+var _back_speed: float = 1.0
 var _swim_water: float = 0.0
 var _stroking: bool = false
 var _rise: float = 0.0            # settled rise of the body, metres a second
@@ -345,6 +350,10 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		if facts.has("swim_speed"):
 			animator._swim_clip = StringName(clip)
 			animator._swim_speed = maxf(float(facts["swim_speed"]), 0.01)
+			continue
+		if facts.has("back_speed"):
+			animator._back_clip = StringName(clip)
+			animator._back_speed = maxf(float(facts["back_speed"]), 0.01)
 			continue
 		if bool(facts.get("tread", false)):
 			animator._tread_clip = StringName(clip)
@@ -707,21 +716,32 @@ func swim_turn() -> Vector2:
 
 
 # A tick in the water: the stroke while the body moves, treading water while it
-# stays, the stroke paced by the speed. Backing up, the stroke plays backward.
+# stays, the stroke paced by the speed. Backing up, the backstroke, or the stroke
+# played backward for a model with none.
 func _swim() -> void:
 	var speed: float = Vector2(_speed, _rise).length()
 	if not _stroking and speed > SWIM_START_SPEED:
 		_stroking = true
 	elif _stroking and speed < SWIM_STOP_SPEED:
 		_stroking = false
-	var want: StringName = _swim_clip if _stroking else _tread_clip
+	var backing: bool = _stroking and _swim_backing()
+	var want: StringName = _tread_clip
+	if _stroking:
+		want = _back_clip if backing and _back_clip != &"" else _swim_clip
 	if _player.current_animation != want:
 		_player.play(want, SWIM_BLEND)
 	if _stroking:
-		var backing: bool = _speed > SWIM_STOP_SPEED and absf(_heading) > SWIM_BACK
-		_player.speed_scale = clampf(speed / _swim_speed, SWIM_RATE_MIN, SWIM_RATE_MAX) * (-1.0 if backing else 1.0)
+		var pace: float = _back_speed if want == _back_clip else _swim_speed
+		var reverse: bool = backing and want != _back_clip
+		_player.speed_scale = clampf(speed / pace, SWIM_RATE_MIN, SWIM_RATE_MAX) * (-1.0 if reverse else 1.0)
 	else:
 		_player.speed_scale = 1.0
+
+
+# Whether the swimmer is backing up: moving, and more than SWIM_BACK degrees
+# round from where he faces.
+func _swim_backing() -> bool:
+	return _speed > SWIM_STOP_SPEED and absf(_heading) > SWIM_BACK
 
 
 # The model lifted and turned for the swim, eased in and out: lifted so the
@@ -736,12 +756,15 @@ func _place_swimmer(delta: float) -> void:
 	var pitch_to: float = 0.0
 	var yaw_to: float = 0.0
 	if lift_to > 0.0 and _stroking:
-		var backing: bool = _speed > SWIM_STOP_SPEED and absf(_heading) > SWIM_BACK
+		var backing: bool = _swim_backing()
 		var level: float = _speed * (-1.0 if backing else 1.0)
 		pitch_to = clampf(rad_to_deg(atan2(_rise, maxf(absf(level), 0.01))) * (-1.0 if backing else 1.0),
 				-SWIM_PITCH_MAX, SWIM_PITCH_MAX)
 		if not backing and _speed > SWIM_STOP_SPEED:
 			yaw_to = clampf(_heading, -SWIM_BACK, SWIM_BACK)
+		elif backing and _back_clip != &"":
+			# the backstroke's head leads: turned from straight behind to the way he goes
+			yaw_to = _heading - signf(_heading) * 180.0
 	if is_equal_approx(_swim_lift, lift_to) and is_zero_approx(_swim_pitch - pitch_to) \
 			and is_zero_approx(_swim_yaw - yaw_to) and lift_to == 0.0:
 		return

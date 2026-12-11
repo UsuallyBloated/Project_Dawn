@@ -1173,13 +1173,15 @@ func _run() -> void:
 	# state; other players' from the pose relay).
 	_check(clips.has("swim") and float(clips["swim"].get("swim_speed", 0.0)) > 0.0 and bool(clips["swim"]["loop"])
 			and clips.has("swim_tread") and bool(clips["swim_tread"].get("tread", false))
+			and clips.has("swim_back") and float(clips["swim_back"].get("back_speed", 0.0)) > 0.0
+			and bool(clips["swim_back"]["loop"])
 			and float(notes.get_meta("swim_water", 0.0)) > 0.3 and animator.draws_pose("swimming"),
-		"the notes list a stroke and treading water, both loops, and where the surface is on him")
+		"the notes list a stroke, a backstroke and treading water, all loops, and where the surface is on him")
 	var swim_gaits: Array = []
 	for g: Dictionary in animator._gaits + animator._other_gaits:
 		swim_gaits.append(String(g["clip"]))
-	_check(not swim_gaits.has("swim") and not swim_gaits.has("swim_tread"),
-		"neither is taken as a gait on land (%s)" % [swim_gaits])
+	_check(not swim_gaits.has("swim") and not swim_gaits.has("swim_tread") and not swim_gaits.has("swim_back"),
+		"none is taken as a gait on land (%s)" % [swim_gaits])
 	var swim_speed: float = float(clips["swim"]["swim_speed"])
 	var lift_want: float = ZoneLayout.FLOAT_DRAFT - float(notes.get_meta("swim_water", 0.0))
 	var model_base: Transform3D = animator._model_base
@@ -1209,10 +1211,23 @@ func _run() -> void:
 	await _move(body, to_left, 2.0, 1.5)
 	_check(animator.current_clip() == &"swim" and animator.swim_turn().y > 70.0 and absf(animator.swim_turn().x) < 5.0,
 		"swimming to his left, he turns to swim that way (%.0f degrees round)" % animator.swim_turn().y)
+	var back_rate: float = clampf(1.5 / float(clips["swim_back"]["back_speed"]),
+			RaceAnimator.SWIM_RATE_MIN, RaceAnimator.SWIM_RATE_MAX)
 	await _move(body, -swim_ahead, 1.5, 1.5)
-	_check(animator.current_clip() == &"swim" and player.speed_scale < 0.0 and absf(animator.swim_turn().y) < 5.0,
-		"backing up, the stroke plays backward and he faces ahead (%.2f, %.0f degrees round)" % [
-			player.speed_scale, animator.swim_turn().y])
+	_check(animator.current_clip() == &"swim_back" and absf(player.speed_scale - back_rate) <= RATE_SLACK
+			and absf(animator.swim_turn().y) < 5.0,
+		"backing up, he swims the backstroke forward, head first the way he goes (%s at %.2f, %.2f wanted; %.0f degrees round)" % [
+			animator.current_clip(), player.speed_scale, back_rate, animator.swim_turn().y])
+	await _move(body, (-swim_ahead + to_left).normalized(), 1.5, 1.5)
+	_check(animator.current_clip() == &"swim_back" and absf(animator.swim_turn().y + 45.0) < 5.0,
+		"backing up to his left, the backstroke is turned so his head leads that way (%.0f degrees round, -45 wanted)" %
+			animator.swim_turn().y)
+	await _move(body, (-swim_ahead + Vector3.UP).normalized(), 1.5, 1.5)
+	_check(animator.current_clip() == &"swim_back" and animator.swim_turn().x < -35.0,
+		"backing up and rising, his head (behind) comes up (%.0f degrees)" % animator.swim_turn().x)
+	await _move(body, (-swim_ahead - Vector3.UP).normalized(), 1.5, 1.5)
+	_check(animator.current_clip() == &"swim_back" and animator.swim_turn().x > 35.0,
+		"backing up and diving, his head goes down (%.0f degrees)" % animator.swim_turn().x)
 	await _move(body, swim_ahead, 0.0, 1.5)
 	_check(animator.current_clip() == &"swim_tread" and absf(animator.swim_turn().x) < 1.0 and absf(animator.swim_turn().y) < 1.0,
 		"stopped, he treads water again, upright (%s, turned %s)" % [animator.current_clip(), animator.swim_turn()])

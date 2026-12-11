@@ -718,6 +718,9 @@ def write_notes(path, feet_y):
         if name == "swim":
             # metres a second the stroke carries him at its own rate: the game plays it by his speed
             fields.append('"swim_speed": %.3f' % (clips.SWIM_DISTANCE * clips.FPS / clip["frames"]))
+        if name == "swim_back":
+            # the backstroke: played forward when he swims backing up, paced the same way
+            fields.append('"back_speed": %.3f' % (clips.BACK_DISTANCE * clips.FPS / clip["frames"]))
         if name == "swim_tread":
             # where he stays in the water
             fields.append('"tread": true')
