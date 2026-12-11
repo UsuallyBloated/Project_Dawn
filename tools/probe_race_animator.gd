@@ -1166,6 +1166,65 @@ func _run() -> void:
 	_check(animator.current_clip() == &"run", "and runs again at 5 m/s (%s)" % animator.current_clip())
 	await _move(body, Vector3.FORWARD, 0.0, 0.8)
 
+	# ---- swimming ----
+	# A swimming Gnome was the capsule laid face down. The notes give a stroke (the
+	# breaststroke, with its metres a second) and treading water, and where the surface is
+	# on him; the body tells the animator when it is in the water (player.gd, from its own
+	# state; other players' from the pose relay).
+	_check(clips.has("swim") and float(clips["swim"].get("swim_speed", 0.0)) > 0.0 and bool(clips["swim"]["loop"])
+			and clips.has("swim_tread") and bool(clips["swim_tread"].get("tread", false))
+			and float(notes.get_meta("swim_water", 0.0)) > 0.3 and animator.draws_pose("swimming"),
+		"the notes list a stroke and treading water, both loops, and where the surface is on him")
+	var swim_gaits: Array = []
+	for g: Dictionary in animator._gaits + animator._other_gaits:
+		swim_gaits.append(String(g["clip"]))
+	_check(not swim_gaits.has("swim") and not swim_gaits.has("swim_tread"),
+		"neither is taken as a gait on land (%s)" % [swim_gaits])
+	var swim_speed: float = float(clips["swim"]["swim_speed"])
+	var lift_want: float = ZoneLayout.FLOAT_DRAFT - float(notes.get_meta("swim_water", 0.0))
+	var model_base: Transform3D = animator._model_base
+	var swim_ahead: Vector3 = -body.global_basis.z
+	var to_left: Vector3 = -body.global_basis.x
+	# jumping into the water: whatever was playing gives way
+	animator.jumped()
+	await _move(body, swim_ahead, 0.0, 0.2)
+	animator.set_swimming(true)
+	await _move(body, swim_ahead, 0.0, 1.5)
+	var lifted: float = animator._model.transform.origin.y - model_base.origin.y
+	_check(animator.is_swimming() and not animator._airborne and animator.current_clip() == &"swim_tread",
+		"in the water and still, he treads water, the jump given up (%s)" % animator.current_clip())
+	_check(absf(lifted - lift_want) < 0.02,
+		"and is lifted so the surface is at his chin (%.3f m, %.3f wanted)" % [lifted, lift_want])
+	await _move(body, swim_ahead, 2.0, 1.5)
+	var swim_rate: float = clampf(2.0 / swim_speed, RaceAnimator.SWIM_RATE_MIN, RaceAnimator.SWIM_RATE_MAX)
+	_check(animator.current_clip() == &"swim" and absf(player.speed_scale - swim_rate) <= RATE_SLACK
+			and absf(animator.swim_turn().x) < 3.0 and absf(animator.swim_turn().y) < 3.0,
+		"swimming ahead at 2 m/s he strokes, level and facing ahead (%s at %.2f, %.2f wanted; turned %s)" % [
+			animator.current_clip(), player.speed_scale, swim_rate, animator.swim_turn()])
+	await _move(body, (swim_ahead - Vector3.UP).normalized(), 2.0, 1.5)
+	_check(animator.current_clip() == &"swim" and animator.swim_turn().x < -35.0,
+		"diving, his head goes down (%.0f degrees)" % animator.swim_turn().x)
+	await _move(body, (swim_ahead + Vector3.UP).normalized(), 2.0, 1.5)
+	_check(animator.swim_turn().x > 35.0, "rising, it comes up (%.0f degrees)" % animator.swim_turn().x)
+	await _move(body, to_left, 2.0, 1.5)
+	_check(animator.current_clip() == &"swim" and animator.swim_turn().y > 70.0 and absf(animator.swim_turn().x) < 5.0,
+		"swimming to his left, he turns to swim that way (%.0f degrees round)" % animator.swim_turn().y)
+	await _move(body, -swim_ahead, 1.5, 1.5)
+	_check(animator.current_clip() == &"swim" and player.speed_scale < 0.0 and absf(animator.swim_turn().y) < 5.0,
+		"backing up, the stroke plays backward and he faces ahead (%.2f, %.0f degrees round)" % [
+			player.speed_scale, animator.swim_turn().y])
+	await _move(body, swim_ahead, 0.0, 1.5)
+	_check(animator.current_clip() == &"swim_tread" and absf(animator.swim_turn().x) < 1.0 and absf(animator.swim_turn().y) < 1.0,
+		"stopped, he treads water again, upright (%s, turned %s)" % [animator.current_clip(), animator.swim_turn()])
+	animator.set_seated(true)
+	await _move(body, swim_ahead, 0.0, 0.2)
+	_check(animator.current_clip() == &"swim_tread" and not animator.is_seated(), "a seat asked in the water is not taken")
+	animator.set_swimming(false)
+	await _move(body, swim_ahead, 0.0, 1.5)
+	_check(not animator.is_swimming() and animator.current_clip() == &"idle"
+			and animator._model.transform.is_equal_approx(model_base),
+		"out of the water he stands, the model back where it rides on land (%s)" % animator.current_clip())
+
 	# ---- dying ----
 	# A dead body used to stand there breathing (other players' were tipped over stiff). The
 	# model has a death of its own: it falls, and lies on the clip's last pose until revived.

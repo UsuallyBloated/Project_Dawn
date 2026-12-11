@@ -32,7 +32,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from anim_measure import Measure
-from rigify_keys import hermite, keyed, lerp, rx, ry, rz, smooth
+from rigify_keys import IDENT, hermite, keyed, lerp, rx, ry, rz, smooth
 
 FPS = 30
 
@@ -52,6 +52,9 @@ class Rest:
         self.toe_joint = rig.world("DEF-foot.L") - rig.world("DEF-toe.L")   # joint -> ankle
         self.head_top = rig.world("DEF-spine.006", True).z
         self.ankle = rig.world("DEF-foot.L")                       # where the left foot's target rests
+        # each forearm's line at rest, elbow to wrist: a hand placed by IK is turned with it
+        self.forearm = {side: (rig.world("DEF-hand." + side) - rig.world("DEF-forearm." + side)).normalized()
+                        for side in ("L", "R")}
         self.pivot = rig.world("torso")                            # the point the trunk turns about
         self.pelvis_pivots = {}                # a turned clip's `turned` -> pelvis_pivot() for it
         self.thigh_skin = {}                   # key_thigh_skin()'s count, by side, through a clip
@@ -2146,6 +2149,201 @@ def key_crouch(rig, rest, frame, t):
     key_pose(rig, rest, frame, crouch_pose(t))
 
 
+# ---- swimming ------------------------------------------------------------------------------
+# The user, 2026-12-11: "Lets go with breastroke. that will look better on surface and
+# underwater." Two clips, both loops: `swim`, the breaststroke he moves with, and `swim_tread`,
+# treading water where he stays. The game lifts the model in the water so the surface is at
+# SWIM_WATER in it (the notes carry the number), and tilts `swim` with the way he swims, so the
+# clip itself swims level, face down, the back at the surface.
+#
+# The stroke, in a cycle: the glide, arms out ahead and legs long behind, the face in the
+# water; the pull, the hands sweeping out wide and in under the chest with the elbows high, as
+# the chest and head come up for a breath; the hands meeting under the chin and shooting
+# forward as the heels are drawn up toward the seat, knees down and apart, feet turned out;
+# the kick, the feet whipping out and back together as the arms reach full length; the glide
+# again. The left leads the right a little, in arms and legs, so the two are never a mirror.
+#
+# The limbs are placed in the body's own frame, frame by frame (`key_swim_frame`): the trunk
+# is keyed first and read back, then each hand and foot is put where the tables say, measured
+# from its shoulder or the hips along the body's own axes (x out to the side, u along the spine
+# toward the head, f toward the belly), and the knees and elbows aimed the same way. The arms
+# swim by IK (their hands placed), not by turning each bone as the other clips do.
+SWIM_FRAMES = 36              # 1.2 s a stroke at its own rate
+TREAD_FRAMES = 48             # 1.6 s a cycle of treading water
+SWIM_WATER = 0.80             # the surface's height in the model while he swims: his chin, treading
+SWIM_DISTANCE = 1.60          # metres a stroke carries him at the clip's own rate
+SWIM_SINK = 0.27              # how far the trunk is raised from the stand to lie at the surface
+SWIM_LAG = 0.025              # share of a stroke the right side follows the left by
+
+# share of the stroke -> number, round the loop (the last row runs on into the first)
+SWIM_TRUNK = {
+    "lean": [(0.00, 80.0), (0.18, 79.0), (0.32, 68.0), (0.42, 66.0), (0.56, 76.0), (0.70, 81.0)],
+    "sink": [(0.00, 0.0), (0.20, 0.0), (0.36, 0.035), (0.46, 0.04), (0.62, 0.0)],
+    "nod": [(0.00, -12.0), (0.20, -16.0), (0.34, -40.0), (0.46, -34.0), (0.58, -14.0), (0.72, -10.0)],
+    "chest": [(0.00, 0.0), (0.22, -4.0), (0.36, -12.0), (0.48, -6.0), (0.60, 2.0)],
+}
+# the left hand from the middle of the shoulders (x out, u ahead, f toward the bed)
+SWIM_HAND = [(0.00, (0.12, 0.24, 0.25)), (0.12, (0.13, 0.24, 0.25)), (0.24, (0.25, 0.19, 0.12)),
+             (0.34, (0.19, 0.06, 0.19)), (0.43, (0.08, 0.04, 0.24)), (0.54, (0.10, 0.14, 0.25)),
+             (0.66, (0.12, 0.24, 0.25))]
+# where the left elbow aims: high and out through the pull, in under him on the way forward
+SWIM_ELBOW = [(0.00, (0.55, 0.10, 0.30)), (0.20, (0.45, 0.10, -0.10)), (0.34, (0.45, 0.05, -0.30)),
+              (0.44, (0.25, 0.05, 0.30)), (0.60, (0.55, 0.10, 0.30))]
+# the left ankle from the middle of the hips (x out, u toward the head, f toward the bed)
+SWIM_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.32, (0.06, -0.30, 0.00)), (0.42, (0.09, -0.22, -0.06)),
+             (0.50, (0.13, -0.14, -0.12)), (0.58, (0.20, -0.21, -0.05)), (0.67, (0.07, -0.30, 0.01))]
+# the left foot's turn: pointed down the leg (`point`), turned out (`out`)
+SWIM_FOOT_TURN = {
+    "point": [(0.00, 112.0), (0.34, 106.0), (0.44, 40.0), (0.52, 15.0), (0.60, 30.0), (0.68, 108.0)],
+    "out": [(0.00, 4.0), (0.36, 6.0), (0.46, 30.0), (0.56, 36.0), (0.66, 8.0)],
+}
+# where the left knee aims: at the bed, and out as the heels come up
+SWIM_KNEE = [(0.00, (0.10, -0.15, 0.50)), (0.36, (0.10, -0.15, 0.50)), (0.48, (0.35, -0.10, 0.45)),
+             (0.60, (0.30, -0.15, 0.45)), (0.70, (0.10, -0.15, 0.50))]
+
+
+def loop_curve(points, s):
+    """A smooth closed curve through (share, value) points round a loop of 1: at each point
+    it runs at the slope of its two neighbours, and the last runs on into the first. Values
+    may be numbers or tuples (each part its own curve)."""
+    n = len(points)
+    s = s % 1.0
+    for i in range(n):
+        s0, v0 = points[i]
+        s1, v1 = points[(i + 1) % n]
+        s1 = s1 if i + 1 < n else s1 + 1.0
+        if s0 <= s < s1 or (i == n - 1 and s >= s0):
+            break
+    else:
+        i = n - 1
+    sp, vp = points[(i - 1) % n]
+    sp = sp if i > 0 else sp - 1.0
+    s2, v2 = points[(i + 2) % n]
+    s2 = s2 + (1.0 if i + 2 >= n else 0.0)
+    s0, v0 = points[i]
+    s1, v1 = points[(i + 1) % n]
+    s1 = s1 if i + 1 < n else s1 + 1.0
+    span = s1 - s0
+    u = ((s - s0) % 1.0) / span if span > 0 else 0.0
+
+    def one(a, b, c, d):
+        m0 = (c - a) / (s1 - sp) * span
+        m1 = (d - b) / (s2 - s0) * span
+        return hermite(b, m0, c, m1, u)
+
+    if isinstance(v0, tuple):
+        return tuple(one(vp[k], v0[k], v1[k], v2[k]) for k in range(len(v0)))
+    return one(vp, v0, v1, v2)
+
+
+def body_turn(lean, roll=0.0):
+    """The trunk's turn: lean forward `lean` degrees, rolled `roll` to his right."""
+    return ry(roll) @ rx(lean)
+
+
+def in_body(turn, side_sign, point):
+    """A point given in the body's own frame for the left side (x out, u toward the head, f
+    toward the belly) as a vector in the world, for the side `side_sign` (1 left, -1 right)."""
+    x, u, f = point
+    return turn @ Vector((side_sign * x, -f, u))
+
+
+def key_swim_frame(rig, rest, frame, trunk, hands, elbows, feet, foot_turns, knees, chest=0.0, nod=0.0, look=0.0,
+                   wrists=None):
+    """Key one frame of a swimming or treading pose. `trunk` is (lean, roll, sink, aft);
+    `hands`, `elbows`, `feet`, `knees` each side's point in the body's frame (by side, the
+    left's numbers mirrored for the right by in_body), `foot_turns` each side's (point, out)."""
+    lean, roll, sink, aft = trunk
+    turn = body_turn(lean, roll)
+    if frame == 0:
+        for side in ("L", "R"):
+            rig.key_prop("upper_arm_parent." + side, "IK_FK", 0.0)
+            rig.key_prop("upper_arm_parent." + side, "pole_vector", True)
+            rig.key_prop("upper_arm_parent." + side, "pole_parent", 0)
+    rig.key_loc("torso", frame, (0.0, aft, sink))
+    rig.key_rot("torso", frame, turn)
+    rig.key_rot("hips", frame, IDENT)
+    rig.key_rot("chest", frame, rx(chest))
+    rig.key_rot("head", frame, rz(look) @ rx(nod))
+    bpy.context.scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    shoulders = (rig.world("DEF-upper_arm.L") + rig.world("DEF-upper_arm.R")) * 0.5
+    hips = (rig.world("DEF-thigh.L") + rig.world("DEF-thigh.R")) * 0.5
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        rig.key_at("hand_ik." + side, frame, shoulders + in_body(turn, sign, hands[side]))
+        rig.key_at("upper_arm_ik_target." + side, frame, shoulders + in_body(turn, sign, elbows[side]))
+        rig.key_at("foot_ik." + side, frame, hips + in_body(turn, sign, feet[side]))
+        point, out = foot_turns[side]
+        foot = turn @ rz(sign * out) @ rx(point)
+        rig.key_rot("foot_ik." + side, frame, foot)
+        key_toes(rig, side, frame, foot, foot, at_crease=True)
+        rig.key_at("thigh_ik_target." + side, frame, hips + in_body(turn, sign, knees[side]))
+    # the hands: each turned as its forearm has been from rest, read back once the arms are placed
+    bpy.context.scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        now = (rig.world("DEF-hand." + side) - rig.world("DEF-forearm." + side)).normalized()
+        flex = wrists[side] if wrists else 0.0
+        rig.key_rot("hand_ik." + side, frame, rest.forearm[side].rotation_difference(now).to_matrix() @ ry(sign * flex))
+
+
+# Treading water: the trunk nearly upright and raised so the head and neck are out
+TREAD_LEAN = 8.0              # degrees forward
+TREAD_SINK = 0.05             # metres the trunk is raised from the stand
+TREAD_BOB = 0.008             # and rises and falls this much with each leg's push
+TREAD_HAND = (0.25, -0.07, 0.17)   # the left hand from the middle of the shoulders: before the chest, under the surface
+TREAD_SCULL = 0.07            # metres it sweeps out and in either side of that
+TREAD_HAND_LAG = 0.07         # share of a sweep the right hand is behind the left
+TREAD_FOOT = (0.14, -0.18, -0.08)   # the left ankle from the middle of the hips: the knees bent, the shins under them
+TREAD_CIRCLE = 0.05           # the radius each foot goes round
+TREAD_FOOT_POINT = 40.0       # its toes down this far, give or take
+TREAD_FOOT_OUT = 25.0         # and turned out
+
+
+def key_swim(rig, rest, frame, t):
+    trunk = {k: loop_curve(v, t) for k, v in SWIM_TRUNK.items()}
+    sides = {"L": t, "R": t - SWIM_LAG}
+    key_swim_frame(
+        rig, rest, frame,
+        (trunk["lean"], 0.0, SWIM_SINK + trunk["sink"], 0.0),
+        {k: loop_curve(SWIM_HAND, ph) for k, ph in sides.items()},
+        {k: loop_curve(SWIM_ELBOW, ph) for k, ph in sides.items()},
+        {k: loop_curve(SWIM_FOOT, ph) for k, ph in sides.items()},
+        {k: (loop_curve(SWIM_FOOT_TURN["point"], ph), loop_curve(SWIM_FOOT_TURN["out"], ph)) for k, ph in sides.items()},
+        {k: loop_curve(SWIM_KNEE, ph) for k, ph in sides.items()},
+        chest=trunk["chest"], nod=trunk["nod"])
+
+
+def tread_pose(t):
+    """Treading water at share t of its loop, as key_swim_frame's arguments: upright, the
+    head out, each leg circling under its knee half a loop after the other (an eggbeater), and
+    the hands sculling out and in before the chest, the right a little behind the left and
+    sweeping less far. The body bobs with each leg's push."""
+    turn = 2.0 * math.pi * t
+    trunk = (TREAD_LEAN + 1.5 * math.sin(turn), 0.0, TREAD_SINK + TREAD_BOB * math.cos(2.0 * turn), 0.0)
+    hands, elbows, feet, turns, knees = {}, {}, {}, {}, {}
+    for side, lag, reach in (("L", 0.0, 1.0), ("R", TREAD_HAND_LAG, 0.8)):
+        scull = 2.0 * math.pi * (2.0 * t - lag)       # two sweeps out and in a loop
+        hands[side] = (TREAD_HAND[0] + reach * TREAD_SCULL * math.sin(scull), TREAD_HAND[1],
+                       TREAD_HAND[2] + 0.02 * math.cos(scull))
+        elbows[side] = (0.50, -0.05, -0.15)
+    for side, start, sign in (("L", 0.0, 1.0), ("R", 0.5, -1.0)):
+        circle = 2.0 * math.pi * (t + start)
+        # each foot goes round under its knee, inward at the front (the left one way and the
+        # right the other, as an eggbeater's do); higher as it comes forward
+        feet[side] = (TREAD_FOOT[0] + TREAD_CIRCLE * math.sin(circle), TREAD_FOOT[1] + 0.02 * math.cos(circle),
+                      TREAD_FOOT[2] + TREAD_CIRCLE * math.cos(circle))
+        turns[side] = (TREAD_FOOT_POINT + 10.0 * math.sin(circle), TREAD_FOOT_OUT)
+        knees[side] = (0.25, 0.05, 0.50)
+    head = (6.0 * math.sin(turn + 1.0), -4.0 + 3.0 * math.sin(2.0 * turn))
+    return trunk, hands, elbows, feet, turns, knees, head
+
+
+def key_tread(rig, rest, frame, t):
+    trunk, hands, elbows, feet, turns, knees, (look, nod) = tread_pose(t)
+    key_swim_frame(rig, rest, frame, trunk, hands, elbows, feet, turns, knees, nod=nod, look=look)
+
+
 # ---- sitting down, sitting and getting up ----------------------------------------------------
 # The user, 2026-12-10: "Go ahead with sit and stand"; on the third seat: "Lets have one leg
 # bent and one leg extented. bet leg has a hand on the knee other hand is on the ground", "left
@@ -2893,6 +3091,10 @@ CLIPS = {
     "crouch_run": {"frames": CROUCH_RUN.frames, "step": 1, "loop": True, "knee_aim": CROUCH_KNEE_AIM,
                    "key": key_gait(CROUCH_RUN), "gait": CROUCH_RUN, "from_speed": 0.0, "crouched": True},
     # set aside for the Sneak skill: the game plays neither until it is built
+    "swim": {"frames": SWIM_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+             "key": key_swim, "kind": "swim"},
+    "swim_tread": {"frames": TREAD_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+                   "key": key_tread, "kind": "swim"},
     "sneak": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
               "key": key_sneak, "kind": "idle", "sneak": True},
     "sneak_run": {"frames": SNEAK_RUN.frames, "step": 1, "loop": True, "knee_aim": SNEAK_KNEE_AIM,

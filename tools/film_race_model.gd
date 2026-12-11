@@ -22,6 +22,8 @@ extends SceneTree
 # in front, over a floor of 20 cm squares (so a foot that moves over the ground shows); its
 # right picture is from behind and turns with him, as the game's camera does.
 # `--take crouch` films him crouched: still, moving, turned, and in and out of it.
+# `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
+# swimming to the side and backing up.
 # `--take sit`, `death`, `swing` and `cast` film him sitting down and getting up, dying and
 # revived, swinging each hand, and casting (a bar, an instant spell, a cast broken off, a song
 # on the run), each as the player scripts tell the animator.
@@ -65,6 +67,14 @@ const DEATH_AT := Vector3(0.0, 0.4, 0.45)
 # Swinging: the first camera in front of him and to his right, where the main hand shows.
 const SWING_FROM := Vector3(1.5, 1.1, -2.6)
 const SWING_AT := Vector3(0.0, 0.55, 0.0)
+# Swimming: the first camera off to his side and a little above the surface, the floor sunk
+# to make deep water, and the slowest and fastest a swimmer goes (player.gd: SPEED times the
+# Swimming skill's share, 35% to 70%).
+const SWIM_FROM := Vector3(-3.0, 1.9, 0.9)
+const SWIM_AT := Vector3(0.0, 1.0, 0.0)
+const SWIM_BED := -2.5
+const SWIM_SLOW := 1.75
+const SWIM_FAST := 3.5
 const FOLLOW_JUMP := 0.5
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
@@ -94,6 +104,8 @@ var _spin := 0.0                  # degrees a second the body is being turned to
 var _behind_turns := false        # whether the camera behind turns with the body, as the game's does
 var _floor: ShaderMaterial
 var _height := 0.0
+var _follow := FOLLOW_JUMP        # how much of the body's height each camera follows
+var _follow_behind := BEHIND_FOLLOW_JUMP
 var _panes: Array[SubViewport] = []
 var _cameras: Array[Camera3D] = []
 var _doing: Label
@@ -219,10 +231,10 @@ func _tick(speed: float) -> void:
 # The body at the jump's height, and the cameras on it.
 func _place() -> void:
 	_body.global_position.y = _height
-	var under := Vector3(_body.global_position.x, FOLLOW_JUMP * _height, _body.global_position.z)
+	var under := Vector3(_body.global_position.x, _follow * _height, _body.global_position.z)
 	_cameras[0].global_position = under + _first_from
 	_cameras[0].look_at(under + _first_at)
-	under.y = BEHIND_FOLLOW_JUMP * _height
+	under.y = _follow_behind * _height
 	var round_by: float = _body.rotation.y if _behind_turns else 0.0
 	_cameras[1].global_position = under + BEHIND_FROM.rotated(Vector3.UP, round_by)
 	_cameras[1].look_at(under + BEHIND_AT.rotated(Vector3.UP, round_by))
@@ -455,6 +467,55 @@ func _take_crouch() -> void:
 	await _move(1.2, 0.0, "standing up")
 
 
+# Swimming: the floor sunk to make deep water and a surface laid FLOAT_DRAFT over the body's
+# place, where a floating body is held (scripts/player.gd), so he swims as he would in a lake.
+# He treads water, swims at the slowest and the fastest a swimmer goes, dives, comes up,
+# swims to his left and backs up, as the body tells the animator; the body moves in three
+# dimensions (`_swim_go`).
+func _take_swim() -> void:
+	_first_from = SWIM_FROM
+	_first_at = SWIM_AT
+	_follow = 1.0                 # he dives well under: both cameras go with him
+	_follow_behind = 1.0
+	for child in root.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).material_override == _floor:
+			(child as MeshInstance3D).position.y = SWIM_BED
+	var water := MeshInstance3D.new()
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(400.0, 400.0)
+	water.mesh = sheet
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(0.22, 0.42, 0.58, 0.62)
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	look.roughness = 0.2
+	water.material_override = look
+	water.position.y = ZoneLayout.FLOAT_DRAFT
+	root.add_child(water)
+	_animator.set_swimming(true)
+	await _swim_go(Vector3.FORWARD, 2.5, 0.0, "treading water")
+	await _swim_go(Vector3.FORWARD, 3.0, SWIM_SLOW, "swimming, %.2f m/s (no Swimming skill)" % SWIM_SLOW)
+	await _swim_go(Vector3.FORWARD, 2.4, SWIM_FAST, "swimming, %.2f m/s (all the skill)" % SWIM_FAST)
+	await _swim_go(Vector3.FORWARD, 1.6, 0.0, "drifting to a stop")
+	await _swim_go(Vector3(0.0, -1.0, -1.0), 2.2, SWIM_SLOW, "diving")
+	await _swim_go(Vector3(0.0, 1.0, -1.0), 2.2, SWIM_SLOW, "coming back up")
+	await _swim_go(Vector3.LEFT, 2.4, SWIM_SLOW, "swimming to his left")
+	await _swim_go(Vector3.BACK, 2.0, SWIM_SLOW, "backing up")
+	await _swim_go(Vector3.FORWARD, 2.0, 0.0, "treading water")
+
+
+# The body moved `speed` metres a second along `way` (up and down too) for `seconds`.
+func _swim_go(way: Vector3, seconds: float, speed: float, doing: String) -> void:
+	var dir := way.normalized()
+	_doing.text = doing + _pace
+	for k in roundi(seconds * _ticks):
+		await physics_frame
+		_body.global_position += Vector3(dir.x, 0.0, dir.z) * speed * _dt
+		_height += dir.y * speed * _dt
+		_place()
+		await _shoot()
+
+
 # He dies and lives again as the player scripts tell the animator; a body that dies stops
 # where it is.
 func _take_death() -> void:
@@ -590,6 +651,8 @@ func _run() -> void:
 		await _take_sit()
 	elif _take == "crouch":
 		await _take_crouch()
+	elif _take == "swim":
+		await _take_swim()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

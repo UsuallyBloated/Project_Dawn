@@ -3,6 +3,7 @@
 [resource]
 metadata/built_by = "tools/blender/build_gnome_anims.py"
 metadata/feet_y = -0.014
+metadata/swim_water = 0.800
 metadata/over_bones = {
 "chest": "DEF-spine.003",
 "trunk": ["DEF-spine.001", "DEF-spine.002", "DEF-spine.003", "DEF-spine.004", "DEF-spine.005", "DEF-spine.006"],
@@ -41,6 +42,8 @@ metadata/clips = {
 "sneak": { "length": 3.2000, "loop": true, "sneak": true },
 "sneak_run": { "length": 0.9333, "loop": true, "ground_speed": 1.286, "from_speed": 0.00, "sneak": true },
 "stand_up": { "length": 1.2000, "loop": false },
+"swim": { "length": 1.2000, "loop": true, "swim_speed": 1.333 },
+"swim_tread": { "length": 1.6000, "loop": true, "tread": true },
 "swing_l": { "length": 0.6000, "loop": false, "over": "idle", "strike_at": 0.2667 },
 "swing_r": { "length": 0.7000, "loop": false, "over": "idle", "strike_at": 0.3000 },
 "turn_left": { "length": 0.6667, "loop": true, "turns": 80.0 },

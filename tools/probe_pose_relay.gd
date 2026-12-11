@@ -137,8 +137,8 @@ func _probe_own() -> void:
 	player.queue_free()
 	await process_frame
 
-# A peer whose race has clips of its own: the seat and lying are the model's, any
-# other pose is still drawn on the capsule; the jump clip follows the body's arc.
+# A peer whose race has clips of its own: the seat, the crouch, lying and swimming are
+# the model's, flight is still drawn on the capsule; the jump clip follows the body's arc.
 func _probe_remote_gnome() -> void:
 	var rp: CharacterBody3D = load(REMOTE_SCENE).instantiate()
 	rp.char_id = PEER_ID
@@ -152,8 +152,8 @@ func _probe_remote_gnome() -> void:
 	var visual: Node3D = rp.get_node("Visual")
 	var anim: RaceAnimator = rp._race_anim
 	_check(anim != null and anim.draws_pose("sitting") and anim.draws_pose("lying")
-		and anim.draws_pose("crouching") and not anim.draws_pose("swimming") and not anim.draws_pose("flying"),
-		"gnome: the model has clips for the seat, the crouch and lying, none for a swim or flight")
+		and anim.draws_pose("crouching") and anim.draws_pose("swimming") and not anim.draws_pose("flying"),
+		"gnome: the model has clips for the seat, the crouch, lying and a swim, none for flight")
 	# Told just after the body is made: one who was already sitting, drawn seated at once.
 	net.world_player_pose.emit(PEER_ID, "sitting")
 	_check(anim.is_seated() and anim.current_clip() != RaceAnimator.CLIP_SIT_DOWN
@@ -169,8 +169,12 @@ func _probe_remote_gnome() -> void:
 	_check(not anim.is_seated() and anim.is_crouched() and absf(visual.scale.y - 1.0) < EPS,
 		"gnome: a crouch gets up from the seat into the model's crouch, the capsule unsquashed")
 	net.world_player_pose.emit(PEER_ID, "swimming")
-	_check(not anim.is_crouched() and absf(visual.rotation.x + PI * 0.5) < EPS,
-		"gnome: a swim leaves the crouch and is drawn on the capsule")
+	_check(not anim.is_crouched() and anim.is_swimming() and absf(visual.rotation.x) < EPS
+		and absf(visual.scale.y - 1.0) < EPS,
+		"gnome: a swim leaves the crouch for the model's swim, the capsule upright and unsquashed")
+	net.world_player_pose.emit(PEER_ID, "flying")
+	_check(not anim.is_swimming() and absf(visual.rotation.x) < EPS,
+		"gnome: flight (no clips) leaves the swim and is drawn on the capsule")
 	net.world_player_pose.emit(PEER_ID, "lying")
 	_check(anim.is_dead() and absf(visual.scale.y - 1.0) < EPS and absf(visual.rotation.x) < EPS,
 		"gnome: lying (a feign death) plays the model's death, the capsule upright")
@@ -223,6 +227,16 @@ func _probe_own_gnome() -> void:
 	await process_frame
 	_check(absf(visual.scale.y - 1.0) < EPS and player._race_anim.is_crouched(),
 		"own gnome: crouched by the model, the capsule unsquashed")
+	# swimming is the model's too (no water here, so the state is set by hand and drawn at
+	# once, as above: the body's own physics step would take it back out)
+	player.is_swimming = true
+	player._race_anim.set_swimming(true)
+	player._draw_own_pose()
+	_check(player.own_pose() == "swimming" and absf(visual.rotation.x) < EPS
+		and absf(visual.scale.y - 1.0) < EPS and player._race_anim.is_swimming(),
+		"own gnome: swimming by the model, the capsule upright")
+	player.is_swimming = false
+	player._race_anim.set_swimming(false)
 	player.is_flying = true
 	await process_frame
 	_check(absf(visual.rotation.x) < EPS and absf(visual.scale.y - 1.0) < EPS,

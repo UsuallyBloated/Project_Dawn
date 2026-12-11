@@ -589,6 +589,8 @@ func _physics_process(delta: float) -> void:
 	if swimming != is_swimming:
 		is_swimming = swimming
 		swimming_changed.emit(swimming)
+		if _race_anim:
+			_race_anim.set_swimming(swimming)
 		if swimming:
 			# Walking down a bank or dropping in from above, the body comes to
 			# rest at the floating height, as the server puts it there. The way

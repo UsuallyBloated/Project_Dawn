@@ -323,6 +323,26 @@ def check_land(name, rig, scene, measure, rest, sole, checks):
     arms_clear(name, rig, scene, measure, frames, checks)
 
 
+def check_swim(name, rig, scene, measure, rest, sole, checks):
+    """Swimming and treading water: no leg stretched past what it may straighten, no arm in
+    the body and no leg through the other on any frame, and the loop's end meets its start."""
+    frames = clips.CLIPS[name]["frames"]
+    straightest, deepest, where, crossed = 0.0, 0.0, "-", 0.0
+    for frame in range(frames):
+        scene.frame_set(frame)
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+        depth, at = measure.arm_clip()
+        if depth > deepest:
+            deepest, where = depth, "%s at frame %d" % (at, frame)
+        crossed = max(crossed, measure.leg_clip()[0])
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
+    checks.need(crossed <= CLIP_SLACK, "%s: the legs clear of each other (deepest %.3f m)" % (name, crossed))
+    check_loop(rig, scene, name, frames, checks)
+
+
 def check_sit(name, rig, scene, measure, rest, sole, checks):
     """Sitting down, the seat and getting up: both feet stay on the ground (but a foot the
     clip says is `foot_up`, through those frames: the step across as he sits down), nothing
@@ -695,6 +715,12 @@ def write_notes(path, feet_y):
             fields.append('"over": "%s"' % clip["over"])
             if "strike" in clip:
                 fields.append('"strike_at": %.4f' % (clip["strike"] / clips.FPS))
+        if name == "swim":
+            # metres a second the stroke carries him at its own rate: the game plays it by his speed
+            fields.append('"swim_speed": %.3f' % (clips.SWIM_DISTANCE * clips.FPS / clip["frames"]))
+        if name == "swim_tread":
+            # where he stays in the water
+            fields.append('"tread": true')
         if clip.get("kind") == "death":
             # seconds in, his seat is on the ground: where a death begun sitting picks it up
             fields.append('"down_at": %.4f' % (clip["seated"][0] / clips.FPS))
@@ -705,6 +731,8 @@ def write_notes(path, feet_y):
         "[resource]",
         'metadata/built_by = "tools/blender/build_gnome_anims.py"',
         "metadata/feet_y = %.3f" % feet_y,
+        # where the water's surface is on him while he swims, metres above his soles
+        "metadata/swim_water = %.3f" % clips.SWIM_WATER,
         "metadata/over_bones = {",
         ",\n".join('"%s": %s' % (part, json.dumps(clips.OVER_BONES[part]))
                    for part in ("chest", "trunk", "carried", "riders", "limbs")),
@@ -752,7 +780,8 @@ def main():
     clips.build(rig)
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
              "turned": check_turned, "turn": check_turn, "close": check_close,
-             "sit": check_sit, "seat": check_sit, "death": check_death, "over": check_over}
+             "sit": check_sit, "seat": check_sit, "death": check_death, "over": check_over,
+             "swim": check_swim}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]

@@ -55,6 +55,12 @@ extends Node
 # weight or turning steps; one without them plays as it stands.
 # Clips the notes mark `sneak` (the first crouch, kept for the Sneak skill)
 # are left alone: nothing plays them until that skill exists.
+# Swimming is told the same way (`set_swimming`): a model with a stroke and a
+# treading-water clip (the notes' `swim_speed` and `tread`) treads where the
+# body stays and swims the stroke, paced by its speed in three dimensions, where
+# it moves. The model is lifted so the surface is where the notes put it on him
+# (`swim_water`) when the body floats, and turned to swim the way it goes: its
+# head down as it dives, up as it rises, round to the side it swims to.
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -198,6 +204,23 @@ const UPRIGHT: float = 0.9
 # only blur.
 const GAIT_RATE_MIN: float = 0.5
 const GAIT_RATE_MAX: float = 4.0
+# Swimming. Metres a second (in three dimensions) a swimmer must go past to
+# stroke, and come under to tread water again.
+const SWIM_START_SPEED: float = 0.35
+const SWIM_STOP_SPEED: float = 0.2
+# How far the stroke is sped up or slowed for the swimmer's speed. Nothing
+# stands on the water, so nothing shows a stroke out of step with the speed:
+# these keep it from crawling or blurring.
+const SWIM_RATE_MIN: float = 0.6
+const SWIM_RATE_MAX: float = 1.8
+const SWIM_BLEND: float = 0.3
+# Degrees a swimmer turns head down (or up) at most, diving or rising.
+const SWIM_PITCH_MAX: float = 70.0
+# Swimming further round than this from the way it faces, it is backing up:
+# the stroke plays backward, the model left facing ahead.
+const SWIM_BACK: float = 110.0
+# Seconds the model's turn and lift take to settle on what the swim asks.
+const SWIM_SETTLE: float = 0.25
 # Further than this in one physics tick is a teleport (a respawn, a port, a
 # login), not a step, and says nothing about speed.
 const TELEPORT_STEP: float = 4.0
@@ -250,6 +273,23 @@ var _seated: bool = false
 var _crouched: bool = false
 var _other_gaits: Array[Dictionary] = []
 var _crouch_stand: StringName = &""
+# Swimming: the stroke and treading water (&"" for a model without them), the
+# stroke's metres a second at its own rate, and the surface's height on the
+# model above its soles. `_stroking` is whether the stroke is in play.
+var _swimming: bool = false
+var _swim_clip: StringName = &""
+var _tread_clip: StringName = &""
+var _swim_speed: float = 1.0
+var _swim_water: float = 0.0
+var _stroking: bool = false
+var _rise: float = 0.0            # settled rise of the body, metres a second
+# The model, its place as RaceModel set it, and how far it is turned and lifted
+# for the swim now (each eased toward what the swim asks): `_swim_lift` 0 to 1.
+var _model: Node3D
+var _model_base: Transform3D
+var _swim_lift: float = 0.0
+var _swim_pitch: float = 0.0      # degrees, head up
+var _swim_yaw: float = 0.0        # degrees, round to his left
 # Dead: the model has fallen (`death`) and lies on that clip's last pose, and
 # nothing else is played, until the body lives again.
 var _dead: bool = false
@@ -302,6 +342,13 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 		if bool(facts.get("sneak", false)):
 			continue  # set aside for the Sneak skill, which is not built: nothing plays it
+		if facts.has("swim_speed"):
+			animator._swim_clip = StringName(clip)
+			animator._swim_speed = maxf(float(facts["swim_speed"]), 0.01)
+			continue
+		if bool(facts.get("tread", false)):
+			animator._tread_clip = StringName(clip)
+			continue
 		if StringName(clip) == CLIP_DEATH:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
 		if not is_zero_approx(float(facts.get("turns", 0.0))):
@@ -357,6 +404,11 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			var over: String = str((clips[clip] as Dictionary).get("over", ""))
 			if over != "":
 				animator._overlay.add(StringName(clip), StringName(over))
+	if animator._tread_clip == &"":
+		animator._swim_clip = &""                   # a stroke with nowhere to stop is no swim
+	animator._swim_water = float(notes.get_meta("swim_water", 0.0))
+	animator._model = model
+	animator._model_base = model.transform
 	model.add_child(animator)
 	# Ahead of the model's AnimationPlayer in the tree, so each frame this reads
 	# the body's turn and sets the clip's rate before the player moves the clip on.
@@ -378,6 +430,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _overlay != null:
 		_overlay.advance(delta)
+	_place_swimmer(delta)
 	var facing: float = _facing()
 	var turned: float = rad_to_deg(wrapf(facing - _geared_facing, -PI, PI))
 	_geared_facing = facing
@@ -405,6 +458,7 @@ func _find_body() -> Node3D:
 func _physics_process(delta: float) -> void:
 	var here: Vector3 = _body.global_position
 	var step := Vector2(here.x - _last_pos.x, here.z - _last_pos.z)
+	var risen: float = here.y - _last_pos.y
 	_last_pos = here
 	var facing: float = _facing()
 	var turned: float = wrapf(facing - _last_facing, -PI, PI)
@@ -415,6 +469,7 @@ func _physics_process(delta: float) -> void:
 	var settle: float = 1.0 - exp(-delta / SPEED_SETTLE)
 	_vel = _vel.lerp(step / delta, settle)
 	_speed = _vel.length()
+	_rise = lerpf(_rise, risen / delta, settle)
 	# the body faces its -Z with its left at -X
 	var ahead: Vector3 = -_body.global_basis.z
 	var left: Vector3 = -_body.global_basis.x
@@ -422,6 +477,9 @@ func _physics_process(delta: float) -> void:
 	_drift = _drift.lerp(own / delta, settle)
 	_heading = _heading_now()
 	if _dead:
+		return
+	if _swimming:
+		_swim()
 		return
 	if _seated:
 		# Sitting down runs to its last pose, which is the seat's first: the
@@ -536,9 +594,9 @@ func laid_over_weight() -> float:
 ## then `stand_up`, unless the body is already moving off or had barely begun to
 ## sit, when it is blended straight back onto its feet. `at_once` puts a body
 ## that is already seated (a player who comes into view sitting) in the seat
-## with no sitting down. A model with no seat ignores it.
+## with no sitting down. A model with no seat ignores it, and so does a swimmer.
 func set_seated(seated: bool, at_once: bool = false) -> void:
-	if _dead or seated == _seated or not _player.has_animation(CLIP_SIT):
+	if _dead or _swimming or seated == _seated or not _player.has_animation(CLIP_SIT):
 		return
 	_seated = seated
 	_airborne = false
@@ -583,6 +641,8 @@ func draws_pose(pose: String) -> bool:
 			return _crouch_stand != &""
 		"lying":
 			return has_death()
+		"swimming":
+			return _swim_clip != &""
 	return false
 
 
@@ -608,6 +668,102 @@ func set_crouched(crouched: bool) -> void:
 ## Whether the model is crouched: for probes.
 func is_crouched() -> bool:
 	return _crouched
+
+
+## The body is in swimming-depth water, or has come out of it. A model with a
+## stroke and a treading-water clip treads or swims until told otherwise, and is
+## lifted and turned for it (`_place_swimmer`); one without plays as it stands.
+## Whatever was playing gives way to it: a jump, a landing, getting up, a seat.
+func set_swimming(swimming: bool) -> void:
+	if swimming == _swimming or _swim_clip == &"":
+		return
+	_swimming = swimming
+	_stroking = false
+	_airborne = false
+	_action = &""
+	_stride_after = -1.0
+	_turn = 0.0
+	_fidget = &""
+	_gait = NOTHING
+	_player.speed_scale = 1.0
+	if _dead:
+		return
+	if swimming:
+		_seated = false
+		_player.play(_tread_clip, SWIM_BLEND)
+	else:
+		_choose_clip(SWIM_BLEND)
+
+
+## Whether the model is swimming: for probes.
+func is_swimming() -> bool:
+	return _swimming
+
+
+## Degrees the model is turned head up (less than 0, head down) and round to the
+## left for the swim now: for probes.
+func swim_turn() -> Vector2:
+	return Vector2(_swim_pitch, _swim_yaw)
+
+
+# A tick in the water: the stroke while the body moves, treading water while it
+# stays, the stroke paced by the speed. Backing up, the stroke plays backward.
+func _swim() -> void:
+	var speed: float = Vector2(_speed, _rise).length()
+	if not _stroking and speed > SWIM_START_SPEED:
+		_stroking = true
+	elif _stroking and speed < SWIM_STOP_SPEED:
+		_stroking = false
+	var want: StringName = _swim_clip if _stroking else _tread_clip
+	if _player.current_animation != want:
+		_player.play(want, SWIM_BLEND)
+	if _stroking:
+		var backing: bool = _speed > SWIM_STOP_SPEED and absf(_heading) > SWIM_BACK
+		_player.speed_scale = clampf(speed / _swim_speed, SWIM_RATE_MIN, SWIM_RATE_MAX) * (-1.0 if backing else 1.0)
+	else:
+		_player.speed_scale = 1.0
+
+
+# The model lifted and turned for the swim, eased in and out: lifted so the
+# surface is at `_swim_water` on him while the body floats (the body floats
+# ZoneLayout.FLOAT_DRAFT under the surface), turned head down or up with the way
+# he swims, and round to the side he swims to. About the point on him at the
+# surface, so a turn does not carry his head away from where it was.
+func _place_swimmer(delta: float) -> void:
+	if _model == null:
+		return
+	var lift_to: float = 1.0 if _swimming and not _dead else 0.0
+	var pitch_to: float = 0.0
+	var yaw_to: float = 0.0
+	if lift_to > 0.0 and _stroking:
+		var backing: bool = _speed > SWIM_STOP_SPEED and absf(_heading) > SWIM_BACK
+		var level: float = _speed * (-1.0 if backing else 1.0)
+		pitch_to = clampf(rad_to_deg(atan2(_rise, maxf(absf(level), 0.01))) * (-1.0 if backing else 1.0),
+				-SWIM_PITCH_MAX, SWIM_PITCH_MAX)
+		if not backing and _speed > SWIM_STOP_SPEED:
+			yaw_to = clampf(_heading, -SWIM_BACK, SWIM_BACK)
+	if is_equal_approx(_swim_lift, lift_to) and is_zero_approx(_swim_pitch - pitch_to) \
+			and is_zero_approx(_swim_yaw - yaw_to) and lift_to == 0.0:
+		return
+	var ease: float = 1.0 - exp(-delta / SWIM_SETTLE) if delta > 0.0 else 1.0
+	_swim_lift = lerpf(_swim_lift, lift_to, ease)
+	_swim_pitch = lerpf(_swim_pitch, pitch_to, ease)
+	_swim_yaw = lerpf(_swim_yaw, yaw_to, ease)
+	if lift_to == 0.0 and absf(_swim_lift) < 0.005 and absf(_swim_pitch) < 0.1 and absf(_swim_yaw) < 0.1:
+		_swim_lift = 0.0
+		_swim_pitch = 0.0
+		_swim_yaw = 0.0
+		_model.transform = _model_base
+		return
+	# The surface's point on him, in the parent's frame: his soles are at the
+	# body's feet, which RaceModel put `_model_base.origin.y + feet_y` above the
+	# parent's origin, so measure from the soles as the notes do.
+	var mount_y: float = (_model.get_parent() as Node3D).position.y if _model.get_parent() is Node3D else 0.0
+	var pivot := Vector3(0.0, _swim_water - mount_y, 0.0)
+	var lift := Vector3(0.0, (ZoneLayout.FLOAT_DRAFT - _swim_water) * _swim_lift, 0.0)
+	var turn := Basis(Vector3.UP, deg_to_rad(_swim_yaw)) * Basis(Vector3.RIGHT, deg_to_rad(_swim_pitch))
+	_model.transform = Transform3D(Basis.IDENTITY, pivot + lift) * Transform3D(turn, Vector3.ZERO) \
+			* Transform3D(Basis.IDENTITY, -pivot) * _model_base
 
 
 ## Whether the model has a death of its own. The body's script then leaves the

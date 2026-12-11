@@ -278,6 +278,7 @@ func _draw_pose() -> void:
 			_race_anim.died()
 		else:
 			_race_anim.revived()
+	_race_anim.set_swimming(clipped and pose == "swimming")
 	_race_anim.set_crouched(clipped and pose == "crouching")
 	_race_anim.set_seated(clipped and pose == "sitting",
 			Time.get_ticks_msec() - _born_msec < SEAT_AT_ONCE_MS)
