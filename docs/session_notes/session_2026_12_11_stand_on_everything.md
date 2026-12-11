@@ -93,12 +93,34 @@ more things.
 - **The animation worktree's headless tools share the game's user-data folder.** They
   overwrote the session's `debug.log` and rotated its engine log out.
 
+## 6. Shipped to the deploy branches and exported (2026-12-11, afternoon)
+
+The user: "Go ahead with merge, push and export the zip."
+
+| | Before | After |
+|---|---|---|
+| Server deploy branch | `bf11514` | `034b878`, pushed (a fast-forward) |
+| Client deploy branch | `7e2ddb6` | `b0a93c5`, pushed (the records merged into `feat/swimming-air`, then a fast-forward) |
+| The zip to send | `cc3309f` | `builds/ProjectDawn-alpha-b0a93c5.zip` (42,244,091 bytes) |
+| Minimum client | 0.5.0 | 0.5.1 |
+
+- **Verified on the deploy checkouts:** the whole server workspace (570 unit, 220 world, 5
+  auth, 5 persistence, 3 ledger, the migration and protocol suites) and all 25 client checks
+  against `F:\Projects\server`.
+- **The DLL is unchanged** (`7852c56e`): the server change touches only the server crate.
+- **The export** came from a clean detached worktree at `b0a93c5` (the main checkout holds the
+  user's uncommitted `town_rebuild_checklist.md`), `--export-release`, `[BuildStamp] stamped
+  b0a93c5`, no error in the export log. The worktree was removed after. A PowerShell call to
+  Godot returned at once without running it; the same command through Bash ran.
+- **The zip, unpacked and run:** a headless boot of 300 frames exits 0 with no error;
+  `check_wire_layer`, `check_standables` (31,380 tops, 0 failures) and `check_tor_climb` (both
+  tors, every tier) pass from inside the pack.
+
 ## Left
 
-- **The ship (the user's word):**
-  1. Merge `feat/swimming-air` into both deploy branches and push.
-  2. Build the DLL, export a zip and test it.
-  3. Redeploy the R720 and send the zip in the same hour.
-  The boot line must read `build="034b878"` or the merge's sha, `min_client=0.5.1`, and
-  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`.
+- **The redeploy and the zip, in the same hour (the user's):** stop, copy, start; no
+  migration and no SQL. The boot line must read `build="034b878"`, `min_client=0.5.1`, and
+  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`; the terrain hash is
+  unchanged (`f38b0f870655`). From the first start, the `cc3309f` zip is refused at login.
+- **`feat/public-hosting`** merges the deploy branch in again (its convention).
 - **Then the playtest:** section 9 of `standing_on_scenery_checklist.md`.

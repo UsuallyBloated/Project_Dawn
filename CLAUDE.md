@@ -4602,8 +4602,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   fmt and clippy clean; all 25 client checks and all 39 probes (the town and world-loads probes
   now ask as a body on the ground, since a roof is a floor now). The minimum client is
   **0.5.1** on both sides, so the `cc3309f` zip, which stops at every barrel the server lets a
-  body climb, is refused once this ships. Rule A11 rewritten. **Not shipped:** merging to the
-  deploy branches, a zip and the redeploy wait on the user.
+  body climb, is refused once this ships. Rule A11 rewritten.
+  **MERGED, PUSHED AND EXPORTED 2026-12-11 (user: "Go ahead with merge, push and export the
+  zip"), pending the R720 redeploy and the playtest.** Both deploy branches fast-forwarded and
+  pushed: server `034b878`, client `b0a93c5` (the deploy branch's records merged into the side
+  branch first). The zip `builds/ProjectDawn-alpha-b0a93c5.zip` (stamped `b0a93c5`, a release
+  export from a clean detached worktree, DLL `7852c56e` unchanged, no wire change) replaces
+  `cc3309f`; unpacked, it boots clean headless and passes `check_wire_layer`,
+  `check_standables` (31,380 tops, 0 failures) and `check_tor_climb` from inside the pack.
+  Verified on the deploy checkouts: the whole server workspace (570 unit, 220 world, the
+  rest) and all 25 client checks. **Left, the user's:** the redeploy (stop, copy, start; no
+  migration, no SQL; the boot line must read `build="034b878" min_client=0.5.1` and
+  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`, the terrain hash
+  unchanged at `f38b0f870655`) and the zip to every tester in the same hour; then
+  `standing_on_scenery_checklist.md` section 9.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
