@@ -54,6 +54,7 @@ GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
 LEG_CLIP_SLACK = 0.002   # metres one lower leg may press into the other (cross-legged, they touch)
+PLANT_SLACK = 0.001      # metres a hand held on the ground may move
 TWIST_JUMP_LIMIT = 45.0  # degrees the bone halfway down a thigh may turn in half a frame (a flip is 60 to 150)
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
 TURNED_SLACK = 0.001     # metres a leg joint of a gait run to one side may sit off the gait's own, carried round
@@ -357,9 +358,32 @@ def check_sit(name, rig, scene, measure, rest, sole, checks):
     checks.need(lifted <= GROUND_SLACK,
                 "%s: he sits on the ground from frame %d to %d (the seat furthest off it %.3f m)" % (
                     name, first, last, lifted))
+    planted_still(name, rig, scene, measure, sole, clip, checks)
     arms_clear(name, rig, scene, measure, frames, checks)
     if clip["loop"]:
         check_loop(rig, scene, name, frames, checks)
+
+
+def planted_still(name, rig, scene, measure, sole, clip, checks):
+    """Through the frames the clip says the hand on the ground is held there (`planted`), it is
+    on the ground and does not move: its skin within GROUND_SLACK of the ground and the hand
+    within PLANT_SLACK of where it was at the start of the stretch."""
+    side = clips.PLANTED
+    off, moved = 0.0, 0.0
+    for first, last in clip.get("planted", []):
+        start = None
+        for frame, sub, _ in half_frames(clip["frames"]):
+            if not first <= frame + sub <= last:
+                continue
+            scene.frame_set(frame, subframe=sub)
+            at = rig.world("DEF-hand." + side)
+            if start is None:
+                start = at.copy()
+            moved = max(moved, (at - start).length)
+            off = max(off, abs(measure.lowest(("DEF-hand",), side) - sole))
+    if "planted" in clip:
+        checks.need(off <= GROUND_SLACK and moved <= PLANT_SLACK,
+                    "%s: the hand on the ground stays on it, and put (off it %.3f m, moved %.4f m)" % (name, off, moved))
 
 
 def thigh_twist(rig, side):
@@ -508,7 +532,8 @@ def check_alive(rig, scene, checks):
     the screen alone, with the game's own rise and fall added in the air. A foot on the
     ground is where it should be: feet are measured only in the air. So is a seat on the
     ground: sitting down and getting up, the hips and the legs between them and the feet are
-    measured only while he is off it.
+    measured only while he is off it; and the hand he sits leaning on, only while it is off
+    the ground.
 
     The wind-up, the jump and the landing are one line, as a standing jump on flat ground
     plays them (the landing from its second frame: its first is the moment the jump ends on),
@@ -550,9 +575,12 @@ def check_alive(rig, scene, checks):
     for name, clip in clips.CLIPS.items():
         if clip.get("kind") in ("sit", "death"):
             # dying is held to the rule while he falls: to the frame his back is down
+            # and a hand held on the ground (`planted`) is where it should be, as a foot is
             first, last = clip["seated"]
-            lines[name] = [(name, f, 0.0, frozenset(("foot L", "foot R") + (SEATED if first <= f < last else ())))
-                           for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
+            lines[name] = [(name, f, 0.0, frozenset(
+                ("foot L", "foot R") + (SEATED if first <= f < last else ())
+                + (("hand " + clips.PLANTED,) if any(a <= f < b for a, b in clip.get("planted", ())) else ())))
+                for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
         if clip.get("kind") == "over":
             # a swing, a cast: both arms, from its first frame to its last, and a loop
             # far enough on that a hold across its seam is counted whole

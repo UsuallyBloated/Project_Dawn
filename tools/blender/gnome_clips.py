@@ -55,6 +55,7 @@ class Rest:
         self.pivot = rig.world("torso")                            # the point the trunk turns about
         self.pelvis_pivots = {}                # a turned clip's `turned` -> pelvis_pivot() for it
         self.thigh_skin = {}                   # key_thigh_skin()'s count, by side, through a clip
+        self.planted = None                    # planted_spot(), once found
 
 
 def pelvis_pivot(rig, turn):
@@ -149,7 +150,6 @@ def add_toe_tips(rig):
 
 
 THIGH_SKIN_BONE = "MCH-thigh_tweak."
-THIGH_SKIN_SEATED = {"L": -170.0, "R": 170.0}   # about where the rig's turn reads in the seat, each thigh turned out
 
 
 def thigh_skin_turn(rig, side):
@@ -172,18 +172,17 @@ def thigh_skin_turn(rig, side):
 
 def key_thigh_skin(rig, rest, frame, keep=1.0):
     """Key the top of each thigh's skin turned `keep` of the rig's way (`thigh_skin_turn`)
-    and the rest of the way with the thigh. Cross-legged, the rig's way reads as some 170
-    degrees, and on the way down it passes 180: the bone halfway down the skin, which takes
-    half of it the short way round, then flips to the other side in a frame. Here that
-    distance is followed from frame to frame through a clip (so it may read past 180 and come
-    back, as it does), and only `keep` of it is given to the skin, the bone pointed down the
-    thigh already. `keep` of 1 is the rig as it is; every clip keys this bone (a clip that
-    never sits leaves it to the rig, `key_modes`), so none is left turned by another. Call it
-    at a clip's frames in order: frame 0 starts the count afresh, from the side of 180 the
-    seat's thighs are on (THIGH_SKIN_SEATED) in a clip that starts seated (one that keeps less
-    than the rig's turn there), so all of them read the seat as sitting down left it."""
+    and the rest of the way with the thigh. When a thigh rolls far (getting up, the right leg
+    coming in under him), the rig's way passes 180 degrees: the bone halfway down the skin,
+    which takes half of it the short way round, then flips to the other side in a frame. Here
+    that distance is followed from frame to frame through a clip (so it may read past 180 and
+    come back), and only `keep` of it is given to the skin, the bone pointed down the thigh
+    already. `keep` of 1 is the rig as it is; every clip keys this bone (a clip that never
+    sits leaves it to the rig, `key_modes`), so none is left turned by another. Call it at a
+    clip's frames in order: frame 0 starts the count afresh, where the rig reads it (every
+    clip keeps all of it at frame 0)."""
     if frame == 0:
-        rest.thigh_skin = dict(THIGH_SKIN_SEATED) if keep < 1.0 else {}
+        rest.thigh_skin = {}
     for side in ("L", "R"):
         swung, thigh, apart = thigh_skin_turn(rig, side)
         last = rest.thigh_skin.get(side)
@@ -1982,133 +1981,107 @@ def key_run_jump(mirrored):
 
 
 # ---- sitting down, sitting and getting up ----------------------------------------------------
-# The user, 2026-12-10: "Go ahead with sit and stand", and on the second seat: "can he sit
-# criss-cross legs with his hands on his knees?". He sits cross-legged on the ground. Three
-# clips:
-#   - `sit_down` begins in the stand's first pose and ends exactly in the seat's first: his
-#     weight goes onto the left foot, the right steps across behind it, and he sinks onto his
-#     seat as the knees open; once the seat is down the left foot slides across in front of the
-#     right, each foot under the other knee, and the hands come down onto the knees;
+# The user, 2026-12-10: "Go ahead with sit and stand"; on the third seat: "Lets have one leg
+# bent and one leg extented. bet leg has a hand on the knee other hand is on the ground", "left
+# knee up, leaning on the hand". Three clips:
+#   - `sit_down` begins in the stand's first pose and ends exactly in the seat's first: he
+#     reaches back with his hips and lowers himself, the right hand reaching back for the
+#     ground as he lands; then the feet slide out in front, the right further, and he leans
+#     back onto the hand;
 #   - `sit_idle` is the seat: one breath a loop, the stand's length;
 #   - `stand_up` begins exactly in the seat's first pose and ends in the stand's first. It is
-#     not the way down run backward: he leans in over his knees with his hands on them, the
-#     feet slide out from under him into the stand's places, and he pushes up out of the squat.
-# The seat: the left shin crosses in front of the right, each foot under the other knee and
-# lying on its outer edge (`bank`); the knees out and low; a palm on each knee. Nothing in it
-# is a mirror: the left hand sits further over its knee, the right elbow is bent more and
-# out wider, each foot lies its own way.
-SIT_DOWN_FRAMES = 30
+#     not the way down run backward: he leans in, pushes off the ground with the right hand
+#     and on the left knee, the feet come in under him, and he pushes up out of the squat.
+# The seat: the left knee up with the forearm across it and the hand on the knee, the right
+# leg out in front with the knee a little bent and fallen outward, the right arm straight down
+# behind him to the ground, the trunk leaning back and to the right onto it. The planted hand
+# is held where it is put by the rig's arm IK (`key_planted_hand`), so it stays put on the
+# ground as he breathes and looks round; the arm numbers put it there to start with.
+SIT_DOWN_FRAMES = 26
 STAND_UP_FRAMES = 18
 SIT_BEFORE = 4                # frames of the pose before a clip the arms' following is run in from
 SIT_LOOSE = 6                 # frames at the end of a clip over which the following is let go
-SIT_DOWN_SEATED = 19          # the frame of sitting down at which the seat is on the ground
+SIT_DOWN_SEATED = 15          # the frame of sitting down at which the seat is on the ground
 STAND_UP_SEATED = 4           # and the frame of getting up to which it still is
-SIT_DOWN_STEP = (2, 9)        # the frames of sitting down through which the right foot is off the ground
-STAND_UP_STEP = (1, 6)        # and of getting up, as it comes out from behind the left:
-STAND_UP_CLEAR = [(1, 0.0), (3, 0.016), (5, 0.006), (6, 0.0)]    # this far up, so its toes pass over the left heel
-SEAT_AFT = 0.12               # metres the hips sit behind where they stand
-SEAT_SINK = -0.320            # and under: a first height for the hips; the ground decides it
-SEAT_SHIFT = 0.0
-SEAT_ROLL = 0.0
-SEAT_LEAN = 16.0              # degrees the trunk leans in over the knees
-SEAT_CHEST = 6.0              # and the back rounds
-SEAT_NOD = -12.0              # the head held up, the eyes ahead
+SEAT_AFT = 0.28               # metres the hips sit behind where they stand
+SEAT_SINK = -0.340            # and under: a first height for the hips; the ground decides it
+SEAT_SHIFT = -0.025           # the trunk to his right, over the hand
+SEAT_ROLL = -10.0             # and leaning that way
+SEAT_LEAN = -8.0              # degrees the trunk leans (back, onto the hand)
+SEAT_CHEST = 4.0              # and the back rounds
+SEAT_NOD = 8.0                # the head brought forward, the eyes ahead
 SEAT_LOOK = 4.0
 SEAT_SKIN = ("DEF-spine", "DEF-pelvis", "DEF-thigh")     # what he sits on
-SEAT_KEEP = 0.33              # of the rig's turn of the top of each thigh's skin, what the seat keeps (`key_thigh_skin`)
-# how far, by frame, the thighs' skin has gone from the rig's turn to the seat's as he sits
-# down, and as he gets up: it comes in as the thighs turn out, and goes only once they are
-# down under him again (the rig's turn reads past 180 degrees for a while as he rises)
-SIT_DOWN_TWIST = [(0, 0.0), (6, 0.1), (13, 0.6), (19, 1.0)]
-STAND_UP_TWIST = [(0, 1.0), (7, 1.0), (12, 0.4), (16, 0.0)]
-SEAT_AIMS = {"L": (10.0, 3.0, -2.0), "R": (10.0, 2.5, -2.0)}    # where each knee points: out and a little down
-# Each foot under the other knee, on its outer edge: metres across from where it stood
-# (less than 0 is to his right) and ahead, lifted to keep the rolled foot on the ground, turned
-# in across him (`out` less than 0), and rolled (`bank`). The left shin is in front.
+# Of the rig's turn of the top of each thigh's skin, what getting up keeps (`key_thigh_skin`),
+# by frame. Seated it reads some 55 degrees on the left and 99 on the right, and the seat
+# keeps all of it; as the right leg comes in under him it passes 180 and the skin would flip,
+# so for those frames half of it is kept.
+STAND_UP_KEEP = [(0, 1.0), (3, 1.0), (5, 0.5), (12, 0.5), (16, 1.0)]
+SEAT_AIMS = {"L": (1.5, 5.0, 14.0), "R": (6.0, 5.0, 2.0)}    # where each knee points: the left up, the right out a little
+# Metres ahead of where each foot stood (the right leg out nearly straight, at 0.97 of its
+# length), and how far each turns out.
 SEAT_FEET = {
-    "L": {"across": -0.105, "fwd": 0.095, "lift": 0.021, "out": -45.0, "pitch": 0.0, "bank": 30.0},
-    "R": {"across": 0.080, "fwd": -0.025, "lift": 0.014, "out": -55.0, "pitch": 0.0, "bank": 60.0},
+    "L": {"across": 0.0, "fwd": 0.030, "lift": 0.0, "out": 4.0, "pitch": 0.0},
+    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": 0.0},
 }
-SEAT_ARMS = {      # a palm on each knee
-    "L": {"arm_down": 37.0, "arm_in": -4.0, "swing": -21.0, "elbow": 36.0, "wrist": 10.0, "arm_turn": 40.0},
-    "R": {"arm_down": 37.0, "arm_in": 0.0, "swing": -12.0, "elbow": 51.0, "wrist": 6.0, "arm_turn": 24.0},
+SEAT_ARMS = {      # the left hand on its knee, the right straight down behind him to the ground
+    "L": {"arm_down": 36.0, "arm_in": 0.0, "swing": -25.0, "elbow": 40.0, "wrist": 10.0, "arm_turn": 40.0},
+    "R": {"arm_down": 52.0, "arm_in": -4.0, "swing": 42.0, "elbow": 16.0, "wrist": -30.0, "arm_turn": 20.0},
 }
+PLANTED = "R"                 # the hand on the ground
+# how much the hand on the ground is held there (`key_planted_hand`), by frame: it takes the
+# ground as he lands, and lets go as he pushes himself up
+SIT_DOWN_HAND = [(11, 0.0), (17, 1.0)]
+STAND_UP_HAND = [(0, 1.0), (3, 1.0), (7, 0.0)]
+# and how far above its spot it is held (metres): caught a few centimetres up and lowered
+# onto the ground as he lands and rocks back; lifted off it before it lets go
+SIT_DOWN_LIFT = [(10, 0.07), (17, 0.0)]
+STAND_UP_LIFT = [(3, 0.0), (6, 0.05)]
 ARM_PARTS = ("arm_down", "arm_in", "swing", "elbow", "wrist", "arm_turn")
 OPTIONAL_PARTS = ("bank",)    # parts a pose may leave out, being 0 there
 
 # Sitting down: the share of the way from the stand to the seat each part has gone, by frame
 # (a part not named goes as its group, or as "rest"), and what is put on top on the way (0 at
-# both ends). The weight goes onto the left foot and the right steps across behind it
-# (SIT_DOWN_STEP); the hips sink and go back as the knees open, and are down at frame 19; then
-# the feet slide in under the knees, the left in front, and the hands come down onto them,
-# none on the same frame as another.
+# both ends). The hips reach back first and are down at frame 15; the trunk, the knees and
+# each arm settle after, none on the same frame as another; the feet slide out only once the
+# seat is down, the right one a little after the left and further.
 SIT_DOWN_GO = {
-    "rest": [(0, 0.0), (30, 1.0)],
-    "aft": [(0, 0.0), (9, 0.05), (13, 0.40), (17, 0.90), (19, 1.0)],
-    "sink": [(0, 0.0), (3, 0.03), (9, 0.12), (13, 0.45), (17, 0.90), (19, 1.0)],
-    "shift": [(0, 0.0), (19, 1.0)],
-    "roll": [(0, 0.0), (19, 1.0)],
-    "lean": [(0, 0.0), (19, 1.0)],
-    "chest": [(0, 0.0), (20, 0.7), (28, 1.0)],
-    "nod": [(0, 0.0), (20, 0.7), (29, 1.0)],
-    # the left knee opens only as far as its foot, still where it stood, lets it clear the ground
-    "aim L": [(0, 0.0), (8, 0.15), (14, 0.40), (19, 0.55), (23, 0.80), (27, 1.0)],
-    "aim R": [(0, 0.0), (5, 0.20), (12, 0.50), (18, 0.85), (24, 1.0)],
-    # Once he is down the feet take turns, so neither goes through the other (they are long, and
-    # in the seat one lies wholly in front of the other): the left slides out in front, still on
-    # its own side and further than it will lie; the right slides on to its place behind it,
-    # rolls onto its edge and turns its toes in under the left knee; then the left comes back
-    # and across in front of it, under the right knee, turning in and rolling onto its edge.
-    # The right foot first steps across behind the left and turns in a little (SIT_DOWN_STEP).
-    "foot R": [(2, 0.0), (9, 0.60), (21, 0.60), (26, 1.0)],
-    "across R": [(2, 0.0), (5, 0.45), (8, 0.80), (9, 0.85), (21, 0.85), (25, 1.0)],
-    "fwd R": [(2, 0.0), (6, 0.50), (9, 0.80), (21, 0.80), (24, 1.0)],
-    "out R": [(2, 0.0), (9, 0.40), (21, 0.40), (26, 1.0)],
-    "lift R": [(20, 0.0), (25, 1.0)],
-    "bank R": [(21, 0.0), (26, 1.0)],
-    # the left foot holds the weight as he sinks
-    "foot L": [(19, 0.0), (30, 1.0)],
-    "fwd L": [(12, 0.0), (19, 1.0)],
-    "across L": [(25, 0.0), (30, 1.0)],
-    "out L": [(25, 0.0), (30, 1.0)],
-    "lift L": [(25, 0.0), (30, 1.0)],
-    "bank L": [(25, 0.0), (30, 1.0)],
-    "arm L": [(0, 0.0), (8, 0.20), (16, 0.60), (23, 0.95), (26, 1.0)],
-    "arm R": [(0, 0.0), (9, 0.15), (17, 0.55), (25, 0.95), (28, 1.0)],
+    "rest": [(0, 0.0), (26, 1.0)],
+    "aft": [(0, 0.0), (5, 0.30), (10, 0.80), (14, 1.0)],
+    "sink": [(0, 0.0), (5, 0.14), (10, 0.62), (13, 0.93), (15, 1.0)],
+    "shift": [(0, 0.0), (15, 1.0)],
+    "roll": [(0, 0.0), (8, 0.3), (17, 1.0)],
+    "lean": [(0, 0.0), (13, 1.0)],
+    "chest": [(0, 0.0), (16, 0.7), (24, 1.0)],
+    "nod": [(0, 0.0), (17, 0.7), (25, 1.0)],
+    "aim L": [(0, 0.0), (6, 0.45), (15, 0.9), (24, 1.0)],
+    "aim R": [(0, 0.0), (7, 0.35), (15, 0.75), (26, 1.0)],
+    "foot R": [(7, 0.0), (15, 1.0)],
+    "fwd L": [(15, 0.0), (23, 1.0)],
+    "fwd R": [(16, 0.0), (25, 1.0)],
+    "arm L": [(0, 0.0), (6, 0.5), (13, 0.95), (18, 1.0)],
+    "arm R": [(0, 0.0), (6, 0.3), (12, 0.85), (15, 1.0)],
 }
 SIT_DOWN_ADD = {
-    # the weight onto the left foot for the step, the trunk leaning back toward the middle
-    "shift": [(0, 0.0), (3, 0.012), (8, 0.014), (13, 0.004), (19, 0.0)],
-    "roll": [(0, 0.0), (4, -2.0), (9, -2.5), (15, 0.0)],
-    # he leans in as the hips go down, rocks back past the seat's lean as he lands, and comes
-    # forward to it
-    "lean": [(0, 0.0), (6, 4.0), (12, 14.0), (17, 8.0), (20, -6.0), (24, 2.0), (30, 0.0)],
-    "chest": [(0, 0.0), (10, 4.0), (18, 5.0), (22, -5.0), (26, 2.5), (29, -0.5), (30, 0.0)],
-    # he looks down at his feet for the step, up as he lowers himself, and dips as he lands
-    "nod": [(0, 0.0), (5, 6.0), (10, -6.0), (16, -6.0), (20, 8.0), (24, -4.0), (27, 2.5), (30, 0.0)],
-    # the right foot off the ground for its step (on the ground, a foot's height is set from its
-    # skin, frame by frame: `key_sit_down`)
-    ("R", "lift"): [(2, 0.0), (4, 0.022), (6, 0.030), (8, 0.012), (9, 0.0)],
-    # the left knee rides up while its foot is still where it stood under the sinking hips,
-    # and goes out and down as the foot slides across under the right knee
-    ("L", "aim_z"): [(8, 0.0), (14, 6.0), (19, 8.0), (23, 4.0), (27, 0.0)],
-    # the left foot out further in front while the right turns in behind it, and back as it crosses
-    ("L", "fwd"): [(12, 0.0), (19, 0.055), (26, 0.055), (30, 0.0)],
-    # the arms reach forward for balance as he sinks, each its own way, and come down onto the
-    # knees from in front and above after he lands; the hands flick back past the knees and
-    # settle (going past downward would put them into the knees)
-    ("L", "swing"): [(0, 0.0), (6, -8.0), (11, -20.0), (16, -30.0), (20, -20.0), (24, -7.0), (27, -2.0), (30, 0.0)],
-    ("R", "swing"): [(0, 0.0), (8, -12.0), (15, -32.0), (20, -22.0), (25, -8.0), (28, -2.0), (30, 0.0)],
-    ("L", "elbow"): [(0, 0.0), (12, 10.0), (19, 14.0), (24, 8.0), (27, 2.0), (30, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (14, 14.0), (21, 16.0), (26, 7.0), (29, 1.5), (30, 0.0)],
-    ("L", "arm_down"): [(0, 0.0), (8, -6.0), (14, -14.0), (20, -7.0), (24, -3.0), (27, -1.0), (30, 0.0)],
-    ("R", "arm_down"): [(0, 0.0), (12, -12.0), (20, -9.0), (25, -4.0), (28, -1.0), (30, 0.0)],
-    ("L", "wrist"): [(18, 0.0), (23, -10.0), (26, 6.0), (28, -2.0), (30, 0.0)],
-    ("R", "wrist"): [(20, 0.0), (25, -9.0), (28, 5.0), (30, 0.0)],
+    # he leans in over his feet as the hips go back; as he lands he rocks back onto the hand
+    # past the seat's lean, and comes up to it
+    "lean": [(0, 0.0), (6, 20.0), (10, 13.0), (15, 2.0), (19, -5.0), (26, 0.0)],
+    "chest": [(0, 0.0), (8, 4.0), (15, 6.0), (20, -4.0), (26, 0.0)],
+    # the head stays up while the trunk leans in, and dips a moment after he lands
+    "nod": [(0, 0.0), (7, -14.0), (13, -8.0), (18, 9.0), (26, 0.0)],
+    # the left arm reaches forward for balance and comes down onto its knee after he lands,
+    # a little past and back; the right reaches back and down for the ground as he lowers
+    # himself, out from the body first
+    ("L", "swing"): [(0, 0.0), (5, -20.0), (10, -30.0), (15, -6.0), (19, 10.0), (26, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (15, 0.0), (19, -12.0), (26, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (7, -8.0), (15, -3.0), (26, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (5, -10.0), (10, -8.0), (15, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -14.0), (10, -20.0), (14, -14.0), (18, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (5, 18.0), (10, 14.0), (15, 0.0)],
 }
-# Getting up, from the seat to the stand: he leans in over his knees, the feet slide out from
-# under him to where they stood (the right first, the left after it, in front), the hips come
-# forward over them into a squat, and the legs push him up; the arms come down last.
+# Getting up, from the seat to the stand: he leans in, pushes off the ground with the right
+# hand and on the left knee, the feet come in under him, the hips come forward over them into
+# a squat, and the legs push him up; the arms come down last, the right swinging past.
 STAND_UP_GO = {
     "rest": [(0, 0.0), (18, 1.0)],
     "aft": [(0, 0.0), (4, 0.04), (6, 0.25), (8, 0.46), (11, 0.80), (16, 0.97), (18, 1.0)],
@@ -2118,38 +2091,30 @@ STAND_UP_GO = {
     "lean": [(0, 0.0), (8, 0.3), (16, 1.0)],
     "chest": [(0, 0.0), (10, 0.4), (17, 1.0)],
     "nod": [(0, 0.0), (11, 0.4), (18, 1.0)],
-    "aim L": [(0, 0.0), (5, 0.4), (10, 0.85), (14, 1.0)],
-    "aim R": [(0, 0.0), (4, 0.4), (9, 0.85), (13, 1.0)],
-    # the feet uncross on the ground before the hips leave it: each slides out to its own side
-    # first and turns after, the right from behind the left, the left back only once it is clear
-    "foot L": [(1, 0.0), (5, 1.0)],
-    "across L": [(0, 0.0), (4, 1.0)],
-    "fwd L": [(2, 0.0), (6, 1.0)],
-    "foot R": [(2, 0.0), (6, 1.0)],
-    "across R": [(0, 0.0), (3, 1.0)],
-    "fwd R": [(0, 0.0), (4, 1.0)],
+    "aim L": [(0, 0.0), (6, 0.3), (11, 0.8), (15, 1.0)],
+    "aim R": [(0, 0.0), (5, 0.3), (10, 0.85), (14, 1.0)],
+    "foot R": [(1, 0.0), (6, 1.0)],
+    # the feet come in under him before the hips leave the ground
+    "fwd L": [(0, 0.0), (4, 1.0)],
+    "fwd R": [(0, 0.0), (5, 1.0)],
     "arm L": [(0, 0.0), (8, 0.15), (13, 0.8), (15, 1.0)],
-    "arm R": [(0, 0.0), (7, 0.2), (11, 0.75), (14, 1.0)],
+    "arm R": [(0, 0.0), (5, 0.15), (11, 0.75), (14, 1.0)],
 }
 STAND_UP_ADD = {
     # he leans in over his knees, furthest as the hips leave the ground, and straightens as
     # the legs push
-    "lean": [(0, 0.0), (3, 5.0), (5, 20.0), (8, 26.0), (12, 10.0), (18, 0.0)],
+    "lean": [(0, 0.0), (3, 8.0), (5, 26.0), (8, 34.0), (12, 12.0), (18, 0.0)],
     "chest": [(0, 0.0), (6, 5.0), (12, 2.0), (18, 0.0)],
-    "nod": [(0, 0.0), (4, -10.0), (7, -16.0), (13, -4.0), (18, 0.0)],
-    # the knees come up as the feet slide in under him, so neither goes down into the ground
-    ("R", "aim_z"): [(0, 0.0), (2, 4.0), (5, 6.0), (9, 2.0), (13, 0.0)],
-    ("L", "aim_z"): [(0, 0.0), (3, 3.0), (6, 4.0), (10, 0.0)],
-    # the right foot draws back from under the left as it comes out, its toes clear of the heel
-    ("R", "fwd"): [(1, 0.0), (3, -0.02), (5, -0.01), (7, 0.0)],
-    # the hands push on the knees, elbows out, each arm its own way; then the arms come down,
-    # swing a little past where they hang and settle
+    "nod": [(0, 0.0), (4, -12.0), (7, -20.0), (13, -4.0), (18, 0.0)],
+    # the left hand pushes on its knee, elbow out; the right, let go of the ground, swings
+    # forward a little past where it hangs and settles
     ("L", "swing"): [(0, 0.0), (5, 9.0), (10, -26.0), (13, -8.0), (15, 7.0), (18, 0.0)],
-    ("R", "swing"): [(0, 0.0), (4, -20.0), (8, -26.0), (11, -6.0), (14, 8.0), (17, 0.0)],
-    ("L", "elbow"): [(0, 0.0), (5, 30.0), (10, 12.0), (14, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (4, 8.0), (8, -14.0), (13, -3.0), (18, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (5, 36.0), (10, 12.0), (14, 0.0)],
     ("L", "arm_down"): [(0, 0.0), (7, -16.0), (13, -4.0), (18, 0.0)],
-    ("R", "arm_down"): [(0, 0.0), (5, -22.0), (11, -5.0), (18, 0.0)],
+    ("R", "swing"): [(0, 0.0), (5, 6.0), (9, -18.0), (12, -14.0), (15, 6.0), (18, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (6, 10.0), (11, 16.0), (15, 2.0), (18, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -8.0), (8, -16.0), (12, -6.0), (18, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (5, -12.0), (10, -16.0), (14, -4.0), (18, 0.0)],
 }
 
 
@@ -2231,17 +2196,16 @@ def stand_up_line(s):
     return staged(seat_pose(0.0), aimed(stand_pose(0.0), IDLE_KNEE_AIM), STAND_UP_GO, STAND_UP_ADD, s)
 
 
-def ground_feet(rig, rest, frame, pose, sides=("L", "R"), clear=None):
-    """Key each foot of `sides` at the height that puts its lowest point on the ground (or
-    `clear` of it: metres by side), the foot turned and rolled as `pose` has it. A foot rolling
-    onto its edge goes up and down in a way no table follows; its skin says where the ground
-    is."""
+def ground_feet(rig, rest, frame, pose, sides=("L", "R")):
+    """Key each foot of `sides` at the height that puts its lowest point on the ground, the
+    foot turned and rolled as `pose` has it. A foot turned or rolled goes up and down in a way
+    no table follows; its skin says where the ground is."""
     bpy.context.view_layer.update()
     for side, sign in (("L", 1.0), ("R", -1.0)):
         if side not in sides:
             continue
         f = pose[side]
-        low = rest.measure.lowest(("DEF-foot", "DEF-toe"), side) - rest.sole - (clear or {}).get(side, 0.0)
+        low = rest.measure.lowest(("DEF-foot", "DEF-toe"), side) - rest.sole
         rig.key_loc("foot_ik." + side, frame,
                     (sign * (f["track"] - rest.ankle_x) + f["across"], 0.0 - f["fwd"], f["lift"] - low))
 
@@ -2271,27 +2235,82 @@ def ground_seat(rig, rest, frame, pose, seated):
         f1 = low_at(s1)
 
 
-def key_seated(rig, rest, frame, pose, seated, feet=("L", "R"), twist=1.0, clear=None):
-    """Key a pose that sits or is on its way down or up: the feet on the ground (those of
-    `feet`, each `clear` of it by as many metres as that gives), the thighs' skin gone
-    `twist` of the way from the rig's turn to the seat's (`key_thigh_skin`), then the seat on
-    the ground or above it, and the skin again for the thighs as the seat leaves them."""
+def planted_spot(rig, rest, frame):
+    """Where the hand on the ground (PLANTED) is in the seat: the hand's turn and place as the
+    seat's arm numbers put it, lowered so its skin is on the ground, and a point for the elbow
+    to point at (out from the elbow, away from the line from shoulder to wrist). Found once by
+    putting the seat on the rig at `frame`, which the caller then keys over (so it is called
+    before the frame's own pose is keyed)."""
+    if rest.planted is None:
+        counted = dict(rest.thigh_skin)
+        key_seated(rig, rest, frame, seat_pose(0.0), True, hold=0.0)
+        rest.thigh_skin = counted
+        bpy.context.view_layer.update()
+        side = PLANTED
+        hand = rig.bones["ORG-hand." + side].matrix.copy()
+        low = rest.measure.lowest(("DEF-hand",), side) - rest.sole
+        hand.translation -= rig.arm.matrix_world.inverted().to_3x3() @ Vector((0.0, 0.0, low))
+        shoulder, elbow, wrist = (rig.world(name + side) for name in ("ORG-upper_arm.", "ORG-forearm.", "ORG-hand."))
+        out = (elbow - (shoulder + wrist) * 0.5).normalized()
+        rest.planted = (hand, elbow + out * 0.25)
+    return rest.planted
+
+
+def key_planted_hand(rig, rest, frame, hold, lift=0.0):
+    """Key how much the hand on the ground (PLANTED) is held there: `hold` of 1 is the rig's
+    arm IK holding the hand where the seat puts it (`planted_spot`), raised `lift` metres,
+    whatever the trunk does; 0 is the arm as its numbers have it; between, the two are mixed
+    (the rig's own IK-FK switch). The hand rises off the ground before it lets go and is
+    caught in the air and lowered onto its spot, so the mix never drags it through the ground
+    or the hip. The IK's hand and elbow are keyed at every frame of a clip that sits, so the
+    switch can come and go; every clip keys the switch to the numbers (`key_modes`)."""
+    side = PLANTED
+    switch = "upper_arm_parent." + side
+    rig.key_prop(switch, "IK_FK", 1.0 - hold, frame)
+    if hold <= 0.0 and rest.planted is None:
+        return
+    hand, pole = planted_spot(rig, rest, frame)
+    rig.key_prop(switch, "IK_parent", 0, frame)          # the hand stays put in the world
+    rig.key_prop(switch, "pole_vector", True, frame)
+    rig.key_prop(switch, "pole_parent", 0, frame)
+    bpy.context.view_layer.update()
+    pb = rig.bones["hand_ik." + side]
+    pb.rotation_mode = "QUATERNION"
+    raised = hand.copy()
+    raised.translation += rig.arm.matrix_world.inverted().to_3x3() @ Vector((0.0, 0.0, lift))
+    pb.matrix = raised
+    q = pb.rotation_quaternion.copy()
+    prev = rig._last.get(pb.name)
+    if prev is not None and prev.dot(q) < 0.0:
+        q.negate()
+        pb.rotation_quaternion = q
+    rig._last[pb.name] = q.copy()
+    pb.keyframe_insert("location", frame=frame)
+    pb.keyframe_insert("rotation_quaternion", frame=frame)
+    rig.key_at("upper_arm_ik_target." + side, frame, pole)
+
+
+def key_seated(rig, rest, frame, pose, seated, keep=1.0, hold=1.0, lift=0.0):
+    """Key a pose that sits or is on its way down or up: the feet on the ground, the thighs'
+    skin keeping `keep` of the rig's turn (`key_thigh_skin`), the seat on the ground or above
+    it, the skin again for the thighs as the seat leaves them, and the hand on the ground held
+    there `hold` of the way, `lift` metres up (`key_planted_hand`)."""
+    if hold > 0.0:
+        planted_spot(rig, rest, frame)
     key_pose(rig, rest, frame, pose)
-    ground_feet(rig, rest, frame, pose, feet, clear)
-    keep = lerp(1.0, SEAT_KEEP, twist)
+    ground_feet(rig, rest, frame, pose)
     bpy.context.view_layer.update()
     key_thigh_skin(rig, rest, frame, keep)
     ground_seat(rig, rest, frame, pose, seated)
     bpy.context.view_layer.update()
     key_thigh_skin(rig, rest, frame, keep)
+    key_planted_hand(rig, rest, frame, hold, lift)
 
 
 def key_sit_down(rig, rest, frame, t):
     s = t * SIT_DOWN_FRAMES
     pose = following(sit_down_line, -SIT_BEFORE, s, smooth((SIT_DOWN_FRAMES - s) / SIT_LOOSE))
-    first, last = SIT_DOWN_STEP
-    key_seated(rig, rest, frame, pose, s >= SIT_DOWN_SEATED, ("L",) if first < s < last else ("L", "R"),
-               along(SIT_DOWN_TWIST, s))
+    key_seated(rig, rest, frame, pose, s >= SIT_DOWN_SEATED, hold=along(SIT_DOWN_HAND, s), lift=along(SIT_DOWN_LIFT, s))
 
 
 def key_sit_idle(rig, rest, frame, t):
@@ -2301,8 +2320,8 @@ def key_sit_idle(rig, rest, frame, t):
 def key_stand_up(rig, rest, frame, t):
     s = t * STAND_UP_FRAMES
     pose = following(stand_up_line, -SIT_BEFORE, s, smooth((STAND_UP_FRAMES - s) / SIT_LOOSE))
-    key_seated(rig, rest, frame, pose, s <= STAND_UP_SEATED, twist=along(STAND_UP_TWIST, s),
-               clear={"R": along(STAND_UP_CLEAR, s)})
+    key_seated(rig, rest, frame, pose, s <= STAND_UP_SEATED, along(STAND_UP_KEEP, s), along(STAND_UP_HAND, s),
+               along(STAND_UP_LIFT, s))
 
 
 # ---- seated fidgets ----------------------------------------------------------------------------
@@ -2311,11 +2330,13 @@ def key_stand_up(rig, rest, frame, t):
 # its first and last LOOK_EDGE frames, so the game plays one as the loop comes round with
 # nothing to blend (as it plays the stand's looks). Each its own kind of thing, none a mirror
 # of another: a long look over his right shoulder; a look up and to his left, as at the sky;
-# and a stretch: both arms up over his head, the left a little ahead of the right, the back
-# arching and the head going back, then the hands come down onto the knees again (the user,
-# 2026-12-10, with the cross-legged seat: it replaced a resettle propped on one hand, which a
-# cross-legged body does not do). A table is (frame, degrees or metres added to the seat);
-# one not given adds nothing.
+# and a stretch: he sits up off the hand on the ground, both arms go up over his head, the
+# left a little ahead of the right, the back arching and the head going back, then the left
+# hand comes down onto its knee and the right back to the ground as he leans onto it again
+# (the stretch came with the cross-legged seat, 2026-12-10, in place of a resettle). A table
+# is (frame, degrees or metres added to the seat); one not given adds nothing; `hand` is how
+# much the hand on the ground is held there (`key_planted_hand`), 1 where it is not given,
+# and `lift` how far above its spot, 0 where it is not given.
 SEAT_LOOK_CHEST = 0.18        # of the head's turn the chest takes, seated (0.30 standing): the arms rest on the knees
 SIT_LOOK_ROUND = {
     "head": [(8, 0.0), (26, -34.0), (44, -38.0), (58, -37.0), (72, 1.0), (76, 0.0)],
@@ -2343,21 +2364,27 @@ SIT_STRETCH = {
     ("L", "arm_turn"): [(10, 0.0), (30, -30.0), (50, -28.0), (70, 0.0)],
     ("L", "arm_in"): [(14, 0.0), (30, -10.0), (50, -9.0), (66, 0.0)],
     ("L", "wrist"): [(9, 0.0), (18, -14.0), (32, -10.0), (46, -14.0), (60, 8.0), (72, -6.0), (84, 0.0)],
-    ("R", "arm_down"): [(11, 0.0), (17, -26.0), (25, -100.0), (33, -156.0), (43, -168.0), (51, -160.0),
-                        (59, -104.0), (67, -40.0), (75, -6.0), (81, -1.5), (89, 0.0)],
-    ("R", "swing"): [(11, 0.0), (17, -30.0), (25, -30.0), (33, -12.0), (43, -14.0), (51, -10.0), (59, 4.0),
-                     (67, 2.0), (75, -6.0), (82, 2.0), (89, 0.0)],
+    # the right comes up off the ground forward, round in front of the shoulder, and goes back
+    # down behind him to it
+    ("R", "arm_down"): [(8, 0.0), (12, -20.0), (17, -52.0), (25, -104.0), (33, -156.0), (43, -168.0),
+                        (51, -160.0), (59, -104.0), (66, -70.0), (73, -25.0), (79, -6.0), (85, 0.0)],
+    ("R", "swing"): [(14, 0.0), (20, -32.0), (26, -60.0), (33, -54.0), (43, -56.0), (51, -52.0), (59, -40.0),
+                     (67, -22.0), (75, -6.0), (82, 2.0), (89, 0.0)],
     ("R", "elbow"): [(12, 0.0), (19, 20.0), (27, 6.0), (35, -16.0), (45, -20.0), (53, -14.0), (61, -4.0),
                      (69, 9.0), (77, 3.0), (84, 0.5), (90, 0.0)],
     ("R", "arm_turn"): [(12, 0.0), (33, -14.0), (53, -12.0), (73, 0.0)],
     ("R", "arm_in"): [(17, 0.0), (33, -6.0), (53, -6.0), (69, 0.0)],
     ("R", "wrist"): [(12, 0.0), (21, -10.0), (35, -6.0), (49, -10.0), (63, 6.0), (75, -4.0), (86, 0.0)],
-    # the back arches and the head goes back as the arms go up
-    "lean": [(10, 0.0), (22, -2.0), (34, -8.0), (46, -10.0), (56, -4.0), (66, 3.0), (76, -1.0), (86, 0.0)],
+    # he sits up off the hand as it lifts, the back arches and the head goes back as the arms
+    # go up, and he leans back onto the hand as it comes down
+    "hand": [(12, 1.0), (22, 0.0), (56, 0.0), (64, 1.0)],
+    "lift": [(7, 0.0), (12, 0.08), (18, 0.12), (56, 0.12), (64, 0.08), (80, 0.0)],
+    "lean": [(8, 0.0), (18, 8.0), (30, 4.0), (42, 1.0), (54, 4.0), (66, 9.0), (78, 3.0), (88, 0.0)],
+    "shift": [(8, 0.0), (18, 0.015), (70, 0.015), (84, 0.0)],
     "chest": [(10, 0.0), (24, -4.0), (36, -10.0), (46, -12.0), (58, -3.0), (70, 2.0), (84, 0.0)],
     "nod": [(10, 0.0), (26, -6.0), (38, -14.0), (48, -15.0), (60, -4.0), (72, 3.0), (84, 0.0)],
     "look": [(12, 0.0), (40, 4.0), (60, -2.0), (80, 0.0)],
-    "roll": [(20, 0.0), (40, -2.0), (56, 1.0), (70, 0.0)],
+    "roll": [(8, 0.0), (18, 7.0), (40, 5.0), (56, 8.0), (70, 7.0), (84, 0.0)],
 }
 
 
@@ -2374,7 +2401,7 @@ def seat_fidget_pose(t, fidget):
         pose["look"] += head(frame)
         pose["twist"] += SEAT_LOOK_CHEST * trailing(head, frame, LOOK_CHEST_LATE, LOOK_CHEST_OVER)
     for part, rows in fidget.items():
-        if part == "head":
+        if part in ("head", "hand", "lift"):
             continue
         if isinstance(part, tuple):
             pose[part[0]][part[1]] += keyed(rows, frame)
@@ -2387,7 +2414,10 @@ def key_seat_fidget(fidget):
     """The keyer of a seated fidget."""
 
     def key(rig, rest, frame, t):
-        key_seated(rig, rest, frame, seat_fidget_pose(t, fidget), True)
+        f = t * IDLE_FRAMES
+        key_seated(rig, rest, frame, seat_fidget_pose(t, fidget), True,
+                   hold=keyed(fidget["hand"], f) if "hand" in fidget else 1.0,
+                   lift=keyed(fidget["lift"], f) if "lift" in fidget else 0.0)
 
     return key
 
@@ -2749,21 +2779,24 @@ CLIPS = {
                    "lifts": {"R": 0.0, "L": 0.5}},
     "sit_down": {"frames": SIT_DOWN_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                  "key": key_sit_down, "kind": "sit", "seated": (SIT_DOWN_SEATED, SIT_DOWN_FRAMES),
-                 "foot_up": {"R": SIT_DOWN_STEP}},
+                 "planted": [(SIT_DOWN_HAND[-1][0], SIT_DOWN_FRAMES)]},
     "sit_idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
-                 "key": key_sit_idle, "kind": "seat", "seated": (0, IDLE_FRAMES)},
+                 "key": key_sit_idle, "kind": "seat", "seated": (0, IDLE_FRAMES), "planted": [(0, IDLE_FRAMES)]},
     "stand_up": {"frames": STAND_UP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                  "key": key_stand_up, "kind": "sit", "seated": (0, STAND_UP_SEATED),
-                 "foot_up": {"R": STAND_UP_STEP}},
+                 "planted": [(0, STAND_UP_HAND[1][0])]},
     "sit_look_round": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                        "key": key_seat_fidget(SIT_LOOK_ROUND), "kind": "seat", "seated": (0, IDLE_FRAMES),
+                       "planted": [(0, IDLE_FRAMES)],
                        "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
     "sit_look_up": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                     "key": key_seat_fidget(SIT_LOOK_UP), "kind": "seat", "seated": (0, IDLE_FRAMES),
+                    "planted": [(0, IDLE_FRAMES)],
                     "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
     "sit_stretch": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                     "key": key_seat_fidget(SIT_STRETCH), "kind": "seat", "seated": (0, IDLE_FRAMES),
-                     "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
+                    "planted": [(0, SIT_STRETCH["lift"][0][0]), (SIT_STRETCH["lift"][-1][0], IDLE_FRAMES)],
+                    "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
     "death": {"frames": DEATH_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
               "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},
     "swing_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,

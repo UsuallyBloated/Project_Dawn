@@ -50,9 +50,9 @@ const DOWN := 0.004
 # hold both feet still (the build measures it); the model's import thins the keys of every
 # bone to within a small angle, which down a folded leg is a few millimetres at the ankle.
 const SEAT_DRIFT := 0.010
-const SEAT_REACH := 0.25    # metres a foot may go from where it stood, crossing under him
-const SEAT_LIFT := 0.05     # metres a foot's ankle may rise above where it stood, stepping across
-const SEAT_STEPPED := 0.3   # of sitting down, how much has gone when the right foot is down from its step
+const SEAT_REACH := 0.14    # metres a foot may go from where it stood, sliding ahead over the ground
+const SEAT_LIFT := 0.03     # metres a foot's ankle may rise above where it stood (it turns out as it slides)
+const SEAT_HAND := 0.14     # metres above the ground the wrist of the hand he leans on may be, seated
 
 var _fails: int = 0
 
@@ -978,11 +978,10 @@ func _run() -> void:
 	await _move(body, Vector3.FORWARD, 0.0, 0.1)
 	_check(animator.current_clip() == &"sit_down" and animator.is_seated(),
 		"told to sit, he sits down (%s)" % animator.current_clip())
-	# He sits cross-legged (the user, 2026-12-10): the left foot holds his weight where it stood
-	# while the right steps across behind it, and then the feet cross under him, the left in
-	# front. Neither goes further than SEAT_REACH from where it stood, nor its
-	# ankle more than SEAT_LIFT above it.
-	var held: float = 0.0
+	# He sits with the left knee up and his hand on it, the right leg out ahead, leaning back on
+	# his right hand on the ground behind him (the user, 2026-12-10). The feet slide ahead over
+	# the ground once he is down: neither goes further than SEAT_REACH from where it stood, nor
+	# its ankle more than SEAT_LIFT above it.
 	var sit_far: float = 0.0
 	var sit_up: float = 0.0
 	for sit_tick in int((sit_length + 0.3) * hz):
@@ -991,21 +990,24 @@ func _run() -> void:
 			var st_moved: Vector3 = _bone(skel, ["DEF-foot.L", "DEF-foot.R"][st_i]) - (feet_stood[st_i] as Vector3)
 			sit_far = maxf(sit_far, st_moved.length())
 			sit_up = maxf(sit_up, st_moved.y)
-			if st_i == 0 and sit_tick < int(SEAT_STEPPED * sit_length * hz):
-				held = maxf(held, st_moved.length())
 	_check(animator.current_clip() == &"sit_idle", "and then sits (%s)" % animator.current_clip())
-	_check(held < SEAT_DRIFT, "his left foot where it stood while the right steps across (%.1f mm off it at most)" % (held * 1000.0))
 	_check(sit_far < SEAT_REACH and sit_up < SEAT_LIFT,
 		"the feet no further than %.2f m from where they stood (%.0f mm) and low (%.0f mm up at most)" % [
 			SEAT_REACH, sit_far * 1000.0, sit_up * 1000.0])
 	var st_own: Transform3D = body.global_transform.affine_inverse()
+	var knee_l: Vector3 = st_own * _bone(skel, "DEF-shin.L")
+	var knee_r: Vector3 = st_own * _bone(skel, "DEF-shin.R")
 	var ankle_l: Vector3 = st_own * _bone(skel, "DEF-foot.L")
 	var ankle_r: Vector3 = st_own * _bone(skel, "DEF-foot.R")
-	var toes_l: Vector3 = st_own * _bone(skel, "DEF-toe.L")
-	var toes_r: Vector3 = st_own * _bone(skel, "DEF-toe.R")
-	_check(toes_l.x > toes_r.x and ankle_l.z < ankle_r.z,
-		"seated, his legs are crossed: each foot on the other's side, the left in front (%.0f mm across, %.0f mm ahead)" % [
-			(toes_l.x - toes_r.x) * 1000.0, (ankle_r.z - ankle_l.z) * 1000.0])
+	_check(knee_l.y > knee_r.y + 0.05 and ankle_r.z < ankle_l.z - 0.05,
+		"seated, his left knee is up and his right leg out ahead (the left knee %.0f mm higher, the right foot %.0f mm further ahead)" % [
+			(knee_l.y - knee_r.y) * 1000.0, (ankle_l.z - ankle_r.z) * 1000.0])
+	var wrist_r: Vector3 = st_own * _bone(skel, "DEF-hand.R")
+	var seat_at: Vector3 = st_own * _bone(skel, PELVIS)
+	# the body's origin is on the ground, under him
+	_check(wrist_r.y < SEAT_HAND and wrist_r.z > seat_at.z,
+		"and he leans on his right hand, down by the ground behind his hips (the wrist %.0f mm up, %.0f mm behind)" % [
+			wrist_r.y * 1000.0, (wrist_r.z - seat_at.z) * 1000.0])
 	var sank: float = hips_stood - _bone(skel, PELVIS).y
 	_check(sank > 0.25, "and his hips down by the ground (%.2f m lower than he stands)" % sank)
 	await _spin(body, pace, 1.0)
@@ -1030,7 +1032,7 @@ func _run() -> void:
 			(st_back * _bone(skel, "DEF-foot.R")).distance_to(feet_own[1]))
 	_check(animator.current_clip() == &"idle", "and stands (%s)" % animator.current_clip())
 	_check(rise_slip < SEAT_REACH and rise_up < SEAT_LIFT,
-		"uncrossing his feet low over the ground (the ankles moved %.0f mm at most on the way up, %.0f mm up)" % [
+		"drawing his feet in low over the ground (the ankles moved %.0f mm at most on the way up, %.0f mm up)" % [
 			rise_slip * 1000.0, rise_up * 1000.0])
 	_check(st_home < SEAT_DRIFT, "to where they stood before he sat (%.1f mm off it)" % (st_home * 1000.0))
 	_check(rise_length < 0.7, "and he is up in %.2f s (the first version took 1.0)" % rise_length)
