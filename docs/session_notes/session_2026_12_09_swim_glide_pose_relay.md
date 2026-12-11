@@ -292,6 +292,33 @@ local on `feat/swimming-air`.
 Green: the server suite (566 unit, 220 world), fmt and clippy; all 24 client checks;
 `check_invariants` holds 247 names.
 
+5. **Stone spires on the tors** (user: "add the stone spires to the tors"; client `68a6366`,
+   server `eab1d9a`). Twelve weathered six-sided pillars across the two tors, on the tiers
+   from the third up, at each tier's outer edge, narrowing upward and broken off on a slant;
+   the tallest rise 3 to 4 m over the summit. Their own random stream, so the tiers keep the
+   shapes the user approved. Three things found building them:
+   - **A spire on a high tier was a solid a body walked through.** The obstacle bake makes a
+     solid stop a body only when its underside is within `WALK_REACH` (1 m) of the ground, so
+     a spire standing on a tier 5 to 12 m up baked as sight-only. Each spire is rooted down
+     through the rock to the ground, as the tiers are. The same rule applies to anything ever
+     set on a standable top: it must reach the ground or it does not block (flagged; nothing
+     else in the zone does this today as far as I know, not checked piece by piece).
+   - **A spire cut the climb.** New `tools/check_tor_climb.gd` (in `check_all.ps1`, now 25
+     checks) walks a body up each tor on a 0.25 m grid with the shipped obstacle file (a step
+     or a jump up, any drop down, every point on the way free) and requires every top
+     reached. It found a spire on the Shepherd's Tor that cut off the six tops above the
+     ninth tier. Every spire now leaves 0.9 m (`TOR_SPIRE_PASSAGE`) to each tier and shoulder
+     above it. A planted fault (wide spires anywhere) fails the check.
+   - **The first spires read as candles on a cake** (thin cones); the second pass made them
+     chunkier pillars with uneven sides.
+   Obstacles: 44,806 prisms, hash `5040e694d485`. Rule A11 names the new check; the
+   checklist is 39 rows. Renders: `F:\Projects\terrain_sample_renders\tors_spires_4`. My
+   numbers, the user's to change: 1.2 to 1.9 m across, 2.4 to 4.9 m tall, a pair on about a
+   third of the tiers.
+
+Green after the spires: the server suite (566 unit, 220 world); all 25 client checks
+against the server branch.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
@@ -300,6 +327,6 @@ Green: the server suite (566 unit, 220 world), fmt and clippy; all 24 client che
 - The user's eye on the mountains' foot, the Wraith Gate and the river renders.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
 - Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
-  renders and on the eleven-tier tors (offered: stone spires on the upper tiers).
+  renders and on the tors with their spires.
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.

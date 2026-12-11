@@ -4519,6 +4519,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   44,794 prisms, hash `335b84d5bbdb`; `check_standables` 59 tops clean; the checklist is 37
   rows (`e57ab0a`). Server suite 566 unit and 220 world, all 24 client checks green. Session
   note section 14; renders `F:\Projects\terrain_sample_renders\tors_pass_3b`.
+  **Stone spires on the tors 2026-12-10 (user: "add the stone spires to the tors"), local on
+  `feat/swimming-air`** (client `68a6366`, server `eab1d9a`): twelve weathered pillars on the
+  tiers from the third up, rooted down to the ground (the bake makes a solid stop a body only
+  when its underside is near the ground, so a spire standing on a high tier alone was walked
+  through), each leaving 0.9 m to every tier above it. New `tools/check_tor_climb.gd` (in
+  `check_all`, now 25 checks; rule A11) walks a body up each tor and requires every top
+  reached; it caught a spire that cut off the Shepherd's Tor's upper tiers. Obstacles 44,806
+  prisms, hash `5040e694d485`; the checklist 39 rows. Server suite 566 unit and 220 world, all
+  25 client checks green. Session note section 14, item 5.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
