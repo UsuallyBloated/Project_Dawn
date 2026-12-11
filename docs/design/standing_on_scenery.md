@@ -215,3 +215,50 @@ No wire change, no migration. Where it differs from section 3, or adds to it:
   at the mountains' foot could be set past the face (only if new rocks ever cover a saved
   position); the dais's outer 0.4 m band is a floor at the dais's height; a refused jump still
   sends the `PlayerJumped` cue (cosmetic); upstairs (slice 3).
+
+## 10. Every object stood on (2026-12-11)
+
+The user, after the water build's first play: "characters dont appear to be able to jump on
+top of some objects still, like walls and barrels", then "If it is an object of any size, the
+player can stand on it", "we arent trying to achieve realism", and on keeping tree crowns
+walk-through: "that is something a player should pass through". Decision 1 of section 8 is
+reversed: every solid that stands in a body's way is a floor.
+
+- **The rule, in the bake only** (`ZoneObstacleBake._emit`). A solid that stands in a body's
+  way (`stands_in_way`, unchanged) is written with `FLAG_WALK | FLAG_STAND`: crates, barrels,
+  walls, fences, boulders, crags, trunks, tents, carts, houses and their roofs. Its top is flat
+  at its highest corner whatever its shape, so a body on a boulder or a roof stands level with
+  its peak. A solid a body walks under (a tree's crown, a lintel, a lantern, a sill) stands in
+  nobody's way and is still no floor. The server and the client read the flag from the file,
+  so neither changed: no code on the server's movement, no wire change.
+- **Solids resting on solids.** A solid is judged from the floor it rests on, and that floor
+  can now be another solid's top: a merlon on a wall, a crate on a crate, a roof on the thin
+  walls round its room, an arch's stone sunk into its pier. `standable_floors` finds them
+  lowest first, again and again until no more are (a grid, `Floors`, keeps it quick).
+  `floor_under` takes the highest floor that lies at least `WALK_MIN_HEIGHT` under the solid's
+  top and meets it from above (the floor holds the solid's middle or a corner, or the solid
+  holds one of the floor's); before, a floor had to be within `WALK_REACH` over the solid's
+  underside and hold its middle or a corner. The 31 new walls whose underside is within 2 m
+  of the ground are all pieces on their own support (stake points, lamp caps, a spit over a
+  fire, the Ossuary's spires), so no open ground became blocked.
+- **The checks.** `check_standables.gd` holds the pieces built standable to REACH and JUMP as
+  before, and every top to LEAVE, DRY, HIDDEN and ON; ON now asks what a body on a top meets
+  as it would on the ground (an underside within `WALK_REACH`), so a winch or a lantern over a
+  top is walked under there too, and tree crowns are exempt. `check_tor_climb.gd` holds each
+  tor's tiers, not the spires and boulders on them. New on the server:
+  `nobody_climbs_out_of_the_zone` reads every chain of jumps over the tops, generously (a jump
+  lifts the feet its full 1.225 m and carries as far as a Selo's-hasted run over its airtime,
+  further when it drops), from walked floor onto tops, top to top and down onto floor, with
+  ledges carried on from; no chain reaches ground that leads to the plate's edge or spreads
+  wide. It reaches 19,068 of the 31,380 tops. `a_stair_up_a_cliff_is_a_way_out` plants a stair
+  of crates up a 30 m cliff in a walled basin and requires the proof to find it (and a stair
+  stopped at 15 m not to).
+- **What changes in play.** A jump lands on anything up to about 1.2 m over the feet, and a
+  body climbs taller things one onto the next. A mob still never jumps: its reach is measured
+  in 3D (1.8 m), so it still hits a body on a crate beside it, and one it cannot reach evades
+  after a second and gives up after eight (C5), so a top is a way out of a fight and never a
+  way to kill from. The wanderers' spawn spots keep clear of the new floors in the air too
+  (`spot_ok` asks with a column).
+- **Shipping.** The obstacle file is new on both sides (44,892 prisms, 31,380 in a body's way
+  and stood on, hash `46f73ed1402d`), and the minimum client is 0.5.1 so a 0.5.0 build, which
+  stops at every barrel the server stands a body on, is refused at login.

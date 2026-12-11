@@ -36,6 +36,10 @@ extends SceneTree
 # Exit code 1 on any FAIL, 2 when the scene or the obstacle file cannot be
 # loaded, 0 otherwise.
 
+# A body standing on the town's ground (flat at 0), as the obstacle rule
+# takes it: feet and how far it steps up. Every solid in a body's way is a
+# floor since 2026-12-11, met only where it meets the body.
+const ON_THE_GROUND := Vector2(0.0, ZoneObstacles.STEP_UP)
 const WORLD_SCENE := "res://scenes/world.tscn"
 const DIALOGUE_WINDOW := "res://scenes/dialogue_window.tscn"
 # The piece of the town the signs are drawn in, and how far from a sign's
@@ -178,8 +182,9 @@ func _check_walk(obstacles: ZoneObstacles) -> void:
 			var next: Vector2i = cell + d
 			if absi(next.x) > half or absi(next.y) > half or reached.has(next):
 				continue
-			# The obstacle rule works in the world's x and z.
-			if not obstacles.is_free(ZoneLayout.to_world_xz(Vector2(next) * STEP), ZoneObstacles.BODY_RADIUS):
+			# The obstacle rule works in the world's x and z, for a body on the
+			# town's flat ground (a roof over a room is walked under).
+			if not obstacles.is_free_at(ZoneLayout.to_world_xz(Vector2(next) * STEP), ZoneObstacles.BODY_RADIUS, ON_THE_GROUND):
 				continue
 			reached[next] = true
 			queue.append(next)
@@ -209,7 +214,7 @@ func _check_people(world: Node, obstacles: ZoneObstacles) -> void:
 			continue
 		var at := ZoneLayout.to_map(node.global_position)
 		_check(at.distance_to(spot) < 0.05, "PEOPLE %s stands where the town is dressed for them (%.2f, %.2f)" % [person, at.x, at.y])
-		_check(obstacles.is_free(ZoneLayout.to_world_xz(spot), ZoneObstacles.BODY_RADIUS), "PEOPLE %s stands on free ground" % person)
+		_check(obstacles.is_free_at(ZoneLayout.to_world_xz(spot), ZoneObstacles.BODY_RADIUS, ON_THE_GROUND), "PEOPLE %s stands on free ground" % person)
 		_check(spot.length() <= SERVICE_RANGE - 1.0, "PEOPLE %s is %.1f m from the arrival point (the server serves to %d m)" % [person, spot.length(), int(SERVICE_RANGE)])
 
 

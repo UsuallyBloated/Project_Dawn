@@ -16,12 +16,13 @@ extends RefCounted
 # solid's own shape. Loose triangles and sheets (a banner, a web, a tent's
 # flap) are surfaces, not solids, and record nothing. Set `solid = false`
 # round anything a player is meant to walk through: it is drawn and records
-# nothing. Set `standable = true` round anything with a flat top a player is
-# meant to stand on (a dais, a step, a deck, a bridge and its piers; see
-# docs/design/standing_on_scenery.md): its solids are recorded as floors, which
-# a body steps onto from half a metre below and walks under where their
-# underside clears its head. Only a piece whose top is flat and level may be
-# marked so: the floor is the top of its highest corner, everywhere over it.
+# nothing. Every solid in a body's way is stood on, at the top of its highest
+# corner (the bake decides, zone_obstacle_bake.gd). Set `standable = true`
+# round a piece built to be stood on (a dais, a step, a deck, a bridge and its
+# piers; see docs/design/standing_on_scenery.md): its solids are floors even
+# high in the air, a body walks under them where their underside clears its
+# head, and the checks hold them to be reachable (tools/check_standables.gd).
+# Only a piece whose top is flat and level should be marked so.
 #
 # Two more things a builder can be told. `blocks_camera` (off by default) marks
 # the solids of a building a body walks into: its thin walls and its roof stop

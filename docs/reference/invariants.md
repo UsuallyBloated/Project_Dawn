@@ -373,26 +373,32 @@ Held by: `a_rivers_level_falls_along_its_line`,
 `a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
 `probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
 
-### A11. Only what is built to be stood on is a floor, and the jump is the server's
+### A11. Every solid in a body's way is a floor, and the jump is the server's
 A solid carries a standable flag or it does not, and the server's compiled obstacle file
-says which (the client's scenery marks it, the bake writes it, the lockstep check holds the
-two copies equal). A body stands on a standable top only when it reached that top by a step
-of at most `STEP_UP` (0.5 m) or by a jump; everything else (trees, crags, walls, houses, the
-rails of a bridge) is a column from the ground up that nobody stands on, however they jump.
-A solid whose underside is above a body's head is walked or swum under, and a top over the
-head stops a rising body there. The jump is the server's: the client's flag asks for one,
-and the server takes it only from a body standing on its footing (the ground or a top), not
-afloat, flying, dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's
-gravity, so it rises about 1.2 m whatever the client says, and a fall counts from the top of
-the jump. Every standable top is reachable from walkable ground, can be left again, is out
-of the water, and is not in the last band a jump barely reaches (`tools/check_standables.gd`),
-and no jumper gets out of the zone or onto ground it could not leave. Why: a modified client
-that jumped higher or twice, stood on a tree, climbed a cliff by hopping up crags, or put
-itself on a perch nothing can reach; and a bridge or an arch that could not be walked under.
-A solid set on a top is a wall there as it is on the ground: the bake measures a solid from
-the floor it rests on, the ground or a standable top (`ZoneObstacleBake.floor_under`), so a
-spire on a dais or a tier is not walked through (before 2026-12-10 ten on the Ossuary's dais
-were).
+says which (the client's bake writes it, the lockstep check holds the two copies equal).
+Since 2026-12-11 every solid that stands in a body's way is standable, flat at its highest
+corner whatever its shape (the user's call: "If it is an object of any size, the player can
+stand on it"; "we arent trying to achieve realism"): a barrel, a crate, a wall, a boulder, a
+crag, a trunk, a roof. What a body walks under (a tree's crown, a lintel, a lantern) stands in
+nobody's way and is no floor; before 2026-12-11 only the pieces built standable were floors
+and everything else was a column from the ground up. A body stands on a top only when it
+reached that top by a step of at most `STEP_UP` (0.5 m) or by a jump. A solid whose
+underside is above a body's head is walked or swum under, and a top over the head stops a
+rising body there. The jump is the server's: the client's flag asks for one, and the server
+takes it only from a body standing on its footing (the ground or a top), not afloat, flying,
+dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's gravity, so it
+rises about 1.2 m whatever the client says, and a fall counts from the top of the jump. Every
+top built to be stood on is reachable from walkable ground and not in the last band a jump
+barely reaches; every top can be left again and is out of the water
+(`tools/check_standables.gd`); no jumper gets out of the zone or onto ground it could not
+leave, and no chain of jumps across the tops does either (`nobody_climbs_out_of_the_zone`).
+Why: a modified client that jumped higher or twice, climbed a cliff by hopping up crags or
+crates, or put itself on a perch nothing can reach; and a bridge or an arch that could not
+be walked under. A top a mob cannot reach is a perch, and the evade rule (C5) holds there as
+below a cliff. A solid set on a top is a wall there as it is on the ground: the bake measures
+a solid from the floor it rests on, the ground or another solid's top
+(`ZoneObstacleBake.floor_under`), so a spire on a dais or a tier, a merlon on a wall or a roof
+on its room is not walked through (before 2026-12-10 ten on the Ossuary's dais were).
 Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 `a_body_walks_under_a_bridge_whose_underside_clears_its_head`,
 `the_top_under_a_point_and_the_ceiling_over_a_body`,
@@ -412,8 +418,10 @@ comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
 1.283 m before 2026-12-10), `check_standables.gd` (its ON rule: every solid a body on a top
 would run into is a wall), `check_tor_climb.gd` (a body walks and
-jumps up each lookout tor and reaches every top, so a solid set on a tier cannot cut the climb
-off; since 2026-12-10), and the walk soak, which stands
+jumps up each lookout tor and reaches every tier, so a solid set on a tier cannot cut the climb
+off; since 2026-12-10), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_is_a_way_out`
+(every chain of jumps over the tops, read generously, reaches no ground outside the zone; a
+planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
 ### D1. Dev tools are gated and audited, or refused
