@@ -1038,7 +1038,8 @@ func _run() -> void:
 		"drawing his feet in low over the ground (the ankles moved %.0f mm at most on the way up, %.0f mm above the seat or the stand)" % [
 			rise_slip * 1000.0, rise_up * 1000.0])
 	_check(st_home < SEAT_DRIFT, "to where they stood before he sat (%.1f mm off it)" % (st_home * 1000.0))
-	_check(rise_length < 0.7, "and he is up in %.2f s (the first version took 1.0)" % rise_length)
+	_check(rise_length > 1.0 and rise_length < 1.4,
+		"and he is up in %.2f s, unhurried (the user, 2026-12-11: \"it doesnt need to be quick. i like the speed\")" % rise_length)
 	_check(absf(_bone(skel, PELVIS).y - hips_stood) < 0.01,
 		"at the height he stood at (%.1f mm off it)" % (absf(_bone(skel, PELVIS).y - hips_stood) * 1000.0))
 	# Seated, he does now and then what the stand does: looks round or looks up, each one

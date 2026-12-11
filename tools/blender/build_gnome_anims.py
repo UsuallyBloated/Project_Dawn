@@ -63,7 +63,7 @@ TURN_STEP = 0.02         # metres a stepping foot must clear the ground by, turn
 CLOSE_DOWN = 0.001       # metres off the ground under which a foot is down, in a turn's close
 SEAT_PARTS = ("DEF-spine", "DEF-pelvis", "DEF-thigh")   # what he sits on
 LYING = 0.30             # metres over the ground under which the top of the head of a body that lies is
-STILL = 0.003            # metres: a piece neither of whose ends moves this far in a frame is still
+STILL = 0.003            # metres: a piece neither of whose ends gets this far from where it was is still
 STILL_FRAMES = 2         # and no piece of the jump may be still for more frames than this in a row
 
 
@@ -524,8 +524,9 @@ def check_alive(rig, scene, checks):
     """No piece of the body holds still for more than STILL_FRAMES frames, from the wind-up's
     first frame to the landing's last, in a running jump, or in the fall (the user,
     2026-12-09: "Lets avoid any piece freezing in one place for longer than 2 frames"). A
-    piece is still over a frame
-    when neither of its ends moves STILL. A limb's piece is measured twice, as the eye has it:
+    piece holds still over frames in a row when, at each of them, neither of its ends is STILL
+    from where it was at the first (the user's words: "freezing in one place"; measured from a
+    place, not frame by frame, so a piece that keeps going, however slowly, is not held). A limb's piece is measured twice, as the eye has it:
     where it is on the screen, and against the part of the trunk it hangs from (an arm that
     rides the chest rigidly is held, however the chest moves; so is a hand that stays put in
     the air while the body moves under it). The head, the chest and the hips are measured on
@@ -592,24 +593,25 @@ def check_alive(rig, scene, checks):
         for name in PIECES:
             if title == "fall" and PIECES[name][2] is None:
                 continue                    # the body is dropping through the air
-            steps = []                      # the still frames in a row so far, mm moved in each
+            # a hold: frames in a row over which the piece stays within STILL of where it was
+            # at the first of them (the least it is away, of the ways it is measured)
+            start, steps = 0, []
             for i in range(len(shots)):
-                moved = STILL
+                away = STILL
                 if i < len(shots) - 1:
-                    # the least it moved, of the ways it is measured
-                    moved = min(max((p[0] - q[0]).length, (p[1] - q[1]).length)
-                                for p, q in zip(shots[i][name], shots[i + 1][name]))
+                    away = min(max((p[0] - q[0]).length, (p[1] - q[1]).length)
+                               for p, q in zip(shots[start][name], shots[i + 1][name]))
                     grounded = frames[i][3]
                     if name in grounded if isinstance(grounded, frozenset) else name.startswith("foot") and not grounded:
-                        moved = STILL
-                if moved < STILL:
-                    steps.append("%.1f" % (moved * 1000.0))
+                        away = STILL
+                if away < STILL:
+                    steps.append("%.1f" % (away * 1000.0))
                     continue
                 if len(steps) > STILL_FRAMES:
-                    first = frames[i - len(steps)]
-                    held.append("%s for %d frames from %s frame %d (mm a frame: %s)" % (
+                    first = frames[start]
+                    held.append("%s for %d frames from %s frame %d (mm from there: %s)" % (
                         name, len(steps), first[0], first[1], " ".join(steps)))
-                steps = []
+                start, steps = i + 1, []
         checks.need(not held, "%s: no piece still for more than %d frames (%s)" % (
             title, STILL_FRAMES, "; ".join(held) if held else "none"))
 
