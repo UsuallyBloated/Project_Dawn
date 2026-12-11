@@ -111,6 +111,30 @@ class Measure:
         return worst, where
 
 
+    LOWER_LEG = ("DEF-shin", "DEF-foot", "DEF-toe")
+
+    def leg_clip(self):
+        """How deep one lower leg (shin, foot and toes) sinks into the other: (metres, which
+        part in which). Sitting cross-legged, the shins cross and each foot lies under the other
+        knee."""
+        points, polys = self._points()
+        worst, where = 0.0, "-"
+        for side, other in (("L", "R"), ("R", "L")):
+            mine = [n.startswith(self.LOWER_LEG) and n.split(".")[1][:1] == side if "." in n else False
+                    for n in self.top]
+            theirs = [n.startswith(self.LOWER_LEG) and n.split(".")[1][:1] == other if "." in n else False
+                      for n in self.top]
+            faces = [f for f in polys if all(theirs[i] for i in f)]
+            tree = BVHTree.FromPolygons(points, faces)
+            for i, name in enumerate(self.top):
+                if not mine[i] or not self._inside(tree, points[i]):
+                    continue
+                hit, _, face, dist = tree.find_nearest(points[i])
+                if hit is not None and dist > worst:
+                    worst, where = dist, name + " in " + self.top[faces[face][0]]
+        return worst, where
+
+
 def half_frames(frames):
     """Every half frame of a clip `frames` long, as (frame, subframe, share of the clip)."""
     for k in range(2 * frames):

@@ -53,6 +53,8 @@ LEG_LIMIT = 0.985        # a leg may straighten this far; past 1.0 Rigify stretc
 GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
+LEG_CLIP_SLACK = 0.002   # metres one lower leg may press into the other (cross-legged, they touch)
+TWIST_JUMP_LIMIT = 45.0  # degrees the bone halfway down a thigh may turn in half a frame (a flip is 60 to 150)
 LOOP_SLACK = 0.0005      # metres any joint may differ between a loop's two ends
 TURNED_SLACK = 0.001     # metres a leg joint of a gait run to one side may sit off the gait's own, carried round
 TURN_SLIP = 0.0005       # metres a foot on the ground may move over it while he turns on the spot
@@ -321,21 +323,32 @@ def check_land(name, rig, scene, measure, rest, sole, checks):
 
 
 def check_sit(name, rig, scene, measure, rest, sole, checks):
-    """Sitting down, the seat and getting up: both feet stay on the ground, nothing goes
-    under it, and through the frames the clip says he is `seated` the seat is on it."""
+    """Sitting down, the seat and getting up: both feet stay on the ground (but a foot the
+    clip says is `foot_up`, through those frames: the step across as he sits down), nothing
+    goes under it, the legs never pass through each other, and through the frames the clip
+    says he is `seated` the seat is on it."""
     clip = clips.CLIPS[name]
     frames = clip["frames"]
-    straightest, off, under = 0.0, 0.0, 0.0
+    up = clip.get("foot_up", {})
+    straightest, off, under, crossed, where = 0.0, 0.0, 0.0, 0.0, "-"
     for frame, sub, _ in half_frames(frames):
         scene.frame_set(frame, subframe=sub)
         for side in ("L", "R"):
             straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
-            off = max(off, abs(measure.lowest(("DEF-foot", "DEF-toe"), side) - sole))
+            first, last = up.get(side, (frames + 1, -1))
+            if not first < frame + sub < last:
+                off = max(off, abs(measure.lowest(("DEF-foot", "DEF-toe"), side) - sole))
         under = max(under, sole - measure.lowest())
+        if sub == 0.0:
+            depth, at = measure.leg_clip()
+            if depth > crossed:
+                crossed, where = depth, "%s at frame %d" % (at, frame)
     checks.need(straightest <= LEG_LIMIT,
                 "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
     checks.need(off <= GROUND_SLACK, "%s: both feet stay on the ground (furthest off %.3f m)" % (name, off))
     checks.need(under <= GROUND_SLACK, "%s: nothing goes under the ground (deepest %.3f m)" % (name, under))
+    checks.need(crossed <= LEG_CLIP_SLACK, "%s: the legs keep out of each other (deepest %.3f m, %s)" % (
+        name, crossed, where))
     first, last = clip["seated"]
     lifted = 0.0
     for frame in range(first, last + 1):
@@ -347,6 +360,35 @@ def check_sit(name, rig, scene, measure, rest, sole, checks):
     arms_clear(name, rig, scene, measure, frames, checks)
     if clip["loop"]:
         check_loop(rig, scene, name, frames, checks)
+
+
+def thigh_twist(rig, side):
+    """How far (degrees) the bone halfway down a thigh's skin is turned about the thigh from
+    the thigh itself: the rig spreads the thigh's own turn down its skin, and this bone takes
+    half of it by the short way round, so it is the one that flips if that turn nears 180."""
+    thigh = rig.bones["ORG-thigh." + side].matrix
+    across, along_it = thigh.col[0].to_3d().normalized(), thigh.col[1].to_3d().normalized()
+    skin = rig.bones["DEF-thigh.%s.001" % side].matrix.col[0].to_3d().normalized()
+    return math.degrees(math.atan2(skin.cross(across).dot(along_it), skin.dot(across)))
+
+
+def check_thigh_twist(name, rig, scene, frames, checks):
+    """No thigh's skin flips over: the bone halfway down it turns by less than
+    TWIST_JUMP_LIMIT between one half frame and the next (cross-legged, before the seat's
+    turn of the top of the thigh was set by the clips, it jumped 150 degrees in one,
+    `gnome_clips.key_thigh_skin`)."""
+    worst, where, last = 0.0, "-", None
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        now = {side: thigh_twist(rig, side) for side in ("L", "R")}
+        if last is not None:
+            for side in ("L", "R"):
+                jump = abs((now[side] - last[side] + 180.0) % 360.0 - 180.0)
+                if jump > worst:
+                    worst, where = jump, "%s at frame %.1f" % (side, frame + sub)
+        last = now
+    checks.need(worst <= TWIST_JUMP_LIMIT, "%s: no thigh's skin flips over (most it turns in half a frame %.0f degrees, %s)" % (
+        name, worst, where))
 
 
 def check_death(name, rig, scene, measure, rest, sole, checks):
@@ -679,6 +721,7 @@ def main():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
         check(name, rig, scene, measure, rest, sole, checks)
+        check_thigh_twist(name, rig, scene, clip["frames"], checks)
     # the one-shots hand over without a jump in the pose
     check_seam(rig, scene, ("windup", clips.WINDUP_FRAMES), ("jump", 0), checks)
     check_seam(rig, scene, ("jump", clips.JUMP_FRAMES), ("fall", 0), checks)
