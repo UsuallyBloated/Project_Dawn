@@ -53,6 +53,8 @@ extends Node
 # and gait (the notes mark them `crouched`) plays them while the body crouches,
 # the crouched gait at whatever speed the body moves, with no looks, shifts of
 # weight or turning steps; one without them plays as it stands.
+# Clips the notes mark `sneak` (the first crouch, kept for the Sneak skill)
+# are left alone: nothing plays them until that skill exists.
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -298,6 +300,8 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		var facts: Dictionary = clips[clip]
 		if bool(facts.get("loop", false)):
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		if bool(facts.get("sneak", false)):
+			continue  # set aside for the Sneak skill, which is not built: nothing plays it
 		if StringName(clip) == CLIP_DEATH:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
 		if not is_zero_approx(float(facts.get("turns", 0.0))):

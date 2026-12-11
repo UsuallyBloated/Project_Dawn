@@ -665,6 +665,9 @@ def write_notes(path, feet_y):
         if clip.get("crouched"):
             # played while the body crouches: the crouched stand, or the crouched gait
             fields.append('"crouched": true')
+        if clip.get("sneak"):
+            # set aside for the Sneak skill: the game plays it nowhere yet
+            fields.append('"sneak": true')
         if "turned_of" in clip:
             # the gait this is, run so many degrees to the left of the way he faces
             fields.append('"turned_of": "%s"' % clip["turned_of"])

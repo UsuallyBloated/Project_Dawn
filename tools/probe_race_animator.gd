@@ -276,7 +276,7 @@ func _run() -> void:
 	_check(float(clips.get("walk", {}).get("from_speed", -1.0)) == 0.0 and run_from > 1.0 and run_from < 4.5,
 		"the walk is for any movement, and the run takes over at %.1f m/s, under the game's run speed" % run_from)
 	var gaits: Array = clips.keys().filter(func(c: String) -> bool:
-		return clips[c].has("ground_speed") and not bool(clips[c].get("crouched", false)))
+		return clips[c].has("ground_speed") and not bool(clips[c].get("crouched", false)) and not bool(clips[c].get("sneak", false)))
 	gaits.sort()
 	_check(gaits == ["run", "walk"], "the walk and the run are the only gaits standing (the notes list %s)" % [gaits])
 	for one_shot: String in ["windup", "jump", "land"]:
@@ -1118,6 +1118,15 @@ func _run() -> void:
 	_check(crouched_clips == ["crouch", "crouch_run"] and bool(clips["crouch"]["loop"]) and bool(clips["crouch_run"]["loop"])
 			and float(clips["crouch_run"].get("ground_speed", 0.0)) > 0.0 and not clips["crouch"].has("ground_speed"),
 		"the notes list a crouched stand and a crouched gait, both loops (%s)" % [crouched_clips])
+	# The first crouch was kept as the sneak (the user: "Keep this as the sneak and we can revisit
+	# it later"): the notes mark its two clips, and nothing plays them until the skill is built.
+	var sneak_clips: Array = clips.keys().filter(func(c: String) -> bool: return bool(clips[c].get("sneak", false)))
+	sneak_clips.sort()
+	var played: Array = []
+	for g: Dictionary in animator._gaits + animator._other_gaits:
+		played.append(String(g["clip"]))
+	_check(sneak_clips == ["sneak", "sneak_run"] and not played.has("sneak_run") and animator._crouch_stand == &"crouch",
+		"the sneak's two clips are set aside: the animator takes neither as a gait or a stand (%s; gaits %s)" % [sneak_clips, played])
 	var crouch_ground: float = float(clips["crouch_run"].get("ground_speed", 1.0))
 	var crouch_ahead: Vector3 = -body.global_basis.z    # the way he faces (the seat above turned him)
 	await _move(body, Vector3.FORWARD, 0.0, 0.3)
@@ -1126,7 +1135,9 @@ func _run() -> void:
 	await _move(body, Vector3.FORWARD, 0.0, 0.6)
 	_check(animator.is_crouched() and animator.current_clip() == &"crouch",
 		"told to crouch, he crouches where he stands (%s)" % animator.current_clip())
-	_check(hips_up - _bone(skel, PELVIS).y > 0.08,
+	# low enough to duck under something small (the user: "bend more at the knees and get lower
+	# to the ground"): the hips about half way to the ground
+	_check(hips_up - _bone(skel, PELVIS).y > 0.16,
 		"his hips are well down (%.0f mm under where he stood)" % ((hips_up - _bone(skel, PELVIS).y) * 1000.0))
 	await _spin(body, 180.0, 0.5)
 	_check(animator.current_clip() == &"crouch", "turned on the spot crouched, he takes no turning steps (%s)" % animator.current_clip())

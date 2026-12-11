@@ -285,6 +285,7 @@ REACH_FRONT, REACH_BACK = 0.20, -0.23    # where the planted foot is as it lands
 HIP_TURN = 11.0               # the pelvis turns the leading hip forward
 LEAN = 13.0                   # the trunk leans into the run
 KNEE_AIM = (0.060, 5.0, 0.22) # far enough ahead that the knees point straight forward
+KNEE_AIM_REACH = 1.0          # metres ahead of the leg a knee aimed frame by frame is aimed at
 # Landing: on the heel, toes up, then a roll flat.
 HEEL_LAND = 24.0              # degrees the toes are up as the heel touches
 HEEL_ROLL = 0.28              # share of the time on the ground the foot takes to roll flat
@@ -524,6 +525,17 @@ def key_gait(gait, turned=0.0):
             carry = (rz(-sign * arm_in * (1.0 - back)) @ rx(swing)
                      @ rz(-sign * lerp(twist_front, twist_back, back)))
             key_arm(rig, side, frame, down, carry, bend, wrist)
+
+        if gait.get("knees_on_line", False) and not turned:
+            # A leg folded deep (the crouch) swings its knee so far that no one aim keeps it on
+            # the line from hip to ankle through the whole stride: the pose as keyed is read
+            # back, and each knee is aimed straight ahead across that line on this frame
+            bpy.context.scene.frame_set(frame)
+            for side in ("L", "R"):
+                hip, ankle = rig.world("DEF-thigh." + side), rig.world("DEF-foot." + side)
+                down_leg = (ankle - hip).normalized()
+                ahead = Vector((0.0, down_leg.z, -down_leg.y)).normalized()   # square to the leg, no sideways part
+                rig.key_at("thigh_ik_target." + side, frame, (hip + ankle) * 0.5 + ahead * KNEE_AIM_REACH)
 
     return key
 
@@ -1990,28 +2002,29 @@ def key_run_jump(mirrored):
     return key
 
 
-# ---- the crouch ------------------------------------------------------------------------------
-# The game's crouch (player.gd's CROUCHING: 2.5 m/s, half the run) has a stand and a gait of its
-# own (the user, 2026-12-11: "Crouch first"); before them the body was the capsule squashed to
-# half its height. `crouch` is the stand's breath with the hips down and back over bent knees,
+# ---- the sneak ------------------------------------------------------------------------------
+# Made as the first crouch (2026-12-11); on its film the user: "This is actually a good animation
+# for sneaking", "Keep this as the sneak and we can revisit it later". Nothing plays it yet: the
+# Rogue's Sneak skill is not built, and the notes mark both clips `sneak` so the game leaves them
+# alone until it is. `sneak` is the stand's breath with the hips down and back over bent knees,
 # the trunk leaned over them and the head up to keep the eyes ahead, the feet a little wider,
 # turned out and staggered (the left ahead), the arms carried forward with the elbows bent, the
-# left further than the right. `crouch_run` is a low, quick scurry: the run's way of moving with
+# left further than the right. `sneak_run` is a low, quick scurry: the run's way of moving with
 # the hips held down, short floats between short steps, the trunk well over and the arms carried
-# in front. The game plays it at whatever speed a crouched body moves.
-CROUCH_SINK = 0.12            # metres the hips are under where they stand
-CROUCH_AFT = 0.04             # and behind it, over the heels
-CROUCH_STAND_LEAN = 22.0      # degrees the trunk leans forward past the stand's
-CROUCH_CHEST = 6.0            # and the back rounds
-CROUCH_WIDE = 0.015           # metres each foot is further out
-CROUCH_TOES_OUT = 8.0         # degrees more each foot turns out
-CROUCH_FEET_FWD = {"L": 0.030, "R": -0.020}                  # the left foot ahead, the right back
-CROUCH_STANCE_ARMS = {"L": (-30.0, 44.0, -3.0), "R": (-21.0, 34.0, -5.0)}   # swing, elbow, arm_down added
-# Where the crouched gait's knees point: a little out, as a crouch carries them. Aimed straight
+# in front, made for the crouch's 2.5 m/s.
+SNEAK_SINK = 0.12            # metres the hips are under where they stand
+SNEAK_AFT = 0.04             # and behind it, over the heels
+SNEAK_LEAN = 22.0            # degrees the trunk leans forward past the stand's
+SNEAK_CHEST = 6.0            # and the back rounds
+SNEAK_WIDE = 0.015           # metres each foot is further out
+SNEAK_TOES_OUT = 8.0         # degrees more each foot turns out
+SNEAK_FEET_FWD = {"L": 0.030, "R": -0.020}                  # the left foot ahead, the right back
+SNEAK_ARMS = {"L": (-30.0, 44.0, -3.0), "R": (-21.0, 34.0, -5.0)}   # swing, elbow, arm_down added
+# Where the scurry's knees point: a little out, as a crouch carries them. Aimed straight
 # ahead as the run's are, the bent knees wandered up to 12 mm off the line from hip to ankle.
-CROUCH_KNEE_AIM = (0.16, 5.0, 0.22)
+SNEAK_KNEE_AIM = (0.16, 5.0, 0.22)
 
-CROUCH_RUN = Gait(**dict(
+SNEAK_RUN = Gait(**dict(
     RUN.__dict__,
     frames=28,                # keyed densely: the game plays it near twice its own rate at 2.5 m/s, a little over four steps a second
     stance=0.30,              # each foot down for longer than in the run: short floats
@@ -2036,15 +2049,87 @@ CROUCH_RUN = Gait(**dict(
 ))
 
 
+def sneak_pose(t):
+    """The sneak's stand at share t of its loop: the stand's breath (`stand_pose`) with the
+    body down and forward over its knees."""
+    pose = stand_pose(t)
+    pose["sink"] -= SNEAK_SINK
+    pose["aft"] = SNEAK_AFT
+    pose["lean"] += SNEAK_LEAN
+    pose["chest"] += SNEAK_CHEST
+    pose["nod"] -= 0.8 * (SNEAK_LEAN + SNEAK_CHEST)
+    for side in ("L", "R"):
+        f = pose[side]
+        swing, elbow, down = SNEAK_ARMS[side]
+        f["track"] += SNEAK_WIDE
+        f["out"] += SNEAK_TOES_OUT
+        f["fwd"] += SNEAK_FEET_FWD[side]
+        f["swing"] += swing
+        f["elbow"] += elbow
+        f["arm_down"] += down
+    return pose
+
+
+def key_sneak(rig, rest, frame, t):
+    key_pose(rig, rest, frame, sneak_pose(t))
+
+
+# ---- the crouch ------------------------------------------------------------------------------
+# The game's crouch (player.gd's CROUCHING: 2.5 m/s, half the run). The user, 2026-12-11, after
+# the first crouch became the sneak: "the crouch needs to bend more at the knees and get lower to
+# the ground in order to pass under something small". So it is the sneak taken much lower: the
+# hips sunk most of the way to the heels with the knees well bent and spread, the trunk over
+# them and the head ducked and up so the eyes stay ahead, the feet wide, turned out and
+# staggered (the left ahead), the forearms carried low by the knees, the left further forward.
+# `crouch` is the stand, one breath a loop; `crouch_run` is the low scuttle the game plays at
+# whatever speed a crouched body moves: short quick steps, the hips held down and barely
+# rising, the feet skimming the ground.
+CROUCH_SINK = 0.20            # metres the hips are under where they stand
+CROUCH_AFT = 0.07             # and behind it, over the heels
+CROUCH_STAND_LEAN = 30.0      # degrees the trunk leans forward past the stand's
+CROUCH_CHEST = 9.0            # and the back rounds
+CROUCH_WIDE = 0.030           # metres each foot is further out
+CROUCH_TOES_OUT = 14.0        # degrees more each foot turns out
+CROUCH_FEET_FWD = {"L": 0.035, "R": -0.020}                  # the left foot ahead, the right back
+CROUCH_STANCE_ARMS = {"L": (-36.0, 52.0, -2.0), "R": (-26.0, 44.0, -6.0)}   # swing, elbow, arm_down added
+CROUCH_HEAD_UP = 0.9          # share of the trunk's lean the head takes back, to look ahead
+# Where the scuttle's knees point: well out, as a deep crouch spreads them.
+CROUCH_KNEE_AIM = (0.10, 5.0, 0.22)
+
+CROUCH_RUN = Gait(**dict(
+    SNEAK_RUN.__dict__,
+    stance=0.36,              # each foot down a little longer than in the sneak: the floats barely there
+    knees_on_line=True,       # the knees aimed frame by frame (key_gait): folded this deep, no one aim serves
+    reach_front=0.20, reach_back=-0.21,  # 0.41 m under him: steps of about 0.57 m
+    base=-0.19,               # the hips held low, the knees deeply bent through every step
+    rise=0.006,               # and hardly rising between steps
+    lift_off=0.004,
+    lean=32.0,                # the trunk well over
+    head_pitch=-28.0,         # the head up against it, the eyes ahead
+    pitch_keys=[(0.20, 12.0), (0.40, 6.0), (0.62, 0.0)],   # the toes barely down: the foot skims
+    toe_bend=30.0, tip_up=8.0,           # a gentler push than the run's: it leaves low, not up on its toes
+    arm_back=2.0, arm_front=-30.0,       # the forearms carried low in front, swinging little
+    elbow_back=60.0, elbow_front=74.0,
+    # the foot skimming the ground through the air
+    path=[
+        (0.20, -0.130, 0.055),    # trailing, the toes just clear
+        (0.40, -0.060, 0.055),    # coming through, at its highest
+        (0.55, 0.050, 0.045),     # under the hips
+        (0.72, 0.170, 0.032),     # reaching ahead
+        (0.86, 0.200, 0.024),     # and held there to land
+    ],
+))
+
+
 def crouch_pose(t):
     """The crouched stand at share t of its loop: the stand's breath (`stand_pose`) with the
-    body down and forward over its knees."""
+    body low over its knees."""
     pose = stand_pose(t)
     pose["sink"] -= CROUCH_SINK
     pose["aft"] = CROUCH_AFT
     pose["lean"] += CROUCH_STAND_LEAN
     pose["chest"] += CROUCH_CHEST
-    pose["nod"] -= 0.8 * (CROUCH_STAND_LEAN + CROUCH_CHEST)
+    pose["nod"] -= CROUCH_HEAD_UP * (CROUCH_STAND_LEAN + CROUCH_CHEST)
     for side in ("L", "R"):
         f = pose[side]
         swing, elbow, down = CROUCH_STANCE_ARMS[side]
@@ -2807,6 +2892,11 @@ CLIPS = {
                "key": key_crouch, "kind": "idle", "crouched": True},
     "crouch_run": {"frames": CROUCH_RUN.frames, "step": 1, "loop": True, "knee_aim": CROUCH_KNEE_AIM,
                    "key": key_gait(CROUCH_RUN), "gait": CROUCH_RUN, "from_speed": 0.0, "crouched": True},
+    # set aside for the Sneak skill: the game plays neither until it is built
+    "sneak": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+              "key": key_sneak, "kind": "idle", "sneak": True},
+    "sneak_run": {"frames": SNEAK_RUN.frames, "step": 1, "loop": True, "knee_aim": SNEAK_KNEE_AIM,
+                  "key": key_gait(SNEAK_RUN), "gait": SNEAK_RUN, "from_speed": 0.0, "sneak": True},
     "idle_r": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_idle_r, "kind": "idle"},
     "idle_shift_r": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,
