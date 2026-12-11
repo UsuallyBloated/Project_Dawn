@@ -2020,10 +2020,11 @@ SEAT_SKIN = ("DEF-spine", "DEF-pelvis", "DEF-thigh")     # what he sits on
 STAND_UP_KEEP = [(0, 1.0), (3, 1.0), (5, 0.5), (12, 0.5), (16, 1.0)]
 SEAT_AIMS = {"L": (1.5, 5.0, 14.0), "R": (6.0, 5.0, 2.0)}    # where each knee points: the left up, the right out a little
 # Metres ahead of where each foot stood (the right leg out nearly straight, at 0.97 of its
-# length), and how far each turns out.
+# length), how far each turns out, and the toes' pitch over the ground (0 lies them flat; the
+# right's are lifted 20 degrees off it, the user, 2026-12-10: "lift the toe on the right foot").
 SEAT_FEET = {
-    "L": {"across": 0.0, "fwd": 0.030, "lift": 0.0, "out": 4.0, "pitch": 0.0},
-    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": -35.0},
+    "L": {"across": 0.0, "fwd": 0.030, "lift": 0.0, "out": 4.0, "pitch": 0.0, "toes": 0.0},
+    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": -35.0, "toes": -20.0},
 }
 SEAT_ARMS = {      # the left hand on its knee, the right straight down behind him to the ground
     "L": {"arm_down": 36.0, "arm_in": 0.0, "swing": -25.0, "elbow": 40.0, "wrist": 10.0, "arm_turn": 40.0},
@@ -2152,7 +2153,7 @@ def seat_pose(t):
     for side in ("L", "R"):
         aim = SEAT_AIMS[side]
         arm = SEAT_ARMS[side]
-        pose[side] = dict(arm, track=IDLE_TRACK, toes=0.0, **SEAT_FEET[side],
+        pose[side] = dict(arm, track=IDLE_TRACK, **SEAT_FEET[side],
                           aim_x=aim[0], aim_y=aim[1], aim_z=aim[2])
         # the forearms ride the breath a hair, each a little after the chest
         pose[side]["elbow"] = arm["elbow"] + 1.2 * after
