@@ -4493,9 +4493,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   way: the river test measured the current by the wall clock and failed 1 run in 3 on a loaded
   machine (the world loop delays a late tick); it now measures per tick. Renders:
   `F:\Projects\terrain_sample_renders\standing_pass_1`. **Flagged:** `place` does not know the
-  zone's edge (a body moved out of a crag at the mountains' foot could be set past the face);
-  the client's jump peaks at 1.28 m against the server's 1.225 (content stays out of the band);
-  a refused jump still sends the `PlayerJumped` cue; no integration test of a mob below a tor;
+  zone's edge (a body moved out of a crag at the mountains' foot could be set past the face;
+  closed 2026-12-10, below); the client's jump peaks at 1.28 m against the server's 1.225
+  (closed 2026-12-10, below); a refused jump still sends the `PlayerJumped` cue; no integration test of a mob below a tor;
   upstairs is slice 3, later.
   **Fuzzed 2026-12-10 (user: "Go ahead with fuzz"), local on `feat/swimming-air`:** six hours of
   the `walk` target; the first five each stopped on a find, the sixth (server `ad861c7`) ran
@@ -4507,6 +4507,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   underside under deep water's floating height is afloat (`ad861c7`). The soak's own rules were
   corrected twice (`21a86cb`, `492169c`). None was usable by a plain player. Session note
   section 13; rules A7 and A11.
+  **Two flagged gaps closed and the tors rebuilt 2026-12-10 (user: "fixes first, then the
+  tors"), local on `feat/swimming-air`:** `place` takes only a spot the body could walk to
+  from where it was asked (`Terrain::walks_to`), so a body put out of a crag at the mountains'
+  foot is no longer set on the cliff top outside the zone (41 of 237,947 measured before, 0
+  after; server `8284449`, tests `a_body_put_out_of_a_rock_at_a_cliff_foot_is_not_put_on_the_cliff_top`
+  and `nobody_is_put_out_of_the_zone`; rule A6); the client's jump peaks at the server's
+  1.225 m (was 1.283; client `27dffca`, a probe check). The two lookout tors are eleven rocky
+  tiers (alternating 0.8 to 0.85 m jumps and 0.45 m steps, the top about 7.3 m up, the base
+  about 21 m across, slabs and boulders round the foot; client `5729480`, `2de4803`); obstacles
+  44,794 prisms, hash `335b84d5bbdb`; `check_standables` 59 tops clean; the checklist is 37
+  rows (`e57ab0a`). Server suite 566 unit and 220 world, all 24 client checks green. Session
+  note section 14; renders `F:\Projects\terrain_sample_renders\tors_pass_3b`.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

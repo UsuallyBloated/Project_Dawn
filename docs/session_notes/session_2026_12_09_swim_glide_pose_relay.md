@@ -256,6 +256,42 @@ None was an exploit a plain player could use. Rules A7 and A11 name the new test
 `f32a018`, `6b95b19`, `629b0b7`, `3d84637`). Green: the server suite (564 unit, 220 world),
 fmt and clippy; all 24 client checks and the movement probes.
 
+## 14. Two flagged gaps closed, and the tors rebuilt (2026-12-10)
+
+The user: "fixes first, then the tors", then "make them taller, add a few more tiers". All
+local on `feat/swimming-air`.
+
+1. **A body put out of a solid could be put outside the zone** (server `8284449`).
+   `Obstacles::place` moved a body out of a crag at the mountains' foot onto the nearest free
+   floor, which could be the top of the foot's cliff. Measured on the compiled zone: 41 of
+   237,947 bodies put inside solids on walkable ground were set on the mountains, 30 m or more
+   up. A placement now takes only a spot the body could walk to from where it was asked on the
+   bare ground (`Terrain::walks_to`: the straight line in half-metre pieces, each a step the
+   slope rule takes; downhill always, never up a face). The same measurement reads 0.
+   Tests: `a_body_put_out_of_a_rock_at_a_cliff_foot_is_not_put_on_the_cliff_top` and
+   `nobody_is_put_out_of_the_zone` (every walk solid within 20 m of ground the walk from the
+   town does not reach), each failing with the rule removed. Rule A6 says so.
+2. **The client's jump peaked at 1.283 m, the server's at 1.225** (client `27dffca`). The body
+   now starts the jump at `JUMP_VELOCITY + GRAVITY x delta / 2`, which lands each physics step
+   on the exact parabola the server uses: 1.2258 m in the probe. `probe_standing_on_scenery.gd`
+   gained a standing-jump check (the peak within 5 mm of 1.225 m, landing where it left).
+   `check_standables.gd` keeps its 1.1 to 1.4 m band.
+3. **The lookout tors rebuilt** (client `5729480`, `2de4803`; server obstacle files `97bf1fa`,
+   `2af3452`). They were three boxes to 2.3 m. Now eleven tiers, each an angular six-cornered
+   rock with a bevelled flat top and a lower shoulder beside it, each turned and moved 1.2 m
+   from the one below; the rises alternate a jump (0.8 to 0.85 m) and a step (0.45 m), so the
+   top is about 7.3 m over the higher ground and the base about 21 m across. Round the foot:
+   three leaning slabs (4 to 6.5 m), four boulders, scree that does not collide; the clearings
+   round the tors are 24 m (were 10). `LowPoly` gained `solid_begin`, `solid_end`,
+   `outward_tri` and `outward_quad` for faces built from a point inside. Obstacles: 44,794
+   prisms, hash `335b84d5bbdb`; the terrain is unchanged. `check_standables`: 59 tops, no
+   failure. Renders: `F:\Projects\terrain_sample_renders\tors_pass_3b`.
+4. The standing checklist's section 3 is rewritten for the new tors (37 rows; client
+   `e57ab0a`).
+
+Green: the server suite (566 unit, 220 world), fmt and clippy; all 24 client checks;
+`check_invariants` holds 247 names.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
@@ -264,6 +300,6 @@ fmt and clippy; all 24 client checks and the movement probes.
 - The user's eye on the mountains' foot, the Wraith Gate and the river renders.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
 - Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
-  renders.
+  renders and on the eleven-tier tors (offered: stone spires on the upper tiers).
 - Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
   "we arent done yet" stands.
