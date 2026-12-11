@@ -17,8 +17,8 @@ Where things are, as `/loc` prints them (north, west, height):
 | Piece | `/loc` north, west | What to expect |
 |---|---|---|
 | Coldrun bridge | 693, -1260 | Deck 4 m wide and 30 m long, one step at each end (two at the north), rails along both sides, three piers |
-| Lookout tor (east) | 292, -226 | Three tiers: about 0.95 m, 1.4 m and 2.3 m above the ground |
-| Lookout tor (west) | 228, 414 | The same three tiers |
+| Lookout tor (east) | 292, -226 | Eleven rocky tiers stepping round the rock, the top about 7.3 m above the higher ground beside it; the base about 21 m across |
+| Lookout tor (west) | 228, 414 | The same, its own shape |
 | Ossuary dais | 105, 1765 | A raised floor 29.6 m round under the spires and arches |
 | Wraith Gate steps | -40, -1506 | Steps of 0.45 m up to the arch |
 | Broken Crypt steps | 1262, -20 | Two slabs, 0.45 m apart, at the crypt's door |
@@ -49,11 +49,15 @@ it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then
 - [ ] **Jump off the deck into the river** → a short drop into the water; at most a point or two of damage if the water there is shallow. notes:
 
 ## 3 — The lookout tors
+Rebuilt 2026-12-10 (client `5729480`, `2de4803`): eleven tiers, each a little round from the
+one below, every other rise a jump (0.8 to 0.85 m) and the rest a step (0.45 m); each tier has
+a lower shoulder beside it. Leaning slabs and boulders stand round the foot.
 - [ ] **Walk into the lowest tier** → it stops you (it is higher than a step). notes:
-- [ ] **Jump onto the lowest tier** → you land on top; `/loc` height is about a metre above the ground beside it. notes:
-- [ ] **Walk from the lowest tier to the middle one** → a step up, no jump needed. notes:
-- [ ] **Jump from the middle tier to the top** → you land on top; the view is the point of it. notes:
-- [ ] **Walk off the top tier** → a drop of about 2.3 m to the ground; a point of damage at most. notes:
+- [ ] **Jump onto the lowest tier** → you land on top; `/loc` height is about 0.8 m above the higher ground beside it. notes:
+- [ ] **Climb to the top, jumping where a rise is too high to walk and walking where it is a step** → every tier is reached; no rise needs more than one honest jump. notes:
+- [ ] **Stand on the top** → `/loc` height is about 7.3 m above the ground at the foot's higher side; the view over the meadows is the point of it. notes:
+- [ ] **Walk off the top tier on its steepest side** → you land on a lower tier or the ground; from the top to the ground is about 4 points of damage, never a death. notes:
+- [ ] **Look at a tor from 100 m and from its foot** → it reads as a rock, not a stack of cakes; the slabs and boulders round its foot are solid, the scree is not. notes:
 - [ ] **Both tors** → the west tor behaves the same as the east one. notes:
 
 ## 4 — Steps and the dais
