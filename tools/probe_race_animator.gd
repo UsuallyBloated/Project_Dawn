@@ -1025,14 +1025,17 @@ func _run() -> void:
 		await physics_frame
 		rise_slip = maxf(rise_slip, maxf(_bone(skel, "DEF-foot.L").distance_to(feet_sat[0]),
 			_bone(skel, "DEF-foot.R").distance_to(feet_sat[1])))
-		rise_up = maxf(rise_up, maxf(_bone(skel, "DEF-foot.L").y - (feet_sat[0] as Vector3).y,
-			_bone(skel, "DEF-foot.R").y - (feet_sat[1] as Vector3).y))
+		# measured from the higher of where the ankle sat and where it stands: the right foot
+		# sits upright on the back of its heel, its ankle lower than standing, and must come up
+		rise_up = maxf(rise_up, maxf(
+			_bone(skel, "DEF-foot.L").y - maxf((feet_sat[0] as Vector3).y, (feet_stood[0] as Vector3).y),
+			_bone(skel, "DEF-foot.R").y - maxf((feet_sat[1] as Vector3).y, (feet_stood[1] as Vector3).y)))
 	var st_back: Transform3D = body.global_transform.affine_inverse()
 	var st_home: float = maxf((st_back * _bone(skel, "DEF-foot.L")).distance_to(feet_own[0]),
 			(st_back * _bone(skel, "DEF-foot.R")).distance_to(feet_own[1]))
 	_check(animator.current_clip() == &"idle", "and stands (%s)" % animator.current_clip())
 	_check(rise_slip < SEAT_REACH and rise_up < SEAT_LIFT,
-		"drawing his feet in low over the ground (the ankles moved %.0f mm at most on the way up, %.0f mm up)" % [
+		"drawing his feet in low over the ground (the ankles moved %.0f mm at most on the way up, %.0f mm above the seat or the stand)" % [
 			rise_slip * 1000.0, rise_up * 1000.0])
 	_check(st_home < SEAT_DRIFT, "to where they stood before he sat (%.1f mm off it)" % (st_home * 1000.0))
 	_check(rise_length < 0.7, "and he is up in %.2f s (the first version took 1.0)" % rise_length)

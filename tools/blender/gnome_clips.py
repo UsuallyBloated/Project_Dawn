@@ -1993,8 +1993,8 @@ def key_run_jump(mirrored):
 #     not the way down run backward: he leans in, pushes off the ground with the right hand
 #     and on the left knee, the feet come in under him, and he pushes up out of the squat.
 # The seat: the left knee up with the forearm across it and the hand on the knee, the right
-# leg out in front with the knee a little bent and fallen outward, the foot on its heel with the
-# toes up (the user, 2026-12-10: "right foot can have the heel on the ground"), the right arm straight down
+# leg out in front with the knee a little bent and fallen outward, the foot upright on its heel,
+# its sole square to the ground (the user, 2026-12-10), the right arm straight down
 # behind him to the ground, the trunk leaning back and to the right onto it. The planted hand
 # is held where it is put by the rig's arm IK (`key_planted_hand`), so it stays put on the
 # ground as he breathes and looks round; the arm numbers put it there to start with.
@@ -2020,12 +2020,13 @@ SEAT_SKIN = ("DEF-spine", "DEF-pelvis", "DEF-thigh")     # what he sits on
 STAND_UP_KEEP = [(0, 1.0), (3, 1.0), (5, 0.5), (12, 0.5), (16, 1.0)]
 SEAT_AIMS = {"L": (1.5, 5.0, 14.0), "R": (6.0, 5.0, 2.0)}    # where each knee points: the left up, the right out a little
 # Metres ahead of where each foot stood (the right leg out nearly straight, at 0.97 of its
-# length), how far each turns out, and the toes' pitch over the ground (0 lies them flat; the
-# right's point up, 25 degrees past the line of the foot, the user, 2026-12-10: "Make the toes
-# on the right foot point up").
+# length), how far each turns out, and the toes' pitch over the ground (0 lies them flat). The
+# right foot stands upright on the back of its heel, the sole square to the ground and the toes
+# in line with it (the user, 2026-12-10: "the sole of the right foot to be perpendicular to the
+# ground").
 SEAT_FEET = {
     "L": {"across": 0.0, "fwd": 0.030, "lift": 0.0, "out": 4.0, "pitch": 0.0, "toes": 0.0},
-    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": -35.0, "toes": -60.0},
+    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": -90.0, "toes": -90.0},
 }
 SEAT_ARMS = {      # the left hand on its knee, the right straight down behind him to the ground
     "L": {"arm_down": 36.0, "arm_in": 0.0, "swing": -25.0, "elbow": 40.0, "wrist": 10.0, "arm_turn": 40.0},
