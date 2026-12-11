@@ -1041,13 +1041,13 @@ func _run() -> void:
 	_check(rise_length < 0.7, "and he is up in %.2f s (the first version took 1.0)" % rise_length)
 	_check(absf(_bone(skel, PELVIS).y - hips_stood) < 0.01,
 		"at the height he stood at (%.1f mm off it)" % (absf(_bone(skel, PELVIS).y - hips_stood) * 1000.0))
-	# Seated, he does now and then what the stand does: looks round, looks up or stretches, each one
+	# Seated, he does now and then what the stand does: looks round or looks up, each one
 	# loop of the seat that ends as the seat does, so he goes on sitting after it.
 	var st_fidgets: Array = []
 	for st_clip: String in clips:
 		if str(clips[st_clip].get("from_idle", "")) == "sit_idle" and str(clips[st_clip].get("to_idle", "")) == "sit_idle":
 			st_fidgets.append(st_clip)
-	_check(st_fidgets.size() >= 3, "the notes list the seat's own looks, from the seat back to it (%s)" % ", ".join(st_fidgets))
+	_check(st_fidgets.size() >= 2, "the notes list the seat's own looks, from the seat back to it (%s)" % ", ".join(st_fidgets))
 	animator.set_seated(true)
 	await _move(body, Vector3.FORWARD, 0.0, sit_length + 0.3)
 	animator.look_after(1)

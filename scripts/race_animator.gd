@@ -47,9 +47,8 @@ extends Node
 # still. The body's script says when it sits and when it gets up (`set_seated`):
 # the model sits down, plays the seat's loop until told otherwise, and gets up,
 # or is blended straight onto its feet when the body is already moving off.
-# Seated, the seat is the stand: now and then he looks round, looks up or
-# stretches, each one loop of the seat that begins and ends as the seat does
-# (its looks).
+# Seated, the seat is the stand: now and then he looks round or looks up,
+# each one loop of the seat that begins and ends as the seat does (its looks).
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up

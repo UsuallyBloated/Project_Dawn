@@ -2332,12 +2332,9 @@ def key_stand_up(rig, rest, frame, t):
 # The user, 2026-12-10, on the first seat ("very still: only the breath moves"): seated he
 # does now and then what the stand does, each one loop of the seat and the seat exactly for
 # its first and last LOOK_EDGE frames, so the game plays one as the loop comes round with
-# nothing to blend (as it plays the stand's looks). Each its own kind of thing, none a mirror
-# of another: a long look over his right shoulder; a look up and to his left, as at the sky;
-# and a stretch: he sits up off the hand on the ground, both arms go up over his head, the
-# left a little ahead of the right, the back arching and the head going back, then the left
-# hand comes down onto its knee and the right back to the ground as he leans onto it again
-# (the stretch came with the cross-legged seat, 2026-12-10, in place of a resettle). A table
+# nothing to blend (as it plays the stand's looks). Each its own kind of thing, not a mirror
+# of the other: a long look over his right shoulder, and a look up and to his left, as at the
+# sky. (A stretch, both arms up over his head, was taken out by the user, 2026-12-10.) A table
 # is (frame, degrees or metres added to the seat); one not given adds nothing; `hand` is how
 # much the hand on the ground is held there (`key_planted_hand`), 1 where it is not given,
 # and `lift` how far above its spot, 0 where it is not given.
@@ -2354,41 +2351,6 @@ SIT_LOOK_UP = {
     "lean": [(9, 0.0), (30, -5.0), (60, -4.0), (82, 0.0)],
     # the left hand lifts a hair off its knee as he leans back in, so it does not sink into it
     ("L", "arm_down"): [(60, 0.0), (74, -2.5), (86, 0.0)],
-}
-SIT_STRETCH = {
-    # the hands leave the knees forward and go up over the head, reach on a moment, and come
-    # down out to the sides and onto the knees, a little past and back; the right arm a few
-    # frames behind the left, and bent more at the top
-    ("L", "arm_down"): [(8, 0.0), (14, -30.0), (22, -110.0), (30, -164.0), (40, -174.0), (48, -168.0),
-                        (56, -120.0), (64, -50.0), (72, -8.0), (78, -2.0), (86, 0.0)],
-    ("L", "swing"): [(8, 0.0), (14, -28.0), (22, -24.0), (30, 8.0), (40, 12.0), (48, 10.0), (56, 14.0),
-                     (64, 6.0), (72, -4.0), (80, 2.0), (86, 0.0)],
-    ("L", "elbow"): [(9, 0.0), (16, 24.0), (24, 10.0), (32, -18.0), (42, -24.0), (50, -20.0), (58, -8.0),
-                     (66, 8.0), (74, 4.0), (82, 1.0), (88, 0.0)],
-    ("L", "arm_turn"): [(10, 0.0), (30, -30.0), (50, -28.0), (70, 0.0)],
-    ("L", "arm_in"): [(14, 0.0), (30, -10.0), (50, -9.0), (66, 0.0)],
-    ("L", "wrist"): [(9, 0.0), (18, -14.0), (32, -10.0), (46, -14.0), (60, 8.0), (72, -6.0), (84, 0.0)],
-    # the right comes up off the ground forward, round in front of the shoulder, and goes back
-    # down behind him to it
-    ("R", "arm_down"): [(8, 0.0), (12, -20.0), (17, -52.0), (25, -104.0), (33, -156.0), (43, -168.0),
-                        (51, -160.0), (59, -104.0), (66, -70.0), (73, -25.0), (79, -6.0), (85, 0.0)],
-    ("R", "swing"): [(14, 0.0), (20, -32.0), (26, -60.0), (33, -54.0), (43, -56.0), (51, -52.0), (59, -40.0),
-                     (67, -22.0), (75, -6.0), (82, 2.0), (89, 0.0)],
-    ("R", "elbow"): [(12, 0.0), (19, 20.0), (27, 6.0), (35, -16.0), (45, -20.0), (53, -14.0), (61, -4.0),
-                     (69, 9.0), (77, 3.0), (84, 0.5), (90, 0.0)],
-    ("R", "arm_turn"): [(12, 0.0), (33, -14.0), (53, -12.0), (73, 0.0)],
-    ("R", "arm_in"): [(17, 0.0), (33, -6.0), (53, -6.0), (69, 0.0)],
-    ("R", "wrist"): [(12, 0.0), (21, -10.0), (35, -6.0), (49, -10.0), (63, 6.0), (75, -4.0), (86, 0.0)],
-    # he sits up off the hand as it lifts, the back arches and the head goes back as the arms
-    # go up, and he leans back onto the hand as it comes down
-    "hand": [(12, 1.0), (22, 0.0), (56, 0.0), (64, 1.0)],
-    "lift": [(7, 0.0), (12, 0.08), (18, 0.12), (56, 0.12), (64, 0.08), (80, 0.0)],
-    "lean": [(8, 0.0), (18, 8.0), (30, 4.0), (42, 1.0), (54, 4.0), (66, 9.0), (78, 3.0), (88, 0.0)],
-    "shift": [(8, 0.0), (18, 0.015), (70, 0.015), (84, 0.0)],
-    "chest": [(10, 0.0), (24, -4.0), (36, -10.0), (46, -12.0), (58, -3.0), (70, 2.0), (84, 0.0)],
-    "nod": [(10, 0.0), (26, -6.0), (38, -14.0), (48, -15.0), (60, -4.0), (72, 3.0), (84, 0.0)],
-    "look": [(12, 0.0), (40, 4.0), (60, -2.0), (80, 0.0)],
-    "roll": [(8, 0.0), (18, 7.0), (40, 5.0), (56, 8.0), (70, 7.0), (84, 0.0)],
 }
 
 
@@ -2796,10 +2758,6 @@ CLIPS = {
     "sit_look_up": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                     "key": key_seat_fidget(SIT_LOOK_UP), "kind": "seat", "seated": (0, IDLE_FRAMES),
                     "planted": [(0, IDLE_FRAMES)],
-                    "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
-    "sit_stretch": {"frames": IDLE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                    "key": key_seat_fidget(SIT_STRETCH), "kind": "seat", "seated": (0, IDLE_FRAMES),
-                    "planted": [(0, SIT_STRETCH["lift"][0][0]), (SIT_STRETCH["lift"][-1][0], IDLE_FRAMES)],
                     "from_idle": "sit_idle", "to_idle": "sit_idle", "edge": LOOK_EDGE},
     "death": {"frames": DEATH_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
               "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},

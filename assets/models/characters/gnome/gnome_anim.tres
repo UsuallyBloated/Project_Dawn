@@ -36,7 +36,6 @@ metadata/clips = {
 "sit_idle": { "length": 3.2000, "loop": true },
 "sit_look_round": { "length": 3.2000, "loop": false, "from_idle": "sit_idle", "to_idle": "sit_idle" },
 "sit_look_up": { "length": 3.2000, "loop": false, "from_idle": "sit_idle", "to_idle": "sit_idle" },
-"sit_stretch": { "length": 3.2000, "loop": false, "from_idle": "sit_idle", "to_idle": "sit_idle" },
 "stand_up": { "length": 0.6000, "loop": false },
 "swing_l": { "length": 0.6000, "loop": false, "over": "idle", "strike_at": 0.2667 },
 "swing_r": { "length": 0.7000, "loop": false, "over": "idle", "strike_at": 0.3000 },

@@ -414,12 +414,12 @@ func _take_sit() -> void:
 	await _sit(true, 2.0, "sitting down, and sitting")
 	# what he does now and then while he sits, each shown once (in the game: one every
 	# 1 to 3 loops of the seat, drawn at random)
-	for fidget: StringName in [&"sit_look_round", &"sit_stretch", &"sit_look_up"]:
+	for fidget: StringName in [&"sit_look_round", &"sit_look_up"]:
 		_animator.look_after(1, fidget)
 		while _animator.current_clip() != fidget:
 			await _move(_dt * 1.5, 0.0, "sitting")
 		while _animator.current_clip() == fidget:
-			await _move(_dt * 1.5, 0.0, "sitting: now and then he looks round, looks up or stretches")
+			await _move(_dt * 1.5, 0.0, "sitting: now and then he looks round or looks up")
 	await _move(0.6, 0.0, "sitting")
 	await _sit(false, 1.4, "getting up")
 	await _move(0.6, 0.0, "standing")
