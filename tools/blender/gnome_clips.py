@@ -2157,11 +2157,15 @@ def key_crouch(rig, rest, frame, t):
 # clip itself swims level, face down, the back at the surface.
 #
 # The stroke, in a cycle: the glide, arms out ahead and legs long behind, the face in the
-# water; the pull, the hands sweeping out wide and in under the chest with the elbows high, as
-# the chest and head come up for a breath; the hands meeting under the chin and shooting
-# forward as the heels are drawn up toward the seat, knees down and apart, feet turned out;
-# the kick, the feet whipping out and back together as the arms reach full length; the glide
-# again. The left leads the right a little, in arms and legs, so the two are never a mirror.
+# water; the pull, like a wing's downstroke (the user, 2026-12-11: "pull his hands down so it
+# looks like he has an actual swimming stroke... hands should be on opposite side of the body
+# and pull down to be parrallel with the thigh... Almost like a wing flapping"): each hand
+# sweeps out wide on its own side and round, arm nearly straight, down to lie along its thigh,
+# as the chest and head come up for a breath; the hands come back tucked in under the belly and
+# chest to meet under the chin, and shoot forward as the heels are drawn up toward the seat,
+# knees down and apart, feet turned out; the kick, the feet whipping out and back together as
+# the arms reach full length; the glide again. The left leads the right a little, in arms and
+# legs, so the two are never a mirror.
 #
 # The limbs are placed in the body's own frame, frame by frame (`key_swim_frame`): the trunk
 # is keyed first and read back, then each hand and foot is put where the tables say, measured
@@ -2177,29 +2181,32 @@ SWIM_LAG = 0.025              # share of a stroke the right side follows the lef
 
 # share of the stroke -> number, round the loop (the last row runs on into the first)
 SWIM_TRUNK = {
-    "lean": [(0.00, 80.0), (0.18, 79.0), (0.32, 68.0), (0.42, 66.0), (0.56, 76.0), (0.70, 81.0)],
-    "sink": [(0.00, 0.0), (0.20, 0.0), (0.36, 0.035), (0.46, 0.04), (0.62, 0.0)],
-    "nod": [(0.00, -12.0), (0.20, -16.0), (0.34, -40.0), (0.46, -34.0), (0.58, -14.0), (0.72, -10.0)],
-    "chest": [(0.00, 0.0), (0.22, -4.0), (0.36, -12.0), (0.48, -6.0), (0.60, 2.0)],
+    "lean": [(0.00, 80.0), (0.20, 79.0), (0.36, 68.0), (0.48, 66.0), (0.62, 76.0), (0.78, 81.0)],
+    "sink": [(0.00, 0.0), (0.22, 0.0), (0.40, 0.035), (0.52, 0.04), (0.70, 0.0)],
+    "nod": [(0.00, -12.0), (0.22, -16.0), (0.38, -40.0), (0.50, -34.0), (0.64, -14.0), (0.80, -10.0)],
+    "chest": [(0.00, 0.0), (0.24, -4.0), (0.40, -12.0), (0.52, -6.0), (0.66, 2.0)],
 }
-# the left hand from the middle of the shoulders (x out, u ahead, f toward the bed)
-SWIM_HAND = [(0.00, (0.12, 0.24, 0.25)), (0.12, (0.13, 0.24, 0.25)), (0.24, (0.25, 0.19, 0.12)),
-             (0.34, (0.19, 0.06, 0.19)), (0.43, (0.08, 0.04, 0.24)), (0.54, (0.10, 0.14, 0.25)),
-             (0.66, (0.12, 0.24, 0.25))]
+# the left hand from the middle of the shoulders (x out, u ahead, f toward the bed): out ahead,
+# swept wide, down along the thigh (0.48), back under the belly and the chin, out ahead again
+SWIM_HAND = [(0.00, (0.12, 0.24, 0.25)), (0.12, (0.14, 0.24, 0.24)), (0.22, (0.27, 0.15, 0.13)),
+             (0.32, (0.30, -0.04, 0.10)), (0.42, (0.27, -0.24, 0.08)), (0.48, (0.25, -0.27, 0.10)),
+             (0.55, (0.19, -0.22, 0.16)), (0.64, (0.09, 0.00, 0.22)), (0.73, (0.08, 0.12, 0.26)),
+             (0.83, (0.10, 0.22, 0.25))]
 # where the left elbow aims: high and out through the pull, in under him on the way forward
-SWIM_ELBOW = [(0.00, (0.55, 0.10, 0.30)), (0.20, (0.45, 0.10, -0.10)), (0.34, (0.45, 0.05, -0.30)),
-              (0.44, (0.25, 0.05, 0.30)), (0.60, (0.55, 0.10, 0.30))]
-# the left ankle from the middle of the hips (x out, u toward the head, f toward the bed)
-SWIM_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.32, (0.06, -0.30, 0.00)), (0.42, (0.09, -0.22, -0.06)),
-             (0.50, (0.13, -0.14, -0.12)), (0.58, (0.20, -0.21, -0.05)), (0.67, (0.07, -0.30, 0.01))]
+SWIM_ELBOW = [(0.00, (0.55, 0.10, 0.30)), (0.22, (0.45, 0.05, -0.10)), (0.36, (0.40, -0.05, -0.30)),
+              (0.48, (0.40, -0.10, -0.10)), (0.60, (0.25, -0.05, 0.40)), (0.74, (0.45, 0.10, 0.30))]
+# the left ankle from the middle of the hips (x out, u toward the head, f toward the bed): the legs
+# stay long through the pull and draw up only once the hands are back under him
+SWIM_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.52, (0.06, -0.30, 0.00)), (0.62, (0.09, -0.22, -0.06)),
+             (0.70, (0.13, -0.14, -0.12)), (0.78, (0.20, -0.21, -0.05)), (0.87, (0.07, -0.30, 0.01))]
 # the left foot's turn: pointed down the leg (`point`), turned out (`out`)
 SWIM_FOOT_TURN = {
-    "point": [(0.00, 112.0), (0.34, 106.0), (0.44, 40.0), (0.52, 15.0), (0.60, 30.0), (0.68, 108.0)],
-    "out": [(0.00, 4.0), (0.36, 6.0), (0.46, 30.0), (0.56, 36.0), (0.66, 8.0)],
+    "point": [(0.00, 112.0), (0.54, 106.0), (0.64, 40.0), (0.72, 15.0), (0.80, 30.0), (0.88, 108.0)],
+    "out": [(0.00, 4.0), (0.56, 6.0), (0.66, 30.0), (0.76, 36.0), (0.86, 8.0)],
 }
 # where the left knee aims: at the bed, and out as the heels come up
-SWIM_KNEE = [(0.00, (0.10, -0.15, 0.50)), (0.36, (0.10, -0.15, 0.50)), (0.48, (0.35, -0.10, 0.45)),
-             (0.60, (0.30, -0.15, 0.45)), (0.70, (0.10, -0.15, 0.50))]
+SWIM_KNEE = [(0.00, (0.10, -0.15, 0.50)), (0.56, (0.10, -0.15, 0.50)), (0.68, (0.35, -0.10, 0.45)),
+             (0.80, (0.30, -0.15, 0.45)), (0.90, (0.10, -0.15, 0.50))]
 
 
 def loop_curve(points, s):
