@@ -319,6 +319,30 @@ Green: the server suite (566 unit, 220 world), fmt and clippy; all 24 client che
 Green after the spires: the server suite (566 unit, 220 world); all 25 client checks
 against the server branch.
 
+6. **Every solid in the zone checked for floating, and the bake fixed** (user: "check every
+   piece in the zone for that", then "go ahead with the bake fix and the check"; client
+   `16bdc63`, server `17c9643`). A scan (`tools/scan_floating_solids.gd`) ran the bake's
+   own loop over all 3,989 town and landmark solids and 53,584 planted ones. **Ten on the
+   Ossuary's dais were walked through**: when the dais became a floor on 2026-12-09, the five
+   rim spires, the three arch piers and two fallen stones were lifted onto it, 1 to 4.7 m
+   over the hillside, and the bake measured them from the hillside. A body on the dais
+   walked through them and could stand inside a spire, unseen but targetable (a small PvP
+   hiding spot). Nothing else in the zone was on a floor like that (the bridge rails, the
+   gate and crypt steps, the tors and the flora were fine). Fixed in the bake:
+   `ZoneObstacleBake.floor_under` takes the highest standable top under a solid, within
+   1 m of its underside, as the floor it is measured from, so anything set on a dais, a
+   deck or a tier is a wall there. It changed exactly 13 solids, all the Ossuary's (the ten
+   and the arch piers' footings). `check_standables.gd` gained **ON**: every solid of the
+   built scenery a body on a top would run into must be a wall, asked through the bake's
+   own functions; with the old rule planted back it fails on exactly the ten. Left by the
+   bake's rule and listed by the scan: 34 small bits between 1 and 2 m over the ground
+   (lanterns, sills, spits over fires, hides at the gnoll camp, a barn loft's edge, two
+   bandit lean-to edges, pieces of the road doors), passed through at head height; the user
+   was told and nothing was changed. Obstacles 44,806 prisms (30,554 walk), hash
+   `25838318e67a`. The checklist row "Walk into a spire on the dais" would have failed on
+   the previous build; it is 40 rows now. Green: the server suite (566 unit, 220 world), all
+   25 client checks.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.

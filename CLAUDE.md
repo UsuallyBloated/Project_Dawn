@@ -4528,6 +4528,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   reached; it caught a spire that cut off the Shepherd's Tor's upper tiers. Obstacles 44,806
   prisms, hash `5040e694d485`; the checklist 39 rows. Server suite 566 unit and 220 world, all
   25 client checks green. Session note section 14, item 5.
+  **Every solid in the zone checked for floating 2026-12-10, and the bake fixed** (user:
+  "check every piece in the zone for that", then "go ahead with the bake fix and the check";
+  client `16bdc63`, server `17c9643`, local): ten solids on the Ossuary's dais (rim spires,
+  arch piers, fallen stones) were walked through, and a body could stand inside a spire,
+  since the dais became a floor on 2026-12-09, because the bake measured them from the
+  hillside under it. `ZoneObstacleBake.floor_under` now measures a solid from the highest
+  standable top under it within 1 m of its underside (13 solids changed, all the
+  Ossuary's); `check_standables` gained ON (every solid a body on a top would run into is a
+  wall; fails on the ten with the old rule); `tools/scan_floating_solids.gd` lists the 34
+  head-height bits over the ground the bake walks under by its rule (left as they are).
+  Obstacles 44,806 prisms, hash `25838318e67a`; rule A11; checklist 40 rows. Server suite
+  and all 25 client checks green. Session note section 14, item 6.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
