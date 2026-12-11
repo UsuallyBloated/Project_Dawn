@@ -2161,11 +2161,11 @@ def key_crouch(rig, rest, frame, t):
 # looks like he has an actual swimming stroke... hands should be on opposite side of the body
 # and pull down to be parrallel with the thigh... Almost like a wing flapping"): each hand
 # sweeps out wide on its own side and round, arm nearly straight, down to lie along its thigh,
-# as the chest and head come up for a breath; the hands come back tucked in under the belly and
-# chest to meet under the chin, and shoot forward as the heels are drawn up toward the seat,
-# knees down and apart, feet turned out; the kick, the feet whipping out and back together as
-# the arms reach full length; the glide again. The left leads the right a little, in arms and
-# legs, so the two are never a mirror.
+# the head and chest staying down (no breath: the user, "Please take out the breathing"); the
+# hands come back tucked in under the belly and chest to meet under the chin, and shoot forward
+# as the heels are drawn up toward the seat, knees down and apart, feet turned out; the kick,
+# the feet whipping out and back together as the arms reach full length; the glide again. The
+# left leads the right a little, in arms and legs, so the two are never a mirror.
 #
 # The limbs are placed in the body's own frame, frame by frame (`key_swim_frame`): the trunk
 # is keyed first and read back, then each hand and foot is put where the tables say, measured
@@ -2180,11 +2180,12 @@ SWIM_SINK = 0.27              # how far the trunk is raised from the stand to li
 SWIM_LAG = 0.025              # share of a stroke the right side follows the left by
 
 # share of the stroke -> number, round the loop (the last row runs on into the first)
-SWIM_TRUNK = {
-    "lean": [(0.00, 80.0), (0.20, 79.0), (0.36, 68.0), (0.48, 66.0), (0.62, 76.0), (0.78, 81.0)],
-    "sink": [(0.00, 0.0), (0.22, 0.0), (0.40, 0.035), (0.52, 0.04), (0.70, 0.0)],
-    "nod": [(0.00, -12.0), (0.22, -16.0), (0.38, -40.0), (0.50, -34.0), (0.64, -14.0), (0.80, -10.0)],
-    "chest": [(0.00, 0.0), (0.24, -4.0), (0.40, -12.0), (0.52, -6.0), (0.66, 2.0)],
+SWIM_TRUNK = {   # no breath (the user, 2026-12-11: "Please take out the breathing"): the trunk and
+    # head stay down, only easing a little with the pull
+    "lean": [(0.00, 80.0), (0.40, 77.0), (0.70, 81.0)],
+    "sink": [(0.00, 0.0), (0.40, 0.01), (0.70, 0.0)],
+    "nod": [(0.00, -12.0), (0.40, -15.0), (0.75, -11.0)],
+    "chest": [(0.00, 0.0), (0.40, -3.0), (0.70, 1.0)],
 }
 # the left hand from the middle of the shoulders (x out, u ahead, f toward the bed): out ahead,
 # swept wide, down along the thigh (0.48), back under the belly and the chin, out ahead again
