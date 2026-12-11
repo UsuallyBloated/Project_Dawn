@@ -343,6 +343,79 @@ against the server branch.
    the previous build; it is 40 rows now. Green: the server suite (566 unit, 220 world), all
    25 client checks.
 
+## 15. Shipped to the deploy branches and exported (2026-12-10, night)
+
+The user: "I would like to play this on our regular server by morning", then "lets get
+everything current! do what testing you need to do."
+
+| | Before | After |
+|---|---|---|
+| Server deploy branch | `ba95f09` | `bf11514`, pushed |
+| Client deploy branch | `1f69a4a` (origin; 40 local record commits) | `cc3309f`, pushed |
+| The zip to send | `fb88546` | `builds/ProjectDawn-alpha-cc3309f.zip` (42,239,041 bytes) |
+| Minimum client | 0.4.0 | 0.5.0 |
+| Wire | PD_W0032 | PD_W0033 |
+
+- The client deploy branch's 40 local record commits were merged into `feat/swimming-air`
+  (clean); the server deploy branch had nothing the feature branch lacked. Both deploy
+  branches then fast-forwarded.
+- **0.5.0 on both sides** (`config::MIN_CLIENT_VERSION`, `NetProtocol.CLIENT_VERSION`; server
+  `bf11514`, client `8f7165d`): a 0.4.0 build draws no cliffs, crags, lakes, river, bridge or
+  tors and knows nothing of swimming, breath or poses. New test
+  `the_compiled_minimum_is_above_the_last_build_without_the_water`; the login test refuses
+  0.4.0.
+- **The tester files in the zip** were wrong for this build ("nothing can be stood on", falls
+  as a share of health, the Wraith Gate's cliff "kills"). The README now says what is new and
+  how falls and standing work; the checklist gains a tor, Scar Tarn and the bridge and current
+  (30 rows). The runbooks name 0.5.0.
+- **Verified on the deploy checkouts:** fmt, clippy, the whole server workspace (567 unit, 220
+  world, 5 auth, 5 persistence, 3 ledger, the migration and protocol suites), the DLL rebuilt
+  from `F:\Projects\server` by `addons/gdext_net/build.ps1` (md5 `7852c56e`), a headless
+  import, all 25 client checks.
+- **The export** came from a clean detached worktree at `cc3309f`, because the main checkout
+  holds the user's uncommitted edit to `town_rebuild_checklist.md`, which would have stamped
+  the build `-dirty`; restoring that file over the edit was refused by the permission
+  classifier, rightly. `[BuildStamp] stamped cc3309f (2026-12-11T05:03:41)`, `--export-release`,
+  no dirty or debug mark. Its `debug.log` header reads `Build cc3309f | branch HEAD | exported
+  2026-12-11T05:03:41 UTC | gdext 7852c56e (4554752 bytes)` (HEAD because detached; cosmetic).
+  The worktree was removed after.
+- **The zip, unpacked and run:** a headless boot of 300 frames exits 0 with no script error;
+  from inside the pack `check_wire_layer` (send_move takes 5 arguments), `check_standables` (59
+  tops, 0 failures), and the standing, pose-relay, breath-bar, swimming (22 checks), river,
+  town and plate-edge probes pass. The swimming and river probes each crashed once in the
+  engine's teardown after every check had passed (a camera RID and resources leaked at exit;
+  a second swimming run exited 0): a probe shutdown fault, not the game.
+- **The boot, rehearsed** on a copy of the dev database with a throwaway key and its own ports:
+  `starting projectdawn-server build="bf11514" ... min_client=0.5.0 dev_cmds=false roamers=on
+  terrain=400x400 cells of 10 m, floor 0, hash f38b0f870655 obstacles=44806 prisms (30554 walk,
+  32174 sight), hash 25838318e67a`, then `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1
+  (the Coldrun)`, `wandering wildlife roamers=on slots=66 animals=84`, `loaded persisted corpses
+  count=13`, `ledger check mismatches=0`, no error.
+- Not in it: the Gnome animation branch (another session's work, in progress; the pose relay
+  draws poses on the capsule, and the clips have to take over there before it merges).
+
+### The R720 steps (the user's, in the morning)
+
+Everyone logged out first. No migration, so the backup is only the usual precaution.
+
+```
+sudo -u projectdawn -H bash
+cd /opt/projectdawn/src && git pull && cargo build --release
+exit
+sudo systemctl stop projectdawn
+sudo -u projectdawn cp /opt/projectdawn/src/target/release/projectdawn-server /opt/projectdawn/projectdawn-server
+sudo systemctl start projectdawn
+journalctl -u projectdawn -n 30 --no-pager
+```
+
+The boot line must read `build="bf11514"`, `min_client=0.5.0`, `dev_cmds=false`, `roamers=on`,
+`terrain=400x400 cells of 10 m, floor 0, hash f38b0f870655` and `obstacles=44806 prisms (30554
+walk, 32174 sight), hash 25838318e67a`, then the `water` line and `ledger check mismatches=0`.
+From that start the `fb88546` zip is refused at login, so `ProjectDawn-alpha-cc3309f.zip` goes
+to every tester in the same hour. A character saved where a lake is now loads on its bed and
+swims up (30 seconds of air is plenty); one saved inside a new crag is stood clear by the
+server.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
@@ -352,5 +425,5 @@ against the server branch.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
 - Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
   renders and on the tors with their spires.
-- Still flagged: Enduring Breath, the minimum client not raised. Nothing is shipped: the user's
-  "we arent done yet" stands.
+- Still flagged: Enduring Breath. Shipped to the deploy branches on 2026-12-10 (section 15);
+  the R720 redeploy and the zip to the testers are the user's, in the morning.

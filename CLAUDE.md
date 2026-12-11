@@ -205,7 +205,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0032** (`crates/protocol`; since the December bump, 2026-11-30); the client
+  protocol is **PD_W0033** (`crates/protocol`; since the water build, 2026-12-10); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -4540,6 +4540,34 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   head-height bits over the ground the bake walks under by its rule (left as they are).
   Obstacles 44,806 prisms, hash `25838318e67a`; rule A11; checklist 40 rows. Server suite
   and all 25 client checks green. Session note section 14, item 6.
+  **MERGED, PUSHED AND EXPORTED 2026-12-10 (user: "I would like to play this on our regular
+  server by morning", then "lets get everything current!"), pending the R720 redeploy and the
+  playtest.** Everything on `feat/swimming-air` (the cliffs, crags, mountains' foot, the two
+  lakes and the Coldrun, swimming slices 1 and 2 with air and drowning, the glide and the dive
+  key, the pose relay, standing on scenery with the server's jump, the tors and their spires,
+  the bake fix) is on both deploy branches, pushed: server `bf11514`, client `cc3309f`. The
+  minimum client is **0.5.0** on both sides (test
+  `the_compiled_minimum_is_above_the_last_build_without_the_water`), so the `fb88546` zip is
+  refused at login from the redeploy on. Wire `PD_W0033`, no migration, no SQL. The zip:
+  `builds/ProjectDawn-alpha-cc3309f.zip` (stamped `cc3309f`, a release export, DLL `7852c56e`
+  built from the deploy branch), exported from a clean detached worktree so the user's
+  uncommitted `town_rebuild_checklist.md` edit stayed untouched (its `debug.log` header reads
+  `branch HEAD`). Unpacked and run: a clean headless boot, and the wire-layer check, the
+  standing, pose-relay, breath-bar, swimming, river, town and plate-edge probes and
+  `check_standables` all pass from inside it (two probes crash in the engine's teardown after
+  every check passed, a camera leaked at exit; not the game). Verified on the deploy checkouts:
+  all 25 client checks, fmt, clippy and the whole server workspace (567 unit, 220 world, auth,
+  ledger, migration, protocol). Rehearsed on a copy of the dev database: boot line
+  `build="bf11514" min_client=0.5.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m,
+  floor 0, hash f38b0f870655 obstacles=44806 prisms (30554 walk, 32174 sight), hash
+  25838318e67a`, then `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)`,
+  `ledger check mismatches=0`. The tester README and checklist in the zip are rewritten for it
+  (30 rows). Not in it: the Gnome animation branch (another session's, and it needs the pose
+  relay's capsule poses handed to its clips first). Left: the redeploy (the usual stop, copy,
+  start; the boot line above) and the zip to every tester in the same hour; then
+  `terrain_and_swimming_checklist.md`, `swimming_air_checklist.md`, `pose_relay_checklist.md`
+  and `standing_on_scenery_checklist.md`. `feat/public-hosting` merges the deploy branch in
+  again (its convention). Session note section 15.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4798,6 +4826,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   client `74a079e`; the terrain entry above has it): swimming, wading, air and the fall cushion
   work in it as in a lake, against a level that falls along the river; the current carries
   swimmers only and never trains Swimming (rule A10).
+  **MERGED, PUSHED AND EXPORTED 2026-12-10 with the terrain, pending the R720 redeploy** (server
+  `bf11514`, client `cc3309f`, zip `ProjectDawn-alpha-cc3309f.zip`, minimum client 0.5.0,
+  `PD_W0033`; the terrain entry above has the boot line and what is left).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
