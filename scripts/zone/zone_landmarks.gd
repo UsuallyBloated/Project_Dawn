@@ -20,6 +20,11 @@ extends ZoneDressing
 # across the zone (0: always).
 const CAMP_RANGE := 1100.0
 const LANDMARK_RANGE := 0.0
+# Standing on scenery (docs/design/standing_on_scenery.md): a step rises no more
+# than this, under the half metre a body steps up (world/obstacles.rs STEP_UP).
+const STEP_RISE := 0.45
+# How far the Ossuary's dais is set down into its hillside.
+const DAIS_SUNK := 5.0
 
 const MOSSY_STONE := Color(0.40, 0.43, 0.37)
 const BONE_STONE := Color(0.80, 0.77, 0.67)
@@ -47,6 +52,8 @@ func _build() -> void:
 	_build_doors()
 	_build_overlook()
 	_build_milestones()
+	_build_coldrun_bridge()
+	_build_lookout_tors()
 
 
 func _site(site_name: String) -> Vector2:
@@ -156,21 +163,31 @@ func _build_ossuary() -> void:
 	var b := LowPoly.new(121)
 	var rng := _rng(121)
 	var at := ZoneLayout.OSSUARY_RUIN
+	# What stands within the dais stands on its floor, not on the hillside
+	# under it (a foot sunk under the floor would stand up through it as a
+	# wall nobody sees; tools/check_standables.gd).
+	var dais_top := ground(at) + 0.9
+	var on_dais := func(p: Vector2) -> float:
+		return maxf(0.0, dais_top - ground(p)) if p.distance_to(at) < 30.5 else 0.0
 	ZoneProps.spire(b, stand(at), 3.4, 46.0, BONE_STONE)
 	var ring := 9
 	for i in ring:
 		var p := _around(at, 24.0 + rng.randf_range(-3, 3), i * TAU / ring + rng.randf_range(-0.1, 0.1))
-		ZoneProps.spire(b, stand(p, rng.randf() * TAU), rng.randf_range(1.6, 2.5), rng.randf_range(20.0, 36.0), BONE_STONE, i % 3 == 1)
+		ZoneProps.spire(b, stand(p, rng.randf() * TAU, on_dais.call(p)), rng.randf_range(1.6, 2.5), rng.randf_range(20.0, 36.0), BONE_STONE, i % 3 == 1)
 	for i in 3:
 		var p := _around(at, 13.0, i * TAU / 3.0 + 0.5)
-		ZoneProps.arch(b, stand(p, i * TAU / 3.0 + 0.5), 9.0, 6.0, 1.6, 1.8, BONE_STONE.darkened(0.06), 7)
-	# The dais the spires stand on: a floor, not an obstacle.
-	b.solid = false
-	b.column(stand(at), 30.0, 28.0, 0.9, 12, BONE_STONE.darkened(0.18))
-	b.solid = true
+		ZoneProps.arch(b, stand(p, i * TAU / 3.0 + 0.5, on_dais.call(p)), 9.0, 6.0, 1.6, 1.8, BONE_STONE.darkened(0.06), 7)
+	# The dais the spires stand on, a floor (docs/design/standing_on_scenery.md):
+	# 0.9 m over the ground at its middle and set down into the hillside, so
+	# its west side is level with the slope and walked onto, and its east side
+	# is a plinth over the falling ground, a drop.
+	b.standable = true
+	b.column(stand(at, 0.0, -DAIS_SUNK), 30.0, 29.6, 0.9 + DAIS_SUNK, 12, BONE_STONE.darkened(0.18))
+	b.standable = false
+	# Fallen stones, those on the dais lying on its floor.
 	for i in 12:
 		var p := _around(at, rng.randf_range(8, 40), rng.randf() * TAU)
-		b.blob(stand(p, rng.randf() * TAU, 0.3), Vector3(1.3, 0.9, 1.1) * rng.randf_range(0.7, 1.6), 0.25, BONE_STONE)
+		b.blob(stand(p, rng.randf() * TAU, 0.3 + on_dais.call(p)), Vector3(1.3, 0.9, 1.1) * rng.randf_range(0.7, 1.6), 0.25, BONE_STONE)
 	add_piece(b, "Ossuary", LANDMARK_RANGE)
 
 
@@ -188,14 +205,15 @@ func _build_wraith_gate() -> void:
 	# The arch runs north to south, so its opening faces west and east.
 	var xf := stand(at, PI * 0.5)
 	ZoneProps.arch(b, xf, span, pier, 6.0, 7.0, ZoneProps.STONE_DARK, 11)
-	# The steps under the arch: a floor, not an obstacle.
-	b.solid = false
+	# The steps under the arch, a floor (docs/design/standing_on_scenery.md):
+	# each rises STEP_RISE, a step a body takes.
+	b.standable = true
 	for step in 3:
 		# Each step stands on the one below (sunk a finger into it) and not on
 		# the ground, where three undersides would lie in one plane.
-		var foot := 0.0 if step == 0 else 0.6 * step - 0.02
-		b.box(xf.translated_local(Vector3(0, foot, 0)), Vector3(span + 18.0 - step * 4.0, 0.6 * (step + 1) - foot, 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
-	b.solid = true
+		var foot := 0.0 if step == 0 else STEP_RISE * step - 0.02
+		b.box(xf.translated_local(Vector3(0, foot, 0)), Vector3(span + 18.0 - step * 4.0, STEP_RISE * (step + 1) - foot, 16.0 - step * 3.0), ZoneProps.STONE_DARK.lightened(0.04 * step))
+	b.standable = false
 	for i in 6:
 		var p := at + Vector2(rng.randf_range(-34, 34), rng.randf_range(-44, 44))
 		if absf(p.y - at.y) < 18.0 and absf(p.x - at.x) < 8.0:
@@ -248,11 +266,17 @@ func _build_crypt() -> void:
 			b.column(stand(p), 0.7, 0.6, rng.randf_range(2.5, 6.0), 6, ZoneProps.STONE_PALE.darkened(0.15))
 	b.box(stand(at), Vector3(1.6, 1.1, 3.2), ZoneProps.STONE_DARK)
 	b.box(stand(at + Vector2(1.0, 0.4), 0.35, 0.7) * Transform3D(Basis(Vector3(0, 0, 1), -0.5), Vector3.ZERO), Vector3(1.8, 0.25, 3.4), ZoneProps.STONE_DARK.lightened(0.08))
-	# The two steps up to the crypt's door: a floor, not an obstacle.
-	b.solid = false
-	b.box(stand(at + Vector2(0, -19.0)), Vector3(4.0, 0.5, 3.0), MOSSY_STONE)
-	b.box(stand(at + Vector2(0, -22.0)), Vector3(4.0, 0.25, 3.0), MOSSY_STONE)
-	b.solid = true
+	# The two steps up to the crypt's door, a floor: the lower one STEP_RISE
+	# over the ground at its south edge, the upper one STEP_RISE over that
+	# (the ground falls to the south, so each is set by the one below it).
+	b.standable = true
+	var low := at + Vector2(0, -22.0)
+	var high := at + Vector2(0, -19.0)
+	var low_top := ground(low + Vector2(0, -1.5)) + STEP_RISE * 0.6
+	var high_top := low_top + STEP_RISE
+	_slab(b, low, Vector2(4.0, 3.0), 0.0, low_top, MOSSY_STONE)
+	_slab(b, high, Vector2(4.0, 3.0), 0.0, high_top, MOSSY_STONE.lightened(0.03))
+	b.standable = false
 	add_piece(b, "BrokenCrypt", 1800.0)
 
 
@@ -560,6 +584,341 @@ func _build_overlook() -> void:
 	ZoneProps.standing_stone(b, stand(at + Vector2(-3.0, -1.5), 0.6), 1.3, 4.6, 0.06)
 	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6))
 	add_piece(b, "Overlook", 900.0)
+
+
+# A stone bridge over the Coldrun's lower reach, north to south across it
+# (docs/design/standing_on_scenery.md). Everything here is a floor: the deck
+# (its underside clears a swimmer's head, so the river can be swum under it),
+# the piers it stands on (walls to a swimmer, their tops under the deck), the
+# rails along it (walls to a body on the deck, more than a step over it) and
+# the steps down off each end to the banks. The heights are the bank's and the
+# river's own (data/zone_layout.gd RIVERS; the author's report checks them).
+func _build_coldrun_bridge() -> void:
+	const DECK := 29.0
+	const THICK := 0.3
+	const WIDTH := 4.0
+	const NORTH_END := 708.0
+	const SOUTH_END := 678.0
+	var b := LowPoly.new(251)
+	var x := ZoneLayout.COLDRUN_BRIDGE.x
+	b.standable = true
+	var mid := Vector2(x, (NORTH_END + SOUTH_END) * 0.5)
+	_slab(b, mid, Vector2(WIDTH, NORTH_END - SOUTH_END), DECK - THICK, DECK, ZoneProps.STONE_PALE.darkened(0.08))
+	for side in [-1.0, 1.0]:
+		var rail := Vector2(x + side * (WIDTH * 0.5 - 0.15), mid.y)
+		_slab(b, rail, Vector2(0.24, NORTH_END - SOUTH_END - 0.4), DECK - 0.02, DECK + 0.9, ZoneProps.STONE_PALE.darkened(0.16))
+	for z in [686.0, 693.0, 700.0]:
+		var pier := Vector2(x, z)
+		_slab(b, pier, Vector2(WIDTH - 0.6, 1.2), ground(pier) - 0.5, DECK - THICK + 0.01, ZoneProps.STONE_DARK)
+	# Steps down to the banks: two at the north end, one at the south.
+	_slab(b, Vector2(x, NORTH_END + 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
+	_slab(b, Vector2(x, NORTH_END + 1.8), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 1.8)) - 0.6, DECK - 2.0 * STEP_RISE, ZoneProps.STONE_PALE.darkened(0.14))
+	_slab(b, Vector2(x, SOUTH_END - 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, SOUTH_END - 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
+	b.standable = false
+	add_piece(b, "ColdrunBridge", 1200.0)
+
+
+# Two stepped tors, lookouts in the open fields near the town
+# (docs/design/standing_on_scenery.md): eleven tiers of weathered stone, each
+# rising a jump or a step over the one below (TOR_TIERS), each set well off the
+# middle of the one below on a turning heading, so the climb winds round the
+# tor. A tier is an angular flat-topped block with straight sides (the obstacle
+# bake makes a solid its outline from above and its highest point, so a lumpy
+# top would be a floor in the air) and its top edge chiselled a little, with a
+# smaller block shouldered against it a hand's breadth lower (TOR_LEDGE), so no
+# tier reads as a disc. Weathered spires stand on the upper tiers for a broken
+# skyline. Round the foot, tall slabs leaning away, boulders and scree a body
+# walks through. The first tier's top is set from the highest
+# ground under the tor, so it is a jump from its high side.
+const TOR_TIERS := [
+	# [radius on the map, rise over the floor below it]
+	# (a jump's rise plus TOR_LEDGE stays within check_standables.gd's JUMP_REACH)
+	[10.5, 0.8], [9.5, STEP_RISE], [8.6, 0.85], [7.7, STEP_RISE], [6.8, 0.85], [6.0, STEP_RISE],
+	[5.2, 0.85], [4.4, STEP_RISE], [3.6, 0.85], [2.9, STEP_RISE], [2.2, 0.85]]
+# How far each tier's middle sits off the one below, and how far the heading
+# it sits off on turns from one tier to the next.
+const TOR_SHIFT := 1.2
+const TOR_TURN := 2.1
+# The chiselled band round a tier's top edge.
+const TOR_BEVEL := 0.12
+# How far under its tier's top the shouldered block's top sits.
+const TOR_LEDGE := 0.12
+# How far a tier's outline can reach from its middle, as a share of its radius
+# (`_rock_outline`: 1.08 at most, stretched 1.3 at most).
+const TOR_REACH := 1.41
+const TOR_STONE := Color(0.50, 0.49, 0.45)
+# The spires (`_tor_spires`): the first tier that carries one (counted from 0,
+# so the third), how often a tier carries two, and how deep a spire is rooted
+# under its tier's top.
+const TOR_SPIRE_FROM := 2
+const TOR_SPIRE_PAIR := 0.35
+const TOR_SPIRE_ROOT := 0.25
+# How far a spire's foot bulges past its radius at most (an uneven foot).
+const TOR_SPIRE_BULGE := 1.15
+# How far inside its tier's outline a spire's middle stands at least.
+const TOR_SPIRE_INSET := 0.2
+# The gap a spire leaves between itself and every tier and shoulder above it: a
+# body's width and a little, so the ledge round each tier stays a way round.
+const TOR_SPIRE_PASSAGE := 0.9
+
+
+func _build_lookout_tors() -> void:
+	var b := LowPoly.new(261)
+	var rng := _rng(261)
+	var n := 0
+	for at in ZoneLayout.LOOKOUT_TORS:
+		var reach: float = TOR_TIERS[0][0] + 0.5
+		var high := -INF
+		var low := INF
+		for i in 7:
+			for j in 7:
+				var q: Vector2 = at + Vector2(i - 3, j - 3) * (reach / 3.0)
+				if q.distance_to(at) > reach:
+					continue
+				var g := ground(q)
+				high = maxf(high, g)
+				low = minf(low, g)
+		var mid: Vector2 = at
+		var heading := rng.randf() * TAU
+		var floor_y := high
+		var outlines: Array[PackedVector2Array] = []
+		var shoulders: Array[PackedVector2Array] = []
+		var floors: Array[float] = []
+		b.standable = true
+		var k := 0
+		for tier in TOR_TIERS:
+			if k > 0:
+				mid += Vector2.from_angle(heading) * TOR_SHIFT
+				heading += TOR_TURN
+			floor_y += float(tier[1])
+			var radius := float(tier[0])
+			var color := TOR_STONE.darkened(0.025 * k + rng.randf_range(-0.03, 0.03))
+			var outline := _rock_outline(rng, mid, radius)
+			_rock_tier(b, outline, low - 1.0 - 0.1 * k, floor_y, color, rng)
+			var shoulder := mid + Vector2.from_angle(rng.randf() * TAU) * radius * 0.75
+			var shoulder_outline := _rock_outline(rng, shoulder, radius * 0.5)
+			_rock_tier(b, shoulder_outline, low - 1.05 - 0.1 * k, floor_y - TOR_LEDGE, color.darkened(0.05), rng)
+			outlines.append(outline)
+			shoulders.append(shoulder_outline)
+			floors.append(floor_y)
+			k += 1
+		b.standable = false
+		_tor_spires(b, _rng(262 + n), at, low - 1.0, outlines, shoulders, floors)
+		_tor_dressing(b, rng, at, float(TOR_TIERS[0][0]), heading + n)
+		n += 1
+	add_piece(b, "LookoutTors", 900.0)
+
+
+# A convex outline of six corners round `mid` (map), `radius` give or take a
+# fifth, longer one way than the other. Convex because the bake
+# takes a solid's outline as the hull of its corners: a notch would be floor
+# in the air.
+func _rock_outline(rng: RandomNumberGenerator, mid: Vector2, radius: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var stretch := rng.randf_range(1.0, 1.3)
+	var turn := rng.randf() * TAU
+	for i in 6:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / 6.0
+		var r := radius * rng.randf_range(0.8, 1.08)
+		var v := Vector2(cos(a) * r * stretch, sin(a) * r).rotated(turn)
+		pts.append(mid + v)
+	return ZoneObstacleBake.convex_hull(pts)
+
+
+# Stone spires on the upper tiers, for a broken skyline: on each tier from
+# TOR_SPIRE_FROM up to the one under the top, a weathered pillar (now and then
+# two) rooted in the tier's top at its outer rim, on the side away from the tier
+# above, so the ledge the climb crosses stays open; tools/check_tor_climb.gd
+# walks the climb with them in place. Their own random stream, so the tiers'
+# shapes do not move with them. Each a solid nobody stands on, rooted to `root`
+# (under the ground) like the tiers.
+func _tor_spires(b: LowPoly, rng: RandomNumberGenerator, at: Vector2, root: float, outlines: Array[PackedVector2Array], shoulders: Array[PackedVector2Array], floors: Array[float]) -> void:
+	for k in range(TOR_SPIRE_FROM, outlines.size() - 1):
+		var count := 2 if rng.randf() < TOR_SPIRE_PAIR else 1
+		var placed: Array[Vector2] = []
+		for s in count:
+			var r := rng.randf_range(0.6, 0.95) * (0.75 if s > 0 else 1.0)
+			var keep_off: Array = []
+			for j in range(k + 1, outlines.size()):
+				keep_off.append(outlines[j])
+				keep_off.append(shoulders[j])
+			var spot := _spire_spot(rng, r * TOR_SPIRE_BULGE, outlines[k], keep_off, placed)
+			if is_nan(spot.x):
+				continue
+			placed.append(spot)
+			var tall := (rng.randf_range(2.4, 3.4) + 0.15 * k) * (0.7 if s > 0 else 1.0)
+			var away := (spot - at).normalized()
+			var lean := (away + Vector2.from_angle(rng.randf() * TAU) * 0.5).normalized() * tall * rng.randf_range(0.03, 0.08)
+			var color := TOR_STONE.darkened(0.04 + 0.02 * k + rng.randf_range(-0.03, 0.03))
+			_spire(b, rng, spot, root, floors[k], tall, r, lean, color)
+
+
+# One spire: a weathered pillar of six uneven sides from `foot_y` (a tier's
+# top) up `tall`, about `r` round at its foot and half that at its head, the
+# head moved `lean` on the map and broken off on a slant; and under it a root of
+# the same sides down to `root_y`, inside the tor: a spire standing against a
+# tier's edge shows its root down the rock face below it, not a gap. (The bake
+# makes it a wall from the tier it rests on either way, ZoneObstacleBake
+# floor_under.)
+func _spire(b: LowPoly, rng: RandomNumberGenerator, spot: Vector2, root_y: float, foot_y: float, tall: float, r: float, lean: Vector2, color: Color) -> void:
+	const SIDES := 6
+	var yaw := rng.randf() * TAU
+	var slant := Vector2.from_angle(rng.randf() * TAU) * tall * rng.randf_range(0.08, 0.16)
+	var waist := rng.randf_range(0.6, 0.75)
+	var crown := rng.randf_range(0.38, 0.55)
+	var root: Array[Vector3] = []
+	var foot: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	var head: Array[Vector3] = []
+	for i in SIDES:
+		var d := Vector2.from_angle(yaw + TAU * (i + rng.randf_range(-0.2, 0.2)) / SIDES)
+		var bulge := rng.randf_range(0.85, TOR_SPIRE_BULGE)
+		root.append(ZoneLayout.to_world(spot + d * r * 0.9, root_y))
+		foot.append(ZoneLayout.to_world(spot + d * r * bulge, foot_y - TOR_SPIRE_ROOT))
+		var m := spot + lean * 0.5 + d * r * waist * rng.randf_range(0.9, 1.1)
+		mid.append(ZoneLayout.to_world(m, foot_y + tall * 0.55))
+		var h := spot + lean + d * r * crown * rng.randf_range(0.85, 1.15)
+		# The broken top: a slanted cut, lower on one side.
+		head.append(ZoneLayout.to_world(h, foot_y + tall + (d * r * crown).dot(slant.normalized()) * slant.length() / maxf(r * crown, 0.01)))
+	var cap := Vector3.ZERO
+	for v in head:
+		cap += v
+	cap /= SIDES
+	var low_inside := ZoneLayout.to_world(spot, (root_y + foot_y) * 0.5)
+	var high_inside := ZoneLayout.to_world(spot + lean * 0.5, foot_y + tall * 0.5)
+	b.solid_begin()
+	for i in SIDES:
+		var j := (i + 1) % SIDES
+		var shade := color.darkened(rng.randf_range(0.0, 0.16))
+		b.outward_quad(root[i], root[j], foot[j], foot[i], low_inside, shade)
+		b.outward_quad(foot[i], foot[j], mid[j], mid[i], high_inside, shade)
+		b.outward_quad(mid[i], mid[j], head[j], head[i], high_inside, shade.lightened(0.04))
+		b.outward_tri(head[i], head[j], cap, high_inside, color.lightened(0.1))
+	b.solid_end(0.8)
+
+
+# A spot for a spire of radius `r` on the top `outline`: its middle inside it
+# by TOR_SPIRE_INSET (so a spire may stand against the tier's edge, its root
+# showing down the side), clear of each of `keep_off` (every tier above and
+# its shoulder, the next tier first) by TOR_SPIRE_PASSAGE, and clear of the spires `placed`;
+# of a few tries, the one furthest from the tier above. NAN when none will do.
+func _spire_spot(rng: RandomNumberGenerator, r: float, outline: PackedVector2Array, keep_off: Array, placed: Array[Vector2]) -> Vector2:
+	var above: PackedVector2Array = keep_off[0]
+	var above_mid := Vector2.ZERO
+	for p in above:
+		above_mid += p
+	above_mid /= above.size()
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in outline:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var best := Vector2(NAN, NAN)
+	var best_d := -INF
+	for i in 400:
+		var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		if _inside_by(outline, q) < TOR_SPIRE_INSET:
+			continue
+		var clear := true
+		for other in keep_off:
+			if _inside_by(other, q) > -(r + TOR_SPIRE_PASSAGE):
+				clear = false
+		for p in placed:
+			if p.distance_to(q) < 2.0 * r + 0.3:
+				clear = false
+		if not clear:
+			continue
+		var d := q.distance_to(above_mid)
+		if d > best_d:
+			best_d = d
+			best = q
+	return best
+
+
+# How far `q` is inside the convex `outline` (negative: outside it by that much).
+static func _inside_by(outline: PackedVector2Array, q: Vector2) -> float:
+	var n := outline.size()
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	mid /= n
+	var inside := INF
+	for i in n:
+		var a := outline[i]
+		var e := outline[(i + 1) % n] - a
+		var normal := Vector2(e.y, -e.x).normalized()
+		if (mid - a).dot(normal) < 0.0:
+			normal = -normal
+		inside = minf(inside, (q - a).dot(normal))
+	return inside
+
+
+# One tier: `outline` (map) stood from `y_from` to `y_to` (world heights),
+# straight sides, a flat top whose edge is cut back by TOR_BEVEL. Each side its
+# own shade, the top lighter.
+func _rock_tier(b: LowPoly, outline: PackedVector2Array, y_from: float, y_to: float, color: Color, rng: RandomNumberGenerator) -> void:
+	var count := outline.size()
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	mid /= count
+	var bottom: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	var top: Array[Vector3] = []
+	for p in outline:
+		bottom.append(ZoneLayout.to_world(p, y_from))
+		edge.append(ZoneLayout.to_world(p, y_to - TOR_BEVEL))
+		var inset := p + (mid - p).normalized() * TOR_BEVEL
+		top.append(ZoneLayout.to_world(inset, y_to))
+	var centre := ZoneLayout.to_world(mid, y_to)
+	var inside := ZoneLayout.to_world(mid, (y_from + y_to) * 0.5)
+	b.solid_begin()
+	for i in count:
+		var j := (i + 1) % count
+		var shade := color.darkened(rng.randf_range(0.0, 0.16))
+		b.outward_quad(bottom[i], bottom[j], edge[j], edge[i], inside, shade)
+		b.outward_quad(edge[i], edge[j], top[j], top[i], inside, shade.lightened(0.05))
+		b.outward_tri(top[i], top[j], centre, inside, color.lightened(0.08))
+	b.solid_end(1.0)
+
+
+# Round a tor's foot: three tall slabs leaning out from it on headings well
+# apart, a few boulders, and scree a body walks through. Each slab and boulder
+# stands clear of the first tier's outline, so it is no solid inside a floor
+# (check_standables.gd HIDDEN).
+func _tor_dressing(b: LowPoly, rng: RandomNumberGenerator, at: Vector2, radius: float, heading: float) -> void:
+	for i in 3:
+		var a := heading + i * TAU / 3.0 + rng.randf_range(-0.3, 0.3)
+		# Past the first tier's widest reach by more than the slab's own depth.
+		var p := at + Vector2.from_angle(a) * (radius * TOR_REACH + 3.0 + rng.randf_range(0.0, 1.0))
+		var tall := rng.randf_range(4.0, 6.5)
+		var foot := ZoneLayout.to_world(p, ground(p) - 0.3)
+		var out := foot - ZoneLayout.to_world(at, foot.y)
+		out = out.normalized()
+		var tilt := rng.randf_range(0.12, 0.25)
+		var up := (Vector3.UP * cos(tilt) + out * sin(tilt)).normalized()
+		var side := up.cross(out).normalized()
+		var lean := Transform3D(Basis(side, up, side.cross(up)), foot)
+		b.blob(lean * Transform3D(Basis(), Vector3(0, tall * 0.5, 0)), Vector3(1.7, tall * 0.5, 0.8) * rng.randf_range(0.9, 1.1), 0.15, TOR_STONE.darkened(0.12))
+	for i in 4:
+		var a := heading + PI / 3.0 + i * TAU / 4.0 + rng.randf_range(-0.4, 0.4)
+		var p := at + Vector2.from_angle(a) * (radius * TOR_REACH + 2.8 + rng.randf_range(0.0, 1.5))
+		var s := rng.randf_range(1.2, 2.2)
+		b.blob(stand(p, rng.randf() * TAU, s * 0.35), Vector3(1.1, 0.8, 1.0) * s * 0.5, 0.25, TOR_STONE.darkened(rng.randf_range(0.05, 0.18)))
+	b.solid = false
+	for i in 26:
+		var a := rng.randf() * TAU
+		var p := at + Vector2.from_angle(a) * (radius * rng.randf_range(1.0, TOR_REACH) + rng.randf_range(0.2, 2.0))
+		var s := rng.randf_range(0.12, 0.3)
+		b.blob(stand(p, rng.randf() * TAU, s * 0.3), Vector3(1.2, 0.7, 1.0) * s, 0.3, TOR_STONE.darkened(rng.randf_range(0.0, 0.2)))
+	b.solid = true
+
+
+# A flat-topped block on the map: `size` across (map x and z), from `y_from`
+# to `y_to` (world heights), turned `yaw` radians on the map.
+func _slab(b: LowPoly, at: Vector2, size: Vector2, y_from: float, y_to: float, color: Color, yaw: float = 0.0) -> void:
+	var xf := LowPoly.at(ZoneLayout.to_world(at, y_from), ZoneLayout.yaw_to_world(yaw))
+	b.box(xf, Vector3(size.x, y_to - y_from, size.y), color)
 
 
 # A stone every MILESTONE_GAP metres along each road, on its right-hand edge.

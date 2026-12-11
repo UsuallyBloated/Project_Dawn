@@ -77,8 +77,11 @@ No wire change, no DLL rebuild, no migration, no SQL.
 
 ### 4.1 What is solid
 
-A prism **stands in a body's way** (`WALK`) when it comes down to within 1.0 m of the ground
-under it and rises at least 0.3 m above it. So a crown, a roof's overhang, a gate's lintel
+A prism **stands in a body's way** (`WALK`) when it comes down to within 1.0 m of the floor
+under it and rises at least 0.3 m above it. The floor is the ground, or (since 2026-12-10)
+the highest standable top under it within 1.0 m of its underside
+(`ZoneObstacleBake.floor_under`): a spire set on the Ossuary's dais is a wall there, where it
+was walked through when the bake measured from the hillside under the dais. So a crown, a roof's overhang, a gate's lintel
 and an arch's span do not, and anything under shin height is stepped over. Everything else
 does: trunks, bushes, scrub, boulders, bones, walls, towers, gate piers, houses, sheds'
 posts, tents, palisade stakes, standing stones, spires, fences, barrels, crates, signposts,

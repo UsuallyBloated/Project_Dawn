@@ -18,7 +18,7 @@ const DROPS := [
 	[Vector2(400, 400), "the seam where four chunks meet"],
 	[Vector2(-400, 0), "a seam on the west road"],
 	[Vector2(1700, 0), "the Wraith Gate plateau"],
-	[Vector2(-1740, 90), "the western hills' crest"],
+	[Vector2(-1722, 70), "the western hills' crest, outside the Ossuary's dais"],
 	[Vector2(-1480, -60), "the Sunken Barrow's floor"],
 	[Vector2(0, 900), "the pass's floor"],
 	[Vector2(20, -1500), "the war camp's shelf"],

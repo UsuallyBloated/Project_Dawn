@@ -251,7 +251,9 @@ scenery, baked and compiled in). The server takes every step itself and turns it
 stops it at a solid, so a client that ignores its own obstacles is held at the server's. No
 step crosses a solid, however fast or however squeezed. Everything put somewhere without
 walking there (a login, a respawn, a port, a resurrection summon, a spawn, a landing) stands
-at a point clear of every solid that a body can also walk away from, and a pet is summoned
+at a point clear of every solid that a body can also walk away from, and that its feet could
+have taken it to from where it was asked (never the top of a cliff over it: at the mountains'
+foot that is outside the zone), and a pet is summoned
 on its owner's side of a wall. Nothing targeted reaches through a solid: every sight check
 asks the ground, and the ground carries what stands on it. And nothing in the zone closes
 ground a body could be put on and never leave. Why: a modified client that walked through
@@ -272,7 +274,147 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_file_round_trips_and_a_damaged_one_is_refused`,
 `a_body_moved_out_of_a_solid_is_stood_on_a_floor`,
 `a_line_from_inside_a_crown_sees_out_and_other_solids_still_block`,
-`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`
+`a_falling_body_turned_past_the_edge_by_a_solid_is_not_set_down_inside_it`,
+`a_body_put_out_of_a_rock_at_a_cliff_foot_is_not_put_on_the_cliff_top`,
+`nobody_is_put_out_of_the_zone` (every solid near the zone's edge, a body put inside it: 41 of
+237,947 bodies put inside solids on walkable ground were set on the mountains before
+2026-12-10)
+
+### A7. Water is the server's
+Where water is, and what it does to a body, is the server's own (`data/waters.toml`, held to
+the client's `ZoneLayout.WATERS` by `tools/check_water_lockstep.gd`). A body in water deeper
+than its draft is carried by the server between the bed and the floating height at a
+swimmer's share of its run speed: no vertical a client sends puts it above the one or under
+the other, and on dry ground a vertical moves nobody. Deep water catches a fall at no cost
+and shallow water catches nothing. A land creature never stands in swimming depth: its step
+there is refused as a step up a face is, so it evades at a shore as below a cliff, and the
+water is an escape and never a place to kill from; nothing roams or is put there. Water is a
+road (a swimmer lands wherever the ground rises gently out of it), so the walk that proves
+nobody leaves the zone swims too, and a water is closed at the edge of its reach. Why: a
+modified client that sent its own depth or walked the bed at a run, a lake that was a free
+perch over every mob on its shore, and a shore that was a way onto ground the walkers'
+proof never looked at.
+Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
+`a_swimmer_dives_to_the_bed_and_rises_to_the_surface_and_no_further`,
+`deep_water_catches_a_fall_and_shallow_water_does_not`, `a_swimmer_walks_out_up_a_bank`,
+`a_land_mob_stops_at_swimming_depth_and_evades_there`, `a_pet_swims_where_a_land_mob_does_not`,
+`a_land_mob_found_in_swimming_depth_is_set_down_ashore`,
+`swimming_depth_is_never_roamable`,
+`every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
+`a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`,
+`a_body_let_go_under_deep_water_stays_at_its_depth`,
+`a_jump_stopped_under_a_floating_height_is_afloat` (a jump held by an underside under deep
+water's floating height is afloat: the walk soak's find of 2026-12-10), and the walk soak
+(`random_walks_never_break_the_rules_of_where_a_body_may_be`), which swims half its walks.
+
+### A8. Air is the server's, and leaving is no way to a fresh breath
+A body whose head is under water uses a second of air a second on the server's count, and
+gets it back only with its head out. Out of air it is hurt every two seconds, 10 the first
+time and double each time after, until it breathes or dies: an amount, so hit points buy
+time and nothing kills by rule. The client is told the number (`BreathUpdate`, to the owner
+alone) and draws a bar; nothing it sends changes its air, its drowning or its Swimming skill
+(the server rolls it, one roll per six seconds of swimming that moved the body, and a
+swimmer's speed and air are what the server's score gives). A body that leaves the world
+under water lingers and goes on breathing like any other; when it comes back it is where it
+was, at its depth, with the air it left with (kept in the server's memory by character; a
+restart forgets it, with everyone out of the world). The dead hold no breath and are hurt no
+more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
+held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
+would have been a full breath for the price of a login.
+Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
+`out_of_air_the_drowning_doubles_until_the_body_breathes`,
+`hit_points_decide_who_drowns_and_when`, `leaving_is_no_way_to_a_fresh_breath`,
+`the_dead_hold_no_breath_and_come_back_with_all_of_it`,
+`the_swimming_skill_makes_a_swimmer_faster_and_is_learned_by_moving`,
+`swimming_is_capped_by_level_alone`, `a_diver_runs_out_of_air_and_drowns`,
+`a_body_that_dies_afloat_leaves_its_corpse_on_the_bed`,
+`a_body_that_leaves_under_water_comes_back_as_it_left`,
+`a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
+`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`, and the walk soak, which keeps
+its own book of every body's air
+
+### A9. What other players see a character doing is the server's, and it moves nothing
+The pose the players in view are told (`PlayerPose`: standing, crouching, sitting, lying,
+swimming, flying) is worked out by the server from its own state: its flight, its swimming,
+its feign roll, the seated flag set by the Sit intent it checks. The one exception is the
+crouch flag on a Move, read into the pose and into nothing else. It goes only to the players
+who already receive the character's position, never to the character, at most once per
+half second however many Sit and Stand a client sends, and a newcomer is told it with the
+spawn. Nothing reads a pose back: not movement, combat, regen or any mob. Why: a stance
+another player could fake would lie to every screen in view, and a relay with no limit is a
+flood any client can start.
+Held by: `a_pose_is_the_first_state_that_holds`,
+`a_pose_is_told_on_change_and_not_again_inside_the_interval`,
+`a_watcher_is_told_a_players_pose_and_nobody_else_is`,
+`a_newcomer_is_told_the_pose_with_the_spawn`, `a_flier_is_told_as_flying`,
+`a_watcher_on_the_bank_is_told_a_swimmer_swims`, `probe_pose_relay.gd`
+
+### A10. A current carries only a swimmer, never trains it, and never beats a run
+A river is a line of points, each with a water level and a speed, held to the client's
+`ZoneLayout.RIVERS` by `tools/check_water_lockstep.gd`; within its reach the river decides
+the water level, before any lake. The current runs along the line, strongest in the middle
+and nothing at the banks, and the server adds it to a swimmer's step before the obstacles and
+the slope rule, so a current carries a body nowhere a stroke could not. It carries a swimmer
+and nobody else: a wader, a flier, a pet, a corpse and a dropped bag stay where they are. It
+is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
+m/s) always makes headway upstream, and a master swimming with it (70% of a run plus the
+current) is never faster than a run. Drift alone teaches nothing: a Swimming roll needs a
+stroke of the body's own. A river's levels never rise along its line, its grade is never
+steeper than 1 in 1, and it ends in still water at that water's level. Why: a river that
+carried a corpse or a bag away from its owner, a swimmer that sat in a current and learned
+its skill for free, a current that was a faster road than running, and a river with nowhere
+to end.
+Held by: `a_rivers_level_falls_along_its_line`,
+`the_current_runs_down_the_middle_and_dies_at_the_banks`,
+`a_river_that_breaks_a_rule_is_refused`, `the_current_obeys_both_rules`,
+`every_compiled_river_is_deep_somewhere_and_closed_at_its_banks`,
+`a_current_carries_an_idle_swimmer_and_teaches_it_nothing`,
+`a_fresh_swimmer_makes_headway_and_a_master_is_no_faster_than_a_run`,
+`a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
+`probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
+
+### A11. Only what is built to be stood on is a floor, and the jump is the server's
+A solid carries a standable flag or it does not, and the server's compiled obstacle file
+says which (the client's scenery marks it, the bake writes it, the lockstep check holds the
+two copies equal). A body stands on a standable top only when it reached that top by a step
+of at most `STEP_UP` (0.5 m) or by a jump; everything else (trees, crags, walls, houses, the
+rails of a bridge) is a column from the ground up that nobody stands on, however they jump.
+A solid whose underside is above a body's head is walked or swum under, and a top over the
+head stops a rising body there. The jump is the server's: the client's flag asks for one,
+and the server takes it only from a body standing on its footing (the ground or a top), not
+afloat, flying, dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's
+gravity, so it rises about 1.2 m whatever the client says, and a fall counts from the top of
+the jump. Every standable top is reachable from walkable ground, can be left again, is out
+of the water, and is not in the last band a jump barely reaches (`tools/check_standables.gd`),
+and no jumper gets out of the zone or onto ground it could not leave. Why: a modified client
+that jumped higher or twice, stood on a tree, climbed a cliff by hopping up crags, or put
+itself on a perch nothing can reach; and a bridge or an arch that could not be walked under.
+A solid set on a top is a wall there as it is on the ground: the bake measures a solid from
+the floor it rests on, the ground or a standable top (`ZoneObstacleBake.floor_under`), so a
+spire on a dais or a tier is not walked through (before 2026-12-10 ten on the Ossuary's dais
+were).
+Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
+`a_body_walks_under_a_bridge_whose_underside_clears_its_head`,
+`the_top_under_a_point_and_the_ceiling_over_a_body`,
+`a_stand_flag_without_the_walk_flag_is_refused`,
+`a_body_steps_onto_a_low_deck_and_off_it_again`,
+`a_block_higher_than_a_step_is_a_wall_to_a_walker`,
+`a_body_jumps_onto_a_block_and_lands_on_it_for_nothing`,
+`no_jump_reaches_a_block_higher_than_a_jump`,
+`a_jump_is_taken_only_from_a_footing_and_a_fall_counts_from_its_top`,
+`a_body_walks_under_a_bridge_and_a_jump_under_it_stops_at_its_underside`,
+`nobody_jumps_out_of_the_zone`, `a_step_bent_onto_a_top_stands_on_it` (a step bent along a
+hillside onto a top stands on it), `a_step_up_under_a_deck_stops_before_the_head_meets_it`
+and `a_body_walking_up_under_a_deck_stops_with_its_head_under_it` (a step up a ramp under a
+deck stops before the head meets the underside; the walk soak's two finds of 2026-12-10),
+`a_body_is_not_put_where_it_would_be_lifted_into_a_deck` (a body put down is judged where it
+comes to rest, on the tops within a step of it),
+`probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
+1.283 m before 2026-12-10), `check_standables.gd` (its ON rule: every solid a body on a top
+would run into is a wall), `check_tor_climb.gd` (a body walks and
+jumps up each lookout tor and reaches every top, so a solid set on a tier cannot cut the climb
+off; since 2026-12-10), and the walk soak, which stands
+columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row

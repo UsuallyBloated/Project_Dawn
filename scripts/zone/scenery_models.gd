@@ -73,6 +73,17 @@ static func _load_volumes(file: String) -> Array:
 	return out
 
 
+# How far the variant's solids reach from its own middle along the ground, in
+# metres at scale 1 (the larger of its two half widths): the circle nothing
+# else is planted in, and that the terrain author keeps off roads and camps.
+static func footprint_radius(model: String, variant: int) -> float:
+	var reach := 0.0
+	for volume in volumes(model, variant):
+		for c in volume[0]:
+			reach = maxf(reach, maxf(absf(c.x), absf(c.z)))
+	return reach
+
+
 # The box round the variant's mesh at and above `from_height` (metres, in the
 # model's own space): a tree's crown, for the far stand-in drawn in its place.
 # The whole mesh when nothing reaches that high.

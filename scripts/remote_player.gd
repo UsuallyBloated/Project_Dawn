@@ -55,23 +55,44 @@ var cast_spell_name: String = ""
 var cast_duration: float = 0.0
 var cast_start_time: float = 0.0
 
-# The hop a relayed jump plays on this body: the local player's own jump
-# arc (player.gd's JUMP_VELOCITY and GRAVITY, kept in step by hand), drawn
-# as an offset on the visual and the nameplate, never on the body's
-# position, which stays the server's interpolated ground track. 0.7 s in
-# the air, 1.2 m at the apex.
-const JUMP_VELOCITY := 7.0
-const GRAVITY := -20.0
-const JUMP_AIRTIME := -2.0 * JUMP_VELOCITY / GRAVITY
-var _jump_t := -1.0
-# Seconds before a relayed standing jump starts its hop: the model winds up
-# first, as the jumper's own does (RaceAnimator.wind_up). Under 0 when none.
-var _jump_wait := -1.0
+# The visual's resting height (the pose capsule is drawn from it). A jump
+# needs no hop of its own: the server simulates it, so its arc arrives in this
+# body's Positions (docs/design/standing_on_scenery.md). The race model is told
+# when the body is seen to rise after the jump cue, and when it is down again
+# (`_follow_jump`).
 var _visual_base_y := 0.0
-var _label_base_y := 0.0
-# The race model's animator, told when the hop starts and ends (the body
-# itself never leaves the ground); null for a race that keeps the capsule.
+# The race model's animator; null for a race that keeps the capsule.
 var _race_anim: RaceAnimator
+# Seconds after the jump cue in which a rise is taken for that jump (the arc
+# comes a moment after the cue, by the interpolation's delay); under 0 when
+# no jump is cued.
+var _jump_cued := -1.0
+# Seconds since the model's jump began; under 0 when it is not jumping. And
+# whether the body has been seen coming down since it rose.
+var _jump_t := -1.0
+var _jump_fell := false
+var _last_y := 0.0
+var _have_last_y := false
+const JUMP_CUE_WINDOW := 0.6
+# Metres a second up (or down) that is a jump's rise (or fall), well under the
+# jump's own 7 m/s and well over a walk up a slope.
+const JUMP_RISE_SPEED := 1.5
+# A jump that has neither come down nor stopped after this long is over (one
+# that landed on a top above where it began has nothing to fall from).
+const JUMP_GIVE_UP := 1.5
+# Under this many milliseconds after the body was made, a seat it is told of is
+# one it already sat in: drawn seated at once, not sitting down.
+const SEAT_AT_ONCE_MS := 500
+var _born_msec := 0
+
+# What this player is doing, as the server tells it (the pose relay,
+# docs/design/pose_relay.md): "standing", "crouching", "sitting", "lying",
+# "swimming" or "flying". A pose the race model has clips for (the seat, and
+# lying, which a feign death is) is its animator's; any other is drawn on the
+# capsule (PoseCapsule).
+var pose := "standing"
+# Whether the model has been laid down for a feign death (lying while alive).
+var _feigning := false
 
 @onready var name_label: Label3D = $NameLabel
 
@@ -83,8 +104,7 @@ func _ready() -> void:
 	# everyone, not just to themselves. race is set pre-add by the manager.
 	_race_anim = RaceModel.apply($Visual, race)
 	_visual_base_y = $Visual.position.y
-	if name_label:
-		_label_base_y = name_label.position.y
+	_born_msec = Time.get_ticks_msec()
 	# Same group enemies use for "the local target can be set to this" —
 	# Targeting.click_target / Combat.set_target branch on the group.
 	add_to_group("remote_players")
@@ -191,11 +211,14 @@ func apply_death() -> void:
 		return
 	is_dead = true
 	died.emit(self)
-	_jump_wait = -1.0
+	_jump_cued = -1.0
+	_jump_t = -1.0
+	_feigning = false
 	if _race_anim:
 		_race_anim.stop_actions()
 	# A model with a death of its own falls and lies by itself; any other body
-	# is tipped onto its back.
+	# falls as a standing body falls, whatever the pose was.
+	PoseCapsule.apply($Visual, "standing", _visual_base_y)
 	var model_falls: bool = _race_anim != null and _race_anim.has_death()
 	if model_falls:
 		_race_anim.died()
@@ -216,6 +239,7 @@ func _apply_respawn() -> void:
 	_last_seq = -1
 	if _race_anim:
 		_race_anim.revived()
+	_draw_pose()
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "rotation:x", 0.0, 0.3)
 	if name_label:
@@ -227,47 +251,67 @@ func show_swing() -> void:
 	if _race_anim and not is_dead:
 		_race_anim.swing_seen()
 
-## The jump relay's cue: play the hop from the start (a second cue mid-air
-## restarts it, which is what a real double-tap looks like too). A corpse
-## does not jump. Standing, a model with a wind-up bends its knees first and
-## the hop starts as that ends, as on the jumper's own screen.
+## The jump relay's cue. The arc is in the Positions, a moment behind the cue
+## (the interpolation's delay), so the race model's jump starts when the body
+## is seen to rise (`_follow_jump`). A corpse does not jump.
 func play_jump() -> void:
 	if is_dead:
 		return
-	var wait: float = _race_anim.wind_up() if _race_anim and _jump_t < 0.0 else 0.0
-	if wait > 0.0:
-		_jump_wait = wait
-	else:
-		_start_hop()
+	_jump_cued = JUMP_CUE_WINDOW
 
-func _start_hop() -> void:
-	_jump_wait = -1.0
-	_jump_t = 0.0
-	if _race_anim:
-		_race_anim.jumped()
+## The pose relay's cue: the server's word on what this player is doing. Kept
+## while dead (the corpse lies as it fell) and drawn again on the respawn.
+func set_pose(new_pose: String) -> void:
+	pose = new_pose if new_pose in PoseCapsule.POSES else "standing"
+	if not is_dead:
+		_draw_pose()
 
-func _advance_jump(delta: float) -> void:
-	if _jump_wait >= 0.0:
-		_jump_wait -= delta
-		if _jump_wait <= 0.0:
-			_start_hop()
+func _draw_pose() -> void:
+	var clipped: bool = _race_anim != null and _race_anim.draws_pose(pose)
+	PoseCapsule.apply($Visual, "standing" if clipped else pose, _visual_base_y)
+	if _race_anim == null:
+		return
+	var lying: bool = clipped and pose == "lying"
+	if lying != _feigning:
+		_feigning = lying
+		if lying:
+			_race_anim.died()
+		else:
+			_race_anim.revived()
+	_race_anim.set_seated(clipped and pose == "sitting",
+			Time.get_ticks_msec() - _born_msec < SEAT_AT_ONCE_MS)
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	_follow_jump(delta)
+
+# The race model's jump, from how the body moves: begun when the body rises
+# after a cue, ended when it has come down and stopped (or after JUMP_GIVE_UP).
+func _follow_jump(delta: float) -> void:
+	var y := global_position.y
+	var up := (y - _last_y) / delta if _have_last_y and delta > 0.0 else 0.0
+	_last_y = y
+	_have_last_y = true
+	if _race_anim == null or is_dead:
+		return
+	if _jump_cued >= 0.0:
+		_jump_cued -= delta
+		if up > JUMP_RISE_SPEED:
+			_jump_cued = -1.0
+			_jump_t = 0.0
+			_jump_fell = false
+			_race_anim.jumped()
 		return
 	if _jump_t < 0.0:
 		return
 	_jump_t += delta
-	var lift := 0.0
-	if _jump_t >= JUMP_AIRTIME:
+	if up < -JUMP_RISE_SPEED:
+		_jump_fell = true
+	elif (_jump_fell and up > -0.05) or _jump_t > JUMP_GIVE_UP:
 		_jump_t = -1.0
-		if _race_anim:
-			_race_anim.landed()
-	else:
-		lift = JUMP_VELOCITY * _jump_t + 0.5 * GRAVITY * _jump_t * _jump_t
-	$Visual.position.y = _visual_base_y + lift
-	if name_label:
-		name_label.position.y = _label_base_y + lift
+		_race_anim.landed()
 
 func _process(delta: float) -> void:
-	_advance_jump(delta)
 	super(delta)
 	# Defensive cast-bar auto-end: if the casting peer crashed before
 	# sending CastComplete / CastFail, the cast bar would linger

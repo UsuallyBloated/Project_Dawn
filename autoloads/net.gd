@@ -206,6 +206,14 @@ signal world_entity_replaced(old_id: int, new_id: int)
 # fullness, the cap, and the drain per real second right now (0 while dead).
 # Owner-only on the server; the HUD's hunger panel draws it.
 signal world_hunger(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float)
+# PD_W0033 — the air the local player has left, of what its Swimming skill
+# gives it, in seconds: on entering the world, about twice a second while it
+# is not full, and when it fills or runs out. The server keeps the air and
+# deals the drowning; the breath bar (scripts/hud_breath_bar.gd) only draws it.
+signal world_breath(air_secs: float, full_secs: float)
+# PD_W0033 — the utility skills' scores (Swimming), parallel arrays, right
+# after the skill snapshot on entering the world. UtilitySkills listens.
+signal world_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array)
 # The memorized spell bar as the server holds it (index = gem, "" = empty);
 # `seeded` false means the server holds none yet and SpellBar offers its own
 # once. Client-authority audit fix 5: the server's bar decides what may be cast.
@@ -218,6 +226,11 @@ signal hand_eat_requested(is_food: bool, is_drink: bool)
 # for the rising edge of their Move's `jumping` flag. RemotePlayerManager
 # plays a hop on that body; nothing about position rides on it.
 signal world_player_jumped(id: int)
+# The pose relay (PD_W0033): what a player you can see is doing, as the server
+# works it out ("standing", "crouching", "sitting", "lying", "swimming",
+# "flying"), on a change and right after the spawn that shows them to you.
+# Never your own. RemotePlayerManager hands it to that body.
+signal world_player_pose(id: int, pose: String)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -372,6 +385,14 @@ func _ready() -> void:
 	else:
 		DebugLog.error("Net: gdext_net.dll predates entity_replaced. A charm will drop "
 			+ "your target; rebuild the DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the breath bar and the Swimming
+	# skill's display, not the client (tools/check_wire_layer.gd says so).
+	if has_signal("breath_update") and has_signal("utility_skill_snapshot"):
+		connect("breath_update", _on_breath_update)
+		connect("utility_skill_snapshot", _on_utility_skill_snapshot)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates air and the Swimming skill (no "
+			+ "breath_update signal); rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the hunger window, not the client.
 	if has_signal("hunger_update"):
 		connect("hunger_update", _on_hunger_update)
@@ -385,6 +406,13 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the jump relay (no player_jumped "
 			+ "signal); other players' jumps will read as slides. Rebuild the DLL with "
 			+ "addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs other players' poses, not the client.
+	if has_signal("player_pose"):
+		connect("player_pose", _on_player_pose)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
+			+ "signal); other players will look standing whatever they do. Rebuild the "
+			+ "DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -532,14 +560,17 @@ func is_gm() -> bool:
 # Send a Move intent. Server clamps the direction to unit length. Sequence
 # is auto-incremented; out-of-order packets are dropped server-side. `yaw` is
 # the body's facing (PD_W0029), which the server relays to peers as sent.
+# `crouching` (PD_W0033) is read by the server into the pose other players
+# are told (the pose relay) and into nothing else.
 # Returns the Move's sequence number (the one the server echoes on the Position
 # it fans for it), or -1 when nothing was sent. A GM in flight keys its
 # prediction by it (scripts/fly_reconciler.gd).
-func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0) -> int:
+func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0,
+		crouching: bool = false) -> int:
 	if _state != State.CONNECTED_APP:
 		return -1
 	_move_sequence += 1
-	send_move(_move_sequence, direction, jumping, yaw)
+	send_move(_move_sequence, direction, jumping, yaw, crouching)
 	return _move_sequence
 
 # Track 6: Sit / Stand intents — server uses them to scale regen rates
@@ -1345,8 +1376,17 @@ func _on_entity_replaced(old_id: int, new_id: int) -> void:
 func _on_hunger_update(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float) -> void:
 	world_hunger.emit(hunger_secs, thirst_secs, cap_secs, drain_per_sec)
 
+func _on_breath_update(air_secs: float, full_secs: float) -> void:
+	world_breath.emit(air_secs, full_secs)
+
+func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array) -> void:
+	world_utility_skill_snapshot.emit(keys, scores)
+
 func _on_player_jumped(id: int) -> void:
 	world_player_jumped.emit(id)
+
+func _on_player_pose(id: int, pose: String) -> void:
+	world_player_pose.emit(id, pose)
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)

@@ -22,6 +22,7 @@ extends DraggablePanel
 var _skills_rows: Dictionary = {}         # weapon skill_key -> {name: Label, val: Label}
 var _armor_skill_rows: Dictionary = {}    # armor skill_key -> {name: Label, val: Label}
 var _casting_skill_rows: Dictionary = {}  # casting skill_key -> {name: Label, val: Label}
+var _utility_skill_rows: Dictionary = {}  # utility skill_key -> {name: Label, val: Label}
 
 @onready var _l_hp: Label = $MarginContainer/VBox/VitalsGrid/L_HP
 @onready var _l_mp: Label = $MarginContainer/VBox/VitalsGrid/L_MP
@@ -60,6 +61,7 @@ func _ready() -> void:
 	WeaponSkills.skill_advanced.connect(_on_skill_advanced)
 	ArmorSkills.skill_advanced.connect(_on_armor_skill_advanced)
 	CastingSkills.skill_advanced.connect(_on_casting_skill_advanced)
+	UtilitySkills.skill_advanced.connect(_on_utility_skill_advanced)
 	# Repaint when the enter-world snapshot lands. This _ready + _refresh runs at
 	# world load, BEFORE the server's SkillProgressSnapshot arrives, so without
 	# this the labels sit at the seeded starting values ("1 / x") after a relog
@@ -68,6 +70,9 @@ func _ready() -> void:
 	WeaponSkills.snapshot_applied.connect(_refresh_skills)
 	ArmorSkills.snapshot_applied.connect(_refresh_armor_skills)
 	CastingSkills.snapshot_applied.connect(_refresh_casting_skills)
+	UtilitySkills.snapshot_applied.connect(_refresh_utility_skills)
+	# A utility skill's cap moves with the level alone.
+	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_utility_skills())
 
 func _apply_panel_style() -> void:
 	theme_type_variation = &"WindowPanel"
@@ -273,6 +278,37 @@ func _build_skills_section() -> void:
 
 	_refresh_casting_skills()
 
+	inner.add_child(HSeparator.new())
+
+	var utility_header := Label.new()
+	utility_header.text = "Other Skills"
+	utility_header.theme_type_variation = &"TitleLabel"
+	utility_header.add_theme_font_size_override("font_size", 12)
+	utility_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inner.add_child(utility_header)
+
+	var utility_grid := GridContainer.new()
+	utility_grid.columns = 2
+	utility_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	utility_grid.add_theme_constant_override("h_separation", 8)
+	utility_grid.add_theme_constant_override("v_separation", 3)
+	inner.add_child(utility_grid)
+
+	for skill in UtilitySkillDefinitions.ALL:
+		var name_lbl := Label.new()
+		name_lbl.text = UtilitySkillDefinitions.DISPLAY.get(skill, skill)
+		name_lbl.add_theme_font_size_override("font_size", 11)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		utility_grid.add_child(name_lbl)
+
+		var val_lbl := Label.new()
+		val_lbl.add_theme_font_size_override("font_size", 11)
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		utility_grid.add_child(val_lbl)
+		_utility_skill_rows[skill] = {"name": name_lbl, "val": val_lbl}
+
+	_refresh_utility_skills()
+
 func _refresh_skills() -> void:
 	for skill in _skills_rows:
 		var cap := WeaponSkills.get_cap(skill)
@@ -323,3 +359,12 @@ func _refresh_casting_skills() -> void:
 
 func _on_casting_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
 	_refresh_casting_skills()
+
+# Every class trains every utility skill, so no row is ever hidden.
+func _refresh_utility_skills() -> void:
+	for skill in _utility_skill_rows:
+		var val_lbl: Label = _utility_skill_rows[skill]["val"]
+		val_lbl.text = "%d / %d" % [UtilitySkills.get_current(skill), UtilitySkills.get_cap(skill)]
+
+func _on_utility_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
+	_refresh_utility_skills()

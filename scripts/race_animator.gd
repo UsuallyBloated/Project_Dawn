@@ -551,6 +551,20 @@ func is_seated() -> bool:
 	return _seated
 
 
+## Whether this model has clips of its own for a pose of the pose relay
+## (PoseCapsule.POSES): standing, the seat, and lying (its death, which a feign
+## death plays too). Any other pose is drawn on the capsule (PoseCapsule).
+func draws_pose(pose: String) -> bool:
+	match pose:
+		"standing":
+			return true
+		"sitting":
+			return _player.has_animation(CLIP_SIT)
+		"lying":
+			return has_death()
+	return false
+
+
 ## Whether the model has a death of its own. The body's script then leaves the
 ## falling and the lying to it, and does not tip the body over itself.
 func has_death() -> bool:
