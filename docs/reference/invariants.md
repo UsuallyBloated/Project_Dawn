@@ -406,7 +406,9 @@ deck stops before the head meets the underside; the walk soak's two finds of 202
 `a_body_is_not_put_where_it_would_be_lifted_into_a_deck` (a body put down is judged where it
 comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
-1.283 m before 2026-12-10), `check_standables.gd`, and the walk soak, which stands
+1.283 m before 2026-12-10), `check_standables.gd`, `check_tor_climb.gd` (a body walks and
+jumps up each lookout tor and reaches every top, so a solid set on a tier cannot cut the climb
+off; since 2026-12-10), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
 ### D1. Dev tools are gated and audited, or refused

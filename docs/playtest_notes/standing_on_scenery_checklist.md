@@ -51,12 +51,15 @@ it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then
 ## 3 — The lookout tors
 Rebuilt 2026-12-10 (client `5729480`, `2de4803`): eleven tiers, each a little round from the
 one below, every other rise a jump (0.8 to 0.85 m) and the rest a step (0.45 m); each tier has
-a lower shoulder beside it. Leaning slabs and boulders stand round the foot.
+a lower shoulder beside it. Leaning slabs and boulders stand round the foot. Stone spires stand
+on the tiers from the third up (twelve across the two tors), at each tier's outer edge.
 - [ ] **Walk into the lowest tier** → it stops you (it is higher than a step). notes:
 - [ ] **Jump onto the lowest tier** → you land on top; `/loc` height is about 0.8 m above the higher ground beside it. notes:
 - [ ] **Climb to the top, jumping where a rise is too high to walk and walking where it is a step** → every tier is reached; no rise needs more than one honest jump. notes:
 - [ ] **Stand on the top** → `/loc` height is about 7.3 m above the ground at the foot's higher side; the view over the meadows is the point of it. notes:
 - [ ] **Walk off the top tier on its steepest side** → you land on a lower tier or the ground; from the top to the ground is about 4 points of damage, never a death. notes:
+- [ ] **Walk into a spire on a tier** → it stops you like any rock; you cannot stand on it or jump onto it. notes:
+- [ ] **Climb past every spire to the top** → no spire blocks the way up; there is always room to walk round one on its ledge. notes:
 - [ ] **Look at a tor from 100 m and from its foot** → it reads as a rock, not a stack of cakes; the slabs and boulders round its foot are solid, the scree is not. notes:
 - [ ] **Both tors** → the west tor behaves the same as the east one. notes:
 

@@ -626,8 +626,9 @@ func _build_coldrun_bridge() -> void:
 # bake makes a solid its outline from above and its highest point, so a lumpy
 # top would be a floor in the air) and its top edge chiselled a little, with a
 # smaller block shouldered against it a hand's breadth lower (TOR_LEDGE), so no
-# tier reads as a disc. Round the foot, tall slabs leaning away, boulders and
-# scree a body walks through. The first tier's top is set from the highest
+# tier reads as a disc. Weathered spires stand on the upper tiers for a broken
+# skyline. Round the foot, tall slabs leaning away, boulders and scree a body
+# walks through. The first tier's top is set from the highest
 # ground under the tor, so it is a jump from its high side.
 const TOR_TIERS := [
 	# [radius on the map, rise over the floor below it]
@@ -646,6 +647,19 @@ const TOR_LEDGE := 0.12
 # (`_rock_outline`: 1.08 at most, stretched 1.3 at most).
 const TOR_REACH := 1.41
 const TOR_STONE := Color(0.50, 0.49, 0.45)
+# The spires (`_tor_spires`): the first tier that carries one (counted from 0,
+# so the third), how often a tier carries two, and how deep a spire is rooted
+# under its tier's top.
+const TOR_SPIRE_FROM := 2
+const TOR_SPIRE_PAIR := 0.35
+const TOR_SPIRE_ROOT := 0.25
+# How far a spire's foot bulges past its radius at most (an uneven foot).
+const TOR_SPIRE_BULGE := 1.15
+# How far inside its tier's outline a spire's middle stands at least.
+const TOR_SPIRE_INSET := 0.2
+# The gap a spire leaves between itself and every tier and shoulder above it: a
+# body's width and a little, so the ledge round each tier stays a way round.
+const TOR_SPIRE_PASSAGE := 0.9
 
 
 func _build_lookout_tors() -> void:
@@ -667,6 +681,9 @@ func _build_lookout_tors() -> void:
 		var mid: Vector2 = at
 		var heading := rng.randf() * TAU
 		var floor_y := high
+		var outlines: Array[PackedVector2Array] = []
+		var shoulders: Array[PackedVector2Array] = []
+		var floors: Array[float] = []
 		b.standable = true
 		var k := 0
 		for tier in TOR_TIERS:
@@ -676,11 +693,17 @@ func _build_lookout_tors() -> void:
 			floor_y += float(tier[1])
 			var radius := float(tier[0])
 			var color := TOR_STONE.darkened(0.025 * k + rng.randf_range(-0.03, 0.03))
-			_rock_tier(b, _rock_outline(rng, mid, radius), low - 1.0 - 0.1 * k, floor_y, color, rng)
+			var outline := _rock_outline(rng, mid, radius)
+			_rock_tier(b, outline, low - 1.0 - 0.1 * k, floor_y, color, rng)
 			var shoulder := mid + Vector2.from_angle(rng.randf() * TAU) * radius * 0.75
-			_rock_tier(b, _rock_outline(rng, shoulder, radius * 0.5), low - 1.05 - 0.1 * k, floor_y - TOR_LEDGE, color.darkened(0.05), rng)
+			var shoulder_outline := _rock_outline(rng, shoulder, radius * 0.5)
+			_rock_tier(b, shoulder_outline, low - 1.05 - 0.1 * k, floor_y - TOR_LEDGE, color.darkened(0.05), rng)
+			outlines.append(outline)
+			shoulders.append(shoulder_outline)
+			floors.append(floor_y)
 			k += 1
 		b.standable = false
+		_tor_spires(b, _rng(262 + n), at, low - 1.0, outlines, shoulders, floors)
 		_tor_dressing(b, rng, at, float(TOR_TIERS[0][0]), heading + n)
 		n += 1
 	add_piece(b, "LookoutTors", 900.0)
@@ -700,6 +723,134 @@ func _rock_outline(rng: RandomNumberGenerator, mid: Vector2, radius: float) -> P
 		var v := Vector2(cos(a) * r * stretch, sin(a) * r).rotated(turn)
 		pts.append(mid + v)
 	return ZoneObstacleBake.convex_hull(pts)
+
+
+# Stone spires on the upper tiers, for a broken skyline: on each tier from
+# TOR_SPIRE_FROM up to the one under the top, a weathered pillar (now and then
+# two) rooted in the tier's top at its outer rim, on the side away from the tier
+# above, so the ledge the climb crosses stays open; tools/check_tor_climb.gd
+# walks the climb with them in place. Their own random stream, so the tiers'
+# shapes do not move with them. Each a solid nobody stands on, rooted to `root`
+# (under the ground) like the tiers.
+func _tor_spires(b: LowPoly, rng: RandomNumberGenerator, at: Vector2, root: float, outlines: Array[PackedVector2Array], shoulders: Array[PackedVector2Array], floors: Array[float]) -> void:
+	for k in range(TOR_SPIRE_FROM, outlines.size() - 1):
+		var count := 2 if rng.randf() < TOR_SPIRE_PAIR else 1
+		var placed: Array[Vector2] = []
+		for s in count:
+			var r := rng.randf_range(0.6, 0.95) * (0.75 if s > 0 else 1.0)
+			var keep_off: Array = []
+			for j in range(k + 1, outlines.size()):
+				keep_off.append(outlines[j])
+				keep_off.append(shoulders[j])
+			var spot := _spire_spot(rng, r * TOR_SPIRE_BULGE, outlines[k], keep_off, placed)
+			if is_nan(spot.x):
+				continue
+			placed.append(spot)
+			var tall := (rng.randf_range(2.4, 3.4) + 0.15 * k) * (0.7 if s > 0 else 1.0)
+			var away := (spot - at).normalized()
+			var lean := (away + Vector2.from_angle(rng.randf() * TAU) * 0.5).normalized() * tall * rng.randf_range(0.03, 0.08)
+			var color := TOR_STONE.darkened(0.04 + 0.02 * k + rng.randf_range(-0.03, 0.03))
+			_spire(b, rng, spot, root, floors[k], tall, r, lean, color)
+
+
+# One spire: a weathered pillar of six uneven sides from `foot_y` (a tier's
+# top) up `tall`, about `r` round at its foot and half that at its head, the
+# head moved `lean` on the map and broken off on a slant; and under it a root of
+# the same sides down to `root_y`, inside the tor. The obstacle bake makes a
+# solid stand in a body's way only when its underside is near the ground
+# (zone_obstacle_bake.gd WALK_REACH); without the root a spire on a high tier
+# would be a solid in the air a body walks through.
+func _spire(b: LowPoly, rng: RandomNumberGenerator, spot: Vector2, root_y: float, foot_y: float, tall: float, r: float, lean: Vector2, color: Color) -> void:
+	const SIDES := 6
+	var yaw := rng.randf() * TAU
+	var slant := Vector2.from_angle(rng.randf() * TAU) * tall * rng.randf_range(0.08, 0.16)
+	var waist := rng.randf_range(0.6, 0.75)
+	var crown := rng.randf_range(0.38, 0.55)
+	var root: Array[Vector3] = []
+	var foot: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	var head: Array[Vector3] = []
+	for i in SIDES:
+		var d := Vector2.from_angle(yaw + TAU * (i + rng.randf_range(-0.2, 0.2)) / SIDES)
+		var bulge := rng.randf_range(0.85, TOR_SPIRE_BULGE)
+		root.append(ZoneLayout.to_world(spot + d * r * 0.9, root_y))
+		foot.append(ZoneLayout.to_world(spot + d * r * bulge, foot_y - TOR_SPIRE_ROOT))
+		var m := spot + lean * 0.5 + d * r * waist * rng.randf_range(0.9, 1.1)
+		mid.append(ZoneLayout.to_world(m, foot_y + tall * 0.55))
+		var h := spot + lean + d * r * crown * rng.randf_range(0.85, 1.15)
+		# The broken top: a slanted cut, lower on one side.
+		head.append(ZoneLayout.to_world(h, foot_y + tall + (d * r * crown).dot(slant.normalized()) * slant.length() / maxf(r * crown, 0.01)))
+	var cap := Vector3.ZERO
+	for v in head:
+		cap += v
+	cap /= SIDES
+	var low_inside := ZoneLayout.to_world(spot, (root_y + foot_y) * 0.5)
+	var high_inside := ZoneLayout.to_world(spot + lean * 0.5, foot_y + tall * 0.5)
+	b.solid_begin()
+	for i in SIDES:
+		var j := (i + 1) % SIDES
+		var shade := color.darkened(rng.randf_range(0.0, 0.16))
+		b.outward_quad(root[i], root[j], foot[j], foot[i], low_inside, shade)
+		b.outward_quad(foot[i], foot[j], mid[j], mid[i], high_inside, shade)
+		b.outward_quad(mid[i], mid[j], head[j], head[i], high_inside, shade.lightened(0.04))
+		b.outward_tri(head[i], head[j], cap, high_inside, color.lightened(0.1))
+	b.solid_end(0.8)
+
+
+# A spot for a spire of radius `r` on the top `outline`: its middle inside it
+# by TOR_SPIRE_INSET (so a spire may stand against the tier's edge, its root
+# showing down the side), clear of each of `keep_off` (every tier above and
+# its shoulder, the next tier first) by TOR_SPIRE_PASSAGE, and clear of the spires `placed`;
+# of a few tries, the one furthest from the tier above. NAN when none will do.
+func _spire_spot(rng: RandomNumberGenerator, r: float, outline: PackedVector2Array, keep_off: Array, placed: Array[Vector2]) -> Vector2:
+	var above: PackedVector2Array = keep_off[0]
+	var above_mid := Vector2.ZERO
+	for p in above:
+		above_mid += p
+	above_mid /= above.size()
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in outline:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var best := Vector2(NAN, NAN)
+	var best_d := -INF
+	for i in 400:
+		var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		if _inside_by(outline, q) < TOR_SPIRE_INSET:
+			continue
+		var clear := true
+		for other in keep_off:
+			if _inside_by(other, q) > -(r + TOR_SPIRE_PASSAGE):
+				clear = false
+		for p in placed:
+			if p.distance_to(q) < 2.0 * r + 0.3:
+				clear = false
+		if not clear:
+			continue
+		var d := q.distance_to(above_mid)
+		if d > best_d:
+			best_d = d
+			best = q
+	return best
+
+
+# How far `q` is inside the convex `outline` (negative: outside it by that much).
+static func _inside_by(outline: PackedVector2Array, q: Vector2) -> float:
+	var n := outline.size()
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	mid /= n
+	var inside := INF
+	for i in n:
+		var a := outline[i]
+		var e := outline[(i + 1) % n] - a
+		var normal := Vector2(e.y, -e.x).normalized()
+		if (mid - a).dot(normal) < 0.0:
+			normal = -normal
+		inside = minf(inside, (q - a).dot(normal))
+	return inside
 
 
 # One tier: `outline` (map) stood from `y_from` to `y_to` (world heights),
