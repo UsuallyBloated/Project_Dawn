@@ -4578,6 +4578,32 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   runnable. The user played on the zip the same morning: smooth (a slowdown first seen came from
   running the game from the editor beside Monsters & Memories and the animation session's
   checks, not from the build).
+  **Every object stood on, BUILT 2026-12-11 on `feat/swimming-air` in both repos, local,
+  pending the ship and the playtest** (user, on the deployed build: "characters dont appear to
+  be able to jump on top of some objects still, like walls and barrels", then "If it is an
+  object of any size, the player can stand on it", "we arent trying to achieve realism", and
+  on keeping tree crowns walk-through: "that is something a player should pass through";
+  server `034b878`, client `45992fc`; `standing_on_scenery_checklist.md` section 9, 13 rows;
+  session note `session_2026_12_11_stand_on_everything.md`). Decision 1 of
+  `standing_on_scenery.md` reversed: every solid that stands in a body's way is a floor, flat
+  at its highest corner whatever its shape (crates, barrels, walls, boulders, crags, carts,
+  roofs, trunks); a tree's crown, a lintel or a lantern stays walk-through. Only the bake
+  changed (`ZoneObstacleBake`): the server and the client read the flag from the obstacle file,
+  no wire change. A solid is judged from the floor it rests on, which can be another solid's
+  top (a merlon on a wall, a crate on a crate, a roof on its room, an arch stone sunk into its
+  pier). Obstacles 44,892 prisms, 31,380 stood on, hash `46f73ed1402d`; the terrain hash
+  unchanged. **Exploit lens:** a new server proof, `nobody_climbs_out_of_the_zone`, reads every
+  chain of jumps over the tops generously (the jump's whole 1.225 m lift, a Selo's-hasted run
+  over its airtime, ledges carried on from) and finds no way out of the zone (it reaches 19,068
+  of the 31,380 tops); `a_stair_up_a_cliff_is_a_way_out` plants a stair of crates up a cliff
+  and requires the proof to find it. A mob's reach is 3D (1.8 m), so it still hits a body on a
+  crate beside it, and one it cannot reach evades and gives up (C5): a top is a way out of a
+  fight, never a way to kill from. Tests: the server suite (570 unit, 220 world, the rest),
+  fmt and clippy clean; all 25 client checks and all 39 probes (the town and world-loads probes
+  now ask as a body on the ground, since a roof is a floor now). The minimum client is
+  **0.5.1** on both sides, so the `cc3309f` zip, which stops at every barrel the server lets a
+  body climb, is refused once this ships. Rule A11 rewritten. **Not shipped:** merging to the
+  deploy branches, a zip and the redeploy wait on the user.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
