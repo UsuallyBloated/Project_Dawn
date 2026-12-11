@@ -60,20 +60,25 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 - [ ] **22. Right-click it and press Loot All** → your gear is back ON you (not just in the bags) and your coin is exact to the copper. notes:
 - [ ] **23. If a Cleric or Paladin is on: die again and let them resurrect you** → an Accept prompt; you land at your corpse with a quarter of your health, no mana and "You are exhausted."; five minutes later "You feel your strength return." notes:
 
-## 6. The hills
+## 6. The hills and the water
 
 - [ ] **24. Leave by the north gate and follow the road about 500 m; Bat Hollow is a short way west of it (`/loc` about 540, 130): a ring of raised ground, 9 m high, with a dip inside. Three Cave Bats live in it (level 4), so look from the rim unless you are grouped** → you walk the slope cleanly, nothing jitters, and a friend standing on it looks like they stand ON it, not in it. notes:
 - [ ] **25. With a bat down in the hollow and the rim between you, try to cast or shoot at it** → refused (no line of sight); step up onto the rim and it lands. notes:
 
-Long drops hurt now (a share of your health per metre past two), but there is no cliff near
-town. The real ones are the ridge a kilometre north (the road goes through it by a pass) and
-the Wraith Gate plateau far east, whose cliff kills. Both are a long way into high-level
-ground. Look, do not climb.
+- [ ] **26. Climb the east lookout tor (`/loc` 292, -226): jump onto the first tier, then a jump or a step at a time to the top** → every tier can be reached; the stone spires on it stop you but always leave a way round; from the top you see over the meadows. notes:
+- [ ] **27. Swim in Scar Tarn (`/loc` about 478, -890): walk in, dive with Shift, stay down** → you float, swim where you look, an air bar counts down under water, and you start to drown when it is empty; come up and it fills again. A friend on the bank sees you swimming, not standing. notes:
+- [ ] **28. Find the Coldrun bridge (`/loc` 693, -1260): walk over it, then swim under it, then swim upstream** → the deck holds you; underneath you pass below it; against the current you still make headway, slowly. notes:
+
+Long drops hurt by their height (about 10 health from 10 m, 50 from 20 m, 120 from 30 m), so
+a new character dies from about 16 m where a tough one walks away. Cliffs of 18 to 30 m stand
+in the meadows now, the nearest some 450 m from town; the ridge a kilometre north (the road
+goes through it by a pass) and the Wraith Gate plateau far east (60 m) are the big ones.
+Deep water breaks a fall. Look before you jump.
 
 ## 7. Leaving
 
-- [ ] **26. Sit (Z) and type `/camp`** → a 30-second countdown, then the game closes. Log back in → you are where you camped, with everything. notes:
-- [ ] **27. Once, on purpose: close the window with the X, then log straight back in** → refused for up to about 45 seconds (that is the linkdead guard, not a bug), then it works and nothing is lost. notes:
+- [ ] **29. Sit (Z) and type `/camp`** → a 30-second countdown, then the game closes. Log back in → you are where you camped, with everything. notes:
+- [ ] **30. Once, on purpose: close the window with the X, then log straight back in** → refused for up to about 45 seconds (that is the linkdead guard, not a bug), then it works and nothing is lost. notes:
 
 ## 8. Anything odd
 

@@ -8,6 +8,12 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
+> **December 2026 build.** New this time: **cliffs and big rocks** across the meadows,
+> **water you can swim in** (two lakes and a river with a current), a **bridge** and two
+> **lookout tors** you can climb (you can jump onto things made to be stood on now), other
+> players drawn **sitting, crouching and swimming**, and falls that hurt by their height.
+> The previous build is refused at login; this one is needed.
+>
 > **November 2026 build.** The world was rebuilt on 2026-10-25 and every account made
 > before that day was erased with it; anything registered since still exists. If your
 > last visit was earlier, **register a fresh account**: the old name and password are
@@ -116,9 +122,11 @@ This is the single biggest thing to know before you play.
 - **Clerics and Paladins can resurrect you** and refund part of the lost XP. **A
   resurrection leaves you weak**: a quarter of your health, no mana and lower stats for
   five minutes, as in EverQuest. Make sure the spot is safe before you accept.
-- **Falling hurts.** A drop of more than about 2 metres costs health in proportion to the
-  height, and a long fall kills; the corpse lies where you landed. The hills are new, and
-  the cliff at the Wraith Gate is real.
+- **Falling hurts.** A drop of more than 2 metres costs health set by its height alone, and
+  more the higher it is: about 10 from 10 m, 50 from 20 m, 120 from 30 m. So a tough
+  character walks away from a drop that kills a new one (a level 1 dies from about 16 m).
+  The corpse lies where you landed. Cliffs of 18 to 30 m stand in the meadows now, the
+  nearest some 450 m out of town, and the Wraith Gate's is 60 m. Deep water breaks a fall.
 - **The world is big now.** The nearest monsters are under a minute's run from the town
   gates, the furthest five or six minutes, and a road leaves each gate. Bind your soul with Sister
   Maelis before you go far: a death far out is a long walk back to your corpse.
@@ -132,8 +140,13 @@ This is the single biggest thing to know before you play.
   dusk and go dark at dawn.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
   the town's gates and a building's doorways. They also block spells and arrows: a cast at something behind a tree or
-  a house says `You cannot see your target.` and costs nothing, so step to one side. Nothing
-  can be climbed, stood on or jumped over yet, a low fence included. Monsters are stopped by
+  a house says `You cannot see your target.` and costs nothing, so step to one side. Trees,
+  crags, walls and houses cannot be stood on however you jump. **A few things are made to be
+  stood on**: the bridge over the Coldrun (`/loc` 693, -1260; you can also walk or swim under
+  it), the two lookout tors, eleven tiers of rock to climb a jump or a step at a time (`/loc`
+  292, -226 and 228, 414), the Ossuary's dais, and the steps at the Wraith Gate and the
+  Broken Crypt. You step up half a metre without jumping; a jump lifts you a little over a
+  metre. Monsters are stopped by
   the same things; one that cannot get to you `evades` your attacks until it can, or gives
   up and walks home. This is new, so **do** report anything you get stuck on, pulled through
   or pulled back at, with a `/loc`. Inside a building the camera stays in the room with
@@ -151,7 +164,11 @@ This is the single biggest thing to know before you play.
   Under water a bar shows your air (30 seconds at first; more as your Swimming skill grows,
   which it does by swimming). When the air is gone you drown, a little at first and then
   fast, so come up. Monsters do not follow you into deep water and cannot be hurt from it.
-  A fall into deep water costs nothing. You cannot sit, rest or `/camp` afloat.
+  A fall into deep water costs nothing. You cannot sit, rest or `/camp` afloat. **The
+  Coldrun**, a river east of the town, runs into Coldrun Mere (`/loc` 732, -1160); its current
+  carries a swimmer downstream (not someone wading), and you can always swim against it, slowly.
+- **Other players are drawn as they are**: sitting, crouching, swimming, flying (a GM), or
+  lying still when they feign death.
 
 ---
 
@@ -247,6 +264,9 @@ box per step.** The loose version, if you would rather roam:
   out when it should not.
 - **Climb the hills and jump off things** (carefully), and check the damage line against the
   drop; cast at something on the far side of a ridge and expect a refusal.
+- **Climb a lookout tor to the top, swim the Coldrun upstream, stay under water until the air
+  runs out** (then come up), and tell us where you got stuck, fell through something, or
+  stood where you should not be able to.
 
 Anything that vanishes, duplicates, or gives you something you should not have is the
 highest-value bug you can find.

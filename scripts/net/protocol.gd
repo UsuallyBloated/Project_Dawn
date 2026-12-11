@@ -21,7 +21,10 @@ extends RefCounted
 # server disagree about every message from UseConsumable onward.
 # 0.4.0 with the town rebuilt at 100 m (2026-12-01): a 0.3.0 build draws the
 # old 180 m town over the server's, whose walls it then cannot see.
-const CLIENT_VERSION := "0.4.0"
+# 0.5.0 with the broken ground, the water and the standable scenery, and PD_W0033
+# (2026-12-10): a 0.4.0 build draws no cliffs, crags, lakes, river, bridge or
+# tors, and knows nothing of swimming, breath or poses.
+const CLIENT_VERSION := "0.5.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 
