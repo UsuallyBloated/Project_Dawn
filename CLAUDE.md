@@ -4568,6 +4568,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `terrain_and_swimming_checklist.md`, `swimming_air_checklist.md`, `pose_relay_checklist.md`
   and `standing_on_scenery_checklist.md`. `feat/public-hosting` merges the deploy branch in
   again (its convention). Session note section 15.
+  **DEPLOYED 2026-12-11 16:27 UTC** (R720 boot line `build="bf11514" min_client=0.5.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f38b0f870655
+  obstacles=44806 prisms (30554 walk, 32174 sight), hash 25838318e67a`, then `water waters=2
+  (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)` and `wandering wildlife ... roam_map_share=50.8%`;
+  nobody online at the stop, `saved=0 unsaved=0`; no migration error, `ledger check
+  mismatches=0`; the host's `.env` still asks for 0.1.0 and is overruled with the warning). The
+  zip to send is `cc3309f`; `fb88546` is refused at login from now on. The four sheets are
+  runnable. The user played on the zip the same morning: smooth (a slowdown first seen came from
+  running the game from the editor beside Monsters & Memories and the animation session's
+  checks, not from the build).
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4829,6 +4839,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **MERGED, PUSHED AND EXPORTED 2026-12-10 with the terrain, pending the R720 redeploy** (server
   `bf11514`, client `cc3309f`, zip `ProjectDawn-alpha-cc3309f.zip`, minimum client 0.5.0,
   `PD_W0033`; the terrain entry above has the boot line and what is left).
+  **DEPLOYED 2026-12-11 16:27 UTC** with the terrain (R720 boot line `build="bf11514"
+  min_client=0.5.0 dev_cmds=false`, the `water` line present, `ledger check mismatches=0`);
+  `swimming_air_checklist.md` and `pose_relay_checklist.md` are runnable on the `cc3309f` zip.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at

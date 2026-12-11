@@ -416,6 +416,25 @@ to every tester in the same hour. A character saved where a lake is now loads on
 swims up (30 seconds of air is plenty); one saved inside a new crag is stood clear by the
 server.
 
+## 16. Deployed (2026-12-11, morning)
+
+The user redeployed the R720 at 16:27:31 UTC. The boot line read exactly as above:
+`build="bf11514" min_client=0.5.0 dev_cmds=false rate_limit=false roamers=on terrain=400x400
+cells of 10 m, floor 0, hash f38b0f870655 obstacles=44806 prisms (30554 walk, 32174 sight), hash
+25838318e67a`, then `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)`,
+`wandering wildlife roamers=on slots=66 animals=84 roam_map_share=50.8%` (51.1% before: the new
+ground, as in the rehearsal), no corpses, `ledger check mismatches=0`. Nobody was online at the
+stop (`saved=0 unsaved=0`). The host's `.env` still asks for a minimum client of 0.1.0 and is
+overruled with the warning; the line can come out.
+
+The user then played and found the game slow and choppy. The cause was the machine, not the
+build: the game was run from the Godot editor (the debug engine, the editor beside it) while
+Monsters & Memories ran (about three cores, 3.8 GB) and the animation session ran its zone checks
+back to back. On the `cc3309f` zip, with the editor and Monsters & Memories closed, it ran well.
+Found on the way: the animation worktree's headless tools share the game's user-data folder
+(`app_userdata/Project_Dawn`), so they overwrote the session's `debug.log` and rotated its engine
+log out of the five Godot keeps; worth separating if a session's log is ever needed.
+
 ## Left
 
 - The user's eye on the glide's two rates and the underside, in play.
@@ -425,5 +444,6 @@ server.
 - The river in play (`terrain_and_swimming_checklist.md` section 9); no foam yet.
 - Standing on scenery in play (`standing_on_scenery_checklist.md`), and the user's eye on its
   renders and on the tors with their spires.
-- Still flagged: Enduring Breath. Shipped to the deploy branches on 2026-12-10 (section 15);
-  the R720 redeploy and the zip to the testers are the user's, in the morning.
+- Still flagged: Enduring Breath. Shipped to the deploy branches on 2026-12-10 (section 15) and
+  deployed on 2026-12-11 (section 16); the zip `cc3309f` is the one to send.
+- `feat/public-hosting` merges the deploy branch in again (its convention).
