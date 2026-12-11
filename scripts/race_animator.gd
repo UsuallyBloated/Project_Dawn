@@ -49,6 +49,10 @@ extends Node
 # or is blended straight onto its feet when the body is already moving off.
 # Seated, the seat is the stand: now and then he looks round or looks up,
 # each one loop of the seat that begins and ends as the seat does (its looks).
+# Crouching is told the same way (`set_crouched`): a model with a crouched stand
+# and gait (the notes mark them `crouched`) plays them while the body crouches,
+# the crouched gait at whatever speed the body moves, with no looks, shifts of
+# weight or turning steps; one without them plays as it stands.
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -131,6 +135,8 @@ const WINDUP_GRACE: float = 0.25
 const SIT_BLEND: float = 0.12
 const SIT_COMMITTED: float = 0.5
 const RISE_BLEND: float = 0.2
+# Going down into a crouch and coming up out of it blend over CROUCH_BLEND.
+const CROUCH_BLEND: float = 0.25
 # Dying blends in over DEATH_BLEND from whatever the model was doing, and a
 # body that lives again is blended back onto its feet in REVIVE_BLEND (a
 # respawn has moved it elsewhere by then; nobody watches it get up).
@@ -236,6 +242,12 @@ var _air_time: float = 0.0
 # Seated: the model sits down and plays the seat, whatever the body's movement
 # would choose, until it is told to get up.
 var _seated: bool = false
+# Crouched: the gaits in play are the crouched ones and the stand is the crouched
+# stand. `_other_gaits` holds the set not in play; `_crouch_stand` is the crouched
+# stand's clip, or &"" for a model with none (it does not crouch).
+var _crouched: bool = false
+var _other_gaits: Array[Dictionary] = []
+var _crouch_stand: StringName = &""
 # Dead: the model has fallen (`death`) and lies on that clip's last pose, and
 # nothing else is played, until the body lives again.
 var _dead: bool = false
@@ -290,8 +302,11 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
 		if not is_zero_approx(float(facts.get("turns", 0.0))):
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
+		var crouched: bool = bool(facts.get("crouched", false))
+		if crouched and float(facts.get("ground_speed", 0.0)) <= 0.0:
+			animator._crouch_stand = StringName(clip)
 		if float(facts.get("ground_speed", 0.0)) > 0.0:
-			animator._gaits.append({
+			(animator._other_gaits if crouched else animator._gaits).append({
 				"clip": StringName(clip),
 				"ground_speed": float(facts["ground_speed"]),
 				"from_speed": float(facts.get("from_speed", 0.0)),
@@ -552,7 +567,7 @@ func is_seated() -> bool:
 
 
 ## Whether this model has clips of its own for a pose of the pose relay
-## (PoseCapsule.POSES): standing, the seat, and lying (its death, which a feign
+## (PoseCapsule.POSES): standing, the seat, the crouch, and lying (its death, which a feign
 ## death plays too). Any other pose is drawn on the capsule (PoseCapsule).
 func draws_pose(pose: String) -> bool:
 	match pose:
@@ -560,9 +575,35 @@ func draws_pose(pose: String) -> bool:
 			return true
 		"sitting":
 			return _player.has_animation(CLIP_SIT)
+		"crouching":
+			return _crouch_stand != &""
 		"lying":
 			return has_death()
 	return false
+
+
+## The body crouches, or stands up out of a crouch. A model with a crouched stand
+## plays it, and its crouched gait, until told otherwise; one without plays as it
+## stands. A one-shot in play (a landing, getting up) runs on and hands over to the
+## crouch or the stand as it ends; sitting, dead or in the air, the crouch is taken
+## up when that ends.
+func set_crouched(crouched: bool) -> void:
+	if crouched == _crouched or _crouch_stand == &"":
+		return
+	_crouched = crouched
+	var in_play: Array[Dictionary] = _gaits
+	_gaits = _other_gaits
+	_other_gaits = in_play
+	_gait = NOTHING
+	_turn = 0.0
+	if _dead or _seated or _airborne or _action != &"":
+		return
+	_choose_clip(CROUCH_BLEND)
+
+
+## Whether the model is crouched: for probes.
+func is_crouched() -> bool:
+	return _crouched
 
 
 ## Whether the model has a death of its own. The body's script then leaves the
@@ -790,6 +831,8 @@ func _note_turn(turned: float, delta: float) -> void:
 # fast enough to step round). The turn in play is kept until the turning has
 # clearly stopped or gone the other way.
 func _wanted_turn() -> float:
+	if _crouched:
+		return 0.0      # no turning steps in a crouch: carried round where he crouches
 	var fast: float = absf(_spin)
 	var same: bool = _turn != 0.0 and signf(_turn) == signf(_spin)
 	if fast < (TURN_STOP_SPEED if same else TURN_START_SPEED):
@@ -877,13 +920,13 @@ func _close_turn() -> void:
 # and the wind-up starts from it. The first look and the first shift of weight
 # come a few loops on.
 func _stand_afresh(blend: float) -> void:
-	_stand = CLIP_IDLE
+	_stand = _crouch_stand if _crouched else CLIP_IDLE
 	_fidget = &""
 	_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
 	_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
 	_stand_at = 0.0
-	if _player.has_animation(CLIP_IDLE):
-		_player.play(CLIP_IDLE, blend)
+	if _player.has_animation(_stand):
+		_player.play(_stand, blend)
 
 
 # Seated, from sitting down (or coming into view seated): the seat is the stand

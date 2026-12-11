@@ -21,6 +21,7 @@ extends SceneTree
 # that goes straight into a run. Its left picture is from a camera that stays put, low and
 # in front, over a floor of 20 cm squares (so a foot that moves over the ground shows); its
 # right picture is from behind and turns with him, as the game's camera does.
+# `--take crouch` films him crouched: still, moving, turned, and in and out of it.
 # `--take sit`, `death`, `swing` and `cast` film him sitting down and getting up, dying and
 # revived, swinging each hand, and casting (a bar, an instant spell, a cast broken off, a song
 # on the run), each as the player scripts tell the animator.
@@ -36,6 +37,7 @@ const JPG_QUALITY := 0.95
 # GRAVITY). A walk is what a slowed character does: nothing in the game walks by choice.
 const WALK_SPEED := 1.0
 const RUN_SPEED := 5.0
+const CROUCH_SPEED := 2.5     # player.gd's CROUCH_SPEED
 const JUMP_UP := 7.0
 const GRAVITY := 20.0
 # Each camera: where it stands and what it looks at, both from the spot on the ground under
@@ -431,6 +433,28 @@ func _take_sit() -> void:
 	await _sit(false, 1.2, "told to stand before he is half way down")
 
 
+# He crouches as scripts/player.gd tells the animator (its CROUCHING state, at CROUCH_SPEED):
+# still, moving, turned, standing up into the run and dropping back into a crouch on the move.
+func _take_crouch() -> void:
+	_first_from = SIT_FROM
+	_first_at = SIT_AT
+	await _move(1.0, 0.0, "standing")
+	_animator.set_crouched(true)
+	await _move(2.5, 0.0, "crouching")
+	await _move(2.4, CROUCH_SPEED, "moving crouched, 2.5 m/s")
+	await _move(1.2, 0.0, "crouching")
+	await _turn(120.0, 1.5, "turned where he crouches")
+	_way = -_body.global_basis.z
+	await _move(1.6, CROUCH_SPEED, "moving crouched the way he faces")
+	_animator.set_crouched(false)
+	await _move(1.2, RUN_SPEED, "standing up into the run")
+	_animator.set_crouched(true)
+	await _move(1.2, CROUCH_SPEED, "dropping into a crouch on the move")
+	await _move(1.2, 0.0, "crouching")
+	_animator.set_crouched(false)
+	await _move(1.2, 0.0, "standing up")
+
+
 # He dies and lives again as the player scripts tell the animator; a body that dies stops
 # where it is.
 func _take_death() -> void:
@@ -564,6 +588,8 @@ func _run() -> void:
 		await _take_turn()
 	elif _take == "sit":
 		await _take_sit()
+	elif _take == "crouch":
+		await _take_crouch()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

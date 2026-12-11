@@ -5,7 +5,7 @@ extends SceneTree
 # decision 5); an unknown pose draws as standing; a dead body keeps the pose
 # and draws it again on the respawn; a jump cue draws no hop of its own; the
 # player's own body draws its own sit, crouch, swim and flight. A race model with
-# clips of its own (the Gnome) plays the seat and lying (a feign death) with them,
+# clips of its own (the Gnome) plays the seat, the crouch and lying (a feign death) with them,
 # the capsule left standing, and its jump starts when the body rises after a cue
 # and ends when it is down. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_pose_relay.gd
@@ -152,8 +152,8 @@ func _probe_remote_gnome() -> void:
 	var visual: Node3D = rp.get_node("Visual")
 	var anim: RaceAnimator = rp._race_anim
 	_check(anim != null and anim.draws_pose("sitting") and anim.draws_pose("lying")
-		and not anim.draws_pose("crouching") and not anim.draws_pose("swimming"),
-		"gnome: the model has clips for the seat and lying, none for a crouch or a swim")
+		and anim.draws_pose("crouching") and not anim.draws_pose("swimming") and not anim.draws_pose("flying"),
+		"gnome: the model has clips for the seat, the crouch and lying, none for a swim or flight")
 	# Told just after the body is made: one who was already sitting, drawn seated at once.
 	net.world_player_pose.emit(PEER_ID, "sitting")
 	_check(anim.is_seated() and anim.current_clip() != RaceAnimator.CLIP_SIT_DOWN
@@ -166,8 +166,11 @@ func _probe_remote_gnome() -> void:
 	_check(anim.is_seated() and anim.current_clip() == RaceAnimator.CLIP_SIT_DOWN,
 		"gnome: a seat told later sits down (%s)" % anim.current_clip())
 	net.world_player_pose.emit(PEER_ID, "crouching")
-	_check(not anim.is_seated() and absf(visual.scale.y - PoseCapsule.CROUCH_SCALE) < EPS,
-		"gnome: a crouch gets up and is drawn on the capsule")
+	_check(not anim.is_seated() and anim.is_crouched() and absf(visual.scale.y - 1.0) < EPS,
+		"gnome: a crouch gets up from the seat into the model's crouch, the capsule unsquashed")
+	net.world_player_pose.emit(PEER_ID, "swimming")
+	_check(not anim.is_crouched() and absf(visual.rotation.x + PI * 0.5) < EPS,
+		"gnome: a swim leaves the crouch and is drawn on the capsule")
 	net.world_player_pose.emit(PEER_ID, "lying")
 	_check(anim.is_dead() and absf(visual.scale.y - 1.0) < EPS and absf(visual.rotation.x) < EPS,
 		"gnome: lying (a feign death) plays the model's death, the capsule upright")
@@ -200,8 +203,8 @@ func _lift(body: Node3D, step: float, ticks: int) -> void:
 		await physics_frame
 		body.global_position.y += step
 
-# Our own Gnome: the seat is the model's (the animator is told it by the body's
-# states), so the capsule is not squashed under it; a crouch still is.
+# Our own Gnome: the seat and the crouch are the model's (the animator is told
+# them by the body's states), so the capsule is not squashed under them.
 func _probe_own_gnome() -> void:
 	var stats: Node = root.get_node("/root/PlayerStats")
 	var race_was: String = stats.race
@@ -218,7 +221,13 @@ func _probe_own_gnome() -> void:
 	player.stand()
 	player._enter_state(player.PlayerState.CROUCHING)
 	await process_frame
-	_check(absf(visual.scale.y - PoseCapsule.CROUCH_SCALE) < EPS, "own gnome: a crouch is still drawn on the capsule")
+	_check(absf(visual.scale.y - 1.0) < EPS and player._race_anim.is_crouched(),
+		"own gnome: crouched by the model, the capsule unsquashed")
+	player.is_flying = true
+	await process_frame
+	_check(absf(visual.rotation.x) < EPS and absf(visual.scale.y - 1.0) < EPS,
+		"own gnome: flight (no clips) is drawn on the capsule")
+	player.is_flying = false
 	player.stand()
 	player.queue_free()
 	await process_frame

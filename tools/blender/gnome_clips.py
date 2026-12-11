@@ -593,15 +593,17 @@ RUN_PATH = [
 
 
 def run_swing(gait, s, start, end, phi):
-    """The foot's way through the air, (forward, lift), through RUN_PATH. The path is where
-    the foot is against the body, so the body's rise through each flight is added: a foot in
-    the air goes up with the body that carries it, and the legs keep their shape."""
-    fwd = spline([(0.0, start[0])] + [(p[0], p[1]) for p in RUN_PATH] + [(1.0, end[0])],
+    """The foot's way through the air, (forward, lift), through the gait's `path` (RUN_PATH
+    unless it gives its own). The path is where the foot is against the body, so the body's
+    rise through each flight is added: a foot in the air goes up with the body that carries
+    it, and the legs keep their shape."""
+    path = gait.get("path", RUN_PATH)
+    fwd = spline([(0.0, start[0])] + [(p[0], p[1]) for p in path] + [(1.0, end[0])],
                  leaving_slope(gait), landing_slope(gait), s)
-    steps = [(0.0, start[1])] + [(p[0], p[2]) for p in RUN_PATH] + [(1.0, end[1])]
+    steps = [(0.0, start[1])] + [(p[0], p[2]) for p in path] + [(1.0, end[1])]
     # how steeply it comes down onto the heel, against a straight line from the hold
-    drop = gait.land_drop * (end[1] - RUN_PATH[-1][2]) / (1.0 - RUN_PATH[-1][0])
-    start_up = (RUN_PATH[0][2] - start[1]) / RUN_PATH[0][0]
+    drop = gait.land_drop * (end[1] - path[-1][2]) / (1.0 - path[-1][0])
+    start_up = (path[0][2] - start[1]) / path[0][0]
 
     def lift_at(s):
         # the body is `lift_off` higher as this foot leaves than as it lands; that much is in
@@ -1988,6 +1990,77 @@ def key_run_jump(mirrored):
     return key
 
 
+# ---- the crouch ------------------------------------------------------------------------------
+# The game's crouch (player.gd's CROUCHING: 2.5 m/s, half the run) has a stand and a gait of its
+# own (the user, 2026-12-11: "Crouch first"); before them the body was the capsule squashed to
+# half its height. `crouch` is the stand's breath with the hips down and back over bent knees,
+# the trunk leaned over them and the head up to keep the eyes ahead, the feet a little wider,
+# turned out and staggered (the left ahead), the arms carried forward with the elbows bent, the
+# left further than the right. `crouch_run` is a low, quick scurry: the run's way of moving with
+# the hips held down, short floats between short steps, the trunk well over and the arms carried
+# in front. The game plays it at whatever speed a crouched body moves.
+CROUCH_SINK = 0.12            # metres the hips are under where they stand
+CROUCH_AFT = 0.04             # and behind it, over the heels
+CROUCH_STAND_LEAN = 22.0      # degrees the trunk leans forward past the stand's
+CROUCH_CHEST = 6.0            # and the back rounds
+CROUCH_WIDE = 0.015           # metres each foot is further out
+CROUCH_TOES_OUT = 8.0         # degrees more each foot turns out
+CROUCH_FEET_FWD = {"L": 0.030, "R": -0.020}                  # the left foot ahead, the right back
+CROUCH_STANCE_ARMS = {"L": (-30.0, 44.0, -3.0), "R": (-21.0, 34.0, -5.0)}   # swing, elbow, arm_down added
+# Where the crouched gait's knees point: a little out, as a crouch carries them. Aimed straight
+# ahead as the run's are, the bent knees wandered up to 12 mm off the line from hip to ankle.
+CROUCH_KNEE_AIM = (0.16, 5.0, 0.22)
+
+CROUCH_RUN = Gait(**dict(
+    RUN.__dict__,
+    frames=28,                # keyed densely: the game plays it near twice its own rate at 2.5 m/s, a little over four steps a second
+    stance=0.30,              # each foot down for longer than in the run: short floats
+    reach_front=0.17, reach_back=-0.19,  # 0.36 m under him: a step of 0.6 m with the float
+    base=-0.11,               # the hips held low, the knees bent through every step
+    rise=0.012,               # and barely rising between steps
+    lift_off=0.006,
+    lean=26.0,                # the trunk well over
+    head_pitch=-22.0,         # the head up against it, the eyes ahead
+    arm_back=4.0, arm_front=-34.0,       # the arms carried in front, swinging little
+    elbow_back=70.0, elbow_front=86.0,
+    pitch_keys=[(0.20, 24.0), (0.40, 16.0), (0.62, 4.0)],   # the toes down less than the run's: the foot is low
+    # the foot kept low through the air, not kicked up behind as in the run: with the knees
+    # this bent, a heel drawn up to the seat folds the leg so far that the knee wanders
+    path=[
+        (0.20, -0.140, 0.080),    # trailing, the toes clear of the ground
+        (0.40, -0.070, 0.080),    # coming through, at its highest
+        (0.55, 0.050, 0.060),     # under the hips
+        (0.72, 0.150, 0.040),     # reaching ahead
+        (0.86, 0.170, 0.030),     # and held there to land
+    ],
+))
+
+
+def crouch_pose(t):
+    """The crouched stand at share t of its loop: the stand's breath (`stand_pose`) with the
+    body down and forward over its knees."""
+    pose = stand_pose(t)
+    pose["sink"] -= CROUCH_SINK
+    pose["aft"] = CROUCH_AFT
+    pose["lean"] += CROUCH_STAND_LEAN
+    pose["chest"] += CROUCH_CHEST
+    pose["nod"] -= 0.8 * (CROUCH_STAND_LEAN + CROUCH_CHEST)
+    for side in ("L", "R"):
+        f = pose[side]
+        swing, elbow, down = CROUCH_STANCE_ARMS[side]
+        f["track"] += CROUCH_WIDE
+        f["out"] += CROUCH_TOES_OUT
+        f["fwd"] += CROUCH_FEET_FWD[side]
+        f["swing"] += swing
+        f["elbow"] += elbow
+        f["arm_down"] += down
+    return pose
+
+
+def key_crouch(rig, rest, frame, t):
+    key_pose(rig, rest, frame, crouch_pose(t))
+
+
 # ---- sitting down, sitting and getting up ----------------------------------------------------
 # The user, 2026-12-10: "Go ahead with sit and stand"; on the third seat: "Lets have one leg
 # bent and one leg extented. bet leg has a hand on the knee other hand is on the ground", "left
@@ -2730,6 +2803,10 @@ def cast_release_tables():
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
+    "crouch": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_crouch, "kind": "idle", "crouched": True},
+    "crouch_run": {"frames": CROUCH_RUN.frames, "step": 1, "loop": True, "knee_aim": CROUCH_KNEE_AIM,
+                   "key": key_gait(CROUCH_RUN), "gait": CROUCH_RUN, "from_speed": 0.0, "crouched": True},
     "idle_r": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_idle_r, "kind": "idle"},
     "idle_shift_r": {"frames": IDLE_FRAMES, "step": 2, "loop": False, "knee_aim": IDLE_KNEE_AIM,

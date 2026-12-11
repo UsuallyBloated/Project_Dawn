@@ -87,8 +87,8 @@ var _born_msec := 0
 
 # What this player is doing, as the server tells it (the pose relay,
 # docs/design/pose_relay.md): "standing", "crouching", "sitting", "lying",
-# "swimming" or "flying". A pose the race model has clips for (the seat, and
-# lying, which a feign death is) is its animator's; any other is drawn on the
+# "swimming" or "flying". A pose the race model has clips for (the seat, the
+# crouch, and lying, which a feign death is) is its animator's; any other is drawn on the
 # capsule (PoseCapsule).
 var pose := "standing"
 # Whether the model has been laid down for a feign death (lying while alive).
@@ -278,6 +278,7 @@ func _draw_pose() -> void:
 			_race_anim.died()
 		else:
 			_race_anim.revived()
+	_race_anim.set_crouched(clipped and pose == "crouching")
 	_race_anim.set_seated(clipped and pose == "sitting",
 			Time.get_ticks_msec() - _born_msec < SEAT_AT_ONCE_MS)
 

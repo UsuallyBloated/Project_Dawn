@@ -307,6 +307,7 @@ func _cancel_jump_windup() -> void:
 func _enter_state(new_state: PlayerState) -> void:
 	state = new_state
 	if _race_anim:
+		_race_anim.set_crouched(state == PlayerState.CROUCHING)
 		_race_anim.set_seated(state == PlayerState.SITTING)
 	var shape := collision_shape.shape as CapsuleShape3D
 	match state:
@@ -884,7 +885,7 @@ func own_pose() -> String:
 func _draw_own_pose() -> void:
 	var now_pose := own_pose()
 	# A pose the race model has clips for is its animator's (it is told the
-	# seat in `_enter_state`): the visual stays as it stands.
+	# seat and the crouch in `_enter_state`): the visual stays as it stands.
 	if _race_anim and _race_anim.draws_pose(now_pose):
 		now_pose = "standing"
 	if now_pose == _own_pose_drawn:

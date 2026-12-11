@@ -275,9 +275,10 @@ func _run() -> void:
 		"the notes list idle, walk and run, and how fast each gait covers ground (%.3f and %.3f m/s)" % [walk_speed, ground_speed])
 	_check(float(clips.get("walk", {}).get("from_speed", -1.0)) == 0.0 and run_from > 1.0 and run_from < 4.5,
 		"the walk is for any movement, and the run takes over at %.1f m/s, under the game's run speed" % run_from)
-	var gaits: Array = clips.keys().filter(func(c: String) -> bool: return clips[c].has("ground_speed"))
+	var gaits: Array = clips.keys().filter(func(c: String) -> bool:
+		return clips[c].has("ground_speed") and not bool(clips[c].get("crouched", false)))
 	gaits.sort()
-	_check(gaits == ["run", "walk"], "the walk and the run are the only gaits (the notes list %s)" % [gaits])
+	_check(gaits == ["run", "walk"], "the walk and the run are the only gaits standing (the notes list %s)" % [gaits])
 	for one_shot: String in ["windup", "jump", "land"]:
 		_check(clips.has(one_shot) and not bool(clips[one_shot]["loop"]), "the notes list %s as a one-shot" % one_shot)
 	_check(clips.has("fall") and bool(clips["fall"]["loop"]), "the notes list fall as a loop")
@@ -1107,6 +1108,52 @@ func _run() -> void:
 	animator.set_seated(false)
 	await _move(body, Vector3.FORWARD, 0.0, rise_length + 0.5)
 	_check(animator.current_clip() == &"idle", "after which he gets up and stands (%s)" % animator.current_clip())
+
+	# ---- crouching ----
+	# A crouched body was the capsule squashed to half height. The notes give a crouched stand
+	# and a crouched gait, and the body tells the animator when it crouches (player.gd, from its
+	# state; other players' from the pose relay).
+	var crouched_clips: Array = clips.keys().filter(func(c: String) -> bool: return bool(clips[c].get("crouched", false)))
+	crouched_clips.sort()
+	_check(crouched_clips == ["crouch", "crouch_run"] and bool(clips["crouch"]["loop"]) and bool(clips["crouch_run"]["loop"])
+			and float(clips["crouch_run"].get("ground_speed", 0.0)) > 0.0 and not clips["crouch"].has("ground_speed"),
+		"the notes list a crouched stand and a crouched gait, both loops (%s)" % [crouched_clips])
+	var crouch_ground: float = float(clips["crouch_run"].get("ground_speed", 1.0))
+	var crouch_ahead: Vector3 = -body.global_basis.z    # the way he faces (the seat above turned him)
+	await _move(body, Vector3.FORWARD, 0.0, 0.3)
+	var hips_up: float = _bone(skel, PELVIS).y
+	animator.set_crouched(true)
+	await _move(body, Vector3.FORWARD, 0.0, 0.6)
+	_check(animator.is_crouched() and animator.current_clip() == &"crouch",
+		"told to crouch, he crouches where he stands (%s)" % animator.current_clip())
+	_check(hips_up - _bone(skel, PELVIS).y > 0.08,
+		"his hips are well down (%.0f mm under where he stood)" % ((hips_up - _bone(skel, PELVIS).y) * 1000.0))
+	await _spin(body, 180.0, 0.5)
+	_check(animator.current_clip() == &"crouch", "turned on the spot crouched, he takes no turning steps (%s)" % animator.current_clip())
+	await _spin(body, -180.0, 0.5)    # and back round, facing the way he moves next
+	await _move(body, crouch_ahead, 2.5, 0.6)
+	var crouch_want: float = 2.5 / crouch_ground
+	_check(animator.current_clip() == &"crouch_run" and absf(player.speed_scale - crouch_want) <= RATE_SLACK,
+		"crouched at 2.5 m/s he scurries (%s at %.2f times its own rate; %.2f wanted)" % [
+			animator.current_clip(), player.speed_scale, crouch_want])
+	await _move(body, crouch_ahead, 5.0, 0.6)
+	_check(animator.current_clip() == &"crouch_run",
+		"and still at 5 m/s: crouched, he never breaks into the run (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 0.6)
+	_check(animator.current_clip() == &"crouch", "stopped, he crouches again (%s)" % animator.current_clip())
+	# A jump from the crouch lands back in it.
+	animator.jumped()
+	await _move(body, Vector3.FORWARD, 0.0, 0.7)
+	animator.landed()
+	await _move(body, Vector3.FORWARD, 0.0, float(clips["land"]["length"]) + 0.4)
+	_check(animator.current_clip() == &"crouch", "a jump from the crouch comes down into it (%s)" % animator.current_clip())
+	animator.set_crouched(false)
+	await _move(body, Vector3.FORWARD, 0.0, 0.5)
+	_check(not animator.is_crouched() and animator.current_clip() == &"idle",
+		"told to stand, he stands (%s)" % animator.current_clip())
+	await _move(body, crouch_ahead, 5.0, 0.6)
+	_check(animator.current_clip() == &"run", "and runs again at 5 m/s (%s)" % animator.current_clip())
+	await _move(body, Vector3.FORWARD, 0.0, 0.8)
 
 	# ---- dying ----
 	# A dead body used to stand there breathing (other players' were tipped over stiff). The
