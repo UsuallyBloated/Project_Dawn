@@ -1993,7 +1993,8 @@ def key_run_jump(mirrored):
 #     not the way down run backward: he leans in, pushes off the ground with the right hand
 #     and on the left knee, the feet come in under him, and he pushes up out of the squat.
 # The seat: the left knee up with the forearm across it and the hand on the knee, the right
-# leg out in front with the knee a little bent and fallen outward, the right arm straight down
+# leg out in front with the knee a little bent and fallen outward, the foot on its heel with the
+# toes up (the user, 2026-12-10: "right foot can have the heel on the ground"), the right arm straight down
 # behind him to the ground, the trunk leaning back and to the right onto it. The planted hand
 # is held where it is put by the rig's arm IK (`key_planted_hand`), so it stays put on the
 # ground as he breathes and looks round; the arm numbers put it there to start with.
@@ -2022,7 +2023,7 @@ SEAT_AIMS = {"L": (1.5, 5.0, 14.0), "R": (6.0, 5.0, 2.0)}    # where each knee p
 # length), and how far each turns out.
 SEAT_FEET = {
     "L": {"across": 0.0, "fwd": 0.030, "lift": 0.0, "out": 4.0, "pitch": 0.0},
-    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": 0.0},
+    "R": {"across": 0.0, "fwd": 0.085, "lift": 0.0, "out": 25.0, "pitch": -35.0},
 }
 SEAT_ARMS = {      # the left hand on its knee, the right straight down behind him to the ground
     "L": {"arm_down": 36.0, "arm_in": 0.0, "swing": -25.0, "elbow": 40.0, "wrist": 10.0, "arm_turn": 40.0},
