@@ -67,7 +67,8 @@ on the tiers from the third up (twelve across the two tors), at each tier's oute
 - [ ] **Walk up the Wraith Gate's steps** → each step is taken by walking, no jump. notes:
 - [ ] **Walk up the Broken Crypt's two slabs** → the same. notes:
 - [ ] **Walk onto the Ossuary's dais from several sides** → where the ground meets it low, a walk; where the hill falls away under it, a jump; once on it you walk among the spires and arches standing on its floor, not sunk into it. notes:
-- [ ] **Walk into a spire on the dais** → it stops you as any solid does. notes:
+- [ ] **Walk into a spire on the dais** → it stops you as any solid does (before 2026-12-10's bake fix a body walked straight through the spires on the dais's rim). notes:
+- [ ] **Walk into an arch's pier and a fallen stone on the dais** → each stops you; you walk under an arch's span. notes:
 
 ## 5 — What did not change
 - [ ] **Run into trees, crags, house walls and the town wall** → they stop you as before; you cannot stand on any of them, by jumping or otherwise. notes:

@@ -389,6 +389,10 @@ of the water, and is not in the last band a jump barely reaches (`tools/check_st
 and no jumper gets out of the zone or onto ground it could not leave. Why: a modified client
 that jumped higher or twice, stood on a tree, climbed a cliff by hopping up crags, or put
 itself on a perch nothing can reach; and a bridge or an arch that could not be walked under.
+A solid set on a top is a wall there as it is on the ground: the bake measures a solid from
+the floor it rests on, the ground or a standable top (`ZoneObstacleBake.floor_under`), so a
+spire on a dais or a tier is not walked through (before 2026-12-10 ten on the Ossuary's dais
+were).
 Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 `a_body_walks_under_a_bridge_whose_underside_clears_its_head`,
 `the_top_under_a_point_and_the_ceiling_over_a_body`,
@@ -406,7 +410,8 @@ deck stops before the head meets the underside; the walk soak's two finds of 202
 `a_body_is_not_put_where_it_would_be_lifted_into_a_deck` (a body put down is judged where it
 comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
-1.283 m before 2026-12-10), `check_standables.gd`, `check_tor_climb.gd` (a body walks and
+1.283 m before 2026-12-10), `check_standables.gd` (its ON rule: every solid a body on a top
+would run into is a wall), `check_tor_climb.gd` (a body walks and
 jumps up each lookout tor and reaches every top, so a solid set on a tier cannot cut the climb
 off; since 2026-12-10), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.

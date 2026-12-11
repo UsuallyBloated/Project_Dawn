@@ -19,12 +19,21 @@ extends SceneTree
 #   HIDDEN no solid that is not a floor stands inside it with its top under
 #          the floor's: such a solid is a column from its underside up, an
 #          invisible wall on the deck.
+#   ON     every solid of the scenery a body standing on it would run into
+#          (its underside under the body's head, its top over a step) stands
+#          in a body's way: the bake measures a solid from the floor it rests
+#          on (ZoneObstacleBake.floor_under), so a spire, a pier or a stone set
+#          on a dais or a tier is a wall there, not a ghost. This one reads the
+#          scenery as built, not the file, and asks the bake's own question.
 #
 # Run from the client repo root:
 #   godot --headless --path . -s tools/check_standables.gd
 # Exit code 1 on any failure.
 
 const Exporter := preload("res://tools/export_terrain.gd")
+const ExportObstacles := preload("res://tools/export_obstacles.gd")
+# How far apart the points are at which ON asks whether a solid is over a top.
+const RESTING_GRID := 0.25
 # How far beside a top's outline the ground is read: a body's radius and a
 # little more, where a body stands that steps on.
 const BESIDE := 0.6
@@ -37,6 +46,10 @@ var _fails := 0
 
 
 func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
 	var obstacles := ZoneObstacles.load_file()
 	if obstacles == null:
 		printerr("The obstacle file does not load.")
@@ -51,8 +64,91 @@ func _initialize() -> void:
 		_fail("STANDABLES none in the obstacle file")
 	for i in standables:
 		_check_one(obstacles, terrain, i, standables)
+	var world := ExportObstacles.build_world(root)
+	if world == null:
+		_fail("ON the world scene does not load")
+	else:
+		await process_frame
+		_check_resting(world)
 	print("%d standable tops checked, %d failure(s)" % [standables.size(), _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+# ON: every non-standable solid of the town, the landmarks and the planted
+# things, judged as the bake judges it, against every standable top under it.
+func _check_resting(world: Node) -> void:
+	var floors := ZoneObstacleBake.standable_floors(world)
+	var terrain := world.get_node("TerrainMesh") as TerrainMesh
+	var checked := 0
+	for dressing_name in ZoneObstacleBake.DRESSING_NODES:
+		var node := world.get_node(dressing_name) as ZoneDressing
+		var xf := node.global_transform
+		for v in node.volumes():
+			if v.size() > 2 and v[2]:
+				continue
+			checked += 1
+			_check_solid(dressing_name, xf * (v[0] as PackedVector3Array), terrain, floors)
+	var flora := world.get_node("Flora") as ZoneFlora
+	var kinds := flora.placed_kinds()
+	var transforms := flora.placed_transforms()
+	var groups_of := {}
+	for i in kinds.size():
+		var kind := kinds[i]
+		if not groups_of.has(kind):
+			groups_of[kind] = ZoneObstacleBake.flora_groups(ZoneFlora.kind_volumes(kind), ZoneFlora.bake_mode(kind))
+		for group in groups_of[kind]:
+			checked += 1
+			_check_solid(kind, transforms[i] * (group[0] as PackedVector3Array), terrain, floors)
+	print("%d solids checked for resting on a top" % checked)
+
+
+func _check_solid(source: String, pts: PackedVector3Array, terrain: TerrainMesh, floors: Array) -> void:
+	var base := INF
+	var top := -INF
+	var flat := PackedVector2Array()
+	for p in pts:
+		base = minf(base, p.y)
+		top = maxf(top, p.y)
+		flat.append(Vector2(snappedf(p.x, ZoneObstacleBake.SNAP), snappedf(p.z, ZoneObstacleBake.SNAP)))
+	var hull := ZoneObstacleBake.convex_hull(flat)
+	if hull.size() < 3 or ZoneObstacleBake.area(hull) < ZoneObstacleBake.MIN_AREA:
+		return
+	var box := Rect2(hull[0], Vector2.ZERO)
+	for c in hull:
+		box = box.expand(c)
+	var mid := _middle(hull)
+	var origin := terrain.global_position
+	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
+	var walls := ZoneObstacleBake.stands_in_way(base, top, ZoneObstacleBake.floor_under(hull, base, ground, floors))
+	if walls:
+		return
+	for f in floors:
+		var f_top: float = f[1]
+		if not (base < f_top + ZoneObstacles.BODY_HEIGHT and top > f_top + ZoneObstacles.STEP_UP):
+			continue
+		if not box.intersects(f[2]):
+			continue
+		var outline: PackedVector2Array = f[0]
+		for q in _inside_by(hull, box, RESTING_GRID):
+			if Geometry2D.is_point_in_polygon(q, outline):
+				_fail("ON %s at %s [map %s]: base %.2f, top %.2f over a top at %.2f, and no wall" % [
+					source, mid.round(), ZoneLayout.to_map_xz(mid).round(), base, top, f_top])
+				return
+
+
+# Points `step` apart across the inside of an outline, and its corners.
+func _inside_by(hull: PackedVector2Array, box: Rect2, step: float) -> PackedVector2Array:
+	var out := hull.duplicate()
+	var x := box.position.x
+	while x <= box.end.x:
+		var z := box.position.y
+		while z <= box.end.y:
+			var q := Vector2(x, z)
+			if Geometry2D.is_point_in_polygon(q, hull):
+				out.append(q)
+			z += step
+		x += step
+	return out
 
 
 func _check_one(o: ZoneObstacles, terrain: Dictionary, i: int, standables: Array[int]) -> void:

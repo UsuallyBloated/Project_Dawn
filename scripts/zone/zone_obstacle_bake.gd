@@ -13,7 +13,8 @@ extends RefCounted
 # tools/check_obstacle_lockstep.gd bakes again and fails when the files differ.
 
 # A solid stands in a body's way when it comes down to within this of the
-# ground under it (a crown, a roof's overhang and a gate's lintel do not)...
+# floor under it, the ground or a standable top it rests on (`floor_under`; a
+# crown, a roof's overhang and a gate's lintel do not)...
 const WALK_REACH := 1.0
 # ...and rises at least this far above it (anything lower is stepped over).
 const WALK_MIN_HEIGHT := 0.3
@@ -42,6 +43,7 @@ static func bake(world: Node) -> Dictionary:
 		return {"error": "the scene has no TerrainMesh"}
 	var floats := PackedFloat32Array()
 	var stats := {"count": 0, "walk": 0, "sight": 0, "sources": {}}
+	var floors := standable_floors(world)
 	for dressing_name in DRESSING_NODES:
 		var node := world.get_node_or_null(dressing_name) as ZoneDressing
 		if node == null:
@@ -49,7 +51,7 @@ static func bake(world: Node) -> Dictionary:
 		var xf := node.global_transform
 		for v in node.volumes():
 			var standable: bool = v.size() > 2 and v[2]
-			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain, standable)
+			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain, floors, standable)
 	var flora := world.get_node_or_null("Flora") as ZoneFlora
 	if flora == null:
 		return {"error": "the scene has no Flora node"}
@@ -62,7 +64,7 @@ static func bake(world: Node) -> Dictionary:
 			groups_of[kind] = flora_groups(ZoneFlora.kind_volumes(kind), ZoneFlora.bake_mode(kind))
 		var source := kind.get_slice("#", 0)
 		for group in groups_of[kind]:
-			_emit(floats, stats, source, transforms[i] * (group[0] as PackedVector3Array), group[1], terrain)
+			_emit(floats, stats, source, transforms[i] * (group[0] as PackedVector3Array), group[1], terrain, floors)
 	stats["bytes"] = ZoneObstacles.encode_file(stats["count"], floats)
 	return stats
 
@@ -124,7 +126,7 @@ static func _unique(pts: PackedVector3Array) -> PackedVector3Array:
 # as much as a step on the ground: it always stands in a body's way (from its
 # underside up, so a body walks under a deck that clears its head) and its top
 # is stood on.
-static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, standable: bool = false) -> void:
+static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Array, standable: bool = false) -> void:
 	var base := INF
 	var top := -INF
 	var flat := PackedVector2Array()
@@ -144,7 +146,7 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	var flags := 0
 	if standable:
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
-	elif base < ground + WALK_REACH and top >= ground + WALK_MIN_HEIGHT:
+	elif stands_in_way(base, top, floor_under(hull, base, ground, floors)):
 		flags |= ZoneObstacles.FLAG_WALK
 	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, ground) >= SIGHT_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_SIGHT
@@ -159,6 +161,71 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	if flags & ZoneObstacles.FLAG_STAND:
 		stats["stand"] = int(stats.get("stand", 0)) + 1
 	stats["sources"][source] = int(stats["sources"].get(source, 0)) + 1
+
+
+# --- Floors under solids -------------------------------------------------
+
+# Every standable solid of the town's and the landmarks' pieces, as the floors
+# other solids rest on: a list of [outline, top, bounding box], each outline as
+# `_emit` makes it.
+static func standable_floors(world: Node) -> Array:
+	var out: Array = []
+	for dressing_name in DRESSING_NODES:
+		var node := world.get_node_or_null(dressing_name) as ZoneDressing
+		if node == null:
+			continue
+		var xf := node.global_transform
+		for v in node.volumes():
+			if not (v.size() > 2 and v[2]):
+				continue
+			var top := -INF
+			var flat := PackedVector2Array()
+			for p in xf * (v[0] as PackedVector3Array):
+				top = maxf(top, p.y)
+				flat.append(Vector2(snappedf(p.x, SNAP), snappedf(p.z, SNAP)))
+			var hull := convex_hull(flat)
+			if hull.size() < 3:
+				continue
+			var box := Rect2(hull[0], Vector2.ZERO)
+			for c in hull:
+				box = box.expand(c)
+			out.append([hull, snappedf(top, SNAP), box])
+	return out
+
+
+# The floor a solid with outline `hull` and underside `base` rests on: the
+# highest standable top under it (holding its middle or one of its corners)
+# that is no more than WALK_REACH over its underside, or the ground at its
+# middle when that is higher or there is none. A spire set on a dais rests on
+# the dais, not on the hillside under it; a lintel over a step rests on
+# nothing nearer than the step.
+static func floor_under(hull: PackedVector2Array, base: float, ground: float, floors: Array) -> float:
+	var mid := Vector2.ZERO
+	for c in hull:
+		mid += c
+	mid /= hull.size()
+	var best := ground
+	for f in floors:
+		var top: float = f[1]
+		if top <= best or top > base + WALK_REACH:
+			continue
+		var outline: PackedVector2Array = f[0]
+		var box: Rect2 = f[2]
+		if box.has_point(mid) and Geometry2D.is_point_in_polygon(mid, outline):
+			best = top
+			continue
+		for c in hull:
+			if box.has_point(c) and Geometry2D.is_point_in_polygon(c, outline):
+				best = top
+				break
+	return best
+
+
+# Whether a solid from `base` to `top` over the floor it rests on stands in a
+# body's way: it comes down to within WALK_REACH of the floor and rises at
+# least WALK_MIN_HEIGHT above it.
+static func stands_in_way(base: float, top: float, floor_y: float) -> bool:
+	return base < floor_y + WALK_REACH and top >= floor_y + WALK_MIN_HEIGHT
 
 
 # --- Outlines ------------------------------------------------------------

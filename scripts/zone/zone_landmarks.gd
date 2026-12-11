@@ -756,10 +756,10 @@ func _tor_spires(b: LowPoly, rng: RandomNumberGenerator, at: Vector2, root: floa
 # One spire: a weathered pillar of six uneven sides from `foot_y` (a tier's
 # top) up `tall`, about `r` round at its foot and half that at its head, the
 # head moved `lean` on the map and broken off on a slant; and under it a root of
-# the same sides down to `root_y`, inside the tor. The obstacle bake makes a
-# solid stand in a body's way only when its underside is near the ground
-# (zone_obstacle_bake.gd WALK_REACH); without the root a spire on a high tier
-# would be a solid in the air a body walks through.
+# the same sides down to `root_y`, inside the tor: a spire standing against a
+# tier's edge shows its root down the rock face below it, not a gap. (The bake
+# makes it a wall from the tier it rests on either way, ZoneObstacleBake
+# floor_under.)
 func _spire(b: LowPoly, rng: RandomNumberGenerator, spot: Vector2, root_y: float, foot_y: float, tall: float, r: float, lean: Vector2, color: Color) -> void:
 	const SIDES := 6
 	var yaw := rng.randf() * TAU
