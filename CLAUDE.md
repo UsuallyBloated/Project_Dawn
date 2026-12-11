@@ -1335,6 +1335,30 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-11-29 (server `b79e05e`, client `b8ff8a5`; the vault entry under Multiplayer /
   networking has the detail) and reached the deploy branches with the December bump on
   2026-11-30 (server `429f373`).
+- [x] **Quit Game is an instant exit from a fight** — **CLOSED 2026-12-01 by user decision:
+  "no, quit game works as intended right now."** Nothing is built and nothing changes: a
+  clean `Disconnect` (the Options menu's Quit Game) leaves at once, the window's X and a
+  dropped link linger 30 seconds, and rule S3 covers the unclean drop only, by design. Do not
+  re-raise it as a finding; if the game is ever opened beyond people the user knows, it is
+  one line of the public-host review. *(Original entry:)* *(found 2026-12-01 while checking how a
+  diver leaves the water; read in the code, not tried in play; nothing built)*. A clean
+  `Disconnect` reaps the body at once (`handlers.rs`: `conn.clean_disconnect = true`,
+  unconditionally; `session.rs` treats it as clean unless the body is in mid-air), and the
+  Options menu's Quit Game sends exactly that (`Net.leave_session`). So a player who is
+  losing a fight, or any modified client at any moment, leaves the world at once, saved
+  alive, where the window's X button and a pulled cable linger for 30 seconds. Rule S3
+  ("an instant exit is an escape from any fight") holds the unclean drop only. This is the
+  camp design's own shape (2026-06-20: "Completion is client-driven... the server just stops
+  tracking"), written when a finished `/camp` needed some way to exit, so `/camp`'s 30
+  seated seconds are a courtesy an honest client keeps and nothing the server asks for. For
+  drowning it gains nothing (the air ledger of swimming slice 2 gives a returning body the
+  air it left with); for a fight, a fall already in progress excepted, it is a free way out.
+  **Proposed:** the server takes a `Disconnect` as clean only when the camp it started has
+  run its full time on the server's own clock (`camp_since`, which the server already keeps
+  and already cancels on a stand, a move or damage); any other `Disconnect` lingers like an
+  unclean drop. The honest client's Quit Game then leaves the body 30 seconds in the world
+  unless the player camped first, as EverQuest's exit did; the client says so before
+  quitting. Server only for the rule; a line of client text. Waits on the user's go.
 - [x] **The walk soak: the movement step under random input, and its two finds** — **DONE
   2026-12-01, ticked on the tests with the build live (user: "go ahead and tick the walk
   soak")**. It has no playtest surface of its own, as the entry said from the start: the
@@ -4341,6 +4365,181 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   cliffs and rocks across the rest of the zone next, or design swimming first (recommended).
   **DECIDED 2026-12-01 (user): "design swimming first".** The design is the entry below; the
   rest of the zone waits behind its decisions.
+  **THE REST OF THE ZONE BUILT 2026-12-01 (user, after swimming slice 1: "excellent. lets keep
+  building") on `feat/terrain-sample` in both repos, local, pending the same ship as the
+  sample and swimming slice 1** (client `9dfe126`, server `de219a8`; nothing pushed, merged,
+  exported or deployed; renders in `F:\Projects\terrain_sample_renders\rollout_pass_1` and
+  `rollout_pass_2`; `terrain_and_swimming_checklist.md` is 44 rows, its section 7 the new
+  ground). **Ground** (`data/terrain_features.toml`): the Giant's Steps (two scarps one
+  behind the other in the north-west meadows, 18 to 26 m, facing south-west over the barrow
+  track), the Barrow Scar (a bench on the western hills' flank south of the bone fields, 20 to
+  28 m, facing east), the Sour Shelf (under the southern mountains, 18 to 24 m, facing north
+  to the Festering Mound), the Greywood Stair (in the western wood, 19 to 27 m), and two
+  buttes with a causeway: the Anvil (south-west, 25 m, a top about 100 m across) and the
+  Crow's Stack (the eastern wood, 28 m, over the pines). No cliff stands within 450 m of the
+  town (a level 1 dies of a fall from about 16 m) and none on a camp's own ground. **Rocks**
+  (`ZoneLayout.ROCKS`, 25 to 199): along every new cliff's foot and lip; along the foot of
+  the Wraith Gate cliff and both feet of the ridge (the pass's two mouths flanked, its floor
+  left clear); tors and standing stones across the open country (the Sheepstones, the Boar
+  Stones and the Old Men near the town, the Gnoll Teeth on the flats, the old rocks behind
+  Rotfang's den, the Teeth across the war camp vale's mouth, the Crown on the western hills'
+  skyline with a spire of about 30 m, the Grey Sisters in the wood); and beside the three
+  road doors. **Tools:** the terrain author's report has a rocks section (FAIL on a rock
+  outside the edge, in the town, on a road, on a camp's spawn ground or an NPC, in a set
+  piece's clearing or in swimming water), `tools/suggest_cliff_rocks.gd` finds a cliff's foot
+  on the composed ground and prints rows for it, and nothing is scattered inside a stood
+  rock's footprint (no tree through a crag). **Server:** `terrain.toml` (hash `aa24e556d127`)
+  and `obstacles.bin` (45420 prisms: 30570 walk, 32794 sight; hash `9e5b8d857cba`)
+  re-exported, no code and no test changed; the whole suite passes on the new ground (523
+  unit, 211 world: every camp spawn on a floor, nobody out of the zone, no pocket, every roam
+  region with room); the author's report is clean (every camp walked to, the roads as steep
+  as before, the mountains and the ridge's crest unreached); all 23 client checks and the
+  town, swimming, obstacle, plate-edge and camera probes pass. **Corrected:** the crag models
+  are 4.5 to 14 m high at scale 1, not the "7 to 19 m" the sample's notes said (the Meadow
+  Tor's tallest is about 17 m, not 28). **Exploit lens:** the new tops are perches like the
+  plateau's and the same rule holds them (a mob that cannot reach its target evades after a
+  second and walks home after eight); a cliff is a way down and out of a fight and never a
+  way up; rocks are solids on both sides at one body radius, so nowhere a player fits and a
+  mob does not; the server's own tests hold the edge with the new ground against it.
+  **Flagged:** the mountains' foot away from the doors is still one unbroken cliff; ten rocks
+  first set on the ridge's crest were taken out (the crest is outside the walkable edge, and
+  all scenery keeps inside it); the rocks along the 60 m Wraith Gate cliff are small against
+  it; nobody has walked any of it. **To ship (the user's word):** the minimum client raised
+  on both sides (rule L4), both branches merged, a zip and the redeploy together.
+  **Not shipping yet (user, 2026-12-01, asked whether to ship the terrain, swimming and air
+  in one zip and one redeploy: "we arent dont yet").** The side branches stay local and
+  nothing is merged, exported or deployed until the user says the build is done.
+  **The mountains' foot broken up and the Wraith Gate cliff dressed, 2026-12-09 (user, on the
+  next terrain steps: "This all sounds great. Go ahead."), on `feat/swimming-air` in both repos,
+  local** (client `0e1ad07`, `5ee4929`, `a674154`; server `6d54d45`, `3a2347a`; session note
+  `session_2026_12_09_swim_glide_pose_relay.md` sections 6 and 7). The cliff that closes the
+  zone varies along its length (about 30 to 85 m, buttresses on top), scree aprons up to 20 m lie
+  at its foot in stretches (none within 150 m of a door), and 546 large crags stand in clusters
+  all round it (`suggest_cliff_rocks.gd`'s new foot mode); the first 10 m past the edge still
+  rise 30 m, so every triangle across the edge stays a face. The Wraith Gate's foot has 26 crags
+  at two to three times life in place of its life-size ones. `check_zone_scenery.gd` now holds
+  each hand-placed rock to its own sink. Hashes: terrain `eb112b5511cc`, obstacles
+  `10ee8623f3e9` (44,728 prisms). The author's report is clean, the server suite (539 unit, 219
+  world) and all 23 checks green; renders in `F:\Projects\terrain_sample_renders\mountain_foot`
+  and `\wraith_gate`; `terrain_and_swimming_checklist.md` section 8 (7 rows). **The river
+  DESIGNED the same day: `docs/design/rivers_and_currents.md`, seven decisions waiting on the
+  user (its section 8), nothing built**: a sloped water along a line, a current that carries
+  swimmers (never waders, fliers, pets, corpses or bags) under two hard rules (a fresh swimmer
+  always makes headway; swim plus current never beats a run), falls into pools deep enough to
+  catch a body, fords where crossings are needed, and the current never training Swimming.
+  Recommended site: a stream of about 600 m from the eastern range's foot into Scar Tarn. No
+  wire change. Then, by the agreed order, a fuzz hour on the `walk` target.
+  **The fuzz hour RAN 2026-12-09** (WSL, on server `3a2347a`, before the river): `walk` 12.6
+  million walks, `handle_arbitrary` 13.5 million messages, `decode_and_handle` 19.7 million, no
+  crash, timeout or out-of-memory. **ALL SEVEN river decisions DECIDED the same day (user: "All 7
+  sound great. Go ahead."), each as recommended, and the river BUILT, local on
+  `feat/swimming-air`** (server `b701903`, client `74a079e`; no wire change, no migration;
+  `terrain_and_swimming_checklist.md` section 9, 11 rows; the design's section 9 "As built";
+  rule A10). **The Coldrun**: about 390 m from a spring at the eastern range's foot (map
+  (1530, 590)) to a new lake, **Coldrun Mere** (map (1160, 732), level 22.5), 24 m wide, falling
+  10.1 m, 0.8 to 1.2 m/s, a ford at map (1335, 698), a chute of 3.2 m into a 3 m pool. Not into
+  Scar Tarn (it sits in a hollow, and the valley east of it is below its level) and not 600 m
+  (the walkable ground is no longer); no true fall (the ground allows 3.2 m, and on 10 m cells
+  anything under about 18 m is climbed, so the chute is swum down and up). The river decides
+  the level within 2.25 half widths of its line, before any lake. The current carries a swimmer
+  (a lingering one too) and nothing else, is added before the plate's edge, the solids and the
+  slope rule, is at most 1.3 m/s (a fresh swimmer makes headway, a master is never faster than a
+  run; held at load), and never trains Swimming (a roll needs a stroke). The client's body
+  predicts it, the surface slopes with the level and its ripples run downstream. The walk soak
+  lays a river across half its watered grounds; its first run found its own still-water rule
+  too strict on a sloped river (a step upstream into deeper water lifts the body by the
+  surface's rise), not a server fault. Hashes: terrain `f38b0f870655`, obstacles `c10b33f44688`
+  (44,720 prisms); boot line `water waters=2 (Scar Tarn, Coldrun Mere) rivers=1 (the Coldrun)`.
+  Tests: six server unit tests on the river, three on the swimming step, one end to end (carried
+  at the current's rate, headway upstream), `probe_river.gd` (15 checks); three planted faults
+  each caught; the server suite (547 unit, 220 world), fmt and clippy clean; all 23 checks and
+  all 38 probes green against the branch. Renders: `F:\Projects\terrain_sample_renders\river_v2`.
+  **Flagged:** no foam; the soak bounds the drift from above only, so a current that carried
+  nobody is caught by the unit and end-to-end tests, not the soak.
+  **Next, the user's order (2026-12-09: "go ahead with 1 then 3", and the foam to a Fable
+  session):** (1) a second fuzz hour on `walk`, now with rivers: its first run found within 44 s
+  that the soak's wade-in rule assumed every water's edge is closed (a body far off a tiny random
+  plate walked into a river standing over the floor); not a server fault, since the compiled
+  waters are held closed, and the soak now judges the lift against the surface (server
+  `d26ce3b`); the hour reran on it, clean (19.5 million walks). (2) Foam at the chute and the mouth, handed off:
+  `docs/design/handoff_river_foam.md` (client only, its own worktree `feat/river-foam`). (3)
+  **Standing on scenery DESIGNED: `docs/design/standing_on_scenery.md`, seven decisions waiting
+  on the user (its section 8), nothing built**: a standable flag on flat-topped pieces, the floor
+  under a body asked with the body's own height (TrinityCore's `Map::GetHeight` shape), a solid a
+  wall only where it meets the body's span (so bridges and arches can be walked under), a 0.5 m
+  step, the jump simulated by the server (the `jumping` flag starts a jump from the ground and
+  nothing else), mobs stepping up but never jumping (the evade rule covers a jumped-to perch), a
+  bridge over the Coldrun and the dais and steps made real first; no wire change.
+  **ALL SEVEN DECIDED 2026-12-09 (user: "yes to all seven, go ahead and build it"), each as
+  recommended, and slices 1 and 2 BUILT the same day on `feat/swimming-air` in both repos,
+  local** (server `ec8f09c`, `fa5af01`, `915063f`; client `a2465f9`, rule A11 `1864c44`;
+  `standing_on_scenery_checklist.md`, 36 rows, `6748cce`; no wire change, no migration; the
+  design's section 9 "As built"). The obstacle file (version 2) carries a standable flag; a
+  body's span decides what meets it (a solid with its base 2 m or more over the feet is walked
+  or swum under; any other column meets it from the ground up; a standable top meets it only
+  above the 0.5 m step), the floor is the higher of the ground and a standable top within the
+  step, and a top over the head is a ceiling. The server simulates the jump (7 m/s, 20 m/s²,
+  the exact parabola: 1.225 m), taken only from a footing and not afloat, flying, dead, rooted,
+  stunned or mezzed; a fall counts from its top. Mobs and pets step up and walk under by the
+  same rule and never jump. The client's body mirrors it (`check_obstacle_rule.gd` replays the
+  server's step, top and ceiling answers); the remote hop is retired (the arc arrives in the
+  Positions). Content: a bridge over the Coldrun, two lookout tors of three tiers, the
+  Ossuary's dais, the Wraith Gate's and the crypt's steps; obstacles 44,742 prisms.
+  `tools/check_standables.gd` (now 24 checks) holds every top reachable, leavable, dry, out of
+  the client's jump band and hiding nothing; `nobody_jumps_out_of_the_zone` runs the real
+  step from every walkable triangle with the jump held. Tests: eleven new server tests, the
+  walk soak with standable blocks and bridges, `probe_standing_on_scenery.gd`; the suite 559
+  unit and 220 world, fmt and clippy clean; all 24 checks and 39 probes green. Found on the
+  way: the river test measured the current by the wall clock and failed 1 run in 3 on a loaded
+  machine (the world loop delays a late tick); it now measures per tick. Renders:
+  `F:\Projects\terrain_sample_renders\standing_pass_1`. **Flagged:** `place` does not know the
+  zone's edge (a body moved out of a crag at the mountains' foot could be set past the face;
+  closed 2026-12-10, below); the client's jump peaks at 1.28 m against the server's 1.225
+  (closed 2026-12-10, below); a refused jump still sends the `PlayerJumped` cue; no integration test of a mob below a tor;
+  upstairs is slice 3, later.
+  **Fuzzed 2026-12-10 (user: "Go ahead with fuzz"), local on `feat/swimming-air`:** six hours of
+  the `walk` target; the first five each stopped on a find, the sixth (server `ad861c7`) ran
+  clean, 12.4 million walks. Fixed, each with a test that fails without it: a step bent along a
+  hillside onto a block's edge stands on the block (`927caf2`); a step up a ramp under a deck
+  stops before the head meets its underside, players and mobs (`2786de2`; the client's body
+  walked right up through such a deck and now stops too, client `e0e9a6d`); `place` judges a
+  spot where the body comes to rest on the tops within a step (`492169c`); a jump held by an
+  underside under deep water's floating height is afloat (`ad861c7`). The soak's own rules were
+  corrected twice (`21a86cb`, `492169c`). None was usable by a plain player. Session note
+  section 13; rules A7 and A11.
+  **Two flagged gaps closed and the tors rebuilt 2026-12-10 (user: "fixes first, then the
+  tors"), local on `feat/swimming-air`:** `place` takes only a spot the body could walk to
+  from where it was asked (`Terrain::walks_to`), so a body put out of a crag at the mountains'
+  foot is no longer set on the cliff top outside the zone (41 of 237,947 measured before, 0
+  after; server `8284449`, tests `a_body_put_out_of_a_rock_at_a_cliff_foot_is_not_put_on_the_cliff_top`
+  and `nobody_is_put_out_of_the_zone`; rule A6); the client's jump peaks at the server's
+  1.225 m (was 1.283; client `27dffca`, a probe check). The two lookout tors are eleven rocky
+  tiers (alternating 0.8 to 0.85 m jumps and 0.45 m steps, the top about 7.3 m up, the base
+  about 21 m across, slabs and boulders round the foot; client `5729480`, `2de4803`); obstacles
+  44,794 prisms, hash `335b84d5bbdb`; `check_standables` 59 tops clean; the checklist is 37
+  rows (`e57ab0a`). Server suite 566 unit and 220 world, all 24 client checks green. Session
+  note section 14; renders `F:\Projects\terrain_sample_renders\tors_pass_3b`.
+  **Stone spires on the tors 2026-12-10 (user: "add the stone spires to the tors"), local on
+  `feat/swimming-air`** (client `68a6366`, server `eab1d9a`): twelve weathered pillars on the
+  tiers from the third up, rooted down to the ground (the bake makes a solid stop a body only
+  when its underside is near the ground, so a spire standing on a high tier alone was walked
+  through), each leaving 0.9 m to every tier above it. New `tools/check_tor_climb.gd` (in
+  `check_all`, now 25 checks; rule A11) walks a body up each tor and requires every top
+  reached; it caught a spire that cut off the Shepherd's Tor's upper tiers. Obstacles 44,806
+  prisms, hash `5040e694d485`; the checklist 39 rows. Server suite 566 unit and 220 world, all
+  25 client checks green. Session note section 14, item 5.
+  **Every solid in the zone checked for floating 2026-12-10, and the bake fixed** (user:
+  "check every piece in the zone for that", then "go ahead with the bake fix and the check";
+  client `16bdc63`, server `17c9643`, local): ten solids on the Ossuary's dais (rim spires,
+  arch piers, fallen stones) were walked through, and a body could stand inside a spire,
+  since the dais became a floor on 2026-12-09, because the bake measured them from the
+  hillside under it. `ZoneObstacleBake.floor_under` now measures a solid from the highest
+  standable top under it within 1 m of its underside (13 solids changed, all the
+  Ossuary's); `check_standables` gained ON (every solid a body on a top would run into is a
+  wall; fails on the ten with the old rule); `tools/scan_floating_solids.gd` lists the 34
+  head-height bits over the ground the bake walks under by its rule (left as they are).
+  Obstacles 44,806 prisms, hash `25838318e67a`; rule A11; checklist 40 rows. Server suite
+  and all 25 client checks green. Session note section 14, item 6.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4384,6 +4583,221 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   nothing; land mobs stop at the shore and evade, pets swim with their owner; fighting and
   casting allowed, no sitting; corpses sink; slice 1 (swimming without air, no wire change)
   ships with the terrain and slice 2 (air, drowning, the skill) at the next bump day.
+  **SLICE 1 BUILT 2026-12-01 on `feat/terrain-sample` in BOTH repos, pending the merge, the
+  export and the redeploy together, and the playtest** (server `50cad77` in
+  `F:\Projects\server-terrain`, client `6db0268` in `F:\Projects\Project_Dawn-terrain`,
+  committed locally, not pushed, nothing merged, exported or deployed;
+  `terrain_and_swimming_checklist.md`, 31 rows, on the client branch; no wire change, no
+  migration). **Server:** `data/waters.toml` and `world/water.rs` (a level over whatever
+  ground lies below it within reach of a centre; `FLOAT_DRAFT` 1.3 m, `CUSHION_DEPTH` 2 m,
+  `SWIM_SPEED_SHARE` 0.35), carried by the terrain (`Terrain::water_level`, `float_height`;
+  the compiled ground has the compiled waters, a test's ground has none unless it asks). The
+  movement step has a swimming branch: a body at or under the floating height over water
+  deeper than its draft is carried in three dimensions at 35% of its run speed, clamped
+  between the bed and the floating height whatever vertical is sent; a walker stepping into
+  swimming depth is afloat; a fall that reaches 2 m or more of water ends afloat at no cost
+  and shallower water catches nothing; ground standing above a swimmer is climbed by the
+  slope rule or holds it (a face is a wall from the water too); leaving over low ground is a
+  fall like any other. The Move handler keeps a swimmer's vertical (clamped to one length)
+  and still zeroes everyone else's; Sit is refused with "You cannot sit while swimming."
+  A land mob's step into swimming depth is refused exactly as a step up a face is, so the
+  stuck clock and the evade rule hold at a shore; a pet is carried at the floating height;
+  the roam map leaves swimming depth out; the zone's walk-out test reads a vertex under
+  swimming depth at the floating height (water is a road). **Client:** the body predicts the
+  same step (`player.gd` `_swim_step`, position by position as the server takes it, with no
+  collider in the way), forward follows the camera's pitch and the jump key rises, the
+  depth is blended to the server's word, sitting is refused; `ZoneWater` washes the screen
+  under a surface; `ZoneLayout.FLOAT_DRAFT`, `WATER_REACH`, `float_height_over`; five new
+  constant pairs and `tools/check_water_lockstep.gd` (23 checks now); the terrain author's
+  report has a water section (a lake matches its water, has swimming depth, is closed at
+  the edge of its reach, nothing that stands is put in it) and its walk swims. **Tests:**
+  twelve server unit tests and one end to end with a real client (walk in, float at 7.7 m
+  over a bed at 4 m, dive to the bed, rise, sit refused), the suite 523 unit and 211 world,
+  fmt and clippy clean; three planted faults each caught (no clamp between bed and surface,
+  a mob allowed into swimming depth, any water catching a fall); `tools/probe_swimming.gd`,
+  12 checks on the real body; all 23 client checks and the flight, plate-edge and town
+  probes green against the server branch; rule A7 in `invariants.md` on the branch.
+  **Exploit lens, as built:** the server takes every swim step itself; a forged vertical is
+  ignored on land and clamped in water; speed is the server's; a mob held at the shore is
+  evading after a second, so nothing is killed from the water; a swimmer cannot climb what a
+  walker cannot. **Not built, by the plan:** air, drowning and the Swimming skill (slice 2),
+  so nobody drowns yet and everyone swims at the skill-less 35%. *(Corrected 2026-12-01,
+  late: this line also said corpses and bags do not sink. Wrong: the height model puts every
+  corpse and dropped bag on the ground under the body, which under water is the bed; slice 2
+  added the test that holds it.)* **Flagged:** a login while
+  afloat comes back on the bed and swims up (harmless without air; slice 2 must save the
+  depth); a charmed mob released in deep water cannot step out, evades, and warps home when
+  its stuck clock runs out (the design's "handed back at the nearest shore" is not built);
+  other players see a swimmer's body riding low with no swimming pose; the surface is not
+  drawn from below (under water you see the tinted sky); the walk soak has no water in its
+  random grounds yet; the client's body is a point in the water (it can come closer to an
+  underwater rock face than its capsule would on land). **To ship with the terrain:** raise
+  the minimum client on both sides (rule L4), merge both branches, export and redeploy
+  together.
+  **SLICE 2 BUILT 2026-12-01 (user, after slice 1: "excellent. lets keep building") on
+  `feat/swimming-air` in BOTH repos, branched from `feat/terrain-sample`, pending the merge,
+  the export and the redeploy together, and the playtest** (server `e12e433` in
+  `F:\Projects\server-terrain`, client `af5164d` in `F:\Projects\Project_Dawn-terrain`,
+  committed locally, not pushed, nothing merged, exported or deployed;
+  `swimming_air_checklist.md`, 26 rows, on the client branch; the design's "As built: slice
+  2"). On its own branch so the terrain and slice 1 can still ship without it. **Wire
+  `PD_W0033`** (a bump: the DLL is rebuilt): `BreathUpdate { air_secs, full_secs }` appended
+  to `ServerWorldMsg`, `SkillKind::Utility` appended, a trailing `utility` list on
+  `SkillProgressSnapshot`. **No migration** (the Swimming score rides `character_skills`
+  under kind `utility`). **Server:** `tick/breath.rs`, a step after the movement step: a body
+  whose head is under (its feet more than 0.3 m below the floating height) uses a second of
+  air a second, and gets it back ten times as fast with its head out; 30 seconds with no
+  skill to 90 at 200. Out of air it is hurt every two seconds, 10 and doubling, the first hit
+  two seconds after the air runs out, until it breathes or dies (an amount, like a fall: a
+  level 1 Warrior's 28 hit points last four seconds, 1,900 last sixteen); "You are drowning!
+  You take N damage."; a death goes through the death sweep. The owner alone is told its air
+  (on entering the world, twice a second while it moves, at once when it fills or runs out).
+  **The Swimming skill** is the first of a fourth skill kind (`Skill::Utility`, a
+  `utility_skills` map): capped at `5 x level + 5` and 200 for every class (P99's), Trolls
+  and Kel`varath born with 5 (`race_stats.md`), one roll per six seconds of swimming that
+  moved the body (the meditate skill's roll); it takes a swimmer from 35% to 70% of its run
+  speed. **Leaving is no way to a fresh breath:** a body that leaves the world short of air
+  comes back with the air, the drowning step and the clock it left with (an in-memory ledger
+  by character: a relog in the middle of a long dive would otherwise be a full breath for the
+  price of a login; a server restart forgets it), and a body saved in the water comes back at
+  its depth, not on the bed. **Client:** a breath bar under the cast bar
+  (`scenes/hud_breath_bar.tscn`: hidden on a full breath, the seconds left, "Drowning!" at
+  none; looked at in three states); `UtilitySkills`, a fourth tracker autoload, with an "Other
+  Skills" group in the character window and the chat's skill-up line; the body's swim speed
+  from the skill; `Net` wiring `breath_update` and `utility_skill_snapshot` by name
+  (`check_wire_layer.gd` lists both); six new constant pairs; the window geometry fixture
+  re-recorded for the bar and the rows. **Tests:** nine server unit tests (the breath step,
+  the cap, speed and training) and four end to end with a real client (a diver drowns by the
+  numbers and leaves its corpse on the bed; a body that dies afloat leaves its corpse on the
+  bed; a body that leaves under water comes back at its depth short of air; a saved score
+  and a Troll's start reach the snapshot); the suite 533 unit and 215 world, fmt and clippy
+  clean; eight planted faults, seven caught and the eighth a guard a second guard repeated,
+  so the redundant branch was removed and the guard left is now held; client
+  `tools/probe_breath_bar.gd` (19 checks), the swimming probe with the skilled speed (13),
+  all 23 checks against the server branch. Rule A8 in `invariants.md` on the branch.
+  **Exploit lens:** nothing a client sends changes its air, its drowning or its skill; a
+  lingering body keeps breathing and drowns like any other; the dead hold no breath; a relog
+  and a clean quit both come back to the same air. **Calls made in the build, the user's to
+  overrule:** the first drowning hit comes two seconds after the air runs out, not at once;
+  the racial start is `race_stats.md`'s +5 where `utility_passive.md` says +50 for
+  Kel`varath (the two documents disagree); the air is kept in memory, not in the database.
+  **Flagged, not built:** a charm ending in deep water still leaves the mob to evade and
+  warp home; the walk soak has no water; no Enduring Breath; no swimming pose for others; a
+  rooted swimmer drowns (PvP, the design's row 11). **At the ship:** this branch contains the
+  terrain branch, so merging it ships all three; CLAUDE.md's protocol line moves to PD_W0033
+  then; the minimum client is raised either way.
+  **The user's three answers, 2026-12-01 ("1. we arent dont yet 2. no, quit game works as
+  intended right now 3. +25"), and the rest of the design built the same day, local on
+  `feat/swimming-air`** (server `28599b6`, client `6ff47f3`; no wire change over slice 2, no
+  migration; `swimming_air_checklist.md` is 31 rows; session note sections 11 to 13). (1)
+  Nothing ships yet. (2) Quit Game stays as it is (its entry under Security is closed). (3)
+  **A Kel`varath is born with 25 Swimming**, between `race_stats.md`'s 5 and
+  `utility_passive.md`'s 50 (both documents now say 25); a Troll keeps 5. The start stands
+  above the cap of a Kel`varath's first four levels (10 to 25): nothing lowers a score, the
+  character window reads 25 / 25, and the server adds to it only from level 5, where the
+  level's cap (30) passes it. A head start, never a higher ceiling: 38 seconds of air and
+  39% of run speed from birth. **The walk soak swims** (the flagged "no water in the walk
+  soak"): half its random grounds lie partly under one still water, a seventh ground shape
+  is an even bank, half the watered walks begin at the water's edge, a Move carries a dive
+  or a rise some of the time, the body has a Swimming skill of 0, 60 or 200 and may begin
+  short of air, and the breath step runs after the movement step against the walk's own
+  book of the air and the drowning. Every tick is held to the water's rules as the design
+  has them, written out again in the soak. **Its first runs found two faults, both in the
+  falling branch, both fixed with a test each:** a body let go under the surface of deep
+  water (a GM flung, or out of flight, down there) was set at the floating height, 13 m up
+  in a tick in the soak's walk, and is now in the water where it is
+  (`a_body_let_go_under_deep_water_stays_at_its_depth`); and a body that came down on the
+  bed of water too shallow to catch it was not counted as in the water until the next tick,
+  so a tick with its head under used no air
+  (`a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`). Neither paid a plain account
+  anything: the first needs a GM's fling or flight, and the second was one tick, on a
+  landing, in which the air came back instead of going (half a second of it, and the
+  drowning's count started over), which nobody can repeat without climbing out and falling
+  in again, head out. Four thousand walks in every `cargo test` now (850,000
+  ticks, seven seconds), `PD_SOAK_WALKS=<n>` for more; 200,000 walks (about 42 million
+  ticks) ran clean, and sixteen faults planted one at a time in the swimming, falling,
+  handler and breath code were each caught. **A land mob found in swimming depth is set down
+  ashore** (the flagged "a charm ending in deep water"): a charmed mob swims with its
+  charmer as any pet does, and when the charm ends out in a lake the mob it becomes is set
+  down, before it takes a step, on the first ground out of swimming depth on the straight
+  line to its home, placed as every body is placed; from there it comes for the swimmer as
+  far as the water lets it and evades at the shore. One home for the rule, the mob's step
+  itself, so it holds however the charm ended; a pet is left where it swims
+  (`a_land_mob_found_in_swimming_depth_is_set_down_ashore`, failing with the rule removed).
+  Suite: 537 unit and 215 world tests, fmt and clippy clean; all 23 client checks green
+  against the server branch. **Still flagged, not built:** Enduring Breath; a swimming pose
+  for other players; the surface drawn from below; a rooted swimmer drowns (PvP); the fuzz
+  hour in WSL on the changed `walk` target (the corpus there was made for the old byte
+  layout). **DECIDED 2026-12-02 (user: "Sounds good"):** the first drowning hit comes two
+  seconds after the air runs out, as built. No call of the build's is left open.
+  **Direction 2026-12-02 (user, a quick note): "Guild Wars 2 water movement was pretty
+  fucking slick. I liked how it felt like navigating in space."** Not built. Ours already
+  swims where the camera looks in three dimensions; what it lacks against that feel is a
+  glide (the body starts and stops dead, where the GM flight eases), a key to dive without
+  looking down, and speed (35% to 70% of a run, the decided numbers). A glide and a dive key
+  are client only: the server already moves a swimmer by the length of the direction sent,
+  as it does a flier. Speed and air are decided numbers on both sides.
+  **The glide, the dive key and the surface from below BUILT 2026-12-09 (user: "sounds
+  great. go ahead!") on `feat/swimming-air`, client only, local** (client `a7d2ed5` to
+  `af37edb` in `F:\Projects\Project_Dawn-terrain`; no server change; session note
+  `session_2026_12_09_swim_glide_pose_relay.md`; `swimming_air_checklist.md` section 6, 13
+  rows, the sheet now 44). `scripts/swim_glide.gd`: a swimmer's velocity eases toward what the
+  keys ask (95% in 0.5 s) and drifts to a stop (speed / 3.5 m: 0.5 m with no skill, 1 m with
+  all of it), FlyGlide's math at slower rates; each Move carries where the ease goes over the
+  next tick, never longer than 1, so the server swims the same track. A run carried into the
+  water goes on at a swimmer's speed. Shift (the rebindable "Swim / Fly Down", the flight's
+  key) dives with the camera level, Space rises, together they cancel; in water Shift stops a
+  cast. The water shader draws the surface's underside (a bright window of sky about fifty
+  degrees overhead, a dark mirror round it, dim at night via `ZoneWater`). Probe
+  `probe_swimming.gd` 22 checks, five planted faults each caught; all 23 checks and all 36
+  probes green against `server-terrain`. My numbers, the user's to change: the two rates.
+  **The pose relay DESIGNED 2026-12-09: `docs/design/pose_relay.md`, five decisions waiting
+  on the user (its section 8), nothing built.** The user's rule of 12-02 (other players see a
+  character sitting, swimming, and later fishing): the server works out a pose per player
+  from its own state (Flying, Swimming, Lying for feign death, Sitting, Crouching, Standing),
+  fans `PlayerPose { id, pose }` on change to the players who can see them (never the player,
+  at most one per 500 ms, the jump relay's shape), and sends it after every `EntitySpawn` of
+  a player not standing. EverQuest's `OP_SpawnAppearance` is the precedent (read in EQEmu's
+  source). Recommended: ride the unshipped PD_W0033; a cosmetic crouch flag on `Move`; feign
+  shows as lying; poses drawn on the capsule until a race has clips.
+  **ALL FIVE DECIDED 2026-12-09 (user: "yes to all five, go ahead and build the pose relay")
+  and BUILT the same day on `feat/swimming-air` in BOTH repos, local, pending the ship and
+  `pose_relay_checklist.md` (two seats, 24 rows, on the client branch)** (server `804a6b8` in
+  `F:\Projects\server-terrain`, client `cb14868` in `F:\Projects\Project_Dawn-terrain`; it
+  rides PD_W0033 with air, no migration). Server: `PerConnection::pose()` (flight, swimming,
+  a feign, the seated flag, the crouch flag, else standing; a dead body stands),
+  `tick/pose_relay.rs` after regen and before the position fan tells the players who can see
+  the character (the `Position` audience, never the character) when the pose moves off what
+  they were last told, at most once per `POSE_RELAY_MIN_INTERVAL` (500 ms), states compared
+  so a burst ends on the true pose; `send_entity_spawn` follows a spawn with the pose told
+  when it is not standing (the newcomer rule, at all four call sites at once). Wire:
+  `PlayerPose { id, pose }` and a `Pose` enum appended to `ServerWorldMsg`, a trailing
+  `crouching` on `Move`; the DLL's `player_pose(id, pose)` signal and a five-argument
+  `send_move`. Client: `Net.world_player_pose`, `RemotePlayer.set_pose` (a dead body keeps
+  the pose and draws it on the respawn; a relayed hop rides on top), `scripts/pose_capsule.gd`
+  drawing each pose on the body's visual (seated 40% height, crouched half height leaning in,
+  lying flat, swimming face down just under the surface, flying upright), the player's own
+  body the same from its own state (`player.gd` `own_pose`; a feign is the server's, so others
+  see it and the feigner does not), the crouch sent on every Move. Tests: two unit tests (the
+  order, the interval) and four end to end (a watcher told the sit, the step, a forged burst
+  and the crouch while the sitter and a player out of view are told nothing; a newcomer told
+  after the spawn; a GM's takeoff and landing; a swimmer seen from the bank), six planted
+  faults each caught, 539 unit and 219 world tests green, fmt and clippy clean;
+  `tools/probe_pose_relay.gd` (21 checks, two planted faults caught), all 23 checks and all
+  37 probes green against the server branch. Rule A9 in `invariants.md` on the branch. **My
+  numbers, the user's to change:** a seat at 40% height (the design's half would look like the
+  crouch, which is half), the crouch's lean, the swimmer's depth. **For the animation work:**
+  a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s `_draw_own_pose`
+  (one call each), and `RaceModel`'s model rides inside the visual `PoseCapsule` squashes, so
+  a Gnome is drawn squashed until its sit clip exists; the animation branch has conflicted
+  with this one in `player.gd` since `e201ea0` and now does in `remote_player.gd` too.
+  **Flagged, not built:** a feign is not drawn on the feigner's own body; the player's own
+  client is still not told its pose by the server (the design's section 7); emotes; poses for
+  mobs and pets.
+  **A river with a current BUILT 2026-12-09** (the Coldrun into Coldrun Mere, server `b701903`,
+  client `74a079e`; the terrain entry above has it): swimming, wading, air and the fall cushion
+  work in it as in a lake, against a level that falls along the river; the current carries
+  swimmers only and never trains Swimming (rule A10).
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -5426,6 +5840,271 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   gained VARIANTS and GRASS; 21 checks, 481 unit and 201 world tests green; about 1 ms a frame
   on the dev machine in the densest spots. Not built: hand-placed poses (a skeleton against a
   wall), ferns and mushrooms, textures (UVs are laid out for them).
+- [ ] **Character animation: the Gnome's clips, and a pose relay so everyone sees them** *(user,
+  2026-12-01: "Want to try your hand at animating the gnome model?"; ten passes of notes on a
+  run cycle; then on 2026-12-02 "Go on first slice", "Ok for the script to be the source. We
+  can adjust and tune as we go", and the rule: "Players should see each other's characters
+  emoting correctly. Sitting when sitting, running when running, fishing hole fishing etc.")*.
+  **Slice 1 (idle, and two gaits: a jog and a long-stride run) BUILT 2026-12-02 on
+  `feat/gnome-animation` (client worktree `F:\Projects\Project_Dawn-anim`, commits `255fcb5`,
+  `53855ce` and `840265e`, local, not pushed, nothing merged or exported; the run's video
+  approved 2026-12-02, "Looking great", after its head turn was cut to 2 degrees), pending the user's eye in
+  the editor and `gnome_animation_checklist.md` (21 rows, on the branch)** (session note
+  `session_2026_12_02_gnome_animation.md`). **Handed to an Opus session on the user's word
+  ("this will be passed to an opus session"): `docs/design/handoff_gnome_animation_2026_12_02.md`
+  has the state, the pipeline, the rig's traps, how the user gives notes and what is next.**
+  Client only: no
+  server change, nothing on the wire. **What exists:** the game's `gnome.glb` was a still mesh
+  exported the day before the user rigged it; it is now built by script from the Gnome's
+  Rigify rig. `tools/blender/build_gnome_anims.py` opens the user's `gnome.blend` (never saves
+  it; its hash is the same before and after), keys the clips of `tools/blender/gnome_clips.py`
+  in memory, checks them, and writes the body skinned to its 35 deform bones with one
+  animation per clip (398 KB, 1,666 triangles; byte-identical from run to run) and
+  `gnome_anim.tres` beside it: which clips loop, how fast each gait covers ground and from
+  what speed it is used, and where the soles are, so no number is copied into the game's code
+  by hand. `--blend` also writes
+  `gnome_anim.blend` beside the user's file, a copy with the clips in it to open and look at.
+  The **jog** is the cycle tuned with the user (feet under the hips, the head nodding as each
+  foot lands, a real arm swing, a longer stride, the foot folding at the toe joint to push
+  off, the front leg kicked out as the user drew it and landing on its heel, the knees
+  tracking straight ahead); it covers 1.27 m a cycle, which at the game's 5 m/s is eight
+  steps a second on a 0.32 m leg. **The long-stride run, the same day** (user, on seeing
+  that at full speed: "i think we could double the stride length, maybe adding a slide while
+  both feet are off of the ground. Also the hand movement is excessive at full speed."): the
+  same footfall and push with a foot on the ground a sixth of the cycle (the jog: a third),
+  so 2.53 m a cycle and about four steps a second at 5 m/s; the body leaves the ground
+  between steps and glides, front leg out in the user's drawn pose and back leg trailing,
+  rising as a thrown thing does with the feet rising with it; the arms swing about two
+  thirds as far and the hands trail less. First version; the user has its video and has not
+  answered. The **idle** is a first version too (one breath a loop, the weight drifting from
+  foot to foot, the head wandering), with no notes yet. `RaceModel` hands the notes to a new
+  `RaceAnimator`, which plays `idle` or the gait that suits how fast the body it rides is
+  moving (the run from 3.7 m/s, given up again under 3.4; the jog below) and paces it to the
+  ground, carrying the step over when one gait takes over from the other; it reads movement
+  only, so `player.gd` and `remote_player.gd` are untouched and both animate, and the branch
+  merges clean with the swimming branches. **Checks:** the build refuses to export a clip with a leg stretched past
+  its length, a planted foot off the ground or under it, a knee off the hip-to-foot line, an
+  arm in the body, or a loop whose end misses its start (each was a real fault met while
+  tuning the run); `tools/probe_race_animator.gd` (30 checks: the clips, their lengths and
+  loops against the notes, soles on the ground, facing, the right clip and rate for the
+  body's speed, no flicker between the gaits at one speed, the step carried over, a teleport
+  not read as a sprint); `tools/shot_race_model.gd` pictures a model animating in the engine;
+  `preview_gnome_anims.py` renders a gait at the game's speed (the first run was approved at
+  its own rate and looked frantic at 5 m/s) and prints the table a gait is tuned from; all 22
+  project checks pass on the branch. Reviewed
+  (`/code-review`, two nits, both fixed: the export is staged and moved into place only once
+  read back, and `run_rate` guards a clip with no ground speed). **Exploit lens:** cosmetic;
+  the animator reads the body's position and feeds nothing back, so no clip can move a body,
+  and nothing new is sent or trusted. **Flagged, the user's to judge in the editor:** how
+  the long-stride run and its arms read at 5 m/s (time in the air, the glide, the arm
+  swing); under about 1.4 m/s the feet slide (a walk clip is what is missing); a dead Gnome
+  lies down and keeps breathing,
+  a seated one stands, and casting, swinging and jumping play no clip yet; strafing and
+  backing up play the forward gait; the hands have no finger bones and stay open; the
+  exporter still warns of more than four bone influences on some vertices (the four heaviest
+  are kept); every other race is still a capsule. **Next, slice 2:** jump, sit, death, cast
+  and a melee swing, each tuned with the user as the run was. Jump, cast, swing and death
+  need no wire change (peers already receive `PlayerJumped`, `CastStart` / `CastComplete` /
+  `CastFail`, `Hit` / `Miss` with the attacker's id, and `EntityDied`). **The pose relay
+  is BUILT (2026-12-09, on `feat/swimming-air`, riding PD_W0033; the Water and swimming
+  entry has it):** other players are told standing, crouching, sitting, lying, swimming or
+  flying, and a race's clips take over in `RemotePlayer._draw_pose` and `player.gd`'s
+  `_draw_own_pose`, which draw the pose on the capsule until then.
+  **The animation list (user, 2026-12-02: "Build a todo list for these animations"; order
+  agreed the same day: backing up, then one-shot clips with the jump, then the walk; the jog
+  stays as tuned).** Each clip is tuned with the user on its video before it counts as built:
+  (1) **backing up** plays the gait in reverse (no new clip; the animator reads the direction
+  of travel against the facing); (2) **one-shot clips** in `RaceAnimator` (a clip played once
+  over the loop, then back), the base every clip below needs; (3) **jump** (take-off, hang,
+  landing; peers already get `PlayerJumped`); (4) **walk** for under about 1.4 m/s (the feet
+  slide there now). **(1) to (4) BUILT 2026-12-02 on the branch (`e201ea0`, local), the jump
+  and walk videos with the user for notes:** the jump is three clips, `jump` (0.7 s, the
+  flat-ground airtime), `fall` (loops if still coming down) and `land` (a crouch into the
+  idle; skipped on the move); `player.gd` and `remote_player.gd` tell the animator when a jump
+  starts and lands; the walk runs to 1.2 m/s, where the jog takes over. (5) **strafing**, side-step clips left and right, the gaits blended toward
+  them by direction; (6) **turning on the spot**, a short shuffle while the facing turns
+  standing; (7) **lean** into turns and forward on speeding up, in code; (8) **idle notes**
+  and short one-off fidgets; (9) **sit and stand**, then **death** (a dead Gnome keeps
+  breathing now), **cast** and a **melee swing** (sit needs the pose relay for peers);
+  (10) **swimming** strokes once swimming ships (the relay again); (11) **feet on slopes**
+  (each foot bent onto the ground), last.
+  **The walk tuned, a bone for the toes, a softer run, and the jog DROPPED, 2026-12-04 to
+  12-08 (branch tip `0fa8a52`, 21 commits on `e201ea0`, local, client only; session note
+  `session_2026_12_08_gnome_walk_toes_two_gaits.md`).** The walk went through nineteen passes
+  with the user (approved 12-08: "Sick! Looking good."): a 0.49 m stride at 2.4 steps a
+  second at 1 m/s, the body riding over nearly straight legs, the heel landing slowly with
+  the knee already giving, the rear foot pushing off with its toes flat. On a picture of the
+  foot's bones the user asked for toe bones ("we need to add bones for the toes"): the build
+  splits the rig's toe bone at the crease in memory (their `gnome.blend` is never saved), so
+  the model has 37 joints and a push folds at the toes, not at the ball of the foot; the walk
+  and the run use it. The run's landing is softened (the heel meets the ground at 35 mm a
+  frame, 56 before, the leg straightest a frame before contact). Both approved again on video
+  ("really good"). **Then the user dropped the jog (2026-12-08: "I like the run. lets just
+  use the run and drop the jog", "we will just use the walk and the run"):** two gaits, the
+  run from 2 m/s up (my number, one line in `CLIPS`; it was 3.7 with the jog below it) and
+  the walk under it, so a crouched or snared character (2.5 m/s) plays the run slowed, which
+  reads as slow motion; the jog as last tuned is commit `48ba102`. The probe holds the two
+  gaits and the hand-over (60 checks); the checklist on the branch is rewritten for it.
+  **Corrected:** three step rates given to the user were computed wrongly (the walk at 1 m/s
+  is 2.4 steps a second, not 2.0). **Next:** the user's notes on the jump and the idle, then
+  the list above from (5), strafing.
+  **The jump's first two notes, 2026-12-08 (branch tip `60222d8`, local, client only; the
+  session note's section 8).** The take-off folds at the toe crease (user: "a great place
+  to start"), and a standing jump is wound up first (user: "In order to build the energy to
+  jump he will have to bend his knees. he is currently springing into the air without
+  preloading energy."): a `windup` clip of 0.2 s on the ground (three frames down into a
+  crouch with the arms going back, three springing up onto the toes), the body leaving the
+  ground as it ends; other players see the same crouch before the hop. A jump on the move
+  has no wind-up. My numbers, the user's to change: the 0.2 s, the depth of the crouch.
+  Probe 71 checks. **Third note, the same day (`95e18d0`):** the jump is not a mirror (user:
+  "lift one arm infront and one arm lifts behind", the legs "moving in slightly opposit
+  directs"): the left arm lifts in front, the right behind, the right knee leads and the
+  left leg trails, most at the top. **Fourth note, the same day (`696f68d`):** the way down
+  was the way up run backwards (user: "it is played forward at the beginning and reverse
+  when coming back down"); now the front arm floats on up and both arms come round to the
+  sides and the front, the leading leg goes long and reaches for the ground with the
+  trailing one after it, and the trunk comes upright. **Fifth note, the same day (`b73fa26`):**
+  both arms lift in front and are not a mirror (user: "lets have both arms lift infront of
+  the body, but not mirror eachother"): the left high and nearly straight, the right lower,
+  more bent and a little later; the arm lifted behind is gone. **Sixth note, the same day
+  (`0136664`):** the trunk drops lower on landing (user: "Lets have his torso drop a little
+  lower on impact"): 8 cm under the stand, reached after the feet touch (5.7 cm before,
+  nearly all of it at the touch); the landing clip is two frames longer. **Seventh note,
+  the same day (`971972a`):** the head dips on landing (user: "give the head a little more dip
+  on impact"): 10 degrees, a frame after the trunk is lowest; it rode the landing level
+  before. **Eighth note, the same day (`96ba6a1`):** the arms are not a mirror as he lands
+  (user: "after impact the arms appear to be tightly mirrored. can we add variation
+  please"): the left is late and still up in front of him at the bottom of the crouch, the
+  right drops to the side of the thigh first. **Ninth note, 2026-12-09 (`8744781`):** looser
+  (user: "We could use a little more looseness in the movements to make it less rigid").
+  Measured first: every limb stopped on the frame he left the ground and the frame he
+  touched it (the arm at 40 degrees a frame, then 1), the hands were fixed to the forearms,
+  and the head's pitch moved 2 degrees in the whole jump. Now a limb in motion leaves a
+  clip's first row at speed and the jump's tables end past share 1; the forearms and hands
+  follow late, as in the gaits; the chest and head have paths of their own in the air
+  (chin down as he is driven up, head up at the top, looking down for the landing); the
+  landing goes down the body (knees, the trunk's lean, the chest, the head) and the arms
+  and head settle a little past their rest. The landing clip is 16 frames (14). **Tenth
+  note, the same day (`b9cd5a8`):** a bounce, and nothing freezes (user: "hands and arms
+  need a little more bounce when landing. now they just freeze in place. Lets avoid any
+  piece freezing in one place for longer than 2 frames"). Measured first: against the
+  chest the right upper arm moved under 3 mm a frame for six frames of the landing, and
+  the trailing thigh held one angle from frame 4 of the jump to the touch. Now each arm
+  drops past where it hangs, comes back up in front and settles as he does, the right
+  about a frame and a half ahead of the left, the hands flicking the other way; the body
+  arrives on the landing's last frame (two frames later than before); in the air each
+  limb's columns turn round on different frames, the trailing leg trails back and is
+  drawn up under him, and the fall pedals and circles. The rule is a build check
+  (`check_alive`): a piece (head, chest, hips, each upper arm, forearm, hand, thigh, shin
+  and foot) is still over a frame when neither end moves 3 mm, on the screen or against
+  the chest or hips it hangs from; none may be still for more than two frames from the
+  wind-up to the landing's end or in the fall; two planted holds fail it. My definition,
+  the user's to change. **Eleventh note, the same day (`9257cd6`):** no swing back up
+  (user: "lets remove the upward bounce in the arms. that is making it look pretty
+  goofy"). The tenth note's bounce had the arms rise in front of him as he rose, the
+  forearms to about level, and drop again. Now each arm drops with the impact, swings a
+  little past where it hangs, comes back and settles: the right first and less far, the
+  left later, further and held a little wider; neither comes forward of its rest by more
+  than 2 degrees. The two-frame rule still holds. 45 build checks and the probe (71)
+  pass. The user on `jump_preview_v12.mp4`: "I like this." **Then (user: "I would like
+  to see the run, walk, and jump together. can you show me an MP4 of that?"):** a tool
+  films the model in the engine (`tools/film_race_model.gd` and
+  `tools/blender/frames_to_mp4.py`, `d981378`): one take of standing, walking, running, a
+  jump on the run, slowing to a stop and a standing jump, the clips chosen and blended by
+  the game's own `RaceAnimator`, side view and the game camera's view, at full speed and
+  at half. `gnome_walk_run_jump_v1.mp4` (refilmed with the running leap as `v2`) is with the user, not answered (session note
+  `session_2026_12_09_gnome_jump_looseness.md`).
+  **Then the running jump (user: "lets build a running jump clip"), the same day
+  (`16933ad`):** a jump out of the run is a leap, not the standing jump played over the
+  stride. `run_jump_l` and its mirror `run_jump_r` (0.7 s): up off one foot with the other
+  knee leading and bent, the leg that pushed long behind and its heel then drawn up, the
+  opposite arm reaching forward and up, down on the leading foot with the run already under
+  him. The clip is the run's own flight drawn out over the game's jump, beginning in the
+  run's pose on the pushing foot's last frame on the ground and ending in its pose as the
+  leading heel lands (the build holds both seams to the run), with the leap's own tables on
+  top; no limb stops at either end and no piece is still for more than two frames.
+  `RaceAnimator` plays the leap that leaves from nearer where the stride is and takes the
+  run up where the leap set it down; backing up and the walk keep the standing jump; other
+  players see it as the jumper does. Build 63 checks, probe 95. `gnome_run_jump_v1.mp4`
+  (filmed in the engine, `--take run_jump`: off each foot, then from mid-stride): the user,
+  "looking pretty cool!", no notes. My calls, not remarked on, still the user's to overrule: a leap off one foot; it leaves
+  at once from wherever the stride is (waiting for a foot to push off would delay the jump
+  key up to 0.13 s); the landing goes straight into the run with no extra give.
+  **The idle's first note, the same day (`623320a`):** "his hips move back and forth look like he
+  is hoola-hooping really slowly". Measured: the pelvis swung 26 mm side to side and tilted
+  5.4 degrees once a loop, rising and falling 6 mm a quarter-loop behind, under a head that
+  stayed put. The weight now stays a little over the left foot and the hips do not swing;
+  the breath, the head and the arms move as before; the jump's clips are unchanged.
+  **The idle's second note, the same day (`7b8fca8`):** "Can we have an occasional light weight
+  shift from one foot to the other?" A second stand, `idle_r` (the mirror, the weight on the
+  right foot), and a shift of weight each way (`idle_shift_r`, `idle_shift_l`): one loop of
+  the stand in which the hips go 21 mm across in about a second, the trunk's lean following
+  four frames behind and the head seven. `RaceAnimator` plays a stand for 3 to 6 loops (10
+  to 19 s, picked afresh each time), then the shift as the loop comes round, then the other
+  stand; each clip is the last one exactly where it takes over, so nothing blends. A fresh
+  stand (after moving or a jump) is always the left-footed one. When he shifts is each
+  client's own dice (a fidget; nothing is sent). Build seams exact, probe 118 checks, five
+  planted faults each caught. My numbers, the user's to change: how often, how far.
+  The user on `idle_preview_v3.mp4`: "pretty fucking cool. nice work."
+  **The idle's third note, the same day (`81fa883`):** "please have the the head look around
+  and the torso to softly follow". Two looks from each stand, made as the shift is (one loop
+  of the stand, the stand exactly at both ends, played between loops): a long look (the head
+  40 degrees to one side in half a second, a little up, on to 46, held, back) and a double
+  take to the other side (a quick glance 27 degrees and down, then on to 47, back); the
+  right-footed stand's two are the mirrors. The head leads; the chest takes 30% (24% in the
+  double take) of its turn, starting 4 frames later with each move spread over 8 more; the
+  hips take 7%; the arms hang back. `RaceAnimator` plays a look after 1 to 3 plain loops (one
+  starts every 6 to 13 s), a shift of weight due on the same loop going first. He looks at
+  nothing in particular, and when is each client's own dice. Build seams exact, probe 143
+  checks, five more planted faults each caught. The model is 1.38 MB with its 16 clips (0.64
+  before the stand's seven). The user on `idle_preview_v4.mp4`: "Looking pretty fucking cool", no notes.
+  **Strafing, the list's item (5), the same day (`fa6220a`; user: "Strafing sounds good!
+  go ahead."), with the user for their eye:** a body moving sideways used to play the
+  forward run, its feet sliding. Four clips made from the approved run, `run_left`,
+  `run_right`, `run_fwd_left` and `run_fwd_right`: the run's own pelvis and legs pointed
+  the way he goes (the build holds them to a millimetre of the run's, carried round), the
+  chest half way back toward where he faces and the head nearly all the way (at 90
+  degrees: pelvis 90, chest 46, head 12). `RaceAnimator` reads the way the body moves in
+  the body's own frame and plays the nearest, backward behind the sides (S+A is the
+  forward-right run in reverse), keeping the clip in play until another is nearer by 15
+  degrees and swinging from one to the next in 0.2 s with the stride carried on. The walk
+  has no side clips (a slowed body still slides sideways) and a jump on the way is the
+  standing jump. Nothing is sent: other players' bodies are read the same way (not looked
+  at on two seats). The 16 earlier clips are byte for byte unchanged; the model is 1.60 MB.
+  Probe 197 checks, seven planted faults each caught. `gnome_strafe_v1.mp4` (filmed in the
+  engine, `--take strafe`: the eight ways, left straight to right, a jump on the way).
+  My calls, the user's to overrule: a twisted run and not a side shuffle; how far the
+  chest and head come round; the standing jump on the way.
+  Still parked by the user: clips blending as the character moves. **Found:** this
+  branch has conflicted with the swimming branches in `player.gd` since `e201ea0` (two
+  small hunks, merged by hand; the handoff says how), where the records said it did not.
+  **Turning on the spot, the list's item (6), 2026-12-10 (`6e91d11`; user: "go ahead with
+  turning on the spot. Good work."):** a standing body turned by the mouse used to be
+  carried round like a figure on a turntable. `turn_left` and its mirror `turn_right`
+  (two steps to every 80 degrees, a down foot keyed where the ground has it) are moved on
+  each drawn frame by the degrees the body actually turned, so a planted foot moves 2 to
+  4 mm (a turntable carried it 9 cm) and the feet stop on the frame the body does; ten
+  closing steps a side bring the feet home into the stand. The user on the films ("Looking
+  pretty fucking awesome!"): no notes. **The lean, item (7), DROPPED by the user**; the
+  smaller gaps (side-steps for the walk, a strafe jump) wait ("We will revisit the
+  "smaller gaps" idea later."). **Then item (9), on "Go ahead with sit and stand, then
+  death, then melee, then casting", BUILT the same day, each filmed in the engine and with
+  the user, not answered:** sit down, a seat loop and stand up (`c613d4a`; other players
+  see it once the branch meets the pose relay on `feat/swimming-air`); a death he falls
+  into from a stand, a run or the seat and lies in until revived, played for other players
+  in place of the stiff tip-over (`bab0a2c`); a chop for the main hand and a thrust for the
+  off hand (`4b1ecb1`); a cast loop held while the spell's bar runs and a push as it goes
+  off, the push alone for an instant spell (`8937b45`). Swings and casts are laid over
+  whatever the legs are doing by a new `RaceOverlay` (the imported skeleton's arm roots are
+  not children of the chest, so a plain blend tears the arm off a running body). Other
+  players' swings are read from their physical hit, miss or evade within 6 m; their casts
+  from the cast messages already sent, so their instant spells show nothing. Client only,
+  nothing on the wire. Probe 392 checks; all 22 project checks pass at `8937b45`; the
+  model is 2.75 MB. Session note `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`
+  has my calls (upper body only, no swing during a cast, a song uses the cast's hands, a
+  bow plays nothing). **Next, the user's word:** their notes on the strafe, walk-run-jump
+  (v2), sit, death, swing and cast films; then (10) swimming strokes and (11) feet on
+  slopes.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

@@ -1,6 +1,6 @@
 # Water and swimming
 
-**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is being built on `feat/terrain-sample`.**
+**Status: DESIGNED 2026-12-01; ALL NINE DECIDED the same day (user: "yes to all"), each as recommended. Slice 1 is built on `feat/terrain-sample` and slice 2 on `feat/swimming-air` (both repos, local, not shipped), and the pieces slice 2 left were built the same day on that branch: see "As built" at the end.**
 
 The user, 2026-12-01: "lets give water a shot. This zone is our sample zone so it will need
 one of every mechanic we will have in the game", and "You will also have to tackle swimming
@@ -246,3 +246,100 @@ for swimming (none: EverQuest had none that I could confirm).
 - [Project 1999 wiki: Everlasting Breath](https://wiki.project1999.com/Everlasting_Breath)
 - [Warcraft Wiki: Swimming](https://warcraft.wiki.gg/wiki/Swimming)
 - [Warcraft Wiki: Breath](https://warcraft.wiki.gg/wiki/Breath)
+
+## As built: slice 1 (2026-12-01)
+
+On `feat/terrain-sample` in both repos (server `50cad77`, client `6db0268`), local, pending
+the merge with the terrain. Built as designed, with these notes:
+
+- **Neutral in the water.** A swimmer holds its depth when nothing is asked of it; it does
+  not drift up. A body that walks in or falls in comes to rest at the floating height.
+- **Speed is the skill-less 35% for everyone** until slice 2 brings the skill.
+- **The body is a point in the water** on both sides (the server always was): the client's
+  swim step moves the body by position, as the server does, and asks the ground and the
+  obstacle rule, not its collider.
+- **A charm ending in deep water** leaves the mob where it is; it cannot step, so it evades
+  and warps home when its stuck clock runs out. The design's "handed back at the nearest
+  shore" is not built.
+- **A login afloat** comes back on the bed and swims up. Harmless without air; slice 2 saves
+  the depth.
+- **Corpses and dropped bags already lie on the bed.** (This note first said they float
+  until slice 2: wrong. The height model puts every corpse and every dropped bag on the
+  ground under the body, and under water the ground is the bed. Slice 2 added the test that
+  holds it.)
+- **The author's report** holds a new rule the design did not name: a water must be closed
+  at the edge of its reach (no ground below its level there), or its surface would stop in
+  mid-air.
+
+## As built: slice 2 (2026-12-01)
+
+On `feat/swimming-air` in both repos (server `e12e433`, client `af5164d`), branched from
+`feat/terrain-sample`, local, not shipped. Protocol PD_W0033; no migration. Built as designed,
+with these notes:
+
+- **The numbers** are the design's: 30 seconds of air to 90 by skill, back ten times as fast
+  with the head out; drowning 10 and doubling every two seconds; the head is under when the
+  feet ride more than 0.3 m below the floating height. **The first hit comes two seconds
+  after the air runs out**, not at once (the design did not say; the user confirmed it on
+  2026-12-02: "Sounds good"): a level 1 Warrior's 28 hit
+  points last four seconds, 1,900 last sixteen.
+- **Swimming is the first skill of a fourth kind**, "utility", beside weapon, armor and
+  casting: its cap comes from the level alone (`5 x level + 5`, at most 200) for every class.
+  It rides the existing skill messages as planned (`SkillProgressUpdate` with the new kind;
+  the enter-world snapshot gains a list) and the existing `character_skills` table (kind
+  `utility`), so there is no migration. On the client it is a fourth tracker, `UtilitySkills`,
+  and an "Other Skills" group in the character window.
+- **Training:** one roll per six seconds of swimming that moved the body (the meditate
+  skill's cadence and its roll: one chance in five at no skill, falling to none at the cap).
+  Treading water teaches nothing.
+- **Racial starts are `race_stats.md`'s:** Trolls and Kel`varath are born with 5.
+  `docs/concepts/passive_skills/utility_passive.md` says +50 for Kel`varath, which with a
+  level 1 cap of 10 would be a real perk (44% of run speed and 45 seconds of air from birth);
+  the two documents disagree and the smaller, the one this design names, was built. The
+  user's call.
+- **Leaving is no way to a fresh breath** (the ledger's row 6 was about a body left under
+  water; this is its other half). A relog is a full breath unless the server remembers, so it
+  remembers: a body that leaves short of air comes back with the air, the drowning step and
+  the clock it left with. Kept in the server's memory by character, not in the database (no
+  migration): a restart forgets it, with everyone out of the world.
+- **A body saved in the water comes back at its depth** (row 7), not on the bed.
+- **The breath message** is sent on entering the world, twice a second while the air moves,
+  and at once when it fills or runs out.
+- **Corpses and bags:** nothing to build; a test now holds that a body that dies afloat
+  leaves its corpse on the bed.
+- **Not built in slice 2 itself:** a charmed mob handed back at the nearest shore (row 9)
+  and water in the walk soak's random grounds (row 10), both built the same day (the next
+  section); Enduring Breath; a swimming pose for other players.
+
+## As built: after slice 2 (2026-12-01, the same branch)
+
+Server `28599b6`, client `6ff47f3` on `feat/swimming-air`; no wire change, no migration.
+
+- **Kel`varath are born with 25 Swimming** (the user, asked to choose between the two
+  documents' 5 and 50: "+25"); Trolls keep 5. The start stands above the cap of a
+  Kel`varath's first four levels: nothing lowers a score, the character window shows the cap
+  as no less than the start (25 / 25), and the server's roll adds to it only from level 5,
+  where the level's cap (30) passes it.
+- **The walk soak swims** (row 10). Half its grounds lie partly under one still water: a
+  level over all the ground lower than it, with no edge but its own shores, as a real lake
+  is closed by its banks. The soak holds every tick to this design's rules, written out
+  again and not read from the server's constants: between the bed and the floating height,
+  no further than the skill's share of a run in any direction, turned by solids and held by
+  faces as on land, out only onto ground a walker could step onto, a stroke hurting nobody;
+  a fall caught by water two metres deep or more, where it met the water and for nothing,
+  and by nothing shallower; a vertical kept only from a body in the water; and the air and
+  the drowning against a book of its own.
+- **Its two finds, both fixed.** A body let go under the surface of deep water (a GM flung,
+  or out of flight, down there) was carried up to the floating height in one tick; it is in
+  the water where it is. A body that came down on the bed of water between 1.3 and 2 m deep
+  was not counted as in the water until the next tick, so for that one tick its air came
+  back instead of going; it is in the water from the tick it lands.
+- **A land mob found in swimming depth is set down ashore** (row 9), on the first ground out
+  of swimming depth on the straight line to its home, before it takes a step. The rule
+  lives in the mob's own step, so it holds for a charm that ends by expiry, by the charmer
+  leaving, porting or taking a new pet alike. From the shore it is an ordinary land mob: it
+  comes for the swimmer as far as the water lets it, and evades there.
+- **Quit Game** (found while reading the leave path: a clean quit leaves at once, in a fight
+  too) is as the user wants it: "quit game works as intended right now." Nothing changed.
+- **Still not built:** Enduring Breath; a swimming pose for other players; the surface drawn
+  from below.
