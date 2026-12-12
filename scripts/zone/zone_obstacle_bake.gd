@@ -43,11 +43,12 @@ static func bake(world: Node) -> Dictionary:
 		return {"error": "the scene has no TerrainMesh"}
 	var floats := PackedFloat32Array()
 	var stats := {"count": 0, "walk": 0, "sight": 0, "sources": {}}
+	for dressing_name in DRESSING_NODES:
+		if world.get_node_or_null(dressing_name) as ZoneDressing == null:
+			return {"error": "the scene has no %s node" % dressing_name}
 	var floors := standable_floors(world)
 	for dressing_name in DRESSING_NODES:
-		var node := world.get_node_or_null(dressing_name) as ZoneDressing
-		if node == null:
-			return {"error": "the scene has no %s node" % dressing_name}
+		var node := world.get_node(dressing_name) as ZoneDressing
 		var xf := node.global_transform
 		for v in node.volumes():
 			var standable: bool = v.size() > 2 and v[2]
@@ -121,12 +122,17 @@ static func _unique(pts: PackedVector3Array) -> PackedVector3Array:
 	return out
 
 
-# One solid (its corners in world space) as a prism, if it is one. A standable
-# solid (LowPoly.standable) is a floor wherever it stands, a deck in the air
-# as much as a step on the ground: it always stands in a body's way (from its
-# underside up, so a body walks under a deck that clears its head) and its top
-# is stood on.
-static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Array, standable: bool = false) -> void:
+# One solid (its corners in world space) as a prism, if it is one. A solid
+# built standable (LowPoly.standable) is a floor wherever it stands, a deck in
+# the air as much as a step on the ground: it always stands in a body's way
+# (from its underside up, so a body walks under a deck that clears its head)
+# and its top is stood on. Every other solid that stands in a body's way is
+# stood on too, flat at its highest corner, whatever its shape or size: a
+# barrel, a wall, a boulder, a roof, a trunk (the user's call, 2026-12-11:
+# the game is not after realism, and a body on a boulder stands level with
+# its top). What a body walks under (a tree's crown, a lintel, a lantern)
+# stands in nobody's way and is no floor.
+static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Floors, standable: bool = false) -> void:
 	var base := INF
 	var top := -INF
 	var flat := PackedVector2Array()
@@ -146,8 +152,8 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	var flags := 0
 	if standable:
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
-	elif stands_in_way(base, top, floor_under(hull, base, ground, floors)):
-		flags |= ZoneObstacles.FLAG_WALK
+	elif stands_in_way(base, top, floor_under(hull, base, top, ground, floors)):
+		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
 	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, ground) >= SIGHT_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_SIGHT
 	if flags == 0:
@@ -165,11 +171,99 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 
 # --- Floors under solids -------------------------------------------------
 
-# Every standable solid of the town's and the landmarks' pieces, as the floors
-# other solids rest on: a list of [outline, top, bounding box], each outline as
-# `_emit` makes it.
-static func standable_floors(world: Node) -> Array:
-	var out: Array = []
+# The floors solids rest on, each [outline, top, bounding box], with a grid
+# over them so a solid asks only the floors near it.
+class Floors:
+	const CELL := 4.0
+	var list: Array = []
+	var _cells: Dictionary = {}
+
+	func add(hull: PackedVector2Array, top: float) -> void:
+		var box := Rect2(hull[0], Vector2.ZERO)
+		for c in hull:
+			box = box.expand(c)
+		var index := list.size()
+		list.append([hull, top, box])
+		for cx in range(floori(box.position.x / CELL), floori(box.end.x / CELL) + 1):
+			for cz in range(floori(box.position.y / CELL), floori(box.end.y / CELL) + 1):
+				var key := Vector2i(cx, cz)
+				if not _cells.has(key):
+					_cells[key] = []
+				(_cells[key] as Array).append(index)
+
+	# The floors whose bounding box meets `box`, each once.
+	func near(box: Rect2) -> Array:
+		var seen := {}
+		var out: Array = []
+		for cx in range(floori(box.position.x / CELL), floori(box.end.x / CELL) + 1):
+			for cz in range(floori(box.position.y / CELL), floori(box.end.y / CELL) + 1):
+				for index in _cells.get(Vector2i(cx, cz), []):
+					if not seen.has(index):
+						seen[index] = true
+						var f: Array = list[index]
+						if (f[2] as Rect2).grow(0.001).intersects(box):
+							out.append(f)
+		return out
+
+
+# Every top of the town's and the landmarks' pieces that other solids rest on:
+# the solids built standable, and every solid that stands in a body's way
+# (`_emit` stands a body on those too). A solid is judged from the floor it
+# rests on, which can be another solid's top (a merlon on a wall, a crate on a
+# crate), so they are found lowest first, again and again until no more are,
+# exactly as `_emit` will judge each of them. Planted things are not floors to
+# anything (nothing is set on a rock).
+static func standable_floors(world: Node) -> Floors:
+	var floors := Floors.new()
+	var terrain := world.get_node_or_null("TerrainMesh") as TerrainMesh
+	var pending: Array = []
+	for dressing_name in DRESSING_NODES:
+		var node := world.get_node_or_null(dressing_name) as ZoneDressing
+		if node == null:
+			continue
+		var xf := node.global_transform
+		for v in node.volumes():
+			var base := INF
+			var top := -INF
+			var flat := PackedVector2Array()
+			for p in xf * (v[0] as PackedVector3Array):
+				base = minf(base, p.y)
+				top = maxf(top, p.y)
+				flat.append(Vector2(snappedf(p.x, SNAP), snappedf(p.z, SNAP)))
+			var hull := convex_hull(flat)
+			if hull.size() < 3:
+				continue
+			if v.size() > 2 and v[2]:
+				floors.add(hull, snappedf(top, SNAP))
+			elif terrain != null and area(hull) >= MIN_AREA:
+				var mid := Vector2.ZERO
+				for c in hull:
+					mid += c
+				mid /= hull.size()
+				var origin := terrain.global_position
+				var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
+				pending.append([hull, base, top, ground])
+	pending.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	var found := true
+	while found:
+		found = false
+		var left: Array = []
+		for s in pending:
+			if stands_in_way(s[1], s[2], floor_under(s[0], s[1], s[2], s[3], floors)):
+				floors.add(s[0], snappedf(s[2], SNAP))
+				found = true
+			else:
+				left.append(s)
+		pending = left
+	return floors
+
+
+# The pieces built standable (LowPoly.standable: the decks, steps, tiers and
+# daises made to be stood on), each as `built_key` of its top and middle as
+# the file has them, for the checks that hold those to more than the rest
+# (tools/check_standables.gd, tools/check_tor_climb.gd).
+static func built_standable(world: Node) -> Dictionary:
+	var out := {}
 	for dressing_name in DRESSING_NODES:
 		var node := world.get_node_or_null(dressing_name) as ZoneDressing
 		if node == null:
@@ -184,40 +278,60 @@ static func standable_floors(world: Node) -> Array:
 				top = maxf(top, p.y)
 				flat.append(Vector2(snappedf(p.x, SNAP), snappedf(p.z, SNAP)))
 			var hull := convex_hull(flat)
-			if hull.size() < 3:
+			if hull.size() < 3 or area(hull) < MIN_AREA:
 				continue
-			var box := Rect2(hull[0], Vector2.ZERO)
+			var mid := Vector2.ZERO
 			for c in hull:
-				box = box.expand(c)
-			out.append([hull, snappedf(top, SNAP), box])
+				mid += c
+			out[built_key(snappedf(top, SNAP), mid / hull.size())] = true
 	return out
 
 
-# The floor a solid with outline `hull` and underside `base` rests on: the
-# highest standable top under it (holding its middle or one of its corners)
-# that is no more than WALK_REACH over its underside, or the ground at its
-# middle when that is higher or there is none. A spire set on a dais rests on
-# the dais, not on the hillside under it; a lintel over a step rests on
-# nothing nearer than the step.
-static func floor_under(hull: PackedVector2Array, base: float, ground: float, floors: Array) -> float:
+static func built_key(top: float, mid: Vector2) -> String:
+	return "%.2f %.1f %.1f" % [top, mid.x, mid.y]
+
+
+# The floor a solid with outline `hull`, underside `base` and top `top` rests
+# on: the highest floor that lies at least WALK_MIN_HEIGHT under its top and
+# meets it from above (the floor holds the solid's middle or one of its
+# corners, or the solid holds one of the floor's), or the ground at its middle
+# when that is higher or there is none. A spire set on a dais rests on the
+# dais, not on the hillside under it; a merlon rests on its wall, a crate on
+# the crate under it, a roof on the thin walls round its room, and an arch's
+# stone on the pier it is sunk into; the bottom half of a barrel does not rest
+# on its own top half, nor a solid on its own top. Whether the solid then
+# stands in a body's way is `stands_in_way`'s question: a lintel high over a
+# step rests on the step and still does not.
+static func floor_under(hull: PackedVector2Array, base: float, top: float, ground: float, floors: Floors) -> float:
 	var mid := Vector2.ZERO
+	var span := Rect2(hull[0], Vector2.ZERO)
 	for c in hull:
 		mid += c
+		span = span.expand(c)
 	mid /= hull.size()
 	var best := ground
-	for f in floors:
-		var top: float = f[1]
-		if top <= best or top > base + WALK_REACH:
+	var highest := top - WALK_MIN_HEIGHT
+	for f in floors.near(span):
+		var f_top: float = f[1]
+		if f_top <= best or f_top > highest:
 			continue
 		var outline: PackedVector2Array = f[0]
 		var box: Rect2 = f[2]
 		if box.has_point(mid) and Geometry2D.is_point_in_polygon(mid, outline):
-			best = top
+			best = f_top
 			continue
+		var under := false
 		for c in hull:
 			if box.has_point(c) and Geometry2D.is_point_in_polygon(c, outline):
-				best = top
+				under = true
 				break
+		if not under:
+			for c in outline:
+				if span.has_point(c) and Geometry2D.is_point_in_polygon(c, hull):
+					under = true
+					break
+		if under:
+			best = f_top
 	return best
 
 

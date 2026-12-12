@@ -16,7 +16,7 @@ extends SceneTree
 const Export := preload("res://tools/export_obstacles.gd")
 const GRID := 0.25
 
-var _floors: Array = []
+var _floors: ZoneObstacleBake.Floors
 
 
 func _initialize() -> void:
@@ -96,7 +96,7 @@ func _judge(pts: PackedVector3Array, terrain: TerrainMesh) -> Dictionary:
 	mid /= hull.size()
 	var origin := terrain.global_position
 	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
-	if ZoneObstacleBake.stands_in_way(base, top, ZoneObstacleBake.floor_under(hull, base, ground, _floors)):
+	if ZoneObstacleBake.stands_in_way(base, top, ZoneObstacleBake.floor_under(hull, base, top, ground, _floors)):
 		return {}
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
@@ -104,10 +104,7 @@ func _judge(pts: PackedVector3Array, terrain: TerrainMesh) -> Dictionary:
 		lo = lo.min(c)
 		hi = hi.max(c)
 	var span := Rect2(lo, hi - lo)
-	var near: Array = []
-	for f in _floors:
-		if span.intersects(f[2]):
-			near.append(f)
+	var near: Array = _floors.near(span)
 	var floor_hit := NAN
 	var ground_hit := false
 	var x := lo.x

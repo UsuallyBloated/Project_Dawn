@@ -10,7 +10,8 @@ rough edges are real and the point of this build is to find them.
 
 > **December 2026 build.** New this time: **cliffs and big rocks** across the meadows,
 > **water you can swim in** (two lakes and a river with a current), a **bridge** and two
-> **lookout tors** you can climb (you can jump onto things made to be stood on now), other
+> **lookout tors** you can climb (you can jump onto anything solid now: crates, barrels,
+> walls, rocks), other
 > players drawn **sitting, crouching and swimming**, and falls that hurt by their height.
 > The previous build is refused at login; this one is needed.
 >
@@ -140,9 +141,10 @@ This is the single biggest thing to know before you play.
   dusk and go dark at dawn.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
   the town's gates and a building's doorways. They also block spells and arrows: a cast at something behind a tree or
-  a house says `You cannot see your target.` and costs nothing, so step to one side. Trees,
-  crags, walls and houses cannot be stood on however you jump. **A few things are made to be
-  stood on**: the bridge over the Coldrun (`/loc` 693, -1260; you can also walk or swim under
+  a house says `You cannot see your target.` and costs nothing, so step to one side. **Anything
+  solid can be stood on**: jump onto a crate, a barrel, a wall, a rock or a cart, and climb
+  taller things one onto the next. You stand level with the top, even on a rounded rock. Tree
+  tops are not solid; you pass through them. Some things are built to be climbed: the bridge over the Coldrun (`/loc` 693, -1260; you can also walk or swim under
   it), the two lookout tors, eleven tiers of rock to climb a jump or a step at a time (`/loc`
   292, -226 and 228, 414), the Ossuary's dais, and the steps at the Wraith Gate and the
   Broken Crypt. You step up half a metre without jumping; a jump lifts you a little over a

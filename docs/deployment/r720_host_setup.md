@@ -868,7 +868,7 @@ From `.env.example` and `crates/projectdawn-server/src/config.rs`:
 | `PROJECTDAWN_WORLD_ENDPOINT` | `127.0.0.1:7777` | **The deployment trap.** This is what the server *advertises* to clients in `LoginOk.world_endpoint`. Left at the loopback default, every remote client is told to connect to itself and the world silently fails to join even though auth succeeds. Must be set to an address reachable from the player's machine. |
 | `PROJECTDAWN_NETCODE_KEY` | none, **required** | 64-char lowercase hex. The server refuses to start without it, deliberately: there is no default-key fallback, since a default would let anyone who knew it mint accepted connection tokens. Generate with `openssl rand -hex 32`. Server-side secret only; clients receive signed tokens, never the key. |
 | `PROJECTDAWN_DATABASE_URL` | `sqlite://world.db?mode=rwc` | Migrations apply on boot. |
-| `PROJECTDAWN_MIN_CLIENT_VERSION` | unset | Can only RAISE the minimum the server compiles in (0.3.0 since the December 2026 bump, 0.4.0 from the build with the rebuilt town, 0.5.0 from the build with the water and the broken ground); a lower value is overruled with a warning at boot. Older logins are refused with an out-of-date line. |
+| `PROJECTDAWN_MIN_CLIENT_VERSION` | unset | Can only RAISE the minimum the server compiles in (0.3.0 since the December 2026 bump, 0.4.0 from the build with the rebuilt town, 0.5.0 from the build with the water and the broken ground, 0.5.1 from the build where every object is stood on); a lower value is overruled with a warning at boot. Older logins are refused with an out-of-date line. |
 
 So Stage K needs **TCP 8765** and **UDP 7777**, and nothing else.
 

@@ -2269,6 +2269,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   A backup holds what the live database does (password hashes, and session tokens until the
   hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
   `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
+  **MERGED FORWARD 2026-12-12** across the December ships (the water build and every object
+  stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
+  clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting
+  server (`b5c838c0`), all 26 client checks green on the pair.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll
@@ -4578,6 +4582,111 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   runnable. The user played on the zip the same morning: smooth (a slowdown first seen came from
   running the game from the editor beside Monsters & Memories and the animation session's
   checks, not from the build).
+  **Every object stood on, BUILT 2026-12-11 on `feat/swimming-air` in both repos, local,
+  pending the ship and the playtest** (user, on the deployed build: "characters dont appear to
+  be able to jump on top of some objects still, like walls and barrels", then "If it is an
+  object of any size, the player can stand on it", "we arent trying to achieve realism", and
+  on keeping tree crowns walk-through: "that is something a player should pass through";
+  server `034b878`, client `45992fc`; `standing_on_scenery_checklist.md` section 9, 13 rows;
+  session note `session_2026_12_11_stand_on_everything.md`). Decision 1 of
+  `standing_on_scenery.md` reversed: every solid that stands in a body's way is a floor, flat
+  at its highest corner whatever its shape (crates, barrels, walls, boulders, crags, carts,
+  roofs, trunks); a tree's crown, a lintel or a lantern stays walk-through. Only the bake
+  changed (`ZoneObstacleBake`): the server and the client read the flag from the obstacle file,
+  no wire change. A solid is judged from the floor it rests on, which can be another solid's
+  top (a merlon on a wall, a crate on a crate, a roof on its room, an arch stone sunk into its
+  pier). Obstacles 44,892 prisms, 31,380 stood on, hash `46f73ed1402d`; the terrain hash
+  unchanged. **Exploit lens:** a new server proof, `nobody_climbs_out_of_the_zone`, reads every
+  chain of jumps over the tops generously (the jump's whole 1.225 m lift, a Selo's-hasted run
+  over its airtime, ledges carried on from) and finds no way out of the zone (it reaches 19,068
+  of the 31,380 tops); `a_stair_up_a_cliff_is_a_way_out` plants a stair of crates up a cliff
+  and requires the proof to find it. A mob's reach is 3D (1.8 m), so it still hits a body on a
+  crate beside it, and one it cannot reach evades and gives up (C5): a top is a way out of a
+  fight, never a way to kill from. Tests: the server suite (570 unit, 220 world, the rest),
+  fmt and clippy clean; all 25 client checks and all 39 probes (the town and world-loads probes
+  now ask as a body on the ground, since a roof is a floor now). The minimum client is
+  **0.5.1** on both sides, so the `cc3309f` zip, which stops at every barrel the server lets a
+  body climb, is refused once this ships. Rule A11 rewritten.
+  **MERGED, PUSHED AND EXPORTED 2026-12-11 (user: "Go ahead with merge, push and export the
+  zip"), pending the R720 redeploy and the playtest.** Both deploy branches fast-forwarded and
+  pushed: server `034b878`, client `b0a93c5` (the deploy branch's records merged into the side
+  branch first). The zip `builds/ProjectDawn-alpha-b0a93c5.zip` (stamped `b0a93c5`, a release
+  export from a clean detached worktree, DLL `7852c56e` unchanged, no wire change) replaces
+  `cc3309f`; unpacked, it boots clean headless and passes `check_wire_layer`,
+  `check_standables` (31,380 tops, 0 failures) and `check_tor_climb` from inside the pack.
+  Verified on the deploy checkouts: the whole server workspace (570 unit, 220 world, the
+  rest) and all 25 client checks. **Left, the user's:** the redeploy (stop, copy, start; no
+  migration, no SQL; the boot line must read `build="034b878" min_client=0.5.1` and
+  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`, the terrain hash
+  unchanged at `f38b0f870655`) and the zip to every tester in the same hour; then
+  `standing_on_scenery_checklist.md` section 9.
+  **DEPLOYED 2026-12-12 14:23 UTC** (R720 boot line `build="034b878" min_client=0.5.1
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f38b0f870655
+  obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`, the `water` line,
+  nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
+  mismatches=0`). The zip to send is `b0a93c5`; `cc3309f` is refused at login from now on.
+  `standing_on_scenery_checklist.md` section 9 is runnable.
+  **Two fixes after the ship, BUILT 2026-12-12 on `feat/swimming-air`, local** (user: "Go
+  ahead with 1 and 2"; server `c084a90`, client `48df50c`; server only, no wire change, no
+  zip; rides the next redeploy). (1) **Only a jump the server took is shown:** the cue went
+  out on the `jumping` flag's edge, so a press the server turned down (in the air, afloat,
+  rooted) still showed peers a hop; the movement step now marks a jump it takes and relays
+  that one. (2) **A mob below a top really gives up (an exploit, older than the build, made
+  common by it):** a new integration test with a Cleric on a 2.6 m crate found the mob
+  circling the crate for good (each lap it swung wide at a corner, ran back in clear for a
+  second and its stuck clock started over), so it never gave up or healed, and a Smite
+  landed 18 s in: a free chip from the top. A step now counts toward the clear second only
+  with the whole way to the goal open, and a glance never does; the mob gives up after 8 s,
+  walks home and heals. Tests: the crate fight (fails on the old code), a unit test of each
+  rule, the walk soak holding the jump mark (two planted faults caught); the whole suite
+  green, 570 unit and 221 world. Rules A11 and C5; two rows in
+  `standing_on_scenery_checklist.md` section 9.
+  **The mob soak, BUILT 2026-12-12 (user: "Fucking cool. Lets get after it."), local on
+  `feat/swimming-air`** (server `8b80bad`, client `0318b68`; server only, rides the same
+  redeploy). Players have had a soak since 2026-11-30; mobs had none, which is how the crate
+  hole lived until a hand-written test found it. `world/fuzzing/mobs.rs` (fuzz target
+  `mob_chase`) plays random chases through a mob's real AI step on the walk soak's grounds plus
+  a tall perch or two: a wounded mob set on a player standing on the ground or a top, who moves
+  now and then. Every tick: out of every solid at its own height, out of swimming depth, on a
+  floor, never climbed more than a step, swinging only within reach; a chase of a player who
+  stands still ends within the stuck clock's bound; a walk home ends at home, healed. 1,000
+  chases in every `cargo test` (20,000 on request, clean; a failure prints its bytes to
+  replay); eight planted faults each fail it. **Two finds, both fixed, each with a test that
+  fails without the fix:** (1) a mob under a bridge its target stood on stood there for good,
+  neither evading nor giving up, open to a second player beside it (a step aimed straight up
+  now counts as held); (2) a mob stepping off a top more than a step high ended overlapping the
+  top's side and was shoved 1.5 m in its next tick by the placement search (it slides clear by
+  the overlap now, or does not step). The whole suite green, 571 unit and 222 world. Rule C5;
+  a checklist row.
+  **Fuzzed the same day (WSL, five hours of `mob_chase`; the `walk` target's hour beside the
+  first ran clean, 6.1 million walks), local on `feat/swimming-air`, server `31b9238`, client
+  `b631d1c`.** Four stops, three in the game, all the same hole (a mob that neither reaches its
+  target nor gives up, so it can be hit for free), each fixed with the fuzzer's input kept as
+  `the_chases_the_fuzzer_found_keep_the_rules`, failing with its fix removed: (3) beside a
+  crate a step over its spot, the ground falling away toward it, the slide off the top pushed
+  the mob back where it began, or round a loop of a few steps, every step judged clear; the
+  slide must now leave it a real step's worth along its aim, or the step is held (`feddee0`);
+  (4) held along a wall, it worked a metre closer, which cleared its stuck clock, drifted back
+  out and was held again, a five-second lap that never let the clock reach eight; a clock
+  cleared by progress now leaves a mark, and one that starts again on the same goal within 8 s
+  counts progress from it (`5789687`). The fourth stop was the soak's own setup (a home packed
+  in by perches, where `place` found no floor and handed back a point inside a solid, which no
+  zone spawn can be; the soak rejects such a home, `31b9238`). The fifth hour ran clean: 6.7
+  million chases. The suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
+  clean. Rule C5 and the design's section 11 have them. **Ship with build `31b9238` or later.**
+  **Foam on the Coldrun, BUILT 2026-12-12 (user: "Lets see the river foam"), local on
+  `feat/swimming-air`** (client `79ef76e`; client only, drawn only, no server, wire or lockstep
+  change; it rides the next zip). Where the chute lands in its pool and at the mouth into the
+  mere: spots derived from `ZoneLayout.RIVERS` alone (`ZoneWater.foam_spots`: the foot of every
+  reach steeper than the author's `RIVER_STEEP_GRADE`, and every mouth), handed to every water
+  surface as uniforms and faded per pixel in `water.gdshader` (28 m into the pool, 6 m up the
+  chute, 18 m from the mouth, 5 m up the river; scaled by the current), broken up by value noise
+  streaked along the current and carried down it with the ripples. Per pixel because the grid's
+  10 m cells would show their triangles in a 20 m fade (the handoff's per-corner weight). Lit by
+  the scene, dim at night; no particles. `tools/probe_river_foam.gd` (16 checks; a planted
+  zero-strength fault fails three); all 25 checks and 40 probes green against server-terrain;
+  renders in `F:\Projects\terrain_sample_renders\river_foam_v2`, approved ("good work").
+  Three rows in `terrain_and_swimming_checklist.md` section 9.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -6149,6 +6258,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   bow plays nothing). **Next, the user's word:** their notes on the strafe, walk-run-jump
   (v2), sit, death, swing and cast films; then (10) swimming strokes and (11) feet on
   slopes.
+  **Sit smoothed, a crouch, and swimming strokes, 2026-12-11 and 12-12 (branch tip
+  `3fa533c`, local, client only; the deploy branch's water build merged in, `5d0222d`;
+  recorded here from the branch's commits, no session note yet).** Sitting down takes 1.3 s
+  and getting up 1.2 s, the poses unchanged and the worst jerk a third of what it was (user:
+  "it doesnt need to be quick. i like the speed"; `b4245df`). **The crouch** (user: "Crouch
+  first"): a crouched stand and a low scuttle for the crouch's 2.5 m/s, drawn for other
+  players from the pose relay's crouching; the first version is kept as the **sneak** (user:
+  "a good animation for sneaking... Keep this as the sneak"), unplayed until a Sneak skill
+  exists, and the crouch now goes much lower (head top 0.71 m against the stand's 0.99), to
+  pass under small things; the server still treats every body as 2 m tall, and the user has
+  another session building the duck-under (`e4a974f`, `b4f7cfe`). **Swimming** (list item
+  10): the model draws the swimming pose for the swimmer and for other players in place of
+  the face-down capsule, the chin at the surface, tilted to a dive or a rise; a breaststroke
+  whose pull sweeps each hand out and down along its thigh like a wing, with no breath
+  (user: "Almost like a wing flapping", "Please take out the breathing"), treading water when
+  still, and for backing up an elementary backstroke, the forward stroke turned over (user:
+  "lets use a similar stroke to the forward swim"; `4ca98b4` to `3fa533c`). Probe about 450
+  checks. **Films with the user, not answered:** swim v5 (the backstroke), and the earlier
+  strafe, walk-run-jump v2, death, swing and cast films. **Next:** (11) feet on slopes, then
+  flying.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

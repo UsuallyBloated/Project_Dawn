@@ -3,8 +3,10 @@
 Bodies can now stand on scenery built to be stood on, jump (the server simulates the jump),
 step up 0.5 m, and walk or swim under a solid whose underside is above their head. The first
 pieces: a bridge over the Coldrun, two lookout tors, the Ossuary's dais, and the Wraith
-Gate's and the Broken Crypt's steps. Everything else (trees, crags, walls, houses) is still a
-column nobody stands on.
+Gate's and the Broken Crypt's steps. Since 2026-12-11 every other solid in a body's way is
+stood on too, flat at its highest point (crates, barrels, walls, boulders, crags, roofs); tree
+crowns are still walked through. Section 9 covers that; two older rows that said otherwise are
+rewritten.
 
 **Build prerequisite:** both halves of `feat/swimming-air` together (server
 `F:\Projects\server-terrain`, client `F:\Projects\Project_Dawn-terrain`). Not on the R720:
@@ -58,7 +60,7 @@ on the tiers from the third up (twelve across the two tors), at each tier's oute
 - [ ] **Climb to the top, jumping where a rise is too high to walk and walking where it is a step** → every tier is reached; no rise needs more than one honest jump. notes:
 - [ ] **Stand on the top** → `/loc` height is about 7.3 m above the ground at the foot's higher side; the view over the meadows is the point of it. notes:
 - [ ] **Walk off the top tier on its steepest side** → you land on a lower tier or the ground; from the top to the ground is about 4 points of damage, never a death. notes:
-- [ ] **Walk into a spire on a tier** → it stops you like any rock; you cannot stand on it or jump onto it. notes:
+- [ ] **Walk into a spire on a tier** → it stops you like any rock; it is too tall to jump onto from the tier (since 2026-12-11 you would stand on its top if you got there). notes:
 - [ ] **Climb past every spire to the top** → no spire blocks the way up; there is always room to walk round one on its ledge. notes:
 - [ ] **Look at a tor from 100 m and from its foot** → it reads as a rock, not a stack of cakes; the slabs and boulders round its foot are solid, the scree is not. notes:
 - [ ] **Both tors** → the west tor behaves the same as the east one. notes:
@@ -71,7 +73,7 @@ on the tiers from the third up (twelve across the two tors), at each tier's oute
 - [ ] **Walk into an arch's pier and a fallen stone on the dais** → each stops you; you walk under an arch's span. notes:
 
 ## 5 — What did not change
-- [ ] **Run into trees, crags, house walls and the town wall** → they stop you as before; you cannot stand on any of them, by jumping or otherwise. notes:
+- [ ] **Run into trees, crags, house walls and the town wall** → they stop you as before; a jump does not get you onto anything taller than about 1.2 m. notes:
 - [ ] **Swim and dive in Scar Tarn and the Coldrun** → as before (air bar, drift with the current, the bed). notes:
 - [ ] **Fly as a GM and land on the bridge deck with `/fly off`** → you come down onto the deck, not through it. notes:
 - [ ] **Walk the town and through its gates** → no new stops, no stutter on the cobbles. notes:
@@ -88,3 +90,20 @@ on the tiers from the third up (twelve across the two tors), at each tier's oute
 
 ## 8 — The journal
 - [ ] **Read the server's console after the sitting** → no `ERROR`; `slope_refusals` only in minutes spent pushing at cliffs. notes:
+
+## 9 — Standing on everything (2026-12-11)
+Build: server and client from `feat/swimming-air` after 2026-12-11 (minimum client 0.5.1; the
+`cc3309f` zip is refused at login by that server). Tree crowns stay walk-through.
+- [ ] **Jump onto a barrel and a crate in the town** → you land on top and stand there; walking off drops you back down. notes:
+- [ ] **Jump onto a low wall** (the shrine garden's, a field's stone wall, a ruin's) → you land on top and can walk along it. notes:
+- [ ] **Jump onto a boulder and a low crag in the open** → you stand level with its highest point, even where its sides slope away (not realism, by design). notes:
+- [ ] **Climb something tall by stages** (a crate, then a barrel or a wall beside it, then higher) → each top within a jump of the last is reached; nothing taller than about 1.2 m over your feet is. notes:
+- [ ] **Stand on a table, a bench and a cart in the inn and the town** → you stand on each; nothing under it is in the way. notes:
+- [ ] **Walk under a tree on the ground and on a rock beside it** → the crown never stops you, on the ground or on a top. notes:
+- [ ] **Walk under the lanterns, lintels and awnings in the town** → nothing at head height stops you that did not before. notes:
+- [ ] **Talk to every NPC behind a counter** (Brom, Thalia, Hadrik, Sister Maelis) → as before; nothing new in the way. notes:
+- [ ] **In a camp, jump onto a crate with a mob on you** → beside the crate it still hits you; if you stand out of its reach it evades (your hits do nothing) and walks home after about 8 s. notes:
+- [ ] **Try to climb out of the zone over scenery at the mountains' foot and at the three road doors** → no chain of crags, rocks or door pieces gets you onto the mountains. notes:
+- [ ] **Log out standing on a barrel, a wall and a boulder, then log back in** → you come back standing on it, not inside it. notes:
+- [ ] **Seat B watches A stand on a barrel and a wall** (two seats) → B sees A on top, not sunk in or floating. notes:
+- [ ] **Read the server's console after this section** → no `ERROR`. notes:

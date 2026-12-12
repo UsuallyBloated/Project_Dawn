@@ -24,7 +24,9 @@ extends RefCounted
 # 0.5.0 with the broken ground, the water and the standable scenery, and PD_W0033
 # (2026-12-10): a 0.4.0 build draws no cliffs, crags, lakes, river, bridge or
 # tors, and knows nothing of swimming, breath or poses.
-const CLIENT_VERSION := "0.5.0"
+# 0.5.1 with every solid in a body's way stood on (2026-12-11): a 0.5.0 build
+# stops at a barrel, a crate or a wall the server stands the body on.
+const CLIENT_VERSION := "0.5.1"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

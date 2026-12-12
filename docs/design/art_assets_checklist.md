@@ -166,6 +166,21 @@ Troll, Kel'varath, Minotaur, Fae, Felhari, Kobold, Half-Ogre.
 
 Single shared library, retargeted to any humanoid rig.
 
+> **What exists instead, as of 2026-12-12 (nothing below is ticked):** the Gnome has its own
+> clips, keyed by script on the Gnome's own Rigify rig (37 joints) rather than a shared
+> library. `tools/blender/gnome_clips.py` holds the clips and `tools/blender/build_gnome_anims.py`
+> builds `assets/models/characters/gnome/gnome.glb` with 59 animations and `gnome_anim.tres`
+> beside it. The clips are idle (with weight shifts and looks), walk, run, strafing, turning on
+> the spot, jump (standing and running), fall, land, sit and stand, crouch, sneak, death, a
+> main-hand chop, an off-hand thrust, a cast loop and release, and swimming (breaststroke,
+> treading water, backstroke). All of it is on `feat/gnome-animation`, local and not merged,
+> and none of it has been playtested; the CLAUDE.md To-Do entry "Character animation" has the
+> detail. A feign plays the death clip (no drop of its own). Not built: bow draw, hit reacts,
+> emotes, mount clips, and every race
+> but the Gnome. Whether other races get their own clips the same way or share the Gnome's is
+> undecided. The Art Board reads a script-built model's game file as its export, so the
+> Gnome's Rig step shows once the branch merges.
+
 - [ ] Idle (combat / non-combat)
 - [ ] Walk, run, sprint
 - [ ] Jump, fall, land

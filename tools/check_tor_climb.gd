@@ -1,7 +1,9 @@
 extends SceneTree
 # Climb check for the lookout tors: a body walks and jumps from the ground
 # round each tor (ZoneLayout.LOOKOUT_TORS), as the obstacle rule lets it, and
-# every standable top of the tor must be reached. check_standables holds each
+# every top of the tor built standable (its tiers) must be reached. (Every
+# other solid is stood on too since 2026-12-11, a spire or a boulder on a tier
+# included, but only if a body gets there.) check_standables holds each
 # top's own edges (a top a jump or a step above what is beside it); this holds
 # the way up as a whole, so a solid set on a tier (a spire, a boulder) cannot
 # cut a tier off.
@@ -19,6 +21,7 @@ extends SceneTree
 # Exit code 1 when a tor has a top no walk reaches.
 
 const Exporter := preload("res://tools/export_terrain.gd")
+const ExportObstacles := preload("res://tools/export_obstacles.gd")
 const GRID := 0.25
 # Half the side of the square searched round a tor: past its widest tier
 # (the first tier's radius times the landmarks' TOR_REACH, about 14.8 m), so
@@ -35,15 +38,28 @@ const MOVE_CELLS := 4
 var _o: ZoneObstacles
 var _terrain: Dictionary
 var _ground := {}
+# The tops built standable (ZoneObstacleBake.built_standable).
+var _built: Dictionary = {}
 
 
 func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
 	_o = ZoneObstacles.load_file()
 	if _o == null:
 		printerr("The obstacle file does not load.")
 		quit(2)
 		return
 	_terrain = Exporter.read_scene("res://scenes/world.tscn")
+	var world := ExportObstacles.build_world(root)
+	if world == null:
+		printerr("The world scene does not load.")
+		quit(2)
+		return
+	await process_frame
+	_built = ZoneObstacleBake.built_standable(world)
 	var fails := 0
 	var n := 0
 	for at in ZoneLayout.LOOKOUT_TORS:
@@ -63,7 +79,8 @@ func _climb(n: int, c: Vector2) -> int:
 		var corners := _o.corners_of(i)
 		for q in corners:
 			mid += q
-		if (mid / corners.size()).distance_to(c) <= TOR_TOPS_WITHIN:
+		mid /= corners.size()
+		if mid.distance_to(c) <= TOR_TOPS_WITHIN and _built.has(ZoneObstacleBake.built_key(_o.top_of(i), mid)):
 			tops.append(i)
 	var size := int(round(2.0 * HALF / GRID)) + 1
 	var seen := {}

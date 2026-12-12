@@ -114,7 +114,7 @@ with each redeploy, and the To-Do entry for a deploy names the values it must re
 `min_client` is the oldest client version that may log in. Since the December 2026 bump the
 server compiles its own minimum in (0.3.0 then; 0.4.0 from the build with the rebuilt town,
 whose old zip would draw the old town over the new one; 0.5.0 from the build with the water
-and the broken ground) and `PROJECTDAWN_MIN_CLIENT_VERSION`
+and the broken ground; 0.5.1 from the build where every object is stood on) and `PROJECTDAWN_MIN_CLIENT_VERSION`
 in `.env` can only raise it: a lower value there is overruled, with a warning on the next
 line of the boot log, and can simply be deleted. An older zip is told at login that it is out
 of date. Before that bump the line read `min_client=0.1.0` and no build was ever refused.

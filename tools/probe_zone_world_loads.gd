@@ -21,7 +21,9 @@ const DROPS := [
 	[Vector2(-1722, 70), "the western hills' crest, outside the Ossuary's dais"],
 	[Vector2(-1480, -60), "the Sunken Barrow's floor"],
 	[Vector2(0, 900), "the pass's floor"],
-	[Vector2(20, -1500), "the war camp's shelf"],
+	# Clear of the camp's pieces: since 2026-12-11 a body dropped on one stands
+	# on its top, and this asks about the ground.
+	[Vector2(30, -1500), "the war camp's shelf"],
 ]
 
 var _fails: int = 0
