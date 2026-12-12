@@ -93,12 +93,178 @@ more things.
 - **The animation worktree's headless tools share the game's user-data folder.** They
   overwrote the session's `debug.log` and rotated its engine log out.
 
+## 6. Shipped to the deploy branches and exported (2026-12-11, afternoon)
+
+The user: "Go ahead with merge, push and export the zip."
+
+| | Before | After |
+|---|---|---|
+| Server deploy branch | `bf11514` | `034b878`, pushed (a fast-forward) |
+| Client deploy branch | `7e2ddb6` | `b0a93c5`, pushed (the records merged into `feat/swimming-air`, then a fast-forward) |
+| The zip to send | `cc3309f` | `builds/ProjectDawn-alpha-b0a93c5.zip` (42,244,091 bytes) |
+| Minimum client | 0.5.0 | 0.5.1 |
+
+- **Verified on the deploy checkouts:** the whole server workspace (570 unit, 220 world, 5
+  auth, 5 persistence, 3 ledger, the migration and protocol suites) and all 25 client checks
+  against `F:\Projects\server`.
+- **The DLL is unchanged** (`7852c56e`): the server change touches only the server crate.
+- **The export** came from a clean detached worktree at `b0a93c5` (the main checkout holds the
+  user's uncommitted `town_rebuild_checklist.md`), `--export-release`, `[BuildStamp] stamped
+  b0a93c5`, no error in the export log. The worktree was removed after. A PowerShell call to
+  Godot returned at once without running it; the same command through Bash ran.
+- **The zip, unpacked and run:** a headless boot of 300 frames exits 0 with no error;
+  `check_wire_layer`, `check_standables` (31,380 tops, 0 failures) and `check_tor_climb` (both
+  tors, every tier) pass from inside the pack.
+
+## 7. Deployed (2026-12-12, 14:23 UTC)
+
+The user's redeploy. Boot line `build="034b878" min_client=0.5.1 dev_cmds=false roamers=on`,
+terrain `f38b0f870655`, `obstacles=44892 prisms (31380 walk, 32174 sight), hash
+46f73ed1402d`, the `water` line; nobody online at the stop (`saved=0 unsaved=0`); one corpse
+loaded (the rest past their seven days); the ledger sweep folded 226 rows older than 30 days
+and the check read `mismatches=0`. The zip to send is `b0a93c5`; `cc3309f` is refused at login.
+
+## 8. The hosting branch merged forward, and two fixes (2026-12-12)
+
+The user: "Go ahead with 1 and 2 please" (1: the hosting branch; 2: the two gaps the build
+left open).
+
+- **`feat/public-hosting` merged forward** in both repos (server `45fe431`, client `d80ceec`,
+  pushed; 37 server and 117 client commits behind): clean merges; fmt, clippy and the suite
+  (585 unit, 12 auth, 222 world) green; the DLL rebuilt from `server-hosting` (`b5c838c0`;
+  the hosting worktree's copy was from before PD_W0033); all 26 client checks green there.
+- **Only a jump the server took is shown** (server `c084a90`). The cue went out on the
+  `jumping` flag's rising edge in the Move handler, before the movement step decided
+  anything, so a press the server turned down showed peers a hop. The handler now only asks
+  (`note_move_jump`), the movement step marks a jump it takes (`jump_taken`), and the relay
+  is step 5c of the movement step (`take_jump_relay`, the same half-second rate and
+  audience). The `JumpFanOut` outcome and the step 4b relay are gone. The walk soak holds the
+  mark to the jump its own rule says the body takes.
+- **A mob below a top really gives up (an exploit).** A new integration test
+  (`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`: a 2.6 m standable crate on the flat
+  plate, a Cleric seeded on its top, a dummy 7 m off) failed on the old code: the dummy
+  circled the crate for 26 s and never gave up. Traced: at each corner it swung out about
+  3 m, the next 3 m toward its target were open (`DETOUR_LOOKAHEAD`), so it left the wall and
+  ran back in straight; a clear second ended its stuck clock every lap. It evaded most of the
+  time, not all: Smiting every 2 s from the top landed one at 18.3 s, with no way for it to
+  hit back, so a player on a crate could chip a mob down at no risk. Older than the build (any
+  small top a mob could not climb), made common by it (every crate and roof is a top now).
+  Fixed in `entity.rs`: `step_on` returns a `Stride` (clear, glance, held); while a stuck
+  clock runs, a step is clear only with the whole straight way to the goal open
+  (`run_clear_at`), and a glance never counts toward the clear second. The dummy now gives up
+  at 11 s (3 s to reach the crate, then 8), walks home and heals. A first try also measured
+  progress from the closest approach instead of the clock's start; it broke the walk round a
+  house (the reference crept along with every step) and was reverted.
+- **Tests:** the crate fight; the unit tests of the jump mark and of the stuck clock (a glance
+  run over a second no longer clears it); two planted faults (the cue raised on the edge,
+  glances counted clean) each caught, the second only after the unit test's held steps were
+  spaced 1.25 s apart. The whole suite green (570 unit, 221 world), fmt and clippy clean.
+  Rules A11 and C5, the design's section 11, two rows in the checklist's section 9 (client
+  `48df50c`).
+
+## 9. The mob soak (2026-12-12)
+
+The user, on the next work: "Fucking cool. Lets get after it." Server `8b80bad`, client docs
+`0318b68`, on `feat/swimming-air`, local.
+
+- **What it is.** `world/fuzzing/mobs.rs`, fuzz target `mob_chase`: random chases through
+  `Entity::tick_ai` on the walk soak's grounds (`draw_ground`) plus one or two tall standable
+  blocks (2 to 5 m, `with_perches`), the mob set down as a spawn is (`place`), wounded and
+  pulled, the player on the ground or the highest top at a random spot on the plate, moving
+  every 2 to 20 s or standing a minute. Rules every tick: a number; clear of every solid at its
+  own height; out of swimming depth; on a floor; climbed at most a step plus a slope's rise
+  (a warp home by the stuck clock excepted, detected exactly); a swing only within 1.2 times
+  melee reach in 3D; a chase of a player who has not moved within `3 x distance / speed + 2 x
+  MOB_STUCK_SECS + 5 s`; a walk home within the same bound and ending healed. A chase that
+  leaves the plate is ended and counted (the soak's grounds drop to the floor at the edge with
+  no face; a mob stepping back up that drop read as a climb). 1,000 chases, 120 s each, in every
+  `cargo test` (about 6 s); `PD_SOAK_CHASES=20000 cargo test --release random_chases` for more;
+  a failure prints `PD_SOAK_CHASE_HEX=...` to replay it alone.
+- **My own mistakes on the way, each found by a run:** the first version let the player move
+  before any bound could trip and had no perch a mob could not reach from beside, so the
+  planted crate bug passed; a warp home read as a climb and as a body inside a solid.
+- **Find 1: a mob under a bridge.** The player on a deck whose underside clears a head; the
+  mob walked under and stood below, its step aimed straight up (`step_toward` is 3D, so the
+  step's share over the ground was near zero) and counted clear, so no stuck clock started:
+  it chased for good, never evading, open to anyone beside it. A step with less than 5% of its
+  length over the ground is held now (`STRAIGHT_UP` in `step_on`). Integration test
+  `a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck` (fails without the fix).
+- **Find 2: a mob off a tall top** (the 20,000-chase run, chase 6,106). Stepping off a deck
+  3.8 m up into a notch where two decks meet, its middle left the top but its edge still
+  overlapped two decks that were walls from the ground; the next step began inside a solid,
+  `resolve_at` spent it in the placement search (`clear_of_at`, rings outward) and moved it
+  1.5 m in one tick, round the far side of a deck, 1.6 m up a slope. It slides clear by the
+  overlap now (`Obstacles::pushed_clear_at`, the push a step's pieces use) or the step is held.
+  The soak's solid rule now judges a mob at the height it ends at, which catches it.
+- **Planted faults, each caught:** the crate fix removed, a swing reach of 3x, `foot_step_ok`
+  always true, no heal at home, a land mob let into deep water, the stuck clock never giving up,
+  the straight-up fix removed, the slide removed. 20,000 chases clean after the fixes. The whole
+  suite green (571 unit, 222 world), fmt and clippy clean.
+- **The fuzz hours** (WSL). The first hour ran `mob_chase` at 14 forks and `walk` at 8: `walk` clean
+  (6.1 million walks), `mob_chase` stopped early. Four more hours of `mob_chase` at 22 forks,
+  each rerun on the fix for the last stop:
+  1. **A crate a step over the mob's spot, the ground falling away toward it** (server
+     `b470082`, widened in `feddee0`). From where the mob stood the top was a floor; a stride
+     on it was a fraction past a step and a wall, so the slide off a top pushed the mob back
+     where it began, every step judged clear. No stuck clock ever ran: it stood there for good,
+     neither giving up nor evading. The second hour found the same crate from another side:
+     three steps forward and a fourth slid back past the start, a loop. The slide must now
+     leave the body a real step's worth along its aim (`DETOUR_BELOW` of the step), or the step
+     is not taken and is held.
+  2. **A loop along a wall** (`5789687`). Held along a wall, the mob worked a metre closer than
+     where its clock began, which cleared it, drifted back out and was held again: a lap of
+     about five seconds, the clock never reaching eight. A clock cleared by progress now leaves
+     a mark (goal, distance, time) and a clock that starts again on the same goal within
+     `MOB_STUCK_SECS` counts progress from the nearer of the mark and where it is held. A
+     moving target carries the mark for 8 s only; a state change drops it. The walk-round tests
+     (a house, a long wall, a trunk) still pass.
+  3. **The soak's own setup** (`31b9238`): perches packed round a home left `place` no floor in
+     reach, its fallback handed back a point inside a solid, and a warped mob landed there. No
+     zone spawn can be that (the zone's tests hold every spawn clear), so the soak rejects such
+     a home as it rejects a wet one.
+  The fifth hour ran clean: 6.7 million chases. Each game find's input is kept in
+  `the_chases_the_fuzzer_found_keep_the_rules`, played in every `cargo test`, and each fails
+  with its fix removed. Suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
+  clean. Client `b631d1c` records them in rule C5 and the design's section 11.
+
+## 10. Foam on the Coldrun (2026-12-12)
+
+The user: "Lets see the river foam" (the handoff `docs/design/handoff_river_foam.md`, built in
+this session's own worktree since it owns `feat/swimming-air` now). Client `79ef76e`, client
+only, drawn only.
+
+- **Derived, not authored.** `ZoneWater.foam_spots` reads `ZoneLayout.RIVERS`: a spot at the
+  foot of every reach whose level falls faster than 0.1 (the terrain author's
+  `RIVER_STEEP_GRADE`; on the Coldrun, the chute from point 6 to point 7) and one at every
+  mouth. Each spot has a centre, the way the water runs, a reach downstream and upstream
+  (`FOAM_FOOT_DOWN` 28 m, `FOAM_FOOT_UP` 6, `FOAM_MOUTH_DOWN` 18, `FOAM_MOUTH_UP` 5) and a
+  strength from the current (`FOAM_FULL_SPEED` 1.2 m/s: the chute's foot 1.0, the mouth 0.67).
+- **Per pixel, not per corner** (a change from the handoff): the spots go to every surface's
+  material as uniform arrays (`foam_spot`, `foam_shape`, `foam_count`, at most 8), and the
+  shader fades each with a smoothstep; on the mesh's 10 m corners a 20 m fade would have drawn
+  its triangles. Every surface, lakes too, gets the same spots, so foam crosses the seam where
+  the river's surface meets the mere's. The mesh question in the handoff (what `COLOR` reads
+  with no colour array) is moot: no colour array is used.
+- **The look.** Two octaves of value noise (a hash on the world position, so every client
+  draws the same foam), stretched 2.6 times along the current into streaks, carried down it
+  with the ripples' two blended phases, churning slowly in place; foam where the noise passes a
+  threshold the weight lowers (`foam_cover` 0.72, so even the heart has holes). It hides the
+  water, is rough and keeps the shore's fade. Albedo, not emission: at night it is pale like
+  the moonlit rocks. The first version (`foam_cover` 0.9, round patches, 20 m) read as a solid
+  white sheet; the second is what the user saw.
+- **Checked.** `tools/probe_river_foam.gd`, 16 checks: two spots; the weight over 0.9 at the
+  chute's foot and 0.67 at the mouth, fading into the pool, nothing 10 m up the chute, in the
+  calm reaches (points 2 to 4), in the middles of Scar Tarn and the mere or on the mere's far
+  side, never outside 0 to 1; every surface of the loaded world carrying the spots. A planted
+  zero-strength fault fails three. All 25 checks and all 40 probes green against
+  server-terrain. Renders, day and night: `F:\Projects\terrain_sample_renders\river_foam_v2`.
+- **Not done:** spray particles (they would differ per client), any foam on the underside.
+  Three rows in `terrain_and_swimming_checklist.md` section 9.
+
 ## Left
 
-- **The ship (the user's word):**
-  1. Merge `feat/swimming-air` into both deploy branches and push.
-  2. Build the DLL, export a zip and test it.
-  3. Redeploy the R720 and send the zip in the same hour.
-  The boot line must read `build="034b878"` or the merge's sha, `min_client=0.5.1`, and
-  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`.
-- **Then the playtest:** section 9 of `standing_on_scenery_checklist.md`.
+- **Ship the fixes and the soak** (the user's word): server only, no wire change, no
+  migration, no zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy
+  (boot line `build="31b9238"` or later, the same hashes). The client's three doc changes ride the client branch.
+- **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
+- **`feat/public-hosting`** merges the deploy branch in again after that ship.
