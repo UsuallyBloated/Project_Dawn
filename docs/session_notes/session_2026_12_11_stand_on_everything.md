@@ -124,7 +124,48 @@ terrain `f38b0f870655`, `obstacles=44892 prisms (31380 walk, 32174 sight), hash
 loaded (the rest past their seven days); the ledger sweep folded 226 rows older than 30 days
 and the check read `mismatches=0`. The zip to send is `b0a93c5`; `cc3309f` is refused at login.
 
+## 8. The hosting branch merged forward, and two fixes (2026-12-12)
+
+The user: "Go ahead with 1 and 2 please" (1: the hosting branch; 2: the two gaps the build
+left open).
+
+- **`feat/public-hosting` merged forward** in both repos (server `45fe431`, client `d80ceec`,
+  pushed; 37 server and 117 client commits behind): clean merges; fmt, clippy and the suite
+  (585 unit, 12 auth, 222 world) green; the DLL rebuilt from `server-hosting` (`b5c838c0`;
+  the hosting worktree's copy was from before PD_W0033); all 26 client checks green there.
+- **Only a jump the server took is shown** (server `c084a90`). The cue went out on the
+  `jumping` flag's rising edge in the Move handler, before the movement step decided
+  anything, so a press the server turned down showed peers a hop. The handler now only asks
+  (`note_move_jump`), the movement step marks a jump it takes (`jump_taken`), and the relay
+  is step 5c of the movement step (`take_jump_relay`, the same half-second rate and
+  audience). The `JumpFanOut` outcome and the step 4b relay are gone. The walk soak holds the
+  mark to the jump its own rule says the body takes.
+- **A mob below a top really gives up (an exploit).** A new integration test
+  (`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`: a 2.6 m standable crate on the flat
+  plate, a Cleric seeded on its top, a dummy 7 m off) failed on the old code: the dummy
+  circled the crate for 26 s and never gave up. Traced: at each corner it swung out about
+  3 m, the next 3 m toward its target were open (`DETOUR_LOOKAHEAD`), so it left the wall and
+  ran back in straight; a clear second ended its stuck clock every lap. It evaded most of the
+  time, not all: Smiting every 2 s from the top landed one at 18.3 s, with no way for it to
+  hit back, so a player on a crate could chip a mob down at no risk. Older than the build (any
+  small top a mob could not climb), made common by it (every crate and roof is a top now).
+  Fixed in `entity.rs`: `step_on` returns a `Stride` (clear, glance, held); while a stuck
+  clock runs, a step is clear only with the whole straight way to the goal open
+  (`run_clear_at`), and a glance never counts toward the clear second. The dummy now gives up
+  at 11 s (3 s to reach the crate, then 8), walks home and heals. A first try also measured
+  progress from the closest approach instead of the clock's start; it broke the walk round a
+  house (the reference crept along with every step) and was reverted.
+- **Tests:** the crate fight; the unit tests of the jump mark and of the stuck clock (a glance
+  run over a second no longer clears it); two planted faults (the cue raised on the edge,
+  glances counted clean) each caught, the second only after the unit test's held steps were
+  spaced 1.25 s apart. The whole suite green (570 unit, 221 world), fmt and clippy clean.
+  Rules A11 and C5, the design's section 11, two rows in the checklist's section 9 (client
+  `48df50c`).
+
 ## Left
 
-- **The playtest:** section 9 of `standing_on_scenery_checklist.md`.
-- **`feat/public-hosting`** merges the deploy branch in again (its convention).
+- **Ship the two fixes** (the user's word): server only, no wire change, no migration, no
+  zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy (boot line
+  `build="c084a90"`, the same hashes). The client's three doc changes ride the client branch.
+- **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
+- **`feat/public-hosting`** merges the deploy branch in again after that ship.

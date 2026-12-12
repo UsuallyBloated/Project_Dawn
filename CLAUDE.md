@@ -2269,6 +2269,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   A backup holds what the live database does (password hashes, and session tokens until the
   hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
   `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
+  **MERGED FORWARD 2026-12-12** across the December ships (the water build and every object
+  stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
+  clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting
+  server (`b5c838c0`), all 26 client checks green on the pair.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll
@@ -4622,6 +4626,21 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
   mismatches=0`). The zip to send is `b0a93c5`; `cc3309f` is refused at login from now on.
   `standing_on_scenery_checklist.md` section 9 is runnable.
+  **Two fixes after the ship, BUILT 2026-12-12 on `feat/swimming-air`, local** (user: "Go
+  ahead with 1 and 2"; server `c084a90`, client `48df50c`; server only, no wire change, no
+  zip; rides the next redeploy). (1) **Only a jump the server took is shown:** the cue went
+  out on the `jumping` flag's edge, so a press the server turned down (in the air, afloat,
+  rooted) still showed peers a hop; the movement step now marks a jump it takes and relays
+  that one. (2) **A mob below a top really gives up (an exploit, older than the build, made
+  common by it):** a new integration test with a Cleric on a 2.6 m crate found the mob
+  circling the crate for good (each lap it swung wide at a corner, ran back in clear for a
+  second and its stuck clock started over), so it never gave up or healed, and a Smite
+  landed 18 s in: a free chip from the top. A step now counts toward the clear second only
+  with the whole way to the goal open, and a glance never does; the mob gives up after 8 s,
+  walks home and heals. Tests: the crate fight (fails on the old code), a unit test of each
+  rule, the walk soak holding the jump mark (two planted faults caught); the whole suite
+  green, 570 unit and 221 world. Rules A11 and C5; two rows in
+  `standing_on_scenery_checklist.md` section 9.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
