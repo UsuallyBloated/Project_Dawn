@@ -227,6 +227,40 @@ The user, on the next work: "Fucking cool. Lets get after it." Server `8b80bad`,
   with its fix removed. Suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
   clean. Client `b631d1c` records them in rule C5 and the design's section 11.
 
+## 10. Foam on the Coldrun (2026-12-12)
+
+The user: "Lets see the river foam" (the handoff `docs/design/handoff_river_foam.md`, built in
+this session's own worktree since it owns `feat/swimming-air` now). Client `79ef76e`, client
+only, drawn only.
+
+- **Derived, not authored.** `ZoneWater.foam_spots` reads `ZoneLayout.RIVERS`: a spot at the
+  foot of every reach whose level falls faster than 0.1 (the terrain author's
+  `RIVER_STEEP_GRADE`; on the Coldrun, the chute from point 6 to point 7) and one at every
+  mouth. Each spot has a centre, the way the water runs, a reach downstream and upstream
+  (`FOAM_FOOT_DOWN` 28 m, `FOAM_FOOT_UP` 6, `FOAM_MOUTH_DOWN` 18, `FOAM_MOUTH_UP` 5) and a
+  strength from the current (`FOAM_FULL_SPEED` 1.2 m/s: the chute's foot 1.0, the mouth 0.67).
+- **Per pixel, not per corner** (a change from the handoff): the spots go to every surface's
+  material as uniform arrays (`foam_spot`, `foam_shape`, `foam_count`, at most 8), and the
+  shader fades each with a smoothstep; on the mesh's 10 m corners a 20 m fade would have drawn
+  its triangles. Every surface, lakes too, gets the same spots, so foam crosses the seam where
+  the river's surface meets the mere's. The mesh question in the handoff (what `COLOR` reads
+  with no colour array) is moot: no colour array is used.
+- **The look.** Two octaves of value noise (a hash on the world position, so every client
+  draws the same foam), stretched 2.6 times along the current into streaks, carried down it
+  with the ripples' two blended phases, churning slowly in place; foam where the noise passes a
+  threshold the weight lowers (`foam_cover` 0.72, so even the heart has holes). It hides the
+  water, is rough and keeps the shore's fade. Albedo, not emission: at night it is pale like
+  the moonlit rocks. The first version (`foam_cover` 0.9, round patches, 20 m) read as a solid
+  white sheet; the second is what the user saw.
+- **Checked.** `tools/probe_river_foam.gd`, 16 checks: two spots; the weight over 0.9 at the
+  chute's foot and 0.67 at the mouth, fading into the pool, nothing 10 m up the chute, in the
+  calm reaches (points 2 to 4), in the middles of Scar Tarn and the mere or on the mere's far
+  side, never outside 0 to 1; every surface of the loaded world carrying the spots. A planted
+  zero-strength fault fails three. All 25 checks and all 40 probes green against
+  server-terrain. Renders, day and night: `F:\Projects\terrain_sample_renders\river_foam_v2`.
+- **Not done:** spray particles (they would differ per client), any foam on the underside.
+  Three rows in `terrain_and_swimming_checklist.md` section 9.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no

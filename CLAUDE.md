@@ -4674,6 +4674,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   zone spawn can be; the soak rejects such a home, `31b9238`). The fifth hour ran clean: 6.7
   million chases. The suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
   clean. Rule C5 and the design's section 11 have them. **Ship with build `31b9238` or later.**
+  **Foam on the Coldrun, BUILT 2026-12-12 (user: "Lets see the river foam"), local on
+  `feat/swimming-air`** (client `79ef76e`; client only, drawn only, no server, wire or lockstep
+  change; it rides the next zip). Where the chute lands in its pool and at the mouth into the
+  mere: spots derived from `ZoneLayout.RIVERS` alone (`ZoneWater.foam_spots`: the foot of every
+  reach steeper than the author's `RIVER_STEEP_GRADE`, and every mouth), handed to every water
+  surface as uniforms and faded per pixel in `water.gdshader` (28 m into the pool, 6 m up the
+  chute, 18 m from the mouth, 5 m up the river; scaled by the current), broken up by value noise
+  streaked along the current and carried down it with the ripples. Per pixel because the grid's
+  10 m cells would show their triangles in a 20 m fade (the handoff's per-corner weight). Lit by
+  the scene, dim at night; no particles. `tools/probe_river_foam.gd` (16 checks; a planted
+  zero-strength fault fails three); all 25 checks and 40 probes green against server-terrain;
+  renders in `F:\Projects\terrain_sample_renders\river_foam_v2`, approved ("good work").
+  Three rows in `terrain_and_swimming_checklist.md` section 9.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
