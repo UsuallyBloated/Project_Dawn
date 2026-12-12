@@ -316,4 +316,11 @@ reversed: every solid that stands in a body's way is a floor.
     the body at least a real step's worth along its aim, or the step is not taken and is held.
     Both of the fuzzer's inputs are kept as `the_chases_the_fuzzer_found_keep_the_rules`,
     played in every `cargo test`.
+  - **A mob held along a wall that looped** (the fuzzer's third find, server `5789687`): it
+    worked a metre closer than where its stuck clock began, which cleared the clock, drifted
+    back out and was held again, a lap of about five seconds, so the clock never reached eight.
+    A clock cleared by progress now leaves a mark (the goal, the distance, the time), and a
+    clock that starts again on the same goal within `MOB_STUCK_SECS` counts progress from the
+    nearer of the mark and where it is held. A moving target carries the mark for 8 s only; a
+    state change drops it. Its input is the third in the same test.
 

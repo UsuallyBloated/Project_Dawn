@@ -506,7 +506,10 @@ step began inside a solid and the placement search shoved it metres in a tick (t
 second find), and that slide must leave it a real step's worth further along its aim or
 the step is held: a mob beside a crate a step over its spot, the ground falling away toward
 it, was slid back where it began (or round a loop of a few steps) and stood there for good
-(the fuzzer's finds, 2026-12-12). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+(the fuzzer's finds, 2026-12-12). A stuck clock cleared by coming a metre closer leaves a
+mark, and one that starts again on the same target within eight seconds counts progress from
+that mark: a mob held along a wall that worked a metre closer, drifted back out and was held
+again cleared its clock every five-second lap and never gave up (the fuzzer's third find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
 is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
