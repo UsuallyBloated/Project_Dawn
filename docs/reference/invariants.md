@@ -387,7 +387,10 @@ underside is above a body's head is walked or swum under, and a top over the hea
 rising body there. The jump is the server's: the client's flag asks for one, and the server
 takes it only from a body standing on its footing (the ground or a top), not afloat, flying,
 dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's gravity, so it
-rises about 1.2 m whatever the client says, and a fall counts from the top of the jump. Every
+rises about 1.2 m whatever the client says, and a fall counts from the top of the jump. Only
+a jump the server took is shown to the players in view (`PlayerJumped`, at most one a half
+second); one it turned down is shown to nobody (before 2026-12-12 a refused jump still sent
+the cue, so peers saw a hop that never happened). Every
 top built to be stood on is reachable from walkable ground and not in the last band a jump
 barely reaches; every top can be left again and is out of the water
 (`tools/check_standables.gd`); no jumper gets out of the zone or onto ground it could not
@@ -408,6 +411,8 @@ Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 `a_body_jumps_onto_a_block_and_lands_on_it_for_nothing`,
 `no_jump_reaches_a_block_higher_than_a_jump`,
 `a_jump_is_taken_only_from_a_footing_and_a_fall_counts_from_its_top`,
+`a_jump_is_asked_on_the_rising_edge_and_relayed_only_when_taken`,
+`a_jump_reaches_the_players_nearby_once_and_moves_nobody`,
 `a_body_walks_under_a_bridge_and_a_jump_under_it_stops_at_its_underside`,
 `nobody_jumps_out_of_the_zone`, `a_step_bent_onto_a_top_stands_on_it` (a step bent along a
 hillside onto a top stands on it), `a_step_up_under_a_deck_stops_before_the_head_meets_it`
@@ -487,15 +492,20 @@ A mob or a pet is stopped by the same solids as a player, at the same body radiu
 is nowhere a player fits and a mob does not. A mob held at a wall tries to walk round it;
 while its steps are not going as aimed, past a second's grace, it takes no damage, and after
 eight seconds with no way found it gives up on that target (the rule for a mob below a
-cliff, A5). A tree on the way costs it a step aside and never makes it immune. Why: a wall
-with a gap too narrow for a mob, or a spot a mob pushes at forever, is a place to kill from
-in safety.
+cliff, A5). A tree on the way costs it a step aside and never makes it immune. Only a step
+with the whole way to its target open counts toward the clear second that ends a mob's being
+held; a glance never does. So a mob circling a crate or a roof whose top holds its target
+gives up after eight seconds, walks home and heals, whatever it lost meanwhile (before
+2026-12-12 it swung wide at each corner, ran back in clear and started over, circled for
+good, and could be chipped down from the top at no risk). Why: a wall with a gap too narrow
+for a mob, or a spot a mob pushes at forever, is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
-`a_mob_in_a_dead_end_evades_and_gives_up`
+`a_mob_in_a_dead_end_evades_and_gives_up`,
+`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`
 
 ## Client and server agree
 

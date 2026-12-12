@@ -103,6 +103,8 @@ Build: server and client from `feat/swimming-air` after 2026-12-11 (minimum clie
 - [ ] **Walk under the lanterns, lintels and awnings in the town** → nothing at head height stops you that did not before. notes:
 - [ ] **Talk to every NPC behind a counter** (Brom, Thalia, Hadrik, Sister Maelis) → as before; nothing new in the way. notes:
 - [ ] **In a camp, jump onto a crate with a mob on you** → beside the crate it still hits you; if you stand out of its reach it evades (your hits do nothing) and walks home after about 8 s. notes:
+- [ ] **Stand on a tall crate (or a roof) over a mob that can't reach you, and keep hitting it** → it walks round the crate trying to reach you, then gives up in about 8 to 12 s and walks home, back at full health; it never circles for good. notes:
+- [ ] **Seat B watches A press jump twice fast (the second while still in the air) and while swimming in deep water** (two seats) → B sees a hop only for the jumps A actually makes; a press the server turns down shows B nothing. notes:
 - [ ] **Try to climb out of the zone over scenery at the mountains' foot and at the three road doors** → no chain of crags, rocks or door pieces gets you onto the mountains. notes:
 - [ ] **Log out standing on a barrel, a wall and a boulder, then log back in** → you come back standing on it, not inside it. notes:
 - [ ] **Seat B watches A stand on a barrel and a wall** (two seats) → B sees A on top, not sunk in or floating. notes:

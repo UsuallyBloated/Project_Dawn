@@ -214,7 +214,7 @@ No wire change, no migration. Where it differs from section 3, or adds to it:
 - **Flagged, not built:** `place` does not know the zone's edge, so a body moved out of a crag
   at the mountains' foot could be set past the face (only if new rocks ever cover a saved
   position); the dais's outer 0.4 m band is a floor at the dais's height; a refused jump still
-  sends the `PlayerJumped` cue (cosmetic); upstairs (slice 3).
+  sends the `PlayerJumped` cue (cosmetic; fixed 2026-12-12, section 11); upstairs (slice 3).
 
 ## 10. Every object stood on (2026-12-11)
 
@@ -262,3 +262,25 @@ reversed: every solid that stands in a body's way is a floor.
 - **Shipping.** The obstacle file is new on both sides (44,892 prisms, 31,380 in a body's way
   and stood on, hash `46f73ed1402d`), and the minimum client is 0.5.1 so a 0.5.0 build, which
   stops at every barrel the server stands a body on, is refused at login.
+
+## 11. Two fixes after the ship (2026-12-12)
+
+- **Only a jump the server took is shown.** The cue (`PlayerJumped`) used to go out on the
+  `jumping` flag's rising edge, before the movement step decided anything, so a press the
+  server turned down (in the air, afloat, flying, rooted, stunned, mezzed) still showed the
+  other players a hop. Now the Move handler only asks for a jump (`note_move_jump`), the
+  movement step marks one it takes (`jump_taken`), and the relay runs at the end of the
+  movement step (5c, after the cell changes), still at most one a half second
+  (`take_jump_relay`) to the players who can see the jumper, never the jumper. The walk soak
+  holds the mark to the jump its own rule says the body takes.
+- **A mob below a top really gives up.** Section 10's "gives up after eight (C5)" was not
+  true for a small top. An integration test (`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`:
+  a Cleric on a 2.6 m crate Smites a dummy) found the dummy circling the crate for good: at
+  each corner it swung out wide, found the next 3 m toward its target open, ran back in
+  straight for a second, and that clear second ended its stuck clock, so the 8 s never ran
+  out. It evaded most of the time but not all (a Smite landed 18 s in), so a player on the
+  crate could chip it down at no risk. The stuck clock now counts a step toward its clear
+  second only when the whole way to the goal is open for a body, and never a glance
+  (`Stride`: clear, glance, held); a target on a top the mob cannot climb is never on an
+  open line, so it gives up after 8 s, walks home and heals, whatever it lost meanwhile.
+  The check is asked only while a mob's clock runs. Rule C5 says so.
