@@ -104,6 +104,7 @@ Build: server and client from `feat/swimming-air` after 2026-12-11 (minimum clie
 - [ ] **Talk to every NPC behind a counter** (Brom, Thalia, Hadrik, Sister Maelis) → as before; nothing new in the way. notes:
 - [ ] **In a camp, jump onto a crate with a mob on you** → beside the crate it still hits you; if you stand out of its reach it evades (your hits do nothing) and walks home after about 8 s. notes:
 - [ ] **Stand on a tall crate (or a roof) over a mob that can't reach you, and keep hitting it** → it walks round the crate trying to reach you, then gives up in about 8 to 12 s and walks home, back at full health; it never circles for good. notes:
+- [ ] **Stand on the Coldrun bridge over a mob on the bank, out of its reach** (pull it with a spell first) → it comes as close as it can (under the bridge's end, or to the water's edge), then gives up in about 8 to 12 s and walks home, back at full health; it never waits below you for good, and while it is stuck your hits do nothing. notes:
 - [ ] **Seat B watches A press jump twice fast (the second while still in the air) and while swimming in deep water** (two seats) → B sees a hop only for the jumps A actually makes; a press the server turns down shows B nothing. notes:
 - [ ] **Try to climb out of the zone over scenery at the mountains' foot and at the three road doors** → no chain of crags, rocks or door pieces gets you onto the mountains. notes:
 - [ ] **Log out standing on a barrel, a wall and a boulder, then log back in** → you come back standing on it, not inside it. notes:

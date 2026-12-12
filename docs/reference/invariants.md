@@ -497,15 +497,25 @@ with the whole way to its target open counts toward the clear second that ends a
 held; a glance never does. So a mob circling a crate or a roof whose top holds its target
 gives up after eight seconds, walks home and heals, whatever it lost meanwhile (before
 2026-12-12 it swung wide at each corner, ran back in clear and started over, circled for
-good, and could be chipped down from the top at no risk). Why: a wall with a gap too narrow
-for a mob, or a spot a mob pushes at forever, is a place to kill from in safety.
+good, and could be chipped down from the top at no risk). A step aimed (nearly) straight up
+or down at its target is held too: a mob under a bridge or an arch its target stands on can
+get no closer, and before 2026-12-12 it stood there for good, neither evading nor giving up,
+open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
+step high slides clear of that top's side, or does not step: left overlapping it, its next
+step began inside a solid and the placement search shoved it metres in a tick (the soak's
+second find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
 `a_mob_in_a_dead_end_evades_and_gives_up`,
-`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`
+`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`,
+`a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`,
+`random_chases_never_break_the_rules_of_a_fight_with_a_mob` (the mob soak: random chases on
+random grounds with perches, bridges and water, every tick held to where a mob may be, its
+reach, and a chase and a walk home that end; fuzz target `mob_chase`)
 
 ## Client and server agree
 

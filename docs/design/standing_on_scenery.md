@@ -284,3 +284,27 @@ reversed: every solid that stands in a body's way is a floor.
   (`Stride`: clear, glance, held); a target on a top the mob cannot climb is never on an
   open line, so it gives up after 8 s, walks home and heals, whatever it lost meanwhile.
   The check is asked only while a mob's clock runs. Rule C5 says so.
+- **The mob soak** (server `8b80bad`; `world/fuzzing/mobs.rs`, fuzz target `mob_chase`). The
+  crate fight was found by a test written by hand; nothing held the mobs the way the walk soak
+  holds a player. The soak plays random chases through a mob's real AI step on the walk soak's
+  grounds plus one or two tall perches (2 to 5 m): a wounded mob set on a player who stands on
+  the ground or the highest top at a random spot and moves now and then (half the stands a
+  minute long). Every tick the mob is out of every solid at its own height, out of swimming
+  depth, on a floor, never climbed more than a step, swinging only within reach (1.2 times its
+  melee range, in 3D); a chase of a player who stands still ends within the stuck clock's bound
+  (the straight line's time three times over, plus 21 s); a walk home ends at home, healed. A
+  chase that leaves the plate is ended and counted (the soak's grounds drop to the floor at
+  their edge with no face; the zone's edge is mountains nobody reaches). 1,000 chases in every
+  `cargo test`, 20,000 on request; a failure prints the chase's bytes to replay. Eight planted
+  faults each fail it. Its two finds, each with its own fix and test:
+  - **A mob under a bridge** its target stood on stood there for good: its step was aimed
+    straight up (`step_toward` is 3D) and counted clear, so no stuck clock ever started; it
+    neither evaded nor gave up, open to a second player beside it. A step with less than 5% of
+    its length over the ground is held now (`a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`).
+  - **A mob stepping off a top more than a step high** ended overlapping that top's side (its
+    middle had left the top, not all of it); its next step began inside a solid, was spent by
+    the placement search (`clear_of_at`, which looks round in rings) and shoved it 1.5 m in a
+    tick, round the far side of the deck. It slides clear by the overlap now
+    (`Obstacles::pushed_clear_at`, the push a step's pieces use) or the step is held. Players
+    never end inside a solid (the walk soak), so they never meet that search mid-walk.
+
