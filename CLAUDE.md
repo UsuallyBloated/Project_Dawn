@@ -4616,6 +4616,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`, the terrain hash
   unchanged at `f38b0f870655`) and the zip to every tester in the same hour; then
   `standing_on_scenery_checklist.md` section 9.
+  **DEPLOYED 2026-12-12 14:23 UTC** (R720 boot line `build="034b878" min_client=0.5.1
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor 0, hash f38b0f870655
+  obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`, the `water` line,
+  nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
+  mismatches=0`). The zip to send is `b0a93c5`; `cc3309f` is refused at login from now on.
+  `standing_on_scenery_checklist.md` section 9 is runnable.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

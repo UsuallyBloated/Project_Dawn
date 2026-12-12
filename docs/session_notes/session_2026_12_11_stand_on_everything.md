@@ -116,11 +116,15 @@ The user: "Go ahead with merge, push and export the zip."
   `check_wire_layer`, `check_standables` (31,380 tops, 0 failures) and `check_tor_climb` (both
   tors, every tier) pass from inside the pack.
 
+## 7. Deployed (2026-12-12, 14:23 UTC)
+
+The user's redeploy. Boot line `build="034b878" min_client=0.5.1 dev_cmds=false roamers=on`,
+terrain `f38b0f870655`, `obstacles=44892 prisms (31380 walk, 32174 sight), hash
+46f73ed1402d`, the `water` line; nobody online at the stop (`saved=0 unsaved=0`); one corpse
+loaded (the rest past their seven days); the ledger sweep folded 226 rows older than 30 days
+and the check read `mismatches=0`. The zip to send is `b0a93c5`; `cc3309f` is refused at login.
+
 ## Left
 
-- **The redeploy and the zip, in the same hour (the user's):** stop, copy, start; no
-  migration and no SQL. The boot line must read `build="034b878"`, `min_client=0.5.1`, and
-  `obstacles=44892 prisms (31380 walk, 32174 sight), hash 46f73ed1402d`; the terrain hash is
-  unchanged (`f38b0f870655`). From the first start, the `cc3309f` zip is refused at login.
+- **The playtest:** section 9 of `standing_on_scenery_checklist.md`.
 - **`feat/public-hosting`** merges the deploy branch in again (its convention).
-- **Then the playtest:** section 9 of `standing_on_scenery_checklist.md`.
