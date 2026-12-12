@@ -6212,6 +6212,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   bow plays nothing). **Next, the user's word:** their notes on the strafe, walk-run-jump
   (v2), sit, death, swing and cast films; then (10) swimming strokes and (11) feet on
   slopes.
+  **Sit smoothed, a crouch, and swimming strokes, 2026-12-11 and 12-12 (branch tip
+  `3fa533c`, local, client only; the deploy branch's water build merged in, `5d0222d`;
+  recorded here from the branch's commits, no session note yet).** Sitting down takes 1.3 s
+  and getting up 1.2 s, the poses unchanged and the worst jerk a third of what it was (user:
+  "it doesnt need to be quick. i like the speed"; `b4245df`). **The crouch** (user: "Crouch
+  first"): a crouched stand and a low scuttle for the crouch's 2.5 m/s, drawn for other
+  players from the pose relay's crouching; the first version is kept as the **sneak** (user:
+  "a good animation for sneaking... Keep this as the sneak"), unplayed until a Sneak skill
+  exists, and the crouch now goes much lower (head top 0.71 m against the stand's 0.99), to
+  pass under small things; the server still treats every body as 2 m tall, and the user has
+  another session building the duck-under (`e4a974f`, `b4f7cfe`). **Swimming** (list item
+  10): the model draws the swimming pose for the swimmer and for other players in place of
+  the face-down capsule, the chin at the surface, tilted to a dive or a rise; a breaststroke
+  whose pull sweeps each hand out and down along its thigh like a wing, with no breath
+  (user: "Almost like a wing flapping", "Please take out the breathing"), treading water when
+  still, and for backing up an elementary backstroke, the forward stroke turned over (user:
+  "lets use a similar stroke to the forward swim"; `4ca98b4` to `3fa533c`). Probe about 450
+  checks. **Films with the user, not answered:** swim v5 (the backstroke), and the earlier
+  strafe, walk-run-jump v2, death, swing and cast films. **Next:** (11) feet on slopes, then
+  flying.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
