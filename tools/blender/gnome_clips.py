@@ -2201,11 +2201,15 @@ SWIM_ELBOW = [(0.00, (0.55, 0.10, 0.30)), (0.22, (0.45, 0.05, -0.10)), (0.36, (0
 SWIM_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.52, (0.06, -0.30, 0.00)), (0.62, (0.09, -0.22, -0.06)),
              (0.70, (0.14, -0.14, -0.11)), (0.78, (0.26, -0.18, -0.04)), (0.87, (0.10, -0.29, 0.00)),
              (0.95, (0.065, -0.30, 0.00))]
-# the left foot's turn: pointed down the leg (`point`), turned out (`out`); in the kick flexed
-# and turned out only a little, the kick reaching 0.26 m out, as the backstroke's (the user,
-# 2026-12-12: "match the forward stroke's kick too")
+# the left foot's turn: held 45 degrees off the line of the shin all round the stroke, as the
+# backstroke's (the user, 2026-12-12: "match the forward stroke's feet too"; solved row by row,
+# see BACK_FOOT_TURN); turned out only a little; the kick reaching 0.26 m out ("match the forward
+# stroke's kick too")
 SWIM_FOOT_TURN = {
-    "point": [(0.00, 112.0), (0.54, 106.0), (0.64, 70.0), (0.72, 60.0), (0.80, 66.0), (0.88, 108.0)],
+    "point": [(0.0000, 14.8), (0.0556, 14.3), (0.1111, 13.2), (0.1667, 11.5), (0.2222, 9.8),
+              (0.2778, 8.3), (0.3333, 7.4), (0.3889, 7.8), (0.4444, 9.6), (0.5000, 12.9),
+              (0.5556, 24.7), (0.6111, 49.4), (0.6667, 70.7), (0.7222, 64.6), (0.7778, 30.5),
+              (0.8333, 23.6), (0.8889, 13.0), (0.9444, 14.3)],
     "out": [(0.00, 4.0), (0.56, 6.0), (0.66, 16.0), (0.76, 18.0), (0.86, 6.0)],
 }
 # where the left knee aims: at the bed, and out as the heels come up
