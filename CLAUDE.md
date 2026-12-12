@@ -4641,6 +4641,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rule, the walk soak holding the jump mark (two planted faults caught); the whole suite
   green, 570 unit and 221 world. Rules A11 and C5; two rows in
   `standing_on_scenery_checklist.md` section 9.
+  **The mob soak, BUILT 2026-12-12 (user: "Fucking cool. Lets get after it."), local on
+  `feat/swimming-air`** (server `8b80bad`, client `0318b68`; server only, rides the same
+  redeploy). Players have had a soak since 2026-11-30; mobs had none, which is how the crate
+  hole lived until a hand-written test found it. `world/fuzzing/mobs.rs` (fuzz target
+  `mob_chase`) plays random chases through a mob's real AI step on the walk soak's grounds plus
+  a tall perch or two: a wounded mob set on a player standing on the ground or a top, who moves
+  now and then. Every tick: out of every solid at its own height, out of swimming depth, on a
+  floor, never climbed more than a step, swinging only within reach; a chase of a player who
+  stands still ends within the stuck clock's bound; a walk home ends at home, healed. 1,000
+  chases in every `cargo test` (20,000 on request, clean; a failure prints its bytes to
+  replay); eight planted faults each fail it. **Two finds, both fixed, each with a test that
+  fails without the fix:** (1) a mob under a bridge its target stood on stood there for good,
+  neither evading nor giving up, open to a second player beside it (a step aimed straight up
+  now counts as held); (2) a mob stepping off a top more than a step high ended overlapping the
+  top's side and was shoved 1.5 m in its next tick by the placement search (it slides clear by
+  the overlap now, or does not step). The whole suite green, 571 unit and 222 world. Rule C5;
+  a checklist row.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

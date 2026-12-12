@@ -162,10 +162,51 @@ left open).
   Rules A11 and C5, the design's section 11, two rows in the checklist's section 9 (client
   `48df50c`).
 
+## 9. The mob soak (2026-12-12)
+
+The user, on the next work: "Fucking cool. Lets get after it." Server `8b80bad`, client docs
+`0318b68`, on `feat/swimming-air`, local.
+
+- **What it is.** `world/fuzzing/mobs.rs`, fuzz target `mob_chase`: random chases through
+  `Entity::tick_ai` on the walk soak's grounds (`draw_ground`) plus one or two tall standable
+  blocks (2 to 5 m, `with_perches`), the mob set down as a spawn is (`place`), wounded and
+  pulled, the player on the ground or the highest top at a random spot on the plate, moving
+  every 2 to 20 s or standing a minute. Rules every tick: a number; clear of every solid at its
+  own height; out of swimming depth; on a floor; climbed at most a step plus a slope's rise
+  (a warp home by the stuck clock excepted, detected exactly); a swing only within 1.2 times
+  melee reach in 3D; a chase of a player who has not moved within `3 x distance / speed + 2 x
+  MOB_STUCK_SECS + 5 s`; a walk home within the same bound and ending healed. A chase that
+  leaves the plate is ended and counted (the soak's grounds drop to the floor at the edge with
+  no face; a mob stepping back up that drop read as a climb). 1,000 chases, 120 s each, in every
+  `cargo test` (about 6 s); `PD_SOAK_CHASES=20000 cargo test --release random_chases` for more;
+  a failure prints `PD_SOAK_CHASE_HEX=...` to replay it alone.
+- **My own mistakes on the way, each found by a run:** the first version let the player move
+  before any bound could trip and had no perch a mob could not reach from beside, so the
+  planted crate bug passed; a warp home read as a climb and as a body inside a solid.
+- **Find 1: a mob under a bridge.** The player on a deck whose underside clears a head; the
+  mob walked under and stood below, its step aimed straight up (`step_toward` is 3D, so the
+  step's share over the ground was near zero) and counted clear, so no stuck clock started:
+  it chased for good, never evading, open to anyone beside it. A step with less than 5% of its
+  length over the ground is held now (`STRAIGHT_UP` in `step_on`). Integration test
+  `a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck` (fails without the fix).
+- **Find 2: a mob off a tall top** (the 20,000-chase run, chase 6,106). Stepping off a deck
+  3.8 m up into a notch where two decks meet, its middle left the top but its edge still
+  overlapped two decks that were walls from the ground; the next step began inside a solid,
+  `resolve_at` spent it in the placement search (`clear_of_at`, rings outward) and moved it
+  1.5 m in one tick, round the far side of a deck, 1.6 m up a slope. It slides clear by the
+  overlap now (`Obstacles::pushed_clear_at`, the push a step's pieces use) or the step is held.
+  The soak's solid rule now judges a mob at the height it ends at, which catches it.
+- **Planted faults, each caught:** the crate fix removed, a swing reach of 3x, `foot_step_ok`
+  always true, no heal at home, a land mob let into deep water, the stuck clock never giving up,
+  the straight-up fix removed, the slide removed. 20,000 chases clean after the fixes. The whole
+  suite green (571 unit, 222 world), fmt and clippy clean.
+- **The fuzz hour** (WSL, `mob_chase` at 14 forks and `walk` at 8): running at the time of
+  writing.
+
 ## Left
 
-- **Ship the two fixes** (the user's word): server only, no wire change, no migration, no
-  zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy (boot line
-  `build="c084a90"`, the same hashes). The client's three doc changes ride the client branch.
+- **Ship the fixes and the soak** (the user's word): server only, no wire change, no
+  migration, no zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy
+  (boot line `build="8b80bad"` or later, the same hashes). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.
