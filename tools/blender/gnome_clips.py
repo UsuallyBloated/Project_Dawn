@@ -2353,43 +2353,59 @@ def key_tread(rig, rest, frame, t):
 
 
 # The backstroke (the user, 2026-12-11: "Lets give him a backstroke animation also instead of
-# the same for both"): what he swims backing up. On his back, face up, head leading the way he
-# goes (behind where he faces), so the game plays it forward, not the stroke reversed. The arms
-# windmill half a cycle apart: each comes out of the water by the thigh, swings over straight,
-# goes in past the head, and pulls down his side under the water, elbow bent and dropped, to
-# the thigh again; the body rolls toward the arm that pulls. The legs flutter, half a kick
-# apart. The hand table is the left's, round its own cycle; the right runs half a cycle on.
-BACK_FRAMES = 48              # 1.6 s a cycle (one stroke of each arm)
+# the same for both"; 2026-12-12: "lets use a similar stroke to the forward swim"): what he
+# swims backing up, an elementary backstroke, the forward stroke turned over. On his back, face
+# up, head leading the way he goes (behind where he faces), so the game plays it forward, not
+# the stroke reversed. In a cycle: the glide, arms along his sides and legs long; the hands come
+# up along his sides to his armpits as the heels drop and the knees part; the arms reach out
+# past his shoulders; then the pull, both arms sweeping round nearly straight, wide under the
+# surface, down to lie along the thighs, as the legs whip out and back together; the glide
+# again. Like the forward stroke the left leads the right a little, in arms and legs, so the two
+# are never a mirror, and nothing lifts for a breath. Tables are the left's (x out, u toward the
+# head, f toward the belly, here toward the surface).
+BACK_FRAMES = 48              # 1.6 s a cycle
 BACK_DISTANCE = 2.0           # metres a cycle carries him at the clip's own rate
 BACK_LEAN = -82.0             # degrees: lying back
 BACK_SINK = 0.25              # how far the trunk is raised from the stand to lie at the surface
-BACK_ROLL = 12.0              # degrees he rolls toward the pulling arm, either way
-BACK_KICKS = 2                # flutter kicks of each leg a cycle
-BACK_KICK = 0.035             # metres each foot goes up and down from its middle
 BACK_NOD = 12.0               # the chin in a little, looking up past his feet
-BACK_HAND = [(0.00, (0.14, 0.26, -0.03)), (0.10, (0.20, 0.20, -0.11)), (0.22, (0.27, 0.04, -0.12)),
-             (0.34, (0.26, -0.17, -0.08)), (0.44, (0.25, -0.24, -0.02)), (0.52, (0.23, -0.18, 0.12)),
-             (0.64, (0.14, -0.04, 0.25)), (0.80, (0.14, 0.18, 0.19))]
-# where the left elbow aims: out with the arm straight over, down and out through the pull
-BACK_ELBOW = [(0.00, (0.50, 0.10, 0.00)), (0.12, (0.45, 0.05, -0.35)), (0.30, (0.45, -0.05, -0.30)),
-              (0.46, (0.50, -0.05, 0.00)), (0.64, (0.55, 0.00, 0.10)), (0.85, (0.50, 0.10, 0.05))]
-BACK_FOOT = (0.06, -0.30, 0.00)   # the left ankle's middle, from the middle of the hips
+BACK_TRUNK = {   # easing a little with the stroke, no breath
+    "lean": [(0.00, -82.0), (0.45, -80.0), (0.75, -83.0)],
+    "nod": [(0.00, 12.0), (0.45, 14.0), (0.75, 11.0)],
+    "chest": [(0.00, 0.0), (0.45, 2.0), (0.75, -1.0)],
+}
+# the left hand: along the thigh, up the side to the armpit, out past the shoulder, swept round
+# wide and down to the thigh again
+BACK_HAND = [(0.00, (0.25, -0.27, 0.02)), (0.10, (0.24, -0.26, 0.03)), (0.22, (0.26, -0.13, 0.05)),
+             (0.34, (0.26, 0.01, 0.05)), (0.44, (0.28, 0.14, 0.03)), (0.52, (0.32, 0.10, 0.00)),
+             (0.62, (0.33, -0.05, -0.03)), (0.72, (0.29, -0.20, -0.02)), (0.81, (0.25, -0.27, 0.01))]
+# where the left elbow aims: out to the side as the hand comes up, down under him through the pull
+BACK_ELBOW = [(0.00, (0.50, -0.10, 0.00)), (0.22, (0.50, -0.10, -0.05)), (0.38, (0.50, 0.00, -0.10)),
+              (0.52, (0.45, 0.05, -0.20)), (0.66, (0.45, 0.00, -0.20)), (0.82, (0.50, -0.10, 0.00))]
+# the left ankle from the middle of the hips: long through the glide, the heels dropped and the
+# knees out as the hands come up, whipped out and together with the pull
+BACK_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.26, (0.06, -0.30, 0.00)), (0.38, (0.09, -0.21, -0.08)),
+             (0.48, (0.14, -0.15, -0.11)), (0.58, (0.21, -0.23, -0.04)), (0.68, (0.07, -0.30, 0.01))]
+BACK_FOOT_TURN = {
+    "point": [(0.00, 112.0), (0.28, 108.0), (0.40, 40.0), (0.50, 18.0), (0.58, 32.0), (0.68, 108.0)],
+    "out": [(0.00, 4.0), (0.30, 8.0), (0.42, 30.0), (0.52, 36.0), (0.66, 8.0)],
+}
+# where the left knee aims: up (the belly's side), and out as the heels drop
+BACK_KNEE = [(0.00, (0.10, -0.15, 0.50)), (0.30, (0.10, -0.15, 0.50)), (0.42, (0.35, -0.10, 0.40)),
+             (0.54, (0.30, -0.15, 0.40)), (0.66, (0.10, -0.15, 0.50))]
 
 
 def key_back(rig, rest, frame, t):
-    turn = 2.0 * math.pi * t
-    roll = BACK_ROLL * math.cos(turn - 2.0 * math.pi * 0.22)
-    hands, elbows, feet, turns, knees = {}, {}, {}, {}, {}
-    for side, ph in (("L", t), ("R", t + 0.5)):
-        hands[side] = loop_curve(BACK_HAND, ph)
-        elbows[side] = loop_curve(BACK_ELBOW, ph)
-    for side, start in (("L", 0.0), ("R", 0.5)):
-        kick = 2.0 * math.pi * (BACK_KICKS * t + start)
-        feet[side] = (BACK_FOOT[0], BACK_FOOT[1] + 0.01 * math.cos(kick), BACK_FOOT[2] + BACK_KICK * math.sin(kick))
-        turns[side] = (112.0 + 8.0 * math.sin(kick - 0.6), 4.0)
-        knees[side] = (0.10, -0.15, 0.50)
-    key_swim_frame(rig, rest, frame, (BACK_LEAN, roll, BACK_SINK, 0.0), hands, elbows, feet, turns, knees,
-                   chest=2.0 * math.sin(turn), nod=BACK_NOD, look=-0.4 * roll)
+    trunk = {k: loop_curve(v, t) for k, v in BACK_TRUNK.items()}
+    sides = {"L": t, "R": t - SWIM_LAG}
+    key_swim_frame(
+        rig, rest, frame,
+        (trunk["lean"], 0.0, BACK_SINK, 0.0),
+        {k: loop_curve(BACK_HAND, ph) for k, ph in sides.items()},
+        {k: loop_curve(BACK_ELBOW, ph) for k, ph in sides.items()},
+        {k: loop_curve(BACK_FOOT, ph) for k, ph in sides.items()},
+        {k: (loop_curve(BACK_FOOT_TURN["point"], ph), loop_curve(BACK_FOOT_TURN["out"], ph)) for k, ph in sides.items()},
+        {k: loop_curve(BACK_KNEE, ph) for k, ph in sides.items()},
+        chest=trunk["chest"], nod=trunk["nod"])
 
 
 # ---- sitting down, sitting and getting up ----------------------------------------------------
