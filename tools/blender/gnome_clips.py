@@ -2389,10 +2389,18 @@ BACK_ELBOW = [(0.00, (0.50, -0.10, 0.00)), (0.22, (0.50, -0.10, -0.05)), (0.38, 
 BACK_FOOT = [(0.00, (0.06, -0.30, 0.00)), (0.26, (0.06, -0.30, 0.00)), (0.38, (0.10, -0.21, -0.08)),
              (0.48, (0.16, -0.15, -0.10)), (0.58, (0.26, -0.17, -0.03)), (0.68, (0.10, -0.29, 0.00)),
              (0.78, (0.065, -0.30, 0.00))]
-# the left foot's turn, flexed and turned out only a little (the user, 2026-12-12: "reduce the
-# angle the feet are at"); the kick reaches 0.26 m out ("kick out a little further"; it was 0.21)
+# the left foot's turn: the toes tilted up, the foot held 45 degrees off the line of the shin
+# all round the stroke (the user, 2026-12-12: "tilt the toes up more on the backwards-stroke.
+# have them at a 45 degree angle from the shin"; measured as the shin against the line from
+# the ankle to the toe tip, 0 pointed straight on, and solved row by row since the shin turns
+# with the kick); turned out only a little ("reduce the angle the feet are at"); the kick
+# reaches 0.26 m out ("kick out a little further"; it was 0.21)
 BACK_FOOT_TURN = {
-    "point": [(0.00, 112.0), (0.28, 108.0), (0.40, 70.0), (0.50, 60.0), (0.58, 66.0), (0.68, 108.0)],
+    "point": [(0.0000, 14.8), (0.0417, 13.9), (0.0833, 11.8), (0.1250, 9.3), (0.1667, 7.9),
+              (0.2083, 8.8), (0.2500, 13.0), (0.2917, 23.9), (0.3333, 41.8), (0.3750, 56.5),
+              (0.4167, 63.3), (0.4583, 66.3), (0.5000, 61.9), (0.5417, 49.5), (0.5833, 37.2),
+              (0.6250, 29.2), (0.6667, 19.1), (0.7083, 11.9), (0.7500, 13.0), (0.7917, 14.1),
+              (0.8333, 14.1), (0.8750, 14.2), (0.9167, 14.4), (0.9583, 14.7)],
     "out": [(0.00, 4.0), (0.30, 6.0), (0.42, 16.0), (0.52, 18.0), (0.66, 6.0)],
 }
 # where the left knee aims: up (the belly's side), and out as the heels drop
