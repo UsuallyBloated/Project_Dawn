@@ -3,8 +3,9 @@
 **Target:** a small group of trusted friends can log in from their own homes, group up,
 level, die, corpse-run, and quest for an evening without hitting a wall or breaking the game.
 
-**Created:** 2026-07-16. **Target date: paused since 2026-11-19** (user call that evening: the friends were busy, so the
-door did not open, and no new date is set for now). Before that 2026-11-19 (a Thursday), slipped from 2026-11-12 on
+**Created:** 2026-07-16. **Target date: Thursday 2027-01-15** (user, 2026-12-12; the week-by-week road is
+`docs/schedule_detail.html`, the rows to play are `docs/playtest_notes/door_master_checklist.md`). Paused from
+2026-11-19 to 2026-12-12 (the friends were busy that evening, so the door did not open). Before that 2026-11-19 (a Thursday), slipped from 2026-11-12 on
 2026-11-13 (user call: the invites had not gone out, so the share links and the zip go out early
 in the week and the last pre-door rows run on it; pure calendar, the build being the zip made on
 11-11). *(Third slip: 2026-11-08 to 11-12 on 2026-11-05, the friends busy on the 8th; it carried
@@ -54,7 +55,7 @@ fix is structural, not more discipline:
   that no longer exists, and lists every open checklist that nothing schedules.
 - Nothing gets ticked (in the To-Do) until a filled checklist in `docs/playtest_notes/` shows
   it passing. Built is not done.
-- Time-boxed to the door (its date paused since 2026-11-19; originally 09-14, then 10-05, then 11-08, then 11-12, then 11-19). When it lands, fold anything unfinished back into the
+- Time-boxed to the door (Thursday 2027-01-15 since 2026-12-12; originally 09-14, then 10-05, then 11-08, then 11-12, then 11-19, then paused). When it lands, fold anything unfinished back into the
   To-Do and retire this doc rather than letting it rot.
 
 Completed detail moves to `session_notes/`, the same as everything else.
@@ -319,7 +320,7 @@ minutes before a friend runs dry. This phase is the difference between "I saw yo
 
 ---
 
-### Phase 5: Open the door (date paused since Nov 19; originally Sep 14, then Oct 5, then Nov 8, then Nov 12, then Nov 19)
+### Phase 5: Open the door (Thu Jan 15, 2027, set Dec 12; originally Sep 14, then Oct 5, then Nov 8, then Nov 12, then Nov 19, then paused)
 
 - Full friend group.
 - A real feedback loop: the playtest checklist format in `docs/playtest_notes/` already works
@@ -388,4 +389,4 @@ rather than via a chat line after the fact.
 | 2. Host + first friend | Aug 3 to Aug 7 | ✅ **COMPLETE (2026-08-11, 4 days late)** — hosted on a physical R720 over Tailscale (not a VPS, not port-forwarding); phase included building the machine from bare metal because it arrived unbootable. Closed on tester evidence: a second person, on her own machine, registered, made a character, killed something, grouped, and logged out clean. Backups nightly to a second array plus weekly off-site, restore verified. Two findings opened: the respawn death-loop and the login rate limiter forcing a duplicate account. |
 | 3. Stop it eating things | Aug 10 to Aug 21, ran long | **In progress, wrapping up** — a handful of small items open; per-item detail lives in the To-Do. (Aug 28 to Sep 9 also absorbed the user-directed cursor-slot epic, slices 1 + 1.5, shipped and playtested.) |
 | 4. An evening's worth | **Sep 10 to Oct 1** (re-based 09-09; originally Aug 24 to Sep 11) | ✅ **CONTENT COMPLETE (2026-09-27, 4 days inside the window)** — built 09-14 to 09-16, deployed with a fresh-world wipe 09-22, playtested end to end across five sittings: all 28 rows of `phase4_content_checklist.md` PASS, every design number verified to the digit in play. What remains of the phase is the acceptance measure itself — the two-friends/three-hours session — which is also Phase 5's opening act. |
-| 5. Open the door | Date paused (11-19: the friends busy, no new date set; slipped 11-13, the invites not yet sent; 11-12 since 11-05, the friends busy on the 8th; before that 09-27; originally Sep 14, then Oct 5) | Not started (the door did not open on Thu Nov 19, the friends busy, and its date is paused; the zip to send is now `ade04e1` (11-27: GM flight's review fixes; 11-26: GM flight eased in and out; 11-25: GM flight's client half over `074ab5b`, our own scenery models over obstacle collision and group levels), the R720 on server `9a7c3ba` since 11-25; it and the players' checklist are unsent). The November bump lands in front of the door, not after it (user, 2026-11-05): the hills, the facing, the held-item cursor, the server split and the offline-free client, one protocol bump, merged, exported and deployed the same evening (server `267065f`, client `da83ea8`); its sheets and a second pre-door check follow before the last zip goes out. The building alongside it is decided (2026-11-03, `docs/design/phase5_plan.md`): the decided batch first (bags-on-cursor, dead-XP filter, pet interim A, trade slice 1, all built with their rows passing), then the server height model, built by Claude through the first hills and riding the bump. Open-ended, no date box. |
+| 5. Open the door | **Thu Jan 15, 2027** (set 12-12 by the user; paused 11-19 to 12-12, the friends busy on the 19th; before that 11-19, 11-12, 11-08, 10-05, originally 09-14) | In progress (12-12): the checklists triaged (63 sheets, 1,086 open rows: about 270 retired or merged, the rest compiled into `docs/playtest_notes/door_master_checklist.md`, 381 rows in sitting order), and a five-week road laid out in `docs/schedule_detail.html`: the build frozen after the terrain session's last deploy (Dec 18), the one-seat parts over the holidays, one final zip on Jan 5 with the friends' network access, the two-seat part on it, a fresh-character check on Jan 12, the door on the 15th. Build work names its Claude model (Opus 5.5 by default, Fable 5.2 for the designs that are hard to get right; the page says why). Server `31b9238` and the zip `495dd42` are shipped to the deploy branches (12-12) and wait on the redeploy, the plan's first row; the R720 runs `034b878` until then. |

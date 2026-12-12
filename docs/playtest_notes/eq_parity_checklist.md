@@ -1,5 +1,7 @@
 # EQ Parity Playtest Checklist — 2026-10-20
 
+> **Triage 2026-12-12 (the door plan).** 9 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag EQ.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The EQ parity audit's five recommendations plus the user's three formula calls, built in one
 pass (`docs/design/eq_parity_audit.md` §8 and §9): EQ's hit point and mana formula; the
 level 1 to 10 spells at EQ's numbers; the regeneration buffs at P99's figures and levels;
@@ -30,9 +32,9 @@ server owns every number, the client mirrors the pool formula for the bars and t
 view of the refusal.
 
 ## Setup
-- [ ] Re-export Project_Dawn from `feat/server-speed` (the rebuilt DLL of the bump)
-- [ ] Redeploy the server from `feat/server-speed` (migrations 0013 to 0015 as the bump carries)
-- [ ] A fresh account, or the `spelltest` characters (their levels set by sqlite as before)
+- [-] Re-export Project_Dawn from `feat/server-speed` (the rebuilt DLL of the bump) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Redeploy the server from `feat/server-speed` (migrations 0013 to 0015 as the bump carries) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A fresh account, or the `spelltest` characters (their levels set by sqlite as before) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 > **Known gotcha:** an existing character logs in with its current HP clamped to the new,
 > much smaller maximum (a level 20 Warrior kept at 600/600 reads about 480/480). That is the
@@ -45,7 +47,7 @@ view of the refusal.
 - [ ] **Level Up tool on the Warrior, four times** → max HP 125 at level 5, the sheet's CON 28; the server's HealthUpdate agrees (no bounce). notes:
 - [ ] **Relog the level 5 Warrior** → 125 still. notes:
 - [ ] **Die and respawn at level 5 or above, taking the de-level** → max HP drops to the lower level's number and current HP is clamped under it. notes:
-- [ ] **An older character (made before this build) logs in** → max HP and mana recomputed from its level; current values clamped; no death, no penalty. notes:
+- [-] **An older character (made before this build) logs in** → max HP and mana recomputed from its level; current values clamped; no death, no penalty. notes: triage 2026-12-12: RETIRED, a row about characters made before a build; the user (2026-12-12): these characters will all be erased.
 
 ## 2 — Spells at their listed numbers
 - [ ] **Cleric 1 casts Smite at a Decrepit Skeleton** → "for 7" (a crit shows 10 to 14); never 7 + half the INT. notes:
@@ -58,15 +60,15 @@ view of the refusal.
 - [ ] **A fresh Enchanter casts Rune, a fresh Wizard casts Bind Affinity** → both castable at level 1 (10 mana each). notes:
 
 ## 3 — Fizzles
-- [ ] **A fresh caster casts its level 1 nuke twenty or thirty times** → a few "Your spell fizzles!" among them (about one in ten); each fizzle leaves the target untouched. notes:
-- [ ] **On a fizzle, watch the mana bar** → a quarter of the spell's cost gone (Smite 20: 5), not the whole cost; the server's ManaUpdate settles it. notes:
-- [ ] **On a fizzle, click the gem again at once** → "You cannot cast again yet." for about two seconds (the gem's refresh), then it casts. notes:
+- [-] **A fresh caster casts its level 1 nuke twenty or thirty times** → a few "Your spell fizzles!" among them (about one in ten); each fizzle leaves the target untouched. notes: triage 2026-12-12: COVERED, the equip_gates_and_fizzle_checklist.md FIZZLE rows (2026-10-29): six Smite fizzles, each on the click.
+- [-] **On a fizzle, watch the mana bar** → a quarter of the spell's cost gone (Smite 20: 5), not the whole cost; the server's ManaUpdate settles it. notes: triage 2026-12-12: COVERED, the To-Do's fizzle entry: the journal's burned=2.5 on a 10-mana Healing Light, a quarter.
+- [-] **On a fizzle, click the gem again at once** → "You cannot cast again yet." for about two seconds (the gem's refresh), then it casts. notes: triage 2026-12-12: COVERED, equip_gates_and_fizzle_checklist.md row 38 (2026-10-29): the re-click met 'You cannot cast again yet.'
 - [ ] **A timed spell (Fireball, Healing Light) fizzles** → the line comes at the START, no bar runs, no cast time is lost. notes:
-- [ ] **An instant spell fizzles** → the line comes on the click. notes:
+- [-] **An instant spell fizzles** → the line comes on the click. notes: triage 2026-12-12: COVERED, the equip_gates_and_fizzle_checklist.md FIZZLE rows (2026-10-29): six Smite fizzles, each on the click.
 - [ ] **A Bard sings any song fifty times** → never a fizzle (no singing skill yet). notes:
 - [ ] **A fizzle and the skill-up line** → a fizzle never trains the casting skill; landed casts still do. notes:
 - [ ] **Level Up tool to 16 as a Magician, then Fireball Rk. III with the evocation still low** → fizzles noticeably more often than the level 1 nuke (about one in four). notes:
-- [ ] **`server.log`** → `CastStart fizzled` / `CastSpell fizzled` lines with `burned` for each. notes:
+- [-] **`server.log`** → `CastStart fizzled` / `CastSpell fizzled` lines with `burned` for each. notes: triage 2026-12-12: COVERED, the journal's CastStart/CastSpell fizzled lines cited in the To-Do's fizzle entry.
 
 ## 4 — Regeneration buffs
 - [ ] **A level 4 Enchanter's book** → no Breeze; it appears at 16, costs 35, and ticks about 2 mana a 6 s for 27 minutes (the buff bar's timer reads minutes, not seconds). notes:

@@ -1,5 +1,7 @@
 # Air, Drowning and the Swimming Skill Playtest Checklist — 2026-12-01
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag SA.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Slice 2 of `docs/design/water_and_swimming.md`: a body under water has air, drowns when it is
 gone, and learns to swim by swimming. The server keeps the air and deals the drowning; the
 client draws a bar. Section 6 (added 2026-12-09) is the swimmer's glide, the down key and the

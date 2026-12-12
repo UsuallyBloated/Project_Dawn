@@ -1,5 +1,7 @@
 # Group-mates' Level and Class Playtest Checklist — 2026-11-17
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag GL.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Group-mates now see each other's level and class on the group panel, as "12 WAR" beside the
 name (the user, 2026-11-17: "Players should see the class and level of their group mates.
 Class should be abbreviated by using three letters"). It replaces the "Lv 0" every other
@@ -20,8 +22,8 @@ Diagnostics: the server logs `level change` with `from` and `to` on every level 
 group roster itself writes no log line.
 
 ## Setup
-- [ ] **The R720 runs the new server** → boot line `dev_cmds=false`, the new `build=`. notes:
-- [ ] **Two seats on the new zip, two different classes** → both at the login screen with
+- [-] **The R720 runs the new server** → boot line `dev_cmds=false`, the new `build=`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] **Two seats on the new zip, two different classes** → both at the login screen with notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
   the new stamp. notes:
 
 ## 1 — The panel

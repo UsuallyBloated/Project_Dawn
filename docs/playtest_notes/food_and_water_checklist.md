@@ -1,5 +1,7 @@
 # Food and Water (the EQ way) Playtest Checklist — slice 1
 
+> **Triage 2026-12-12 (the door plan).** 4 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag FW.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The character carries food and drink and eats and drinks them by itself; being out of
 either stops natural regeneration. Design: `docs/design/food_and_water.md` (decided
 2026-10-13). Server half on `feat/food-and-water` (merged for the Oct 22 redeploy); the
@@ -18,9 +20,9 @@ stomach is the quickest way to see the regen gate; the Test Panel can set HP low
 | Sizes | tooltip: `Food: a meal (48 min)`, `Drink: a drink (36 min)` | Bread Loaf 2880 s, Water Flask 2160 s |
 
 ## Setup
-- [ ] Server from `feat/food-and-water` (or the deploy branch after its merge); boot line shows the new `build=`. notes:
-- [ ] The new export (the tooltip on a Bread Loaf reads `Food: a meal (48 min)`). notes:
-- [ ] A character with bread and water in the bags, counters set to 0 on the host for the fast rows (or a long evening for the slow ones). notes:
+- [-] Server from `feat/food-and-water` (or the deploy branch after its merge); boot line shows the new `build=`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] The new export (the tooltip on a Bread Loaf reads `Food: a meal (48 min)`). notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A character with bread and water in the bags, counters set to 0 on the host for the fast rows (or a long evening for the slow ones). notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — Eating and drinking happen on their own
 - [ ] **Log in with the counters at 0 and bread in base slot 3, more bread in a pouch** → within a second: `You eat a Bread Loaf.`, the base-slot stack loses one, the pouch is untouched; same for water (`You drink a Water Flask.`). notes:
@@ -51,7 +53,7 @@ stomach is the quickest way to see the regen gate; the Test Panel can set HP low
 ## 6 — Regression
 - [ ] **A heal potion and a mana potion** → work as before (instant, no counter involved). notes:
 - [ ] **The buff bar** → shows no food or drink entry any more; nothing else changed. notes:
-- [ ] **The Revenant** (if one can be made) → its counters never move. notes:
+- [-] **The Revenant** (if one can be made) → its counters never move. notes: triage 2026-12-12: RETIRED, unreachable: character creation refuses the Revenant since 2026-10-13.
 
 ## Notes / observations
 -

@@ -1,5 +1,7 @@
 # Tell Reply, TAB Cycling and Right-Click Inspect Playtest Checklist — 2026-10-02
 
+> **Triage 2026-12-12 (the door plan).** 4 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag TR.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Three small chat and mouse additions, all client-only: `/r` answers the last person who sent
 you a tell, TAB in the chat line walks everyone who has sent you one this session, and a
 right-click on another player opens the inspect window. **Needs a fresh client export; the
@@ -21,8 +23,8 @@ console (backtick). Tells that never arrive: grep `server.log` for `ChatMessage`
 target name.
 
 ## Setup
-- [ ] Re-export Project_Dawn (confirm `[BuildStamp] stamped <sha>` in the export log)
-- [ ] Two characters in the world, A and B, standing near each other. A third (C) helps §2 but is optional.
+- [-] Re-export Project_Dawn (confirm `[BuildStamp] stamped <sha>` in the export log) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Two characters in the world, A and B, standing near each other. A third (C) helps §2 but is optional. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — `/r` reply
 - [ ] **On A, before anyone has sent a tell, type `/r hello`** → "No one has sent you a tell yet." and nothing is sent. notes:
@@ -58,8 +60,8 @@ target name.
 
 ## 5 — Regression: nearby behavior unchanged
 - [ ] **`/tell B hi` and `/t B hi`** → both still send; `/tell B` with no message puts the line on `[Tell: B]` and sends nothing (the sticky channel); a bare `/tell` prints the usage line. notes:
-- [ ] **Right-click an NPC, a corpse and a loot bag** → talk / loot exactly as before. notes:
-- [ ] **Log out and in on the same client as a different character, then press Enter, TAB** → the line stays empty: the previous character's tell partners are gone. (Only reachable once a return-to-lobby flow exists; today a relaunch clears it anyway. Mark `[-]` if not testable.) notes:
+- [-] **Right-click an NPC, a corpse and a loot bag** → talk / loot exactly as before. notes: triage 2026-12-12: COVERED, pre_door_check_checklist.md rows 100 and 114 (2026-11-03): right-click talks and loots.
+- [-] **Log out and in on the same client as a different character, then press Enter, TAB** → the line stays empty: the previous character's tell partners are gone. (Only reachable once a return-to-lobby flow exists; today a relaunch clears it anyway. Mark `[-]` if not testable.) notes: triage 2026-12-12: RETIRED for now: needs a return-to-lobby flow, which does not exist; the To-Do's camp and kick entry keeps it.
 
 ## Notes / observations
 -

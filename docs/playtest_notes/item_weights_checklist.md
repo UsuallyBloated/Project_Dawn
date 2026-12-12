@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Rows 44, 47 and 49 are covered by `currency_ui_checklist.md` row 39 (worn gear counts and the weight updates both ways); the numbers are data (`iron_chain_vest.tres` 6.0, `cloth_robe.tres` 2.0) held against `items.toml` by `tools/check_item_lockstep.gd`.
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason; no row of this sheet is left for the door.
+
 All 169 items now have real carry weight (previously 20). **Client-only — re-export /
 reload Project_Dawn; no server rebuild or restart needed.** (Exception: the Test Panel
 money buttons used in the regression section still need the server running with
@@ -43,12 +45,12 @@ Ore is deliberately light now; the smelt should still shrink the haul.
   going toward 2× → red "Overloaded!"; drop the load → recovers. notes:
 
 ## 2 — Full armor kit (worn gear counts; chain was rescaled)
-- [ ] **Equip full iron chain + iron short sword** (22.5 worn total) → Weight row
+- [-] **Equip full iron chain + iron short sword** (22.5 worn total) → Weight row notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
   reflects every piece; a fresh Warrior-class character (capacity ≈ 30+) is **not**
   encumbered standing still. notes:
-- [ ] **Unequip the vest** → Weight drops by exactly 6.0 (rescaled value, not the old
+- [-] **Unequip the vest** → Weight drops by exactly 6.0 (rescaled value, not the old notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
   10.0). notes:
-- [ ] **Swap iron vest → cloth robe** → drop of 4.0 (6.0 → 2.0). notes:
+- [-] **Swap iron vest → cloth robe** → drop of 4.0 (6.0 → 2.0). notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 
 ## 3 — Potion / reagent bag (stacks multiply, bags count)
 - [-] **10 healing potions in a bag** → +3.0 (bag contents count). notes: triage 2026-10-12: SUPERSEDED, the 169-item weight pass of 2026-06-12 (systems_overview.md) and cursor_slot_checklist.md row 50.

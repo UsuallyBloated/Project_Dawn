@@ -1,6 +1,8 @@
 # Machine Day Checklist — 2026-09-22
 
 > **Triage 2026-10-12** (the planner's week-5 chore, done early): one delivery row retired, two superseded (bagspace_groupbars_checklist.md and the UI-layout To-Do carry them), the equip-from-hand swap and drop-confirm retest (row 92) worth a re-run.
+
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
 > Rows flipped to `[-]` below carry the verdict and the reason after their `notes:`; the
 > rows still open are the re-run: 92 (line numbers as of the triage).
 
@@ -93,7 +95,7 @@ ship, then the playtest queue. Ops reference: `docs/deployment/server_operations
       the high rings want GM leveling). notes: COMPLETE 09-27, all 28 rows
       PASS across five sittings — see that checklist's Result block.
 - [-] **`bagspace_groupbars_checklist.md`** (§2 needs the second seat). notes: triage 2026-10-12: SUPERSEDED, bagspace_groupbars_checklist.md section 1 is the same row.
-- [ ] **`cursor_slice15_checklist.md` retest rows** → equip-from-hand swap no
+- [-] **`cursor_slice15_checklist.md` retest rows** → equip-from-hand swap no notes: triage 2026-12-12: COVERED, bump_build_master_checklist.md B3.2 (2026-11-06): equip, place and drop from the hand as before.
       longer blanks the held item; drop-confirm dialog no longer re-prompts. notes:
 
 ## 6 — Same-day finds, fixed this sitting (verify on the next build/deploy)

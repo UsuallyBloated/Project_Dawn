@@ -10,7 +10,14 @@
 #   - a row's `checklist` must exist (in the tree, or on the branch it names), or the run
 #     fails; its open-row count and two-seat sections are read, never typed;
 #   - every checklist with open rows that no row schedules is listed on the page, so a new
-#     checklist cannot be forgotten and a stale one cannot hide.
+#     checklist cannot be forgotten and a stale one cannot hide;
+#   - a row may name `sections` of its checklist (heading prefixes such as "Part B" or "E1."),
+#     and then counts only the rows under those headings, so one compiled master sheet can be
+#     spread over several sittings;
+#   - a checklist whose triage note sends its open rows to a master sheet counts as scheduled
+#     when the master is;
+#   - a build row may name the Claude `model` that does it, and the plan's [[model]] entries
+#     say why (cost per token against what a wrong first design costs).
 # The page carries no status. Verdicts live in the checklists and the To-Do.
 #
 # Run from the repo root:   python tools/schedule_detail.py
@@ -59,6 +66,10 @@ TWO_SEAT_RE = re.compile(r"two seats?|second seat|two accounts|two-seat", re.I)
 # another list carries this note at its top. Its rows stay unmarked (they were never
 # played), and it no longer counts as unscheduled.
 TRIAGE_RETIRED_RE = re.compile(r"^> \*\*Triage \d{4}-\d{2}-\d{2}: (retired|moved)[.:]", re.M)
+# A checklist whose open rows a triage compiled into a master sheet names that sheet in its top
+# note; it is scheduled whenever the master is.
+TRIAGE_MASTER_RE = re.compile(
+    r"^> \*\*Triage \d{4}-\d{2}-\d{2}[^\n]*Every (?:row still open|open row) is in `([a-z0-9_]+_checklist\.md)`", re.M)
 
 
 def sh(*args: str) -> str:
@@ -76,15 +87,39 @@ def read_checklist(name: str, branch: str | None) -> str | None:
     return p.read_text(encoding="utf-8") if p.exists() else None
 
 
+def section_text(text: str, prefixes: list[str]) -> str:
+    """The lines under every heading whose text starts with one of `prefixes`, up to the next
+    heading of the same or a higher level."""
+    out: list[str] = []
+    keep_level = 0
+    for line in text.splitlines():
+        m = re.match(r"^(#+)\s+(.*)$", line)
+        if m:
+            level = len(m.group(1))
+            if keep_level and level <= keep_level:
+                keep_level = 0
+            if not keep_level and any(m.group(2).startswith(p) for p in prefixes):
+                keep_level = level
+        if keep_level:
+            out.append(line)
+    return "\n".join(out)
+
+
 def count_rows(text: str) -> dict:
     """Open, passed and skipped rows overall, plus how many open rows sit in a section
     whose heading says it needs two seats."""
+    # A heading's two-seat mark holds for the headings under it, so a "Part F: two seats"
+    # covers its F1, F2... subsections.
+    two_seat_at: dict[int, bool] = {}
     sec_two_seat = False
     open_two_seat = 0
     for line in text.splitlines():
-        m = HEADING_RE.match(line)
-        if m:
-            sec_two_seat = bool(TWO_SEAT_RE.search(m.group(1)))
+        m = re.match(r"^(#+)\s+(.*)$", line)
+        if m and len(m.group(1)) >= 2:
+            level = len(m.group(1))
+            two_seat_at = {k: v for k, v in two_seat_at.items() if k < level}
+            two_seat_at[level] = bool(TWO_SEAT_RE.search(m.group(2)))
+            sec_two_seat = any(two_seat_at.values())
             continue
         if OPEN_RE.match(line) and sec_two_seat:
             open_two_seat += 1
@@ -173,6 +208,11 @@ def main() -> int:
                 where = f" on branch {r['checklist_branch']}" if r.get("checklist_branch") else ""
                 errors.append(f"{r['id']}: checklist not found{where}: {r['checklist']}")
                 continue
+            if r.get("sections"):
+                text = section_text(text, r["sections"])
+                if not text:
+                    errors.append(f"{r['id']}: no heading in {r['checklist']} starts with {r['sections']}")
+                    continue
             counts = count_rows(text)
             r["_counts"] = counts
             scheduled_checklists.add(r["checklist"])
@@ -191,6 +231,9 @@ def main() -> int:
         text = p.read_text(encoding="utf-8")
         counts = count_rows(text)
         if counts["open"] == 0 or TRIAGE_RETIRED_RE.search(text):
+            continue
+        master = TRIAGE_MASTER_RE.search(text)
+        if master and master.group(1) in scheduled_checklists:
             continue
         mtime = dt.date.fromtimestamp(p.stat().st_mtime)
         age = (today - mtime).days
@@ -213,10 +256,15 @@ def main() -> int:
         w["_claude_days"] = sum(r.get("days", 0) for r in w["_rows"])
         w["_range"] = week_range(w["starts"])
 
+    # The verification debt is every open row the plan schedules, counted once per checklist
+    # section (rows naming the same sections of one sheet are not counted twice).
     verify_rows = [r for r in rows if "_counts" in r]
-    debt_rows = sum(r["_counts"]["open"] for r in verify_rows if r["week"] == "w1")
-    debt_files = sum(1 for r in verify_rows if r["week"] == "w1")
-    debt_two_seat = sum(r["_counts"]["open_two_seat"] for r in verify_rows if r["week"] == "w1")
+    seen: dict[tuple, dict] = {}
+    for r in verify_rows:
+        seen[(r["checklist"], tuple(r.get("sections", [])))] = r["_counts"]
+    debt_rows = sum(c["open"] for c in seen.values())
+    debt_files = len({k[0] for k in seen})
+    debt_two_seat = sum(c["open_two_seat"] for c in seen.values())
     build_days = sum(r.get("days", 0) for r in rows)
     tentative_days = sum(r.get("days", 0) for r in rows if r.get("tentative"))
     user_hours = sum(r.get("hours", 0) for r in rows if "user" in r["who"])
@@ -270,6 +318,10 @@ def row_needs(r: dict) -> list[str]:
     return needs
 
 
+def row_who(r: dict) -> str:
+    return f"{r['who']} (on {r['model']})" if r.get("model") else r["who"]
+
+
 def row_refs(r: dict) -> list[tuple[str, str]]:
     """(label, target) pairs a reader looks status up in."""
     refs = []
@@ -313,10 +365,10 @@ def render_md(c: dict) -> str:
     L.append("")
     L.append("## At a glance")
     L.append("")
-    L.append(f"- **Verification debt now:** {s['debt_rows']} open rows in {s['debt_files']} "
-             f"checklists, {s['debt_two_seat']} of them needing a second seat. All runnable today.")
+    L.append(f"- **Verification debt scheduled:** {s['debt_rows']} open rows in {s['debt_files']} "
+             f"checklist(s), {s['debt_two_seat']} of them in two-seat sections.")
     L.append(f"- **Build lane:** {s['build_days']:g} Claude days laid out, {s['tentative_days']:g} "
-             f"of them tentative (waiting on the spell batch approval).")
+             f"of them tentative (waiting on a yes).")
     L.append(f"- **The user's time scheduled:** {s['user_hours']:g} hours across {s['weeks']} weeks, "
              f"against about {meta['hours_per_week']} hours a week available.")
     L.append("")
@@ -328,6 +380,16 @@ def render_md(c: dict) -> str:
         t = " *(tentative)*" if m.get("tentative") else ""
         L.append(f"| {ms_date(m)} | **{m['name']}**{t} | {md_cell(m['means'])} |")
     L.append("")
+    if c["plan"].get("model"):
+        L.append("## Which Claude builds what")
+        L.append("")
+        L.append(meta.get("model_note", ""))
+        L.append("")
+        L.append("| Model | Price (input / output, per million tokens) | Gets | Why |")
+        L.append("|---|---|---|---|")
+        for m in c["plan"]["model"]:
+            L.append(f"| **{md_cell(m['model'])}** | {md_cell(m['price'])} | {md_cell(m['gets'])} | {md_cell(m['why'])} |")
+        L.append("")
     L.append("## How to read the weeks")
     L.append("")
     L.append("Five lanes. Each row is one act that can be checked afterwards: one checklist sitting, "
@@ -366,7 +428,7 @@ def render_md(c: dict) -> str:
                 if refs:
                     done += " Look it up in: " + "; ".join(f"{k} `{v}`" for k, v in refs)
                 L.append("| " + " | ".join(md_cell(x) for x in [
-                    r["id"], LANE_LABEL[lane], what, r["who"], needs, row_time(r), waits, done]) + " |")
+                    r["id"], LANE_LABEL[lane], what, row_who(r), needs, row_time(r), waits, done]) + " |")
         L.append("")
     L.append("## Waiting on a yes")
     L.append("")
@@ -381,7 +443,7 @@ def render_md(c: dict) -> str:
     L.append("")
     L.append("Read from `docs/playtest_notes/` at generation time. A recent one (touched in the last "
              f"{meta['stale_checklist_days']} days) needs a row above or a reason; an older one is a "
-             "candidate for the week-5 triage, which decides whether it is retired, superseded, or "
+             "candidate for the next triage, which decides whether it is retired, superseded, or "
              "worth a re-run.")
     L.append("")
     L.append("| Last touched | Open | Passed | Skipped | Checklist |")
@@ -392,8 +454,7 @@ def render_md(c: dict) -> str:
     L.append("")
     L.append("## After the door opens")
     L.append("")
-    L.append("Undated by the planner's choice. Status for each lives in the To-Do; phase 5's four "
-             "decisions come first.")
+    L.append(meta.get("after_note", "Undated. Status for each lives in the To-Do."))
     L.append("")
     for a in c["plan"]["after"]:
         L.append(f"- {a['text']}")
@@ -553,6 +614,7 @@ CSS = r"""
   .chip.decide  { color: var(--risk); background: var(--risk-wash); border-color: transparent; }
   .chip.tent    { color: var(--accent-br); border-style: dashed; margin-left: 6px; }
   .chip.ms      { color: var(--accent); border-color: var(--accent); margin-left: 6px; }
+  .chip.model   { color: var(--ink); border-color: var(--ink-faint); text-transform: none; margin-top: 4px; }
   .plain { margin-top: 14px; max-width: 78ch; }
   .plain li { margin-top: 8px; }
   .plain li b { color: var(--ink); }
@@ -585,7 +647,8 @@ def render_html(c: dict) -> str:
     target_month_day = "the door" if paused else meta["target"].strftime("%B %d").replace(" 0", " ")
     target_short = "Paused" if paused else meta["target"].strftime("%b %d").replace(" 0", " ")
     target_sub = paused if paused else "the only fixed date here"
-    week_word = {5: "Five", 6: "Six", 7: "Seven", 8: "Eight"}.get(len(weeks), str(len(weeks)))
+    week_word = {4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine",
+                 10: "Ten"}.get(len(weeks), str(len(weeks)))
     H.append(f'<h1>{week_word} weeks to the first evening your friends play it, <em>one act at a time</em>.</h1>')
     H.append('<p class="thesis">The schedule you already have says which phase we are in. This page says what '
              f'happens in each of the weeks between now and {target_month_day}: every checklist sitting, build step, '
@@ -597,9 +660,9 @@ def render_html(c: dict) -> str:
     H.append(f'<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">{esc(fmt_date(c["today"]))}'
              f'<span class="stat-sub">repo {esc(c["head"])}</span></div></div>')
     H.append(f'<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">{s["debt_rows"]} rows'
-             f'<span class="stat-sub">in {s["debt_files"]} checklists, {s["debt_two_seat"]} need a second seat; all runnable now</span></div></div>')
+             f'<span class="stat-sub">scheduled, in {s["debt_files"]} checklist(s); {s["debt_two_seat"]} in two-seat sections</span></div></div>')
     H.append(f'<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">{s["build_days"]:g} days'
-             f'<span class="stat-sub">of Claude time, {s["tentative_days"]:g} of them waiting on the spell batch approval</span></div></div>')
+             f'<span class="stat-sub">of Claude time, {s["tentative_days"]:g} of them waiting on a yes</span></div></div>')
     H.append(f'<div class="stat"><div class="stat-k">The user\'s time</div><div class="stat-v">{s["user_hours"]:g} h'
              f'<span class="stat-sub">scheduled over {s["weeks"]} weeks, against about {meta["hours_per_week"]} a week</span></div></div>')
     H.append('</div>')
@@ -612,15 +675,26 @@ def render_html(c: dict) -> str:
 
     # Milestones
     H.append('<section><h2>Milestones</h2>')
-    H.append('<p class="lede">Placed by working back from November 8 at the measured pace, with the fifth week '
-             'left as slack; on November 5 the door moved to Thursday November 12 and the November bump moved '
-             'in front of it. A dashed top edge means the milestone waits on an approval.</p>')
+    H.append(f'<p class="lede">{esc(meta.get("milestones_note", ""))} A dashed top edge means the milestone '
+             'waits on an approval.</p>')
     H.append('<div class="milestones">')
     for m in c["plan"]["milestone"]:
         cls = "ms tent" if m.get("tentative") else "ms"
         H.append(f'<div class="{cls}"><div class="when">{esc(ms_date(m))}</div>'
                  f'<div class="name">{esc(m["name"])}</div><div class="means">{esc(m["means"])}</div></div>')
     H.append('</div></section>')
+
+    # Models
+    if c["plan"].get("model"):
+        H.append('<section><h2>Which Claude builds what</h2>')
+        H.append(f'<p class="lede">{esc(meta.get("model_note", ""))}</p>')
+        H.append('<div class="scroll"><table><thead><tr><th>Model</th><th>Price (in / out, per million tokens)</th>'
+                 '<th>Gets</th><th>Why</th></tr></thead><tbody>')
+        for m in c["plan"]["model"]:
+            H.append(f'<tr><td class="what"><span class="chip model">{esc(m["model"])}</span></td>'
+                     f'<td class="time">{esc(m["price"])}</td><td class="needs">{esc(m["gets"])}</td>'
+                     f'<td class="needs">{esc(m["why"])}</td></tr>')
+        H.append('</tbody></table></div></section>')
 
     # How to read
     H.append('<section><h2>How to read the weeks</h2>')
@@ -663,7 +737,10 @@ def render_html(c: dict) -> str:
                 if r.get("blocks"):
                     what += f'<span class="blocks"><b>Blocks:</b> {esc(r["blocks"])}</span>'
                 H.append(f'<td class="what">{what}</td>')
-                H.append(f'<td>{esc(r["who"])}</td>')
+                who = esc(r["who"])
+                if r.get("model"):
+                    who += f'<br><span class="chip model">{esc(r["model"])}</span>'
+                H.append(f'<td>{who}</td>')
                 needs = row_needs(r)
                 H.append('<td class="needs">' + ("<ul>" + "".join(f"<li>{esc(n)}</li>" for n in needs) + "</ul>"
                                                  if needs else "nothing") + '</td>')
@@ -694,7 +771,7 @@ def render_html(c: dict) -> str:
     H.append('<section><h2>Open rows this plan does not schedule</h2>')
     H.append(f'<p class="lede">Read from the checklist folder when this page was generated. A recent one '
              f'(touched in the last {meta["stale_checklist_days"]} days) needs a row above or a reason. An older '
-             f'one is a candidate for the week-5 triage, which decides whether it is retired, superseded, or worth '
+             f'one is a candidate for the next triage, which decides whether it is retired, superseded, or worth '
              f'a re-run.</p>')
     H.append('<div class="scroll"><table><thead><tr><th>Last touched</th><th>Open</th><th>Passed</th><th>Skipped</th><th>Checklist</th></tr></thead><tbody>')
     for u in c["unscheduled"]:
@@ -706,8 +783,7 @@ def render_html(c: dict) -> str:
 
     # After
     H.append('<section><h2>After the door opens</h2>')
-    H.append('<p class="lede">Undated by the planner\'s choice. Status for each lives in the To-Do; phase 5\'s '
-             'four decisions come first.</p>')
+    H.append(f'<p class="lede">{esc(meta.get("after_note", "Undated. Status for each lives in the To-Do."))}</p>')
     H.append('<ul class="plain">' + "".join(f"<li>{esc(a['text'])}</li>" for a in c["plan"]["after"]) + '</ul>')
     H.append('</section>')
 

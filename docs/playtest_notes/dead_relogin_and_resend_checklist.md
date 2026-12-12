@@ -1,5 +1,7 @@
 # Dead Relogin + Reliable Resend Playtest Checklist — next redeploy
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
+
 Two pre-existing server bugs found by the 2026-10-12 review of the hosting branch and fixed
 on the deploy branch (server `6a09aa1`): a character that left while dead died AGAIN on its
 first tick back (a second XP penalty, a second empty corpse), and renet's own update was
@@ -14,7 +16,7 @@ resent. Needs a redeploy with `645606a` or later (`6a09aa1` carried the renet ca
 | Corpses | the world: one body per death | a second, empty corpse at the spawn is the old bug |
 
 ## Setup
-- [ ] Server on the R720 from `645606a` or later (boot line `build=`). notes:
+- [-] Server on the R720 from `645606a` or later (boot line `build=`). notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 - [x] A character of level 5 or higher (below the floor there is no XP penalty to double). notes:
 
 ## 1 — Leaving dead

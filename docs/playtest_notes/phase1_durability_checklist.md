@@ -1,5 +1,7 @@
 # Phase 1 Durability Playtest Checklist — 2026-10-23
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
+
 The housekeeping audit's Phase 1 (`docs/security/housekeeping_audit_2026_10_23.md`, M1 M2 M3
 M8): a `systemctl stop` or `restart` now saves everyone and tells them before closing; a
 logout whose save fails is retried instead of dropped; XP is saved together with the corpse,
@@ -51,7 +53,7 @@ service shows a non-zero exit.
 > ends the process so systemd restarts it.
 
 ## 4 — Local dev box (optional)
-- [ ] **Run `.\scripts\run-server.ps1`, log in, then close the PowerShell window** → the log
+- [-] **Run `.\scripts\run-server.ps1`, log in, then close the PowerShell window** → the log notes: triage 2026-12-12: RETIRED, the optional dev-box row: the phase was ticked 2026-10-23 without it (the To-Do).
   (`logs/server_<timestamp>.log`) ends with `world closed`. notes:
 
 ## Notes / observations

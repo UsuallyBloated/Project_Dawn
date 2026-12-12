@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: re-run, two seats.** Still open: row 165 (a PvP miss reads "B misses you.") and rows 170 to 173 (the `/autosplit` notices; To-Do "Loot rights odds and ends" (b)); planner row v51. Row 166 is stale: mobs never miss on the server (`entity.rs` `AiEvents` carries only a hit; the mob path fans Hit or Evade). Row 167 is covered by `client_authority_fixes_checklist.md` row 41.
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag GO.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Coins now drop from mobs and corpses have loot rights: a kill belongs to the killer's
 group, coin auto-distributes (or not) by mode, and Round Robin rotates item turns.
 This verifies the whole feature two-client. **Design:** `docs/design/group_loot_and_coin.md`.
@@ -165,8 +167,8 @@ server.log anchors: `"DropItem spawned loot bag"`, `"DropItem rejected"`, `"auto
 
 ### 2. Defender sees incoming misses (Task 2 — playtest 8.3)
 - [ ] **B attacks A (both `/pvp` on) and the swing misses (e.g. B steps out of range)** → A's combat log shows "B misses you." notes:
-- [ ] **An enemy mob misses A** → A's log shows "<Mob> misses you." (incoming PvE miss reads the same). notes:
-- [ ] **A attacks a target and misses** → A's own outgoing miss feedback is unchanged (no regression). notes:
+- [-] **An enemy mob misses A** → A's log shows "<Mob> misses you." (incoming PvE miss reads the same). notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage: mobs never miss on the server (entity.rs fans a Hit or an Evade).
+- [-] **A attacks a target and misses** → A's own outgoing miss feedback is unchanged (no regression). notes: triage 2026-12-12: COVERED, client_authority_fixes_checklist.md row 41 (the 2026-11-01 triage).
 
 ### 3. /autosplit toggle notifies the group (Task 3 — playtest 4.1)
 - [ ] **A and B grouped; A types `/autosplit off`** → B sees "A set auto-split off."; A sees only their local "Auto-split loot: off" echo (no double-log for A). notes:

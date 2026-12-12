@@ -1,5 +1,7 @@
 # The Vault in the Cursor Grammar — 2026-11-28
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag VG.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The three asks from the held-item sheet (11-06), decided 11-09: **lift an item out of the vault
 by hand**, **swap onto an occupied vault slot**, and **bags in the bank with what they hold**
 (a banked bag's slots are the vault's extra room). A vault slot now behaves like a bag slot:
@@ -27,9 +29,9 @@ for section 4.
 | The ledger | `admin_report` | `bank_in` / `bank_out` rows, one per stack that crossed; the check card must read balanced |
 
 ## Setup
-- [ ] **(Operator) Redeploy from the merged branch**: `systemctl stop`, back up `world.db`, `cp`, `systemctl start`. Boot line reads the new `build=`, `dev_cmds=false` and `min_client=0.3.0`; the journal shows no migration error and `ledger check mismatches=0`. (A warning that `PROJECTDAWN_MIN_CLIENT_VERSION is below the minimum this build compiles in` means the host's `.env` still names an older version: harmless, and the line can come out.) notes:
-- [ ] **Launch the previous zip (`ade04e1`) and log in** → refused on the login screen: `Error (version_mismatch): this copy of the game is out of date (version 0.2.0; the server needs 0.3.0 or newer). Please get the newest build.` No character list. notes:
-- [ ] **(Operator) What was in a vault before the redeploy is still there** (migration 0020 rebuilds both vault tables): open the bank on a character that had banked items. notes:
+- [-] **(Operator) Redeploy from the merged branch**: `systemctl stop`, back up `world.db`, `cp`, `systemctl start`. Boot line reads the new `build=`, `dev_cmds=false` and `min_client=0.3.0`; the journal shows no migration error and `ledger check mismatches=0`. (A warning that `PROJECTDAWN_MIN_CLIENT_VERSION is below the minimum this build compiles in` means the host's `.env` still names an older version: harmless, and the line can come out.) notes: triage 2026-12-12: DONE, deployed 2026-11-30 14:09 UTC (the boot line is in the To-Do's vault entry).
+- [-] **Launch the previous zip (`ade04e1`) and log in** → refused on the login screen: `Error (version_mismatch): this copy of the game is out of date (version 0.2.0; the server needs 0.3.0 or newer). Please get the newest build.` No character list. notes: triage 2026-12-12: RETIRED, an old-client row: an old launcher was refused with the line on 2026-11-30 (the To-Do), and the minimum is 0.5.1 now.
+- [-] **(Operator) What was in a vault before the redeploy is still there** (migration 0020 rebuilds both vault tables): open the bank on a character that had banked items. notes: triage 2026-12-12: RETIRED, the boot after migration 0020 read ledger check mismatches=0 (the To-Do), the rehearsal kept the 24 vault rows, and the user (2026-12-12): these characters will all be erased.
 - [ ] The new export (`/version`), a GM character beside Thalia Mourne with: two stacks of loaves (one small, one near 20), a sword, **two Small Pouches** (one holding a potion and a few loaves), and the starting kit's NO DROP shirt. notes:
 
 > **Known gotcha:** a click on a vault slot while holding now puts the item in THAT slot. The old

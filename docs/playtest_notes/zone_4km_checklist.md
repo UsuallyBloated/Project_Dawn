@@ -1,5 +1,7 @@
 # The 4 km Starting Zone Playtest Checklist — 2026-11-13
 
+> **Triage 2026-12-12 (the door plan).** 12 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag Z4.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The starting zone is rebuilt at 4 x 4 km from the composition sketches
 (`docs/design/starting_area_comp_sketches.html`): the same 20 camps and 54 spawns, about ten
 times further apart, on new ground (the western hills, the Greywood ridge and its pass, the
@@ -49,10 +51,10 @@ the fall rows. Server journal anchors: `terrain=` on the boot line, `world healt
 granted`.
 
 ## Setup
-- [ ] Server built from `feat/zone-4km` and restarted; the boot line reads `dev_cmds=false`
+- [-] Server built from `feat/zone-4km` and restarted; the boot line reads `dev_cmds=false` notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
   and `terrain=400x400 cells of 10 m, floor 0, hash 35a3f1a15f4f`. notes:
-- [ ] Client exported from `feat/zone-4km`; the login screen shows the stamp, no `-debug`. notes:
-- [ ] One GM account and one plain account, both with a character past level 5 (or the GM's
+- [-] Client exported from `feat/zone-4km`; the login screen shows the stamp, no `-debug`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] One GM account and one plain account, both with a character past level 5 (or the GM's notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
   Level Up). notes:
 
 > **Known gotcha:** the walls, the trees and every set piece are scenery. You walk through
@@ -60,14 +62,14 @@ granted`.
 > below is there to confirm it, not to report it.
 
 ## 1 — The town and the first minute
-- [ ] **Log in** → you stand in the town square, the six NPCs in their row in front of you,
+- [-] **Log in** → you stand in the town square, the six NPCs in their row in front of you, notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md (passed 2026-12-12) is the evidence.
   the forge behind Hadrik, the shrine stone behind Sister Maelis, the watchtower with the
   green banner to the east. The world loads in a few seconds at most. notes:
-- [ ] **Talk to each NPC, buy and sell, bank, bind** → all as before (their positions did not
+- [-] **Talk to each NPC, buy and sell, bank, bind** → all as before (their positions did not notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md (passed 2026-12-12) is the evidence.
   move). notes:
-- [ ] **Walk out of each of the four gates** → the road leaves each gate; no rubber-banding,
+- [-] **Walk out of each of the four gates** → the road leaves each gate; no rubber-banding, notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md (passed 2026-12-12) is the evidence.
   no snapping back as you pass through a gate or a wall. notes:
-- [ ] **Walk straight through a wall, a house and a tree on purpose** → you pass through,
+- [-] **Walk straight through a wall, a house and a tree on purpose** → you pass through, notes: triage 2026-12-12: SUPERSEDED, walls and trees stop a body since 2026-11-17 (obstacle_collision_checklist.md).
   smoothly, and your partner sees you do the same (no jitter on their screen). notes:
 - [ ] **Stand at the east gate at sunset** (the Test Panel's clock, or wait) → the sun sets
   over the western hills, behind the town from the east road. notes:
@@ -85,9 +87,9 @@ granted`.
   climbed from inside either. notes:
 - [ ] **Climb the Wraith Gate plateau by its north ramp** (from about `/loc` 470, -1700) → a steady
   climb to the top; the arch stands at the cliff's lip with its light. notes:
-- [ ] **GM: walk off the plateau's west cliff** (60 m) → you die; "You hit the ground hard"
+- [-] **GM: walk off the plateau's west cliff** (60 m) → you die; "You hit the ground hard" notes: triage 2026-12-12: SUPERSEDED, falls cost by height since 2026-12-01 (fall_damage_by_height_checklist.md row 35 is the cliff now).
   for your whole health; the corpse lies at the cliff's foot; loot it back. notes:
-- [ ] **Walk at the mountains on any edge** → you stop at their foot, about 70 m from the
+- [-] **Walk at the mountains on any edge** → you stop at their foot, about 70 m from the notes: triage 2026-12-12: SUPERSEDED, the mountains' foot was rebuilt 2026-12-09 (terrain_and_swimming_checklist.md section 8).
   plate's edge; nobody gets over or out. notes:
 - [ ] **Stand under a face and cast at a mob on top of it out of sight** (the plateau's lip
   from its foot) → "You cannot see your target.", no mana spent. notes:
@@ -117,7 +119,7 @@ One visit each: the mobs stand at the set piece, on the ground, and fight normal
 - [ ] **Die far out** (the war camp, 1.5 km) **and respawn** → you return at your bind (the
   town, or where Sister Maelis or Bind Affinity put it); the corpse is where you died, and the
   run back to it is the walk it looks like. notes:
-- [ ] **Gate from the war camp** (a caster past level 8) → you land at your bind; the mob you
+- [-] **Gate from the war camp** (a caster past level 8) → you land at your bind; the mob you notes: triage 2026-12-12: COVERED, bump_build_master_checklist.md H4.3 (2026-11-09): Gate lands at the bind.
   left forgets you. notes:
 - [ ] **Two players, 150 m apart, one kills** → the other shares the XP (the 200 m rule);
   at 250 m they do not. notes:
@@ -139,7 +141,7 @@ One visit each: the mobs stand at the set piece, on the ground, and fight normal
   town, the Wraith Gate's light behind you on the plateau. notes:
 
 ## 6 — Regression: what did not change
-- [ ] Combat, casting, looting, trading, banking and grouping in and near the town → as on
+- [-] Combat, casting, looting, trading, banking and grouping in and near the town → as on notes: triage 2026-12-12: COVERED, the town sheet and every sitting since.
   the last build. notes:
 - [ ] The journal after the sitting: no `ERROR`, `slope_refusals` 0 on the `world health`
   lines apart from the rows above where someone pushed at a face, `ledger check
@@ -202,7 +204,7 @@ One visit each: the mobs stand at the set piece, on the ground, and fight normal
 > At the redeploy every saved position was mirrored with the world, so nobody logs in inside
 > the mountains.
 
-- [ ] **Log in where you logged out (any character from before the redeploy)** → you stand
+- [-] **Log in where you logged out (any character from before the redeploy)** → you stand notes: triage 2026-12-12: RETIRED, a row about characters made before a build; the user (2026-12-12): these characters will all be erased.
       on the ground in the same place relative to the town, the camps and the roads as before,
       facing the same way; not in a mountain and not in the air. Your bind still returns you
       there. notes:

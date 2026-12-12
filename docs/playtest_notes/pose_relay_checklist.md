@@ -1,5 +1,7 @@
 # Pose Relay Playtest Checklist — 2026-12-09
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag PR.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The pose relay (`docs/design/pose_relay.md`): other players see a character standing,
 crouching, sitting, lying (feign death), swimming or flying. The server works the pose out
 from its own state and tells the players who can see the character; the crouch is the one
@@ -23,7 +25,7 @@ Tip: nothing is logged per pose on either side. If a row fails, `/console` on th
 seat shows `Net: gdext_net.dll predates the pose relay` when the DLL is stale.
 
 ## Setup
-- [ ] **Both seats on the new zip, the server redeployed** → both log in; the login screen shows the new build. notes:
+- [-] **Both seats on the new zip, the server redeployed** → both log in; the login screen shows the new build. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 - [ ] **A and B stand within 10 m of each other, away from any camp** → each sees the other. notes:
 
 ## 1 — Sitting and standing
@@ -62,4 +64,4 @@ seat shows `Net: gdext_net.dll predates the pose relay` when the DLL is stale.
 ## 8 — Regression
 - [ ] **A jumps while B watches** → B still sees the hop. notes:
 - [ ] **A sits, stands and jumps at once** → B sees A stand and hop, and A lands standing. notes:
-- [ ] **A runs, turns, strafes and backs up** → B sees A turn and move as before. notes:
+- [-] **A runs, turns, strafes and backs up** → B sees A turn and move as before. notes: triage 2026-12-12: COVERED, bump_build_master_checklist.md R1.2 to R1.4 (2026-11-09): turning, strafing and backing up seen as before.

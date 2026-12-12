@@ -1,5 +1,7 @@
 # Pre-Door Check Playtest Checklist — 2026-11-03
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag PD.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 A brand-new player's first 45 minutes, on the exact build the friends will hold on Nov 8
 (planner row v16; since 11-13 the door is Thu Nov 19 (Nov 12 since 11-05) and the November bump lands first, so
 this sheet gets a second run on the bump build, planner row v60). Nothing new is under test: this is the friends' evening played once,
@@ -197,7 +199,7 @@ Diagnostics: the in-game console (backtick) shows client errors in red. On the R
       Ammo cell with their count. notes:
 - [ ] **`admin_report` after the sitting** → `shoot` rows, one per arrow with delta -1, and the
       check card balanced. notes:
-- [ ] **Walk at the Greywood ridge's south face (a kilometre north of the town, where `/loc`'s first
+- [-] **Walk at the Greywood ridge's south face (a kilometre north of the town, where `/loc`'s first notes: triage 2026-12-12: SUPERSEDED, the 4 km zone replaced that ground (the To-Do): every triangle of the ridge's faces is a face.
       number is 790; the bandits' knoll is at `/loc` about 640, 600, 150 m clear of it)** → the face
       refuses you everywhere along it; the bandit camp sits on the knoll's top. *(Rewritten
       for the 4 km zone: the old row named the knoll's place on the 400 m plate.)* notes:

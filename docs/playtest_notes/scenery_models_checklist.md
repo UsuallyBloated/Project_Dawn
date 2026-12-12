@@ -1,5 +1,7 @@
 # Scenery Models Playtest Checklist — 2026-11-24
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag SM.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The zone's trees, rocks, bushes, scrub, bones, skeletons and grass are our own Blender models
 now (`tools/blender/`, `assets/models/scenery/`), not the code placeholders. This verifies how
 they look in place, that collision follows each model (trunks stop a body, crowns never do,
@@ -32,7 +34,7 @@ only). In the server journal, a sudden run of `slope_refusals` is unrelated to s
 stopped where nothing is drawn is the thing to note.
 
 ## Setup
-- [ ] **Start the pair and check the boot line** → `hash c4df3370b3ca`, `dev_cmds` as you meant it. notes:
+- [-] **Start the pair and check the boot line** → `hash c4df3370b3ca`, `dev_cmds` as you meant it. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 - [ ] **Log in and open the console** → a `ZoneFlora` line with about 16,500 things; no red error lines. notes:
 
 ## 1 — Trees
