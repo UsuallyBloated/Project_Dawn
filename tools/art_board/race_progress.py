@@ -6,6 +6,7 @@ walks seven steps, and every step is detected from the files, then approved by t
   pack     ModelPack_<Race>.png in F:/Projects/ref_art (one sheet holds both sexes)
   body     the race's .blend holds meshes in a collection named for the sex ("GnomeMale")
   export   <race>.glb or <race>_male.glb / <race>_female.glb beside the .blend: height, triangles, facing
+           (for a race built by script, the game's own GLB in assets/: see script_built_export)
   uv       the export's UVs are a real unwrap (glb_checks.py)
   texture  the export carries a texture
   rig      the export carries a skeleton
@@ -95,6 +96,20 @@ def race_files(rid: str) -> dict:
                  if os.path.isfile(os.path.join(folder, n))), os.path.join(folder, base + ".glb"))
     return {"folder": folder, "blend": os.path.join(folder, base + ".blend"),
             "export": {"male": male, "female": os.path.join(folder, base + "_female.glb")}}
+
+
+def script_built_export(game_glb: str | None) -> str | None:
+    """The game's GLB when a script builds it from the .blend, else None.
+
+    A race whose clips are built by script (tools/blender/build_gnome_anims.py for the Gnome)
+    is exported straight into assets/ with its animation notes, `<name>_anim.tres`, beside it;
+    nothing is written next to the .blend, so the file the game mounts is the export. The notes
+    file is the sign: a hand-exported model has none.
+    """
+    if not game_glb or not os.path.isfile(game_glb):
+        return None
+    notes = os.path.splitext(game_glb)[0] + "_anim.tres"
+    return game_glb if os.path.isfile(notes) else None
 
 
 def find_packs() -> dict:
@@ -283,6 +298,9 @@ def _fact(text: str, kind: str = "") -> dict:
 def detect(rid: str, name: str, lo: float, hi: float, packs: dict, mounted: dict) -> dict:
     """Each step's detection for both sexes: ready (bool), facts, hint, fingerprint."""
     files = race_files(rid)
+    built = script_built_export(mounted.get(rid))
+    if built:  # one model for both sexes until race_model.gd chooses by sex
+        files["export"]["male"] = built
     base = rid.replace("_", "")
     pack = packs.get(rid.replace("_", ""))
     scan, checking = blend_scan(rid, files["blend"])
@@ -330,6 +348,8 @@ def detect(rid: str, name: str, lo: float, hi: float, packs: dict, mounted: dict
                 efacts.append(_fact("faces Blender's Front view", "good"))
             elif found["facing"] == "back":
                 efacts.append(_fact("faces backwards: the game would show its back", "warn"))
+        if ok and built and sex == "male":
+            efacts.append(_fact(f"built by script from {base}.blend into assets/ (the file the game mounts)", "good"))
         steps["export"] = {"ready": ok, "fp": gfp, "facts": efacts,
                            "hint": f"Export the {sex} body as GLB to models/characters/{rid}/{os.path.basename(glb)}, facing Blender's Front view."}
 
