@@ -15,8 +15,28 @@ extends RefCounted
 # and tools/export_obstacles.gd turns each into a boundary that follows the
 # solid's own shape. Loose triangles and sheets (a banner, a web, a tent's
 # flap) are surfaces, not solids, and record nothing. Set `solid = false`
-# round anything a player is meant to walk on or through (a dais, a flight of
-# steps): it is drawn and records nothing.
+# round anything a player is meant to walk through: it is drawn and records
+# nothing. Every solid in a body's way is stood on, at the top of its highest
+# corner (the bake decides, zone_obstacle_bake.gd). Set `standable = true`
+# round a piece built to be stood on (a dais, a step, a deck, a bridge and its
+# piers; see docs/design/standing_on_scenery.md): its solids are floors even
+# high in the air, a body walks under them where their underside clears its
+# head, and the checks hold them to be reachable (tools/check_standables.gd).
+# Only a piece whose top is flat and level should be marked so.
+#
+# Two more things a builder can be told. `blocks_camera` (off by default) marks
+# the solids of a building a body walks into: its thin walls and its roof stop
+# the chase camera whatever their size (zone_camera_blockers.gd), so the camera
+# stays in the room with the player. And `record_faces` (static, off outside
+# tools) keeps every primitive's triangles for tools/check_zone_zfight.gd,
+# which looks for two faces drawn in one plane.
+#
+# Z-fighting: two faces in the same plane that overlap flicker, because the
+# depth buffer cannot order them. Nothing here may be built flush with another
+# face it can be seen beside: lift, sink or stand one proud by a few
+# centimetres (a floor above the ground, a sign off its wall, a table top wider
+# than its frame). The material is two-sided, so the rule holds for faces that
+# look opposite ways too, unless a solid's own body hides the join.
 #
 # Usage: var b := LowPoly.new(); b.box(...); b.cone(...); var mesh := b.mesh()
 
@@ -33,10 +53,22 @@ var _rng := RandomNumberGenerator.new()
 var jitter := 0.06
 # Whether the solids added from here on stand in a body's way (see the header).
 var solid := true
+# Whether they also stop the chase camera whatever their size (see the header).
+var blocks_camera := false
+# Whether their tops are floors a body stands on (see the header).
+var standable := false
+# Tools only: keep every primitive's triangles (see the header).
+static var record_faces := false
 # One entry per recorded solid: [its corners (PackedVector3Array), how much of
 # its outline blocks a line of sight (1 for a box, less for a shape that
-# tapers: a cone is half as wide on average as its foot)].
+# tapers: a cone is half as wide on average as its foot), whether its top is a
+# floor (`standable`)].
 var _volumes: Array = []
+# The corners of every solid added while `blocks_camera` was on.
+var _camera_volumes: Array = []
+# With `record_faces`: [triangle corners (PackedVector3Array), whether they
+# close a solid (false for a loose sheet or triangle)] per primitive.
+var _faces: Array = []
 var _capture := PackedVector3Array()
 var _capturing := false
 
@@ -111,14 +143,29 @@ func volumes() -> Array:
 	return _volumes
 
 
+# The solids that stop the camera whatever their size (see `blocks_camera`).
+func camera_volumes() -> Array:
+	return _camera_volumes
+
+
+# Every primitive's triangles, when `record_faces` is on (see `_faces`).
+func faces() -> Array:
+	return _faces
+
+
 func _begin_volume() -> void:
-	_capturing = solid
+	_capturing = true
 	_capture = PackedVector3Array()
 
 
 func _end_volume(sight_scale: float) -> void:
-	if _capturing and _capture.size() >= 3:
-		_volumes.append([_capture, sight_scale])
+	if _capture.size() >= 3:
+		if solid:
+			_volumes.append([_capture, sight_scale, standable])
+		if blocks_camera:
+			_camera_volumes.append(_capture)
+		if record_faces:
+			_faces.append([_capture, true])
 	_capturing = false
 
 
@@ -127,6 +174,8 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 		_capture.append(a)
 		_capture.append(b)
 		_capture.append(c)
+	elif record_faces:
+		_faces.append([PackedVector3Array([a, b, c]), false])
 	_st.set_color(color)
 	_st.add_vertex(a)
 	_st.set_color(color)
@@ -139,6 +188,31 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 	tri(a, b, c, color)
 	tri(a, c, d, color)
+
+
+# A solid drawn face by face (`outward_tri`, `outward_quad`) between these two:
+# every triangle between them is one solid, as a box's are.
+func solid_begin() -> void:
+	_begin_volume()
+
+
+func solid_end(sight_scale: float = 1.0) -> void:
+	_end_volume(sight_scale)
+
+
+# A triangle facing away from `inside`, a point inside the solid, whichever
+# order its corners come in. A front face here is one whose (b - a) x (c - a)
+# points into the solid (as `box` draws them).
+func outward_tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, color: Color) -> void:
+	if (b - a).cross(c - a).dot(inside - a) < 0.0:
+		tri(a, c, b, color)
+	else:
+		tri(a, b, c, color)
+
+
+func outward_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3, color: Color) -> void:
+	outward_tri(a, b, c, inside, color)
+	outward_tri(a, c, d, inside, color)
 
 
 # A box standing on its transform's origin: `size.x` by `size.z` on the

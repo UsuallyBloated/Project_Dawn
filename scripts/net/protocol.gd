@@ -12,11 +12,21 @@ extends RefCounted
 # protocol id does NOT refuse an old client (the client takes it from the
 # server's connect token), so this pair is the one lever that makes a protocol
 # bump a real cut-over: raise both together whenever a wire change is not a
-# pure append. tools/check_constant_lockstep.gd holds the two equal.
+# pure append, and whenever the zone changes in a way an older build would
+# draw wrongly (the client draws the ground and the scenery from its own
+# files, and nothing on the wire compares them with the server's).
+# tools/check_constant_lockstep.gd holds the two equal.
 # 0.3.0 with PD_W0032 (2026-11-29): three never-sent client messages were
 # removed from the middle of the wire enum, so an older wire layer and this
 # server disagree about every message from UseConsumable onward.
-const CLIENT_VERSION := "0.3.0"
+# 0.4.0 with the town rebuilt at 100 m (2026-12-01): a 0.3.0 build draws the
+# old 180 m town over the server's, whose walls it then cannot see.
+# 0.5.0 with the broken ground, the water and the standable scenery, and PD_W0033
+# (2026-12-10): a 0.4.0 build draws no cliffs, crags, lakes, river, bridge or
+# tors, and knows nothing of swimming, breath or poses.
+# 0.5.1 with every solid in a body's way stood on (2026-12-11): a 0.5.0 build
+# stops at a barrel, a crate or a wall the server stands the body on.
+const CLIENT_VERSION := "0.5.1"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

@@ -5,7 +5,9 @@ extends StaticBody3D
 # tents, great rocks) as real shapes with their real tops, so the chase
 # camera is pulled in front of a house instead of looking through it. Built
 # once from the zone's obstacle data (zone_obstacles.gd) when a player enters
-# the world.
+# the world, plus the walls and roofs of the buildings a body walks into
+# (ZoneDressing.camera_volumes): those are too thin or too high off the ground
+# to count as big solids, and without them the camera would leave the room.
 #
 # This is the one place the scenery becomes physics bodies, and they are on a
 # layer of their own that only the camera's spring arm reads. The player's
@@ -22,6 +24,8 @@ const LAYER := 16
 # metres) and this tall: a house, a wall, a tent, a rock the size of a cart.
 const MIN_AREA := 4.0
 const MIN_HEIGHT := 2.5
+# The scene nodes whose walk-in buildings add their own shapes.
+const DRESSING_NODES := ["Town", "Landmarks"]
 
 
 # Builds the blockers under `world` unless they are there already. Returns
@@ -56,5 +60,16 @@ static func ensure(world: Node) -> int:
 		var holder := CollisionShape3D.new()
 		holder.shape = shape
 		body.add_child(holder)
+	for dressing_name in DRESSING_NODES:
+		var dressing := world.get_node_or_null(dressing_name) as ZoneDressing
+		if dressing == null:
+			continue
+		var xf := dressing.global_transform
+		for corners in dressing.camera_volumes():
+			var shape := ConvexPolygonShape3D.new()
+			shape.points = xf * (corners as PackedVector3Array)
+			var holder := CollisionShape3D.new()
+			holder.shape = shape
+			body.add_child(holder)
 	world.add_child(body)
 	return body.get_child_count()

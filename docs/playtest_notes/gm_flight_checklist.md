@@ -89,5 +89,12 @@ the server holding it.
 - [ ] **Fly to the edge high above the mountains, `/fly off` there, and hold W outward all the way down** → the body comes down at the edge, on the mountain, unhurt (the drop from `/fly off` costs nothing); it does not land on flat ground below the map. notes:
 - [ ] **The journal for the sitting** → no `fall damage` line from the edge runs and no death; `/fly` again lifts you away from the edge. notes:
 
+## 11 — The camera at speed (added 2026-12-01; needs a zip built after that day's fix)
+On `fb88546` and earlier the camera's arm hit the flier's own body from about 42 m/s up: the
+view jittered and the model flickered at 50 m/s and above.
+- [ ] **Fly forward at 50 m/s for ten seconds** (Test Panel's Fly 50, or `/fly 50`) → the camera keeps its distance behind the body the whole way; no jitter, the model does not flicker. notes:
+- [ ] **The same at 100 m/s, then holding Ctrl at 100 m/s** → the same: steady camera, steady model. notes:
+- [ ] **Land beside a building in town and back up to its wall** → the camera still comes in at the wall and does not look through it (the arm still feels what is really there). notes:
+
 ## Notes / observations
 -

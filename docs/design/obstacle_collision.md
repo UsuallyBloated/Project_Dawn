@@ -77,8 +77,11 @@ No wire change, no DLL rebuild, no migration, no SQL.
 
 ### 4.1 What is solid
 
-A prism **stands in a body's way** (`WALK`) when it comes down to within 1.0 m of the ground
-under it and rises at least 0.3 m above it. So a crown, a roof's overhang, a gate's lintel
+A prism **stands in a body's way** (`WALK`) when it comes down to within 1.0 m of the floor
+under it and rises at least 0.3 m above it. The floor is the ground, or (since 2026-12-10)
+the highest standable top under it within 1.0 m of its underside
+(`ZoneObstacleBake.floor_under`): a spire set on the Ossuary's dais is a wall there, where it
+was walked through when the bake measured from the hillside under the dais. So a crown, a roof's overhang, a gate's lintel
 and an arch's span do not, and anything under shin height is stepped over. Everything else
 does: trunks, bushes, scrub, boulders, bones, walls, towers, gate piers, houses, sheds'
 posts, tents, palisade stakes, standing stones, spires, fences, barrels, crates, signposts,
@@ -203,6 +206,16 @@ above and 2.5 m tall (630 of them: walls, towers, houses, tents, great rocks; no
 physics layer 5. The spring arm reads that layer. The player's body does not, and click
 rays do not, so targeting is unchanged.
 
+Since 2026-11-30 it also takes the solids a builder marked `blocks_camera`
+(`ZoneDressing.camera_volumes`): the walls, inside walls and roofs of the buildings a body
+walks into, which are too thin (0.4 m) or too high off the ground to be big walk prisms.
+Without them the camera left the room. Walls lower than 2.5 m (a garden's) are left out.
+
+The arm feels with a 0.3 m ball (`player.gd` `CAMERA_ARM_RADIUS`), also since 2026-11-30.
+Godot's default, a cast of the camera's own near-plane shape, slipped a thin wall at about
+one angle in 1,300; the ball slipped none of 86,400 (`tools/probe_town.gd` swings it round
+every room and holds each rest against the walls drawn there).
+
 ### 4.9 What is not built
 
 - **Standing on things, hopping over low ones.** The data carries every solid's real base
@@ -210,7 +223,11 @@ rays do not, so targeting is unchanged.
   floors), not a rebuild. It changes core movement and every rock becomes somewhere a mob
   cannot follow, so it wants its own design.
 - **A pathfinder.** Mobs go round what one wall-follow gets them round.
-- **Interiors.** A house is solid.
+- **Interiors.** A house is solid. *(Since 2026-11-30 the bank, the smithy, the shop and the
+  inn are walked into: `scripts/zone/zone_building.gd` builds a building wall by wall, so the
+  bake's own rule (every solid's outline) leaves the doorways open. Nothing in the bake or
+  the rule changed. The closed houses are still boxes, and there is no upstairs: that is the
+  first item above.)*
 
 ---
 

@@ -11,6 +11,7 @@ const SCENES := [
 	"res://scenes/banker_npc.tscn",
 	"res://scenes/dialogue_npc.tscn",
 	"res://scenes/vendor_npc.tscn",
+	"res://scenes/readable_sign.tscn",
 	"res://scenes/crafting_station.tscn",
 	"res://scenes/mining_node.tscn",
 ]

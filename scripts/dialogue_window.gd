@@ -77,7 +77,14 @@ func _on_response(resp: Dictionary) -> void:
 			visible = false
 		"open_vendor":
 			visible = false
-			VendorManager.open_nearby()
+			# The speaker's own shop, not whichever vendor the player is
+			# standing nearest: a counter keeps a customer out of the
+			# proximity bubble the fallback needs.
+			var speaker := DialogueManager.current_npc
+			if is_instance_valid(speaker) and speaker is DialogueNPC and (speaker as DialogueNPC).vendor_name != "":
+				VendorManager.open_for(speaker)
+			else:
+				VendorManager.open_nearby()
 		"bind_soul":
 			# Soul Binder: your respawn point becomes wherever you're standing.
 			# Server-authoritative: send the intent and say nothing, since the

@@ -243,6 +243,14 @@ func interact_at(mouse_pos: Vector2) -> bool:
 		Loot.show_window(obj)
 		return true
 
+	if obj is ReadableSign:
+		# A notice board or a signpost: read it, never target it.
+		if dist > INTERACT_RANGE_NPC:
+			CombatLog.add_line("You are too far away to read that.", CombatLog.MsgType.INFO)
+			return true
+		DialogueManager.open_for(obj)
+		return true
+
 	if obj.is_in_group("dialogue_npcs") or obj.is_in_group("vendor_npcs") or obj.is_in_group("banker_npcs"):
 		Combat.set_target(obj)
 		if dist > INTERACT_RANGE_NPC:

@@ -55,8 +55,17 @@ static func yaw_to_world(yaw: float) -> float:
 	return PI - yaw
 
 
-# The town wall's line: a square this far from the origin on each side.
-const TOWN_HALF := 90.0
+# The town wall's line: a square this far from the origin on each side (100 m
+# wall to wall since 2026-11-30; it was 180). LOCKSTEP by hand with the
+# server's gate test (`world/obstacles_content.rs`, the wall it walks) and its
+# safe area (`data/safe_areas.toml`, which stays inside the walls).
+const TOWN_HALF := 50.0
+# Where the four streets meet the square: each road is painted from here out
+# through its gate, so the street and the road are one line.
+const SQUARE_EDGE := 10.0
+# Just outside a gate: a road keeps to its gate's line this far out before it
+# bends, so the rounding of the first bend does not pull it across a pier.
+const GATE_RUNOUT := TOWN_HALF + 14.0
 
 # --- The edge ------------------------------------------------------------------
 
@@ -111,22 +120,22 @@ const ROADS := [
 	{"name": "the east road", "width": 7.0, "points": [
 		# Past the raiders' wagon wreck, south of the Spider Copse, then along
 		# under the Wraith Gate cliff and round the plateau's ramp to the door.
-		Vector2(90, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
+		Vector2(SQUARE_EDGE, 0), Vector2(TOWN_HALF, 0), Vector2(GATE_RUNOUT, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
 		Vector2(1120, -300), Vector2(1300, -400), Vector2(1390, -640), Vector2(1620, -760), EAST_DOOR]},
 	{"name": "the north road", "width": 6.0, "points": [
 		# East of Bat Hollow, straight through the pass (it is 60 m wide), then
 		# east round the Broken Crypt's bowl and up the arm to the door.
-		Vector2(0, 90), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(0, 730), Vector2(0, 770),
+		Vector2(0, SQUARE_EDGE), Vector2(0, TOWN_HALF), Vector2(0, GATE_RUNOUT), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(0, 730), Vector2(0, 770),
 		Vector2(0, 1030), Vector2(40, 1046), Vector2(150, 1070), Vector2(265, 1160), Vector2(305, 1260),
 		Vector2(245, 1420), Vector2(100, 1540), Vector2(0, 1660), NORTH_DOOR]},
 	{"name": "the barrow track", "width": 4.0, "points": [
 		# Out by the farm lane, north of the bone fields, up the hills to the overlook.
-		Vector2(-90, 0), Vector2(-170, -38), Vector2(-260, -50), Vector2(-450, -34), Vector2(-640, 60), Vector2(-800, 200),
+		Vector2(-SQUARE_EDGE, 0), Vector2(-TOWN_HALF, 0), Vector2(-GATE_RUNOUT, 0), Vector2(-170, -38), Vector2(-260, -50), Vector2(-450, -34), Vector2(-640, 60), Vector2(-800, 200),
 		Vector2(-960, 290), Vector2(-1130, 330), Vector2(-1270, 300), OVERLOOK]},
 	{"name": "the south road", "width": 5.0, "points": [
 		# By the mill, west of Rotfang's rocks, then round the foot of the war
 		# camp's shelf (the gnolls look down on it) to the door.
-		Vector2(0, -90), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
+		Vector2(0, -SQUARE_EDGE), Vector2(0, -TOWN_HALF), Vector2(0, -GATE_RUNOUT), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
 		Vector2(-170, -880), Vector2(-40, -1050), Vector2(150, -1180), Vector2(310, -1320), Vector2(370, -1500),
 		Vector2(310, -1650), Vector2(190, -1740), Vector2(115, -1800), SOUTH_DOOR]},
 ]
@@ -182,10 +191,10 @@ const GROUND_PATCHES := [
 		"feather": 60.0, "strength": 0.85, "mottle": 0.4},
 	{"name": "the plateau", "rect": Rect2(1450, -450, 480, 800), "color": COLOR_PLATEAU_STONE,
 		"feather": 30.0, "strength": 0.7, "mottle": 0.5},
-	{"name": "the town", "center": Vector2(0, 0), "radius": 132.0, "color": COLOR_TOWN_GROUND,
-		"feather": 30.0, "strength": 0.9, "mottle": 0.2},
-	{"name": "the square", "center": Vector2(3, 0), "radius": 24.0, "color": COLOR_COBBLE,
-		"feather": 5.0, "strength": 0.9, "mottle": 0.5},
+	{"name": "the town", "center": Vector2(0, 0), "radius": 76.0, "color": COLOR_TOWN_GROUND,
+		"feather": 22.0, "strength": 0.9, "mottle": 0.2},
+	{"name": "the square", "center": Vector2(0, 0), "radius": 14.0, "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.9, "mottle": 0.5},
 ]
 
 # --- Sites -------------------------------------------------------------------------
@@ -240,6 +249,13 @@ const BARROW_MOUTH := Vector2(-1612, -60)
 const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
+# Standing on scenery (docs/design/standing_on_scenery.md): a bridge over the
+# Coldrun's lower reach, running north to south across it at its middle, and
+# two stepped tors in the open fields near the town, climbed by a jump, a step
+# and a jump (a lookout each: the Shepherd's Tor by the Sheepstones, the Old
+# Men's Tor in the western fields).
+const COLDRUN_BRIDGE := Vector2(1260, 693)
+const LOOKOUT_TORS := [Vector2(226, 292), Vector2(-414, 228)]
 # The pass through the ridge: its floor's half width and where it runs (east of
 # its middle, and north of the town at its two mouths, map values like all here).
 const PASS_X := 0.0
@@ -297,8 +313,9 @@ const SCATTER := [
 # that: [the share, 0 to 1, and whether it is dry (straw-coloured)]. A patch's
 # share fades in over its feather. It grows only where the flora may (none on
 # the roads, the fields, the town or the mountains) and on no ground steeper
-# than the flora's.
-const GRASS_PER_M2 := 0.6
+# than the flora's. (0.6 until 2026-11-30, when the user asked for far less;
+# the tufts left are a sixth of those there before, in the same places.)
+const GRASS_PER_M2 := 0.1
 const GRASS_PATCHES := {
 	"the Greywood": [0.2, false],
 	"the wood's edge": [0.6, false],
@@ -334,9 +351,999 @@ const SITE_CLEARINGS := {
 const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
+	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
 ]
-# Nor inside the town's walls and the fields' fences.
-const TOWN_CLEARING := 150.0
+# Nor inside the town's walls, nor on the open ground just outside them (the
+# wall's corners are 71 m from the middle).
+const TOWN_CLEARING := 110.0
+
+# --- Large rocks -------------------------------------------------------------------
+
+# Crags stood by hand (scripts/zone/zone_flora.gd stands them; the models are
+# tools/blender/gen_rocks.py's crag variants: 1 a tooth 9 m high at scale 1,
+# 2 a spire of 14 m, 3 a slab 15 m long and 5 high, 4 a wall 15 m long and 7
+# high, 5 a block of 4.5 m, 6 a leaning tooth of 10 m). "at" is a map point,
+# "yaw" a map turn in degrees, "scale" its size, "sink" extra metres into the
+# ground (on a slope, so its low side is not left in the air). Each is one
+# solid on both sides: it stops a body, blocks a spell and a mob's sight, and
+# is never stood on; nothing is scattered inside its footprint. The rows along
+# a cliff's foot were suggested by tools/suggest_cliff_rocks.gd, and the
+# terrain author's report fails on one that stands on a road, in a camp, in
+# the town or in swimming water.
+const ROCKS := [
+	# The foot of the Long Scar, west to east: where the cliff fades at its
+	# ends the crags carry the wall on.
+	{"at": Vector2(650, 548), "variant": 5, "yaw": 20.0, "scale": 1.5},
+	{"at": Vector2(676, 558), "variant": 1, "yaw": 75.0, "scale": 1.2},
+	{"at": Vector2(706, 554), "variant": 3, "yaw": 100.0, "scale": 1.4},
+	{"at": Vector2(772, 529), "variant": 1, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(803, 534), "variant": 5, "yaw": 310.0, "scale": 1.2},
+	{"at": Vector2(851, 555), "variant": 2, "yaw": 40.0, "scale": 1.4},
+	{"at": Vector2(962, 533), "variant": 6, "yaw": 150.0, "scale": 1.5},
+	{"at": Vector2(1012, 539), "variant": 4, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(1044, 564), "variant": 3, "yaw": 260.0, "scale": 1.3},
+	{"at": Vector2(1078, 570), "variant": 5, "yaw": 130.0, "scale": 1.6},
+	# On the Scar's lip.
+	{"at": Vector2(905, 580), "variant": 4, "yaw": 80.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(742, 600), "variant": 6, "yaw": 290.0, "scale": 0.8, "sink": 1.0},
+	# By Scar Tarn's south shore.
+	{"at": Vector2(850, 396), "variant": 5, "yaw": 60.0, "scale": 1.3},
+	{"at": Vector2(940, 402), "variant": 2, "yaw": 215.0, "scale": 1.1},
+	{"at": Vector2(952, 410), "variant": 1, "yaw": 15.0, "scale": 0.8},
+	# The Meadow Tor: crags standing together west of the tarn, the tallest
+	# about 17 m.
+	{"at": Vector2(720, 450), "variant": 6, "yaw": 0.0, "scale": 1.7},
+	{"at": Vector2(737, 459), "variant": 1, "yaw": 140.0, "scale": 1.4},
+	{"at": Vector2(706, 464), "variant": 5, "yaw": 250.0, "scale": 1.5},
+	{"at": Vector2(729, 434), "variant": 3, "yaw": 30.0, "scale": 1.2},
+	{"at": Vector2(700, 440), "variant": 4, "yaw": 200.0, "scale": 1.0},
+	# Round Watch Rock's foot (its causeway, to the north-east, is left clear),
+	# and a broken tower on its rim.
+	{"at": Vector2(560, 320), "variant": 1, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(596, 286), "variant": 3, "yaw": 185.0, "scale": 1.4},
+	{"at": Vector2(642, 310), "variant": 5, "yaw": 90.0, "scale": 1.5},
+	{"at": Vector2(568, 366), "variant": 4, "yaw": 320.0, "scale": 1.2},
+	{"at": Vector2(584, 322), "variant": 6, "yaw": 110.0, "scale": 0.7, "sink": 0.5},
+
+	# --- The rest of the zone (2026-12-01) ---
+
+	# The foot and the lip of the Giant's Steps, the lower.
+	{"at": Vector2(-1112, 546), "variant": 6, "yaw": 110.0, "scale": 1.2},
+	{"at": Vector2(-1082, 525), "variant": 2, "yaw": 210.0, "scale": 1.0},
+	{"at": Vector2(-1048, 534), "variant": 1, "yaw": 75.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-1032, 496), "variant": 1, "yaw": 245.0, "scale": 1.5},
+	{"at": Vector2(-988, 470), "variant": 2, "yaw": 60.0, "scale": 1.2},
+	{"at": Vector2(-964, 448), "variant": 6, "yaw": 330.0, "scale": 1.2},
+	{"at": Vector2(-931, 457), "variant": 6, "yaw": 260.0, "scale": 0.8, "sink": 1.0},
+	# The foot and the lip of the Giant's Steps, the upper.
+	{"at": Vector2(-1097, 639), "variant": 3, "yaw": 200.0, "scale": 1.4},
+	{"at": Vector2(-1051, 614), "variant": 1, "yaw": 180.0, "scale": 1.3},
+	{"at": Vector2(-1016, 623), "variant": 4, "yaw": 235.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-1022, 595), "variant": 1, "yaw": 65.0, "scale": 1.1},
+	{"at": Vector2(-983, 578), "variant": 4, "yaw": 220.0, "scale": 1.5},
+	{"at": Vector2(-943, 547), "variant": 1, "yaw": 110.0, "scale": 1.5},
+	{"at": Vector2(-913, 557), "variant": 1, "yaw": 355.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(-895, 517), "variant": 3, "yaw": 210.0, "scale": 1.0},
+	# Round the foot of the Anvil (its causeway, to the south-west, is left clear).
+	{"at": Vector2(-793, -469), "variant": 4, "yaw": 195.0, "scale": 1.2},
+	{"at": Vector2(-777, -518), "variant": 5, "yaw": 315.0, "scale": 1.2},
+	{"at": Vector2(-788, -567), "variant": 3, "yaw": 325.0, "scale": 1.4},
+	{"at": Vector2(-893, -531), "variant": 5, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(-872, -485), "variant": 5, "yaw": 235.0, "scale": 1.2},
+	# The foot and the lip of the Barrow Scar.
+	{"at": Vector2(-1197, -606), "variant": 6, "yaw": 135.0, "scale": 1.3},
+	{"at": Vector2(-1186, -562), "variant": 4, "yaw": 85.0, "scale": 1.2},
+	{"at": Vector2(-1209, -541), "variant": 3, "yaw": 95.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-1187, -519), "variant": 6, "yaw": 105.0, "scale": 1.5},
+	{"at": Vector2(-1176, -489), "variant": 6, "yaw": 185.0, "scale": 1.5},
+	{"at": Vector2(-1175, -428), "variant": 5, "yaw": 125.0, "scale": 1.2},
+	{"at": Vector2(-1199, -410), "variant": 2, "yaw": 355.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-1166, -370), "variant": 6, "yaw": 110.0, "scale": 1.2},
+	# The foot and the lip of the Sour Shelf.
+	{"at": Vector2(666, -847), "variant": 4, "yaw": 10.0, "scale": 1.2},
+	{"at": Vector2(636, -847), "variant": 6, "yaw": 235.0, "scale": 1.2},
+	{"at": Vector2(622, -873), "variant": 6, "yaw": 175.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(589, -847), "variant": 6, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(535, -856), "variant": 2, "yaw": 65.0, "scale": 1.3},
+	{"at": Vector2(491, -857), "variant": 1, "yaw": 245.0, "scale": 1.2},
+	{"at": Vector2(469, -884), "variant": 6, "yaw": 85.0, "scale": 0.8, "sink": 1.0},
+	{"at": Vector2(455, -857), "variant": 1, "yaw": 225.0, "scale": 1.4},
+	{"at": Vector2(422, -867), "variant": 4, "yaw": 5.0, "scale": 1.4},
+	# The foot and the lip of the Greywood Stair.
+	{"at": Vector2(-1039, 1226), "variant": 2, "yaw": 65.0, "scale": 1.0},
+	{"at": Vector2(-995, 1237), "variant": 3, "yaw": 165.0, "scale": 1.6},
+	{"at": Vector2(-980, 1266), "variant": 4, "yaw": 165.0, "scale": 0.9, "sink": 1.0},
+	{"at": Vector2(-935, 1247), "variant": 6, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(-890, 1264), "variant": 1, "yaw": 45.0, "scale": 1.2},
+	{"at": Vector2(-847, 1277), "variant": 3, "yaw": 175.0, "scale": 1.5},
+	{"at": Vector2(-834, 1306), "variant": 1, "yaw": 175.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(-810, 1286), "variant": 4, "yaw": 160.0, "scale": 1.2},
+	{"at": Vector2(-768, 1287), "variant": 1, "yaw": 290.0, "scale": 1.6},
+	# Round the foot of the Crow's Stack (its causeway, to the north, is left clear).
+	{"at": Vector2(853, 1276), "variant": 3, "yaw": 245.0, "scale": 1.1},
+	{"at": Vector2(828, 1238), "variant": 4, "yaw": 305.0, "scale": 1.2},
+	{"at": Vector2(777, 1228), "variant": 5, "yaw": 305.0, "scale": 1.4},
+	{"at": Vector2(756, 1259), "variant": 5, "yaw": 25.0, "scale": 1.1},
+	{"at": Vector2(759, 1308), "variant": 4, "yaw": 145.0, "scale": 1.5},
+
+	# The foot of the Wraith Gate cliff, north to south (clusters of tall crags,
+	# two to three times life, standing out from the face by their own width),
+	# and a few on its lip: the wall is 60 m of flat facets without them.
+	{"at": Vector2(1441, 335), "variant": 6, "yaw": 120.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1442, 280), "variant": 6, "yaw": 25.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1445, 269), "variant": 2, "yaw": 260.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(1446, 222), "variant": 2, "yaw": 70.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(1436, 208), "variant": 4, "yaw": 200.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(1443, 176), "variant": 1, "yaw": 110.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(1443, 164), "variant": 6, "yaw": 145.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1441, 122), "variant": 1, "yaw": 290.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1441, 73), "variant": 6, "yaw": 330.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(1439, 26), "variant": 4, "yaw": 195.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1442, -21), "variant": 5, "yaw": 275.0, "scale": 2.1, "sink": 1.5},
+	{"at": Vector2(1441, -79), "variant": 5, "yaw": 305.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(1437, -92), "variant": 4, "yaw": 185.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(1442, -105), "variant": 6, "yaw": 40.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1443, -129), "variant": 1, "yaw": 90.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(1442, -139), "variant": 6, "yaw": 60.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1442, -180), "variant": 1, "yaw": 230.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1445, -223), "variant": 2, "yaw": 255.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(1442, -267), "variant": 1, "yaw": 145.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1438, -277), "variant": 4, "yaw": 155.0, "scale": 2.4, "sink": 2.0},
+	{"at": Vector2(1442, -309), "variant": 6, "yaw": 95.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1444, -361), "variant": 2, "yaw": 275.0, "scale": 2.9, "sink": 1.0},
+	{"at": Vector2(1441, -371), "variant": 6, "yaw": 305.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1441, -390), "variant": 1, "yaw": 135.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(1445, -414), "variant": 2, "yaw": 325.0, "scale": 2.4, "sink": 0.5},
+	{"at": Vector2(1445, -425), "variant": 2, "yaw": 40.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(1461, 207), "variant": 3, "yaw": 265.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1461, 25), "variant": 6, "yaw": 115.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1461, -141), "variant": 1, "yaw": 345.0, "scale": 0.7, "sink": 1.0},
+	{"at": Vector2(1461, -357), "variant": 3, "yaw": 285.0, "scale": 0.8, "sink": 1.0},
+
+	# The Greywood ridge. Either side of the pass's south mouth (the pass's
+	# floor, 30 m either side of the road, is left clear).
+	{"at": Vector2(68, 787), "variant": 5, "yaw": 85.0, "scale": 1.2},
+	{"at": Vector2(118, 787), "variant": 3, "yaw": 190.0, "scale": 1.6},
+	{"at": Vector2(158, 787), "variant": 5, "yaw": 60.0, "scale": 1.1},
+	{"at": Vector2(-153, 787), "variant": 2, "yaw": 85.0, "scale": 1.4},
+	{"at": Vector2(-113, 787), "variant": 4, "yaw": 185.0, "scale": 1.2},
+	{"at": Vector2(-63, 787), "variant": 6, "yaw": 25.0, "scale": 1.5},
+	# Either side of the pass's north mouth.
+	{"at": Vector2(158, 1013), "variant": 6, "yaw": 355.0, "scale": 1.2},
+	{"at": Vector2(108, 1013), "variant": 5, "yaw": 25.0, "scale": 1.5},
+	{"at": Vector2(64, 1013), "variant": 6, "yaw": 120.0, "scale": 1.1},
+	{"at": Vector2(-75, 1013), "variant": 6, "yaw": 310.0, "scale": 1.5},
+	{"at": Vector2(-114, 1013), "variant": 3, "yaw": 335.0, "scale": 1.5},
+	{"at": Vector2(-157, 1013), "variant": 5, "yaw": 255.0, "scale": 1.6},
+	# Falls of rock along the ridge's south foot, west to east.
+	{"at": Vector2(-930, 787), "variant": 3, "yaw": 160.0, "scale": 1.2},
+	{"at": Vector2(-892, 787), "variant": 6, "yaw": 280.0, "scale": 1.4},
+	{"at": Vector2(-479, 787), "variant": 3, "yaw": 190.0, "scale": 1.0},
+	{"at": Vector2(-451, 787), "variant": 1, "yaw": 5.0, "scale": 1.1},
+	{"at": Vector2(-411, 787), "variant": 2, "yaw": 335.0, "scale": 1.4},
+	{"at": Vector2(409, 787), "variant": 3, "yaw": 160.0, "scale": 1.3},
+	{"at": Vector2(450, 787), "variant": 4, "yaw": 155.0, "scale": 1.5},
+	{"at": Vector2(490, 787), "variant": 5, "yaw": 50.0, "scale": 1.4},
+	{"at": Vector2(883, 787), "variant": 4, "yaw": 175.0, "scale": 1.2},
+	{"at": Vector2(925, 787), "variant": 5, "yaw": 290.0, "scale": 1.2},
+	{"at": Vector2(959, 787), "variant": 2, "yaw": 235.0, "scale": 1.4},
+	# And along its north foot, in the wood.
+	{"at": Vector2(686, 1013), "variant": 1, "yaw": 215.0, "scale": 1.4},
+	{"at": Vector2(642, 1013), "variant": 4, "yaw": 20.0, "scale": 1.1},
+	{"at": Vector2(609, 1013), "variant": 6, "yaw": 70.0, "scale": 1.4},
+	{"at": Vector2(-516, 1013), "variant": 2, "yaw": 265.0, "scale": 1.4},
+	{"at": Vector2(-549, 1013), "variant": 6, "yaw": 75.0, "scale": 1.2},
+	{"at": Vector2(-587, 1013), "variant": 2, "yaw": 295.0, "scale": 1.4},
+
+	# --- Tors and standing stones in the open country ---
+
+	# Near the town, where there are no cliffs (a fall from 16 m kills a level
+	# 1): the Sheepstones north-east of the walls, the Boar Stones at the
+	# thicket's edge, and the Old Men, three spires in the western fields.
+	{"at": Vector2(255, 315), "variant": 1, "yaw": 40.0, "scale": 1.3},
+	{"at": Vector2(268, 306), "variant": 5, "yaw": 130.0, "scale": 1.1},
+	{"at": Vector2(246, 327), "variant": 6, "yaw": 250.0, "scale": 1.0},
+	{"at": Vector2(262, 330), "variant": 3, "yaw": 80.0, "scale": 0.9},
+	{"at": Vector2(-255, -430), "variant": 6, "yaw": 300.0, "scale": 1.3},
+	{"at": Vector2(-268, -442), "variant": 1, "yaw": 100.0, "scale": 1.0},
+	{"at": Vector2(-243, -446), "variant": 4, "yaw": 25.0, "scale": 1.1},
+	{"at": Vector2(-440, 250), "variant": 2, "yaw": 0.0, "scale": 1.3},
+	{"at": Vector2(-452, 262), "variant": 2, "yaw": 140.0, "scale": 1.0},
+	{"at": Vector2(-431, 266), "variant": 6, "yaw": 215.0, "scale": 1.1},
+	{"at": Vector2(-446, 240), "variant": 5, "yaw": 70.0, "scale": 1.0},
+	# The Gnoll Teeth, on the flats east of the raiders, and lone stones by
+	# the east road.
+	{"at": Vector2(840, 70), "variant": 2, "yaw": 20.0, "scale": 2.2},
+	{"at": Vector2(857, 56), "variant": 1, "yaw": 160.0, "scale": 1.8},
+	{"at": Vector2(826, 60), "variant": 6, "yaw": 285.0, "scale": 1.4},
+	{"at": Vector2(848, 88), "variant": 5, "yaw": 55.0, "scale": 1.3},
+	{"at": Vector2(868, 80), "variant": 3, "yaw": 110.0, "scale": 1.1},
+	{"at": Vector2(700, -60), "variant": 6, "yaw": 190.0, "scale": 1.5},
+	{"at": Vector2(752, -246), "variant": 2, "yaw": 310.0, "scale": 1.2},
+	{"at": Vector2(960, -180), "variant": 1, "yaw": 75.0, "scale": 1.5},
+	{"at": Vector2(972, -170), "variant": 5, "yaw": 200.0, "scale": 1.0},
+	{"at": Vector2(632, -322), "variant": 3, "yaw": 35.0, "scale": 1.4},
+	{"at": Vector2(645, -312), "variant": 6, "yaw": 150.0, "scale": 1.0},
+	{"at": Vector2(1180, -420), "variant": 6, "yaw": 240.0, "scale": 1.4},
+	{"at": Vector2(1194, -430), "variant": 3, "yaw": 330.0, "scale": 1.1},
+	# The old rocks: a crescent behind Rotfang's den.
+	{"at": Vector2(120, -850), "variant": 1, "yaw": 200.0, "scale": 1.5},
+	{"at": Vector2(140, -825), "variant": 6, "yaw": 20.0, "scale": 1.4},
+	{"at": Vector2(105, -870), "variant": 3, "yaw": 290.0, "scale": 1.2},
+	{"at": Vector2(150, -800), "variant": 5, "yaw": 115.0, "scale": 1.2},
+	{"at": Vector2(5, -740), "variant": 4, "yaw": 60.0, "scale": 1.1},
+	# The Teeth: standing stones across the mouth of the war camp's vale,
+	# either side of the south road.
+	{"at": Vector2(10, -1135), "variant": 2, "yaw": 0.0, "scale": 1.6},
+	{"at": Vector2(-45, -1150), "variant": 2, "yaw": 95.0, "scale": 1.3},
+	{"at": Vector2(-110, -1160), "variant": 6, "yaw": 180.0, "scale": 1.4},
+	{"at": Vector2(-180, -1150), "variant": 2, "yaw": 230.0, "scale": 1.1},
+	{"at": Vector2(120, -1105), "variant": 2, "yaw": 45.0, "scale": 1.5},
+	{"at": Vector2(175, -1090), "variant": 1, "yaw": 310.0, "scale": 1.3},
+	{"at": Vector2(240, -1085), "variant": 2, "yaw": 160.0, "scale": 1.2},
+	# The southern steppe.
+	{"at": Vector2(-330, -960), "variant": 6, "yaw": 85.0, "scale": 1.5},
+	{"at": Vector2(-318, -974), "variant": 5, "yaw": 260.0, "scale": 1.2},
+	{"at": Vector2(-344, -972), "variant": 1, "yaw": 140.0, "scale": 1.1},
+	{"at": Vector2(420, -1130), "variant": 1, "yaw": 15.0, "scale": 1.4},
+	{"at": Vector2(432, -1140), "variant": 3, "yaw": 100.0, "scale": 1.1},
+	# The western hills: the Crown on the skyline north of the barrow (its
+	# spire about 30 m, the tallest rock in the zone), and a pair on the hills'
+	# south flank.
+	{"at": Vector2(-1600, 330), "variant": 2, "yaw": 0.0, "scale": 2.3},
+	{"at": Vector2(-1616, 344), "variant": 1, "yaw": 120.0, "scale": 2.0},
+	{"at": Vector2(-1586, 346), "variant": 6, "yaw": 240.0, "scale": 1.9},
+	{"at": Vector2(-1606, 316), "variant": 3, "yaw": 60.0, "scale": 1.2},
+	{"at": Vector2(-1560, -420), "variant": 1, "yaw": 330.0, "scale": 1.5},
+	{"at": Vector2(-1548, -430), "variant": 5, "yaw": 90.0, "scale": 1.2},
+	# The northern meadows, between the roads and the ridge.
+	{"at": Vector2(330, 620), "variant": 1, "yaw": 170.0, "scale": 1.4},
+	{"at": Vector2(344, 630), "variant": 6, "yaw": 290.0, "scale": 1.1},
+	{"at": Vector2(318, 634), "variant": 5, "yaw": 45.0, "scale": 1.1},
+	{"at": Vector2(-380, 520), "variant": 2, "yaw": 210.0, "scale": 1.4},
+	{"at": Vector2(-392, 530), "variant": 5, "yaw": 320.0, "scale": 1.2},
+	# In the Greywood: the Grey Sisters west of the crypt, a tor east of the
+	# road, and a pair beside the road up the north arm.
+	{"at": Vector2(-360, 1290), "variant": 2, "yaw": 30.0, "scale": 1.8},
+	{"at": Vector2(-372, 1302), "variant": 1, "yaw": 150.0, "scale": 1.4},
+	{"at": Vector2(-348, 1304), "variant": 6, "yaw": 265.0, "scale": 1.3},
+	{"at": Vector2(-366, 1276), "variant": 5, "yaw": 80.0, "scale": 1.1},
+	{"at": Vector2(470, 1180), "variant": 1, "yaw": 10.0, "scale": 1.5},
+	{"at": Vector2(484, 1192), "variant": 3, "yaw": 125.0, "scale": 1.2},
+	{"at": Vector2(458, 1194), "variant": 6, "yaw": 230.0, "scale": 1.3},
+	{"at": Vector2(-78, 1700), "variant": 2, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(-90, 1712), "variant": 6, "yaw": 60.0, "scale": 1.1},
+
+	# --- The mountains' foot at the ends of the roads ---
+
+	# The east arm: a tor north of the road, and rock either side of the door.
+	{"at": Vector2(1640, -695), "variant": 1, "yaw": 50.0, "scale": 1.5},
+	{"at": Vector2(1655, -705), "variant": 6, "yaw": 190.0, "scale": 1.2},
+	{"at": Vector2(1628, -708), "variant": 5, "yaw": 300.0, "scale": 1.2},
+	{"at": Vector2(1892, -858), "variant": 1, "yaw": 95.0, "scale": 1.4},
+	{"at": Vector2(1882, -944), "variant": 6, "yaw": 275.0, "scale": 1.5},
+	{"at": Vector2(1858, -955), "variant": 3, "yaw": 15.0, "scale": 1.2},
+	{"at": Vector2(1862, -800), "variant": 5, "yaw": 140.0, "scale": 1.3},
+	# The north door.
+	{"at": Vector2(-60, 1876), "variant": 1, "yaw": 200.0, "scale": 1.4},
+	{"at": Vector2(62, 1875), "variant": 6, "yaw": 340.0, "scale": 1.3},
+	{"at": Vector2(-104, 1850), "variant": 3, "yaw": 90.0, "scale": 1.2},
+	{"at": Vector2(106, 1846), "variant": 5, "yaw": 250.0, "scale": 1.3},
+	{"at": Vector2(-134, 1800), "variant": 4, "yaw": 85.0, "scale": 1.1},
+	{"at": Vector2(134, 1795), "variant": 1, "yaw": 15.0, "scale": 1.2},
+	# The south door.
+	{"at": Vector2(42, -1845), "variant": 1, "yaw": 120.0, "scale": 1.4},
+	{"at": Vector2(158, -1842), "variant": 6, "yaw": 30.0, "scale": 1.4},
+	{"at": Vector2(-28, -1840), "variant": 5, "yaw": 210.0, "scale": 1.3},
+	{"at": Vector2(228, -1832), "variant": 3, "yaw": 175.0, "scale": 1.2},
+	# FOOT_BEGIN: clusters of crags all round the mountains' foot, breaking up
+	# the cliff that closes the zone. Written by tools/suggest_cliff_rocks.gd
+	# (foot mode); run it again rather than editing these rows by hand.
+	{"at": Vector2(150, 776), "variant": 3, "yaw": 160.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(184, 783), "variant": 5, "yaw": 165.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(208, 785), "variant": 2, "yaw": 165.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(291, 783), "variant": 6, "yaw": 150.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(303, 783), "variant": 5, "yaw": 265.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(306, 779), "variant": 5, "yaw": 185.0, "scale": 3.2, "sink": 2.0},
+	{"at": Vector2(320, 782), "variant": 6, "yaw": 340.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(368, 780), "variant": 5, "yaw": 115.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(473, 775), "variant": 3, "yaw": 165.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(572, 776), "variant": 3, "yaw": 190.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(587, 782), "variant": 1, "yaw": 50.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(597, 781), "variant": 1, "yaw": 295.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(632, 785), "variant": 2, "yaw": 250.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(652, 784), "variant": 1, "yaw": 205.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(722, 779), "variant": 3, "yaw": 200.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(735, 786), "variant": 2, "yaw": 225.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(741, 784), "variant": 6, "yaw": 295.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(745, 781), "variant": 1, "yaw": 125.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(753, 783), "variant": 5, "yaw": 5.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(806, 782), "variant": 5, "yaw": 150.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(826, 777), "variant": 3, "yaw": 180.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(835, 784), "variant": 2, "yaw": 315.0, "scale": 3.2, "sink": 1.0},
+	{"at": Vector2(911, 777), "variant": 3, "yaw": 175.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(926, 780), "variant": 5, "yaw": 145.0, "scale": 2.9, "sink": 2.0},
+	{"at": Vector2(939, 785), "variant": 2, "yaw": 80.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(1034, 782), "variant": 6, "yaw": 295.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1114, 776), "variant": 4, "yaw": 185.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(1126, 784), "variant": 1, "yaw": 145.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1143, 781), "variant": 6, "yaw": 95.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1222, 782), "variant": 1, "yaw": 110.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1242, 775), "variant": 4, "yaw": 165.0, "scale": 2.9, "sink": 3.0},
+	{"at": Vector2(1281, 777), "variant": 5, "yaw": 100.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(1286, 777), "variant": 6, "yaw": 190.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1295, 775), "variant": 1, "yaw": 75.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1301, 773), "variant": 1, "yaw": 250.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1308, 764), "variant": 3, "yaw": 195.0, "scale": 3.2, "sink": 3.0},
+	{"at": Vector2(1340, 762), "variant": 5, "yaw": 85.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(1352, 760), "variant": 1, "yaw": 305.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1359, 760), "variant": 2, "yaw": 45.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(1383, 748), "variant": 1, "yaw": 220.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1473, 682), "variant": 1, "yaw": 170.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(1524, 625), "variant": 1, "yaw": 115.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1531, 619), "variant": 1, "yaw": 50.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1533, 607), "variant": 4, "yaw": 245.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(1537, 604), "variant": 4, "yaw": 220.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(1548, 599), "variant": 4, "yaw": 245.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(1570, 581), "variant": 4, "yaw": 210.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(1569, 577), "variant": 3, "yaw": 220.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(1579, 576), "variant": 6, "yaw": 15.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1588, 573), "variant": 2, "yaw": 225.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(1593, 567), "variant": 1, "yaw": 320.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1664, 513), "variant": 1, "yaw": 15.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1728, 470), "variant": 5, "yaw": 140.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1739, 458), "variant": 3, "yaw": 225.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(1809, 384), "variant": 2, "yaw": 160.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(1837, 320), "variant": 5, "yaw": 125.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1841, 311), "variant": 6, "yaw": 65.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1836, 300), "variant": 4, "yaw": 275.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(1847, 292), "variant": 6, "yaw": 170.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(1847, 284), "variant": 1, "yaw": 200.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(1855, 259), "variant": 6, "yaw": 230.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1850, 254), "variant": 3, "yaw": 245.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1851, 245), "variant": 3, "yaw": 270.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(1850, 233), "variant": 3, "yaw": 250.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(1858, 230), "variant": 1, "yaw": 270.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(1859, 200), "variant": 3, "yaw": 285.0, "scale": 2.0, "sink": 2.0},
+	{"at": Vector2(1870, 106), "variant": 6, "yaw": 130.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1871, 94), "variant": 6, "yaw": 0.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(1871, 82), "variant": 1, "yaw": 190.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(1866, 74), "variant": 3, "yaw": 255.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(1874, 22), "variant": 6, "yaw": 55.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(1873, 12), "variant": 1, "yaw": 15.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(1876, 1), "variant": 6, "yaw": 155.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(1871, -11), "variant": 3, "yaw": 290.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1871, -100), "variant": 5, "yaw": 260.0, "scale": 3.2, "sink": 2.0},
+	{"at": Vector2(1874, -107), "variant": 6, "yaw": 95.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1875, -114), "variant": 1, "yaw": 345.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1874, -127), "variant": 6, "yaw": 70.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1875, -134), "variant": 6, "yaw": 285.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(1872, -223), "variant": 2, "yaw": 355.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(1867, -241), "variant": 5, "yaw": 325.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(1860, -313), "variant": 6, "yaw": 190.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1857, -330), "variant": 6, "yaw": 165.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1856, -341), "variant": 6, "yaw": 30.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1826, -429), "variant": 4, "yaw": 295.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(1830, -441), "variant": 2, "yaw": 335.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(1823, -450), "variant": 1, "yaw": 180.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(1821, -450), "variant": 3, "yaw": 270.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(1817, -462), "variant": 1, "yaw": 350.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1799, -491), "variant": 5, "yaw": 200.0, "scale": 2.1, "sink": 1.5},
+	{"at": Vector2(1785, -505), "variant": 4, "yaw": 280.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(1750, -567), "variant": 4, "yaw": 275.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(1772, -648), "variant": 1, "yaw": 240.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(1775, -654), "variant": 5, "yaw": 295.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1782, -665), "variant": 6, "yaw": 300.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(1778, -673), "variant": 3, "yaw": 235.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(1815, -722), "variant": 1, "yaw": 330.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1861, -791), "variant": 1, "yaw": 45.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1872, -807), "variant": 1, "yaw": 100.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1875, -813), "variant": 6, "yaw": 255.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1758, -985), "variant": 4, "yaw": 355.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(1740, -989), "variant": 1, "yaw": 25.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1668, -982), "variant": 3, "yaw": 5.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1654, -983), "variant": 5, "yaw": 70.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(1647, -983), "variant": 1, "yaw": 115.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(1637, -977), "variant": 5, "yaw": 320.0, "scale": 3.1, "sink": 2.0},
+	{"at": Vector2(1605, -969), "variant": 5, "yaw": 170.0, "scale": 2.9, "sink": 2.0},
+	{"at": Vector2(1594, -968), "variant": 5, "yaw": 155.0, "scale": 2.1, "sink": 1.5},
+	{"at": Vector2(1588, -966), "variant": 1, "yaw": 110.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1581, -962), "variant": 5, "yaw": 315.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1577, -962), "variant": 5, "yaw": 220.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(1530, -946), "variant": 2, "yaw": 285.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(1475, -920), "variant": 5, "yaw": 20.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1466, -919), "variant": 1, "yaw": 335.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(1456, -914), "variant": 4, "yaw": 15.0, "scale": 2.0, "sink": 2.0},
+	{"at": Vector2(1449, -916), "variant": 1, "yaw": 250.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1438, -915), "variant": 1, "yaw": 340.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1354, -909), "variant": 5, "yaw": 45.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(1344, -908), "variant": 1, "yaw": 70.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1338, -904), "variant": 4, "yaw": 5.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(1331, -910), "variant": 5, "yaw": 190.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(1325, -910), "variant": 5, "yaw": 240.0, "scale": 2.3, "sink": 1.5},
+	{"at": Vector2(1260, -924), "variant": 6, "yaw": 250.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1258, -922), "variant": 1, "yaw": 150.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1250, -924), "variant": 5, "yaw": 65.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(1237, -923), "variant": 5, "yaw": 115.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1229, -924), "variant": 4, "yaw": 340.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(1144, -931), "variant": 4, "yaw": 15.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(1138, -936), "variant": 6, "yaw": 235.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1128, -936), "variant": 1, "yaw": 355.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1116, -937), "variant": 6, "yaw": 50.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1063, -943), "variant": 1, "yaw": 210.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(1003, -947), "variant": 6, "yaw": 325.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(981, -946), "variant": 3, "yaw": 15.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(944, -959), "variant": 2, "yaw": 95.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(929, -958), "variant": 1, "yaw": 35.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(844, -980), "variant": 1, "yaw": 15.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(832, -987), "variant": 2, "yaw": 220.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(826, -985), "variant": 1, "yaw": 340.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(816, -988), "variant": 6, "yaw": 140.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(726, -1018), "variant": 5, "yaw": 325.0, "scale": 3.1, "sink": 2.0},
+	{"at": Vector2(716, -1027), "variant": 6, "yaw": 350.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(655, -1063), "variant": 5, "yaw": 20.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(646, -1067), "variant": 5, "yaw": 95.0, "scale": 2.3, "sink": 1.5},
+	{"at": Vector2(640, -1074), "variant": 5, "yaw": 165.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(632, -1075), "variant": 5, "yaw": 35.0, "scale": 3.1, "sink": 2.0},
+	{"at": Vector2(629, -1084), "variant": 6, "yaw": 195.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(603, -1111), "variant": 2, "yaw": 285.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(587, -1116), "variant": 4, "yaw": 320.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(584, -1130), "variant": 6, "yaw": 95.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(550, -1222), "variant": 6, "yaw": 145.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(543, -1237), "variant": 3, "yaw": 295.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(546, -1245), "variant": 2, "yaw": 105.0, "scale": 2.4, "sink": 0.5},
+	{"at": Vector2(529, -1333), "variant": 3, "yaw": 290.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(535, -1342), "variant": 6, "yaw": 75.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(535, -1348), "variant": 1, "yaw": 75.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(538, -1357), "variant": 2, "yaw": 0.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(533, -1367), "variant": 4, "yaw": 285.0, "scale": 1.9, "sink": 1.5},
+	{"at": Vector2(540, -1451), "variant": 3, "yaw": 270.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(543, -1454), "variant": 1, "yaw": 115.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(545, -1469), "variant": 1, "yaw": 320.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(539, -1475), "variant": 3, "yaw": 270.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(545, -1481), "variant": 1, "yaw": 60.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(538, -1534), "variant": 3, "yaw": 260.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(543, -1541), "variant": 4, "yaw": 265.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(542, -1557), "variant": 3, "yaw": 290.0, "scale": 1.6, "sink": 1.5},
+	{"at": Vector2(529, -1605), "variant": 4, "yaw": 290.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(525, -1622), "variant": 5, "yaw": 70.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(521, -1637), "variant": 5, "yaw": 25.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(476, -1705), "variant": 1, "yaw": 125.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(468, -1709), "variant": 5, "yaw": 330.0, "scale": 3.2, "sink": 2.0},
+	{"at": Vector2(459, -1717), "variant": 3, "yaw": 305.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(456, -1729), "variant": 2, "yaw": 275.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(432, -1746), "variant": 5, "yaw": 160.0, "scale": 2.1, "sink": 1.5},
+	{"at": Vector2(417, -1752), "variant": 3, "yaw": 330.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(412, -1762), "variant": 1, "yaw": 110.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(329, -1801), "variant": 4, "yaw": 335.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(322, -1805), "variant": 5, "yaw": 285.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(320, -1802), "variant": 4, "yaw": 325.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(308, -1810), "variant": 1, "yaw": 200.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(304, -1814), "variant": 6, "yaw": 305.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(256, -1826), "variant": 1, "yaw": 140.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(250, -1823), "variant": 4, "yaw": 350.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(239, -1831), "variant": 2, "yaw": 30.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(227, -1831), "variant": 6, "yaw": 300.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(188, -1834), "variant": 3, "yaw": 325.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-16, -1840), "variant": 5, "yaw": 95.0, "scale": 2.3, "sink": 1.5},
+	{"at": Vector2(-25, -1838), "variant": 3, "yaw": 25.0, "scale": 1.6, "sink": 1.5},
+	{"at": Vector2(-34, -1836), "variant": 3, "yaw": 25.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-41, -1840), "variant": 1, "yaw": 330.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-51, -1836), "variant": 5, "yaw": 0.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(-96, -1832), "variant": 2, "yaw": 200.0, "scale": 2.6, "sink": 0.5},
+	{"at": Vector2(-172, -1815), "variant": 2, "yaw": 105.0, "scale": 3.1, "sink": 1.0},
+	{"at": Vector2(-180, -1808), "variant": 4, "yaw": 35.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-195, -1805), "variant": 1, "yaw": 75.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-237, -1785), "variant": 5, "yaw": 70.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(-250, -1773), "variant": 3, "yaw": 50.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(-295, -1751), "variant": 5, "yaw": 5.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-306, -1742), "variant": 1, "yaw": 180.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-350, -1674), "variant": 4, "yaw": 75.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-372, -1609), "variant": 4, "yaw": 60.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(-379, -1598), "variant": 4, "yaw": 70.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-385, -1587), "variant": 1, "yaw": 245.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-384, -1529), "variant": 4, "yaw": 110.0, "scale": 3.2, "sink": 3.0},
+	{"at": Vector2(-395, -1517), "variant": 2, "yaw": 70.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(-389, -1511), "variant": 4, "yaw": 80.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-394, -1500), "variant": 2, "yaw": 195.0, "scale": 3.1, "sink": 1.0},
+	{"at": Vector2(-388, -1493), "variant": 4, "yaw": 85.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(-378, -1408), "variant": 4, "yaw": 90.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-380, -1396), "variant": 6, "yaw": 330.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-376, -1391), "variant": 4, "yaw": 80.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-374, -1376), "variant": 3, "yaw": 110.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-374, -1307), "variant": 1, "yaw": 80.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(-378, -1290), "variant": 2, "yaw": 105.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(-370, -1276), "variant": 4, "yaw": 90.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(-391, -1218), "variant": 1, "yaw": 90.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-399, -1197), "variant": 5, "yaw": 160.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-413, -1162), "variant": 5, "yaw": 250.0, "scale": 2.3, "sink": 1.5},
+	{"at": Vector2(-420, -1147), "variant": 4, "yaw": 60.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-430, -1138), "variant": 5, "yaw": 290.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-453, -1106), "variant": 6, "yaw": 5.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-462, -1096), "variant": 6, "yaw": 270.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-468, -1086), "variant": 6, "yaw": 140.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-487, -1061), "variant": 5, "yaw": 315.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-489, -1060), "variant": 5, "yaw": 205.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(-500, -1046), "variant": 3, "yaw": 70.0, "scale": 2.0, "sink": 2.0},
+	{"at": Vector2(-504, -1042), "variant": 3, "yaw": 55.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-574, -978), "variant": 5, "yaw": 50.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(-583, -974), "variant": 1, "yaw": 215.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-583, -964), "variant": 4, "yaw": 25.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(-593, -963), "variant": 1, "yaw": 270.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-616, -938), "variant": 3, "yaw": 20.0, "scale": 2.9, "sink": 3.0},
+	{"at": Vector2(-630, -940), "variant": 2, "yaw": 75.0, "scale": 2.1, "sink": 0.5},
+	{"at": Vector2(-636, -933), "variant": 6, "yaw": 295.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-645, -920), "variant": 3, "yaw": 50.0, "scale": 2.4, "sink": 2.0},
+	{"at": Vector2(-701, -891), "variant": 6, "yaw": 60.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-708, -888), "variant": 2, "yaw": 260.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(-710, -884), "variant": 6, "yaw": 205.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-716, -871), "variant": 3, "yaw": 10.0, "scale": 3.2, "sink": 3.0},
+	{"at": Vector2(-721, -875), "variant": 3, "yaw": 10.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-776, -849), "variant": 1, "yaw": 195.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(-785, -842), "variant": 5, "yaw": 5.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(-790, -837), "variant": 4, "yaw": 15.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-799, -836), "variant": 5, "yaw": 30.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(-810, -831), "variant": 1, "yaw": 320.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-885, -803), "variant": 1, "yaw": 210.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-906, -792), "variant": 3, "yaw": 25.0, "scale": 1.6, "sink": 1.5},
+	{"at": Vector2(-988, -769), "variant": 1, "yaw": 310.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1006, -762), "variant": 4, "yaw": 5.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-1084, -752), "variant": 1, "yaw": 310.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1093, -744), "variant": 3, "yaw": 355.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(-1108, -748), "variant": 6, "yaw": 300.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(-1115, -745), "variant": 4, "yaw": 5.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-1117, -746), "variant": 3, "yaw": 15.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-1203, -741), "variant": 5, "yaw": 140.0, "scale": 2.9, "sink": 2.0},
+	{"at": Vector2(-1210, -747), "variant": 2, "yaw": 275.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(-1222, -746), "variant": 2, "yaw": 145.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(-1226, -744), "variant": 1, "yaw": 290.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-1238, -746), "variant": 2, "yaw": 165.0, "scale": 3.0, "sink": 1.0},
+	{"at": Vector2(-1292, -743), "variant": 4, "yaw": 345.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-1299, -747), "variant": 1, "yaw": 285.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(-1311, -750), "variant": 2, "yaw": 160.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(-1317, -746), "variant": 4, "yaw": 355.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-1401, -751), "variant": 2, "yaw": 100.0, "scale": 3.0, "sink": 1.0},
+	{"at": Vector2(-1415, -741), "variant": 4, "yaw": 345.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-1427, -744), "variant": 4, "yaw": 25.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-1494, -739), "variant": 1, "yaw": 195.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(-1495, -737), "variant": 6, "yaw": 330.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1508, -733), "variant": 4, "yaw": 30.0, "scale": 1.6, "sink": 1.5},
+	{"at": Vector2(-1517, -735), "variant": 2, "yaw": 325.0, "scale": 2.4, "sink": 0.5},
+	{"at": Vector2(-1523, -730), "variant": 6, "yaw": 160.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1579, -714), "variant": 2, "yaw": 280.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(-1593, -705), "variant": 6, "yaw": 30.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(-1604, -701), "variant": 1, "yaw": 155.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-1676, -655), "variant": 4, "yaw": 25.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-1734, -611), "variant": 2, "yaw": 170.0, "scale": 2.2, "sink": 0.5},
+	{"at": Vector2(-1736, -597), "variant": 4, "yaw": 40.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(-1745, -586), "variant": 3, "yaw": 35.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(-1779, -551), "variant": 1, "yaw": 75.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-1775, -544), "variant": 4, "yaw": 65.0, "scale": 2.9, "sink": 3.0},
+	{"at": Vector2(-1783, -537), "variant": 3, "yaw": 60.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(-1791, -536), "variant": 1, "yaw": 285.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-1795, -525), "variant": 6, "yaw": 335.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(-1805, -499), "variant": 3, "yaw": 45.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(-1849, -389), "variant": 1, "yaw": 175.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-1852, -376), "variant": 3, "yaw": 75.0, "scale": 1.6, "sink": 1.5},
+	{"at": Vector2(-1859, -367), "variant": 2, "yaw": 345.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(-1873, -279), "variant": 1, "yaw": 75.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-1874, -266), "variant": 6, "yaw": 190.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(-1871, -256), "variant": 3, "yaw": 65.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(-1885, -189), "variant": 6, "yaw": 290.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(-1887, -171), "variant": 1, "yaw": 185.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-1892, -96), "variant": 1, "yaw": 105.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-1884, -78), "variant": 3, "yaw": 100.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-1894, -67), "variant": 6, "yaw": 250.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-1894, 25), "variant": 6, "yaw": 25.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-1892, 35), "variant": 5, "yaw": 190.0, "scale": 2.0, "sink": 1.5},
+	{"at": Vector2(-1895, 46), "variant": 2, "yaw": 230.0, "scale": 1.9, "sink": 0.5},
+	{"at": Vector2(-1889, 60), "variant": 3, "yaw": 115.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-1890, 86), "variant": 6, "yaw": 165.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-1889, 99), "variant": 1, "yaw": 215.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1890, 113), "variant": 1, "yaw": 95.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-1880, 203), "variant": 1, "yaw": 230.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-1882, 215), "variant": 2, "yaw": 160.0, "scale": 1.7, "sink": 0.5},
+	{"at": Vector2(-1871, 222), "variant": 4, "yaw": 120.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(-1872, 263), "variant": 6, "yaw": 230.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-1855, 332), "variant": 6, "yaw": 140.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-1846, 341), "variant": 3, "yaw": 120.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-1853, 351), "variant": 2, "yaw": 200.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(-1844, 358), "variant": 3, "yaw": 130.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(-1814, 443), "variant": 3, "yaw": 100.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-1786, 491), "variant": 3, "yaw": 105.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(-1734, 567), "variant": 4, "yaw": 140.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-1721, 582), "variant": 1, "yaw": 40.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(-1645, 644), "variant": 6, "yaw": 80.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(-1638, 652), "variant": 2, "yaw": 240.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(-1628, 654), "variant": 1, "yaw": 355.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(-1622, 659), "variant": 6, "yaw": 200.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-1619, 663), "variant": 2, "yaw": 190.0, "scale": 3.0, "sink": 1.0},
+	{"at": Vector2(-1554, 696), "variant": 1, "yaw": 320.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-1533, 706), "variant": 6, "yaw": 15.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(-1479, 732), "variant": 1, "yaw": 80.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(-1418, 745), "variant": 4, "yaw": 185.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(-1407, 753), "variant": 5, "yaw": 275.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(-1397, 755), "variant": 5, "yaw": 250.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-1343, 771), "variant": 2, "yaw": 345.0, "scale": 3.0, "sink": 1.0},
+	{"at": Vector2(-1283, 775), "variant": 3, "yaw": 165.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(-1189, 779), "variant": 4, "yaw": 185.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-1176, 777), "variant": 4, "yaw": 165.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-1168, 780), "variant": 3, "yaw": 160.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-1155, 776), "variant": 4, "yaw": 200.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(-1110, 784), "variant": 6, "yaw": 10.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-1094, 779), "variant": 3, "yaw": 175.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-1085, 778), "variant": 3, "yaw": 195.0, "scale": 2.4, "sink": 2.0},
+	{"at": Vector2(-1008, 782), "variant": 6, "yaw": 295.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-986, 781), "variant": 6, "yaw": 210.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(-921, 781), "variant": 5, "yaw": 280.0, "scale": 2.5, "sink": 1.5},
+	{"at": Vector2(-818, 784), "variant": 2, "yaw": 115.0, "scale": 2.9, "sink": 1.0},
+	{"at": Vector2(-808, 779), "variant": 3, "yaw": 195.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-798, 775), "variant": 4, "yaw": 190.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-797, 784), "variant": 6, "yaw": 35.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-786, 780), "variant": 4, "yaw": 180.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-725, 777), "variant": 4, "yaw": 155.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-713, 782), "variant": 1, "yaw": 140.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-705, 781), "variant": 1, "yaw": 25.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(-622, 780), "variant": 4, "yaw": 180.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-614, 780), "variant": 4, "yaw": 165.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-598, 786), "variant": 2, "yaw": 40.0, "scale": 1.6, "sink": 0.5},
+	{"at": Vector2(-588, 785), "variant": 2, "yaw": 230.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(-516, 783), "variant": 5, "yaw": 250.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-416, 777), "variant": 4, "yaw": 160.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-391, 783), "variant": 6, "yaw": 105.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-334, 781), "variant": 3, "yaw": 190.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-326, 784), "variant": 6, "yaw": 165.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-308, 785), "variant": 2, "yaw": 150.0, "scale": 2.7, "sink": 0.5},
+	{"at": Vector2(-252, 783), "variant": 6, "yaw": 160.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(-241, 785), "variant": 2, "yaw": 90.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(-233, 777), "variant": 3, "yaw": 175.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-226, 780), "variant": 4, "yaw": 165.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-184, 1025), "variant": 3, "yaw": 20.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-191, 1021), "variant": 5, "yaw": 160.0, "scale": 3.2, "sink": 2.0},
+	{"at": Vector2(-204, 1020), "variant": 5, "yaw": 265.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(-250, 1019), "variant": 1, "yaw": 265.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(-263, 1025), "variant": 4, "yaw": 10.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-267, 1018), "variant": 6, "yaw": 255.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-275, 1017), "variant": 6, "yaw": 110.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-287, 1017), "variant": 6, "yaw": 265.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-368, 1016), "variant": 1, "yaw": 295.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-390, 1022), "variant": 4, "yaw": 360.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-494, 1026), "variant": 4, "yaw": 0.0, "scale": 3.2, "sink": 3.0},
+	{"at": Vector2(-516, 1016), "variant": 1, "yaw": 80.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-609, 1021), "variant": 4, "yaw": 15.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(-620, 1019), "variant": 3, "yaw": 355.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-626, 1018), "variant": 6, "yaw": 340.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-640, 1018), "variant": 1, "yaw": 190.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-709, 1018), "variant": 1, "yaw": 225.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-833, 1014), "variant": 2, "yaw": 245.0, "scale": 1.7, "sink": 0.5},
+	{"at": Vector2(-950, 1022), "variant": 3, "yaw": 360.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(-970, 1026), "variant": 4, "yaw": 5.0, "scale": 3.2, "sink": 3.0},
+	{"at": Vector2(-976, 1018), "variant": 1, "yaw": 125.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-1018, 1017), "variant": 6, "yaw": 100.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(-1040, 1015), "variant": 2, "yaw": 100.0, "scale": 2.6, "sink": 0.5},
+	{"at": Vector2(-1106, 1019), "variant": 1, "yaw": 205.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(-1117, 1019), "variant": 1, "yaw": 305.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(-1131, 1016), "variant": 6, "yaw": 225.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-1157, 1016), "variant": 6, "yaw": 340.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-1224, 1019), "variant": 4, "yaw": 5.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-1281, 1044), "variant": 1, "yaw": 335.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-1289, 1056), "variant": 2, "yaw": 235.0, "scale": 2.4, "sink": 0.5},
+	{"at": Vector2(-1290, 1073), "variant": 5, "yaw": 30.0, "scale": 3.0, "sink": 2.0},
+	{"at": Vector2(-1307, 1115), "variant": 2, "yaw": 10.0, "scale": 2.1, "sink": 0.5},
+	{"at": Vector2(-1304, 1118), "variant": 1, "yaw": 325.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(-1307, 1127), "variant": 6, "yaw": 130.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-1301, 1137), "variant": 3, "yaw": 85.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-1299, 1141), "variant": 4, "yaw": 100.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(-1305, 1182), "variant": 2, "yaw": 290.0, "scale": 3.0, "sink": 1.0},
+	{"at": Vector2(-1270, 1256), "variant": 4, "yaw": 130.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(-1204, 1350), "variant": 2, "yaw": 225.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(-1188, 1361), "variant": 6, "yaw": 245.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-1128, 1397), "variant": 3, "yaw": 160.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-1056, 1428), "variant": 3, "yaw": 175.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(-1039, 1441), "variant": 1, "yaw": 145.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(-1010, 1454), "variant": 1, "yaw": 95.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(-996, 1457), "variant": 6, "yaw": 170.0, "scale": 2.6, "sink": 1.0},
+	{"at": Vector2(-988, 1459), "variant": 5, "yaw": 110.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-978, 1463), "variant": 1, "yaw": 340.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-919, 1478), "variant": 1, "yaw": 50.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(-914, 1481), "variant": 6, "yaw": 35.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-900, 1477), "variant": 3, "yaw": 165.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(-892, 1484), "variant": 1, "yaw": 225.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(-887, 1486), "variant": 2, "yaw": 140.0, "scale": 3.2, "sink": 1.0},
+	{"at": Vector2(-809, 1495), "variant": 4, "yaw": 175.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-784, 1497), "variant": 3, "yaw": 190.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(-753, 1505), "variant": 2, "yaw": 320.0, "scale": 2.6, "sink": 0.5},
+	{"at": Vector2(-741, 1497), "variant": 4, "yaw": 180.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(-727, 1505), "variant": 6, "yaw": 110.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(-725, 1499), "variant": 3, "yaw": 175.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-695, 1507), "variant": 1, "yaw": 345.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-672, 1510), "variant": 2, "yaw": 245.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(-619, 1507), "variant": 3, "yaw": 190.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(-506, 1507), "variant": 3, "yaw": 165.0, "scale": 2.5, "sink": 2.5},
+	{"at": Vector2(-493, 1510), "variant": 5, "yaw": 205.0, "scale": 3.0, "sink": 2.0},
+	{"at": Vector2(-425, 1513), "variant": 1, "yaw": 335.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(-414, 1506), "variant": 4, "yaw": 190.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(-399, 1516), "variant": 6, "yaw": 220.0, "scale": 1.9, "sink": 1.0},
+	{"at": Vector2(-305, 1527), "variant": 4, "yaw": 180.0, "scale": 2.1, "sink": 2.0},
+	{"at": Vector2(-217, 1565), "variant": 4, "yaw": 120.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(-212, 1570), "variant": 4, "yaw": 110.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(-207, 1582), "variant": 1, "yaw": 335.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(-202, 1581), "variant": 3, "yaw": 115.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(-201, 1592), "variant": 2, "yaw": 150.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(-161, 1667), "variant": 6, "yaw": 125.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(-159, 1679), "variant": 1, "yaw": 205.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(-156, 1689), "variant": 6, "yaw": 30.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(-157, 1695), "variant": 1, "yaw": 195.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(-155, 1698), "variant": 5, "yaw": 165.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(-144, 1761), "variant": 4, "yaw": 105.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(-143, 1779), "variant": 6, "yaw": 90.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(116, 1831), "variant": 1, "yaw": 315.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(119, 1826), "variant": 4, "yaw": 250.0, "scale": 1.8, "sink": 1.5},
+	{"at": Vector2(120, 1814), "variant": 4, "yaw": 250.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(128, 1812), "variant": 5, "yaw": 180.0, "scale": 2.1, "sink": 1.5},
+	{"at": Vector2(131, 1807), "variant": 6, "yaw": 275.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(145, 1761), "variant": 6, "yaw": 325.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(147, 1751), "variant": 2, "yaw": 5.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(141, 1736), "variant": 4, "yaw": 255.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(169, 1644), "variant": 2, "yaw": 25.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(169, 1636), "variant": 1, "yaw": 125.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(173, 1627), "variant": 1, "yaw": 215.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(174, 1626), "variant": 6, "yaw": 85.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(174, 1610), "variant": 4, "yaw": 230.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(220, 1551), "variant": 4, "yaw": 205.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(235, 1540), "variant": 3, "yaw": 205.0, "scale": 3.1, "sink": 3.0},
+	{"at": Vector2(250, 1541), "variant": 6, "yaw": 315.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(318, 1513), "variant": 6, "yaw": 355.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(407, 1489), "variant": 6, "yaw": 65.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(424, 1483), "variant": 3, "yaw": 190.0, "scale": 2.4, "sink": 2.5},
+	{"at": Vector2(438, 1479), "variant": 4, "yaw": 195.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(501, 1479), "variant": 6, "yaw": 215.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(520, 1476), "variant": 6, "yaw": 190.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(599, 1469), "variant": 5, "yaw": 210.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(608, 1472), "variant": 6, "yaw": 270.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(618, 1471), "variant": 6, "yaw": 110.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(630, 1464), "variant": 4, "yaw": 205.0, "scale": 2.4, "sink": 2.0},
+	{"at": Vector2(664, 1463), "variant": 5, "yaw": 275.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(674, 1461), "variant": 4, "yaw": 195.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(687, 1463), "variant": 6, "yaw": 145.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(746, 1458), "variant": 6, "yaw": 40.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(763, 1458), "variant": 5, "yaw": 30.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(779, 1450), "variant": 3, "yaw": 165.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(834, 1453), "variant": 6, "yaw": 255.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(848, 1455), "variant": 2, "yaw": 70.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(861, 1450), "variant": 5, "yaw": 210.0, "scale": 2.7, "sink": 1.5},
+	{"at": Vector2(935, 1438), "variant": 4, "yaw": 210.0, "scale": 2.4, "sink": 2.0},
+	{"at": Vector2(953, 1437), "variant": 4, "yaw": 180.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(960, 1438), "variant": 1, "yaw": 165.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(1052, 1406), "variant": 3, "yaw": 225.0, "scale": 1.9, "sink": 2.0},
+	{"at": Vector2(1062, 1408), "variant": 2, "yaw": 175.0, "scale": 2.1, "sink": 0.5},
+	{"at": Vector2(1064, 1405), "variant": 1, "yaw": 120.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(1073, 1400), "variant": 6, "yaw": 215.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(1082, 1395), "variant": 5, "yaw": 85.0, "scale": 2.2, "sink": 1.5},
+	{"at": Vector2(1109, 1382), "variant": 5, "yaw": 195.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1157, 1355), "variant": 1, "yaw": 160.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(1163, 1346), "variant": 5, "yaw": 95.0, "scale": 2.9, "sink": 2.0},
+	{"at": Vector2(1169, 1341), "variant": 3, "yaw": 230.0, "scale": 2.0, "sink": 2.0},
+	{"at": Vector2(1174, 1333), "variant": 4, "yaw": 220.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(1187, 1330), "variant": 1, "yaw": 335.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(1237, 1290), "variant": 6, "yaw": 85.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1243, 1279), "variant": 6, "yaw": 295.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(1252, 1270), "variant": 6, "yaw": 45.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1255, 1262), "variant": 4, "yaw": 215.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1285, 1229), "variant": 1, "yaw": 195.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(1297, 1206), "variant": 6, "yaw": 335.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(1306, 1172), "variant": 1, "yaw": 300.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(1305, 1163), "variant": 1, "yaw": 210.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1307, 1160), "variant": 6, "yaw": 200.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1309, 1147), "variant": 6, "yaw": 170.0, "scale": 1.8, "sink": 1.0},
+	{"at": Vector2(1298, 1086), "variant": 1, "yaw": 230.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(1291, 1078), "variant": 3, "yaw": 270.0, "scale": 2.6, "sink": 2.5},
+	{"at": Vector2(1296, 1073), "variant": 6, "yaw": 140.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(1291, 1064), "variant": 6, "yaw": 20.0, "scale": 3.0, "sink": 1.5},
+	{"at": Vector2(1292, 1059), "variant": 2, "yaw": 165.0, "scale": 2.8, "sink": 1.0},
+	{"at": Vector2(1266, 1035), "variant": 3, "yaw": 300.0, "scale": 2.7, "sink": 2.5},
+	{"at": Vector2(1255, 1018), "variant": 2, "yaw": 160.0, "scale": 2.0, "sink": 0.5},
+	{"at": Vector2(1169, 1019), "variant": 1, "yaw": 255.0, "scale": 3.1, "sink": 1.5},
+	{"at": Vector2(1159, 1016), "variant": 6, "yaw": 255.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(1149, 1018), "variant": 1, "yaw": 150.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(1141, 1019), "variant": 5, "yaw": 230.0, "scale": 2.4, "sink": 1.5},
+	{"at": Vector2(1108, 1018), "variant": 1, "yaw": 215.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(1088, 1021), "variant": 3, "yaw": 355.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(1018, 1015), "variant": 2, "yaw": 275.0, "scale": 2.3, "sink": 0.5},
+	{"at": Vector2(1007, 1016), "variant": 6, "yaw": 105.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(994, 1017), "variant": 6, "yaw": 150.0, "scale": 2.1, "sink": 1.0},
+	{"at": Vector2(927, 1024), "variant": 3, "yaw": 340.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(919, 1018), "variant": 1, "yaw": 265.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(900, 1017), "variant": 6, "yaw": 30.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(856, 1025), "variant": 3, "yaw": 350.0, "scale": 2.9, "sink": 3.0},
+	{"at": Vector2(849, 1017), "variant": 1, "yaw": 35.0, "scale": 2.3, "sink": 1.0},
+	{"at": Vector2(843, 1021), "variant": 4, "yaw": 355.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(836, 1016), "variant": 1, "yaw": 110.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(830, 1014), "variant": 2, "yaw": 295.0, "scale": 1.8, "sink": 0.5},
+	{"at": Vector2(782, 1018), "variant": 6, "yaw": 280.0, "scale": 2.5, "sink": 1.0},
+	{"at": Vector2(770, 1016), "variant": 1, "yaw": 0.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(760, 1025), "variant": 4, "yaw": 345.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(753, 1019), "variant": 1, "yaw": 100.0, "scale": 3.2, "sink": 1.5},
+	{"at": Vector2(750, 1019), "variant": 4, "yaw": 10.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(664, 1019), "variant": 5, "yaw": 285.0, "scale": 2.6, "sink": 1.5},
+	{"at": Vector2(657, 1020), "variant": 5, "yaw": 75.0, "scale": 2.8, "sink": 1.5},
+	{"at": Vector2(648, 1017), "variant": 1, "yaw": 85.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(643, 1019), "variant": 1, "yaw": 150.0, "scale": 2.9, "sink": 1.5},
+	{"at": Vector2(630, 1021), "variant": 4, "yaw": 20.0, "scale": 2.2, "sink": 2.0},
+	{"at": Vector2(584, 1024), "variant": 4, "yaw": 340.0, "scale": 2.8, "sink": 2.5},
+	{"at": Vector2(558, 1025), "variant": 4, "yaw": 10.0, "scale": 2.9, "sink": 2.5},
+	{"at": Vector2(502, 1017), "variant": 1, "yaw": 65.0, "scale": 2.2, "sink": 1.0},
+	{"at": Vector2(493, 1016), "variant": 6, "yaw": 300.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(483, 1025), "variant": 4, "yaw": 0.0, "scale": 3.0, "sink": 3.0},
+	{"at": Vector2(469, 1016), "variant": 1, "yaw": 260.0, "scale": 1.7, "sink": 1.0},
+	{"at": Vector2(374, 1016), "variant": 6, "yaw": 360.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(371, 1017), "variant": 5, "yaw": 65.0, "scale": 1.6, "sink": 1.0},
+	{"at": Vector2(363, 1022), "variant": 4, "yaw": 0.0, "scale": 2.3, "sink": 2.0},
+	{"at": Vector2(351, 1015), "variant": 2, "yaw": 340.0, "scale": 2.5, "sink": 0.5},
+	{"at": Vector2(350, 1015), "variant": 2, "yaw": 310.0, "scale": 2.4, "sink": 0.5},
+	{"at": Vector2(255, 1020), "variant": 3, "yaw": 10.0, "scale": 1.7, "sink": 1.5},
+	{"at": Vector2(250, 1017), "variant": 6, "yaw": 265.0, "scale": 2.4, "sink": 1.0},
+	{"at": Vector2(237, 1017), "variant": 1, "yaw": 220.0, "scale": 2.0, "sink": 1.0},
+	{"at": Vector2(228, 1021), "variant": 3, "yaw": 15.0, "scale": 2.2, "sink": 2.0},
+	# FOOT_END
+]
+
+# --- Water ------------------------------------------------------------------------
+
+# Still water. Each entry repeats its [[lake]] in data/terrain_features.toml:
+# "center" (a map point), "level" (the height of its surface) and "radius"
+# (its shore's, before the outline's wobble). The terrain author digs the bed
+# and levels the shore; scripts/zone/zone_water.gd lays the surface over every
+# grid cell near it that has ground below the level, and nothing grows under
+# it. The server holds the same waters (data/waters.toml, held in step by
+# tools/check_water_lockstep.gd) and carries every swimmer by them.
+const WATERS := [
+	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
+	{"name": "Coldrun Mere", "center": Vector2(1160, 732), "level": 22.5, "radius": 32.0},
+]
+# A water's surface is looked for this far past its radius (the outline wobbles
+# and the blend beyond the shore can dip under the level). The server's
+# `water::WATER_REACH`.
+const WATER_REACH := 1.9
+# How far under the surface a floating body's feet ride: water shallower than
+# this is waded, deeper is swum. The server's `water::FLOAT_DRAFT`.
+const FLOAT_DRAFT := 1.3
+
+
+# Rivers (docs/design/rivers_and_currents.md): water along a line whose surface
+# falls from its source to the still water it ends in, and whose current
+# carries a swimmer down it. Each entry repeats its [[river]] in
+# data/terrain_features.toml (the terrain author digs the bed from it): the
+# width, and for each point of the line from the source down a map point, the
+# level of the surface there and the current mid-stream in metres a second.
+# The server holds the same rivers (data/waters.toml, held in step by
+# tools/check_water_lockstep.gd).
+const RIVERS := [
+	{"name": "the Coldrun", "width": 24.0, "points": [
+		{"at": Vector2(1530, 590), "level": 32.6, "speed": 1.2},
+		{"at": Vector2(1490, 625), "level": 31.6, "speed": 1.1},
+		{"at": Vector2(1445, 662), "level": 30.8, "speed": 1.0},
+		{"at": Vector2(1395, 688), "level": 29.2, "speed": 0.9},
+		{"at": Vector2(1335, 698), "level": 28.4, "speed": 0.8},
+		{"at": Vector2(1280, 694), "level": 27.6, "speed": 0.8},
+		{"at": Vector2(1240, 692), "level": 26.6, "speed": 1.0},
+		{"at": Vector2(1213, 704), "level": 23.4, "speed": 1.2},
+		{"at": Vector2(1180, 718), "level": 22.5, "speed": 0.8},
+	]},
+]
+# A river's water is looked for this many half widths from its line: past its
+# banks by more than a grid cell's diagonal, so the edge of its reach lies in
+# triangles of bank alone. The server's `water::RIVER_REACH`.
+const RIVER_REACH := 2.25
+
+
+# The level of the water standing over a map point whose ground is `ground`,
+# or -INF where the point is dry. Within a river's reach the river decides (its
+# mouth shares the level of the water it runs into, and a lake's wide reach
+# never claims the channel running into it); the server's `Waters::level_over`.
+static func water_level_over(p: Vector2, ground: float) -> float:
+	var at := river_over(p, ground)
+	if not at.is_empty():
+		return float(at["level"])
+	for water in WATERS:
+		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
+			return water["level"]
+	return -INF
+
+
+# Whether a map point is within a river's reach, wet or not: there the river,
+# not a lake, decides the water.
+static func in_river_reach(p: Vector2) -> bool:
+	for river in RIVERS:
+		if not river_at(river, p).is_empty():
+			return true
+	return false
+
+
+# Where a map point lies against a river's line: the level and the current
+# mid-stream at the nearest point of the line, the way the line runs there (a
+# unit map vector, source to mouth), how far the point is from it, and half the
+# river's width. Empty past its reach. The server's `River::at`.
+static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
+	var half := float(river["width"]) * 0.5
+	var points: Array = river["points"]
+	var best := {}
+	for i in points.size() - 1:
+		var a: Dictionary = points[i]
+		var b: Dictionary = points[i + 1]
+		var pa: Vector2 = a["at"]
+		var ab: Vector2 = (b["at"] as Vector2) - pa
+		var t := clampf((p - pa).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var off := p.distance_to(pa + ab * t)
+		if off <= half * RIVER_REACH and (best.is_empty() or off < float(best["off"])):
+			best = {
+				"level": lerpf(float(a["level"]), float(b["level"]), t),
+				"speed": lerpf(float(a["speed"]), float(b["speed"]), t),
+				"along": ab.normalized(),
+				"off": off,
+				"half": half,
+			}
+	return best
+
+
+# The river over a map point whose ground is `ground`: the nearest within reach
+# whose level stands over the ground; empty where there is none.
+static func river_over(p: Vector2, ground: float) -> Dictionary:
+	var best := {}
+	for river in RIVERS:
+		var at := river_at(river, p)
+		if not at.is_empty() and ground < float(at["level"]) \
+				and (best.is_empty() or float(at["off"]) < float(best["off"])):
+			best = at
+	return best
+
+
+# The current over a map point whose ground is `ground`, a map vector in metres
+# a second: a river's speed mid-stream down its line, falling away to nothing
+# at its banks; nothing in still water or on dry ground. Only a swimmer is
+# carried by it. Past its mouth the line's last stretch carries a swimmer the
+# rest of its reach, out into the still water. The server's
+# `Waters::current_at`.
+static func current_over(p: Vector2, ground: float) -> Vector2:
+	var at := river_over(p, ground)
+	if at.is_empty() or float(at["off"]) >= float(at["half"]):
+		return Vector2.ZERO
+	var push := float(at["speed"]) * (1.0 - pow(float(at["off"]) / float(at["half"]), 2.0))
+	return (at["along"] as Vector2) * push
+
+
+# The height a floating body's feet ride at over a map point whose ground is
+# `ground` (the server's `Waters::float_height`): the water's level less
+# FLOAT_DRAFT where the water is deeper than that, -INF where it is waded or
+# dry.
+static func float_height_over(p: Vector2, ground: float) -> float:
+	var level := water_level_over(p, ground)
+	if level == -INF:
+		return -INF
+	var floating := level - FLOAT_DRAFT
+	return floating if ground < floating else -INF
+
+
+# --- Things to read -------------------------------------------------------------
+
+# The notice board in the square and the signpost outside each gate: each is
+# drawn by zone_town.gd and made readable by zone_readables.gd (a right-click
+# opens its text, a dialogue tree in data/dialogue_definitions.gd under the
+# same name). "at" is a map point, "yaw" the way its face looks (a map yaw),
+# "size" the box a click lands on (wide, tall, deep), "label" how high its name
+# floats.
+const NOTICE_BOARD := Vector2(-6.6, 6.4)
+# A signpost's click box. Its boards reach 1.2 m from the post (ZoneProps.signpost)
+# and each post is turned its own way, so the box is square and covers a board
+# at any turn.
+const SIGNPOST_BOX := Vector3(2.6, 2.7, 2.6)
+const READABLES := [
+	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
+	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+]
 
 # How many times a basin's corners are cut into a curve.
 const BASIN_ROUNDING := 3

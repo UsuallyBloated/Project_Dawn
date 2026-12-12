@@ -7,6 +7,7 @@ const _BankWindowScene      := preload("res://scenes/bank_window.tscn")
 const _HudDeathScreen       := preload("res://scripts/hud_death_screen.gd")
 const _HudDisconnectNoticeScene := preload("res://scenes/hud_disconnect_notice.tscn")
 const _HudCastBarScene      := preload("res://scenes/hud_cast_bar.tscn")
+const _HudBreathBarScene    := preload("res://scenes/hud_breath_bar.tscn")
 const _HudBuffBarScene      := preload("res://scenes/hud_buff_bar.tscn")
 const _HudDebuffBarScene    := preload("res://scenes/hud_debuff_bar.tscn")
 const _HudPetPanelScene     := preload("res://scenes/hud_pet_panel.tscn")
@@ -202,6 +203,9 @@ func _build_components() -> void:
 
 	var cast_bar := _HudCastBarScene.instantiate()
 	add_child(cast_bar)
+
+	# The air left under water, under the cast bar; hidden while full.
+	add_child(_HudBreathBarScene.instantiate())
 
 	var buff_bar := _HudBuffBarScene.instantiate()
 	add_child(buff_bar)

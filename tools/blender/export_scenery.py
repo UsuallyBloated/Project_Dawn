@@ -41,7 +41,7 @@ DEFAULT_OUT = os.path.join(REPO, "assets", "models", "scenery")
 # Which generator builds each kind.
 SOURCES = {
     "pine": "gen_trees", "broadleaf": "gen_trees", "dark_tree": "gen_trees", "dead_tree": "gen_trees",
-    "boulder": "gen_rocks", "bush": "gen_shrubs", "scrub": "gen_shrubs",
+    "boulder": "gen_rocks", "crag": "gen_rocks", "bush": "gen_shrubs", "scrub": "gen_shrubs",
     "bones": "gen_bones", "skeleton": "gen_skeleton", "grass": "gen_grass",
 }
 # The most triangles a variant of each kind may have (the user approved
@@ -49,7 +49,7 @@ SOURCES = {
 # slider tweak from quietly doubling a forest's cost).
 MAX_TRIANGLES = {
     "pine": 800, "broadleaf": 800, "dark_tree": 800, "dead_tree": 800,
-    "boulder": 200, "bush": 200, "scrub": 200,
+    "boulder": 200, "crag": 200, "bush": 200, "scrub": 200,
     "bones": 800, "skeleton": 1300, "grass": 350,
 }
 SNAP = 3  # decimal places: millimetres

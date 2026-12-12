@@ -32,7 +32,10 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
-const TOWN_PIECES := ["Walls", "Houses", "Square", "Farms", "Barn", "Mill", "MillSails"]
+const TOWN_PIECES := [
+	"Walls", "Signposts", "Houses", "Square", "Services", "ServicesFit", "Inn", "InnFit", "InnGarden",
+	"Yards", "LampPosts", "Windows", "Lanterns", "Fires", "Farms", "Barn", "Mill", "MillSails",
+]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
 	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost", "Bonepile",
@@ -40,7 +43,9 @@ const LANDMARK_PIECES := [
 ]
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
-const MAX_LIGHTS := 24
+# (28 since the town's walk-in buildings: a room under a roof needs a light of
+# its own. A light is dropped past 190 m, so no view holds them all.)
+const MAX_LIGHTS := 28
 const MAX_SMOKE := 16
 const MAX_SET_PIECE_TRIANGLES := 200000
 const MAX_FLORA_BATCHES := 3500
@@ -136,6 +141,15 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	var on_rim := 0
 	var on_road := 0
 	var off_ground := 0
+	# The rocks stood by hand (ZoneLayout.ROCKS, the only crags) are each sunk
+	# on purpose: its kind's sink for its size, and any sink of its own. Found
+	# by where they stand.
+	var crag_sink: float = ZoneFlora.KINDS["crag"]["sink"]
+	var rock_depth := {}
+	for rock in ZoneLayout.ROCKS:
+		var w := ZoneLayout.to_world_xz(rock["at"])
+		rock_depth[Vector2i(roundi(w.x * 10.0), roundi(w.y * 10.0))] = 			crag_sink * float(rock.get("scale", 1.0)) + float(rock.get("sink", 0.0))
+	var kinds := flora.placed_kinds()
 	for i in first.size():
 		var p := first[i]
 		var flat := ZoneLayout.to_map(p)
@@ -143,7 +157,10 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 			in_town += 1
 		if not ZoneLayout.inside(flat):
 			on_rim += 1
-		if absf(p.y - terrain.height_at(p.x, p.z)) > GROUND_SLACK:
+		var meant := terrain.height_at(p.x, p.z)
+		if kinds[i].begins_with("crag#"):
+			meant -= float(rock_depth.get(Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0)), INF))
+		if absf(p.y - meant) > GROUND_SLACK:
 			off_ground += 1
 		# The roads are checked on every eighth thing: the test walks every
 		# road segment, and 40,000 of those is a minute.
@@ -171,6 +188,11 @@ func _check_variants(world: Node) -> void:
 			unknown += 1
 			continue
 		seen[kinds[i]] = true
+		# A kind stood by hand (the crags) names each thing's variant itself;
+		# the cap is on what the scatter may draw per cell, and the batch
+		# budget below still counts every batch.
+		if ZoneFlora.KINDS[kind].get("stood", false):
+			continue
 		var cell := Vector2i(int(floor(points[i].x / ZoneFlora.CELL)), int(floor(points[i].z / ZoneFlora.CELL)))
 		var key := "%s %s" % [cell, kind]
 		if not per_cell.has(key):

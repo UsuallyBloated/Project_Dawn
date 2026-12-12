@@ -161,7 +161,7 @@
 - **Cold Resistance** — +15 resist to cold-based effects; −10 resist to fire-based effects (cold-blooded tradeoff)
 - **Minor Regeneration** — +1 HP/s out of combat only (scales regrow slowly)
 
-**Starting skill bonuses:** +5 H2H (Hand-to-Hand); +5 Sneak; +5 Swimming
+**Starting skill bonuses:** +5 H2H (Hand-to-Hand); +5 Sneak; +25 Swimming *(the user's call, 2026-12-01; was +5 here and +50 in `utility_passive.md`)*
 
 ---
 
