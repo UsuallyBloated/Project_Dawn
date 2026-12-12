@@ -200,13 +200,37 @@ The user, on the next work: "Fucking cool. Lets get after it." Server `8b80bad`,
   always true, no heal at home, a land mob let into deep water, the stuck clock never giving up,
   the straight-up fix removed, the slide removed. 20,000 chases clean after the fixes. The whole
   suite green (571 unit, 222 world), fmt and clippy clean.
-- **The fuzz hour** (WSL, `mob_chase` at 14 forks and `walk` at 8): running at the time of
-  writing.
+- **The fuzz hours** (WSL). The first hour ran `mob_chase` at 14 forks and `walk` at 8: `walk` clean
+  (6.1 million walks), `mob_chase` stopped early. Four more hours of `mob_chase` at 22 forks,
+  each rerun on the fix for the last stop:
+  1. **A crate a step over the mob's spot, the ground falling away toward it** (server
+     `b470082`, widened in `feddee0`). From where the mob stood the top was a floor; a stride
+     on it was a fraction past a step and a wall, so the slide off a top pushed the mob back
+     where it began, every step judged clear. No stuck clock ever ran: it stood there for good,
+     neither giving up nor evading. The second hour found the same crate from another side:
+     three steps forward and a fourth slid back past the start, a loop. The slide must now
+     leave the body a real step's worth along its aim (`DETOUR_BELOW` of the step), or the step
+     is not taken and is held.
+  2. **A loop along a wall** (`5789687`). Held along a wall, the mob worked a metre closer than
+     where its clock began, which cleared it, drifted back out and was held again: a lap of
+     about five seconds, the clock never reaching eight. A clock cleared by progress now leaves
+     a mark (goal, distance, time) and a clock that starts again on the same goal within
+     `MOB_STUCK_SECS` counts progress from the nearer of the mark and where it is held. A
+     moving target carries the mark for 8 s only; a state change drops it. The walk-round tests
+     (a house, a long wall, a trunk) still pass.
+  3. **The soak's own setup** (`31b9238`): perches packed round a home left `place` no floor in
+     reach, its fallback handed back a point inside a solid, and a warped mob landed there. No
+     zone spawn can be that (the zone's tests hold every spawn clear), so the soak rejects such
+     a home as it rejects a wet one.
+  The fifth hour ran clean: 6.7 million chases. Each game find's input is kept in
+  `the_chases_the_fuzzer_found_keep_the_rules`, played in every `cargo test`, and each fails
+  with its fix removed. Suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
+  clean. Client `b631d1c` records them in rule C5 and the design's section 11.
 
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
   migration, no zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy
-  (boot line `build="8b80bad"` or later, the same hashes). The client's three doc changes ride the client branch.
+  (boot line `build="31b9238"` or later, the same hashes). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.

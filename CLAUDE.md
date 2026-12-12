@@ -4658,6 +4658,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   top's side and was shoved 1.5 m in its next tick by the placement search (it slides clear by
   the overlap now, or does not step). The whole suite green, 571 unit and 222 world. Rule C5;
   a checklist row.
+  **Fuzzed the same day (WSL, five hours of `mob_chase`; the `walk` target's hour beside the
+  first ran clean, 6.1 million walks), local on `feat/swimming-air`, server `31b9238`, client
+  `b631d1c`.** Four stops, three in the game, all the same hole (a mob that neither reaches its
+  target nor gives up, so it can be hit for free), each fixed with the fuzzer's input kept as
+  `the_chases_the_fuzzer_found_keep_the_rules`, failing with its fix removed: (3) beside a
+  crate a step over its spot, the ground falling away toward it, the slide off the top pushed
+  the mob back where it began, or round a loop of a few steps, every step judged clear; the
+  slide must now leave it a real step's worth along its aim, or the step is held (`feddee0`);
+  (4) held along a wall, it worked a metre closer, which cleared its stuck clock, drifted back
+  out and was held again, a five-second lap that never let the clock reach eight; a clock
+  cleared by progress now leaves a mark, and one that starts again on the same goal within 8 s
+  counts progress from it (`5789687`). The fourth stop was the soak's own setup (a home packed
+  in by perches, where `place` found no floor and handed back a point inside a solid, which no
+  zone spawn can be; the soak rejects such a home, `31b9238`). The fifth hour ran clean: 6.7
+  million chases. The suite green (572 unit, 222 world), 20,000 chases clean, fmt and clippy
+  clean. Rule C5 and the design's section 11 have them. **Ship with build `31b9238` or later.**
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
