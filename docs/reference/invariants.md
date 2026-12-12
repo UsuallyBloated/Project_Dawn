@@ -503,9 +503,10 @@ get no closer, and before 2026-12-12 it stood there for good, neither evading no
 open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
 step high slides clear of that top's side, or does not step: left overlapping it, its next
 step began inside a solid and the placement search shoved it metres in a tick (the soak's
-second find). A step that ends where it began is held, however it was judged on the way: a
-mob beside a crate a step over its spot, the ground falling away toward it, was slid straight
-back on every step and stood there for good (the fuzzer's find, 2026-12-12). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+second find), and that slide must leave it a real step's worth further along its aim or
+the step is held: a mob beside a crate a step over its spot, the ground falling away toward
+it, was slid back where it began (or round a loop of a few steps) and stood there for good
+(the fuzzer's finds, 2026-12-12). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
 is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,

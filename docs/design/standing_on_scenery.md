@@ -309,9 +309,11 @@ reversed: every solid that stands in a body's way is a floor.
     never end inside a solid (the walk soak), so they never meet that search mid-walk.
   - **A mob beside a crate whose top is exactly a step over its spot**, the ground falling away
     toward the crate (the coverage-guided fuzzer's find, an hour of `mob_chase` in WSL, server
-    `b470082`): a stride on, the top is a fraction past a step and a wall, so the slide just
-    above pushed the mob straight back where it began, and the step was judged clear. No stuck
-    clock started; it stood there for good, neither giving up nor evading. A step that ends
-    where it began is held now, whatever it was judged on the way. The fuzzer's input is kept
-    as `the_chases_the_fuzzer_found_keep_the_rules`, played in every `cargo test`.
+    `feddee0`): a stride on, the top is a fraction past a step and a wall, so the slide just
+    above pushed the mob back where it began (or, from another side, three steps forward and
+    a fourth slid back past the start, a loop), and every step was judged clear. No stuck clock
+    started; it stood there for good, neither giving up nor evading. The slide must now leave
+    the body at least a real step's worth along its aim, or the step is not taken and is held.
+    Both of the fuzzer's inputs are kept as `the_chases_the_fuzzer_found_keep_the_rules`,
+    played in every `cargo test`.
 
