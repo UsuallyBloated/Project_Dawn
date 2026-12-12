@@ -2961,6 +2961,13 @@ def key_death(rig, rest, frame, t):
 # added to the stand's own number for one part of the pose.
 OVER_BEFORE = 4               # frames before a clip the arms' following is run in from
 OVER_LOOSE = 5                # frames at the end of a clip over which the following is let go
+# Each leg, for the game's feet on slopes (scripts/race_foot_ik.gd): the thigh's root (turned to
+# bend the leg), the shin (the knee is its head), the foot (the ankle is its head; turned to lie
+# on the ground) and the toe tip (the front of the foot).
+LEG_BONES = {
+    "L": {"thigh": "DEF-thigh.L", "shin": "DEF-shin.L", "foot": "DEF-foot.L", "tip": TIP_BONE + "L"},
+    "R": {"thigh": "DEF-thigh.R", "shin": "DEF-shin.R", "foot": "DEF-foot.R", "tip": TIP_BONE + "R"},
+}
 OVER_BONES = {                # what the game lays over, by the model's own bone names
     # the frame the arms and breasts ride
     "chest": "DEF-spine.003",

@@ -11,6 +11,7 @@ metadata/over_bones = {
 "riders": ["DEF-shoulder.L", "DEF-shoulder.R", "DEF-upper_arm.L", "DEF-upper_arm.R"],
 "limbs": ["DEF-upper_arm.L.001", "DEF-forearm.L", "DEF-forearm.L.001", "DEF-hand.L", "DEF-upper_arm.R.001", "DEF-forearm.R", "DEF-forearm.R.001", "DEF-hand.R"]
 }
+metadata/leg_bones = {"L": {"thigh": "DEF-thigh.L", "shin": "DEF-shin.L", "foot": "DEF-foot.L", "tip": "DEF-toe_tip.L"}, "R": {"thigh": "DEF-thigh.R", "shin": "DEF-shin.R", "foot": "DEF-foot.R", "tip": "DEF-toe_tip.R"}}
 metadata/clips = {
 "cast": { "length": 1.2000, "loop": true, "over": "idle" },
 "cast_release": { "length": 0.5000, "loop": false, "over": "idle" },

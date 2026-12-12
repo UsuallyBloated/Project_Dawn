@@ -168,6 +168,14 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Two seats: swim in view of a second player** → the second player sees the tread and the stroke on the Gnome's own model, tilted and turned as the swimmer's own screen shows it, never the capsule lying face down. notes:
 - [ ] **Judge the swim** → the stroke (its size, its pace, the kick), how flat he lies and how deep, the backstroke (the arms' sweep, the kick, the glide, how fast it goes), the tread, the tilt into a dive: what would you change? notes:
 
+## 2e4 — Feet on slopes (added 2026-12-12)
+- [ ] **Stand on a hillside, facing up it, then down it, then across it** → both feet on the ground, each lying along the slope: the uphill foot neither sunk into the hill nor the downhill one standing on air; across the hill the uphill leg bent more and the body sunk a little. notes:
+- [ ] **Walk and run up, down and across a hill** → no foot sinks into the ground or treads air as the stride lands; no jolt in the body's height. notes:
+- [ ] **Step from level ground onto a hill and back, and onto a crate or a deck** → the feet settle onto the new ground within a moment, no snap. notes:
+- [ ] **Jump, sit and die on a hillside** → in the air and seated the legs are the clip's own; dead he lies as he fell (feet on slopes is only for a body on its feet). notes:
+- [ ] **Two seats: a second player on a hillside in view** → the second player's feet are on the ground as yours are. notes:
+- [ ] **Judge the feet** → how much the body sinks, how far a foot tips to lie on the slope: what would you change? notes:
+
 ## 2f — Dying (added 2026-12-10)
 Die to a mob, or with the Test Panel's Trigger Death on a GM account.
 - [ ] **Die standing** → his knees give, he drops onto his seat and falls onto his back; his legs slide out, one arm falls wide and the other across his chest, his head rolls to one side. Nothing sinks into the ground. notes:

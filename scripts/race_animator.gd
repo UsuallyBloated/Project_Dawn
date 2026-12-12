@@ -79,6 +79,12 @@ extends Node
 # is stopped lets the hands fall (`cast_broken`). Hands that are casting do not
 # swing.
 #
+# On a slope the clips' flat-ground feet are put on the ground under them
+# (RaceFootIK, for a model whose notes name its legs): each foot raised or
+# lowered to its own ground, the body sunk for the lower one, each foot laid
+# along the slope. Only with the body on its feet: never seated, dead,
+# swimming or in the air.
+#
 # Which clips are gaits, how fast each covers ground at its own rate, from what
 # speed each is used, which one-shots are a gait's own jumps and which are a
 # stand's looks and shifts of weight all come from the model's notes file, so a
@@ -301,6 +307,9 @@ var _dead: bool = false
 # What is laid over the body's clip (a swing, a cast), or null for a model with
 # nothing to lay over.
 var _overlay: RaceOverlay
+# What puts the feet on the ground on a slope (RaceFootIK), or null for a model
+# whose notes name no legs.
+var _feet: RaceFootIK
 var _death_down_at: float = 0.0   # seconds into the death at which the seat is on the ground
 # Where in its cycle the gait takes up again after the jump in play: the share
 # a gait's own jump ends in, or under 0 for wherever the gait starts.
@@ -408,6 +417,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 					"lands_at": float(facts.get("lands_at", 0.0)),
 				})
 	animator._overlay = RaceOverlay.make(player, notes)
+	var skels: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		animator._feet = RaceFootIK.make(skels[0] as Skeleton3D, notes)
 	if animator._overlay != null:
 		for clip: String in clips:
 			var over: String = str((clips[clip] as Dictionary).get("over", ""))
@@ -427,6 +439,8 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 
 func _ready() -> void:
 	_body = _find_body()
+	if _feet != null:
+		_feet.body = _body
 	_last_pos = _body.global_position
 	_last_facing = _facing()
 	_geared_facing = _last_facing
@@ -485,6 +499,9 @@ func _physics_process(delta: float) -> void:
 	var own := Vector2(step.dot(Vector2(left.x, left.z)), step.dot(Vector2(ahead.x, ahead.z)))
 	_drift = _drift.lerp(own / delta, settle)
 	_heading = _heading_now()
+	if _feet != null:
+		# the feet go on the ground only with the body on them
+		_feet.wanted = not (_dead or _swimming or _seated or _airborne)
 	if _dead:
 		return
 	if _swimming:

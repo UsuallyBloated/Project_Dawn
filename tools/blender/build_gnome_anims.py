@@ -740,6 +740,7 @@ def write_notes(path, feet_y):
         ",\n".join('"%s": %s' % (part, json.dumps(clips.OVER_BONES[part]))
                    for part in ("chest", "trunk", "carried", "riders", "limbs")),
         "}",
+        "metadata/leg_bones = %s" % json.dumps(clips.LEG_BONES),
         "metadata/clips = {",
         ",\n".join(lines),
         "}",

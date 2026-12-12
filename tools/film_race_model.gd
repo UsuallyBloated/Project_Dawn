@@ -24,6 +24,9 @@ extends SceneTree
 # `--take crouch` films him crouched: still, moving, turned, and in and out of it.
 # `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
 # swimming to the side and backing up (the backstroke).
+# `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
+# up it, standing and backing down it, then across it, his feet put on the ground by
+# scripts/race_foot_ik.gd.
 # `--take sit`, `death`, `swing` and `cast` film him sitting down and getting up, dying and
 # revived, swinging each hand, and casting (a bar, an instant spell, a cast broken off, a song
 # on the run), each as the player scripts tell the animator.
@@ -76,6 +79,8 @@ const SWIM_BED := -2.5
 const SWIM_SLOW := 1.75
 const SWIM_FAST := 3.5
 const FOLLOW_JUMP := 0.5
+# The hill of `--take slope`, degrees.
+const SLOPE_DEGREES := 20.0
 const BEHIND_FOLLOW_JUMP := 0.85
 const FLOOR_SHADER := """
 shader_type spatial;
@@ -104,6 +109,7 @@ var _spin := 0.0                  # degrees a second the body is being turned to
 var _behind_turns := false        # whether the camera behind turns with the body, as the game's does
 var _floor: ShaderMaterial
 var _height := 0.0
+var _slope := Vector2.ZERO        # the ground's rise per metre along x and along z (a hill), 0 for level
 var _follow := FOLLOW_JUMP        # how much of the body's height each camera follows
 var _follow_behind := BEHIND_FOLLOW_JUMP
 var _panes: Array[SubViewport] = []
@@ -228,13 +234,14 @@ func _tick(speed: float) -> void:
 	_place()
 
 
-# The body at the jump's height, and the cameras on it.
+# The body at the jump's height over the ground, and the cameras on it.
 func _place() -> void:
-	_body.global_position.y = _height
-	var under := Vector3(_body.global_position.x, _follow * _height, _body.global_position.z)
+	var ground: float = _ground_at(_body.global_position.x, _body.global_position.z)
+	_body.global_position.y = ground + _height
+	var under := Vector3(_body.global_position.x, ground + _follow * _height, _body.global_position.z)
 	_cameras[0].global_position = under + _first_from
 	_cameras[0].look_at(under + _first_at)
-	under.y = _follow_behind * _height
+	under.y = ground + _follow_behind * _height
 	var round_by: float = _body.rotation.y if _behind_turns else 0.0
 	_cameras[1].global_position = under + BEHIND_FROM.rotated(Vector3.UP, round_by)
 	_cameras[1].look_at(under + BEHIND_AT.rotated(Vector3.UP, round_by))
@@ -294,6 +301,11 @@ func _jump(speed: float, doing: String) -> void:
 		air += _dt
 		_height = _arc(air)
 		await _tick(speed)
+
+
+# The ground's height under a point: level at 0, or the hill of `--take slope`.
+func _ground_at(x: float, z: float) -> float:
+	return x * _slope.x + z * _slope.y
 
 
 func _arc(air: float) -> float:
@@ -505,6 +517,41 @@ func _take_swim() -> void:
 	await _swim_go(Vector3.FORWARD, 2.0, 0.0, "treading water")
 
 
+# On a hill: the floor tilted, the body kept on it (`_place`), and the model's foot solve
+# told where the ground is, as the zone's terrain would tell it in the game.
+func _take_slope() -> void:
+	var feet := _body.find_children("RaceFootIK", "", true, false)
+	if not feet.is_empty():
+		(feet[0] as RaceFootIK).ground_fn = func(x: float, z: float, _highest: float) -> float: return _ground_at(x, z)
+	var floor_mesh: MeshInstance3D
+	for child in root.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).material_override == _floor:
+			floor_mesh = child
+	var rise: float = tan(deg_to_rad(SLOPE_DEGREES))
+	floor_mesh.rotation = Vector3(deg_to_rad(SLOPE_DEGREES), 0.0, 0.0)
+	_slope = Vector2(0.0, -rise)
+	_place()
+	await _move(2.0, 0.0, "standing on a %.0f degree hill, facing up it" % SLOPE_DEGREES)
+	await _move(2.5, WALK_SPEED, "walking up it")
+	await _move(2.0, RUN_SPEED, "running up it")
+	await _move(1.5, 0.0, "standing")
+	_way = Vector3.BACK
+	await _move(1.6, RUN_SPEED, "backing down it")
+	await _move(1.5, 0.0, "standing, facing up it")
+	_way = Vector3.FORWARD
+	floor_mesh.rotation = Vector3(0.0, 0.0, deg_to_rad(SLOPE_DEGREES))
+	_slope = Vector2(rise, 0.0)
+	_place()
+	await _move(2.0, 0.0, "standing across the hill, uphill to his right")
+	await _move(2.5, WALK_SPEED, "walking across it")
+	await _move(2.0, RUN_SPEED, "running across it")
+	await _move(1.5, 0.0, "standing")
+	_slope = Vector2.ZERO
+	floor_mesh.rotation = Vector3.ZERO
+	_place()
+	await _move(1.5, 0.0, "level ground again")
+
+
 # The body moved `speed` metres a second along `way` (up and down too) for `seconds`.
 func _swim_go(way: Vector3, seconds: float, speed: float, doing: String) -> void:
 	var dir := way.normalized()
@@ -654,6 +701,8 @@ func _run() -> void:
 		await _take_crouch()
 	elif _take == "swim":
 		await _take_swim()
+	elif _take == "slope":
+		await _take_slope()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":
