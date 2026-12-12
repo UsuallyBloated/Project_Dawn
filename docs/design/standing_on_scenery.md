@@ -307,4 +307,11 @@ reversed: every solid that stands in a body's way is a floor.
     tick, round the far side of the deck. It slides clear by the overlap now
     (`Obstacles::pushed_clear_at`, the push a step's pieces use) or the step is held. Players
     never end inside a solid (the walk soak), so they never meet that search mid-walk.
+  - **A mob beside a crate whose top is exactly a step over its spot**, the ground falling away
+    toward the crate (the coverage-guided fuzzer's find, an hour of `mob_chase` in WSL, server
+    `b470082`): a stride on, the top is a fraction past a step and a wall, so the slide just
+    above pushed the mob straight back where it began, and the step was judged clear. No stuck
+    clock started; it stood there for good, neither giving up nor evading. A step that ends
+    where it began is held now, whatever it was judged on the way. The fuzzer's input is kept
+    as `the_chases_the_fuzzer_found_keep_the_rules`, played in every `cargo test`.
 

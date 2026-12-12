@@ -503,7 +503,9 @@ get no closer, and before 2026-12-12 it stood there for good, neither evading no
 open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
 step high slides clear of that top's side, or does not step: left overlapping it, its next
 step began inside a solid and the placement search shoved it metres in a tick (the soak's
-second find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+second find). A step that ends where it began is held, however it was judged on the way: a
+mob beside a crate a step over its spot, the ground falling away toward it, was slid straight
+back on every step and stood there for good (the fuzzer's find, 2026-12-12). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
 is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
@@ -515,7 +517,8 @@ Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`,
 `random_chases_never_break_the_rules_of_a_fight_with_a_mob` (the mob soak: random chases on
 random grounds with perches, bridges and water, every tick held to where a mob may be, its
-reach, and a chase and a walk home that end; fuzz target `mob_chase`)
+reach, and a chase and a walk home that end; fuzz target `mob_chase`,
+`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again)
 
 ## Client and server agree
 
