@@ -68,7 +68,9 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 - [ ] **26. Climb the east lookout tor (`/loc` 292, -226): jump onto the first tier, then a jump or a step at a time to the top** → every tier can be reached; the stone spires on it stop you but always leave a way round; from the top you see over the meadows. notes:
 - [ ] **27. Swim in Scar Tarn (`/loc` about 478, -890): walk in, dive with Shift, stay down** → you float, swim where you look, an air bar counts down under water, and you start to drown when it is empty; come up and it fills again. A friend on the bank sees you swimming, not standing. notes:
 - [ ] **28. Find the Coldrun bridge (`/loc` 693, -1260): walk over it, then swim under it, then swim upstream** → the deck holds you; underneath you pass below it; against the current you still make headway, slowly. notes:
+- [ ] **28b. From the bridge, follow the Coldrun downstream about 50 m to where it drops into a pool (`/loc` about 704, -1213), then on to where it runs into the lake** → white, broken foam where the drop lands, drifting down the current, and a lighter scatter where the river meets the lake; none on the lake itself. At night it is dim, not glowing. notes:
 - [ ] **29. In town, jump onto a barrel, a crate and a low wall, then climb something taller one thing at a time; outside, jump onto a rock** → you land on top of each and can walk along a wall; you stand level with a rock's top; tree tops never stop you. notes:
+- [ ] **29b. Outside town, with a creature chasing you, jump up onto a rock or a stack it cannot climb and stay there** → it stops below; within about 8 seconds it gives up and walks home, and while it is stuck below you your hits and spells on it are "evaded". notes:
 
 Long drops hurt by their height (about 10 health from 10 m, 50 from 20 m, 120 from 30 m), so
 a new character dies from about 16 m where a tough one walks away. Cliffs of 18 to 30 m stand
