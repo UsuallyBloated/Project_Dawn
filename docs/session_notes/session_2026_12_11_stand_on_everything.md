@@ -261,10 +261,29 @@ only, drawn only.
 - **Not done:** spray particles (they would differ per client), any foam on the underside.
   Three rows in `terrain_and_swimming_checklist.md` section 9.
 
+## 11. Shipped: the fixes, the mob soak and the foam (2026-12-12)
+
+The user: "Go ahead and ship what is build." The client deploy branch's records were merged
+into `feat/swimming-air` (a merge of records and another session's art-board tools, clean),
+then both deploy branches fast-forwarded and were pushed by name: server `31b9238`, client
+`495dd42` (two rows added to the testers' sheet first: 28b, the foam; 29b, a creature giving up
+below a rock you stand on). No wire change, migration or SQL, and the minimum client stays
+0.5.1, so the `b0a93c5` zip still logs in.
+
+- **Verified on the deploy checkouts:** fmt and clippy clean, the whole server workspace green
+  (572 unit, 222 world, the rest), all 25 client checks.
+- **The zip:** `builds/ProjectDawn-alpha-495dd42.zip` (42,251,590 bytes), from a clean detached
+  worktree (the main checkout holds the user's uncommitted `town_rebuild_checklist.md`),
+  `[BuildStamp] stamped 495dd42`, no error, the DLL `7852c56e` unchanged. Unpacked: a headless
+  boot of 300 frames exits 0 with no error; the foam probe, the wire-layer check and the
+  standing probe pass from inside it.
+- **Next (the user):** Enduring Breath (this session); weather and the sun showing through the
+  world go to other sessions.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
   migration, no zip; fast-forward the server deploy branch to `feat/swimming-air` and redeploy
-  (boot line `build="31b9238"` or later, the same hashes). The client's three doc changes ride the client branch.
+  (boot line `build="31b9238"`, the same hashes; merged, pushed and exported 2026-12-12, section 11). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.

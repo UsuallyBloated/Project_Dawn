@@ -4687,6 +4687,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   zero-strength fault fails three); all 25 checks and 40 probes green against server-terrain;
   renders in `F:\Projects\terrain_sample_renders\river_foam_v2`, approved ("good work").
   Three rows in `terrain_and_swimming_checklist.md` section 9.
+  **MERGED, PUSHED AND EXPORTED 2026-12-12 (user: "Go ahead and ship what is build"), pending
+  the R720 redeploy and the playtest.** Both deploy branches fast-forwarded to
+  `feat/swimming-air` and pushed: server `31b9238` (the two fixes after the ship, the mob soak
+  and its three fuzz finds), client `495dd42` (the foam, the records, two rows on the testers'
+  sheet: the foam, and a creature giving up below a rock). No wire change, no migration, no SQL,
+  the minimum client unchanged (0.5.1), so the `b0a93c5` zip still logs in (without the foam).
+  On the deploy checkouts: fmt and clippy clean, the whole server workspace green (572 unit,
+  222 world, the rest), all 25 client checks. The zip `builds/ProjectDawn-alpha-495dd42.zip`
+  (42,251,590 bytes; stamped `495dd42`, a release export from a clean detached worktree, the DLL
+  `7852c56e` unchanged), unpacked: a clean headless boot, and the foam probe, the wire-layer
+  check and the standing probe pass from inside it. **Left, the user's:** the redeploy (stop,
+  copy, start); the boot line must read `build="31b9238" min_client=0.5.1 dev_cmds=false`, the
+  terrain and obstacle hashes unchanged (`f38b0f870655`, `46f73ed1402d`), `ledger check
+  mismatches=0`; then the zip to the testers.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -5152,6 +5166,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
   Melody interactions still pending)
+- [ ] **Player flight: a small airplane or a flying creature** *(user, 2026-12-12: "a flying
+  system for the game. Something that allows a character to hop in a small airplane or a
+  creature and zip around under their own control. This is likely a chore for Fable.")*. Not
+  designed, nothing built; a design doc first, handed to a Fable session. **What exists to
+  build on:** GM flight (the server's flight branch in `tick/movement.rs`: 3D at a set speed,
+  held over the ground, inside the plate and under `FLY_CEILING`; the client's `FlyGlide` and
+  `FlyReconciler`), the pose relay's Flying pose, falls by height, and `MountManager`
+  (client-side v1; mounts are refused online today). **What GM flight gets away with that a
+  player's flight cannot:** it is GM-only, mobs ignore a flier and a flier cannot fight, and
+  the zone's edge is held only by the plate (the mountains stop a body on foot; nothing stops
+  a flier crossing them). **Calls for the design:** how a character gets the vehicle (an
+  item, a vendor, a tamed creature, or a craft: a Gnome's airplane fits the Clockwork
+  Engineering prestige under Tradeskill depth); who may fly and where (the whole zone, a
+  ceiling, no-fly ground such as the town or dungeons); speed; fighting and casting from the
+  air, and whether mobs and players can hit a flier; mounting, dismounting and a dismount in
+  mid-air (a fall); the vehicle as something others see (a model, the pose relay, passengers);
+  logout and death in the air; costs (fuel, upkeep, a cooldown). **Exploit lens:** the server
+  moves the vehicle, never the client; flight must be no way out of every fight, over every
+  wall or out of the zone; no perch from the air to kill a mob that cannot reach (the evade
+  rule, C5); `nobody_walks_out_of_the_zone` has a flying counterpart; position saved and
+  restored on the ground or as a fall, never left hanging. Not a friends-build item.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
