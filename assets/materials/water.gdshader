@@ -8,6 +8,12 @@
 // then started again, blended so neither one's restart shows. Still water
 // carries none, and its ripples are as they were.
 //
+// Foam where a river's water is broken (the foot of a chute, its mouth):
+// spots handed over by zone_water.gd, each fading from its centre, broken up
+// by a pattern of value noise on the world position (a hash, so every client
+// draws the same foam) that drifts down the current with the ripples. Lit by
+// the scene like the water, so it darkens at night.
+//
 // The same sheet is drawn from below for a camera under it (its back face): a
 // swimmer looking up sees a bright window of sky overhead, about fifty degrees
 // wide, and round it the surface mirroring the dark water under it, as still
@@ -35,6 +41,22 @@ uniform float under_light = 1.0;
 // How long one copy of a river's ripples drifts before it starts again, s.
 uniform float flow_period = 3.0;
 
+// Foam (scripts/zone/zone_water.gd foam_spots): each spot's world x/z and the
+// way the water runs there (x, y, then the direction's x, y), and its shape:
+// how far it reaches downstream and upstream, metres, and its strength, 0 to 1.
+// FOAM_SPOTS must match ZoneWater.FOAM_SPOTS.
+#define FOAM_SPOTS 8
+uniform vec4 foam_spot[FOAM_SPOTS];
+uniform vec4 foam_shape[FOAM_SPOTS];
+uniform int foam_count = 0;
+uniform vec3 foam_color : source_color = vec3(0.82, 0.86, 0.85);
+// How much of a spot's strength turns to foam at its heart (1: all of it, a
+// solid sheet), the size of the bubbles' pattern, metres, and how much longer
+// its patches run down the current than across it.
+uniform float foam_cover = 0.72;
+uniform float foam_scale = 0.8;
+uniform float foam_streak = 2.6;
+
 varying vec3 world_pos;
 varying vec2 flow;
 
@@ -54,6 +76,42 @@ vec2 ripple_slope(vec2 p, float t) {
 	s += vec2(-0.92, -0.39) * cos(dot(p, vec2(-0.92, -0.39)) * 3.47 + t * 2.3) * 0.3;
 	s += vec2(0.55, 0.83) * cos(dot(p, vec2(0.55, 0.83)) * 5.9 - t * 3.1) * 0.18;
 	return s;
+}
+
+// How much foam a world x/z point has before the pattern breaks it up: the
+// strongest spot's, fading smoothly to nothing at its reach. ZoneWater's
+// foam_weight() is the same sum, written out again for the tools.
+float foam_weight(vec2 p) {
+	float best = 0.0;
+	for (int k = 0; k < FOAM_SPOTS; k++) {
+		if (k >= foam_count) {
+			break;
+		}
+		vec2 d = p - foam_spot[k].xy;
+		float reach = dot(d, foam_spot[k].zw) >= 0.0 ? foam_shape[k].x : foam_shape[k].y;
+		float t = clamp(length(d) / reach, 0.0, 1.0);
+		best = max(best, foam_shape[k].z * (1.0 - smoothstep(0.0, 1.0, t)));
+	}
+	return best;
+}
+
+// Value noise: a hash on a grid, blended smoothly between its points. 0 to 1.
+float foam_hash(vec2 c) {
+	return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+}
+float foam_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(foam_hash(i), foam_hash(i + vec2(1.0, 0.0)), u.x),
+		mix(foam_hash(i + vec2(0.0, 1.0)), foam_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// The bubbles: two sizes of noise, churning slowly where they stand, their
+// patches drawn out along the current `dir` (a unit vector) into streaks.
+float foam_pattern(vec2 p, vec2 dir, float t) {
+	vec2 q = vec2(dot(p, dir) / foam_streak, dot(p, vec2(-dir.y, dir.x))) / foam_scale;
+	return 0.62 * foam_noise(q + vec2(t * 0.11, -t * 0.07))
+		+ 0.38 * foam_noise(q * 2.7 + vec2(31.0 - t * 0.19, 17.0 + t * 0.13));
 }
 
 void fragment() {
@@ -104,5 +162,24 @@ void fragment() {
 		ROUGHNESS = 0.08;
 		METALLIC = 0.0;
 		SPECULAR = 0.6;
+
+		// Foam: where the pattern, carried down the current as the ripples
+		// are, passes a threshold the spot's weight lowers. It hides the
+		// water under it and is rough, and keeps the shore's fade.
+		float weight = foam_weight(world_pos.xz);
+		if (weight > 0.001) {
+			// Still water (a lake's cells near a mouth) has no current to
+			// draw its patches out along.
+			vec2 dir = length(flow) > 0.01 ? normalize(flow) : vec2(1.0, 0.0);
+			float n_a = foam_pattern(world_pos.xz - flow * phase_a * flow_period, dir, TIME);
+			float n_b = foam_pattern(world_pos.xz - flow * phase_b * flow_period, dir, TIME);
+			float n = n_a * weight_a + n_b * (1.0 - weight_a);
+			float edge = 1.0 - weight * foam_cover;
+			float foam = smoothstep(edge, edge + 0.12, n) * smoothstep(0.0, 0.15, weight);
+			ALBEDO = mix(ALBEDO, foam_color, foam);
+			ALPHA = mix(ALPHA, 0.95 * smoothstep(0.0, shore_fade, below), foam);
+			ROUGHNESS = mix(ROUGHNESS, 0.75, foam);
+			SPECULAR = mix(SPECULAR, 0.2, foam);
+		}
 	}
 }

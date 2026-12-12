@@ -131,6 +131,9 @@ carries a swimmer downstream at about 0.8 to 1.2 m/s mid-stream, less near the b
 - [ ] **Float in the current for a minute with no keys, then swim a minute** → no Swimming skill-up from the drifting; skill-ups from swimming as before. notes:
 - [ ] **(Two seats) Watch a partner drift** → they are drawn swimming and carried smoothly, no jumps. notes:
 - [ ] **Log out while drifting, log back in** → you come back where the river had carried you (a dropped link drifts on for its 30 s, as a body in a fall does). notes:
+- [ ] **Stand on the bank where the chute lands in its pool, by day** → white water in broken streaks across the pool's head, drifting down the current, fading a stride or two up the chute and over the pool's length; no hard square edge anywhere in it. notes:
+- [ ] **Walk to where the Coldrun meets Coldrun Mere, then look over Scar Tarn and the mere's far side** → lighter, sparser foam at the mouth; none at all on either lake away from the mouth or in the calm river upstream. notes:
+- [ ] **Come back to the chute at night** → the foam is dim and pale like the moonlit rocks beside it; it does not glow. notes:
 
 ## Notes / observations
 -
