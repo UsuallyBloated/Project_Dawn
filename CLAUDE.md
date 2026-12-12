@@ -5317,7 +5317,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the copy there today (09-25) predates this, so the export must take the rebuilt
   `addons/gdext_net/gdext_net.dll` with it.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
-  entry above since 2026-12-01.)
+  entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
+  will save weather for claude")**, a design pass first; the sample zone needs one of every
+  mechanic. Not started.
+- [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
+  the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
+  Fable session. Not looked into yet: what is seen and where (through the terrain, the
+  mountains, buildings or rocks; the sun's disc, its glow or its light) is the first thing to
+  find out, with a render from `tools/shoot_zone.gd` at a low sun.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
