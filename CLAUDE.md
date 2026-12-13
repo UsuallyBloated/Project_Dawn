@@ -4703,6 +4703,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   copy, start); the boot line must read `build="31b9238" min_client=0.5.1 dev_cmds=false`, the
   terrain and obstacle hashes unchanged (`f38b0f870655`, `46f73ed1402d`), `ledger check
   mismatches=0`; then the zip to the testers.
+  **DEPLOYED 2026-12-13 02:09 UTC** (R720 boot line `build="31b9238" min_client=0.5.1
+  dev_cmds=false roamers=on`, terrain `f38b0f870655`, obstacles `44892 prisms (31380 walk,
+  32174 sight), hash 46f73ed1402d`, the `water` line, nobody online at the stop, `saved=0
+  unsaved=0`, one corpse loaded, the ledger's sweep `carried=230 deleted=230`, `ledger check
+  mismatches=0`). The zip to send is `495dd42`; `b0a93c5` still logs in.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot

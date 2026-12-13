@@ -277,6 +277,9 @@ below a rock you stand on). No wire change, migration or SQL, and the minimum cl
   `[BuildStamp] stamped 495dd42`, no error, the DLL `7852c56e` unchanged. Unpacked: a headless
   boot of 300 frames exits 0 with no error; the foam probe, the wire-layer check and the
   standing probe pass from inside it.
+- **Deployed 2026-12-13 02:09 UTC:** boot line `build="31b9238" min_client=0.5.1
+  dev_cmds=false`, the same terrain and obstacle hashes, `saved=0 unsaved=0` at the stop, the
+  ledger's sweep `carried=230 deleted=230` and `ledger check mismatches=0`.
 - **Next (the user):** Enduring Breath (this session); weather and the sun showing through the
   world go to other sessions.
 
