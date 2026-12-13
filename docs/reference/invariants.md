@@ -429,6 +429,33 @@ off; since 2026-12-10), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
+### A12. A rider flies where the server lets it, and a mount is no way out of anything
+Player flight (`docs/design/player_flight.md`, since 2026-12-12): a flying mount is an item
+the player holds, and using it asks the server, which alone puts a body in the air. It
+refuses in a fight (a blow dealt or taken in the last 10 s, or any mob hunting the player),
+while falling, rooted, stunned or mezzed, and within 2 s of the last getting on or off. The
+server moves a rider (`mount_step`): at the mount's own speed with no boost; over the flight
+map's flyable cells only (the ground a foot reaches from the town, a margin of 120 m round
+it, and the holes it encloses; never the plate's outer ring of cells), so the mountains that
+close the zone close it to a rider; never into ground that rises faster than a tick's reach
+(a cliff is climbed, not flown into); stopped by every solid as a body in the air is; never
+more than `MOUNT_MAX_HEIGHT` (120 m) over its floor. A rider is let down only within
+`MOUNT_LAND_HEIGHT` (3 m) of the floor and over ground a foot reaches from the town, and is
+saved where it last flew over such ground, never on a perch. Mobs do not see a rider, and
+nobody fights to or from the air (`combat::can_attack`). A rider who no longer holds the
+mount's item (sold, traded, dropped or banked in the air) falls from where it is, a real fall.
+Why: a mount that flew out of the zone, onto a perch no foot reaches, through a wall, out of
+a fight, or that was kept after its item was sold.
+Held by: `a_mount_is_refused_in_a_fight_and_taken_after_it`,
+`a_rider_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
+`a_rider_flies_over_a_house_and_never_through_it`,
+`the_landing_spot_is_dry_ground_a_foot_reaches`, `nobody_fights_to_or_from_the_air`,
+`no_rider_reaches_the_rim_of_the_compiled_zone`, `every_mount_item_flies_inside_the_bounds`,
+`a_rider_takes_to_the_air_on_a_mount_and_lands_near_the_ground` (too high to get off, the
+quick remount refused, the item dropped in the air a fall),
+`a_newcomer_sees_a_rider_on_their_mount`, and `probe_player_mount.gd` (the body flies only on
+the server's word, with no boost, under the ceiling, and asks to land).
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and

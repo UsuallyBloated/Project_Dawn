@@ -24,6 +24,17 @@ const FLY_BOOST = 2.0
 const FLY_CEILING = 1000.0
 # Two jump presses this close together toggle flight (Minecraft's gesture).
 const FLY_DOUBLE_TAP_SECS = 0.3
+# Player flight (docs/design/player_flight.md): a rider on a flying mount
+# climbs no higher than this over the floor under it, and is let down only
+# this close to it. The server's MOUNT_MAX_HEIGHT and MOUNT_LAND_HEIGHT, held
+# in lockstep by tools/check_constant_lockstep.gd.
+const MOUNT_MAX_HEIGHT = 120.0
+const MOUNT_LAND_HEIGHT = 3.0
+# Ground rising more than a tick's reach under a rider's step is a wall (the
+# server's MOUNT_RISE_SLACK over the reach): a cliff is climbed, not flown into.
+const MOUNT_RISE_SLACK = 0.05
+# How often a rider holding the descend key on the ground asks to get off.
+const DISMOUNT_ASK_SECS = 0.5
 # The body's frame step (_process, which flies it) runs ahead of every node at
 # the default priority 0. Net is one of those: an autoload, so otherwise first
 # in the frame, and its frame step is what puts queued messages on the wire. A
@@ -105,6 +116,12 @@ var _fly_recon := FlyReconciler.new()
 var _fly_vel := Vector3.ZERO
 var _last_jump_tap_at: float = -1.0
 signal flight_changed(flying: bool, speed: float)
+# Player flight: the mount this body rides ("ornithopter", "griffon"), "" on
+# foot or in a GM's flight. Set only by the server's `player_mount` for this
+# character: the server decides who flies, this body flies itself by it.
+var mount_kind := ""
+var _mount_model: Node3D = null
+var _dismount_asked_at := -INF
 
 # Swimming (docs/design/water_and_swimming.md, slice 1). The server carries a
 # body in swimming-depth water between the bed and the floating height
@@ -258,6 +275,7 @@ func _ready() -> void:
 	# a resurrection summon, a fling all arrive as a Teleport; a death as HP 0).
 	Net.world_teleport.connect(_on_world_teleport)
 	PlayerDeath.player_died.connect(_on_died_in_flight)
+	Net.world_player_mount.connect(_on_world_player_mount)
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
@@ -827,7 +845,9 @@ func own_pose() -> String:
 	return "standing"
 
 func _draw_own_pose() -> void:
-	var now_pose := own_pose()
+	# A rider sits in the saddle (the pose relay says "flying"; the seat is
+	# how a body on a mount is drawn).
+	var now_pose := "sitting" if is_mounted() else own_pose()
 	if now_pose == _own_pose_drawn:
 		return
 	_own_pose_drawn = now_pose
@@ -839,10 +859,55 @@ func can_fly() -> bool:
 	return Net.is_gm() and not PlayerDeath.is_dead and Net.is_app_ready() and _received_first_pos
 
 func toggle_flight() -> void:
-	if is_flying:
+	if is_mounted():
+		request_dismount()
+	elif is_flying:
 		stop_flight()
 	else:
 		start_flight(fly_speed)
+
+# ── Player flight (docs/design/player_flight.md) ─────────────────────────────
+
+func is_mounted() -> bool:
+	return mount_kind != ""
+
+# The server's word on this body's mount: on (fly at its speed) or off (the
+# body falls the last of the way on its own gravity, as the server's harmless
+# drop does). Another player's mount is RemotePlayerManager's.
+func _on_world_player_mount(id: int, kind: String, speed: float) -> void:
+	if id != Net.get_player_id():
+		return
+	if kind != "":
+		mount_kind = kind
+		fly_speed = speed
+		if is_flying:
+			_fly_vel = FlyGlide.carry_over(_fly_vel, fly_speed, 1.0)
+			flight_changed.emit(true, fly_speed)
+		else:
+			_take_off()
+	elif is_mounted():
+		mount_kind = ""
+		stop_flight(false)
+	_show_mount(mount_kind)
+
+# Ask the server to let this rider down (it lands them only near the ground,
+# over ground a foot reaches from the town). Held keys ask at most every
+# DISMOUNT_ASK_SECS; the server's answer, not this, ends the flight.
+func request_dismount() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _dismount_asked_at < DISMOUNT_ASK_SECS:
+		return
+	_dismount_asked_at = now
+	Net.dismount()
+
+# The mount's model under this body (scripts/mount_model.gd), or none.
+func _show_mount(kind: String) -> void:
+	if _mount_model != null:
+		_mount_model.queue_free()
+		_mount_model = null
+	if kind != "":
+		_mount_model = MountModel.build(kind)
+		add_child(_mount_model)
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies
@@ -859,12 +924,21 @@ func start_flight(speed: float) -> void:
 	# and the HUD use the same number.
 	fly_speed = snappedf(speed, 0.1)
 	Net.broadcast_gm_command("fly %.1f" % fly_speed)
+	if is_mounted():
+		# The server makes a GM's mount a GM's flight; so does this body.
+		mount_kind = ""
+		_show_mount("")
 	if is_flying:
 		# A lower speed in flight: the velocity still carried from the old one
 		# is cut to what the new one can fly (scripts/fly_glide.gd).
 		_fly_vel = FlyGlide.carry_over(_fly_vel, fly_speed, FLY_BOOST)
 		flight_changed.emit(true, fly_speed)
 		return
+	_take_off()
+
+# The body leaves the ground: a GM's `fly`, or the server's word that this
+# rider is on a mount.
+func _take_off() -> void:
 	is_flying = true
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
@@ -888,6 +962,10 @@ func start_flight(speed: float) -> void:
 func stop_flight(tell_server: bool = true) -> void:
 	if not is_flying:
 		return
+	if tell_server and is_mounted():
+		# A rider asks; the server's answer lands them.
+		request_dismount()
+		return
 	is_flying = false
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
@@ -901,6 +979,9 @@ func _on_world_teleport(pos: Vector3) -> void:
 	# reconciler must aim there too, or it would pull the body back toward
 	# the track it was on before the teleport.
 	stop_flight(false)
+	if is_mounted():
+		mount_kind = ""
+		_show_mount("")
 	_server_pos_target = pos
 	_fly_recon.reset()
 	# A swimmer moved by the server (a port, a summon) arrives at rest.
@@ -913,6 +994,9 @@ func _on_died_in_flight() -> void:
 	# branch of _physics_process applies no gravity, so the body is put there
 	# here or it would hang in the air over its own corpse.
 	stop_flight(false)
+	if is_mounted():
+		mount_kind = ""
+		_show_mount("")
 	global_position.y = _fly_ground_at(global_position.x, global_position.z)
 	_server_pos_target = global_position
 
@@ -944,7 +1028,8 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 			descending = true
 	if mouse_run:
 		direction -= transform.basis.z
-	var boost := FLY_BOOST if (not chat_focused and Input.is_action_pressed("fly_boost")) else 1.0
+	# A mount flies at its own speed: no boost.
+	var boost := FLY_BOOST if (not chat_focused and not is_mounted() and Input.is_action_pressed("fly_boost")) else 1.0
 	if direction != Vector3.ZERO:
 		direction = direction.normalized()
 	var target := direction * fly_speed * boost
@@ -953,17 +1038,18 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 	_fly_vel = flown[1]
 	var terrain := _zone_terrain()
 	var wanted: Vector3 = global_position + flown[0]
-	var p := _fly_clamp(wanted, terrain)
+	var p := _mount_move(global_position, wanted, terrain) if is_mounted() else _fly_clamp(wanted, terrain)
 	# Held at the plate's edge, the ground or the ceiling, the velocity into it
 	# is spent, so letting go of the key does not leave the body pressing on.
 	if p.x != wanted.x:
 		_fly_vel.x = 0.0
 	if p.z != wanted.z:
 		_fly_vel.z = 0.0
-	var ground := _ground_of(terrain, p.x, p.z)
+	var ground := _mount_floor(terrain, p) if is_mounted() else _ground_of(terrain, p.x, p.z)
+	var ceiling := minf(ground + MOUNT_MAX_HEIGHT, FLY_CEILING) if is_mounted() else maxf(FLY_CEILING, ground)
 	if p.y <= ground and _fly_vel.y < 0.0:
 		_fly_vel.y = 0.0
-	elif p.y >= maxf(FLY_CEILING, ground) and _fly_vel.y > 0.0:
+	elif p.y >= ceiling and _fly_vel.y > 0.0:
 		_fly_vel.y = 0.0
 	global_position = p
 
@@ -987,13 +1073,15 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 				# speed it is flying at (a body at rest has no tick jitter, so
 				# its band is a hair).
 				var moving := maxf(_fly_vel.length(), target.length())
+				var aim := global_position + dir_sent * fly_speed * MOVE_SEND_INTERVAL
 				_fly_recon.record(seq,
-					_fly_clamp(global_position + dir_sent * fly_speed * MOVE_SEND_INTERVAL, terrain),
+					_mount_move(global_position, aim, terrain) if is_mounted() else _fly_clamp(aim, terrain),
 					moving)
 		global_position += _fly_recon.step(delta)
 
 	# Held down into the ground: the landing. The client decides it and tells
-	# the server; the server never lands a flier on its own.
+	# the server; the server never lands a flier on its own. A rider asks, and
+	# lands on the server's answer.
 	if descending and p.y <= ground + 0.01:
 		stop_flight()
 
@@ -1034,6 +1122,58 @@ func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
 	p = _clamp_to_plate(p, terrain)
 	var ground := _ground_of(terrain, p.x, p.z)
 	p.y = clampf(p.y, ground, maxf(FLY_CEILING, ground))
+	return p
+
+# The floor under a rider at `p`: the ground, the top of a solid under its
+# feet, or the surface of the water there (a mount skims a lake). The
+# server's `mount_floor`.
+func _mount_floor(terrain: TerrainMesh, p: Vector3) -> float:
+	var floor_y := _ground_of(terrain, p.x, p.z)
+	if _obstacles != null:
+		var top := _obstacles.stand_top(Vector2(p.x, p.z), p.y)
+		if not is_nan(top):
+			floor_y = maxf(floor_y, top)
+	if terrain != null:
+		var level := ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(p.x, p.z)), _ground_of(terrain, p.x, p.z))
+		floor_y = maxf(floor_y, level)
+	return floor_y
+
+# Where a rider that was at `from` is when its frame (or a Move's prediction)
+# asks for `to`: the server's `mount_step` but for the flight map, which only
+# the server holds (where it holds a rider at the zone's edge, the flight
+# reconciler brings this body to it). Ground rising more than the step's
+# reach is a wall; what stands on the ground stops it as it stops a body in
+# the air; up and down it stays between its floor and MOUNT_MAX_HEIGHT over
+# that floor, and under anything hanging over it; on the plate.
+func _mount_move(from: Vector3, to: Vector3, terrain: TerrainMesh) -> Vector3:
+	var reach := from.distance_to(to)
+	var rise_ok := func(x: float, z: float) -> bool:
+		return _ground_of(terrain, x, z) <= from.y + reach + MOUNT_RISE_SLACK
+	var p := _clamp_to_plate(to, terrain)
+	if not rise_ok.call(p.x, p.z):
+		if rise_ok.call(p.x, from.z):
+			p.z = from.z
+		elif rise_ok.call(from.x, p.z):
+			p.x = from.x
+		else:
+			p.x = from.x
+			p.z = from.z
+	if _obstacles != null:
+		var held := _obstacles.resolve_at(Vector2(from.x, from.z), Vector2(p.x, p.z),
+			ZoneObstacles.BODY_RADIUS, Vector2(from.y, 0.0))
+		if rise_ok.call(held.x, held.y):
+			p.x = held.x
+			p.z = held.y
+		else:
+			p.x = from.x
+			p.z = from.z
+	var floor_y := _mount_floor(terrain, Vector3(p.x, from.y, p.z))
+	var top := minf(floor_y + MOUNT_MAX_HEIGHT, FLY_CEILING)
+	if _obstacles != null:
+		var over := _obstacles.ceiling(Vector2(p.x, p.z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
+		if not is_nan(over):
+			top = minf(top, over - ZoneObstacles.BODY_HEIGHT)
+	p.y = maxf(minf(p.y, top), floor_y)
 	return p
 
 # The ground under a world point: the zone's TerrainMesh where there is one

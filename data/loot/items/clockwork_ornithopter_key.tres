@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_name = "Clockwork Ornithopter Key"
+description = "A brass key on a chain, stamped with a gnomish maker's mark. Right-click to wind up a clockwork ornithopter and take to the air. Not in a fight. Fly low and right-click again (or /dismount) to land."
+type = 10
+rarity = 2
+stack_size = 1
+is_mount = true
+mount_name = "Clockwork Ornithopter"
+mount_kind = "ornithopter"
+flight_speed = 20.0
+vendor_price = 1500
+weight = 0.2

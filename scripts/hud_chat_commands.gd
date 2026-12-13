@@ -59,6 +59,7 @@ func _init() -> void:
 		"/track": _cmd_track,
 		"/languages": _cmd_languages,
 		"/stopsong": _cmd_stopsong,
+		"/dismount": _cmd_dismount,
 		# Groups and loot.
 		"/accept": _cmd_accept, "/accept invite": _cmd_accept,
 		"/leave": _cmd_leave, "/leave group": _cmd_leave,
@@ -421,6 +422,15 @@ func _cmd_ping(_text: String, _lower: String) -> void:
 func _cmd_version(_text: String, _lower: String) -> void:
 	for line in BuildInfo.verbose().split("\n"):
 		CombatLog.add_line(line, CombatLog.MsgType.INFO)
+
+# Player flight (docs/design/player_flight.md): get off the flying mount
+# ridden. The server lets a rider down only near the ground; its answer (the
+# mount gone, or a line saying why not) is what lands the body.
+func _cmd_dismount(_text: String, _lower: String) -> void:
+	if is_instance_valid(_player) and _player.has_method("is_mounted") and _player.is_mounted():
+		_player.request_dismount()
+	else:
+		CombatLog.add_line("You are not riding anything.", CombatLog.MsgType.INFO)
 
 # GM flight (docs/design/handoff_gm_flight.md): `/fly` at the default speed,
 # `/fly <m/s>`, `/fly off`. The body does it (player.gd), and tells the

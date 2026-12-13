@@ -180,9 +180,9 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 			return
 		var item: ItemData = slot["item"]
 		if item.is_mount:
-			# Track 22.C — mount whistle (MountManager refuses until the
-			# server has a mount model).
-			MountManager.summon(item)
+			# A mount: a flying one goes to the server, a ground one
+			# refuses (MountManager).
+			MountManager.summon(item, NetProtocol.inv_location_bag(bag_index), index)
 			get_viewport().set_input_as_handled()
 		elif item.type == ItemData.Type.CONSUMABLE:
 			_use_consumable(item, index)

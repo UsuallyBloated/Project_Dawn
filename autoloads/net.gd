@@ -231,6 +231,9 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
+# Player flight (docs/design/player_flight.md): the flying mount a player rides
+# ("" on foot) and its speed, for this character too.
+signal world_player_mount(id: int, kind: String, speed: float)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -413,6 +416,13 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
 			+ "signal); other players will look standing whatever they do. Rebuild the "
 			+ "DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the mounts, not the client.
+	if has_signal("player_mount"):
+		connect("player_mount", _on_player_mount)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates player flight (no player_mount "
+			+ "signal); a mount will not fly. Rebuild the DLL with "
+			+ "addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -1387,6 +1397,16 @@ func _on_player_jumped(id: int) -> void:
 
 func _on_player_pose(id: int, pose: String) -> void:
 	world_player_pose.emit(id, pose)
+
+func _on_player_mount(id: int, kind: String, speed: float) -> void:
+	world_player_mount.emit(id, kind, speed)
+
+# Get off the flying mount ridden (player flight). The server answers with
+# `player_mount` ("" kind) or a line saying why not. By name: an older DLL
+# costs the landing.
+func dismount() -> bool:
+	return _state == State.CONNECTED_APP and has_method("send_dismount") \
+			and bool(call("send_dismount"))
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)

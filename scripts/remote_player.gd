@@ -206,13 +206,34 @@ func play_jump() -> void:
 
 ## The pose relay's cue: the server's word on what this player is doing. Kept
 ## while dead (the corpse lies as it fell) and drawn again on the respawn.
+# Player flight (docs/design/player_flight.md): the flying mount this player
+# rides, drawn under them (scripts/mount_model.gd), "" for none.
+var mount_kind := ""
+var _mount_model: Node3D = null
+
+func set_mount(kind: String) -> void:
+	if kind == mount_kind:
+		return
+	mount_kind = kind
+	if _mount_model != null:
+		_mount_model.queue_free()
+		_mount_model = null
+	if kind != "":
+		_mount_model = MountModel.build(kind)
+		add_child(_mount_model)
+	if not is_dead:
+		_draw_pose()
+
 func set_pose(new_pose: String) -> void:
 	pose = new_pose if new_pose in PoseCapsule.POSES else "standing"
 	if not is_dead:
 		_draw_pose()
 
 func _draw_pose(lift: float = 0.0) -> void:
-	PoseCapsule.apply($Visual, pose, _visual_base_y, lift)
+	# A rider sits in the saddle, whatever the relayed pose (a rider's is
+	# "flying").
+	var drawn := "sitting" if mount_kind != "" else pose
+	PoseCapsule.apply($Visual, drawn, _visual_base_y, lift)
 
 func _process(delta: float) -> void:
 	super(delta)

@@ -5212,6 +5212,31 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   wall or out of the zone; no perch from the air to kill a mob that cannot reach (the evade
   rule, C5); `nobody_walks_out_of_the_zone` has a flying counterpart; position saved and
   restored on the ground or as a fall, never left hanging. Not a friends-build item.
+  **BUILT 2026-12-12 (user: "Take your time and build it. dont worry too much. its for fun.")
+  on `feat/player-flight` in BOTH repos, local, pending the merge, the export and the redeploy
+  together, and the playtest** (worktrees `F:\Projects\server-flight` and
+  `F:\Projects\Project_Dawn-flight`, from the deploy tips `31b9238` / `238b9e6`; design as
+  built `docs/design/player_flight.md`; `player_flight_checklist.md`, 42 rows; session note
+  `session_2026_12_12_player_flight.md`; rule A12). Two mounts: the Clockwork Ornithopter Key
+  (Hadrik, 1500 c, 20 m/s) and the Griffon Feather (Elara, 1200 c, 16 m/s); right-click to fly
+  (WASD, Space up, Shift down, no boost), land by holding Shift onto the ground, `/dismount`
+  or the item again. Wire `PD_W0034` (`Dismount`, `PlayerMount { id, kind, speed }`), no
+  migration. Server: GM flight with a `Mount` on it; `flight_map.rs` (fly within 120 m of
+  ground a foot reaches from the town and over the holes it encloses, never the plate's rim;
+  land only on that ground); `movement::mount_step` (solids stop a rider, a cliff is climbed,
+  120 m over the floor at most, skims water); `tick/mounts.rs` (refused in a fight, while
+  falling or held, 2 s between changes; off only within 3 m of the floor; a rider who no
+  longer holds the item falls; the rider and the players in view told, a newcomer with the
+  spawn); no PvP to or from the air. Client: the body flies on the server's word through the
+  GM flight code; `MountModel` draws both in code, the rider seated. Tests: 9 unit and 2
+  integration (583 unit, 224 world green), all 25 client checks, `probe_player_mount.gd` (23
+  checks). **Calls made in the build, the user's to overrule:** the speeds, prices and
+  vendors; anyone may ride; no fuel or upkeep; the item is tradeable; a rider gets no XP share
+  in the air. **Flagged:** the client does not hold the flight map (a rider is pulled back at
+  the zone's edge by the reconciler); no fuzz target drives the rider's step; placeholder
+  models; passengers and fighting from the air not built. **At the merge:** raise the minimum
+  client (rule L4), CLAUDE.md's protocol line to PD_W0034, `feat/public-hosting`'s
+  `intent_class` places `Dismount`, regenerate the planner and the Trello board.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

@@ -149,6 +149,7 @@ const TABLE := [
 	["/heal", ["INFO|Usage: /heal <amount>"]],
 	["/testpanel", ["INFO|Test Panel unavailable (GM: no).*"]],
 	["/gm", ["INFO|Test Panel unavailable (GM: no).*"]],
+	["/dismount", ["INFO|You are not riding anything."]],
 	["/fly", ["INFO|Flight is not available."]],
 	["/fly 50", ["INFO|Flight is not available."]],
 	["/fly off", ["INFO|Flight is not available."]],
