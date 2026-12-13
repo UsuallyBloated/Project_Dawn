@@ -88,3 +88,17 @@ pointer names it and the master sheet.
   twelve to fifteen), both by Monday.
 - d3, public hosting before the door (a friend runs Nord Meshnet), by December 28.
 - d4, the Gnome animation in the door zip, by January 2.
+
+## 7. The user's answers, the same evening
+
+"2. ok 3. yes 4. yes, before door", and asked why the freeze (answered in chat; still open).
+- Twelve to fifteen hours a week stands.
+- **Public hosting before the door.** Added: the router checks (p0, week 2), an IPv6 decision
+  (d5, by Dec 28; recommended IPv4-only), the host made ready (o2, Jan 2), the hosting branch
+  merged forward and rehearsed with the backup folder shut and the minimum client raised (b7,
+  Opus), and cutover day as the final build (o3, Jan 5: backup, migrations 0018 and 0019, the
+  public .env with the rate limiter back on, the outside test before anyone is told). The
+  friends get invite codes instead of Tailscale (p1); the public hosting sheet runs that week
+  (v10).
+- **The Gnome animation in the door zip** (b8): merged forward and checked by Jan 2, so part F's
+  "seeing each other" rows play with it.

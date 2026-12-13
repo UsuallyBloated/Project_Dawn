@@ -19,9 +19,9 @@ and `public_hosting_checklist.md` (it waits on the cutover, which is not on the 
 **The build:** the R720 on server `31b9238` or later and the zip `495dd42` or later (both shipped
 to the deploy branches on December 12; the redeploy is the plan's first row). From that
 redeploy the build is frozen until the door: nothing new lands but fixes these rows find, so no
-row is played twice. One piece of work may still change what some rows show: the Gnome
-animation, if the user puts it in the final zip, lands **before part F's "seeing each other"
-rows**.
+row is played twice. Two pieces land on purpose with the final zip on January 5, before
+part F (the user, 2026-12-12): public hosting (login over TLS with invite codes, no Tailscale)
+and the Gnome animation, so part F's "seeing each other" rows are played with it.
 
 | Code | Sheet | Code | Sheet |
 |---|---|---|---|

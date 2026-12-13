@@ -70,11 +70,11 @@ text = "A checklist row takes about six minutes to run, so the door master sheet
 source = "This project's own sittings (handoff note, 2026-10-05); the master sheet's own sittings table."
 
 [[assumption]]
-text = "The user has about twelve to fifteen hours a week for sittings over the holidays, so the sheets are spread over four weeks. Not confirmed: asked 2026-12-12."
-source = "Assumption. The October plan used thirty hours a week and never scheduled more than half."
+text = "The user has about twelve to fifteen hours a week for sittings over the holidays, so the sheets are spread over four weeks."
+source = "The user, 2026-12-12 (\"ok\" to the twelve to fifteen asked)."
 
 [[assumption]]
-text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
+text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and the two pieces the user put in front of the door (public hosting and the Gnome animation), which land together with the final zip on January 5, before the two-seat part. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
 source = "The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice."
 
 [[assumption]]
@@ -170,19 +170,19 @@ summary = "The week starts with two answers from the user and the redeploy of th
 id = "w2"
 starts = 2026-12-21
 title = "Melee and the first half of the world, around Christmas"
-summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) and the first half of part E (falls, flight, the ground, the water) on the frozen build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting."
+summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) and the first half of part E (falls, flight, the ground, the water) on the frozen build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. The user's router checks for public hosting fit here too."
 
 [[week]]
 id = "w3"
 starts = 2026-12-28
 title = "The rest of the world and the record"
-summary = "The second half of part E (standing on things, scenery, wildlife, the zone) and part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The answer on public hosting is due Monday."
+summary = "The second half of part E (standing on things, scenery, wildlife, the zone) and part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; the Gnome animation and public hosting are merged onto the frozen build and checked together."
 
 [[week]]
 id = "w4"
 starts = 2027-01-04
 title = "The final zip and two seats"
-summary = "One export carries every client fix found so far (and the Gnome animation, if the user says so); the friends get the zip and their network access early in the week, so the network part is settled days before the evening. Part F, the two-seat sheet, runs on that zip."
+summary = "Cutover day on Monday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far, the Gnome animation and the secure login. The friends get the zip and an invite code that day and each logs in once during the week, so the network part is settled days before the evening. Part F, the two-seat sheet, and the public hosting sheet run on that zip."
 
 [[week]]
 id = "w5"
@@ -203,15 +203,6 @@ who = "the user"
 blocks = "Every sitting from part D on. Without it, a later merge means playing its rows again."
 done_when = "The user's yes, recorded in the session note of the day."
 
-[[row]]
-id = "d2"
-week = "w1"
-lane = "decide"
-by = 2026-12-14
-what = "How many hours a week the user can give the sheets over the holidays. This plan assumes twelve to fifteen; fewer moves part F and the final zip, not the door, until it is under about eight."
-who = "the user"
-blocks = "The layout of weeks 2 to 4."
-done_when = "A number, and the weeks redrawn if it is far from the assumption."
 
 [[row]]
 id = "o1"
@@ -320,6 +311,27 @@ waits_on = ["v4", "v5"]
 done_when = "The source sheets carry every mark; each finding has a To-Do line or a commit."
 
 [[row]]
+id = "p0"
+week = "w2"
+lane = "operate"
+day = "any evening, Dec 21 to 27"
+what = "The router checks (public hosting plan, slice 0; the user's own hands, nothing changes yet): the router's outside address against the R720's (no CGNAT), the R720's address reserved on the router, whether a home machine can reach the public address (NAT loopback), and the DuckDNS name and token made. Report two things back: whether the addresses match, and the reserved address."
+who = "the user at the router's admin page"
+hours = 1
+todo = "Public-host hardening checklist"
+done_when = "The two answers in the session note of the day; the DuckDNS name exists."
+
+[[row]]
+id = "d5"
+week = "w2"
+lane = "decide"
+by = 2026-12-28
+what = "IPv6 for the public server. The R720 has its own global IPv6 address, which no router forward guards. Recommended: keep the name IPv4-only and the firewall shut to IPv6 from outside (SSH stays on Tailscale); the other way publishes an IPv6 record and opens the two game ports on IPv6 too."
+who = "the user"
+blocks = "The host sitting (o2)."
+done_when = "The user's answer, recorded in the host sitting's commands."
+
+[[row]]
 id = "b3"
 week = "w2"
 lane = "build"
@@ -335,15 +347,6 @@ done_when = "A design note in docs/design/ with its decisions listed for the use
 # ---------------------------------------------------------------------------------------
 # Week 3: December 28 to January 3
 
-[[row]]
-id = "d3"
-week = "w3"
-lane = "decide"
-by = 2026-12-28
-what = "Public hosting before the door, or after it. One friend runs Nord Meshnet, which will not run beside Tailscale; the cutover (a port forward, a domain, TLS, invite codes) is built on its branch and would let that friend in without Tailscale. Before the door it adds a cutover day and its sheet (public_hosting_checklist.md) to week 3; after it, that friend needs another way in on the evening."
-who = "the user"
-blocks = "Whether every friend can connect on January 15."
-done_when = "The user's answer; if before, a cutover row is added to week 3 and the sheet to week 4."
 
 [[row]]
 id = "v6"
@@ -384,6 +387,43 @@ milestone = "m3"
 done_when = "Every finding from parts B to E has a commit or a To-Do line saying why it waits."
 
 [[row]]
+id = "o2"
+week = "w3"
+lane = "operate"
+day = "Sat Jan 2"
+what = "The host made ready (public hosting plan, slice 4), changing nothing players see: Caddy installed with a five-line config for the DuckDNS name, the DuckDNS updater as a timer, the firewall opened for 443/tcp and 7777/udp only (SSH only on Tailscale), the router forwarding those two ports to the R720. The .env change and the outside test wait for cutover day (o3), since they need the new build."
+who = "the user over SSH and at the router; Claude writes the commands"
+hours = 2
+needs = ["the router checks (p0)", "the IPv6 answer (d5)"]
+waits_on = ["p0", "d5"]
+todo = "Public-host hardening checklist"
+done_when = "Caddy running with a certificate for the name; ufw status shows only the two game ports open from outside plus SSH on tailscale0."
+
+[[row]]
+id = "b7"
+week = "w3"
+lane = "build"
+day = "by Sat Jan 2"
+what = "Public hosting made ready to merge: feat/public-hosting merged forward onto the frozen deploy tip (31b9238 and any fixes since) in both repos, the suite and every client check green on the pair, the migrations rehearsed on a copy of the live database, and two items the plan found since: the backup folder shut to other accounts (750, and umask 077 in the backup script) and the minimum client raised for the wss login. Its exploit ledger is re-read against the merged code."
+who = "Claude"
+model = "Claude Opus 5.5"
+days = 1
+todo = "Public-host hardening checklist"
+done_when = "Both branches pushed, 0 behind the deploy branches; the rehearsal boots to rate_limit=true require_invite=true with the vault rows kept; the ledger's eight rows each cite a test."
+
+[[row]]
+id = "b8"
+week = "w3"
+lane = "build"
+day = "by Sat Jan 2"
+what = "The Gnome animation made ready to merge (the user, 2026-12-12: in the door zip): feat/gnome-animation's open films answered, the branch merged forward onto the frozen deploy tip (the known conflicts in player.gd and remote_player.gd with the pose relay resolved so a race's clips take over the capsule poses), every client check and the animation probe green. Client only; nothing on the wire."
+who = "the Gnome animation session (Claude), the user for the last notes"
+model = "Claude Opus 5.5"
+days = 1
+todo = "Character animation: the Gnome's clips"
+done_when = "feat/gnome-animation pushed, 0 behind the client deploy branch; the checks green on it."
+
+[[row]]
 id = "b5"
 week = "w3"
 lane = "build"
@@ -399,54 +439,59 @@ done_when = "A design note in docs/design/ with its decisions listed for the use
 # ---------------------------------------------------------------------------------------
 # Week 4: January 4 to 10
 
-[[row]]
-id = "d4"
-week = "w4"
-lane = "decide"
-by = 2027-01-02
-what = "The Gnome animation in the door zip, or after the door. It is client only and nothing on the wire changes, but it changes what part F's \"seeing each other\" rows show. In the zip only if its notes are settled by January 2; otherwise those rows run on the capsule and the animation lands after the door."
-who = "the user"
-blocks = "What the final zip carries (o3)."
-done_when = "The user's answer."
 
 [[row]]
 id = "o3"
 week = "w4"
 lane = "operate"
 day = "Mon Jan 5"
-what = "The final build: every client fix from parts B to E (and the animation, if d4 says so) exported once, release, stamped, zipped; any server fix not yet live redeployed. This is the zip the friends play on January 15."
-who = "Claude for the merge and the export; the user over SSH and for sending"
-hours = 1.25
-needs = ["everyone logged out for the redeploy", "every part B to E fix committed (b4)"]
-waits_on = ["b4", "d4"]
+what = "Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b7, b8); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every part B to E fix, the Gnome animation, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15."
+who = "the user over SSH and at the router; Claude for the merges, the commands and the export"
+hours = 3
+needs = ["everyone logged out", "the R720 over SSH", "a phone hotspot for the outside test", "the host made ready (o2)", "every part B to E fix committed (b4)"]
+waits_on = ["b4", "b7", "b8", "o2"]
 milestone = "m4"
-done_when = "The boot line shows the build the zip was made against; the export log reads stamped with no -debug mark; the zip is in builds/."
+todo = "Public-host hardening checklist"
+done_when = "The boot line shows the new build= with rate_limit=true require_invite=true dev_cmds=false and ledger check mismatches=0; the migrations applied; the outside test passed; the export log reads stamped with no -debug mark; the zip is in builds/."
 
 [[row]]
 id = "p1"
 week = "w4"
 lane = "people"
 day = "Mon Jan 5 to Tue Jan 6"
-what = "Every friend gets the Tailscale invite (or the public address, if d3 said before), the zip, the tester README and the players' checklist, and logs in once this week, so any network trouble is found days before the evening, not on it."
+what = "Every friend gets an invite code (one each, from the invite tool), the zip, the tester README and the players' checklist, and registers and logs in once this week, so any network trouble is found days before the evening, not on it. No Tailscale needed, so the friend on Nord Meshnet comes in the same way as everyone. The Tailscale node shares come off once all are in; the operator's SSH stays on Tailscale."
 who = "the user, then each friend"
 hours = 1.5
 needs = ["the final zip (o3)"]
 waits_on = ["o3"]
 milestone = "m4"
-done_when = "Each friend's account appears in admin_report with a login this week."
+done_when = "Each friend's account appears in admin_report with a login this week, and every invite code is used."
 
 [[row]]
 id = "v8"
 week = "w4"
 lane = "verify"
 day = "Tue Jan 6 to Sat Jan 10"
-what = "Part F: two seats (two-boxing works): groups, tells and the chat line, PvP and binding others, fighting together, seeing each other, the plain account. On the final zip, so what the friends will see is what was played."
+what = "Part F: two seats (two-boxing works): groups, tells and the chat line, PvP and binding others, fighting together, seeing each other (with the Gnome animation), the plain account. On the final zip, so what the friends will see is what was played."
 who = "user at a desk, two seats, one on a plain (not GM) account"
 checklist = "door_master_checklist.md"
 sections = ["Part F"]
 waits_on = ["o3"]
 milestone = "m4"
 done_when = "Every row of part F marked."
+
+[[row]]
+id = "v10"
+week = "w4"
+lane = "verify"
+day = "Tue Jan 6 to Thu Jan 8, with a friend outside the house for section 1"
+what = "The public hosting sheet: from outside the house, invite codes (one code one account, two racing registrations), the old build refused, the limits from a real address, a network change (optional), an ordinary evening."
+who = "user at a desk, one friend or a phone hotspot off the home network"
+checklist = "public_hosting_checklist.md"
+waits_on = ["o3"]
+milestone = "m4"
+todo = "Public-host hardening checklist"
+done_when = "Every row of the public hosting sheet marked."
 
 [[row]]
 id = "b6"
@@ -519,7 +564,7 @@ mitigation = "Prefer server fixes after January 5; hold any client fix until aft
 [[risk]]
 risk = "A friend cannot connect on the evening"
 impact = "The door opens without them."
-mitigation = "Network access goes out on January 5 (p1) with a login asked for that week; the Nord Meshnet friend is d3."
+mitigation = "Public hosting from January 5 (o3), so nobody needs Tailscale; invite codes go out the same day with a login asked for that week (p1)."
 
 [[risk]]
 risk = "The marks copied back into the wrong row"
@@ -554,4 +599,9 @@ text = "The native client crash when moving items in the inventory, once someone
 text = "Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo's speed log read. Opus 5.5."
 
 [[after]]
-text = "Public hosting's cutover, if not before the door (d3); the Gnome animation's remaining clips, if not in the door zip (d4); each in its own session as now."
+text = "The Gnome animation's remaining clips (feet on slopes, flying) and the other races' models, in its own session as now."
+
+[[risk]]
+risk = "Cutover day is the biggest single change before the door"
+impact = "The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day."
+mitigation = "The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b7), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door."
