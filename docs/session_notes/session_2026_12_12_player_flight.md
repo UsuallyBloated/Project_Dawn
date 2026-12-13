@@ -112,3 +112,16 @@ mountains, the rider's pet in PvP; the tarn landing now expects a refusal).
   branch only); at the merge.
 - The client does not hold the flight map, so at the zone's edge the reconciler pulls a rider
   back. No fuzz target drives `mount_step`. Placeholder models only.
+
+## Vehicles designed (2026-12-13)
+
+The user, after the review: a solid vehicle design and a fuzzing tool; then "multiple
+characters should be able to ride on the same vehicle and move around on the same vehicle
+without killing the server", with Space Engineers and Star Citizen as references, then "Go
+ahead with the design doc" before resting. Researched (Star Citizen's local physics grids and
+what they cost; Space Engineers' sim speed and PCU budget; WoW's transports, `TransportInfo`
+and vehicle seats; EverQuest's boats; SWG's deeds and garages; Lineage II's siege mounts) and
+read the code it sits on (entity id ranges, the AOI grid, the position fan: every player's
+Position goes out every tick, standing or not). Written: `docs/design/vehicles.md`, fourteen
+decisions in its section 9. Nothing built; player flight's ship is held so the wire bumps
+once, with the vehicles' slice 1.

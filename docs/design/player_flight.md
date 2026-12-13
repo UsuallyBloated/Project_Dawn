@@ -4,7 +4,9 @@
 the game. Something that allows a character to hop in a small airplane or a creature and zip
 around under their own control", then "Take your time and build it. dont worry too much. its
 for fun."). Nothing merged, exported or deployed. Playtest sheet:
-`docs/playtest_notes/player_flight_checklist.md`. Rule A12 in `docs/reference/invariants.md`.*
+`docs/playtest_notes/player_flight_checklist.md`. Rule A12 in `docs/reference/invariants.md`.
+**Superseded in shape by `docs/design/vehicles.md` (2026-12-13):** the two mounts become that
+design's first vehicles, and this branch's wire bump should ship once, with its slice 1.*
 
 ## What it is
 

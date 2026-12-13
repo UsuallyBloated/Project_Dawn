@@ -5249,6 +5249,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   water or under a bridge. **At the merge:** raise the minimum
   client (rule L4), CLAUDE.md's protocol line to PD_W0034, `feat/public-hosting`'s
   `intent_class` places `Dismount`, regenerate the planner and the Trello board.
+  **Vehicles DESIGNED 2026-12-13: `docs/design/vehicles.md`, fourteen decisions waiting on the
+  user (its section 9), nothing built** (user: "a solid design for vehicles would be very wise",
+  "multiple characters should be able to ride on the same vehicle and move around on the same
+  vehicle without killing the server", Space Engineers and Star Citizen as references). A
+  vehicle is a server entity with passengers stored in its own frame (Star Citizen's local grid,
+  one level, turning only; WoW's transport offset on the wire), moved kinematically once a tick
+  by the rules already built (the flight map, water and currents, the roam map), deck walking
+  against a dozen local prisms, passengers' Positions gated like mobs'; player building later
+  with a Space Engineers style budget, compiled into simple shapes and never simulated part by
+  part. **This branch's wire bump is held to ship once with the vehicles' slice 1**, the griffon
+  and ornithopter becoming its first kinds; the `ride` soak becomes the `vehicle` soak (slice 2,
+  with a 50-client load test).
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
