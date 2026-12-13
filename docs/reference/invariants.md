@@ -317,7 +317,10 @@ alone) and draws a bar; nothing it sends changes its air, its drowning or its Sw
 swimmer's speed and air are what the server's score gives). A body that leaves the world
 under water lingers and goes on breathing like any other; when it comes back it is where it
 was, at its depth, with the air it left with (kept in the server's memory by character; a
-restart forgets it, with everyone out of the world). The dead hold no breath and are hurt no
+restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
+buff the server puts on and the server reads: its bearer breathes under water as above it,
+for as long as the server's own buff lasts (by the caster's level); the client only shows it.
+The dead hold no breath and are hurt no
 more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
 held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
 would have been a full breath for the price of a login.
@@ -330,7 +333,9 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_body_that_dies_afloat_leaves_its_corpse_on_the_bed`,
 `a_body_that_leaves_under_water_comes_back_as_it_left`,
 `a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
-`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`, and the walk soak, which keeps
+`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`,
+`water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
+`enduring_breath_lets_a_diver_stay_under`, and the walk soak, which keeps
 its own book of every body's air
 
 ### A9. What other players see a character doing is the server's, and it moves nothing
