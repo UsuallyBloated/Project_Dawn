@@ -111,9 +111,12 @@ const CLIP_SIT_DOWN: StringName = &"sit_down"
 const CLIP_SIT: StringName = &"sit_idle"
 const CLIP_STAND_UP: StringName = &"stand_up"
 const CLIP_DEATH: StringName = &"death"
-# Laid over the body, not played whole: the main hand's swing and the off hand's.
+# Laid over the body, not played whole: the main hand's swing and the off hand's
+# (for a model whose notes do not say which hand each swing is).
 const CLIP_SWING_MAIN: StringName = &"swing_r"
 const CLIP_SWING_OFF: StringName = &"swing_l"
+const HAND_MAIN: String = "main"
+const HAND_OFF: String = "off"
 # Laid over too: the hands at work while a spell's bar runs, and the spell let go.
 const CLIP_CAST: StringName = &"cast"
 const CLIP_CAST_RELEASE: StringName = &"cast_release"
@@ -302,6 +305,11 @@ var _combat_hold: float = 0.0
 # The step into a blow played under each swing (swing's clip to the step's) while
 # the body stands in the combat stance: the back foot comes forward as it strikes.
 var _steps: Dictionary = {}
+# Each hand's swings ("main", "off"), [clip, share] pairs, the notes' first for a
+# hand first. A swing picks one at random by its share, so blow after blow is
+# not the same one; with `variety` off it is always the first (for probes).
+var _swings: Dictionary = {HAND_MAIN: [], HAND_OFF: []}
+var variety: bool = true
 # Swimming: the stroke and treading water (&"" for a model without them), the
 # stroke's metres a second at its own rate, and the surface's height on the
 # model above its soles. `_stroking` is whether the stroke is in play.
@@ -444,6 +452,15 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 					"leaves_at": float(facts.get("leaves_at", 0.0)),
 					"lands_at": float(facts.get("lands_at", 0.0)),
 				})
+	for clip: String in clips:
+		var hand: String = str((clips[clip] as Dictionary).get("hand", ""))
+		if player.has_animation(clip) and animator._swings.has(hand):
+			animator._swings[hand].append([StringName(clip), float(clips[clip].get("share", 1.0))])
+	for hand: String in animator._swings:
+		# the one named in the constants first: what a probe with no variety swings
+		var first: StringName = CLIP_SWING_MAIN if hand == HAND_MAIN else CLIP_SWING_OFF
+		animator._swings[hand].sort_custom(func(a: Array, b: Array) -> bool:
+			return a[0] == first and b[0] != first)
 	animator._overlay = RaceOverlay.make(player, notes)
 	var skels: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
 	if not skels.is_empty():
@@ -594,15 +611,17 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 	_player.play(clip, blend)
 
 
-## The body swings: the main hand's swing, or with `offhand` the off hand's, is
-## laid over whatever the model is doing, and standing in the combat stance the
-## back foot steps forward into it. A model with no swing ignores it, and so does
-## a dead body.
-func swing(offhand: bool = false) -> void:
+## The body swings: one of the main hand's swings, or with `offhand` one of the
+## off hand's, picked at random by its share, is laid over whatever the model is
+## doing, and standing in the combat stance the back foot steps forward into it.
+## A model with no swing ignores it, and so does a dead body. `which` names the
+## swing instead of the dice (films and probes).
+func swing(offhand: bool = false, which: StringName = &"") -> void:
 	if _dead or _overlay == null or (_overlay.clip() == CLIP_CAST and _overlay.held()):
 		return
 	_eyes_front()
-	var clip: StringName = CLIP_SWING_OFF if offhand and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN
+	var clip: StringName = which if which != &"" and _overlay.has(which) \
+			else _pick_swing(HAND_OFF if offhand else HAND_MAIN)
 	_overlay.play(clip)
 	# Standing in the combat stance, the back foot steps forward into the blow. On
 	# the move the legs are the gait's; a step already in play runs on.
@@ -616,11 +635,38 @@ func swing(offhand: bool = false) -> void:
 ## twice while its own swing is still in play, so a swing seen during the main
 ## hand's is the off hand's; any other is the main hand's.
 func swing_seen() -> void:
-	var offhand: bool = _overlay != null and _overlay.clip() == CLIP_SWING_MAIN
+	var offhand: bool = _overlay != null and is_main_swing(_overlay.clip())
 	if not _dead:
 		_combat_hold = COMBAT_HOLD
 		_take_stand()
 	swing(offhand)
+
+
+## Whether `clip` is one of the main hand's swings.
+func is_main_swing(clip: StringName) -> bool:
+	if _swings[HAND_MAIN].is_empty():
+		return clip == CLIP_SWING_MAIN
+	return _swings[HAND_MAIN].any(func(pair: Array) -> bool: return pair[0] == clip)
+
+
+# One of a hand's swings by its share (with no variety, its first). A model
+# whose notes name no off hand's swing swings the main hand's; one whose notes
+# name no hands at all swings the clips the constants name.
+func _pick_swing(hand: String) -> StringName:
+	var pairs: Array = _swings[hand] if not _swings[hand].is_empty() else _swings[HAND_MAIN]
+	if pairs.is_empty():
+		return CLIP_SWING_OFF if hand == HAND_OFF and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN
+	if not variety or pairs.size() == 1:
+		return pairs[0][0]
+	var total: float = 0.0
+	for pair: Array in pairs:
+		total += float(pair[1])
+	var roll: float = randf() * total
+	for pair: Array in pairs:
+		roll -= float(pair[1])
+		if roll < 0.0:
+			return pair[0]
+	return pairs[-1][0]
 
 
 ## The body begins a spell with a bar to run: its hands work in front of it,

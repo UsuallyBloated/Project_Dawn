@@ -25,8 +25,9 @@ extends SceneTree
 # `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
 # swimming to the side and backing up (the backstroke).
 # `--take combat` films the combat stance: taken up, swung from, run out of, turned in,
-# dropped, and another player's body taking it from a swing seen. `--take strike` films the
-# swings from the stance, the back foot stepping into each blow.
+# dropped, and another player's body taking it from a swing seen. `--take strike` films each
+# swing from the stance with its step (push off, step in, hop back), then auto-attack with the
+# swings picked at random.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -193,6 +194,8 @@ func _stage() -> void:
 	mount.position.y = 1.0
 	_body.add_child(mount)
 	_animator = RaceModel.apply(mount, _race)
+	if _animator != null:
+		_animator.variety = false     # each hand's first swing, unless a take says otherwise
 
 	# Two views of the one world, each its own picture; the frame is the two side by side.
 	for i in 2:
@@ -589,8 +592,8 @@ func _take_death() -> void:
 
 # He swings as the player scripts tell the animator: on the tick the swing goes out to the
 # server, whatever the body is doing.
-func _swing(offhand: bool, seconds: float, speed: float, doing: String) -> void:
-	_animator.swing(offhand)
+func _swing(offhand: bool, seconds: float, speed: float, doing: String, which: StringName = &"") -> void:
+	_animator.swing(offhand, which)
 	await _move(seconds, speed, doing)
 
 
@@ -625,18 +628,24 @@ func _take_strike() -> void:
 	await _move(0.8, 0.0, "standing")
 	_animator.set_combat(true)
 	await _move(1.5, 0.0, "auto-attack on: the combat stance")
-	await _swing(false, 1.4, 0.0, "a swing of the main hand: the back foot steps into it")
-	await _swing(false, 1.4, 0.0, "and again")
-	await _swing(true, 1.3, 0.0, "the off hand's swing, its own step")
+	await _swing(false, 1.5, 0.0, "the chop: push off, step in, hop back", &"swing_r")
+	await _swing(false, 1.5, 0.0, "the hack", &"swing_r_hack")
+	await _swing(false, 1.8, 0.0, "the overhead: hop in, over-commit, hop out", &"swing_r_over")
+	await _swing(true, 1.4, 0.0, "the off hand: the thrust", &"swing_l")
+	await _swing(true, 1.4, 0.0, "the off hand: the uppercut", &"swing_l_hook")
+	# auto-attack as it plays: the dice pick each swing, a blow every 1.4 seconds
+	_animator.variety = true
+	seed(7)
+	for i: int in 8:
+		await _swing(false, 1.4, 0.0, "auto-attack: picked at random")
+	_animator.variety = false
 	await _swing(false, 0.35, 0.0, "two weapons: the main hand")
-	await _swing(true, 1.2, 0.0, "two weapons: the off hand, mid-step")
+	await _swing(true, 1.4, 0.0, "two weapons: the off hand, mid-step")
 	await _swing(false, 0.25, 0.0, "a swing, and moving off mid-step")
 	await _move(1.0, RUN_SPEED, "running: no step, the run under the swing")
 	await _move(1.0, 0.0, "the stance")
 	_animator.set_combat(false)
 	await _move(1.0, 0.0, "auto-attack off")
-	_animator.swing_seen()
-	await _move(1.6, 0.0, "another player's body, a swing seen")
 
 
 func _take_swing() -> void:

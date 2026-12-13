@@ -324,14 +324,15 @@ def check_land(name, rig, scene, measure, rest, sole, checks):
 
 
 def check_step(name, rig, scene, measure, rest, sole, checks):
-    """A step into a blow: the lead foot stays on the ground throughout and the stepping foot
-    whenever it is down, it clears the ground going and coming back, nothing goes under it,
+    """A step into a blow: a foot stays on the ground whenever it is down (a heel peeling up
+    keeps its toes there), each foot clears the ground on every trip, nothing goes under it,
     no leg is stretched past what it may straighten, the legs never pass through each other
     and the arms stay clear of the body."""
     clip = clips.CLIPS[name]
     frames = clip["frames"]
-    lifts, down, back_up, home = clips.step_rows(frames, clip["strike"])
-    straightest, off, sunk, rose, crossed = 0.0, 0.0, 0.0, 0.0, 0.0
+    trips = clips.step_trips(clip["step_kind"])
+    straightest, off, sunk, crossed = 0.0, 0.0, 0.0, 0.0
+    rose = {(side, i): 0.0 for side in trips for i in range(len(trips[side]))}
     for frame, sub, _ in half_frames(frames):
         scene.frame_set(frame, subframe=sub)
         s = frame + sub
@@ -339,17 +340,19 @@ def check_step(name, rig, scene, measure, rest, sole, checks):
             straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
             low = measure.lowest(("DEF-foot", "DEF-toe"), side)
             sunk = max(sunk, sole - low)
-            up = side == "R" and (lifts < s < down or back_up < s < home)
+            up = [i for i, m in enumerate(trips[side]) if m["a"] < s < m["b"]]
             if up:
-                rose = max(rose, low - sole)
+                rose[(side, up[0])] = max(rose[(side, up[0])], low - sole)
             elif not sub:
                 off = max(off, abs(low - sole))
         crossed = max(crossed, measure.leg_clip()[0])
+    lowest_trip = min(rose.values())
     checks.need(straightest <= LEG_LIMIT,
                 "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
     checks.need(off <= GROUND_SLACK, "%s: a foot that is down stays on the ground (furthest off %.3f m)" % (name, off))
     checks.need(sunk <= GROUND_SLACK, "%s: no foot under the ground (deepest %.3f m)" % (name, sunk))
-    checks.need(rose >= TURN_STEP, "%s: the stepping foot clears the ground (%.3f m)" % (name, rose))
+    checks.need(lowest_trip >= clips.STEP_CLEAR, "%s: each foot clears the ground on every trip (lowest %.3f m)" % (
+        name, lowest_trip))
     checks.need(crossed <= CLIP_SLACK, "%s: the legs clear of each other (deepest %.3f m)" % (name, crossed))
     arms_clear(name, rig, scene, measure, frames, checks)
 
@@ -636,10 +639,10 @@ def check_alive(rig, scene, checks):
         if clip.get("kind") == "step":
             # the step into a blow: the body and the legs, but the feet while they are down; the
             # arms are never seen, the swing played over it laying its own on top
-            lifts, down, back_up, home = clips.step_rows(clip["frames"], clip["strike"])
+            air = clips.step_air(clip["step_kind"], clip["frames"])
             arms = tuple(part + " " + side for part in ("upper arm", "forearm", "hand") for side in "LR")
             lines[name] = [(name, f, 0.0, frozenset(
-                ("foot L",) + arms + (() if lifts < f < down or back_up < f < home else ("foot R",))))
+                arms + tuple("foot " + side for side in "LR" if f not in air[side])))
                 for f in range(clip["frames"] + 1)]
         if clip.get("kind") == "over":
             # a swing, a cast: both arms, from its first frame to its last, and a loop
@@ -757,6 +760,10 @@ def write_notes(path, feet_y):
             fields.append('"over": "%s"' % clip["over"])
             if "strike" in clip:
                 fields.append('"strike_at": %.4f' % (clip["strike"] / clips.FPS))
+            if "hand" in clip:
+                # a swing: of the main hand or the off hand, and its share of that hand's swings
+                fields.append('"hand": "%s"' % clip["hand"])
+                fields.append('"share": %.3f' % clip["share"])
         if "step_for" in clip:
             # played under this swing while he stands in the combat stance: the step into the blow
             fields.append('"step_for": "%s"' % clip["step_for"])

@@ -355,6 +355,9 @@ func _run() -> void:
 	_check(mount.mesh == null and mount.get_child_count() == 1, "the model takes the capsule's place")
 	var model := mount.get_child(0) as Node3D
 	var animator := model.get_node_or_null("RaceAnimator") as RaceAnimator
+	# each hand's first swing every time, until the section on the others
+	if animator != null:
+		animator.variety = false
 	_check(animator != null, "the model came with an animator")
 	if animator == null:
 		quit(1)
@@ -1555,7 +1558,8 @@ func _run() -> void:
 	# Swinging from the stance the back foot steps into the blow: a step under each
 	# hand's swing, as long as it, then the stance again; a swing in the middle of a
 	# step leaves it running; moving off cuts it short; on the run there is none.
-	for st: Array in [[&"step_r", &"swing_r"], [&"step_l", &"swing_l"]]:
+	for st: Array in [[&"step_r", &"swing_r"], [&"step_r_hack", &"swing_r_hack"], [&"step_r_over", &"swing_r_over"],
+			[&"step_l", &"swing_l"], [&"step_l_hook", &"swing_l_hook"]]:
 		_check(clips.has(st[0]) and str(clips[st[0]].get("step_for", "")) == str(st[1])
 			and is_equal_approx(float(clips[st[0]]["length"]), float(clips[st[1]]["length"])),
 			"the notes list %s, under %s and as long as it" % [st[0], st[1]])
@@ -1598,6 +1602,58 @@ func _run() -> void:
 	animator.set_crouched(false)
 	await _move(body, own_way, 0.0, 0.5)
 	_check(animator.current_clip() == &"combat", "and standing up, the stance (%s)" % animator.current_clip())
+
+	# More than one swing: each hand's swings, picked at random by their shares, each with
+	# its own step; a hand only ever swings its own; a swing seen during any of the main
+	# hand's is the off hand's.
+	var hands: Dictionary = {"main": {}, "off": {}}
+	for clip: String in clips:
+		var hand: String = str(clips[clip].get("hand", ""))
+		if hands.has(hand):
+			hands[hand][StringName(clip)] = float(clips[clip].get("share", 0.0))
+	_check(hands["main"].size() == 3 and hands["off"].size() == 2,
+		"the notes give the main hand three swings and the off hand two (%s, %s)" % [hands["main"].keys(), hands["off"].keys()])
+	animator.variety = true
+	seed(12)
+	var picked: Dictionary = {}
+	var wrong_hand: Array = []
+	var stepless: Array = []
+	for i: int in 200:
+		var off: bool = i % 2 == 1
+		animator.swing(off)
+		await physics_frame
+		var got: StringName = animator.laid_over()
+		picked[got] = int(picked.get(got, 0)) + 1
+		if not hands["off" if off else "main"].has(got):
+			wrong_hand.append(got)
+		if animator.current_clip() != StringName(str(got).replace("swing", "step")):
+			stepless.append("%s under %s" % [animator.current_clip(), got])
+		animator.stop_actions()
+		await _move(body, own_way, 0.0, 0.05)
+	_check(wrong_hand.is_empty(), "a hand swings only its own swings (%s)" % [wrong_hand])
+	_check(stepless.is_empty(), "every swing from the stance has its own step under it (%s)" % [stepless.slice(0, 3)])
+	var shares_ok: bool = true
+	for hand: String in hands:
+		for clip: StringName in hands[hand]:
+			var seen_share: float = float(picked.get(clip, 0)) / 100.0
+			if absf(seen_share - float(hands[hand][clip])) > 0.12:
+				shares_ok = false
+	_check(shares_ok, "each is picked about as often as its share (%s)" % [picked])
+	var seen_ok: bool = true
+	for main: StringName in hands["main"]:
+		animator.stop_actions()
+		await _move(body, own_way, 0.0, 1.0)
+		animator.variety = false
+		animator.swing()
+		animator.variety = true
+		seed(1)
+		while animator.laid_over() != main:
+			animator.swing()
+		animator.swing_seen()
+		seen_ok = seen_ok and hands["off"].has(animator.laid_over())
+	_check(seen_ok, "a swing seen during any of the main hand's swings is the off hand's")
+	animator.variety = false
+	await _move(body, own_way, 0.0, 1.5)
 	animator.set_combat(false)
 	await _move(body, own_way, 0.0, 0.5)
 

@@ -2203,86 +2203,189 @@ def key_combat(rig, rest, frame, t):
     key_pose(rig, rest, frame, combat_pose(t))
 
 
-# ---- the step into a blow ---------------------------------------------------------------------
+# ---- the steps into a blow -------------------------------------------------------------------
 # The user, 2026-12-12: "When the character strikes he should step forward with is back foot."
+# Then, on what would give it character ("doesnt need to be too realistic. go ahead!"): the
+# back foot pushes off before it leaves, the free arm is thrown back for balance as the blow
+# lands, he has more than one swing, and he hops back into the stance after each.
+#
 # A swing is laid over whatever the legs do (RaceOverlay), so standing in the combat stance the
-# game plays one of these under it: the back foot (the right) comes forward past the lead foot
-# and is set down a frame before the blow lands, the body driving forward and down over it and
-# the right hip coming round with it; then the foot goes back to its place in the stance and the
-# body with it, a little past and settling. One for each hand's swing, as long as that swing,
-# its blow on the swing's own frame. Each begins and ends in the stance's first pose.
-STEP_REACH = 0.15             # metres the back foot comes forward: just past the lead foot
-STEP_LIFT = 0.032             # metres it rises going and coming back
-STEP_LUNGE = 0.055            # metres the body goes forward over it at the blow
-STEP_DROP = 0.018             # and down
-STEP_HIPS = 13.0              # degrees the right hip comes round
-STEP_TWIST = 5.0              # and the shoulders, less
-STEP_LEAN = 4.0               # degrees the trunk leans into the blow
+# game plays one of these under it, one for each swing and as long as it, its blow on the
+# swing's own frame. Each begins and ends in the stance's first pose. The back foot (the right)
+# peels up about its toe crease and comes forward past the lead foot, set down just before the
+# blow; the body drives forward and down over it; then both feet leave the ground in a quick
+# little hop that puts him back in his stance, the right foot home, the left up and down where
+# it is. The overhead swing hops in as well: both feet forward together, the blow landing as
+# he comes down, too far over his feet, and the hop back takes him out of it.
+STEP_PUSH = 2                 # frames the back heel takes to peel up before the foot leaves
+STEP_PUSH_BEND = 38.0         # degrees it comes up about the toe crease
+STEP_PUSH_TIP = 10.0          # and the toes tip onto their front edge at the last
+STEP_HANG = 9.0               # degrees a foot in the air hangs, toes down
 STEP_TOES_IN = 12.0           # degrees the stepping foot turns to point ahead
-STEP_SHIFT = 0.011            # metres the weight goes over the left foot while the right is up
+STEP_CLEAR = 0.012            # metres a foot must clear the ground by on a trip (the build checks it)
+STEP_SHIFT = 0.011            # metres of shift that is one degree of roll's worth (the roll and the hips follow it)
 
 
-def step_rows(frames, strike):
-    """The frames of a step into a blow landing on `strike` of a clip `frames` long: when the
-    right foot lifts, is set down ahead, lifts again and is home."""
-    lifts = 1
-    down = strike - 1
-    back_up = frames - 8
-    home = frames - 3
-    return lifts, down, back_up, home
+def foot_moves(s, moves, out, sign):
+    """One foot through a step: (forward, across, lift, pitch, toes' pitch, out, in the air).
+    `moves` are the foot's trips in order, each {"a": leaves, "b": lands, "to": where it is
+    set down (metres ahead of where the stance has it), "high": how far it rises, "push":
+    frames before `a` the heel peels up, "turn": degrees it turns in to point ahead}. Between
+    trips the foot is on the ground where the last one set it."""
+    fwd, turn = 0.0, 0.0
+    for m in moves:
+        a, b, push = m["a"], m["b"], m.get("push", 0)
+        peel = None
+        if push and s >= a - push:
+            # the heel comes up about the crease, the toes flat on the ground, then tip
+            u = smooth(min(1.0, (s - (a - push)) / push))
+            bend, tip = STEP_PUSH_BEND * u, STEP_PUSH_TIP * u * u
+            df, dz = push_shift(bend, tip, at_crease=True)
+            turned = math.radians(out - turn)
+            peel = (df * math.cos(turned), sign * df * math.sin(turned), dz, bend + tip, tip)
+        if s < a:
+            if peel is None:
+                return fwd, 0.0, 0.0, 0.0, 0.0, out - turn, False
+            pf, pa, pz, pp, pt = peel
+            return fwd + pf, pa, pz, pp, pt, out - turn, False
+        if s < b:
+            w = (s - a) / (b - a)
+            here = fwd + (m["to"] - fwd) * smooth(w)
+            now_turn = turn + (m.get("turn", turn) - turn) * smooth(w)
+            lift = m["high"] * math.sin(math.pi * w) ** 1.2
+            # the toes hang no lower than the foot has risen
+            hang = min(STEP_HANG * math.sin(math.pi * min(1.0, 1.3 * w)), math.degrees(0.4 * lift / 0.12))
+            across, pitch, toes = 0.0, hang, hang
+            if peel is not None:
+                # the push let go of over the first part of the trip
+                fade = 1.0 - smooth(min(1.0, w / 0.45))
+                pf, pa, pz, pp, pt = peel
+                here += pf * fade
+                across = pa * fade
+                lift += pz * fade
+                pitch = pp * fade + hang * (1.0 - fade)
+                toes = pt * fade + hang * (1.0 - fade)
+            return here, across, lift, pitch, toes, out - now_turn, True
+        fwd, turn = m["to"], m.get("turn", turn)
+    return fwd, 0.0, 0.0, 0.0, 0.0, out - turn, False
 
 
-def step_pose(s, frames, strike):
-    """The stance's first pose with the step at frame s of a step `frames` long."""
-    lifts, down, back_up, home = step_rows(frames, strike)
+def hop_back(a, b):
+    """The trips of the hop back into the stance, both feet leaving between frames a and b: the
+    right home from wherever its step put it, turned to the stance again, and the left home a
+    frame behind it and lower."""
+    return ({"a": a, "b": b, "to": 0.0, "high": 0.03, "turn": 0.0},
+            {"a": a + 1, "b": b, "to": 0.0, "high": 0.024})
+
+
+STEPS = {
+    # the chop: the back foot steps in, the body goes over it, the hop back
+    "chop": {
+        "R": [{"a": 3, "b": 8, "to": 0.18, "high": 0.035, "push": STEP_PUSH, "turn": STEP_TOES_IN}],
+        "hop": (14, 18),
+        "aft": [(0, 0.0), (3, 0.012), (8, -0.05), (10, -0.07), (13, -0.06), (16, -0.012), (18, 0.008), (21, 0.0)],
+        "sink": [(0, 0.0), (3, -0.014), (6, 0.004), (10, -0.025), (13, -0.02), (16, 0.018), (18, -0.012), (21, 0.0)],
+        "turn": [(0, 0.0), (2, -3.0), (6, 9.0), (9, 15.0), (13, 10.0), (17, -2.0), (21, 0.0)],
+        "twist": [(0, 0.0), (3, -2.0), (10, 6.0), (14, 3.0), (18, -1.5), (21, 0.0)],
+        "lean": [(0, 0.0), (9, 5.0), (12, 6.0), (16, 1.0), (18, -1.0), (21, 0.0)],
+        "shift": [(0, 0.0), (2, 0.008), (4, 0.016), (7, 0.004), (10, -0.006), (14, 0.0), (21, 0.0)],
+    },
+    # the hack: a longer turn of the hips into a sideways blow
+    "hack": {
+        "R": [{"a": 3, "b": 9, "to": 0.16, "high": 0.032, "push": STEP_PUSH, "turn": 2.0 * STEP_TOES_IN}],
+        "hop": (15, 19),
+        "aft": [(0, 0.0), (2, 0.007), (9, -0.045), (11, -0.06), (14, -0.05), (17, -0.01), (19, 0.007), (22, 0.0)],
+        "sink": [(0, 0.0), (2, -0.01), (6, 0.003), (11, -0.03), (14, -0.024), (17, 0.017), (19, -0.012), (22, 0.0)],
+        "turn": [(0, 0.0), (3, -9.0), (10, 20.0), (14, 16.0), (18, -2.0), (22, 0.0)],
+        "twist": [(0, 0.0), (4, -4.0), (11, 9.0), (15, 5.0), (19, -2.0), (22, 0.0)],
+        "lean": [(0, 0.0), (5, -1.0), (10, 4.0), (13, 5.0), (17, 1.0), (19, -1.0), (22, 0.0)],
+        "shift": [(0, 0.0), (2, 0.013), (7, 0.006), (11, -0.008), (15, 0.0), (22, 0.0)],
+    },
+    # the overhead: he crouches, hops in on both feet with the weapon high, comes down on the
+    # blow too far over his feet, and hops back out of it
+    "over": {
+        "R": [{"a": 4, "b": 11, "to": 0.20, "high": 0.045, "push": STEP_PUSH, "turn": STEP_TOES_IN}],
+        "L": [{"a": 4, "b": 10, "to": 0.07, "high": 0.04, "push": STEP_PUSH}],
+        "hop": (18, 23),
+        "aft": [(0, 0.0), (3, 0.01), (9, -0.05), (13, -0.09), (16, -0.085), (20, -0.03), (23, 0.008), (27, 0.0)],
+        "sink": [(0, 0.0), (3, -0.025), (6, 0.03), (9, 0.01), (11, -0.03), (14, -0.035), (17, -0.02), (20, 0.02),
+                 (23, -0.012), (27, 0.0)],
+        "turn": [(0, 0.0), (3, -4.0), (8, 4.0), (13, 12.0), (17, 9.0), (22, -2.0), (27, 0.0)],
+        "twist": [(0, 0.0), (4, -2.0), (13, 4.0), (17, 3.0), (22, -1.0), (27, 0.0)],
+        "lean": [(0, 0.0), (3, 3.0), (7, -6.0), (13, 13.0), (16, 11.0), (21, 1.0), (24, -1.0), (27, 0.0)],
+        "shift": [(0, 0.0), (3, 0.005), (9, -0.003), (13, -0.006), (18, 0.004), (23, 0.0), (27, 0.0)],
+    },
+    # the thrust: a shorter step
+    "thrust": {
+        "R": [{"a": 2, "b": 7, "to": 0.15, "high": 0.03, "push": STEP_PUSH, "turn": STEP_TOES_IN}],
+        "hop": (12, 16),
+        "aft": [(0, 0.0), (2, 0.005), (7, -0.045), (9, -0.06), (11, -0.05), (14, -0.01), (16, 0.007), (18, 0.0)],
+        "sink": [(0, 0.0), (2, -0.007), (5, 0.003), (9, -0.022), (11, -0.018), (14, 0.016), (16, -0.011), (18, 0.0)],
+        "turn": [(0, 0.0), (2, -2.0), (8, 11.0), (11, 8.0), (15, -2.0), (18, 0.0)],
+        "twist": [(0, 0.0), (3, -1.5), (9, 4.0), (12, 2.0), (16, -1.0), (18, 0.0)],
+        "lean": [(0, 0.0), (8, 4.0), (10, 5.0), (14, 1.0), (16, -1.0), (18, 0.0)],
+        "shift": [(0, 0.0), (2, 0.011), (5, 0.005), (9, -0.005), (12, 0.0), (18, 0.0)],
+    },
+    # the uppercut: down into the knees, then up through it
+    "hook": {
+        "R": [{"a": 2, "b": 7, "to": 0.12, "high": 0.03, "push": STEP_PUSH, "turn": STEP_TOES_IN}],
+        "hop": (12, 16),
+        "aft": [(0, 0.0), (2, 0.004), (7, -0.035), (9, -0.05), (11, -0.042), (14, -0.008), (16, 0.007), (18, 0.0)],
+        "sink": [(0, 0.0), (3, -0.02), (5, -0.032), (8, 0.0), (10, 0.012), (12, 0.002), (14, 0.018), (16, -0.011),
+                 (18, 0.0)],
+        "turn": [(0, 0.0), (3, -4.0), (8, 12.0), (11, 9.0), (15, -2.0), (18, 0.0)],
+        "twist": [(0, 0.0), (3, -1.0), (9, 3.0), (12, 2.0), (16, -1.0), (18, 0.0)],
+        "lean": [(0, 0.0), (4, 6.0), (8, -2.0), (11, -1.0), (14, 1.0), (16, -1.0), (18, 0.0)],
+        "shift": [(0, 0.0), (2, 0.011), (5, 0.005), (9, -0.004), (12, 0.0), (18, 0.0)],
+    },
+}
+
+
+def step_trips(kind):
+    """Each foot's trips in a step: its own, then the hop back."""
+    step = STEPS[kind]
+    back_r, back_l = hop_back(*step["hop"])
+    return {"R": list(step.get("R", [])) + [back_r], "L": list(step.get("L", [])) + [back_l]}
+
+
+def step_air(kind, frames):
+    """For each foot, the frames (whole ones) it is off the ground."""
+    air = {}
+    for side, moves in step_trips(kind).items():
+        air[side] = {f for f in range(frames + 1) for m in moves if m["a"] < f < m["b"]}
+    return air
+
+
+def step_pose(s, frames, kind):
+    """The stance's first pose with the step `kind` at frame s."""
+    step = STEPS[kind]
     pose = combat_pose(0.0)
-    # the body: forward and down over the foot at the blow, back a little past the stance at
-    # the end and settling, so nothing is still as it hands back to the stance
-    aft = along([(0, 0.0), (lifts + 1, 0.004), (down, -0.6 * STEP_LUNGE), (strike + 1, -STEP_LUNGE),
-                 (back_up, -0.7 * STEP_LUNGE), (home, 0.006), (frames, 0.0)], s)
-    sink = along([(0, 0.0), (lifts + 2, 0.004), (down, -0.7 * STEP_DROP), (strike + 1, -STEP_DROP),
-                  (back_up, -0.6 * STEP_DROP), (home - 1, 0.003), (frames, 0.0)], s)
-    round_by = along([(0, 0.0), (lifts + 1, -2.0), (strike, STEP_HIPS), (back_up, 0.7 * STEP_HIPS),
-                      (home, -1.5), (frames, 0.0)], s)
-    twist = along([(0, 0.0), (lifts + 2, -1.5), (strike + 1, STEP_TWIST), (back_up + 1, 0.5 * STEP_TWIST),
-                   (home + 1, -1.0), (frames, 0.0)], s)
-    lean = along([(0, 0.0), (down, 0.6 * STEP_LEAN), (strike + 1, STEP_LEAN), (back_up, 0.5 * STEP_LEAN),
-                  (home, -0.8), (frames, 0.0)], s)
-    shift = along([(0, 0.0), (lifts + 2, STEP_SHIFT), (down, 0.4 * STEP_SHIFT), (strike + 2, -0.5 * STEP_SHIFT),
-                   (back_up + 1, STEP_SHIFT), (home, 0.3 * STEP_SHIFT), (frames, 0.0)], s)
-    pose["aft"] = aft
-    pose["sink"] += sink
-    pose["turn"] += round_by
-    pose["twist"] += twist
-    pose["lean"] += lean
+    shift = along(step["shift"], s)
+    pose["aft"] = along(step["aft"], s)
+    pose["sink"] += along(step["sink"], s)
+    pose["turn"] += along(step["turn"], s)
+    pose["twist"] += along(step["twist"], s)
+    pose["lean"] += along(step["lean"], s)
     pose["shift"] += shift
     pose["roll"] += -1.0 * shift / STEP_SHIFT
     pose["hips"] += -1.2 * shift / STEP_SHIFT
-    # the right foot: up, forward, down a frame before the blow; up again, back, down at home
-    f = pose["R"]
-    if s < down:
-        w = max(0.0, (s - lifts) / (down - lifts))
-        f["fwd"] += STEP_REACH * smooth(w)
-        f["lift"] = STEP_LIFT * math.sin(math.pi * w) ** 1.2
-        f["pitch"] = f["toes"] = 9.0 * math.sin(math.pi * min(1.0, 1.4 * w)) if w > 0.0 else 0.0
-        f["out"] -= STEP_TOES_IN * smooth(w)
-    elif s < back_up:
-        f["fwd"] += STEP_REACH
-        f["out"] -= STEP_TOES_IN
-    elif s < home:
-        w = (s - back_up) / (home - back_up)
-        f["fwd"] += STEP_REACH * (1.0 - smooth(w))
-        f["lift"] = 0.8 * STEP_LIFT * math.sin(math.pi * w) ** 1.2
-        f["pitch"] = f["toes"] = 7.0 * math.sin(math.pi * min(1.0, 1.4 * w))
-        f["out"] -= STEP_TOES_IN * (1.0 - smooth(w))
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        f = pose[side]
+        fwd, across, lift, pitch, toes, out, _ = foot_moves(s, step_trips(kind)[side], f["out"], sign)
+        f["fwd"] += fwd
+        f["across"] += across
+        f["lift"] = lift
+        f["pitch"] = pitch
+        f["toes"] = toes
+        f["out"] = out
     return pose
 
 
-def key_step(frames, strike):
-    """The keyer of a step into a blow `frames` long landing on `strike`."""
+def key_step(frames, kind):
+    """The keyer of the step `kind`, `frames` long."""
 
     def key(rig, rest, frame, t):
-        key_pose(rig, rest, frame, step_pose(t * frames, frames, strike))
+        key_pose(rig, rest, frame, step_pose(t * frames, frames, kind))
 
     return key
 
@@ -3126,7 +3229,8 @@ OVER_BONES = {                # what the game lays over, by the model's own bone
 # round, and is brought back to his side. The head stays on what he is hitting (the rig's
 # head keeps its own facing when the chest turns under it, so `look` here is the little it
 # goes with the chest, not a turn against it); the left arm goes forward as the right goes
-# back and is pulled in as the blow lands.
+# back, and is thrown back and out for balance as the blow lands (the user, 2026-12-12, on
+# what would give the swing character).
 SWING_R_FRAMES = 21
 SWING_R_STRIKE = 9            # the frame the blow lands
 SWING_R = {
@@ -3141,15 +3245,16 @@ SWING_R = {
     ("R", "arm_in"): [(0, 0.0), (6, -10.0), (10, 6.0), (13, 12.0), (16, 6.0), (21, 0.0)],
     ("R", "arm_turn"): [(0, 0.0), (6, -6.0), (10, 4.0), (14, 8.0), (21, 0.0)],
     ("R", "wrist"): [(0, 0.0), (6, -16.0), (10, 14.0), (14, 4.0), (21, 0.0)],
-    ("L", "swing"): [(0, 0.0), (4, -12.0), (7, -16.0), (11, 14.0), (15, 8.0), (21, 0.0)],
-    ("L", "elbow"): [(0, 0.0), (5, 10.0), (8, 14.0), (12, 34.0), (16, 16.0), (21, 0.0)],
-    ("L", "arm_down"): [(0, 0.0), (6, -8.0), (11, 3.0), (15, -3.0), (21, 0.0)],
+    ("L", "swing"): [(0, 0.0), (4, -12.0), (7, -14.0), (10, 30.0), (12, 42.0), (16, 20.0), (21, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (5, 10.0), (8, 12.0), (11, 4.0), (15, 16.0), (21, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (6, -8.0), (11, -22.0), (15, -10.0), (21, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (11, -8.0), (16, -3.0), (21, 0.0)],
 }
 
 # The off hand's swing, the left, is not the right's mirror: a thrust. The hand is drawn
 # back beside the ribs as the chest turns its shoulder away, is driven straight out in front
 # of him with the shoulder behind it, and comes home. It is shorter than the main hand's. The
-# right arm is drawn in as a guard and let go again.
+# right arm is drawn in as a guard, then thrown back and out as the blow lands.
 SWING_L_FRAMES = 18
 SWING_L_STRIKE = 8
 SWING_L = {
@@ -3163,10 +3268,82 @@ SWING_L = {
     ("L", "arm_down"): [(0, 0.0), (5, -6.0), (9, -16.0), (13, -8.0), (18, 0.0)],
     ("L", "arm_in"): [(0, 0.0), (5, -4.0), (9, 12.0), (13, 6.0), (18, 0.0)],
     ("L", "wrist"): [(0, 0.0), (5, 18.0), (9, -10.0), (13, -2.0), (18, 0.0)],
-    ("R", "swing"): [(0, 0.0), (6, -26.0), (12, -10.0), (18, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (4, 26.0), (8, 44.0), (13, 26.0), (18, 0.0)],
-    ("R", "arm_turn"): [(0, 0.0), (6, 6.0), (10, 10.0), (18, 0.0)],
-    ("R", "arm_down"): [(0, 0.0), (7, -8.0), (13, -3.0), (18, 0.0)],
+    ("R", "swing"): [(0, 0.0), (4, -18.0), (7, -14.0), (9, 28.0), (11, 38.0), (14, 18.0), (18, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (4, 30.0), (7, 26.0), (10, 8.0), (13, 14.0), (18, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (6, 6.0), (10, 4.0), (18, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -4.0), (10, -20.0), (14, -8.0), (18, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (10, -7.0), (18, 0.0)],
+}
+
+# The main hand's other swings, picked at random with the chop (the user, 2026-12-12: "more
+# than one swing", so auto-attack does not look like one blow over and over). The hack: the
+# hand drawn back and out to his right at shoulder height as the chest winds round, then swept
+# across in front of him to his left, the chest following it round. The left arm comes in and
+# is thrown back as it lands.
+SWING_R_HACK_FRAMES = 22
+SWING_R_HACK_STRIKE = 10
+SWING_R_HACK = {
+    "twist": [(0, 0.0), (5, -26.0), (10, 18.0), (13, 30.0), (17, 10.0), (22, 0.0)],
+    "chest": [(0, 0.0), (5, -3.0), (10, 6.0), (14, 4.0), (22, 0.0)],
+    "look": [(0, 0.0), (5, -6.0), (10, 4.0), (13, 6.0), (18, 2.0), (22, 0.0)],
+    "nod": [(0, 0.0), (5, -2.0), (10, 5.0), (15, 2.0), (22, 0.0)],
+    "tilt": [(0, 0.0), (5, 5.0), (10, -5.0), (14, -3.0), (22, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, 10.0), (5, 18.0), (8, -20.0), (10, -50.0), (13, -68.0), (17, -30.0), (22, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (3, -35.0), (5, -58.0), (8, -55.0), (10, -48.0), (13, -38.0), (17, -14.0), (22, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (5, -14.0), (8, 0.0), (10, 14.0), (13, 26.0), (17, 10.0), (22, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 50.0), (5, 80.0), (8, 40.0), (10, 12.0), (13, 24.0), (17, 12.0), (22, 0.0)],
+    ("R", "wrist"): [(0, 0.0), (5, -20.0), (10, 12.0), (14, 6.0), (22, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (5, -8.0), (10, 6.0), (22, 0.0)],
+    ("L", "swing"): [(0, 0.0), (4, -20.0), (7, -24.0), (10, 22.0), (13, 36.0), (17, 14.0), (22, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (5, 22.0), (9, 10.0), (13, 6.0), (17, 14.0), (22, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (5, -6.0), (10, -18.0), (13, -24.0), (18, -8.0), (22, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (12, -10.0), (22, 0.0)],
+}
+
+# The overhead, now and then: both hands go up high over his head as he crouches and hops in,
+# and come down together as he lands, the chest curling hard over the blow; the left lets go
+# and is thrown back as the weight carries him over his feet.
+SWING_R_OVER_FRAMES = 27
+SWING_R_OVER_STRIKE = 13
+SWING_R_OVER = {
+    "twist": [(0, 0.0), (6, -10.0), (13, 10.0), (16, 14.0), (21, 4.0), (27, 0.0)],
+    "chest": [(0, 0.0), (4, -6.0), (8, -14.0), (13, 16.0), (16, 18.0), (21, 6.0), (27, 0.0)],
+    "nod": [(0, 0.0), (5, -8.0), (9, -10.0), (13, 10.0), (17, 8.0), (22, 2.0), (27, 0.0)],
+    "look": [(0, 0.0), (6, -3.0), (13, 2.0), (18, 3.0), (27, 0.0)],
+    "tilt": [(0, 0.0), (8, -3.0), (14, 3.0), (27, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, -60.0), (6, -140.0), (9, -168.0), (11, -120.0), (13, -60.0), (15, -28.0),
+                     (18, -14.0), (22, -4.0), (27, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 60.0), (6, 100.0), (9, 112.0), (11, 60.0), (13, 0.0), (16, 6.0), (21, 10.0), (27, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (6, -14.0), (9, -20.0), (13, -10.0), (18, -4.0), (27, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (6, -4.0), (13, 8.0), (17, 10.0), (22, 4.0), (27, 0.0)],
+    ("R", "wrist"): [(0, 0.0), (6, -22.0), (9, -28.0), (13, 16.0), (17, 6.0), (27, 0.0)],
+    ("L", "swing"): [(0, 0.0), (3, -40.0), (6, -90.0), (9, -100.0), (12, -30.0), (14, 24.0), (17, 40.0), (21, 16.0),
+                     (27, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (4, 40.0), (8, 60.0), (12, 20.0), (15, 8.0), (19, 16.0), (27, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (6, -10.0), (10, -14.0), (14, -20.0), (18, -12.0), (27, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (8, 6.0), (15, -8.0), (27, 0.0)],
+}
+
+# The off hand's other swing: a hooked uppercut. The fist drops back beside the hip as he sinks
+# into his knees, then comes up in front of him, elbow bent, as he rises through it, the chest
+# turning his left shoulder in behind it. The right arm is thrown back as it lands.
+SWING_L_HOOK_FRAMES = 18
+SWING_L_HOOK_STRIKE = 8
+SWING_L_HOOK = {
+    "twist": [(0, 0.0), (4, 10.0), (8, -18.0), (11, -22.0), (14, -8.0), (18, 0.0)],
+    "chest": [(0, 0.0), (4, 6.0), (8, -4.0), (12, -2.0), (18, 0.0)],
+    "nod": [(0, 0.0), (4, 4.0), (8, -4.0), (12, -2.0), (18, 0.0)],
+    "look": [(0, 0.0), (4, 3.0), (8, -3.0), (12, -4.0), (18, 0.0)],
+    "tilt": [(0, 0.0), (4, -4.0), (9, 5.0), (18, 0.0)],
+    ("L", "swing"): [(0, 0.0), (2, 10.0), (4, 22.0), (6, -20.0), (8, -70.0), (10, -78.0), (13, -36.0), (18, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (2, 40.0), (4, 80.0), (6, 96.0), (8, 92.0), (10, 84.0), (13, 40.0), (18, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (4, 4.0), (8, -12.0), (11, -14.0), (15, -4.0), (18, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (4, -4.0), (8, 10.0), (11, 14.0), (15, 4.0), (18, 0.0)],
+    ("L", "wrist"): [(0, 0.0), (4, 10.0), (8, -14.0), (12, -4.0), (18, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, -14.0), (6, -10.0), (8, 26.0), (10, 40.0), (13, 20.0), (18, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 24.0), (7, 20.0), (10, 6.0), (13, 12.0), (18, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (5, -4.0), (9, -16.0), (12, -22.0), (15, -8.0), (18, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (10, -8.0), (18, 0.0)],
 }
 
 
@@ -3388,16 +3565,29 @@ CLIPS = {
               "key": key_death, "kind": "death", "seated": (DEATH_SEAT, DEATH_FALLS_TO)},
     "swing_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                 "key": key_over(SWING_R, SWING_R_FRAMES), "kind": "over", "over": "idle",
-                "strike": SWING_R_STRIKE},
+                "strike": SWING_R_STRIKE, "hand": "main", "share": 0.45},
+    "swing_r_hack": {"frames": SWING_R_HACK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_over(SWING_R_HACK, SWING_R_HACK_FRAMES), "kind": "over", "over": "idle",
+                     "strike": SWING_R_HACK_STRIKE, "hand": "main", "share": 0.40},
+    "swing_r_over": {"frames": SWING_R_OVER_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_over(SWING_R_OVER, SWING_R_OVER_FRAMES), "kind": "over", "over": "idle",
+                     "strike": SWING_R_OVER_STRIKE, "hand": "main", "share": 0.15},
     "swing_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                 "key": key_over(SWING_L, SWING_L_FRAMES), "kind": "over", "over": "idle",
-                "strike": SWING_L_STRIKE},
+                "strike": SWING_L_STRIKE, "hand": "off", "share": 0.6},
+    "swing_l_hook": {"frames": SWING_L_HOOK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                     "key": key_over(SWING_L_HOOK, SWING_L_HOOK_FRAMES), "kind": "over", "over": "idle",
+                     "strike": SWING_L_HOOK_STRIKE, "hand": "off", "share": 0.4},
     "step_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-               "key": key_step(SWING_R_FRAMES, SWING_R_STRIKE), "kind": "step", "step_for": "swing_r",
-               "strike": SWING_R_STRIKE},
+        "key": key_step(SWING_R_FRAMES, "chop"), "kind": "step", "step_for": "swing_r", "step_kind": "chop"},
+    "step_r_hack": {"frames": SWING_R_HACK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+        "key": key_step(SWING_R_HACK_FRAMES, "hack"), "kind": "step", "step_for": "swing_r_hack", "step_kind": "hack"},
+    "step_r_over": {"frames": SWING_R_OVER_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+        "key": key_step(SWING_R_OVER_FRAMES, "over"), "kind": "step", "step_for": "swing_r_over", "step_kind": "over"},
     "step_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-               "key": key_step(SWING_L_FRAMES, SWING_L_STRIKE), "kind": "step", "step_for": "swing_l",
-               "strike": SWING_L_STRIKE},
+        "key": key_step(SWING_L_FRAMES, "thrust"), "kind": "step", "step_for": "swing_l", "step_kind": "thrust"},
+    "step_l_hook": {"frames": SWING_L_HOOK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+        "key": key_step(SWING_L_HOOK_FRAMES, "hook"), "kind": "step", "step_for": "swing_l_hook", "step_kind": "hook"},
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_cast, "kind": "over", "over": "idle"},
     "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,

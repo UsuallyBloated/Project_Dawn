@@ -175,6 +175,13 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Two seats: a second player fights in view** → their gnome takes the stance while it swings and drops it about six seconds after its last swing. notes:
 - [ ] **Judge the stance** → how low, the fists, the bounce: what would you change? notes:
 
+## 2e6 — Stepping into the blow (added 2026-12-13)
+- [ ] **Swing from the combat stance a few times** → each blow, the back (right) heel peels up, the foot steps past the lead foot as the blow lands, the free arm is thrown back, and he hops back into the stance, both feet briefly off the ground. notes:
+- [ ] **Keep auto-attack going for a minute** → the swings vary: the chop, a sideways hack, now and then a big two-handed overhead with a hop in; the off hand thrusts or throws an uppercut; nothing looks like the same blow over and over. notes:
+- [ ] **Move off in the middle of a swing, and swing on the run** → the run takes over at once; on the run there is no step, only the swing. notes:
+- [ ] **Two seats: a second player fights in view** → their gnome steps into its blows too (its swings are picked on your screen, so they need not match theirs). notes:
+- [ ] **Judge it** → the step, the hop back, the overhead's hop: what would you change? notes:
+
 ## 2e4 — Feet on slopes (added 2026-12-12)
 - [ ] **Stand on a hillside, facing up it, then down it, then across it** → both feet on the ground, each lying along the slope: the uphill foot neither sunk into the hill nor the downhill one standing on air; across the hill the uphill leg bent more and the body sunk a little. notes:
 - [ ] **Walk and run up, down and across a hill** → no foot sinks into the ground or treads air as the stride lands; no jolt in the body's height. notes:
