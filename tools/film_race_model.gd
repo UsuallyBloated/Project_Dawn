@@ -25,7 +25,8 @@ extends SceneTree
 # `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
 # swimming to the side and backing up (the backstroke).
 # `--take combat` films the combat stance: taken up, swung from, run out of, turned in,
-# dropped, and another player's body taking it from a swing seen.
+# dropped, and another player's body taking it from a swing seen. `--take strike` films the
+# swings from the stance, the back foot stepping into each blow.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -618,6 +619,26 @@ func _take_combat() -> void:
 	await _move(2.0, 0.0, "and the stance dropped")
 
 
+func _take_strike() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(0.8, 0.0, "standing")
+	_animator.set_combat(true)
+	await _move(1.5, 0.0, "auto-attack on: the combat stance")
+	await _swing(false, 1.4, 0.0, "a swing of the main hand: the back foot steps into it")
+	await _swing(false, 1.4, 0.0, "and again")
+	await _swing(true, 1.3, 0.0, "the off hand's swing, its own step")
+	await _swing(false, 0.35, 0.0, "two weapons: the main hand")
+	await _swing(true, 1.2, 0.0, "two weapons: the off hand, mid-step")
+	await _swing(false, 0.25, 0.0, "a swing, and moving off mid-step")
+	await _move(1.0, RUN_SPEED, "running: no step, the run under the swing")
+	await _move(1.0, 0.0, "the stance")
+	_animator.set_combat(false)
+	await _move(1.0, 0.0, "auto-attack off")
+	_animator.swing_seen()
+	await _move(1.6, 0.0, "another player's body, a swing seen")
+
+
 func _take_swing() -> void:
 	_first_from = SWING_FROM
 	_first_at = SWING_AT
@@ -732,6 +753,8 @@ func _run() -> void:
 		await _take_slope()
 	elif _take == "combat":
 		await _take_combat()
+	elif _take == "strike":
+		await _take_strike()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

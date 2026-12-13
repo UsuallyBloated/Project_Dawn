@@ -323,6 +323,37 @@ def check_land(name, rig, scene, measure, rest, sole, checks):
     arms_clear(name, rig, scene, measure, frames, checks)
 
 
+def check_step(name, rig, scene, measure, rest, sole, checks):
+    """A step into a blow: the lead foot stays on the ground throughout and the stepping foot
+    whenever it is down, it clears the ground going and coming back, nothing goes under it,
+    no leg is stretched past what it may straighten, the legs never pass through each other
+    and the arms stay clear of the body."""
+    clip = clips.CLIPS[name]
+    frames = clip["frames"]
+    lifts, down, back_up, home = clips.step_rows(frames, clip["strike"])
+    straightest, off, sunk, rose, crossed = 0.0, 0.0, 0.0, 0.0, 0.0
+    for frame, sub, _ in half_frames(frames):
+        scene.frame_set(frame, subframe=sub)
+        s = frame + sub
+        for side in ("L", "R"):
+            straightest = max(straightest, measure.leg(side, rest.leg)["straight"])
+            low = measure.lowest(("DEF-foot", "DEF-toe"), side)
+            sunk = max(sunk, sole - low)
+            up = side == "R" and (lifts < s < down or back_up < s < home)
+            if up:
+                rose = max(rose, low - sole)
+            elif not sub:
+                off = max(off, abs(low - sole))
+        crossed = max(crossed, measure.leg_clip()[0])
+    checks.need(straightest <= LEG_LIMIT,
+                "%s: no leg straighter than %.3f of its length (straightest %.3f)" % (name, LEG_LIMIT, straightest))
+    checks.need(off <= GROUND_SLACK, "%s: a foot that is down stays on the ground (furthest off %.3f m)" % (name, off))
+    checks.need(sunk <= GROUND_SLACK, "%s: no foot under the ground (deepest %.3f m)" % (name, sunk))
+    checks.need(rose >= TURN_STEP, "%s: the stepping foot clears the ground (%.3f m)" % (name, rose))
+    checks.need(crossed <= CLIP_SLACK, "%s: the legs clear of each other (deepest %.3f m)" % (name, crossed))
+    arms_clear(name, rig, scene, measure, frames, checks)
+
+
 def check_swim(name, rig, scene, measure, rest, sole, checks):
     """Swimming and treading water: no leg stretched past what it may straighten, no arm in
     the body and no leg through the other on any frame, and the loop's end meets its start."""
@@ -602,6 +633,14 @@ def check_alive(rig, scene, checks):
                 ("foot L", "foot R") + (SEATED if first <= f < last else ())
                 + (("hand " + clips.PLANTED,) if any(a <= f < b for a, b in clip.get("planted", ())) else ())))
                 for f in range((last if clip["kind"] == "death" else clip["frames"]) + 1)]
+        if clip.get("kind") == "step":
+            # the step into a blow: the body and the legs, but the feet while they are down; the
+            # arms are never seen, the swing played over it laying its own on top
+            lifts, down, back_up, home = clips.step_rows(clip["frames"], clip["strike"])
+            arms = tuple(part + " " + side for part in ("upper arm", "forearm", "hand") for side in "LR")
+            lines[name] = [(name, f, 0.0, frozenset(
+                ("foot L",) + arms + (() if lifts < f < down or back_up < f < home else ("foot R",))))
+                for f in range(clip["frames"] + 1)]
         if clip.get("kind") == "over":
             # a swing, a cast: both arms, from its first frame to its last, and a loop
             # far enough on that a hold across its seam is counted whole
@@ -718,6 +757,9 @@ def write_notes(path, feet_y):
             fields.append('"over": "%s"' % clip["over"])
             if "strike" in clip:
                 fields.append('"strike_at": %.4f' % (clip["strike"] / clips.FPS))
+        if "step_for" in clip:
+            # played under this swing while he stands in the combat stance: the step into the blow
+            fields.append('"step_for": "%s"' % clip["step_for"])
         if name == "swim":
             # metres a second the stroke carries him at its own rate: the game plays it by his speed
             fields.append('"swim_speed": %.3f' % (clips.SWIM_DISTANCE * clips.FPS / clip["frames"]))
@@ -788,7 +830,7 @@ def main():
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
              "turned": check_turned, "turn": check_turn, "close": check_close,
              "sit": check_sit, "seat": check_sit, "death": check_death, "over": check_over,
-             "swim": check_swim}
+             "swim": check_swim, "step": check_step}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]
@@ -804,6 +846,11 @@ def main():
     check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
     check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
     check_seam(rig, scene, ("idle", 0), ("death", 0), checks)
+    # a step into a blow leaves the combat stance and hands back to it
+    for name, clip in clips.CLIPS.items():
+        if clip.get("kind") == "step":
+            check_seam(rig, scene, ("combat", 0), (name, 0), checks)
+            check_seam(rig, scene, (name, clip["frames"]), ("combat", 0), checks)
     # a one-shot laid over the body begins and ends in the pose it is laid over: the game
     # lays it on as a change from that pose, so there it changes nothing
     for name, clip in clips.CLIPS.items():

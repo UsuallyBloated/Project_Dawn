@@ -70,7 +70,10 @@ extends Node
 # A swing is laid over all of that, not played in place of it: the body's
 # script says when it swings (`swing`), and the swing's chest, head and arms go
 # over whatever the legs are doing (RaceOverlay), so he swings standing, on the
-# run, in the air. Clips the notes mark `over` are never played whole.
+# run, in the air. Clips the notes mark `over` are never played whole. Standing
+# in the combat stance, the legs step into the blow as well: the clip the notes
+# mark `step_for` that swing is played under it, the back foot coming forward as
+# the blow lands and going back after; moving off cuts it short.
 #
 # A cast is laid over the same way, in two parts: while the spell's bar runs
 # the hands work in front of the chest (`cast_begun`, a loop that goes on until
@@ -296,6 +299,9 @@ var _crouch_stand: StringName = &""
 var _combat_stand: StringName = &""
 var _combat: bool = false
 var _combat_hold: float = 0.0
+# The step into a blow played under each swing (swing's clip to the step's) while
+# the body stands in the combat stance: the back foot comes forward as it strikes.
+var _steps: Dictionary = {}
 # Swimming: the stroke and treading water (&"" for a model without them), the
 # stroke's metres a second at its own rate, and the surface's height on the
 # model above its soles. `_stroking` is whether the stroke is in play.
@@ -389,6 +395,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
 		if bool(facts.get("combat", false)):
 			animator._combat_stand = StringName(clip)
+			continue
+		if facts.has("step_for"):
+			animator._steps[StringName(str(facts["step_for"]))] = StringName(clip)
 			continue
 		var crouched: bool = bool(facts.get("crouched", false))
 		if crouched and float(facts.get("ground_speed", 0.0)) <= 0.0:
@@ -558,8 +567,9 @@ func _physics_process(delta: float) -> void:
 		_action = &""
 		_gait = NOTHING
 	elif _action != &"":
-		if _action == CLIP_STAND_UP and _speed > MOVE_START_SPEED:
-			# moving off before he is up: the gait takes him from where he is
+		if (_action == CLIP_STAND_UP or _steps.values().has(_action)) and _speed > MOVE_START_SPEED:
+			# moving off before he is up, or in the middle of a step into a blow: the gait
+			# takes him from where he is
 			_action = &""
 			_gait = NOTHING
 			_choose_clip(RISE_BLEND)
@@ -585,13 +595,20 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 
 
 ## The body swings: the main hand's swing, or with `offhand` the off hand's, is
-## laid over whatever the model is doing. A model with no swing ignores it, and
-## so does a dead body.
+## laid over whatever the model is doing, and standing in the combat stance the
+## back foot steps forward into it. A model with no swing ignores it, and so does
+## a dead body.
 func swing(offhand: bool = false) -> void:
 	if _dead or _overlay == null or (_overlay.clip() == CLIP_CAST and _overlay.held()):
 		return
 	_eyes_front()
-	_overlay.play(CLIP_SWING_OFF if offhand and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN)
+	var clip: StringName = CLIP_SWING_OFF if offhand and _overlay.has(CLIP_SWING_OFF) else CLIP_SWING_MAIN
+	_overlay.play(clip)
+	# Standing in the combat stance, the back foot steps forward into the blow. On
+	# the move the legs are the gait's; a step already in play runs on.
+	if _steps.has(clip) and in_combat() and _wanted_stand() == _combat_stand and _action == &"" \
+			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne):
+		play_once(_steps[clip])
 
 
 ## The body was seen to swing, and nothing says with which hand (another
@@ -599,10 +616,11 @@ func swing(offhand: bool = false) -> void:
 ## twice while its own swing is still in play, so a swing seen during the main
 ## hand's is the off hand's; any other is the main hand's.
 func swing_seen() -> void:
-	swing(_overlay != null and _overlay.clip() == CLIP_SWING_MAIN)
+	var offhand: bool = _overlay != null and _overlay.clip() == CLIP_SWING_MAIN
 	if not _dead:
 		_combat_hold = COMBAT_HOLD
 		_take_stand()
+	swing(offhand)
 
 
 ## The body begins a spell with a bar to run: its hands work in front of it,

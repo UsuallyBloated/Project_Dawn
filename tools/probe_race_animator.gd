@@ -1552,10 +1552,41 @@ func _run() -> void:
 	_check(animator.current_clip() == &"run", "running in combat plays the run (%s)" % animator.current_clip())
 	await _move(body, own_way, 0.0, 0.8)
 	_check(animator.current_clip() == &"combat", "and stopping, the stance again (%s)" % animator.current_clip())
+	# Swinging from the stance the back foot steps into the blow: a step under each
+	# hand's swing, as long as it, then the stance again; a swing in the middle of a
+	# step leaves it running; moving off cuts it short; on the run there is none.
+	for st: Array in [[&"step_r", &"swing_r"], [&"step_l", &"swing_l"]]:
+		_check(clips.has(st[0]) and str(clips[st[0]].get("step_for", "")) == str(st[1])
+			and is_equal_approx(float(clips[st[0]]["length"]), float(clips[st[1]]["length"])),
+			"the notes list %s, under %s and as long as it" % [st[0], st[1]])
+	animator.swing()
+	await physics_frame
+	_check(animator.current_clip() == &"step_r" and animator.laid_over() == &"swing_r",
+		"a swing from the stance steps into it (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	await _move(body, own_way, 0.0, 0.2)
+	animator.swing(true)
+	await physics_frame
+	_check(animator.current_clip() == &"step_r" and animator.laid_over() == &"swing_l",
+		"the off hand swinging mid-step leaves the step running (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	await _move(body, own_way, 0.0, 1.0)
+	_check(animator.current_clip() == &"combat", "the step over, the stance again (%s)" % animator.current_clip())
+	animator.swing(true)
+	await physics_frame
+	_check(animator.current_clip() == &"step_l", "the off hand's swing alone has its own step (%s)" % animator.current_clip())
+	await _move(body, own_way, 5.0, 0.3)
+	_check(animator.current_clip() == &"run", "moving off mid-step, the run takes him (%s)" % animator.current_clip())
+	await _move(body, own_way, 5.0, 0.8)
+	animator.swing()
+	await physics_frame
+	_check(animator.current_clip() == &"run" and animator.laid_over() == &"swing_r",
+		"swinging on the run, no step: the run under the swing (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	await _move(body, own_way, 0.0, 1.2)
 	animator.set_combat(false)
 	await _move(body, own_way, 0.0, 0.5)
 	_check(animator.current_clip() == &"idle" and not animator.in_combat(), "auto-attack off, the idle (%s)" % animator.current_clip())
 	animator.swing_seen()
+	await physics_frame
+	_check(animator.current_clip() == &"step_r", "another player seen to swing steps into it (%s)" % animator.current_clip())
 	await _move(body, own_way, 0.0, 1.0)
 	_check(animator.current_clip() == &"combat", "another player seen to swing takes the stance (%s)" % animator.current_clip())
 	await _move(body, own_way, 0.0, 5.5)

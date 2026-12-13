@@ -2203,6 +2203,90 @@ def key_combat(rig, rest, frame, t):
     key_pose(rig, rest, frame, combat_pose(t))
 
 
+# ---- the step into a blow ---------------------------------------------------------------------
+# The user, 2026-12-12: "When the character strikes he should step forward with is back foot."
+# A swing is laid over whatever the legs do (RaceOverlay), so standing in the combat stance the
+# game plays one of these under it: the back foot (the right) comes forward past the lead foot
+# and is set down a frame before the blow lands, the body driving forward and down over it and
+# the right hip coming round with it; then the foot goes back to its place in the stance and the
+# body with it, a little past and settling. One for each hand's swing, as long as that swing,
+# its blow on the swing's own frame. Each begins and ends in the stance's first pose.
+STEP_REACH = 0.15             # metres the back foot comes forward: just past the lead foot
+STEP_LIFT = 0.032             # metres it rises going and coming back
+STEP_LUNGE = 0.055            # metres the body goes forward over it at the blow
+STEP_DROP = 0.018             # and down
+STEP_HIPS = 13.0              # degrees the right hip comes round
+STEP_TWIST = 5.0              # and the shoulders, less
+STEP_LEAN = 4.0               # degrees the trunk leans into the blow
+STEP_TOES_IN = 12.0           # degrees the stepping foot turns to point ahead
+STEP_SHIFT = 0.011            # metres the weight goes over the left foot while the right is up
+
+
+def step_rows(frames, strike):
+    """The frames of a step into a blow landing on `strike` of a clip `frames` long: when the
+    right foot lifts, is set down ahead, lifts again and is home."""
+    lifts = 1
+    down = strike - 1
+    back_up = frames - 8
+    home = frames - 3
+    return lifts, down, back_up, home
+
+
+def step_pose(s, frames, strike):
+    """The stance's first pose with the step at frame s of a step `frames` long."""
+    lifts, down, back_up, home = step_rows(frames, strike)
+    pose = combat_pose(0.0)
+    # the body: forward and down over the foot at the blow, back a little past the stance at
+    # the end and settling, so nothing is still as it hands back to the stance
+    aft = along([(0, 0.0), (lifts + 1, 0.004), (down, -0.6 * STEP_LUNGE), (strike + 1, -STEP_LUNGE),
+                 (back_up, -0.7 * STEP_LUNGE), (home, 0.006), (frames, 0.0)], s)
+    sink = along([(0, 0.0), (lifts + 2, 0.004), (down, -0.7 * STEP_DROP), (strike + 1, -STEP_DROP),
+                  (back_up, -0.6 * STEP_DROP), (home - 1, 0.003), (frames, 0.0)], s)
+    round_by = along([(0, 0.0), (lifts + 1, -2.0), (strike, STEP_HIPS), (back_up, 0.7 * STEP_HIPS),
+                      (home, -1.5), (frames, 0.0)], s)
+    twist = along([(0, 0.0), (lifts + 2, -1.5), (strike + 1, STEP_TWIST), (back_up + 1, 0.5 * STEP_TWIST),
+                   (home + 1, -1.0), (frames, 0.0)], s)
+    lean = along([(0, 0.0), (down, 0.6 * STEP_LEAN), (strike + 1, STEP_LEAN), (back_up, 0.5 * STEP_LEAN),
+                  (home, -0.8), (frames, 0.0)], s)
+    shift = along([(0, 0.0), (lifts + 2, STEP_SHIFT), (down, 0.4 * STEP_SHIFT), (strike + 2, -0.5 * STEP_SHIFT),
+                   (back_up + 1, STEP_SHIFT), (home, 0.3 * STEP_SHIFT), (frames, 0.0)], s)
+    pose["aft"] = aft
+    pose["sink"] += sink
+    pose["turn"] += round_by
+    pose["twist"] += twist
+    pose["lean"] += lean
+    pose["shift"] += shift
+    pose["roll"] += -1.0 * shift / STEP_SHIFT
+    pose["hips"] += -1.2 * shift / STEP_SHIFT
+    # the right foot: up, forward, down a frame before the blow; up again, back, down at home
+    f = pose["R"]
+    if s < down:
+        w = max(0.0, (s - lifts) / (down - lifts))
+        f["fwd"] += STEP_REACH * smooth(w)
+        f["lift"] = STEP_LIFT * math.sin(math.pi * w) ** 1.2
+        f["pitch"] = f["toes"] = 9.0 * math.sin(math.pi * min(1.0, 1.4 * w)) if w > 0.0 else 0.0
+        f["out"] -= STEP_TOES_IN * smooth(w)
+    elif s < back_up:
+        f["fwd"] += STEP_REACH
+        f["out"] -= STEP_TOES_IN
+    elif s < home:
+        w = (s - back_up) / (home - back_up)
+        f["fwd"] += STEP_REACH * (1.0 - smooth(w))
+        f["lift"] = 0.8 * STEP_LIFT * math.sin(math.pi * w) ** 1.2
+        f["pitch"] = f["toes"] = 7.0 * math.sin(math.pi * min(1.0, 1.4 * w))
+        f["out"] -= STEP_TOES_IN * (1.0 - smooth(w))
+    return pose
+
+
+def key_step(frames, strike):
+    """The keyer of a step into a blow `frames` long landing on `strike`."""
+
+    def key(rig, rest, frame, t):
+        key_pose(rig, rest, frame, step_pose(t * frames, frames, strike))
+
+    return key
+
+
 # ---- swimming ------------------------------------------------------------------------------
 # The user, 2026-12-11: "Lets go with breastroke. that will look better on surface and
 # underwater." Two clips, both loops: `swim`, the breaststroke he moves with, and `swim_tread`,
@@ -3308,6 +3392,12 @@ CLIPS = {
     "swing_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                 "key": key_over(SWING_L, SWING_L_FRAMES), "kind": "over", "over": "idle",
                 "strike": SWING_L_STRIKE},
+    "step_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_step(SWING_R_FRAMES, SWING_R_STRIKE), "kind": "step", "step_for": "swing_r",
+               "strike": SWING_R_STRIKE},
+    "step_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_step(SWING_L_FRAMES, SWING_L_STRIKE), "kind": "step", "step_for": "swing_l",
+               "strike": SWING_L_STRIKE},
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_cast, "kind": "over", "over": "idle"},
     "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
