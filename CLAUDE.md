@@ -5076,6 +5076,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   hashes, nobody online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check
   mismatches=0`); `gm_flight_checklist.md` section 10 is runnable now, the server's half on
   any zip.
+- [ ] **A zone built on the lookout tors** *(user, 2026-12-13, on the two tors of 2026-12-10,
+  the stacked rock tiers climbed by jumping, with stone spires: "the rock structure you built
+  recently should be 20x larger to make it interesting", then "Really there should be an
+  entire zone based on the concept of the rock you made.")*. A whole zone of climbable rock:
+  tors and stacks at every scale, routes up them by steps and jumps, ledges, spires. Not
+  designed. Needs the multi-zone epic (the server runs one zone); the standing-on-scenery
+  rules and `check_tor_climb.gd` are its foundation. Meanwhile, a far bigger tor in the
+  starting zone is the proposed prototype (a 20x scale-up kept climbable: jumpable steps,
+  many more tiers), not yet decided.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
