@@ -79,6 +79,12 @@ extends Node
 # is stopped lets the hands fall (`cast_broken`). Hands that are casting do not
 # swing.
 #
+# Fighting is told the same way (`set_combat`, the player's auto-attack): a model
+# with a combat stance (the notes mark it `combat`) stands in it, knees bent and
+# fists up, with no looks round or shifts of weight; moving, it runs as ever.
+# Another player's body is not told: it takes the stance for a while after each
+# swing it is seen to make (`swing_seen`).
+#
 # On a slope the clips' flat-ground feet are put on the ground under them
 # (RaceFootIK, for a model whose notes name its legs): each foot raised or
 # lowered to its own ground, the body sunk for the lower one, each foot laid
@@ -152,6 +158,11 @@ const SIT_COMMITTED: float = 0.5
 const RISE_BLEND: float = 0.2
 # Going down into a crouch and coming up out of it blend over CROUCH_BLEND.
 const CROUCH_BLEND: float = 0.25
+# Taking up the combat stance and dropping it blend over COMBAT_BLEND. Another
+# player is not seen to switch auto-attack on (nothing on the wire says so), so
+# their body keeps the stance for COMBAT_HOLD seconds after each swing seen.
+const COMBAT_BLEND: float = 0.25
+const COMBAT_HOLD: float = 6.0
 # Dying blends in over DEATH_BLEND from whatever the model was doing, and a
 # body that lives again is blended back onto its feet in REVIVE_BLEND (a
 # respawn has moved it elsewhere by then; nobody watches it get up).
@@ -280,6 +291,11 @@ var _seated: bool = false
 var _crouched: bool = false
 var _other_gaits: Array[Dictionary] = []
 var _crouch_stand: StringName = &""
+# In combat (`set_combat`, or a swing seen in the last COMBAT_HOLD seconds) the
+# stand is the combat stance, `_combat_stand` (&"" for a model with none).
+var _combat_stand: StringName = &""
+var _combat: bool = false
+var _combat_hold: float = 0.0
 # Swimming: the stroke and treading water (&"" for a model without them), the
 # stroke's metres a second at its own rate, and the surface's height on the
 # model above its soles. `_stroking` is whether the stroke is in play.
@@ -371,6 +387,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
 		if not is_zero_approx(float(facts.get("turns", 0.0))):
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
+		if bool(facts.get("combat", false)):
+			animator._combat_stand = StringName(clip)
+			continue
 		var crouched: bool = bool(facts.get("crouched", false))
 		if crouched and float(facts.get("ground_speed", 0.0)) <= 0.0:
 			animator._crouch_stand = StringName(clip)
@@ -502,6 +521,11 @@ func _physics_process(delta: float) -> void:
 	if _feet != null:
 		# the feet go on the ground only with the body on them
 		_feet.wanted = not (_dead or _swimming or _seated or _airborne)
+	if _combat_hold > 0.0:
+		_combat_hold -= delta
+		if _combat_hold <= 0.0:
+			_combat_hold = 0.0
+			_take_stand()
 	if _dead:
 		return
 	if _swimming:
@@ -576,6 +600,9 @@ func swing(offhand: bool = false) -> void:
 ## hand's is the off hand's; any other is the main hand's.
 func swing_seen() -> void:
 	swing(_overlay != null and _overlay.clip() == CLIP_SWING_MAIN)
+	if not _dead:
+		_combat_hold = COMBAT_HOLD
+		_take_stand()
 
 
 ## The body begins a spell with a bar to run: its hands work in front of it,
@@ -694,6 +721,43 @@ func set_crouched(crouched: bool) -> void:
 ## Whether the model is crouched: for probes.
 func is_crouched() -> bool:
 	return _crouched
+
+
+## The body fights (true: the player's auto-attack is on) or stops. A model with
+## a combat stance stands in it while it fights: the knees bent, the fists up, no
+## looks round or shifts of weight. Moving, it runs as ever; it is the stand that
+## changes. A body standing when it is told takes it up at once.
+func set_combat(on: bool) -> void:
+	if on == _combat:
+		return
+	_combat = on
+	_take_stand()
+
+
+## Whether the model stands in its combat stance when it stands: for probes.
+func in_combat() -> bool:
+	return _combat_stand != &"" and (_combat or _combat_hold > 0.0)
+
+
+# The stand the body should be in now: crouched, the crouch's; in combat, the
+# combat stance; otherwise the idle.
+func _wanted_stand() -> StringName:
+	if _crouched and _crouch_stand != &"":
+		return _crouch_stand
+	if in_combat():
+		return _combat_stand
+	return CLIP_IDLE
+
+
+# A body standing still takes up the stand it should be in (into or out of the
+# combat stance) at once; anything else picks it up when it next stands.
+func _take_stand() -> void:
+	if _dead or _seated or _swimming or _airborne or _action != &"" or _gait >= 0 or _turn != 0.0:
+		return
+	var want: StringName = _wanted_stand()
+	if _stand == want or (want == CLIP_IDLE and _stand != _combat_stand and _fidget_to != _combat_stand):
+		return
+	_stand_afresh(COMBAT_BLEND)
 
 
 ## The body is in swimming-depth water, or has come out of it. A model with a
@@ -817,6 +881,7 @@ func has_death() -> bool:
 func died() -> void:
 	if _dead or not has_death():
 		return
+	_combat_hold = 0.0
 	# On the ground already: seated, or far enough into sitting down that getting
 	# up again would play (`set_seated`'s own line).
 	var down: bool = _seated and (_action != CLIP_SIT_DOWN or not _player.is_playing()
@@ -1120,7 +1185,7 @@ func _close_turn() -> void:
 # and the wind-up starts from it. The first look and the first shift of weight
 # come a few loops on.
 func _stand_afresh(blend: float) -> void:
-	_stand = _crouch_stand if _crouched else CLIP_IDLE
+	_stand = _wanted_stand()
 	_fidget = &""
 	_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)
 	_look_loops = randi_range(LOOK_LOOPS_MIN, LOOK_LOOPS_MAX)
@@ -1148,6 +1213,10 @@ func _seat_afresh(blend: float) -> void:
 func _tend_stand() -> void:
 	if _fidget != &"":
 		if _player.is_playing():
+			return
+		if in_combat() and _fidget_to != _combat_stand:
+			# a turn's close ends in the idle's stand: in combat it is the stance
+			_stand_afresh(COMBAT_BLEND)
 			return
 		if _fidget_to != _stand:
 			_stand_loops = randi_range(STAND_LOOPS_MIN, STAND_LOOPS_MAX)

@@ -24,6 +24,8 @@ extends SceneTree
 # `--take crouch` films him crouched: still, moving, turned, and in and out of it.
 # `--take swim` films him in deep water: treading, swimming slow and fast, diving, coming up,
 # swimming to the side and backing up (the backstroke).
+# `--take combat` films the combat stance: taken up, swung from, run out of, turned in,
+# dropped, and another player's body taking it from a swing seen.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -591,6 +593,31 @@ func _swing(offhand: bool, seconds: float, speed: float, doing: String) -> void:
 	await _move(seconds, speed, doing)
 
 
+# The combat stance: standing, then auto-attack on (the stance), swings from it, a run and
+# a stop in it, a turn on the spot, auto-attack off; then another player's body, which takes
+# the stance from a swing seen and drops it after COMBAT_HOLD.
+func _take_combat() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(1.5, 0.0, "standing")
+	_animator.set_combat(true)
+	await _move(3.5, 0.0, "auto-attack on: the combat stance")
+	await _swing(false, 0.9, 0.0, "a swing from it")
+	await _swing(true, 0.9, 0.0, "the off hand")
+	await _move(1.0, 0.0, "the stance")
+	await _move(1.5, RUN_SPEED, "running in combat")
+	await _move(1.5, 0.0, "stopping: the stance again")
+	_spin = 90.0
+	await _move(1.2, 0.0, "turned on the spot")
+	_spin = 0.0
+	await _move(1.5, 0.0, "the stance")
+	_animator.set_combat(false)
+	await _move(2.0, 0.0, "auto-attack off: the idle")
+	_animator.swing_seen()
+	await _move(RaceAnimator.COMBAT_HOLD + 0.3, 0.0, "another player's body, a swing seen")
+	await _move(2.0, 0.0, "and the stance dropped")
+
+
 func _take_swing() -> void:
 	_first_from = SWING_FROM
 	_first_at = SWING_AT
@@ -703,6 +730,8 @@ func _run() -> void:
 		await _take_swim()
 	elif _take == "slope":
 		await _take_slope()
+	elif _take == "combat":
+		await _take_combat()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

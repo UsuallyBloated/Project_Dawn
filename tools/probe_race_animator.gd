@@ -1381,6 +1381,10 @@ func _run() -> void:
 	_check(animator.laid_over() == &"swing_r", "and with none in play it is the main hand's again (%s)" % animator.laid_over())
 	# A body that swings is fighting: a look round in play gives way to the stand.
 	await _move(body, own_way, 0.0, swing_length + 0.3)
+	# (a swing seen holds another player's body in its combat stance a while: no looks)
+	while animator.in_combat():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
 	animator.look_after(1)
 	var sw_looked: bool = false
 	for _k: int in 500:
@@ -1526,6 +1530,44 @@ func _run() -> void:
 	_check(ca_dying == &"cast" and ca_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
 		"killed mid-cast he drops it, and dead he casts nothing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
 	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
+
+	# The combat stance: the player's auto-attack on, the stand is the stance (no looks
+	# round), the run is the run, and off again the idle; another player's body takes it
+	# for a while after each swing it is seen to make.
+	_check(clips.has("combat") and bool(clips["combat"]["loop"]) and bool(clips["combat"].get("combat", false)),
+		"the notes list a combat stance, a loop")
+	await _move(body, own_way, 0.0, 1.5)
+	animator.set_combat(true)
+	await _move(body, own_way, 0.0, 0.5)
+	_check(animator.current_clip() == &"combat" and animator.in_combat(), "auto-attack on, standing he takes the combat stance (%s)" % animator.current_clip())
+	animator.look_after(1)
+	var co_looked: bool = false
+	for _k: int in int(7.0 * Engine.physics_ticks_per_second):
+		await physics_frame
+		if animator.current_clip() != &"combat":
+			co_looked = true
+	_check(not co_looked, "and holds it, no look round or shift of weight (two loops with a look due)")
+	await _move(body, own_way, 5.0, 0.6)
+	_check(animator.current_clip() == &"run", "running in combat plays the run (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, 0.8)
+	_check(animator.current_clip() == &"combat", "and stopping, the stance again (%s)" % animator.current_clip())
+	animator.set_combat(false)
+	await _move(body, own_way, 0.0, 0.5)
+	_check(animator.current_clip() == &"idle" and not animator.in_combat(), "auto-attack off, the idle (%s)" % animator.current_clip())
+	animator.swing_seen()
+	await _move(body, own_way, 0.0, 1.0)
+	_check(animator.current_clip() == &"combat", "another player seen to swing takes the stance (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, 5.5)
+	_check(animator.current_clip() == &"idle", "and drops it %.0f s after the last swing seen (%s)" % [RaceAnimator.COMBAT_HOLD, animator.current_clip()])
+	animator.set_crouched(true)
+	animator.set_combat(true)
+	await _move(body, own_way, 0.0, 0.5)
+	_check(animator.current_clip() == &"crouch", "crouched in combat he stays crouched (%s)" % animator.current_clip())
+	animator.set_crouched(false)
+	await _move(body, own_way, 0.0, 0.5)
+	_check(animator.current_clip() == &"combat", "and standing up, the stance (%s)" % animator.current_clip())
+	animator.set_combat(false)
 	await _move(body, own_way, 0.0, 0.5)
 
 	print("")

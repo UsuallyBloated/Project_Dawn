@@ -15,6 +15,7 @@ metadata/leg_bones = {"L": {"thigh": "DEF-thigh.L", "shin": "DEF-shin.L", "foot"
 metadata/clips = {
 "cast": { "length": 1.2000, "loop": true, "over": "idle" },
 "cast_release": { "length": 0.5000, "loop": false, "over": "idle" },
+"combat": { "length": 3.2000, "loop": true, "combat": true },
 "crouch": { "length": 3.2000, "loop": true, "crouched": true },
 "crouch_run": { "length": 0.9333, "loop": true, "ground_speed": 1.220, "from_speed": 0.00, "crouched": true },
 "death": { "length": 1.2000, "loop": false, "down_at": 0.3667 },

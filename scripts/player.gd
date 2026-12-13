@@ -267,6 +267,7 @@ func _ready() -> void:
 	PlayerDeath.player_died.connect(_on_died_model)
 	PlayerDeath.player_respawned.connect(_on_respawned_model)
 	Combat.player_swung.connect(_on_swung_model)
+	Combat.auto_attack_toggled.connect(_on_auto_attack_model)
 	Skills.skill_used.connect(_on_skill_used_model)
 	Spells.casting_started.connect(_on_cast_begun_model)
 	Spells.casting_cancelled.connect(_on_cast_broken_model)
@@ -1248,6 +1249,12 @@ func _on_respawned_model() -> void:
 
 # The race model swings with the hand the swing went out for. A skill that
 # strikes (Backstab, Kick) is a swing of the main hand; a bow's is not one.
+# Auto-attack on: the model takes its combat stance when it stands.
+func _on_auto_attack_model(on: bool) -> void:
+	if _race_anim:
+		_race_anim.set_combat(on)
+
+
 func _on_swung_model(is_offhand: bool) -> void:
 	if _race_anim:
 		_race_anim.swing(is_offhand)

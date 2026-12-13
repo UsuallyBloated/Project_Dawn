@@ -2149,6 +2149,60 @@ def key_crouch(rig, rest, frame, t):
     key_pose(rig, rest, frame, crouch_pose(t))
 
 
+# ---- the combat stance -----------------------------------------------------------------------
+# The user, 2026-12-12: "Combat Stance". The stand he takes while he fights (auto-attack on): the
+# knees bent and the weight down, the feet apart with the left ahead and the right back and
+# turned out, the hips and shoulders turned a little so the left side leads, the fists up in front
+# of him, the left (the lead) out and higher, the right back by his chin, each with its own bend.
+# One loop of IDLE_FRAMES: the breath, and a small bounce on the knees twice a loop, the arms
+# answering it a moment late; the head still, eyes on what he fights. It is the idle's stand with
+# these added, so a swing laid over it works as over the idle.
+COMBAT_SINK = 0.045           # metres the body sinks into the knees
+COMBAT_BOUNCE = 0.006         # and bounces this much, twice a loop
+COMBAT_LEAN = 9.0             # degrees the trunk leans in
+COMBAT_TURN = -10.0           # the hips turned, the left forward
+COMBAT_TWIST = -6.0           # and the shoulders a little less
+COMBAT_WIDE = 0.025           # metres each foot is further out
+COMBAT_FEET_FWD = {"L": 0.065, "R": -0.055}       # the left foot ahead, the right back
+COMBAT_TOES_OUT = {"L": 4.0, "R": 22.0}           # the back foot turned out more
+# each arm: (swing forward, elbow bend, arm raised from hanging, arm in, forearm across), degrees
+COMBAT_ARMS = {"L": (-60.0, 42.0, 0.0, 10.0, 8.0), "R": (-52.0, 78.0, 0.0, 10.0, 16.0)}
+COMBAT_NOD = -6.0             # the chin tucked a little
+
+
+def combat_pose(t):
+    """The combat stance at share t of its loop: the stand (`stand_pose`) with the knees bent,
+    the feet set, the fists up."""
+    turn = 2.0 * math.pi * t
+    bounce = math.sin(2.0 * turn)
+    late = math.sin(2.0 * turn - 0.7)
+    pose = stand_pose(t)
+    pose["sink"] -= COMBAT_SINK + COMBAT_BOUNCE * (0.5 + 0.5 * bounce)
+    pose["lean"] += COMBAT_LEAN
+    pose["turn"] += COMBAT_TURN
+    pose["twist"] += COMBAT_TWIST
+    pose["look"] = 0.6 * math.sin(turn + 1.0) - COMBAT_TWIST * 0.8
+    pose["nod"] += COMBAT_NOD - COMBAT_LEAN * 0.7
+    for side, lag in (("L", 0.0), ("R", 0.25)):
+        f = pose[side]
+        swing, elbow, raised, arm_in, across = COMBAT_ARMS[side]
+        give = math.sin(2.0 * turn - 0.7 - lag)
+        f["track"] += COMBAT_WIDE
+        f["fwd"] += COMBAT_FEET_FWD[side]
+        f["out"] += COMBAT_TOES_OUT[side]
+        f["swing"] = swing + 2.0 * give
+        f["elbow"] = elbow - 3.0 * give
+        f["arm_down"] -= raised
+        f["arm_in"] = arm_in
+        f["arm_turn"] = across
+        f["wrist"] = -6.0
+    return pose
+
+
+def key_combat(rig, rest, frame, t):
+    key_pose(rig, rest, frame, combat_pose(t))
+
+
 # ---- swimming ------------------------------------------------------------------------------
 # The user, 2026-12-11: "Lets go with breastroke. that will look better on surface and
 # underwater." Two clips, both loops: `swim`, the breaststroke he moves with, and `swim_tread`,
@@ -3175,6 +3229,8 @@ def cast_release_tables():
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
+    "combat": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+               "key": key_combat, "kind": "idle", "combat": True},
     "crouch": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_crouch, "kind": "idle", "crouched": True},
     "crouch_run": {"frames": CROUCH_RUN.frames, "step": 1, "loop": True, "knee_aim": CROUCH_KNEE_AIM,

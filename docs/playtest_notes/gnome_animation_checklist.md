@@ -168,6 +168,13 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Two seats: swim in view of a second player** → the second player sees the tread and the stroke on the Gnome's own model, tilted and turned as the swimmer's own screen shows it, never the capsule lying face down. notes:
 - [ ] **Judge the swim** → the stroke (its size, its pace, the kick), how flat he lies and how deep, the backstroke (the arms' sweep, the kick, the glide, how fast it goes), the tread, the tilt into a dive: what would you change? notes:
 
+## 2e5 — The combat stance (added 2026-12-12)
+- [ ] **Target a mob and switch auto-attack on, standing** → he takes the combat stance: knees bent, the left foot ahead, the lead fist out at the chest and the rear fist up by his cheek, bouncing a little on his knees; no looks round or shifts of weight. notes:
+- [ ] **Swing from it, run, stop, turn on the spot** → swings play over the stance; the run is the ordinary run; stopping he is back in the stance; turning steps round and settles back into it. notes:
+- [ ] **Switch auto-attack off** → back to the relaxed idle. notes:
+- [ ] **Two seats: a second player fights in view** → their gnome takes the stance while it swings and drops it about six seconds after its last swing. notes:
+- [ ] **Judge the stance** → how low, the fists, the bounce: what would you change? notes:
+
 ## 2e4 — Feet on slopes (added 2026-12-12)
 - [ ] **Stand on a hillside, facing up it, then down it, then across it** → both feet on the ground, each lying along the slope: the uphill foot neither sunk into the hill nor the downhill one standing on air; across the hill the uphill leg bent more and the body sunk a little. notes:
 - [ ] **Walk and run up, down and across a hill** → no foot sinks into the ground or treads air as the stride lands; no jolt in the body's height. notes:

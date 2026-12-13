@@ -682,6 +682,9 @@ def write_notes(path, feet_y):
         if "gait" in clip:
             fields.append('"ground_speed": %.3f' % clip["gait"].ground_speed)
             fields.append('"from_speed": %.2f' % clip["from_speed"])
+        if clip.get("combat"):
+            # the stand the game plays while he fights
+            fields.append('"combat": true')
         if clip.get("crouched"):
             # played while the body crouches: the crouched stand, or the crouched gait
             fields.append('"crouched": true')
