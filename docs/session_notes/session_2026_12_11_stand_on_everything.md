@@ -283,6 +283,37 @@ below a rock you stand on). No wire change, migration or SQL, and the minimum cl
 - **Next (the user):** Enduring Breath (this session); weather and the sun showing through the
   world go to other sessions.
 
+## 12. Enduring Breath (2026-12-13)
+
+The user: "Lets go into enduring breath next, that seems like an opus task", then, on the six
+recommendations, "Go ahead with Enduring Breath". Server `e6310ee`, client `0b2f63c`, local
+on `feat/swimming-air`.
+
+- **Research.** The Project 1999 wiki refuses automated reads (403). Three sources agree:
+  Allakhazam's raw data for spell 86 ("RNG/20 DRU/6 SHM/12 ENC/12 BST/25", 35 mana, cast 4,
+  recast 1.5, range 100, Single, Unresistable, Alteration, "18.0 mins @L6 to 27.0 mins @L9",
+  Fish Scales x 1, the three messages), its spell page, and the EQ Legends wiki (the same
+  levels, a flat "27 minutes").
+- **Built as recommended:** those classes and levels (Beast Master for Beastlord), the scaled
+  duration (180 s a level of the caster, at most 1,620 s), on a friend within 30 m or
+  yourself, no reagent. Server: two fields on a spell and `Spell::water_breathing_secs`;
+  `BuffEffect::WaterBreathing`; `apply_player_spell_buffs` takes the caster's level (both
+  call sites); `breathes_water` in the breath step. Client: the spell and its fields,
+  BuffManager's water-breathing slot filled only from the server's snapshot, the
+  `water_breathing_changed` signal and its two lines, the buff bar in minutes.
+- **Tests:** `enduring_breath_lasts_by_the_casters_level`,
+  `water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
+  `enduring_breath_lets_a_diver_stay_under` (43 s; its last check first read a BreathUpdate
+  the long wait had already consumed, so it keeps the last air seen during the wait); the two
+  breath tests fail with the rule removed. `tools/probe_enduring_breath.gd`, 15 checks, three
+  failing on a planted fault. 574 unit and 223 world tests, fmt and clippy clean; all 25
+  client checks and 41 probes.
+- **Found:** the spell lockstep check's TOML reader kept the quotes on `"Beast Master" = 25`
+  (the first class with a space in a `class_min_levels`) and reported drift; it strips them,
+  and a planted 24 is still drift.
+- **To ship:** both sides together (an old client has no such spell to cast; the server alone
+  changes nothing), so a zip and a redeploy. Not done; the user's word.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no

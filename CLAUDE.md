@@ -4972,6 +4972,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **DEPLOYED 2026-12-11 16:27 UTC** with the terrain (R720 boot line `build="bf11514"
   min_client=0.5.0 dev_cmds=false`, the `water` line present, `ledger check mismatches=0`);
   `swimming_air_checklist.md` and `pose_relay_checklist.md` are runnable on the `cc3309f` zip.
+  **Enduring Breath BUILT 2026-12-13 (user: "Go ahead with Enduring Breath"), local on
+  `feat/swimming-air` in both repos, pending a ship (a zip and a redeploy together) and the
+  playtest** (server `e6310ee`, client `0b2f63c`; no wire change, no migration;
+  `swimming_air_checklist.md` section 6b, 6 rows; the design's "As built: Enduring Breath").
+  EverQuest's spell (Allakhazam's raw data for spell 86, the EQ Legends wiki): Druid 6,
+  Shaman and Enchanter 12, Ranger 20, Beast Master 25 (the Beastlord's); 35 mana, a 4 s cast,
+  1.5 s recast, on a friend within 30 m or yourself; 180 s a level of the CASTER, 27 minutes
+  at most (18 at level 6, 27 from 9), the first spell whose length grows with the caster's
+  level. A new buff kind, `BuffEffect::WaterBreathing`; the breath step treats its bearer as
+  breathing under water (air comes back, no drowning). The client takes it only from the
+  server's snapshot, shows it in minutes on the buff bar and prints EverQuest's "You feel no
+  need to breathe." and "You resume breathing." Tests: two server unit tests and one end to
+  end (a level 6 Druid on a lake bed stays under past its thirty seconds of air), both breath
+  tests failing with the rule removed; `tools/probe_enduring_breath.gd` (15 checks). 574 unit
+  and 223 world tests, all 25 checks and 41 probes green. Found on the way: the spell
+  lockstep check kept the quotes on a quoted key (`"Beast Master" = 25`); fixed. **Not
+  built:** the Fish Scales reagent (no reagents exist), the line to bystanders, a worn item
+  with the effect.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
