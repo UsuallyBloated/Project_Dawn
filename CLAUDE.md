@@ -5216,7 +5216,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   on `feat/player-flight` in BOTH repos, local, pending the merge, the export and the redeploy
   together, and the playtest** (worktrees `F:\Projects\server-flight` and
   `F:\Projects\Project_Dawn-flight`, from the deploy tips `31b9238` / `238b9e6`; design as
-  built `docs/design/player_flight.md`; `player_flight_checklist.md`, 42 rows; session note
+  built `docs/design/player_flight.md`; `player_flight_checklist.md`, 49 rows; session note
   `session_2026_12_12_player_flight.md`; rule A12). Two mounts: the Clockwork Ornithopter Key
   (Hadrik, 1500 c, 20 m/s) and the Griffon Feather (Elara, 1200 c, 16 m/s); right-click to fly
   (WASD, Space up, Shift down, no boost), land by holding Shift onto the ground, `/dismount`
@@ -5225,16 +5225,28 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   ground a foot reaches from the town and over the holes it encloses, never the plate's rim;
   land only on that ground); `movement::mount_step` (solids stop a rider, a cliff is climbed,
   120 m over the floor at most, skims water); `tick/mounts.rs` (refused in a fight, while
-  falling or held, 2 s between changes; off only within 3 m of the floor; a rider who no
-  longer holds the item falls; the rider and the players in view told, a newcomer with the
-  spawn); no PvP to or from the air. Client: the body flies on the server's word through the
-  GM flight code; `MountModel` draws both in code, the rider seated. Tests: 9 unit and 2
-  integration (583 unit, 224 world green), all 25 client checks, `probe_player_mount.gd` (23
-  checks). **Calls made in the build, the user's to overrule:** the speeds, prices and
+  falling, swimming or held, 2 s between changes; off only within 3 m of the floor; a rider
+  who no longer holds the item is set down at its last landing spot and pays for the height;
+  the rider and the players in view told, a newcomer with the spawn); no PvP to or from the
+  air. Client: the body flies on the server's word through the
+  GM flight code; `MountModel` draws both in code, the rider seated. Tests: 13 unit and 2
+  integration (586 unit, 224 world green), all 25 client checks, `probe_player_mount.gd` (23
+  checks). **Reviewed the same day** (`/code-review`, ten findings, all fixed: server
+  `9fcfc6d`, the client's step mirrored; session note section "Review"): a hostile spell
+  now starts the combat lockout (a caster could strike a flagged player from range and fly
+  off); a rider is let down and saved only on bare, dry ground a foot reaches, set on it
+  with no drop to steer (it could be let down on a crag or tor top no foot reaches); a lost
+  mount sets the rider down at the last such spot (a fall from where they were could be
+  steered onto a perch, or left them on the mountains past the edge); a head never goes into
+  an underside; off a plateau the rider descends a reach a tick; no takeoff while swimming;
+  a rider's pet is fair game in PvP; the flight map is built at boot. Each fix has a test
+  that fails with it planted back out. **Calls made in the build, the user's to overrule:** the speeds, prices and
   vendors; anyone may ride; no fuel or upkeep; the item is tradeable; a rider gets no XP share
   in the air. **Flagged:** the client does not hold the flight map (a rider is pulled back at
   the zone's edge by the reconciler); no fuzz target drives the rider's step; placeholder
-  models; passengers and fighting from the air not built. **At the merge:** raise the minimum
+  models; passengers and fighting from the air not built; up a 45 degree slope a rider
+  covers up to 1.4 times its speed (the ground lifts it on top of its step); no landing in
+  water or under a bridge. **At the merge:** raise the minimum
   client (rule L4), CLAUDE.md's protocol line to PD_W0034, `feat/public-hosting`'s
   `intent_class` places `Dismount`, regenerate the planner and the Trello board.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the

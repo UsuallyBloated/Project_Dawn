@@ -432,24 +432,30 @@ columns, standable blocks and bridges on its grounds and jumps when its bytes sa
 ### A12. A rider flies where the server lets it, and a mount is no way out of anything
 Player flight (`docs/design/player_flight.md`, since 2026-12-12): a flying mount is an item
 the player holds, and using it asks the server, which alone puts a body in the air. It
-refuses in a fight (a blow dealt or taken in the last 10 s, or any mob hunting the player),
-while falling, rooted, stunned or mezzed, and within 2 s of the last getting on or off. The
+refuses in a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any
+mob hunting the player), while falling, swimming, rooted, stunned or mezzed, and within 2 s of
+the last getting on or off. The
 server moves a rider (`mount_step`): at the mount's own speed with no boost; over the flight
 map's flyable cells only (the ground a foot reaches from the town, a margin of 120 m round
 it, and the holes it encloses; never the plate's outer ring of cells), so the mountains that
 close the zone close it to a rider; never into ground that rises faster than a tick's reach
 (a cliff is climbed, not flown into); stopped by every solid as a body in the air is; never
-more than `MOUNT_MAX_HEIGHT` (120 m) over its floor. A rider is let down only within
-`MOUNT_LAND_HEIGHT` (3 m) of the floor and over ground a foot reaches from the town, and is
-saved where it last flew over such ground, never on a perch. Mobs do not see a rider, and
-nobody fights to or from the air (`combat::can_attack`). A rider who no longer holds the
-mount's item (sold, traded, dropped or banked in the air) falls from where it is, a real fall.
+more than `MOUNT_MAX_HEIGHT` (120 m) over its floor; never with its head in an underside. A
+rider is let down only within `MOUNT_LAND_HEIGHT` (3 m) of the floor and on a landing spot
+(bare, dry ground a foot reaches from the town, with room for a body; never on or under a
+top), set on the ground there, and is saved at the last such spot it flew over, never on a
+perch. Mobs do not see a rider, and nobody fights to or from the air (`combat::can_attack`; a
+rider's pet on the ground is fair game). A rider who no longer holds the mount's item (sold,
+traded, dropped or banked in the air) is set down at that last landing spot and pays for the
+height it was at, never a fall it could steer from where it was.
 Why: a mount that flew out of the zone, onto a perch no foot reaches, through a wall, out of
 a fight, or that was kept after its item was sold.
 Held by: `a_mount_is_refused_in_a_fight_and_taken_after_it`,
 `a_rider_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
 `a_rider_flies_over_a_house_and_never_through_it`,
 `the_landing_spot_is_dry_ground_a_foot_reaches`, `nobody_fights_to_or_from_the_air`,
+`a_rider_never_puts_its_head_into_an_underside`, `a_rider_is_let_down_on_bare_ground_only`,
+`a_rider_off_a_plateau_comes_down_a_reach_a_tick`,
 `no_rider_reaches_the_rim_of_the_compiled_zone`, `every_mount_item_flies_inside_the_bounds`,
 `a_rider_takes_to_the_air_on_a_mount_and_lands_near_the_ground` (too high to get off, the
 quick remount refused, the item dropped in the air a fall),

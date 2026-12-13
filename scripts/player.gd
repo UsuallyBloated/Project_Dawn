@@ -1167,14 +1167,28 @@ func _mount_move(from: Vector3, to: Vector3, terrain: TerrainMesh) -> Vector3:
 		else:
 			p.x = from.x
 			p.z = from.z
-	var floor_y := _mount_floor(terrain, Vector3(p.x, from.y, p.z))
-	var top := minf(floor_y + MOUNT_MAX_HEIGHT, FLY_CEILING)
+	var room := _mount_room(terrain, from, reach, p.x, p.z)
+	# Ground or a top that would lift the head into an underside is no step:
+	# the rider holds its place (the server's rule).
+	if room.x > room.y:
+		p.x = from.x
+		p.z = from.z
+		room = _mount_room(terrain, from, reach, p.x, p.z)
+	p.y = maxf(minf(p.y, room.y), room.x)
+	return p
+
+# The room for a rider at (x, z) that was at `from`: (floor, highest the feet
+# may be). The mount's ceiling over the floor comes down at most a reach a
+# step when the ground falls away (leaving a plateau is a descent), and the
+# zone's ceiling and anything overhead cap it. The server's `mount_step`.
+func _mount_room(terrain: TerrainMesh, from: Vector3, reach: float, x: float, z: float) -> Vector2:
+	var floor_y := _mount_floor(terrain, Vector3(x, from.y, z))
+	var top := minf(maxf(floor_y + MOUNT_MAX_HEIGHT, from.y - reach), FLY_CEILING)
 	if _obstacles != null:
-		var over := _obstacles.ceiling(Vector2(p.x, p.z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
+		var over := _obstacles.ceiling(Vector2(x, z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
 		if not is_nan(over):
 			top = minf(top, over - ZoneObstacles.BODY_HEIGHT)
-	p.y = maxf(minf(p.y, top), floor_y)
-	return p
+	return Vector2(floor_y, top)
 
 # The ground under a world point: the zone's TerrainMesh where there is one
 # (its `height_at` is local to the node), the floor at 0 otherwise.

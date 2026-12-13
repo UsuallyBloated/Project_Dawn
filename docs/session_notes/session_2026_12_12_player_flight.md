@@ -60,6 +60,50 @@ ground. Other players see the mount under the rider, wings beating, the rider se
   reconciler, camera-arm, pose and plate-edge probes pass unchanged. `tools/shot_mounts.gd`
   renders the mounts (`F:\Projects\flight_renders`).
 
+## Review
+
+`/code-review` (high) on the server commit `46299f9`: ten findings, four important, six
+nits. Each was checked against the code before fixing; all are fixed in server `9fcfc6d`
+and the client's `_mount_move` (its `_mount_room` mirrors the server's), and each fix has a
+test that fails with the fix planted back out (six unit plants, one integration plant).
+
+- **A caster could fly off a PvP fight.** The lockout read only blows dealt and taken;
+  `last_attack_at` is set by swings and skills, not spells. A new `last_hostile_cast_at` is
+  stamped where a hostile cast (ENEMY, AOE, PET_CHARM) is accepted, and the lockout reads it.
+  Kept apart from `last_attack_at`, which also drives the regen lockout.
+- **A rider could be let down, or saved, on a top no foot reaches** (a crag at the
+  mountains' foot, a tall tor tier, a roof): the landable test was per ground cell, and the
+  floor was the highest top. Now `movement::landing_spot`: landable, dry, bare (no top of a
+  solid over the spot) and room for a body; the dismount sets the body on that ground (the
+  old harmless drop could be steered onto a nearby low top). Found on the way: `stand_top`
+  treats an infinite height as not a number and answers `None`, so a first version of the
+  bare check (asking with `f32::INFINITY`) passed everything; it asks `f32::MAX`.
+- **Dropping the mount's item over the mountains or a crag left the rider there.** A lost
+  mount now sets the rider down at `Mount::landing` (a Teleport) and charges the fall from
+  their height over the floor where they were (nothing over cushioning water).
+- **Ground rising under a deck put the rider's head into it.** With the fault back in, the
+  obstacle rule then threw the rider 2.4 m sideways under the rest of the deck in one tick
+  (the review expected a climb up through it; both are the same hole). The step is refused
+  when the floor would be above the room under the underside, as for a body on foot.
+- **The flight map was built inside the first rider's tick** after each boot; it is built at
+  boot now (`flight map flyable_share=...` on the boot log).
+- A takeoff from under water saved the rider on the lake bed: no takeoff while swimming.
+- Off a high plateau the rider dropped up to 100 m in a tick: the mount's ceiling now comes
+  down a reach a tick (the client mirrors it).
+- A rider's pet on the ground could not be touched in PvP (the pet gates asked
+  `can_attack` of its flying owner): `combat::can_attack_pet_of` at the five pet gates.
+- Three doc comments sat on the wrong items; the margin comment said 80 m for 120.
+
+Left as it is (the design's Flagged list): the ground lifting a rider on top of its own step
+lets it cover up to 1.4 times its speed up a 45 degree slope; refusing every rise would
+stall a rider against every hill, and it is no way out of anything.
+
+After the fixes: 586 unit and 224 world tests, fmt and clippy clean; all 25 client checks;
+the mount, GM flight, reconciler, camera-arm, pose and plate-edge probes pass. The checklist
+is 49 rows (seven new: the spell lockout, the swimming takeoff, the plateau descent, the
+roof and crag and bridge refusals, the landing on open ground, the lost mount over the
+mountains, the rider's pet in PvP; the tarn landing now expects a refusal).
+
 ## Not done
 
 - Nothing merged, pushed, exported or deployed; the minimum client is not raised (rule L4)

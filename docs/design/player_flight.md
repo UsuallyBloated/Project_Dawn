@@ -30,9 +30,10 @@ flier from every mob's hate and stands their pet down, a port, a summon or a dea
 **Getting on** is a `UseConsumable` of the mount item (no new intent). The consumable step
 sees an item with a `mount_kind` and hands it to the mount step (`tick/mounts.rs`), which
 refuses:
-- in a fight: a blow dealt or taken in the last 10 s (`MOUNT_COMBAT_LOCKOUT`), or any mob
-  that has the player as its target or on its threat map;
-- while falling, rooted, stunned or mezzed, or dead;
+- in a fight: a blow dealt or taken, or a hostile spell cast (on a mob or a player), in the
+  last 10 s (`MOUNT_COMBAT_LOCKOUT`), or any mob that has the player as its target or on its
+  threat map;
+- while falling, swimming, rooted, stunned or mezzed, or dead;
 - within 2 s of the last getting on or off (`MOUNT_CHANGE_COOLDOWN`), so forged toggles
   cannot flood the players in view;
 - where no foot reaches (see the flight map).
@@ -43,12 +44,18 @@ more than a tick's reach under the step is a wall (a cliff is climbed by climbin
 solid stops the rider as it stops a body in the air, so a rider flies over a house and never
 through it, and settles on a roof; up and down it stays on or above its floor (the ground, a
 top under its feet, or a lake's surface: a mount skims water) and at most `MOUNT_MAX_HEIGHT`
-(120 m) over it, and under anything hanging over it.
+(120 m) over it, and under anything hanging over it. Ground or a top that would lift its
+head into an underside (a deck, a lintel, an arch) is no step: it holds its place. Flown off a
+high plateau, the ceiling over the new floor comes down at most a tick's reach a tick, so
+leaving a plateau is a descent, never a drop of tens of metres at once.
 
 **Getting off** is `Dismount` (appended to `ClientWorldMsg`), `/dismount`, the mount item used
 again, or holding Shift down onto the ground. The server lets a rider down only within
-`MOUNT_LAND_HEIGHT` (3 m) of its floor and over ground a foot reaches; the last metres are a
-harmless drop (into water, a swim).
+`MOUNT_LAND_HEIGHT` (3 m) of its floor and over a landing spot
+(`movement::landing_spot`): ground a foot reaches, dry, bare (no top of a solid over the spot:
+a crag, a roof or a tor's tier may be one no foot reaches, and the proof that nobody climbs out
+of the zone covers only tops reached from the ground), with room for a body. The rider is set
+on the ground there, the last metres for nothing: no drop a body could steer onto a top.
 
 **Telling** (`PlayerMount { id, kind, speed }`, appended to `ServerWorldMsg`): when a rider's
 mount changes the server tells the rider (whose body then flies itself at that speed) and the
@@ -58,13 +65,17 @@ a death, a GM's `/fly`), the change is told.
 
 **The item has to stay held.** Every tick the relay checks the rider still holds the mount's
 item anywhere (bags, cursor, worn). Sold, traded, dropped or banked in the air, the mount is
-gone and the rider falls from where they are: a real fall, costed by its height.
+gone and the rider is set down at their last landing spot (`Mount::landing`), and pays what a
+fall from their height over the floor under them costs (nothing over water deep enough to catch
+a fall). Not a fall from where they are: a falling body steers, and could come down on a perch
+no foot reaches or on the mountains past the zone's edge.
 
-**Saving**: a rider is saved where they last flew over dry ground a foot reaches
-(`Mount::landing`), so a logout over the ridge's crest or the mountains never puts anyone on a
+**Saving**: a rider is saved at their last landing spot (`Mount::landing`, as above), so a logout over the ridge's crest or the mountains never puts anyone on a
 perch. Flight is never persisted; every login starts on foot.
 
-**PvP**: `combat::can_attack` refuses any attack to or from a flier, GM or rider.
+**PvP**: `combat::can_attack` refuses any attack to or from a flier, GM or rider. A rider's
+pet stays on the ground and is fair game (`combat::can_attack_pet_of` leaves the owner's flight
+out); a rider's own pet attacks nobody's.
 
 ## The flight map (`world/flight_map.rs`)
 
@@ -98,16 +109,18 @@ use to the server; a ground mount (the Brown Steed Whistle) still refuses.
 
 | # | Attempt | Answer |
 |---|---|---|
-| 1 | Fly out of a fight | Refused for 10 s after any blow, and while any mob hunts the player. |
+| 1 | Fly out of a fight | Refused for 10 s after any blow or hostile spell, and while any mob hunts the player. |
 | 2 | Fly out of the zone | The flight map's rim is never flyable; held by a test on the real ground. |
-| 3 | Land on a perch no foot reaches, to hit mobs that cannot answer | Landing only over ground a foot reaches; and a mob that cannot reach evades (C5). |
+| 3 | Land on a perch no foot reaches, to hit mobs that cannot answer | Landing only on bare ground a foot reaches, set on it with no drop to steer; and a mob that cannot reach evades (C5). |
 | 4 | Fight from the air | Mobs do not see a flier; a flier cannot swing, cast or use a skill; no PvP to or from the air. |
 | 5 | Fly through walls into a closed place | Every solid stops a rider. |
 | 6 | Forge a mount without the item, or a faster one | The server reads the item from the player's own slot and the speed from its own table. |
-| 7 | Sell or trade the mount in the air and keep flying | The rider falls the tick the item is gone. |
+| 7 | Sell or trade the mount in the air and keep flying, or drop it over the mountains or a crag to come down there | The tick the item is gone the rider is set down at their last landing spot and pays for the height. |
 | 8 | Log out in the air, onto a perch | Saved at the last landable ground flown over. |
 | 9 | Flood the players in view with mount toggles | 2 s between changes. |
-| 10 | Use flight to skip fall damage | Getting off is let only within 3 m of the floor; the item lost in the air is a real fall. |
+| 10 | Use flight to skip fall damage | Getting off is let only within 3 m of the floor; the item lost in the air costs the height. |
+| 11 | Put the head into a deck or an arch and climb through it | Ground or a top that would lift the head into an underside is no step. |
+| 12 | Strike a player with a spell and fly off before the answer | A hostile spell starts the lockout as a blow does. |
 
 ## Calls made in the build (the user's to overrule)
 
@@ -131,6 +144,16 @@ use to the server; a ground mount (the Brown Steed Whistle) still refuses.
 - The ground mount (Brown Steed Whistle) is still refused online.
 - No fuzz target drives `mount_step` (the walk soak never mounts).
 - `feat/public-hosting`'s `intent_class` must place `Dismount` when the branches meet.
+- Ground rising under a rider lifts it on top of its own step, so up a 45 degree slope a
+  rider covers up to 1.4 times its speed (not a way out of anything; the cap is the mount's
+  speed in each axis). Not worth a stall against every rise.
+- No letting down under a bridge or any other top over open ground (the conservative side of
+  the bare-ground rule).
+
+The review pass of 2026-12-12 (session note) found and fixed the lockout's spell gap, the
+dismount and saving onto unreached tops, the lost mount over the mountains, the head in an
+underside, the flight map built inside a tick (now at boot, the `flight map` boot line), a
+takeoff from under water, the drop off a plateau and a rider's pet immune in PvP.
 
 ## Shipping
 
