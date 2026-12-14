@@ -6371,6 +6371,32 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checks. **Films with the user, not answered:** swim v5 (the backstroke), and the earlier
   strafe, walk-run-jump v2, death, swing and cast films. **Next:** (11) feet on slopes, then
   flying.
+  **Feet on slopes, the combat stance, the step into a blow, the hit reactions and the bow
+  shot, 2026-12-12 to 12-14 (branch tip `ed1f3db`, local, client only; recorded here from the
+  branch's commits, no session note yet).** Both strokes' feet held 45 degrees off the shin
+  (user: "match the forward stroke's feet too"; `cad3918`, `2a43897`). **Feet on slopes**
+  (list item 11): `RaceFootIK` sets each foot on its own ground, sinks the body for the lower
+  one and lays a planted foot along the slope, only while he is on his feet (`cf86e79`;
+  `probe_feet_on_slopes.gd`, 31 checks). **The combat stance:** a `combat` stand (knees bent,
+  left foot ahead, fists up, a small bounce) while auto-attack is on, and for six seconds after
+  a swing seen on another player (`f64b40b`). **The step into a blow** (user: "he should step
+  forward with is back foot"): a step under each swing in the stance, the back heel peeling up
+  first, the free arm thrown back, a hop back into the stance, and more swings picked at
+  random (main hand: the chop, a sideways hack, a rare two-handed overhead; off hand: the
+  thrust, an uppercut) (`d8f6f7c`, `5231d18`). **Hit reactions:** two light flinches and a
+  hard one (a tenth of the hit points or more), laid over whatever the body does, on every hit
+  the server reports on him or another player in view; none while dead or swimming, a swing or
+  cast keeps the arms. Tuned on four notes (the head back as fast and up slower, the twitch
+  slowed, the arms' shake smoothed into one jerk and a glide home), and in the combat stance
+  he guards instead (user: "cover the face or the body"): the lead forearm up before the face,
+  or elbows in and a crunch (`f5cc4ea` to `aaae692`). **The bow shot:** the body turns
+  sideways, the bow arm goes out, the string is drawn to the cheek and let go 0.4 s in, then
+  the hand eases down beside the face (user's second pass: "sideways, and no hand behind the
+  head"); in the stance the hips and feet turn too, on the move only the upper body; a bow
+  skill plays it, and another player's blow from 6 to 30 m is drawn as a shot (`9e81bc2`,
+  `ed1f3db`). The shot still goes to the server at once; only the drawn arrow waits for the
+  release. Probe 558 checks. **Newest films:** slope v1, combat stance v1, strike step v1,
+  strike character v1, hit reaction v1 to v5, bow shot v1 and v2, swim v9.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
