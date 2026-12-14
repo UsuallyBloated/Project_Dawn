@@ -696,9 +696,9 @@ func _take_shoot() -> void:
 	_animator.set_combat(true)
 	await _move(1.0, 0.0, "auto-attack on: the combat stance")
 	for i: int in 3:
-		await _bow_shot(1.2, 0.0, "shooting from the stance, a shot every 1.2 s")
+		await _bow_shot(1.2, 0.0, "from the stance he turns sideways to shoot, hips and feet too")
 	await _move(0.6, RUN_SPEED, "running")
-	await _bow_shot(1.2, RUN_SPEED, "a shot on the run")
+	await _bow_shot(1.2, RUN_SPEED, "a shot on the run: only the upper body turns")
 	await _move(0.6, WALK_SPEED, "walking")
 	await _bow_shot(1.3, WALK_SPEED, "a shot at a walk")
 	_animator.set_combat(false)

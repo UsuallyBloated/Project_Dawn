@@ -1770,8 +1770,31 @@ func _run() -> void:
 		"at the release the bow hand is out in front at shoulder height (%.2f m ahead, %.2f m up)" % [bow_hand.dot(ahead_dir), bow_hand.y])
 	_check(string_hand.y > 0.08 and string_hand.dot(ahead_dir) < bow_hand.dot(ahead_dir) - 0.15,
 		"and the string hand drawn back by the head (%.2f m up, %.2f m behind the bow hand)" % [string_hand.y, bow_hand.dot(ahead_dir) - string_hand.dot(ahead_dir)])
+	var head_at_release: float = (_bone(skel, HEAD) - _bone(skel, CHEST)).dot(ahead_dir)
+	await _move(body, own_way, 0.0, 0.15)
+	var let_go: Vector3 = _bone(skel, "DEF-hand.R") - _bone(skel, CHEST)
+	_check(let_go.dot(ahead_dir) > head_at_release - 0.12,
+		"let go, the string hand stays beside his head, not behind it (%.2f m behind the head)" % (head_at_release - let_go.dot(ahead_dir)))
 	await _move(body, own_way, 0.0, 1.0)
 	_check(animator.laid_over() == &"", "the shot over, nothing is laid over him (%s)" % animator.laid_over())
+	# In the combat stance he turns sideways to shoot, the hips and feet too; on the move
+	# only the upper body turns.
+	animator.set_combat(true)
+	await _move(body, own_way, 0.0, 1.0)
+	animator.shoot()
+	await physics_frame
+	_check(animator.current_clip() == &"shoot_stance" and animator.laid_over() == &"shoot",
+		"in the combat stance, the legs turn sideways under the shot (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	await _move(body, own_way, 0.0, 1.2)
+	_check(animator.current_clip() == &"combat", "and he turns back into the stance (%s)" % animator.current_clip())
+	await _move(body, own_way, 4.0, 0.6)
+	animator.shoot()
+	await physics_frame
+	_check(animator.current_clip() != &"shoot_stance" and animator.laid_over() == &"shoot",
+		"on the move the legs keep running (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	await _move(body, own_way, 0.0, 1.5)
+	animator.set_combat(false)
+	await _move(body, own_way, 0.0, 1.0)
 	animator.cast_begun()
 	await physics_frame
 	animator.shoot()

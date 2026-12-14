@@ -692,13 +692,18 @@ func hit_taken(hard: bool = false) -> void:
 
 
 ## The body shoots a bow: drawn and loosed, laid over whatever the model is
-## doing. A model with no bow shot ignores it, and so does a dead body; hands
+## doing, and standing in the combat stance the hips and feet turn sideways
+## under it. A model with no bow shot ignores it, and so does a dead body; hands
 ## that are casting do not shoot.
 func shoot() -> void:
 	if _dead or _overlay == null or not _overlay.has(CLIP_SHOOT) or (_overlay.clip() == CLIP_CAST and _overlay.held()):
 		return
 	_eyes_front()
 	_overlay.play(CLIP_SHOOT)
+	# On the move the legs are the gait's and only the upper body turns.
+	if _steps.has(CLIP_SHOOT) and in_combat() and _wanted_stand() == _combat_stand and _action == &"" \
+			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne):
+		play_once(_steps[CLIP_SHOOT])
 
 
 ## Another player's body was seen to shoot (a blow from further off than a

@@ -191,7 +191,8 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Judge it** → how big, how often (a mob's every swing flinches you): what would you change? notes:
 
 ## 2e8 — The bow shot (added 2026-12-14)
-- [ ] **Equip a bow and arrows and auto-attack a mob** → each shot he turns his left side to it, raises the bow arm, draws the string hand back to his cheek with the elbow out, and lets go; the arrow flies as he lets go, not before he has drawn. notes:
+- [ ] **Equip a bow and arrows and auto-attack a mob** → each shot he turns well sideways, his left side to it (the hips and feet turning too while he stands still), raises the bow arm, draws the string hand back to his cheek with the elbow out, and lets go; the string hand eases back a little beside his face and drops, never round behind his head; the arrow flies as he lets go, not before he has drawn. notes:
+- [ ] **Shoot while running** → only his upper body turns to the shot; the legs keep running. notes:
 - [ ] **Shoot on the run and at a walk; use Aimed Shot** → the shot plays over the gait; the skill draws and looses too. notes:
 - [ ] **Two seats: a second player shoots a bow in view from beyond melee reach** → their gnome draws and looses (a bow shot from within a few metres shows as a swing: the wire does not say which weapon). notes:
 - [ ] **Judge it** → the draw, the hold, the release: what would you change? notes:

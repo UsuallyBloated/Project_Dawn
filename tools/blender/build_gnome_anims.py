@@ -856,9 +856,10 @@ def main():
     check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
     check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
     check_seam(rig, scene, ("idle", 0), ("death", 0), checks)
-    # a step into a blow leaves the combat stance and hands back to it
+    # a step into a blow, and the legs turned under a bow shot, leave the combat stance and
+    # hand back to it
     for name, clip in clips.CLIPS.items():
-        if clip.get("kind") == "step":
+        if clip.get("kind") == "step" or "step_for" in clip:
             check_seam(rig, scene, ("combat", 0), (name, 0), checks)
             check_seam(rig, scene, (name, clip["frames"]), ("combat", 0), checks)
     # a one-shot laid over the body begins and ends in the pose it is laid over: the game
