@@ -5085,6 +5085,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rules and `check_tor_climb.gd` are its foundation. Meanwhile, a far bigger tor in the
   starting zone is the proposed prototype (a 20x scale-up kept climbable: jumpable steps,
   many more tiers), not yet decided.
+  **The prototype BUILT 2026-12-13 (night, the user: "show me what you come up with"), local
+  on `feat/great-tor` in both repos** (client `18d933f`, server `b974409`, from
+  `feat/swimming-air`; renders in `F:/Projects/terrain_sample_renders/great_tor_v3`; session
+  note `session_2026_12_11_stand_on_everything.md` section 13): the Great Tor at map
+  (1000, -580), 11 times as broad and 16 times as high as the lookout tors, the summit 118 m
+  over its foot, 21 stairs of 328 blocks, every one of its 350 tops reached by
+  `check_tor_climb.gd`; the stairs authored into `data/great_tor_stairs.gd` by
+  `tools/author_great_tor.gd` and held by `tools/check_great_tor_stairs.gd`. Waits on the
+  user's eye on the shape and the numbers (the scale, the site, the lean, the stairs per
+  cliff). Not shipped; it would ride a zip and a redeploy with the minimum client raised.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);

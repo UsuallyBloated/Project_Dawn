@@ -314,6 +314,46 @@ on `feat/swimming-air`.
 - **To ship:** both sides together (an old client has no such spell to cast; the server alone
   changes nothing), so a zip and a redeploy. Not done; the user's word.
 
+## 13. The night of 2026-12-13: the Great Tor, two fuzz hours, a Coldrun proposal
+
+The user, heading to bed: "Got something to do tonight?" All of it local, nothing pushed on a
+feature branch, merged, exported or deployed.
+
+- **The Great Tor, a prototype** (the user's "the rock structure you built recently should be
+  20x larger", "show me what you come up with"; renders sent the evening before, no answer
+  yet on the shape). On `feat/great-tor` in both repos, branched from `feat/swimming-air`
+  (client `18d933f`, server `b974409`). The lookout tors' eleven tiers 11 times as broad and
+  16 times as high at map (1000, -580), the flats south-east of the town: the summit 118 m
+  over its foot, about 300 m across, leaning, its cliffs banded. 21 stairs of 328 tor-sized
+  blocks (a step of 0.45 or a jump of 0.82 apart, turning corners as an arc), spires of 22 to
+  44 m, fallen blocks at the foot. The stair search takes about 10 s, so it is not run at
+  load: `tools/author_great_tor.gd` writes `data/great_tor_stairs.gd`, the build reads it
+  (77 ms), and `tools/check_great_tor_stairs.gd` (in `check_all`) fails on a stale file (a
+  planted number caught). `check_tor_climb.gd` walks the Great Tor on a 0.5 m grid: all 350
+  tops reached from the ground, the summit included. Three rounds to get there: a stair
+  turning a sharp corner left a wedge a short jump could not cross (consecutive blocks now
+  keep their middles within 1.2 spacings), which then left the 107 to 121 m cliff without a
+  stair (corners are now turned as an arc), and the summit, off-centre on a small tier, had
+  no ledge for one (it sits nearer the middle). Server: the obstacle file only; the whole
+  suite green on it (574 unit, 223 world), `nobody_climbs_out_of_the_zone` and the pocket
+  tests included. All 26 client checks green against the server branch. Renders:
+  `F:/Projects/terrain_sample_renders/great_tor_v3`.
+- **Found on the way, a latent fault in `check_standables`:** its key for a piece built
+  standable rounded the top to centimetres, and a top snapped to a .xx5 read back from the
+  obstacle file's 32-bit floats rounds the other way (63.525 is stored as 63.525001), so 29
+  of the tor's pieces did not match. The key is to the millimetre now (on `feat/great-tor`).
+- **Two fuzz hours on `e6310ee`** (Enduring Breath in), WSL, 16 forks: `walk` 9.3 million
+  walks, `mob_chase` 6.2 million chases, no crash, timeout or out-of-memory.
+- **A longer Coldrun, proposed** (`docs/design/coldrun_extension.md` on `feat/great-tor`):
+  the source moved up onto the Wraith Gate plateau with a cascade down its north ramp (the
+  Wraithfall, about 50 m of fall), Scar Tarn's outflow joining it above a bigger Coldrun
+  Mere with an island, about 1.1 km in all, and points of interest along it. Three calls
+  for the user. Nothing built.
+- **Fab** (the user's link, mid-night): the two sellers are Quixel Megascans and Quixel
+  Megaplants, free photoreal scans; Megascans offer glTF, Megaplants and the sample levels
+  are Unreal only; Fab's license summary allows use outside Unreal. They clash with the
+  low-poly look as they come.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
