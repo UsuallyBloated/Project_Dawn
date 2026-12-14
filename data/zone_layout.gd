@@ -255,17 +255,39 @@ const BARROW_MOUTH := Vector2(-1612, -60)
 const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
-# Standing on scenery (docs/design/standing_on_scenery.md): a bridge over the
-# Eastrun's lower reach, running north to south across it at its middle, and
-# two stepped tors in the open fields near the town, climbed by a jump, a step
-# and a jump (a lookout each: the Shepherd's Tor by the Sheepstones, the Old
-# Men's Tor in the western fields).
-const EASTRUN_BRIDGE := Vector2(1260, 693)
+# Standing on scenery (docs/design/standing_on_scenery.md): two stepped tors
+# in the open fields near the town, climbed by a jump, a step and a jump (a
+# lookout each: the Shepherd's Tor by the Sheepstones, the Old Men's Tor in
+# the western fields).
 const LOOKOUT_TORS := [Vector2(226, 292), Vector2(-414, 228)]
 # The Great Tor: the lookout tors' stacked stone at a giant's scale, a climb
 # of more than a hundred metres in the flats south-east of the town, between
 # the Festering Mound and the east road (a prototype for a zone of such rock).
 const GREAT_TOR := Vector2(1000, -580)
+# Bridges (scripts/zone/zone_bridges.gd), each where it crosses its river (map
+# points): the north road over the Tarnrun, a packhorse bridge over the
+# Eastrun's lower reach, and the barrow track over the Lower Coldrun.
+const TARN_BRIDGE := Vector2(85, 340)
+const EASTRUN_BRIDGE := Vector2(1260, 693)
+const BARROW_BRIDGE := Vector2(-125, -21)
+# Each bridge runs along `toward` (a map direction) through its point. Its deck
+# stands `crown_over` metres over the river's surface there, level for
+# `crown_half` metres either side of the point, and comes down to the ground in
+# even steps to its `ends` (metres along `toward`, the first behind the point),
+# never more than a step at a time. A "stone" bridge stands on `arches` (spans
+# [from, to] along `toward`; the masonry between two arches is a pier, and a
+# pier carries a refuge, a bay off the deck with a cutwater under it, out to
+# either side). A "covered" bridge carries a roofed timber `span` [from, to]
+# on stone `piers` (their middles), with stone approaches on either side.
+const BRIDGES := [
+	{"name": "the Tarn Bridge", "kind": "stone", "at": TARN_BRIDGE, "toward": Vector2(30, 180), "width": 7.0,
+		"crown_over": 3.0, "crown_half": 9.0, "ends": [-24.0, 28.0],
+		"arches": [[-17.0, -12.0], [-9.0, 9.0], [12.0, 17.0]]},
+	{"name": "the Eastrun Bridge", "kind": "stone", "at": EASTRUN_BRIDGE, "toward": Vector2(0, 1), "width": 4.5,
+		"crown_over": 4.5, "crown_half": 2.5, "ends": [-20.0, 20.0], "arches": [[-11.5, 13.5]]},
+	{"name": "the Barrow Bridge", "kind": "covered", "at": BARROW_BRIDGE, "toward": Vector2(-106, -38), "width": 5.0,
+		"crown_over": 2.2, "crown_half": 40.0, "ends": [-20.0, 16.0], "span": [-13.0, 7.0], "piers": [-7.0, -1.0]},
+]
 const GREAT_TOR_CLEARING := 200.0
 # The pass through the ridge: its floor's half width and where it runs (east of
 # its middle, and north of the town at its two mouths, map values like all here).
@@ -365,7 +387,8 @@ const SITE_CLEARINGS := {
 const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
-	[EASTRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
+	[EASTRUN_BRIDGE, 26.0], [TARN_BRIDGE, 32.0], [BARROW_BRIDGE, 26.0],
+	[LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
 	[GREAT_TOR, GREAT_TOR_CLEARING],
 ]
 # Nor inside the town's walls, nor on the open ground just outside them (the

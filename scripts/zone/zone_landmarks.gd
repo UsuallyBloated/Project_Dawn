@@ -56,7 +56,7 @@ func _build() -> void:
 	_build_doors()
 	_build_overlook()
 	_build_milestones()
-	_build_eastrun_bridge()
+	ZoneBridges.new(self).build_all()
 	_build_lookout_tors()
 	_build_great_tor()
 
@@ -590,38 +590,6 @@ func _build_overlook() -> void:
 	ZoneProps.standing_stone(b, stand(at + Vector2(-3.0, -1.5), 0.6), 1.3, 4.6, 0.06)
 	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6))
 	add_piece(b, "Overlook", 900.0)
-
-
-# A stone bridge over the Eastrun's lower reach, north to south across it
-# (docs/design/standing_on_scenery.md). Everything here is a floor: the deck
-# (its underside clears a swimmer's head, so the river can be swum under it),
-# the piers it stands on (walls to a swimmer, their tops under the deck), the
-# rails along it (walls to a body on the deck, more than a step over it) and
-# the steps down off each end to the banks. The heights are the bank's and the
-# river's own (data/zone_layout.gd RIVERS; the author's report checks them).
-func _build_eastrun_bridge() -> void:
-	const DECK := 29.0
-	const THICK := 0.3
-	const WIDTH := 4.0
-	const NORTH_END := 708.0
-	const SOUTH_END := 678.0
-	var b := LowPoly.new(251)
-	var x := ZoneLayout.EASTRUN_BRIDGE.x
-	b.standable = true
-	var mid := Vector2(x, (NORTH_END + SOUTH_END) * 0.5)
-	_slab(b, mid, Vector2(WIDTH, NORTH_END - SOUTH_END), DECK - THICK, DECK, ZoneProps.STONE_PALE.darkened(0.08))
-	for side in [-1.0, 1.0]:
-		var rail := Vector2(x + side * (WIDTH * 0.5 - 0.15), mid.y)
-		_slab(b, rail, Vector2(0.24, NORTH_END - SOUTH_END - 0.4), DECK - 0.02, DECK + 0.9, ZoneProps.STONE_PALE.darkened(0.16))
-	for z in [686.0, 693.0, 700.0]:
-		var pier := Vector2(x, z)
-		_slab(b, pier, Vector2(WIDTH - 0.6, 1.2), ground(pier) - 0.5, DECK - THICK + 0.01, ZoneProps.STONE_DARK)
-	# Steps down to the banks: two at the north end, one at the south.
-	_slab(b, Vector2(x, NORTH_END + 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
-	_slab(b, Vector2(x, NORTH_END + 1.8), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 1.8)) - 0.6, DECK - 2.0 * STEP_RISE, ZoneProps.STONE_PALE.darkened(0.14))
-	_slab(b, Vector2(x, SOUTH_END - 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, SOUTH_END - 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
-	b.standable = false
-	add_piece(b, "EastrunBridge", 1200.0)
 
 
 # Two stepped tors, lookouts in the open fields near the town
