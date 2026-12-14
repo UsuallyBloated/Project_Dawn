@@ -1,5 +1,7 @@
 # Active Skills on the Server Playtest Checklist — 2026-10-19
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag AS.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Active skills (Backstab, Shield Bash, Hide, Feign Death, Evade, Holy Shield, Warder's Fury and
 the rest) run on the server now: it owns the class gate, the cooldown, the stamina, the swing
 times the skill's multiplier, and the effect. Client-authority audit item 6; the standing rule
@@ -22,9 +24,9 @@ Diagnostics: the in-game console (backtick) for the chat lines; `grep "skill use
 rejected" server.log` for the server's side of each use.
 
 ## Setup
-- [ ] The Oct 22 build on both sides (the login screen's build stamp; the server's boot line)
-- [ ] A GM account for the Test Panel's mob spawns; a second seat for §2 and §6 (two-boxing works)
-- [ ] One character each of Rogue, Warrior, Paladin, Monk and Beast Master (Level Up tool as needed)
+- [-] The Oct 22 build on both sides (the login screen's build stamp; the server's boot line) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A GM account for the Test Panel's mob spawns; a second seat for §2 and §6 (two-boxing works) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] One character each of Rogue, Warrior, Paladin, Monk and Beast Master (Level Up tool as needed) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — A damage skill is the server's
 - [ ] **Rogue: put Backstab on the bar, target a mob beside you, use it** → one hit about three times an ordinary swing (or a MISS), and the stamina bar drops by 20 at once. notes:

@@ -340,7 +340,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    `docs/session_notes/README.md`. If the session changed a To-Do status or a checklist,
    regenerate the planner's week-by-week detail: `python tools/schedule_detail.py` (edit
    `docs/schedule_detail.toml` first if a row needs to move), commit the plan file with both
-   outputs, and republish the page at the link recorded in the plan file. The detail carries
+   outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
+   the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
+   index.html, schedule.json, anim/, gnome/, map/) at its `visualizer_url`. The detail carries
    dates and dependencies only, never status. In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
@@ -405,7 +407,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 ## Where things are documented
 
 - **Current plan, dates & sequencing** → `docs/schedule.md` — the push to a playable friends
-  build (target **paused since 2026-11-19**, the friends busy that evening and no new date set; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
+  build (target **Thursday 2027-01-15**, set 2026-12-12; paused from 2026-11-19, the friends busy that evening; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
   are measured against. **There is one checkbox list in this project and it's the To-Do below.**
   The schedule holds no boxes: its per-phase bullets are the plan, and its status table is just a
   progress readout of what the To-Do already says. (Restructured 2026-09-09: the schedule's
@@ -413,10 +415,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   fold anything unfinished back into the To-Do and retire this pointer.
   `docs/schedule.html` is a browser-readable rendering of it for non-repo readers (open it
   locally); keep it in sync when the plan changes.
+  **The rows to play before the door** → `docs/playtest_notes/door_master_checklist.md` (2026-12-12: every
+  sheet's open rows triaged, the rest compiled in sitting order; fill it, and Claude copies the marks back).
   **Week-by-week detail for the planner** → `docs/schedule_detail.html` (+ `.md`), generated
   from `docs/schedule_detail.toml` by `tools/schedule_detail.py`: one row per checklist sitting,
   build step, redeploy, decision or friend session, with owner, needs and dependencies. Dates
   only, never status; every row names the checklist or To-Do entry its status lives in.
+  **The animated view of the same plan** → `docs/schedule_visualizer/index.html` ("Road to the
+  door"): the plan's weeks and lanes, a this-week panel with each step's slack, the path to the
+  door, and the road before the plan from the session index and the To-Do's deploy lines. Its
+  data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
+  `schedule_detail.py` run.
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
@@ -4687,6 +4696,25 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   zero-strength fault fails three); all 25 checks and 40 probes green against server-terrain;
   renders in `F:\Projects\terrain_sample_renders\river_foam_v2`, approved ("good work").
   Three rows in `terrain_and_swimming_checklist.md` section 9.
+  **MERGED, PUSHED AND EXPORTED 2026-12-12 (user: "Go ahead and ship what is build"), pending
+  the R720 redeploy and the playtest.** Both deploy branches fast-forwarded to
+  `feat/swimming-air` and pushed: server `31b9238` (the two fixes after the ship, the mob soak
+  and its three fuzz finds), client `495dd42` (the foam, the records, two rows on the testers'
+  sheet: the foam, and a creature giving up below a rock). No wire change, no migration, no SQL,
+  the minimum client unchanged (0.5.1), so the `b0a93c5` zip still logs in (without the foam).
+  On the deploy checkouts: fmt and clippy clean, the whole server workspace green (572 unit,
+  222 world, the rest), all 25 client checks. The zip `builds/ProjectDawn-alpha-495dd42.zip`
+  (42,251,590 bytes; stamped `495dd42`, a release export from a clean detached worktree, the DLL
+  `7852c56e` unchanged), unpacked: a clean headless boot, and the foam probe, the wire-layer
+  check and the standing probe pass from inside it. **Left, the user's:** the redeploy (stop,
+  copy, start); the boot line must read `build="31b9238" min_client=0.5.1 dev_cmds=false`, the
+  terrain and obstacle hashes unchanged (`f38b0f870655`, `46f73ed1402d`), `ledger check
+  mismatches=0`; then the zip to the testers.
+  **DEPLOYED 2026-12-13 02:09 UTC** (R720 boot line `build="31b9238" min_client=0.5.1
+  dev_cmds=false roamers=on`, terrain `f38b0f870655`, obstacles `44892 prisms (31380 walk,
+  32174 sight), hash 46f73ed1402d`, the `water` line, nobody online at the stop, `saved=0
+  unsaved=0`, one corpse loaded, the ledger's sweep `carried=230 deleted=230`, `ledger check
+  mismatches=0`). The zip to send is `495dd42`; `b0a93c5` still logs in.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4951,6 +4979,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **DEPLOYED 2026-12-11 16:27 UTC** with the terrain (R720 boot line `build="bf11514"
   min_client=0.5.0 dev_cmds=false`, the `water` line present, `ledger check mismatches=0`);
   `swimming_air_checklist.md` and `pose_relay_checklist.md` are runnable on the `cc3309f` zip.
+  **Enduring Breath BUILT 2026-12-13 (user: "Go ahead with Enduring Breath"), local on
+  `feat/swimming-air` in both repos, pending a ship (a zip and a redeploy together) and the
+  playtest** (server `e6310ee`, client `0b2f63c`; no wire change, no migration;
+  `swimming_air_checklist.md` section 6b, 6 rows; the design's "As built: Enduring Breath").
+  EverQuest's spell (Allakhazam's raw data for spell 86, the EQ Legends wiki): Druid 6,
+  Shaman and Enchanter 12, Ranger 20, Beast Master 25 (the Beastlord's); 35 mana, a 4 s cast,
+  1.5 s recast, on a friend within 30 m or yourself; 180 s a level of the CASTER, 27 minutes
+  at most (18 at level 6, 27 from 9), the first spell whose length grows with the caster's
+  level. A new buff kind, `BuffEffect::WaterBreathing`; the breath step treats its bearer as
+  breathing under water (air comes back, no drowning). The client takes it only from the
+  server's snapshot, shows it in minutes on the buff bar and prints EverQuest's "You feel no
+  need to breathe." and "You resume breathing." Tests: two server unit tests and one end to
+  end (a level 6 Druid on a lake bed stays under past its thirty seconds of air), both breath
+  tests failing with the rule removed; `tools/probe_enduring_breath.gd` (15 checks). 574 unit
+  and 223 world tests, all 25 checks and 41 probes green. Found on the way: the spell
+  lockstep check kept the quotes on a quoted key (`"Beast Master" = 25`); fixed. **Not
+  built:** the Fish Scales reagent (no reagents exist), the line to bystanders, a worn item
+  with the effect.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -5037,6 +5083,54 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   hashes, nobody online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check
   mismatches=0`); `gm_flight_checklist.md` section 10 is runnable now, the server's half on
   any zip.
+- [ ] **A zone built on the lookout tors** *(user, 2026-12-13, on the two tors of 2026-12-10,
+  the stacked rock tiers climbed by jumping, with stone spires: "the rock structure you built
+  recently should be 20x larger to make it interesting", then "Really there should be an
+  entire zone based on the concept of the rock you made.")*. A whole zone of climbable rock:
+  tors and stacks at every scale, routes up them by steps and jumps, ledges, spires. Not
+  designed. Needs the multi-zone epic (the server runs one zone); the standing-on-scenery
+  rules and `check_tor_climb.gd` are its foundation. Meanwhile, a far bigger tor in the
+  starting zone is the proposed prototype (a 20x scale-up kept climbable: jumpable steps,
+  many more tiers), not yet decided.
+  **The prototype BUILT 2026-12-13 (night, the user: "show me what you come up with"), local
+  on `feat/great-tor` in both repos** (client `18d933f`, server `b974409`, from
+  `feat/swimming-air`; renders in `F:/Projects/terrain_sample_renders/great_tor_v3`; session
+  note `session_2026_12_11_stand_on_everything.md` section 13): the Great Tor at map
+  (1000, -580), 11 times as broad and 16 times as high as the lookout tors, the summit 118 m
+  over its foot, 21 stairs of 328 blocks, every one of its 350 tops reached by
+  `check_tor_climb.gd`; the stairs authored into `data/great_tor_stairs.gd` by
+  `tools/author_great_tor.gd` and held by `tools/check_great_tor_stairs.gd`. Waits on the
+  user's eye on the shape and the numbers (the scale, the site, the lean, the stairs per
+  cliff). Not shipped; it would ride a zip and a redeploy with the minimum client raised.
+  **The Coldrun across the zone, BUILT 2026-12-14 on `feat/coldrun` in both repos** (from
+  `feat/great-tor`, so it carries the Great Tor and Enduring Breath; client `386fffd`, server
+  `b913af3`, local, nothing shipped; user: "Coldrun should run by or through the town. Likely
+  accross the entire zone", then "raise the town 10m, the gorge through the pass sounds cool,
+  yes to the east branch"; session note `session_2026_12_11_stand_on_everything.md` section 14;
+  renders `F:/Projects/terrain_sample_renders/coldrun_v1`). The town on a 10 m rise
+  (`TOWN_LEVEL` on both sides, a lockstep pair; the starter spawn on it); the Coldrun from the
+  north door through the Greywood, a gorge up to about 30 m deep down the pass's west side, and
+  rapids to the Meeting Pool, then the Lower Coldrun past the town to the Town Mere; the old
+  Coldrun renamed the Eastrun, the Merebeck into Scar Tarn (now 19 m), the Tarnrun to the
+  Meeting Pool; the north road on the pass's east side (`PASS_ROAD_X`), fords where the roads
+  cross. Terrain hash `105bf318e7ec`, obstacles `3ffd9eb11248`; minimum client 0.6.0. Every
+  server test, all 26 client checks and every probe green. Waits on the user's eye; flagged: a
+  fall from the gorge's lip lands on its dry bank (up to about 110 HP), 10 to 15 m off the north
+  road, and the crossings are fords, not bridges.
+  **Three bridges BUILT 2026-12-14 on `feat/coldrun`, local** (user: "add some bridges, but make
+  them interesting and make them structurable and visibly sound. The other bridge has gaps in
+  the geometry"; client `520ee98`, server `0115779`; session note section 15; renders
+  `F:/Projects/terrain_sample_renders/bridges_v5`). `scripts/zone/zone_bridges.gd` builds each
+  out of closed solids that meet each other and the ground with no gap (the old Eastrun bridge's
+  deck floated over its banks): the Tarn Bridge, three stone arches with refuges, carrying the
+  north road over the Tarnrun; the Eastrun Bridge, a stone humpback in place of the old slab;
+  the Barrow Bridge, a covered timber span on stone piers, carrying the barrow track over the
+  Lower Coldrun. Both road crossings are bridges now, so the "fords" flag above is closed.
+  Decks step at most 0.3 m; the decks, refuges and piers are floors, the parapets, newels and
+  trusses ordinary solids. Obstacles 44,349 prisms, hash `9fcf0750358c`; the suite and all 26
+  checks green. **Not their final form (user):** `docs/design/bridges.md` (client `e0d55ee`) is
+  the way back in, every field, rule and check a refinement needs. **No guard rail at the
+  gorge (user, 2026-12-14: "Guard rails are for cowards.")**: the fall stays a hazard.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
@@ -5152,6 +5246,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
   Melody interactions still pending)
+- [ ] **Player flight: a small airplane or a flying creature** *(user, 2026-12-12: "a flying
+  system for the game. Something that allows a character to hop in a small airplane or a
+  creature and zip around under their own control. This is likely a chore for Fable.")*. Not
+  designed, nothing built; a design doc first, handed to a Fable session. **What exists to
+  build on:** GM flight (the server's flight branch in `tick/movement.rs`: 3D at a set speed,
+  held over the ground, inside the plate and under `FLY_CEILING`; the client's `FlyGlide` and
+  `FlyReconciler`), the pose relay's Flying pose, falls by height, and `MountManager`
+  (client-side v1; mounts are refused online today). **What GM flight gets away with that a
+  player's flight cannot:** it is GM-only, mobs ignore a flier and a flier cannot fight, and
+  the zone's edge is held only by the plate (the mountains stop a body on foot; nothing stops
+  a flier crossing them). **Calls for the design:** how a character gets the vehicle (an
+  item, a vendor, a tamed creature, or a craft: a Gnome's airplane fits the Clockwork
+  Engineering prestige under Tradeskill depth); who may fly and where (the whole zone, a
+  ceiling, no-fly ground such as the town or dungeons); speed; fighting and casting from the
+  air, and whether mobs and players can hit a flier; mounting, dismounting and a dismount in
+  mid-air (a fall); the vehicle as something others see (a model, the pose relay, passengers);
+  logout and death in the air; costs (fuel, upkeep, a cooldown). **Exploit lens:** the server
+  moves the vehicle, never the client; flight must be no way out of every fight, over every
+  wall or out of the zone; no perch from the air to kill a mob that cannot reach (the evade
+  rule, C5); `nobody_walks_out_of_the_zone` has a flying counterpart; position saved and
+  restored on the ground or as a fall, never left hanging. Not a friends-build item.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
@@ -5282,7 +5397,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the copy there today (09-25) predates this, so the export must take the rebuilt
   `addons/gdext_net/gdext_net.dll` with it.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
-  entry above since 2026-12-01.)
+  entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
+  will save weather for claude")**, a design pass first; the sample zone needs one of every
+  mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
+  `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
+  Researched with sources (EQEmu's weather code, WoW's `SMSG_WEATHER` and TrinityCore's drift,
+  SWGEmu's damaging storms, M&M's roadmap, FFXI's elemental weather): the classic games kept
+  weather cosmetic for years. Proposed: server-owned weather per region (about four), drifting
+  every 10 real minutes on server RNG, one appended `Weather` message; slice 1 cosmetic (the
+  look round the camera, EQ's chat lines, dry under roofs, a GM tool), effects later as server
+  rules (spells, wind on arrows, weather spawns, storms that hurt with shelter judged by the
+  obstacle ceiling). Found: the server has no date or season, and `world_calendar.md`'s time
+  scale is stale against the 20-minute game day.
+- [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
+  the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
+  Fable session. Not looked into yet: what is seen and where (through the terrain, the
+  mountains, buildings or rocks; the sun's disc, its glow or its light) is the first thing to
+  find out, with a render from `tools/shoot_zone.gd` at a low sun.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
@@ -6278,6 +6409,32 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checks. **Films with the user, not answered:** swim v5 (the backstroke), and the earlier
   strafe, walk-run-jump v2, death, swing and cast films. **Next:** (11) feet on slopes, then
   flying.
+  **Feet on slopes, the combat stance, the step into a blow, the hit reactions and the bow
+  shot, 2026-12-12 to 12-14 (branch tip `ed1f3db`, local, client only; recorded here from the
+  branch's commits, no session note yet).** Both strokes' feet held 45 degrees off the shin
+  (user: "match the forward stroke's feet too"; `cad3918`, `2a43897`). **Feet on slopes**
+  (list item 11): `RaceFootIK` sets each foot on its own ground, sinks the body for the lower
+  one and lays a planted foot along the slope, only while he is on his feet (`cf86e79`;
+  `probe_feet_on_slopes.gd`, 31 checks). **The combat stance:** a `combat` stand (knees bent,
+  left foot ahead, fists up, a small bounce) while auto-attack is on, and for six seconds after
+  a swing seen on another player (`f64b40b`). **The step into a blow** (user: "he should step
+  forward with is back foot"): a step under each swing in the stance, the back heel peeling up
+  first, the free arm thrown back, a hop back into the stance, and more swings picked at
+  random (main hand: the chop, a sideways hack, a rare two-handed overhead; off hand: the
+  thrust, an uppercut) (`d8f6f7c`, `5231d18`). **Hit reactions:** two light flinches and a
+  hard one (a tenth of the hit points or more), laid over whatever the body does, on every hit
+  the server reports on him or another player in view; none while dead or swimming, a swing or
+  cast keeps the arms. Tuned on four notes (the head back as fast and up slower, the twitch
+  slowed, the arms' shake smoothed into one jerk and a glide home), and in the combat stance
+  he guards instead (user: "cover the face or the body"): the lead forearm up before the face,
+  or elbows in and a crunch (`f5cc4ea` to `aaae692`). **The bow shot:** the body turns
+  sideways, the bow arm goes out, the string is drawn to the cheek and let go 0.4 s in, then
+  the hand eases down beside the face (user's second pass: "sideways, and no hand behind the
+  head"); in the stance the hips and feet turn too, on the move only the upper body; a bow
+  skill plays it, and another player's blow from 6 to 30 m is drawn as a shot (`9e81bc2`,
+  `ed1f3db`). The shot still goes to the server at once; only the drawn arrow waits for the
+  release. Probe 558 checks. **Newest films:** slope v1, combat stance v1, strike step v1,
+  strike character v1, hit reaction v1 to v5, bow shot v1 and v2, swim v9.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

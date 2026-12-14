@@ -1,5 +1,7 @@
 # Interrupted Casts Cost Mana Playtest Checklist — 2026-10-08
 
+> **Triage 2026-12-12 (the door plan).** 4 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag IC.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Spell batch step 3 (user call of 2026-10-05): a cast that a HIT interrupts costs the spell's
 mana in proportion to how far the bar had run, capped at what you have. A deliberate cancel
 (moving, ESC) stays free, and a hit that did no damage charges nothing. Server-only: **needs a
@@ -14,8 +16,8 @@ in the chat line. Bind Affinity (10 mana since the EQ parity pass, 3 s) interrup
 (and the PvP flavours); the chat line is "Your concentration breaks: N mana lost."
 
 ## Setup
-- [ ] Redeploy the R720 with the step 3 commit or later (boot line `dev_cmds=false`)
-- [ ] A caster at full mana standing next to a mob that hits for real (a Rotting Skeleton or a Gnoll Raider; the Decrepit Skeletons hit for 3, which is fine too)
+- [-] Redeploy the R720 with the step 3 commit or later (boot line `dev_cmds=false`) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A caster at full mana standing next to a mob that hits for real (a Rotting Skeleton or a Gnoll Raider; the Decrepit Skeletons hit for 3, which is fine too) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 > **Known gotcha:** the interrupt itself is a roll (about 70% per hit at Channeling 0, less as
 > the skill rises). A cast that survives a hit costs nothing extra; keep casting until one is
@@ -37,8 +39,8 @@ in the chat line. Bind Affinity (10 mana since the EQ parity pass, 3 s) interrup
 - [ ] **A group-mate watches your mana bar in the group panel while you are interrupted** → their copy of your bar drops by the same N (the server fans the true value to everyone). notes:
 
 ## 4 — Regression: nearby behavior unchanged
-- [ ] **A cast that survives a hit (no interrupt)** → completes, costs the normal full price once, Channeling can skill up. notes:
-- [ ] **An instant cast (Smite) while being hit** → unaffected. notes:
+- [-] **A cast that survives a hit (no interrupt)** → completes, costs the normal full price once, Channeling can skill up. notes: triage 2026-12-12: COVERED, every casting sitting since (bump_build_master_checklist.md O2.3).
+- [-] **An instant cast (Smite) while being hit** → unaffected. notes: triage 2026-12-12: COVERED, every casting sitting since (bump_build_master_checklist.md O2.3).
 
 ## Notes / observations
 -

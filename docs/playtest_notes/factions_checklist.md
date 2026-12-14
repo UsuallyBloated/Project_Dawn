@@ -1,5 +1,7 @@
 # Factions and Alignment Playtest Checklist — 2026-10-23
 
+> **Triage 2026-12-12 (the door plan).** 5 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag FA.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Slice 1 of `docs/design/factions_and_alignment.md` (all nine decisions of 2026-10-23): six
 factions; a kill's hits paid to everyone on the mob's hate list; quest hits; standing
 persisted and conned at EQEmu's nine levels; merchants and the banker refuse at Dubious,
@@ -28,17 +30,17 @@ Diagnostics. The in-game console (backtick) shows `Alignment: server score <n> (
 `GM set own faction standing`.
 
 ## Setup
-- [ ] **Redeploy the server from `feat/server-speed` and export Project_Dawn from it** (the rebuilt DLL) → the boot line shows the new build sha; `/version` on the client shows `22ebde7` or later. notes:
-- [ ] **A GM account (`grant_gm`) and a plain second account** → the GM sees FACTIONS (GM) in the Test Panel. notes:
+- [-] **Redeploy the server from `feat/server-speed` and export Project_Dawn from it** (the rebuilt DLL) → the boot line shows the new build sha; `/version` on the client shows `22ebde7` or later. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] **A GM account (`grant_gm`) and a plain second account** → the GM sees FACTIONS (GM) in the Test Panel. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1. Entering the world
 - [ ] **Log in a fresh Cleric, open the console, type `/factions`** → console shows `Alignment: server score 400.0000 (Good)`; chat says "You have moved no faction's standing yet." notes:
 - [ ] **Log in a fresh Necromancer** → `Alignment: server score -1600.0000 (Evil)`. notes:
-- [ ] **An existing character from before the bump** → its score is its class start (seeded once at this login) and it is told so on entering. notes:
+- [-] **An existing character from before the bump** → its score is its class start (seeded once at this login) and it is told so on entering. notes: triage 2026-12-12: RETIRED, a row about characters made before a build; the user (2026-12-12): these characters will all be erased.
 
 ## 2. `/con`
 Use the Test Panel's Spawn Normal for the mobs; a level 1 character unless the row says.
-- [ ] **Target Brom, type `/con`** → "Brom regards you indifferently." notes:
+- [-] **Target Brom, type `/con`** → "Brom regards you indifferently." notes: triage 2026-12-12: COVERED, pre_door_check_checklist.md row 105 (2026-11-11): 'Brom regards you indifferently.'
 - [ ] **Target Thalia, then Hadrik, `/con` each** → "Thalia Mourne regards you indifferently." and "Hadrik regards you indifferently." (the role after the dash is not part of the name). notes:
 - [ ] **A level 1 character cons a Plague Rat (level 1)** → "Plague Rat regards you indifferently. Looks like an even fight." notes:
 - [ ] **Cons a Grey Wolf (level 2)** → "...Looks like quite a gamble." notes:
@@ -60,7 +62,7 @@ Use the Test Panel's Spawn Normal for the mobs; a level 1 character unless the r
 - [ ] **A second account watches the turn-in** → gets no faction or alignment line. notes:
 
 ## 5. The GM panel and the refusals
-- [ ] **GM: set The Folk of Greyveil to -50, press Set** → "Your standing with The Folk of Greyveil is now -50 (Apprehensive)."; the panel label agrees; `server.log` has `GM set own faction standing`. notes:
+- [-] **GM: set The Folk of Greyveil to -50, press Set** → "Your standing with The Folk of Greyveil is now -50 (Apprehensive)."; the panel label agrees; `server.log` has `GM set own faction standing`. notes: triage 2026-12-12: COVERED, bump_build_master_checklist.md O3.5 (2026-11-06): a faction slider set from the Test Panel.
 - [ ] **At -50, ask Brom for rat_infestation** → refused: "Brom has nothing to say to you."; the quest leaves the journal. notes:
 - [ ] **At -50, buy from Brom** → the sale goes through (Apprehensive still trades). notes:
 - [ ] **Set the town to -200, buy from Brom, sell to Elara, deposit with Thalia** → each refused, naming the first refusing merchant in range in `npcs.toml` order (Brom whenever he is within 15 m), then "Thalia Mourne will not deal with you."; no coin or item moves. notes:

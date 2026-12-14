@@ -1,5 +1,7 @@
 # Fall Damage by Height Playtest Checklist — 2026-12-01
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag FD.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 A fall now costs an amount set by its height alone, so hit points decide who survives it and
 no height kills by rule. It used to take a share of maximum HP (all of it at 42 m).
 

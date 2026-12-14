@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Row 94 is covered by `quest_kill_credit_checklist.md` row 54 (a player outside the group gets no credit); spell batch step 1 only narrowed who gets credit (alive and within 200 m), so a bystander still gets none.
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
+
 Quest objective STATE moved server-side (PD_W0024). The server now counts quest kills itself
 (`active_quests` table + per-kill `QuestProgress`), the journal is seeded from a server
 `QuestSnapshot` on every login (survives relog AND server restart), turn-ins are rejected until
@@ -93,7 +95,7 @@ Diagnostics: in-game console (backtick) for client state; server.log anchors: `q
 ## 6 — Group split
 - [x] **Two grouped clients, both with wolf_threat active, kill wolves together** → BOTH
   journals tick on every credited kill (each member gets private QuestProgress). notes: Tested in first server.log
-- [ ] **A third ungrouped bystander with the quest watches a kill** → their journal does NOT
+- [-] **A third ungrouped bystander with the quest watches a kill** → their journal does NOT notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
   tick (no credit for witnesses). notes: I didnt do this.  We can do it on the next play test.
 
 ## 7 — Regression: nearby behavior unchanged

@@ -1,5 +1,7 @@
 # Bag Space & Group Bars Playtest Checklist — 2026-09-09
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag BG.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Two server fixes built remotely, riding the next R720 redeploy (with the two cursor retest
 rows from `cursor_slice15_checklist.md`). No client change and no protocol bump — your
 existing export works.

@@ -1,5 +1,7 @@
 # GM Flight Playtest Checklist — 2026-11-15
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag GF.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Minecraft Creative-mode movement for a GM (docs/design/handoff_gm_flight.md): `/fly` lifts
 the body, Space climbs, Shift descends, Ctrl doubles the speed, descending into the ground
 lands. The server flies the body and clamps it; the client predicts it. **Needs the server
@@ -21,9 +23,9 @@ Diagnostics: the HUD's "Flying N m/s" line at the top of the screen; `/loc` for 
 `debug.log`; the journal's `fly on` / `fly off` lines.
 
 ## Setup
-- [ ] Server redeployed with the flight build (the boot line's `build=` is the branch's sha)
-- [ ] Client built from the same branch; `/version` matches
-- [ ] A GM account logged in (`GM account connected` in the journal); a second seat optional for section 6
+- [-] Server redeployed with the flight build (the boot line's `build=` is the branch's sha) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Client built from the same branch; `/version` matches notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A GM account logged in (`GM account connected` in the journal); a second seat optional for section 6 notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — Taking off and steering
 - [ ] **Type `/fly`** → "You take to the air (25 m/s). /fly off to land." in chat; "Flying 25 m/s" at the top of the screen; the body hangs where it was. notes:

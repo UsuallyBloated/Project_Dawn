@@ -1,5 +1,7 @@
 # Standing on Scenery Playtest Checklist — 2026-12-09
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag ST.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Bodies can now stand on scenery built to be stood on, jump (the server simulates the jump),
 step up 0.5 m, and walk or swim under a solid whose underside is above their head. The first
 pieces: a bridge over the Coldrun, two lookout tors, the Ossuary's dais, and the Wraith
@@ -30,8 +32,8 @@ Tip: the server counts refused climbs in the once-a-minute `world health` line
 it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then walk.
 
 ## Setup
-- [ ] Start the server from `F:\Projects\server-terrain` (`$env:PD_DEV_CMDS=1; cargo run -p projectdawn-server` for the GM tools) → the boot line has `obstacles=44742 prisms`. notes:
-- [ ] Log in from the terrain worktree's client (editor or a scratch export) on a GM account; a second seat for section 6 → both in the world. notes:
+- [-] Start the server from `F:\Projects\server-terrain` (`$env:PD_DEV_CMDS=1; cargo run -p projectdawn-server` for the GM tools) → the boot line has `obstacles=44742 prisms`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Log in from the terrain worktree's client (editor or a scratch export) on a GM account; a second seat for section 6 → both in the world. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The jump
 - [ ] **Jump on flat ground** → one hop about 1.2 m high, the same arc every time; you land where you took off when standing still. notes:
@@ -44,7 +46,7 @@ it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then
 - [ ] **Walk onto the bridge from the south bank** → the end step takes you up without a jump; `/loc` height on the deck is about 29. notes:
 - [ ] **Walk the length of the deck** → smooth, no stutter at the piers, no sinking into the boards. notes:
 - [ ] **Walk into a rail** → it stops you as a wall does; you cannot walk off the side. notes:
-- [ ] **Jump onto a rail** → you come back down on the deck; the rail is not a floor. notes:
+- [-] **Jump onto a rail** → you come back down on the deck; the rail is not a floor. notes: triage 2026-12-12: SUPERSEDED, every solid in a body's way is stood on since 2026-12-11, a rail too (section 9).
 - [ ] **Walk off the north end** → down the two steps onto the bank, no fall, no damage. notes:
 - [ ] **Swim or wade down the river under the deck** → you pass under it between the piers; a pier stops you; you are never put on top of the deck from below. notes:
 - [ ] **Jump while standing under the deck's edge on the bank** → your head stops at the underside and you drop back; you do not come out on top. notes:

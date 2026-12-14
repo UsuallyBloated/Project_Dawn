@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: re-run, three seats.** Rows 46 (C leaves a three-person group) and 48 (A kicks C) are still open; no sheet or test has had three members leave or be kicked. Planner row v52, beside the two-seat group rows.
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag T6.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Covers the five fixes landed in commits `9ab261f` (server) and `27f2549` (Project_Dawn). Re-export Project_Dawn and restart the server with the new build (`PD_W0006` protocol) before running.
 
 ## Setup

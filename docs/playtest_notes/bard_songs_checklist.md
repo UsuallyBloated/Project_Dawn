@@ -1,5 +1,7 @@
 # Bard Songs Playtest Checklist — 2026-10-20
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag BD.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Bard songs run on the server now, by classic EQ's rules (user decisions 2026-10-20): a song
 takes 3 s to sing and costs nothing; the server pulses the one song being sung every 6 s and
 each pulse's effect lingers 12 s; a new song replaces the current one while the old one's
@@ -24,15 +26,15 @@ Diagnostics: `grep "song started\|song stopped" server.log`; the buff bar on you
 the server's snapshot, so an icon that stays is the server's doing.
 
 ## Setup
-- [ ] The Oct 22 build on both sides
-- [ ] A Bard at 10 or more (Level Up tool); a second seat for §4 (two-boxing works)
+- [-] The Oct 22 build on both sides notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A Bard at 10 or more (Level Up tool); a second seat for §4 (two-boxing works) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — Singing
 - [ ] **Sing Selos' Melody** → a 3 s bar, then "You begin singing Selos' Melody." and the speed icon with about 12 s on it; no mana spent. notes:
 - [ ] **Watch the icon for 20 s** → it refreshes to 12 s every 6 s and never runs out while you sing. notes:
 - [ ] **Run while singing a new song** → the bar is not cancelled by moving (any other spell's is). notes:
 - [ ] **Click Selos' Melody again while it is sung** → "You stop singing Selos' Melody." at once, no bar; the icon runs its last 12 s down and goes. notes:
-- [ ] **`/stopsong`** → the same. notes:
+- [-] **`/stopsong`** → the same. notes: triage 2026-12-12: COVERED, haste_limiter_and_cast_relay_checklist.md row 33 (2026-11-01) stopped a song with /stopsong and its effect ran out 12 s after the last pulse.
 
 ## 2 — Twisting
 - [ ] **Sing Selos', then Wanderer's Chord, then Poet's Mending, then Anthem** (each 3 s) → all four icons stay up as you cycle; drop one from the cycle and its icon runs out 12 s after its last pulse. notes:

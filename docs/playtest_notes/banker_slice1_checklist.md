@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: re-run, one seat.** Rows 52 (the partial exchange) and 55 (From == To) are still open and still exist (`protocol/src/world.rs`, `bank_window.gd`); later sheets checked only that the exchange works. Planned for the one-seat GM sitting (planner row v53).
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag BK.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The Banker is a town NPC offering **zero-weight coin storage** (deposit/withdraw) and
 **tier exchange** (convert coin between tiers, free for this MVP). This is the relief valve
 for the four-tier coin-weight system — bank your heavy copper and carry nothing.

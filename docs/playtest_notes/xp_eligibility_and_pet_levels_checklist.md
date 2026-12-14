@@ -1,5 +1,7 @@
 # XP Eligibility & Owner-Derived Pet Levels — 2026-09-27
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag XP.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Three server-only builds from the away-week batch, riding the next R720
 redeploy together: the dead-XP eligibility filter (server `ba2af81`), owner-
 derived pet levels / interim A (`1f73459`), and the NaN Move guard
@@ -50,7 +52,7 @@ where it was. Before this build they were silent and charged full price.
       yourself.", mana intact. notes:  "No valid target." Triage 10-07: that line is the client's own pre-check refusing before anything is sent (the server's "You cannot cast that on yourself." sits behind it for a forged client). Refused, mana kept: PASS.
 - [ ] **Heal a group-mate at the instant they die** (or right after they zone) →
       "That target is no longer here.", mana intact. notes: (Claude, 10-07: easiest staging is the one you did by accident: char 1 dies to gnolls while Mirelle has them targeted; start the heal as they drop. If it will not line up, mark `[-]`; the dead-target refusal is pinned by the cast pre-flight's tests.)
-- [ ] **Cast a client-only pet spell** (one the server has no pet_type for) →
+- [-] **Cast a client-only pet spell** (one the server has no pet_type for) → notes: triage 2026-12-12: RETIRED, no client-only pet spell remains (Warder's Mend reached the server 2026-10-07).
       "That magic has no effect here yet.", mana intact. notes: (Claude, 10-07: use Fennric's Warder's Mend, a Beast Master level 1 spell the server has no arm for; the line now reads `Cast failed: ...`.):  Can we make sure there are no client-only pet spells?w **Triage 10-07: yes, and done.** Warder's Mend was the only one; the server now has a PET_HEAL arm (server `8a826a5`, pending redeploy): it mends your own pet, whatever is targeted, and says "You have no pet to mend." when you have none. The lockstep check shows 22 client-only spells left, none of them pet spells. **This row becomes:** after the redeploy, Fennric casts Warder's Mend on a hurt warder: the warder's HP bar rises by 60 and `PET_HEAL applied` is in the journal; with no warder, the refusal above and the mana kept.
 - [x] **Charm with nothing targeted, and charm a non-enemy** → the matching
       refusal, mana intact both times. notes: "No valid target" when targeting player group member, "Cast failed: You cannot charm that."  when targeting self. Triage 10-07: the first is the client's pre-check, the second the server's pre-flight; both refused with the mana kept. PASS.

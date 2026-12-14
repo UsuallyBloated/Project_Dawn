@@ -1,5 +1,7 @@
 # Cliffs, Large Rocks and Swimming Playtest Checklist — 2026-12-01
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag TS.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The zone gains broken ground: cliffs of 18 to 31 m (the Long Scar, the Giant's Steps, the
 Barrow Scar, the Sour Shelf, the Greywood Stair), three flat-topped rocks with a way up (Watch
 Rock, the Anvil, the Crow's Stack), and 199 large rocks along their feet, in tors across the
@@ -41,7 +43,7 @@ nothing; "it did not work" is best reported with `/loc` and what you saw.
 - [ ] **Walk into the Scar's face from below, in three places** → it cannot be climbed; the body stops at its foot. notes:
 - [ ] **Walk round either end of the Scar and up onto its top** → the ends fade into banks that are walked up; the top slopes gently away north. notes:
 - [ ] **Walk up Watch Rock's ramp (north-east side) and stand on top** → the ramp is walked; the other sides cannot be climbed. notes:
-- [ ] **Walk into six of the large crags** (the Scar's foot, the tor, round Watch Rock) → each stops the body; the body slides round it; none can be stood on. notes:
+- [-] **Walk into six of the large crags** (the Scar's foot, the tor, round Watch Rock) → each stops the body; the body slides round it; none can be stood on. notes: triage 2026-12-12: SUPERSEDED, a crag is stood on since 2026-12-11; walking into crags and sliding round them is in the door master sheet's E5 and E6 rows.
 - [ ] **Cast at a target with a crag between you, then step clear and cast again** → refused with the sight line behind the crag, lands in the clear. notes:
 - [ ] **Step off the Scar's lip onto dry ground (not over the tarn)** → "You hit the ground hard for N damage." with N by the height (about 49 for 20 m, 118 for 30 m). notes:
 - [ ] **Stand with the camera's back to a large crag** → the camera comes in at the rock and does not look through it. notes:
@@ -81,7 +83,7 @@ nothing; "it did not work" is best reported with `/loc` and what you saw.
 ## 6 — Leaving and coming back
 
 - [ ] **Close the game window while afloat; log back in after a minute** → the character is in the tarn where it was (it may come back on the bed and swims up from there). notes:
-- [ ] **Die on the shore, respawn, and loot the corpse** → as before. notes:
+- [-] **Die on the shore, respawn, and loot the corpse** → as before. notes: triage 2026-12-12: COVERED, every death and corpse run since.
 - [ ] **The journal for the sitting** → no error, no panic; `slope_refusals` only from the minutes spent at the cliffs. notes:
 
 ## 7 — The rest of the zone

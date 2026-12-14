@@ -1,5 +1,7 @@
 # Damage Over Time Playtest Checklist — 2026-10-08
 
+> **Triage 2026-12-12 (the door plan).** 4 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag DT.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Spell batch step 5 (user call of 2026-10-05): the server now models damage over time. Dark
 Decay (Necromancer 10) and Entangle (Druid 6) are server spells: the direct hit lands with
 the cast, then the DoT ticks every three seconds for its duration, builds the mob's hate for
@@ -28,9 +30,9 @@ line reads like a proc: "Entangle for 15". `spelltest` has no Druid or Necromanc
 or Level Up a fresh character (Entangle at 6, Dark Decay at 10).
 
 ## Setup
-- [ ] Redeploy the R720 with `d593609` or later (boot line `dev_cmds=false`)
-- [ ] Export the client from the same batch; `/version` shows it
-- [ ] A Druid 6+ with Entangle on the bar (a Necromancer 10+ with Dark Decay for the long one)
+- [-] Redeploy the R720 with `d593609` or later (boot line `dev_cmds=false`) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Export the client from the same batch; `/version` shows it notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A Druid 6+ with Entangle on the bar (a Necromancer 10+ with Dark Decay for the long one) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The DoT ticks and shows
 - [ ] **Entangle a mob and watch it** → the direct hit lands at once, then a floating number every three seconds; chat shows "Entangle for 3" each tick; the server log has no `unknown spell` line *(updated 2026-10-26: was 15, the EQ parity pass; Entangle is now 1 a second, a 3-point tick)*. notes:
@@ -60,7 +62,7 @@ or Level Up a fresh character (Entangle at 6, Dark Decay at 10).
 - [ ] **Entangle a flagged player** → their bar drops 3 every three seconds, you see "Entangle for 3", they see the hit; it ends on time *(updated 2026-10-26: was 15, the EQ parity pass)*. notes:
 
 ## 7 — Regression: nearby behavior unchanged
-- [ ] **Direct-damage spells, melee kills, pet kills** → XP, credit and loot as before (the kill step is shared now; nothing should have changed). notes:
+- [-] **Direct-damage spells, melee kills, pet kills** → XP, credit and loot as before (the kill step is shared now; nothing should have changed). notes: triage 2026-12-12: COVERED, every kill since 2026-10-26 goes through the shared kill step (bump_build_master_checklist.md O2.2, H3.2).
 - [ ] **A heal-over-time (Regrowth) on yourself** → unaffected. notes:
 
 ## Notes / observations

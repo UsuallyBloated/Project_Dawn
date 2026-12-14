@@ -1,5 +1,7 @@
 # Obstacle Collision Playtest Checklist — 2026-11-17
 
+> **Triage 2026-12-12 (the door plan).** 16 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag OB.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Trees, rocks, walls, buildings and everything else solid in the zone now stop a body, block a
 cast, and stop the camera. The server decides all of it; the client only draws the same thing
 early. This sheet checks that the two agree in play and that nothing can be walked or cast
@@ -22,22 +24,22 @@ Tip: turn **Obstacle Outlines** on first and leave it on. A boundary that does n
 its tree, rock or wall is the finding; note where (`/loc`).
 
 ## Setup
-- [ ] The R720 redeployed on `87c58fe` or later; every seat on the zip `a1a154e` or later (`/version`). notes:
-- [ ] Boot line shows `dev_cmds=false` and the `obstacles=` hash; `debug.log` shows the same hash. notes:
-- [ ] A GM character (for the Test Panel) and, for sections 5 and 7, a second seat. notes:
+- [-] The R720 redeployed on `87c58fe` or later; every seat on the zip `a1a154e` or later (`/version`). notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Boot line shows `dev_cmds=false` and the `obstacles=` hash; `debug.log` shows the same hash. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A GM character (for the Test Panel) and, for sections 5 and 7, a second seat. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 > **Known gotcha:** a body run square into a flat face stops dead until you steer, on a
 > trunk as on a wall. The trees are low-poly, so a trunk has five or six flat faces. That is
 > the boundary following the object's own shape, not a bug. Note it if it feels bad.
 
 ## 1 — Walking: the town
-- [ ] **Run at the town wall from outside, anywhere along it** → you stop at the wall and slide along it; no rubber-banding, no snap through. notes:
-- [ ] **Run through each of the four gates, both ways** → all four are open; the open door leaves do not catch you. notes:
-- [ ] **Run at a house, then along its wall, then round its corner** → stop, slide, round the corner smoothly. notes:
-- [ ] **Walk under a house's eaves and under a gate's lintel** → nothing overhead stops you. notes:
-- [ ] **Run at a tower, the mill and the well** → each stops you at its own shape. notes:
-- [ ] **Walk up to each of the six NPCs and use them** (vendor, banker, soul binder, quests) → all reachable; nothing in the square blocks the way to them. notes:
-- [ ] **Run at the small things in the square** (barrels, crates, the stall, the shrine stone, signposts, banner poles) → each stops you. notes:
+- [-] **Run at the town wall from outside, anywhere along it** → you stop at the wall and slide along it; no rubber-banding, no snap through. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
+- [-] **Run through each of the four gates, both ways** → all four are open; the open door leaves do not catch you. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
+- [-] **Run at a house, then along its wall, then round its corner** → stop, slide, round the corner smoothly. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
+- [-] **Walk under a house's eaves and under a gate's lintel** → nothing overhead stops you. notes: triage 2026-12-12: SUPERSEDED, standing_on_scenery_checklist.md row 103 (lanterns, lintels, awnings) is the row now.
+- [-] **Run at a tower, the mill and the well** → each stops you at its own shape. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
+- [-] **Walk up to each of the six NPCs and use them** (vendor, banker, soul binder, quests) → all reachable; nothing in the square blocks the way to them. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
+- [-] **Run at the small things in the square** (barrels, crates, the stall, the shrine stone, signposts, banner poles) → each stops you. notes: triage 2026-12-12: SUPERSEDED, the town was rebuilt 2026-11-30; town_rebuild_checklist.md's wall, gate, building and NPC rows (passed 2026-12-12) are the evidence.
 - [ ] **Walk into a fenced field through its gateway, and at the fence elsewhere** → the gateway (on the town side) lets you in; the fence stops you everywhere else. notes:
 
 ## 2 — Walking: the wilds
@@ -46,13 +48,13 @@ its tree, rock or wall is the finding; note where (`/loc`).
 - [ ] **Hold forward into a trunk's flat face** → you stop until you steer; steering a little slides you round. Does this feel acceptable? notes:
 - [ ] **Walk the camps' set pieces**: tents, palisades, standing stones, the crypt's walls, the spires, the wagon wreck → each stops you at its own shape. notes:
 - [ ] **Walk between palisade stakes where there is room** → a body fits between stakes that stand a body's width apart, and not between closer ones. notes:
-- [ ] **Walk onto the Ossuary's dais, the Wraith Gate's steps and the crypt's steps** → these are floors: you walk through them as before (they are drawn, not solid). notes:
+- [-] **Walk onto the Ossuary's dais, the Wraith Gate's steps and the crypt's steps** → these are floors: you walk through them as before (they are drawn, not solid). notes: triage 2026-12-12: SUPERSEDED, the dais and the steps became real floors 2026-12-09 (standing_on_scenery_checklist.md rows 69 to 73).
 - [ ] **Run for five minutes anywhere, watching for a snap or a pull** → none. A pull at one spot means the client and server disagree there: note `/loc` and what stands there. notes:
 
 ## 3 — Nothing is jumped over or stood on
-- [ ] **Jump at a fence, a gravestone, a low wall** → you do not get over; the jump is cosmetic. notes:
-- [ ] **Jump at a boulder from uphill of it** → you do not land on top. notes:
-- [ ] **Walk off the Wraith Gate cliff above something solid** → you land beside it, never on or in it; fall damage as before. notes:
+- [-] **Jump at a fence, a gravestone, a low wall** → you do not get over; the jump is cosmetic. notes: triage 2026-12-12: SUPERSEDED, every solid is stood on since 2026-12-11 (standing_on_scenery_checklist.md section 9).
+- [-] **Jump at a boulder from uphill of it** → you do not land on top. notes: triage 2026-12-12: SUPERSEDED, every solid is stood on since 2026-12-11 (standing_on_scenery_checklist.md section 9).
+- [-] **Walk off the Wraith Gate cliff above something solid** → you land beside it, never on or in it; fall damage as before. notes: triage 2026-12-12: SUPERSEDED, every solid is stood on since 2026-12-11, and falls cost by height since 12-01 (fall_damage_by_height_checklist.md).
 
 ## 4 — Sight
 - [ ] **Cast at a mob with a house or the town wall between you** → refused before the bar, "You cannot see your target.", no mana spent. notes:
@@ -97,9 +99,9 @@ its tree, rock or wall is the finding; note where (`/loc`).
 - [ ] **Both run through the wood for a minute, grouped** → positions agree on both screens. notes:
 
 ## 9 — Regression
-- [ ] **Hills, slopes, the pass, the cliff's fall damage** → as before. notes:
+- [-] **Hills, slopes, the pass, the cliff's fall damage** → as before. notes: triage 2026-12-12: SUPERSEDED, the terrain, water and fall sheets cover hills, the pass and cliffs on the current ground.
 - [ ] **Melee, casting, looting, trading, banking in the square** → as before. notes:
-- [ ] **`/camp` and the window X** → as before. notes:
+- [-] **`/camp` and the window X** → as before. notes: triage 2026-12-12: COVERED, pre_door_check_checklist.md row 130 and bump_build_master_checklist.md O2.8.
 - [ ] **The journal after the sitting** → `world health` lines show tick times near what they were (median under 1 ms, none over budget); no panic, no error. notes:
 
 ## Notes / observations
