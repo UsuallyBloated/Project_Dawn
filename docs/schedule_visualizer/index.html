@@ -141,6 +141,11 @@ footer{color:var(--mut);font-size:13px}
 .np:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
 .sl{display:inline-block;margin-top:6px;font-size:13px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
 .sl.crit{border-color:var(--rose);color:#ffd1c2;background:#3a1f19}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{font:600 15px Cinzel,Georgia,serif;letter-spacing:.02em}
+.tabs button[aria-selected=true]{background:#3a2620;border-color:var(--rose);color:#ffe3d6}
+.stage{position:relative;height:clamp(480px,72vh,760px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#081211}
+.flag.frost::after{content:"";position:absolute;left:-3px;top:-4px;width:70%;height:6px;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/6px 6px;opacity:.55;pointer-events:none}
 #chain.walking{border-color:var(--dawn);color:var(--dawn)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(max-width:600px){dl{grid-template-columns:1fr}dt{margin-top:6px}}
@@ -160,13 +165,20 @@ footer{color:var(--mut);font-size:13px}
 </div></section>
 
 <section class="band" style="padding-top:18px"><div class="in">
+ <div class="tabs" role="tablist" aria-label="Views">
+  <button role="tab" id="tab-tl" aria-selected="true" data-v="tl">Timeline</button>
+  <button role="tab" id="tab-map" aria-selected="false" data-v="map">The zone map</button>
+  <button role="tab" id="tab-stars" aria-selected="false" data-v="stars">The stars</button>
+ </div>
  <div class="ctl" role="toolbar" aria-label="Filters">
   <input type="search" id="q" placeholder="Search steps, checklists, To-Do" aria-label="Search steps">
   <span id="chips" style="display:contents"></span>
   <button id="chain" aria-pressed="false">Trace the path to the door</button>
   <button id="all" aria-pressed="false">Show every link</button>
  </div>
- <div class="scroll"><div id="tl"><svg id="links" aria-hidden="true"></svg></div></div>
+ <div class="scroll view" id="v-tl"><div id="tl"><svg id="links" aria-hidden="true"></svg></div></div>
+ <div class="view stage" id="v-map" hidden></div>
+ <div class="view stage" id="v-stars" hidden></div>
  <div class="key">
   <span><i style="background:color-mix(in srgb,var(--build) 30%,#0c1716);border-color:var(--build)"></i>Committed step</span>
   <span><i style="border-style:dashed"></i>Tentative: waits on an approval or a decision</span>
@@ -200,7 +212,11 @@ footer{color:var(--mut);font-size:13px}
 
 <aside id="drawer" aria-label="Step details" aria-hidden="true"><button class="x" id="close">Close</button><div id="dbody"></div></aside>
 
+<script src="anim/gnome.js"></script>
 <script src="anim/sky.js"></script>
+<script src="anim/snow.js"></script>
+<script src="anim/map.js"></script>
+<script src="anim/constellation.js"></script>
 <script src="anim/flow.js"></script>
 <script src="anim/door.js"></script>
 <script>
@@ -217,7 +233,7 @@ const num=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(/\.0$/,'');
 
 let D,R={},deps={},kids={},lanes=[],weeks=[],off=new Set(),sel=null,mode=null,chainSet=null,chainArr=[],walkSet=null,showAll=false,query='';
 const HEX={decide:'#d28e05',build:'#338ced',operate:'#e76624',verify:'#9887ef',people:'#00a888'};
-const PD=window.PD||{};let flowApi=null,doorApi=null,walkCancel=null;
+const PD=window.PD||{};let flowApi=null,doorApi=null,walkCancel=null,skyApi=null,mapApi=null,starsApi=null,viewCtx=null;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const safe=f=>{try{return f()}catch(e){console.warn(e);return null}};
 
@@ -229,6 +245,7 @@ function start(){
  const logs=D.log||[],deps2=D.deploys||[];
  const hf=pd(D.history_from||weeks[0].starts);
  const mon=d=>add(d,-((d.getDay()+6)%7));
+ const winter=d=>{const m=d.getMonth();return m===11||m===0||m===1};
  const fmtISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const inW=(ds,a)=>{const k=Math.round((pd(ds)-a)/864e5);return k>=0&&k<=6?k:-1};
  // Every week column: the road before the plan (from the history start), the plan's own weeks, then any week past the plan up to today.
@@ -261,13 +278,13 @@ function start(){
  lanes.forEach((l,li)=>{h+=`<div class="lab" data-lane="${l.id}" style="grid-row:${li+3};grid-column:1;border-top:1px solid rgba(255,255,255,.04)"><b style="color:var(--${l.id})">${esc(l.label)}</b><span>${esc(l.who)}</span></div>`});
  h+=`<div class="lab" style="grid-row:${SR};grid-column:1;border-top:1px solid var(--line)"><b style="color:var(--dawn)">Sittings</b><span>what was built, from the session notes</span></div>`;
  cols.forEach((c,ci)=>{const col=ci+2,range=`${fd(c.a)} to ${fd(add(c.a,6))}`;
-  h+=c.hist?`<div class="wk pw" data-w="${c.id}" style="grid-row:1;grid-column:${col}"><b>${esc(fd(c.a))}</b><span>to ${esc(fd(add(c.a,6)))}, ${c.hist}</span></div>`
-   :`<div class="wk" data-w="${c.id}" style="grid-row:1;grid-column:${col}"><b>Week ${c.n}</b><span>${esc(range)}</span></div>`;
+  h+=c.hist?`<div class="wk pw" data-w="${c.id}"${winter(c.a)?' data-snow':''} style="grid-row:1;grid-column:${col}"><b>${esc(fd(c.a))}</b><span>to ${esc(fd(add(c.a,6)))}, ${c.hist}</span></div>`
+   :`<div class="wk" data-w="${c.id}"${winter(c.a)?' data-snow':''} style="grid-row:1;grid-column:${col}"><b>Week ${c.n}</b><span>${esc(range)}</span></div>`;
   // flags: milestones (grouped by date), deploys (grouped by date), today; stacked so none collide
   const items=[];const byM={},byD={};
   for(const m of D.milestones){if(m.paused||inW(m.date,c.a)<0)continue;(byM[m.date]=byM[m.date]||[]).push(m)}
   for(const d of deps2){if(inW(d.date,c.a)<0)continue;(byD[d.date]=byD[d.date]||[]).push(d)}
-  for(const [ds,ms] of Object.entries(byM))items.push({ds,o:0,h:()=>`<div class="flag" data-f="${(inW(ds,c.a)+.5)/7}"><em>${esc(fdw(pd(ds)))}</em>${ms.map(m=>esc(m.name)).join('<br>')}</div>`});
+  for(const [ds,ms] of Object.entries(byM))items.push({ds,o:0,h:()=>`<div class="flag${winter(pd(ds))?' frost':''}" data-f="${(inW(ds,c.a)+.5)/7}"><em>${esc(fdw(pd(ds)))}</em>${ms.map(m=>esc(m.name)).join('<br>')}</div>`});
   for(const [ds,dd] of Object.entries(byD))items.push({ds,o:1,h:()=>`<div class="flag dep" data-f="${(inW(ds,c.a)+.5)/7}" title="${esc(dd.map(d=>`Server ${d.build} live ${d.time?d.time+' UTC':''}: ${d.head} (To-Do: ${d.entry})`).join('\n'))}"><em>${esc(fdw(pd(ds)))}</em>${dd.length>1?`${dd.length} deploys: ${esc(dd.map(d=>d.build).join(', '))}`:`${esc(dd[0].build)} live`}</div>`});
   const k=Math.round((today-c.a)/864e5);if(k>=0&&k<=6)items.push({ds:fmtISO(today),o:2,h:()=>`<div class="flag now" data-f="${(k+.5)/7}"><em>Today</em>${esc(fdw(today))}</div>`});
   items.sort((a,b)=>a.ds.localeCompare(b.ds)||a.o-b.o);
@@ -287,7 +304,11 @@ function start(){
  setTimeout(()=>tl.classList.remove('boot'),cols.length*110+L*45+30*22+700);
  if(PD.door)doorApi=safe(()=>PD.door.mount(tl.querySelector('.door'),{title:door.name,sub:door.paused?'Date paused':fdw(pd(door.date)),note:past?`Today, ${fd(today)}, is past it`:''}));
  if(PD.flow)flowApi=safe(()=>PD.flow.mount(tl));
- if(PD.sky)safe(()=>PD.sky.mount($('.hero')));
+ {const pS=s0.getTime(),pD=(door.paused?add(end,1):pd(door.date)).getTime(),fr=d=>Math.max(0,Math.min(1,(d.getTime()-pS)/(pD-pS)));
+  const lanterns=D.milestones.filter(m=>m!==door&&!m.paused).map(m=>({at:fr(pd(m.date)),lit:today>pd(m.date),label:m.name}));
+  if(PD.sky)skyApi=safe(()=>PD.sky.mount($('.hero'),{progress:fr(today),lanterns,doorOpen:!door.paused&&today>=pd(door.date),snow:winter(today)}));}
+ if(PD.snow)safe(()=>PD.snow.mount(tl,{zIndex:1,regions:()=>[...tl.querySelectorAll('.wk[data-snow]')].map(e=>[e.offsetLeft,e.offsetLeft+e.offsetWidth])}));
+ viewCtx={s0,door,end,today,cols};
  // open scrolled to today's week, or the plan's first week, with a little of the road before it in view
  const focusCol=cols.find(c=>today>=c.a&&today<=add(c.a,6))||cols.find(c=>!c.hist);
  requestAnimationFrame(()=>{const fi=cols.indexOf(focusCol),sc=tl.parentElement,fw=tl.querySelector(`.wk[data-w="${focusCol.id}"]`);if(!sc||!fw)return;const back=Math.max(0,Math.min(2,Math.floor((sc.clientWidth-132)/fw.offsetWidth)-2)),el=tl.querySelector(`.wk[data-w="${cols[Math.max(0,fi-back)].id}"]`);sc.scrollLeft=Math.max(0,el.offsetLeft-132)});
@@ -393,6 +414,7 @@ function lit(){
  if(qq&&!set)set=new Set();
  tl.classList.toggle('dim',!!set||lm);
  for(const b of tl.querySelectorAll('.tok')){b.classList.toggle('lit',!!set&&set.has(b.dataset.id));b.classList.toggle('sel',b.dataset.id===sel)}
+ if(starsApi)safe(()=>starsApi.highlight(set?[...set]:null));
  return set;
 }
 
@@ -456,11 +478,11 @@ function walk(){
  setTimeout(()=>{
   const bx=tl.getBoundingClientRect();
   const pts=chainArr.map(id=>{const e=document.getElementById('t-'+id),r=e.getBoundingClientRect();return{id,x:r.left-bx.left+r.width/2,y:r.top-bx.top+r.height/2,color:HEX[R[id].lane]}});
-  walkSet=new Set();b.classList.add('walking');draw();
+  walkSet=new Set();b.classList.add('walking');draw();if(skyApi)safe(()=>skyApi.setRunning(true));
   const step=(id,i)=>{walkSet?.add(id);const e=document.getElementById('t-'+id);if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
    if(!calm&&i>2)e?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
    draw();
-   if(i===pts.length-1){setTimeout(()=>{walkSet=null;b.classList.remove('walking');walkCancel=null;draw();
+   if(i===pts.length-1){setTimeout(()=>{walkSet=null;b.classList.remove('walking');walkCancel=null;draw();if(skyApi)safe(()=>skyApi.setRunning(false));
     tl.querySelector('.door')?.scrollIntoView({block:'nearest',inline:'end',behavior:calm?'auto':'smooth'});
     if(doorApi)safe(()=>doorApi.knock())},calm?0:450)}};
   if(flowApi)walkCancel=safe(()=>PD.flow.walk(pts,step));
@@ -468,7 +490,30 @@ function walk(){
  },calm?0:450);
 }
 
+function showView(v){
+ for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',String(b.dataset.v===v));
+ for(const k of ['tl','map','stars'])$('#v-'+k).hidden=k!==v;
+ for(const e of document.querySelectorAll('.ctl .chip,#chain,#all'))e.disabled=v!=='tl';
+ const c=viewCtx;
+ if(v==='map'&&!mapApi&&PD.map)mapApi=safe(()=>PD.map.mount($('#v-map'),{plan:{historyFrom:D.history_from,planStart:weeks[0].starts,door:{name:c.door.name,date:c.door.paused?null:c.door.date},today:fmtLocal(c.today),
+  weeks:weeks.map(w=>({starts:w.starts,title:w.title})),milestones:D.milestones.map(m=>({id:m.id,name:m.name,date:m.date})),deploys:D.deploys||[],log:(D.log||[]).map((l,i)=>({date:l.date,head:l.head,i}))},
+  onSelect:it=>{if(it.kind==='log')openLog(it.i);else if(it.kind==='milestone'){const m=D.milestones.find(x=>x.id===it.id);if(m)$('#dbody')&&openMilestone(m)}}}));
+ if(v==='stars'&&!starsApi&&PD.constellation)starsApi=safe(()=>PD.constellation.mount($('#v-stars'),{rows:D.rows.map(r=>({id:r.id,lane:r.lane,what:r.what,week:r.week,tentative:!!r.tentative})),deps,
+  lanes:lanes.map(l=>({id:l.id,label:l.label,color:HEX[l.id]})),weeks:weeks.map((w,i)=>({id:w.id,label:`Week ${i+1}, ${fd(pd(w.starts))}`})),path:chainArr,slack,
+  door:{name:c.door.name,label:c.door.paused?'Date paused':fdw(pd(c.door.date))},onSelect:id=>open(id)}));
+ if(v==='tl')draw();
+}
+const fmtLocal=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function openMilestone(m){
+ const rs=D.rows.filter(r=>r.milestone===m.id);
+ $('#dbody').innerHTML=`<div class="dhead"><span class="pill" style="--c:#ffb38a">${esc(m.paused?'Date paused':fdw(pd(m.date)))}</span><span style="color:var(--dawn);font-weight:600">Milestone</span></div>
+  <h3 style="margin:4px 0 10px">${esc(m.name)}</h3><p class="what" style="font-size:15px">${esc(m.means||'')}</p>
+  ${rs.length?`<dl><dt>Steps toward it</dt><dd>${rs.map(r=>`<button class="idl" data-go="${esc(r.id)}" style="color:var(--${r.lane})">${esc(r.id)}</button>`).join('')}</dd></dl>`:''}`;
+ const d=$('#drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');
+}
+
 function bind(){
+ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showView(b.dataset.v)});
  const tl=$('#tl');
  tl.addEventListener('mouseover',e=>{const b=e.target.closest('.tok');if(b&&b.dataset.id!==mode){mode=b.dataset.id;draw()}});
  tl.addEventListener('mouseleave',()=>{if(mode){mode=null;draw()}});
