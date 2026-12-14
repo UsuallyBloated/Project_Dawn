@@ -5258,9 +5258,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   by the rules already built (the flight map, water and currents, the roam map), deck walking
   against a dozen local prisms, passengers' Positions gated like mobs'; player building later
   with a Space Engineers style budget, compiled into simple shapes and never simulated part by
-  part. **This branch's wire bump is held to ship once with the vehicles' slice 1**, the griffon
-  and ornithopter becoming its first kinds; the `ride` soak becomes the `vehicle` soak (slice 2,
-  with a 50-client load test).
+  part. **REVIEWED AND REVISED the same night** (the user: "i want this to be ironed out and
+  ready when Fable becomes available"; an independent review against the code, each finding
+  verified and folded in; the design's section "The review of 2026-12-13"): nobody is ever set
+  down from their deck position (`Obstacles::place` returns the asked point, climbs onto tops
+  and searches 40 m with no solids check: a perch and a way through walls), the deck walk is
+  held inside the deck outline (no stepping or jumping off), every hull circle is tested over
+  its disc up to the kind's full height and the pose taken whole or not at all, one
+  `untouchable()` replaces `is_flying()` at every immunity and share site (a boat passenger
+  would otherwise collect XP while immune), pets stand down and earn nothing for an owner
+  aboard, every server move detaches a passenger first, corpses and saves go to a checked
+  set-down spot, boats stay off the Coldrun's chute, the pet id range is closed below the
+  vehicles', and the cost is measured by a step benchmark and message counts (a 50-client test
+  cannot run in this harness: registration is throttled, `MAX_CLIENTS` is 64). Slice 1 split
+  into 1a (seats; the mounts move over), 1b (boats), 1c (walking on decks), the soak landing
+  with 1a. **Fifteen decisions** now (the fifteenth: hold player flight to ship with 1a, or ship
+  it now). **The build handoff: `docs/design/handoff_vehicles_slice1.md`** (every anchor read
+  in the code, the order, the tests, the traps).
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

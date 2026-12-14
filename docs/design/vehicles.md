@@ -3,10 +3,12 @@
 *Designed 2026-12-13, nothing built. Asked for by the user on 2026-12-12 and 12-13: "a solid
 design for vehicles would be very wise", then "multiple characters should be able to ride on
 the same vehicle and move around on the same vehicle without killing the server", with Space
-Engineers and Star Citizen as references, then "Go ahead with the design doc". **Fourteen
-decisions wait on the user (section 9).** This design takes over from player flight
-(`docs/design/player_flight.md`, built on `feat/player-flight`, unshipped): its two mounts
-become this design's first vehicles, and its wire bump should ship once, with slice 1 here.*
+Engineers and Star Citizen as references, then "Go ahead with the design doc". Reviewed
+against the code the same night and revised ("i want this to be ironed out and ready when
+Fable becomes available"; section "The review of 2026-12-13"). **Fifteen decisions wait on
+the user (section 9).** The build is handed off in `docs/design/handoff_vehicles_slice1.md`.
+This design takes over from player flight (`docs/design/player_flight.md`, built on
+`feat/player-flight`, unshipped): its two mounts become this design's first vehicles.*
 
 ## 1. What we want
 
@@ -73,275 +75,385 @@ epic, not this design.
 ### 3.1 A vehicle is a server entity
 
 Today a mount is a flag on one player (`Flight::mount`). A vehicle that carries others has to
-exist on its own: a new entity kind with its own id range (`IdKind::Vehicle`, a
-`VEHICLE_ID_BASE` above the pets'), its own position and heading, an owner, a kind from a data
-table, and a list of who is aboard. It lives in the AOI grid like a mob. **A vehicle with no
-driver does not tick** (it is parked; it sends a keepalive and nothing else), so parked boats
-cost what parked bags cost: nothing.
+exist on its own: a new entity kind with its own id range, its own position and heading, an
+owner, a kind from a data table, and a list of who is aboard. It lives in the AOI grid like a
+mob. **A vehicle with no driver does not step** (it is parked: it sends a keepalive and nothing
+else), so a parked boat costs what a loot bag costs.
+
+**Ids.** `IdKind::of` (`protocol/src/world.rs`) answers `Pet` for every id at or above
+`PET_ID_BASE`, with no upper bound, and the client's `remote_pet_manager.gd` claims the same
+open range. So the pet range is **closed** first (pets below `VEHICLE_ID_BASE`, 4,000,000,000;
+the pet counter refuses to cross it), on both sides, a lockstep pair, before any vehicle id
+exists. Otherwise the client would make a pet of every vehicle.
 
 ### 3.2 Kinds are data
 
 `data/vehicles.toml` on the server and `data/vehicle_definitions.gd` on the client, held
-together by a lockstep check like the items'. A kind names:
+together by a lockstep check that compares every number, and the deck prisms byte for byte
+(rule L2's standard for shapes both sides use). A kind names:
 
-- how it moves: `air`, `water` or `ground`, its speed, acceleration and turn rate;
-- its **hull**: a few circles along its length in its own frame, the only thing that meets the
-  world;
-- its **deck**: an outline, a floor height, and a handful of solids in its own frame (rails,
-  mast, cabin walls, crates), the same `Prism` shapes the zone's obstacles use;
-- its **seats**: a helm (the driver's), passenger seats, and how many may be aboard
-  (capacity);
-- where people board, and how far.
+- how it moves: `air`, `water` or `ground`, its speed, turn rate and ease;
+- its **hull**: a few circles along its length in its own frame, and its **top**: the height
+  of its tallest point above the hull's base (the highest deck solid plus a body's height plus
+  a jump). The hull and the top are the only things that meet the world;
+- its **deck**: an outline (a polygon), a floor height, and a handful of solids in its own
+  frame (rails, mast, cabin walls, crates), `Prism` shapes as the zone uses;
+- its **seats**: a helm (the driver's), passenger seats, a capacity;
+- its **boarding reach**.
+
+**Checked at load, each a test:** speeds, turn rates and eases inside bounds; at least one hull
+circle; **the deck outline inside the union of the hull circles** (so no part of the deck
+reaches past what meets the world); every deck solid and seat inside the outline; **no deck
+top more than `fall::SAFE_DROP` (2 m) over the deck floor**; the kind's top at least the
+tallest deck solid plus `BODY_HEIGHT` plus the jump's 1.225 m; capacity at most
+`MAX_VEHICLE_CAPACITY`; no hull circle's move in a tick longer than twice the smallest hull
+radius at the kind's speed and turn rate (3.4, the sweep); unknown keys refused.
 
 The griffon is a kind with one seat and a saddle for a deck; a rowboat one with six; an
 airship a long deck with rails all round, a cabin and a helm.
 
 ### 3.3 Passengers live in the vehicle's frame
 
-A character aboard is stored as **a position and heading on the deck**, not in the world. Each
-tick:
+A character aboard carries `aboard: Some { vehicle, deck_pos, deck_yaw, seat }`.
+**`conn.pos` stays their world position**, worked out from the vehicle's every tick, so the
+hundred-odd places that read `conn.pos` (range checks, `can_see`, saves, the AOI) keep working.
+Each tick, in the vehicle step:
 
-1. The vehicle moves once (3.4), as a rider moves today.
-2. Each passenger who is walking takes the ordinary walking step **in the deck's frame,
-   against the deck's own solids**: the deck floor is its ground, the rails and the mast its
-   obstacles, the same `Obstacles` rules (`resolve_at`, `stand_top`, `ceiling`) on a set of a
-   dozen prisms instead of the zone's 45,000. A rail stops them; a crate can be stood on.
-3. Every passenger's world position is worked out from the vehicle's: turn by the heading, add
-   the position. A passenger standing still costs one multiply.
+1. The vehicle moves once (3.4).
+2. Each passenger who is walking takes a walking step **in the deck's frame, against the
+   deck's solids and the deck floor, held inside the deck's outline** (a polygon hold, as
+   `hold_to_plate` holds a body to the square plate). Nothing a passenger does on the deck can
+   put them outside the outline: not a step, not a jump, not a slide off a crate. A fall on a
+   deck costs nothing (deck tops are 2 m at most; a fall's cost is a world rule).
+3. Every passenger's `conn.pos` is set from the vehicle's position and heading.
 
-The vehicle turns only left and right (its heading). Any tilt, bob or roll is drawn by the
-client and never simulated, so "rotate the deck" is one angle. One level only: no vehicle on a
-vehicle (a griffon cannot land on an airship's deck) until a later slice asks for it.
+**Leaving the deck is never a walk or a jump**: it is the `Disembark` intent, decided by the
+server (3.7). The vehicle turns only left and right; tilt, bob and roll are the client's
+drawing. One level only: no vehicle on a vehicle.
 
-**Leaving the deck** is a transfer from the deck's frame to the world's, decided by the server
-(3.7). It is never "walking off the edge and seeing what happens".
+**AOI.** A passenger's AOI cell is the vehicle's cell, always: when a 30 m deck crosses a
+120 m cell boundary, the vehicle and everyone aboard change cell together, so a watcher never
+gets passengers without their vehicle or a vehicle without its passengers. Expect a burst of
+spawn messages when a full vehicle crosses into someone's view; it is the same burst a group
+of players walking in together makes today.
 
 ### 3.4 How a vehicle moves
 
-The driver's Move steers the vehicle (W and S throttle, A and D turn; an air vehicle's Space
-and Shift climb and descend) instead of walking them. Each tick the server takes the vehicle's
-step with the rules already built for bodies:
+The driver's Move steers it: `direction.z` the throttle, `direction.x` the turn,
+`direction.y` (air only) climb or descend, in the vehicle's frame. Each tick the server works
+out **one candidate pose** (the move and the turn together) and tests **every hull circle at
+that pose, over its whole disc and up to the kind's top**:
 
-- **air**: today's `mount_step` (the flight map, the 120 m ceiling over the floor, cliffs
-  climbed, the head-room rule, the eased descent), applied to each hull circle;
-- **water**: on the surface only (`Terrain::water_level`), every hull circle over water at
-  least the kind's draft deep, carried by a river's current (`world/water.rs`), stopped at the
-  shore;
-- **ground**: on landable ground only (the roam map), under the kind's own slope limit, the
-  hull following the ground.
+- **air**: each circle's centre on the flight map's flyable cells; the ground under every
+  circle no higher than the hull's base can climb in a tick; no solid meets the span from the
+  hull's base to its top; under the kind's ceiling (120 m over the highest of the circles'
+  floors, eased down a reach a tick as the mount does) and under any underside overhead minus
+  the kind's top;
+- **water**: every circle's centre over water at least the kind's draft deep, on cells the
+  flight map counts as landable (water as floor: water a swimmer reaches from the town), and
+  the water levels under all circles **within a tolerance of each other**, so no boat ever
+  straddles the Coldrun's 3.2 m chute; the hull rides at the water level; the river's current
+  carries it (rule A10 amended: the current carries boats as well as swimmers);
+- **ground**: every circle on landable ground, under the kind's slope limit (55 degrees at
+  most); **every solid is a wall** (a cart never climbs a crate or a roof).
 
-A turn or a step that would put any hull circle into a solid, a face or out of its medium is
-not taken (the hull holds, as a body holds). No momentum, no collisions between vehicles, no
-physics engine: kinematic, with the ease the GM flight's glide already uses.
+**The pose is taken whole or not at all.** If it fails, the X-only and the Z-only poses are
+tried, each whole, as `mount_step` tries axes; then the vehicle holds. No circle ever slides
+on its own (circles stepped one by one with `resolve_at`'s wall slide end in different places
+and the hull comes apart). A turn is tested along its sweep, not only where it ends: the load
+check of 3.2 keeps every circle's move inside twice the smallest radius a tick, so testing the
+end pose cannot step a circle across a thin wall. If the floor under the hull is above the
+room under an overhang, the vehicle holds (the rider's head-room rule, at the hull's size).
 
-Vehicles **do not collide with bodies**, ours or others' (bodies already pass through each
-other in this game), and a parked vehicle is **not a solid to anyone outside it** (decision 6):
-no wall, no perch, nothing to grief a doorway with. You board by the interact verb, not by
-climbing onto it.
+Vehicles **do not collide with bodies** (bodies already pass through each other), and a
+parked vehicle is **not a solid to anyone outside it** (decision 6): no wall, no perch,
+nothing to block a doorway with. You board by the interact verb, not by climbing on.
 
 ### 3.5 What goes over the wire
 
 Today every in-world player's Position goes to everyone who can see them **every tick**,
-standing still or not (`tick/position_fan.rs`, step 6; only mobs and pets are gated on
-movement). A ship with 20 aboard therefore costs 20 Positions per watcher per tick before it
-moves at all; that part is not new. What changes:
+standing still or not (`tick/position_fan.rs`, step 6; only mobs and pets are gated). Fifty
+players in one cell is 2,500 sends a tick before any vehicle exists; that is the baseline the
+cost work measures from (section 4). What a vehicle adds and changes:
 
-- **One `VehiclePosition { id, pos, yaw, sequence }` per vehicle per tick** to whoever can see
-  it, while it moves; a keepalive while parked.
-- **A passenger's Position carries their deck position instead of their world position**: a
-  trailing `vehicle: Option<EntityId>` on `Position` (WoW's `TransportInfo` shape), the
-  position then relative to the deck. Each client works out the world position from the
-  vehicle it is already drawing, so **a passenger stays on the deck on every screen** (sent as
-  world positions, each body would be interpolated on its own and wobble against the ship: the
-  EverQuest boats' "soft spot").
-- **A passenger's Position is gated like a mob's**: sent when they move on the deck, plus a
-  keepalive. A passenger standing still costs a keepalive, not 20 a second.
+- **`VehiclePosition { id, pos, yaw, sequence, driver_ack }`** to whoever can see it, every
+  tick while driven, a keepalive while parked. Two counters: `sequence` only ever goes up (for
+  watchers' interpolation, whoever drives), `driver_ack` is the driver's last Move sequence
+  (for the driver's reconciler). One field cannot do both once the helm can change hands.
+- **`PassengerPosition { id, vehicle, deck_pos, deck_yaw, sequence }`**, a message of its own,
+  in place of `Position` for a passenger. Not a trailing field on `Position`: the wire layer's
+  `position` signal has five arguments, `Net` connects it by name, and changing what
+  `Position` means would break every reader. Each client works out the world position from the
+  vehicle it draws, so **a passenger stays on the deck on every screen** (sent as world
+  positions, each body is interpolated on its own and wobbles against the deck: the EverQuest
+  boats' "soft spot").
+- **Passengers are gated like mobs** (`position_broadcast_due`: on a move on the deck, plus a
+  keepalive), so a passenger standing still costs a keepalive. A passenger's **own** echo
+  still goes every tick: the client's reconciler needs it.
+- **`PlayerAboard { id, vehicle: Option<EntityId>, seat }`**, `VehicleSpawn { id, kind,
+  owner, pos, yaw }`; a vehicle leaves with the existing `EntityDespawn`. Intents: `Board {
+  vehicle }`, `Disembark`; the deed is used through `UseConsumable` as a mount item is today.
+  Player flight's `PlayerMount` and `Dismount` (unshipped) are replaced by these, so the wire
+  is bumped once.
 
-So the traffic for one ship, per watcher, is about `20 x (1 + walkers) + keepalive x
-standers` messages a second, where today's players would cost `20 x everyone`. The same gate
-could later cover every player standing still anywhere; that is its own change, not this one.
-
-Boarding and leaving are intents (`Board { vehicle }`, `Disembark`), answered by the
-`VehicleSpawn` / aboard state the client draws. A newcomer is told the vehicle before its
-passengers, as the pose and mount relays already order their messages.
+**Ordering across channels.** Positions travel on the unreliable `CHANNEL_POSITION`, spawns on
+the reliable `CHANNEL_SYSTEM`, so a `PassengerPosition` or a `VehiclePosition` can arrive
+before the spawn it belongs to. The client holds (or drops) a deck position whose vehicle it
+does not know yet, and the server still sends a vehicle's spawn before its passengers' on the
+reliable channel.
 
 ### 3.6 The client
 
-A `RemoteVehicle` node (interpolated like `RemoteEnemy`) with its passengers **parented under
-it**, each interpolating its deck position; the player's own body, aboard, is parented under it
-too and predicts its deck walk with the same rule the server uses (a mirror like
-`_mount_move`), sending its direction in the deck's frame. The driver's client predicts the
-vehicle (the flight reconciler, keyed by sequence) and everyone else interpolates it. The
-camera follows the vehicle's turns while you are aboard (decision 11). Models: placeholders in
-code at first, like the griffon.
+A `RemoteVehicle` (a `RemoteEntity`, the shared base) and a `RemoteVehicleManager` (a
+`RemoteEntityManager`), interpolated like a mob; placeholder models in code (the
+`MountModel` pattern), **never on the camera-blocker layer**, or the camera arm snaps in on
+every deck you stand on. Remote passengers are drawn at the vehicle's interpolated transform
+times their own interpolated deck position (worked out, not parented: their nodes keep the
+manager they have).
+
+**The player's own body aboard**: no `CharacterBody3D` is parented under a moving node. The
+body's world transform is worked out each frame from the vehicle's and its own deck position.
+Its deck walk is **kinematic**, like `_swim_step`: the same rule as the server (the outline
+hold, the deck solids, the deck floor), predicting X, Z **and Y** in the deck's frame (the
+walking reconciler corrects X and Z and leaves Y to the collider, and a deck has no collider).
+It sends its direction in the deck's frame and reconciles against its own echo. The driver's
+client predicts the vehicle with the flight reconciler, keyed by `driver_ack`. The camera
+follows the vehicle's heading while aboard (decision 11).
 
 ### 3.7 Getting on and off
 
-**Boarding**: the interact verb on the vehicle within its boarding reach, refused in a fight
-(the mount's combat lockout: a blow dealt or taken, or a hostile spell, in the last 10 s, or a
-mob hunting you), while falling, swimming (except onto a boat from the water), held, or with
-the vehicle full. Who may board is decision 3. You appear at a boarding point on the deck.
+**Boarding**: the interact verb on the vehicle, within its boarding reach **along a clear
+path** (`Obstacles::run_clear`, not distance alone, or a hand reaches through a wall), the
+vehicle stopped or slower than a run, and refused: in a fight (the mount's lockout: a blow
+dealt or taken, or a hostile spell, in the last 10 s, or a mob hunting you), while falling,
+flying, held, dead, or with the vehicle full. Swimming players may board a boat. Who may board
+is decision 3. You appear at a boarding point on the deck. **Boarding runs the takeoff's
+settling** (`spawning::settle_takeoffs`: every mob forgets you, your DoTs on others end, your
+pet stands down, a song stops).
 
-**Leaving** depends on where the vehicle is:
-- a **boat**: step over the rail into the water and swim (water is a road; the boat is only
-  ever on water a foot or a swimmer reaches), or `Disembark` at a shore;
-- a **ground vehicle**: `Disembark`, set beside it by the placement rule (`place`);
-- an **air vehicle**: only by the landing rule player flight already has (within 3 m of the
-  floor, on a landing spot: bare, dry ground a foot reaches). **No jumping off an airship**: a
-  fall from the air can be steered onto a perch or past the zone's edge (the review finding of
-  2026-12-12), so an air vehicle's deck is railed all round and its rails are walls.
+**Never set anyone down from their own deck position.** `Obstacles::place` is not the tool for
+this: it returns the asked point when a body fits there, steps up onto tops within a step
+(from a raised deck that is a world top no foot reaches), searches up to 40 m for room (and
+`walks_to` asks the terrain, not the solids, so that search can go through a wall), and knows
+nothing about other bodies. Every way off goes to a point checked in advance:
 
-**Anything that ends a vehicle while people are aboard** (the owner logs out, disconnects past
-the linger, dies, the vehicle is dismissed or its deed is lost) sets everyone aboard down: a
-boat at its last shore, an air vehicle at its last landing spot (each passenger placed by
-`place`, so nobody lands inside anyone or anything). A logout aboard saves the passenger at
-that same spot. Nobody is ever left in the air or on the water with nothing under them.
+- **air and ground vehicles**: the vehicle's **set-down spot**, the last `landing_spot` its
+  hull's centre passed over (bare, dry ground a foot reaches, with room for a body), checked
+  again at the moment it is used; everyone leaving goes there (bodies may stand together);
+- **boats**: afloat at the centre of the nearest hull circle, at the floating height, swimming
+  (water is a road; every hull circle is on water a swimmer reaches, 3.4).
 
-### 3.8 Fighting
+`Disembark` from an air vehicle is let only within `MOUNT_LAND_HEIGHT` (3 m) of the floor over
+a landing spot, and then sets the body down at that checked spot; a boat's `Disembark` puts you
+in the water; a ground vehicle's, at its set-down spot. **No jumping off anything**: an air
+vehicle's fall could be steered onto a perch or past the zone's edge.
 
-Version one: **nobody fights aboard, and nobody fights anyone aboard** (decision 4), as for a
-rider today: mobs do not target passengers, passengers cannot swing, cast or use skills, no PvP
-to or from a deck. Boarding mid-fight is refused, so a ship is no way out of one. Fighting from
-decks (pirates, siege engines) is a later slice with its own design: which seats may fight, the
-evade rule for mobs that cannot reach a deck, damage to the vehicle.
+**Anything that ends a vehicle while people are aboard** (the owner's deed leaves their
+holdings, which is checked every tick whether or not the owner is aboard; the owner logs out
+past the linger; the vehicle is dismissed or idles out) sets everyone aboard down by those
+rules. An owner whose deed went while they rode in the air pays the height, as a rider does
+today; passengers do not (they lost nothing and could have ridden down).
+
+**Everything else that moves a body detaches it first.** `teleport_to` clears `aboard` (and
+so do Gate, Succor, Evacuate gathering a passenger, the resurrection summon, a GM port, a
+respawn): otherwise the next vehicle step puts the body back on the deck and undoes the port.
+**A death aboard** sets the body down by the rules above before the corpse is made (today the
+corpse goes to `terrain.support_vec(pos)`, the floor under the body: under an airship that can
+be a crag top or the mountains). **Saving** writes the set-down spot (`saved_pos`), so the
+60 s checkpoint never saves a deck position. **Refused aboard**: binding yourself or another
+(a bind position on a deck), the GM's `fly` and `DevFling`, dropping an item and looting (a
+dropped bag lands under the dropper).
+
+### 3.8 Fighting, and one rule for "untouchable"
+
+Version one: nobody fights aboard and nobody fights anyone aboard (decisions 4 and 5).
+Today's immunities all hang on `is_flying()`, scattered: `combat::can_attack` and
+`can_attack_pet_of` (`combat.rs` 54, 55, 64), the mobs' target lists (`tick/enemy_ai.rs` 50,
+65), the XP share (`tick/kills.rs` 121), the flying gate (`handlers.rs` 701). A boat passenger
+is not flying, so each of these would miss them. **One predicate, `conn.untouchable()`
+(flying or aboard), replaces `is_flying()` at every one of those sites**, and the build lists
+each site in its session note. Untouchable means: no target for mobs or players, no swing,
+cast or skill, **no share of XP, coin or quest credit**, no `/pet attack`.
+
+**Pets.** A pet does not board (decision 13). Boarding stands it down (the takeoff's settling);
+while its owner is aboard, `/pet attack` is refused, a guarding pet takes no new targets, and
+**a kill a pet makes pays its owner nothing** (or a pet left on a camp's edge farms for an
+owner nobody can touch).
+
+Fighting from decks (pirates, siege engines) is a later slice with its own design.
 
 ### 3.9 Getting a vehicle
 
 Version one: **a deed item summons it** (SWG's deed, today's Griffon Feather): use the deed and
-your vehicle appears beside you, placed clear of solids and over its medium (a boat only on
-water you are standing in or beside); one vehicle out per player. It goes back into the deed
-when dismissed, or when it has stood empty and driverless for 5 minutes (decision 8). It is not
-saved in the world, so slice 1 needs **no migration**. Vehicles in the world, garages, damage
-and repair come with player building (slice 4).
+the vehicle appears beside you, every hull circle clear and in its medium (a boat only onto
+water you stand in or beside); one vehicle out per player. It goes back into the deed when
+dismissed, or after 5 minutes empty and driverless (decision 8). Not saved in the world, so
+slices 1 to 3 need **no migration**. Garages, damage and repair come with building (slice 5).
 
-### 3.10 Building your own (slice 4, an epic of its own)
+### 3.10 Building your own (slice 5, an epic of its own)
 
 Space Engineers' idea without its physics. Players assemble a vehicle from parts (hull pieces,
 deck, rails, mast, sails or rotors or wheels, seats, a helm) on a 0.5 m grid at a shipyard;
 the server checks every part placed (it is held, the build is connected, within the budget)
-and **compiles** the finished vehicle once into a kind exactly like a hand-made one: hull
-circles, deck outline and solids, seats, and stats derived from its parts (speed from engines
-against mass, the medium from what it moves on). The server never simulates a part.
+and **compiles** the finished vehicle once into a kind exactly like a hand-made one, passing
+the same load checks (3.2); stats come from its parts (speed from engines against mass, the
+medium from what it moves on). The server never simulates a part.
 
 - **A budget from day one** (Space Engineers' PCU): a cost per part, a cap per vehicle and per
   player, so the worst a build can cost the tick is known before it exists.
 - **Persistence**: a `vehicles` table and its parts (a migration); the deed becomes a unique
   item pointing at its vehicle row, which needs the item-identity decision already open
-  (server_design's open question 1: unique runtime items).
-- **The ledger**: parts consumed into a vehicle, returned by scrapping, written in the item
-  ledger's books, so a scrapped or lost ship can never duplicate its parts.
-- **Garages and damage** (SWG): repair at a garage, a disabled vehicle, upkeep.
-- **The craft**: parts made by a tradeskill; the Gnome's Clockwork Engineering prestige is the
-  obvious home for airships and ornithopters, Beast Master taming for creature mounts.
+  (server_design's open question 1).
+- **The ledger**: parts consumed into a vehicle and returned by scrapping go through the item
+  ledger, so a scrapped or lost ship can never duplicate its parts.
+- **Garages and damage** (SWG), upkeep.
+- **The craft**: parts made by a tradeskill; the Gnome's Clockwork Engineering prestige for
+  airships and ornithopters, Beast Master taming for creature mounts.
 
-## 4. Cost: the numbers we hold ourselves to
+## 4. Cost: what we measure, and how
 
-The tick is 50 ms; the `world health` line reports tick work at the median, the 99th
-percentile and the worst once a minute (11-30: a median of 0.4 ms and a worst of 13.1 ms with
-one GM flying the zone).
+The tick is 50 ms; the `world health` line reports tick work once a minute (11-30: a median of
+0.4 ms, a worst of 13.1 ms, one GM flying the zone). The server takes at most `MAX_CLIENTS`
+(64) connections, so no vehicle holds more than that, and capacities sit well under it.
 
-- **Per vehicle per tick**: one step of a few hull circles, each the cost of one body's step.
-- **Per walking passenger per tick**: one walking step against about a dozen deck prisms
-  (cheaper than a step in the zone, which searches a grid of 45,000).
-- **Per standing passenger**: one transform.
-- **Wire**: section 3.5.
+**Why the vehicle model is cheap**: a parked vehicle does not step; a vehicle's step is a few
+circle tests (each the cost of a body's step through the zone's spatial grid); a walking
+passenger's step runs against a dozen deck prisms; a standing passenger is one transform; and
+the wire grows with walkers, not riders (3.5).
 
-**The load test** (slice 2): 50 test clients aboard one airship, 20 of them walking the deck
-at random, the ship flying a loop, for a minute: the 99th-percentile tick work must stay under
-10 ms and nothing may be dropped. An ignored test in `tests/world/`, run on demand like the
-long soaks, with its numbers in the session note. Capacity per kind (decision 12) is set below
-what the test shows.
+**How it is measured** (slice 1c), in three parts, because a 50-client integration test does
+not work in this harness: registration is throttled to 5 a minute per address (the auth
+limiter; `PD_NO_RATE_LIMIT=1` is read once per process), the in-process clients must each be
+pumped by hand or their sockets drop packets, and tick time reaches only the once-a-minute log
+line.
+
+1. **A benchmark of the steps, no sockets**: a world with one airship and 50 passengers, 20
+   walking, stepped for 1,200 ticks in a release build; the vehicle step's time per tick at the
+   median and the 99th percentile. The target: under 2 ms at the 99th percentile.
+2. **The wire, counted**: the fan's message counts per tick (as `enemy_pos_sent` counts the
+   mob fan) for the same scene, against today's baseline of every player's Position every
+   tick. The target: fewer sends than the same players standing on the ground.
+3. **A release-mode run with a dozen real clients** (accounts seeded straight into the database,
+   each client pumped on its own task), a minute long, checking the counts match the
+   formula and that no position stream has a gap. A small `Config` hook hands the test the
+   tick-health window so it reads tick time without parsing logs.
 
 ## 5. Exploits, and the answer to each
 
 | # | Attempt | Answer |
 |---|---|---|
-| 1 | A faster vehicle, or a forged deck position | The server reads the kind's speed from its own table; a Move carries a direction only; the deck position is the server's. |
-| 2 | Board to escape a fight | Boarding takes the mount's combat lockout (blows, hostile spells, a hunting mob). |
-| 3 | A passenger used as a free taxi out of danger | The lockout is per passenger, not per driver. |
-| 4 | Board from far away (a teleport) | Boarding reach from the deck; refused past it, whatever the vehicle's speed. |
-| 5 | Carry people out of the zone | The vehicle is held to its medium's map (the flight map, water, landable ground) by every hull circle; passengers cannot leave an air vehicle except by the landing rule. |
-| 6 | Jump off an airship onto a perch or past the edge | No leaving an air vehicle in the air; its rails are walls. |
-| 7 | A deck as a perch to hit mobs that cannot answer | No fighting aboard (v1); later, the evade rule (C5) for a mob that cannot reach. |
-| 8 | Drive the hull through a wall | Every hull circle is resolved against the zone's solids; a turn that would put one inside is not taken. |
-| 9 | Park a vehicle as a wall, on a spawn or a doorway | Not solid to anyone outside it; empty and driverless for 5 minutes, it goes back into its deed. |
-| 10 | Log out aboard, or lose the driver, in the air | Everyone aboard is set down at the vehicle's last landing spot or shore; nobody is left in the air. |
-| 11 | Stand on the mast or the cabin roof to get higher | Deck solids are only climbable within the deck's own head room; no fighting from them anyway. |
-| 12 | Flood a crowd with boardings, summons or vehicles | One vehicle out per player, capacity per kind, a cooldown on boarding and on summoning. |
-| 13 | Summon a vehicle inside a wall or onto someone | Summoned only where every hull circle is clear and over its medium (`place`). |
-| 14 | Duplicate a built vehicle or its parts (slice 4) | One vehicle row per deed; parts in and out through the item ledger. |
-| 15 | A pet left on the shore as a free guard, or carried aboard to fight | Pets do not board in v1 (decision 13). |
+| 1 | A faster vehicle, or a forged deck position | The kind's speed is the server's; a Move carries a direction only; the deck position is the server's. |
+| 2 | Board to escape a fight, or ride a friend's vehicle out of one | The mount's lockout on every boarder; boarding settles the takeoff (mobs forget, DoTs end). |
+| 3 | Board through a wall or from far away | Boarding reach along a clear path; the vehicle stopped or slow. |
+| 4 | Step or jump off the deck into the air beside it | The deck walk is held inside the outline; leaving is only `Disembark`. |
+| 5 | Be set down on a perch, or through a wall, by the set-down search | Nobody is set down from their deck position: only at the vehicle's checked set-down spot, or afloat at a hull circle. `place` is never used for it. |
+| 6 | Carry a mast, a cabin or a passenger's head through a bridge or a lintel, or the bow over a cliff | Every hull circle is tested over its disc up to the kind's top; the deck lies inside the hull. |
+| 7 | Pull the hull apart, or step a circle through a thin wall by turning | The pose is taken whole or not at all; a circle's move a tick is kept under twice the smallest radius. |
+| 8 | Carry people out of the zone | Every hull circle held to its medium's map; nobody leaves except at a checked spot. |
+| 9 | A boat across the Coldrun's chute, or onto water no one reaches | The water under every circle within a tolerance; every circle on landable water. |
+| 10 | Earn XP, coin or quest credit while untouchable | One `untouchable()` at every immunity and share site. |
+| 11 | A pet farming on the shore for an owner nobody can touch | Boarding stands it down; its kills pay nothing while the owner is aboard. |
+| 12 | Port off a vehicle and be pulled back, or ride a port | Every server move detaches first. |
+| 13 | A death, a logout or a checkpoint aboard leaving a corpse or a save on a perch | Set down first; `saved_pos` is the set-down spot. |
+| 14 | Bind on a deck, drop a bag from an airship, `fly` or fling from a deck | Refused aboard. |
+| 15 | Park a vehicle as a wall, or flood a crowd with vehicles and boardings | Not solid outside; one vehicle per player, capacity, cooldowns; idle vehicles return to their deed. |
+| 16 | A vehicle id read as a pet | The pet range closed below `VEHICLE_ID_BASE`, both sides. |
+| 17 | Duplicate a built vehicle or its parts (slice 5) | One vehicle row per deed; parts through the item ledger. |
 
 ## 6. Testing
 
-- **Unit**: each movement kind (held to its medium, the hull through a doorway refused, a turn
-  into a wall refused, the river's current on a boat), the deck walk (rails stop, a crate
-  stood on, the world position of a passenger at any heading), boarding and leaving rules.
-- **Integration**: two clients, one driving and one walking the deck, each told the other's
-  deck position; a newcomer told the vehicle before its passengers; the driver logging out
-  sets the passenger down.
-- **The `vehicle` soak and fuzz target** (slice 2; it takes over the `ride` soak proposed on
-  2026-12-12): random grounds with water, cliffs, solids and the plate's edge; random
-  vehicles of every movement kind; random drivers, passengers walking, boarding, leaving,
-  disconnecting, summoning and dismissing. Every tick held to: every hull circle in its
-  medium and out of every solid, never past the rim; every passenger on the deck or set down
-  on a landing spot, a shore or the water, never in the air with nothing under them; world
-  positions equal to the deck transform of deck positions; nobody aboard after their vehicle
-  ends. Planted faults, then an hour in WSL.
-- **The load test** (section 4).
+- **Unit**: the kinds table's load checks (each rule, a planted bad kind refused); each
+  medium's step (held to its map, the whole-pose rule, a turn into a wall refused, a bridge
+  over a mast refused, a boat refused at the chute, a river carrying a boat); the deck walk (a
+  rail stops, a crate is stood on, the outline holds against steps, jumps and slides, the world
+  position at four headings); boarding and leaving refusals; ending a vehicle with people
+  aboard; `untouchable()` at each site.
+- **Integration** (`tests/world/vehicles.rs`): a driver and a passenger, the passenger walking
+  while the boat moves, each told the other; a newcomer told the vehicle before its passenger;
+  the driver logging out sets the passenger down at the checked spot; a passenger saved there;
+  a Gate from a deck not undone; a passenger shares no XP from a kill made beside the boat.
+- **Client probes**: the deck walk and the drawing of passengers, like `probe_player_mount.gd`.
+- **The `vehicle` soak and fuzz target**, landing **with the first slice that carries anyone**
+  (1a), extended by each slice after: random grounds (the walk soak's, with water, cliffs,
+  solids and the plate's edge), random kinds, drivers, walkers, boardings, leavings,
+  disconnects, summons and dismissals. Held every tick: every hull circle in its medium, out of
+  every solid up to the top, off the rim; every deck position inside the outline; every world
+  position the deck transform of the deck position; every set-down at a checked spot (bare
+  landable ground, or afloat on reachable water); nobody aboard after their vehicle ends; no
+  passenger in any XP, coin or credit share. Faults planted one at a time; an hour in WSL.
+- **The cost** (section 4).
 
 ## 7. Slices
 
-0. **Hold player flight.** `PD_W0034` stays unshipped; the griffon and the ornithopter move
-   into this design and ship with slice 1, so the wire is bumped once.
-1. **The vehicle core.** The entity, the kinds table and its lockstep check, boarding and
-   leaving, the driver, deck walking, the wire (3.5), the client's vehicle node and parented
-   passengers, deeds; the griffon and ornithopter as one-seat air kinds and **a rowboat** (six
-   aboard, walking its deck) as the first multi-passenger vehicle. Tests as in section 6, less
-   the soak.
-2. **Proof.** The load test and the `vehicle` soak and fuzz target.
-3. **More kinds.** An airship with a long deck and a cabin; a ground vehicle (a cart, a horse);
-   the ground mount (the Brown Steed Whistle) through it.
-4. **Building your own.** Section 3.10.
-5. **Later.** Fighting aboard and vehicle damage; creature mounts from Beast Master taming; a
+0. **Player flight's fate** (decision 15): hold its unshipped wire bump to ship with slice 1a
+   (recommended), or ship it now and bump again for vehicles.
+1. **1a, seats only.** The entity, the id ranges, the kinds table and its checks, deeds,
+   boarding into a seat and `Disembark`, the driver, the air step for whole hulls, the wire and
+   the client's vehicle and seated passengers, `untouchable()`, every detach and set-down rule;
+   the griffon and the ornithopter become one-seat air kinds and a two-seat kind proves
+   passengers. `mounts.rs` and `Flight::mount` go away. The soak, for seated passengers.
+2. **1b, boats.** The water step (draft, levels, currents), the boat's set-down afloat, a
+   rowboat of six seats. The soak learns water.
+3. **1c, walking on decks.** The deck walk on both sides, the outline hold, `PassengerPosition`
+   gating, the client's kinematic deck body; the airship's long deck. The soak learns walking.
+   The cost measurements of section 4.
+4. **Ground vehicles** (a cart, a horse, the Brown Steed Whistle), once decision 5 is settled
+   for vehicles that pass through camps (a cart nobody can touch makes every camp a road).
+5. **Building your own** (3.10).
+6. **Later**: fighting aboard and vehicle damage; creature mounts from Beast Master taming; a
    vehicle on a vehicle.
 
 ## 8. What is reused
 
-`mount_step` and the flight map (air), the water levels, rivers and currents (water), the roam
-map and the slope rule (ground), `Obstacles` and `Prism` (hulls and decks), `place` (summons
-and setting down), the landing-spot rule, the mount's combat lockout and refusal order, the
-flight reconciler and glide (prediction), the mob and pet position gate (passenger keepalive),
-the pose relay's newcomer ordering, the item ledger (slice 4), the walk soak's grounds (the
-fuzz target).
+`mount_step`'s rules and the flight map (air), the water levels, rivers and currents (water),
+the roam map and the slope rule (ground), `Obstacles` and `Prism` (hulls and decks),
+`landing_spot` (set-down spots), the mount's combat lockout and refusal order,
+`settle_takeoffs`, the flight reconciler and glide (the driver's prediction), the mob position
+gate (passenger keepalives), the pose relay's newcomer ordering, `run_clear` (boarding reach),
+the walk soak's grounds (the soak), the item ledger (slice 5).
 
 ## 9. Decisions for the user
 
 Each with my recommendation first.
 
-1. **First kinds**: the griffon, the ornithopter and a rowboat in slice 1, an airship and a
-   ground vehicle in slice 3 (recommended); or an airship in slice 1.
-2. **Walking on decks**: yes, as asked (settled).
+1. **First kinds**: the griffon, the ornithopter and a two-seat kind in 1a, a rowboat in 1b,
+   an airship in 1c (recommended); an airship sooner.
+2. **Walking on decks**: yes, as asked (settled; slice 1c).
 3. **Who may board**: the owner's group (recommended); anyone the owner invites; anyone.
-4. **Fighting aboard**: none in v1, either way (recommended); passengers may fight while the
-   vehicle is stopped.
-5. **Attacking someone aboard**: nobody in v1 (recommended, it follows 4).
+4. **Fighting aboard**: none in v1 (recommended); passengers may fight while the vehicle is
+   stopped.
+5. **Attacking someone aboard**: nobody in v1 (recommended; it follows 4). For ground vehicles
+   this needs its own answer before slice 4: untouchable riders make camps a road.
 6. **A parked vehicle solid to others**: no (recommended); yes, as a deck to walk onto.
-7. **Getting a vehicle in v1**: a deed summons it (recommended); bought from a dock or a
-   stable as a fixed object.
+7. **Getting a vehicle in v1**: a deed summons it (recommended); bought at a dock or a stable as
+   a fixed object.
 8. **An empty, driverless vehicle**: back into its deed after 5 minutes (recommended, the
-   number is a knob); it stays until its owner logs out.
+   number a knob); it stays until its owner logs out.
 9. **Speed buffs on a vehicle**: none, the kind's speed is its own (recommended; EverQuest's
-   horses did not stack with Spirit of Wolf); buffs on the driver carry over.
-10. **Leaving an air vehicle**: only by the landing rule (recommended); jumping off over
-    landable ground as a real fall (reopens the steered-fall perch).
+   horses did not stack with Spirit of Wolf).
+10. **Leaving an air vehicle**: only by the landing rule (recommended); jumping off (reopens the
+    steered-fall perch).
 11. **The camera aboard**: turns with the vehicle (recommended); stays fixed to the world.
-12. **Capacity**: set per kind below what the load test shows, a rowboat 6 and an airship 12
-    to start (recommended); bigger once the test says so.
-13. **Pets aboard**: not in v1, a pet waits on its guard where you boarded (recommended); pets
-    board as passengers.
-14. **Who drives**: the owner only, at the helm (recommended); the owner can hand the helm to
-    a group member.
+12. **Capacity**: a rowboat 6 and an airship 12 to start, raised only on the cost numbers, never
+    near the server's 64 connections (recommended).
+13. **Pets**: do not board; boarding stands them down and their kills pay nothing while the
+    owner is aboard (recommended); pets board as passengers.
+14. **Who drives**: the owner only, at the helm (recommended); the owner can hand the helm to a
+    group member.
+15. **Player flight**: hold it to ship with slice 1a, one wire bump (recommended); ship it now as
+    it is and bump again for vehicles (it can be played sooner; one more zip and redeploy).
+
+## The review of 2026-12-13
+
+The first version of this design (commit `c48f40d`) was reviewed against the code the same
+night by an independent reviewer. Its findings, each verified, are folded in above: setting
+people down with `place` (a perch and a way through walls), walking or jumping off a deck, the
+vehicle's size and height never meeting the world, circles stepped one by one tearing the hull
+apart, passengers earning while untouchable, pets farming for an untouchable owner, ports
+undone by the next vehicle step, corpses and saves on perches, boats with no shore and across
+the chute, the pet id range swallowing vehicles, positions arriving before spawns, the
+two jobs of one sequence, the client body under a moving node, a load test the harness cannot
+run, and a first slice too big to build in one go.
 
 ## Sources
 

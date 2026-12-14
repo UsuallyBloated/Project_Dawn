@@ -125,3 +125,22 @@ read the code it sits on (entity id ranges, the AOI grid, the position fan: ever
 Position goes out every tick, standing or not). Written: `docs/design/vehicles.md`, fourteen
 decisions in its section 9. Nothing built; player flight's ship is held so the wire bumps
 once, with the vehicles' slice 1.
+
+## The vehicle design reviewed and handed off (2026-12-13, night)
+
+The user, heading to bed: "Please take time and review the plan. i want this to be ironed out
+and ready when Fable becomes available." An independent reviewer read `vehicles.md` against
+both worktrees; its seventeen findings were checked in the code (the ones checked by hand:
+`place`'s early return, its climb onto tops and its 40 m search; the pet range open above
+`PET_ID_BASE` on both sides; `MAX_CLIENTS` 64; positions unreliable and spawns reliable; the
+registration throttle; `run_clear`; the five `is_flying()` immunity sites) and folded into the
+design (its section "The review of 2026-12-13" lists them). The worst were exploits the
+first version would have built: a passenger set down by `place` onto a top no foot reaches or
+through a wall; stepping or jumping off a deck into the air; a mast or a head carried through a
+bridge; boat passengers earning XP while untouchable; a pet farming for an owner nobody can
+touch; a port undone by the next vehicle step. Slice 1 split into 1a, 1b and 1c; a fifteenth
+decision (hold player flight or ship it now). Found by me on the way: a corpse is placed on the
+floor under the body (`death_sweep.rs` 222), so a death in the air could leave one on a crag top
+or past the edge; no way to die in the air is known on this branch, and slice 1a closes it.
+Written: the revised `vehicles.md` and the build handoff `handoff_vehicles_slice1.md`. Nothing
+built.
