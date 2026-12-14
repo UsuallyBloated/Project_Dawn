@@ -1771,12 +1771,16 @@ func _run() -> void:
 	_check(string_hand.y > 0.08 and string_hand.dot(ahead_dir) < bow_hand.dot(ahead_dir) - 0.15,
 		"and the string hand drawn back by the head (%.2f m up, %.2f m behind the bow hand)" % [string_hand.y, bow_hand.dot(ahead_dir) - string_hand.dot(ahead_dir)])
 	var head_at_release: float = (_bone(skel, HEAD) - _bone(skel, CHEST)).dot(ahead_dir)
-	_check(string_hand.dot(ahead_dir) > head_at_release,
-		"drawn straight back from the bow, never past the head: at the release the string hand is %.2f m ahead of where his head sits on his neck" % (string_hand.dot(ahead_dir) - head_at_release))
-	await _move(body, own_way, 0.0, 0.15)
+	_check(string_hand.dot(ahead_dir) > head_at_release - 0.04,
+		"drawn straight back from the bow to beside his ear, not round behind his head (%.2f m from where his head sits on his neck)" % (string_hand.dot(ahead_dir) - head_at_release))
+	await _move(body, own_way, 0.0, 2.0 / 60.0)
+	var snapped: Vector3 = _bone(skel, "DEF-hand.R") - _bone(skel, CHEST)
+	_check(string_hand.dot(ahead_dir) - snapped.dot(ahead_dir) > 0.03,
+		"let go, the string hand snaps back (%.2f m in a thirtieth of a second)" % (string_hand.dot(ahead_dir) - snapped.dot(ahead_dir)))
+	await _move(body, own_way, 0.0, 0.12)
 	var let_go: Vector3 = _bone(skel, "DEF-hand.R") - _bone(skel, CHEST)
-	_check(let_go.dot(ahead_dir) > head_at_release,
-		"let go, the string hand stays beside his face (%.2f m ahead of where his head sits on his neck)" % (let_go.dot(ahead_dir) - head_at_release))
+	_check(let_go.dot(ahead_dir) > head_at_release - 0.1,
+		"and stays beside his head as it drops (%.2f m from where his head sits on his neck)" % (let_go.dot(ahead_dir) - head_at_release))
 	await _move(body, own_way, 0.0, 1.0)
 	_check(animator.laid_over() == &"", "the shot over, nothing is laid over him (%s)" % animator.laid_over())
 	# In the combat stance he turns sideways to shoot, the hips and feet too; on the move
