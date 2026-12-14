@@ -256,6 +256,11 @@ const WAGON_WRECK := Vector2(470, -30)
 # Men's Tor in the western fields).
 const COLDRUN_BRIDGE := Vector2(1260, 693)
 const LOOKOUT_TORS := [Vector2(226, 292), Vector2(-414, 228)]
+# The Great Tor: the lookout tors' stacked stone at a giant's scale, a climb
+# of more than a hundred metres in the flats south-east of the town, between
+# the Festering Mound and the east road (a prototype for a zone of such rock).
+const GREAT_TOR := Vector2(1000, -580)
+const GREAT_TOR_CLEARING := 200.0
 # The pass through the ridge: its floor's half width and where it runs (east of
 # its middle, and north of the town at its two mouths, map values like all here).
 const PASS_X := 0.0
@@ -352,6 +357,7 @@ const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
 	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
+	[GREAT_TOR, GREAT_TOR_CLEARING],
 ]
 # Nor inside the town's walls, nor on the open ground just outside them (the
 # wall's corners are 71 m from the middle).

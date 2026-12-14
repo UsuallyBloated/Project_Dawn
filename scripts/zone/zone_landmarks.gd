@@ -54,6 +54,7 @@ func _build() -> void:
 	_build_milestones()
 	_build_coldrun_bridge()
 	_build_lookout_tors()
+	_build_great_tor()
 
 
 func _site(site_name: String) -> Vector2:
@@ -941,3 +942,513 @@ func _build_milestones() -> void:
 				walked += MILESTONE_GAP
 			walked -= length
 	add_piece(b, "Milestones", 500.0)
+
+
+# --- The Great Tor --------------------------------------------------------------
+
+# The lookout tors' stacked stone at a giant's scale (ZoneLayout.GREAT_TOR): the
+# same eleven tiers (TOR_TIERS), GREAT_TOR_WIDE times as broad and GREAT_TOR_TALL
+# times as high, so each tier is a cliff too tall to jump. The ways up are
+# stairs of tor-sized blocks laid against each cliff, a jump or a step from one
+# block to the next (GREAT_TOR_STAIR_RISES), several to a cliff on different
+# sides, so there is more than one route to the top; spires many times a body's
+# height stand on the upper tiers. Every tier, shoulder and step is a solid stood
+# on, rooted in what it rests on.
+const GREAT_TOR_WIDE := 11.0
+# The stairs, found by tools/author_great_tor.gd (see great_tor_search_stairs).
+const GreatTorStairsData := preload("res://data/great_tor_stairs.gd")
+const GREAT_TOR_TALL := 16.0
+# Corners per tier outline (more than the small tor's six, so a cliff a hundred
+# metres long is broken into facets).
+const GREAT_TOR_CORNERS := 11
+# How far a shoulder's top sits under its tier's: a step down onto it.
+const GREAT_TOR_SHOULDER_DROP := 0.35
+# The rises of a stair, in turn: a step, then a jump (scaled down to fit the
+# cliff, never up).
+const GREAT_TOR_STAIR_RISES := [0.45, 0.82]
+# A stair block's length along the cliff and its depth out from it, give or take.
+const GREAT_TOR_STEP_LONG := 2.4
+const GREAT_TOR_STEP_DEEP := 2.7
+# The crack between a stair block and the cliff it climbs.
+const GREAT_TOR_STEP_GAP := 0.06
+# The widest gap left between one stair block and the next, and how far
+# apart their middles may be, as a share of the stair's spacing (a stair
+# turning a corner parts its blocks).
+const GREAT_TOR_STEP_APART := 0.3
+const GREAT_TOR_STEP_TURN := 1.2
+# How far each tier's middle sits off the one below, as a share of the small
+# tor's TOR_SHIFT at this breadth (less, so every tier keeps a ledge all round
+# the one above it for a stair to stand on), and how much a tier's long axis
+# turns from the tor's own. The heading the tiers step off along turns by
+# GREAT_TOR_TURN (a slow spiral, so the tor leans: sheer on one side, stepped
+# on the other), and each tier's rise is its TOR_TIERS rise give or take
+# GREAT_TOR_RISE_JITTER.
+const GREAT_TOR_SHIFT := 0.9
+const GREAT_TOR_TWIST := 0.45
+const GREAT_TOR_TURN := Vector2(0.35, 1.2)
+# The summit's shift off the tier below, as a share of the others'.
+const GREAT_TOR_SUMMIT_SHIFT := 0.35
+const GREAT_TOR_RISE_JITTER := 0.25
+# The height of a band of stone in a cliff, give or take (each its own shade).
+const GREAT_TOR_BAND := Vector2(2.5, 6.0)
+# Stairs up each cliff: from the ground, then up each tier in turn.
+const GREAT_TOR_ROUTES := [3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1]
+# Stairs up one cliff keep this far apart at least.
+const GREAT_TOR_ROUTE_APART := 60.0
+
+
+func _build_great_tor() -> void:
+	var plan := great_tor_plan()
+	var mains: Array[PackedVector2Array] = plan["mains"]
+	var shoulders: Array[PackedVector2Array] = plan["shoulders"]
+	var tops: Array[float] = plan["tops"]
+	var low: float = plan["low"]
+	var rng: RandomNumberGenerator = plan["rng"]
+	var stairs := great_tor_stairs_from_data()
+	var b := LowPoly.new(271)
+	b.standable = true
+	for t in mains.size():
+		var color := TOR_STONE.darkened(0.02 * t + rng.randf_range(-0.03, 0.03))
+		_great_tier(b, mains[t], low - 1.0 - 0.1 * t, tops[t], color, rng)
+		_great_tier(b, shoulders[t], low - 1.05 - 0.1 * t, tops[t] - GREAT_TOR_SHOULDER_DROP, color.darkened(0.05), rng)
+	var keep_off_steps: Array = []
+	for stair in stairs:
+		var land: Vector2 = stair["land"]
+		keep_off_steps.append(PackedVector2Array([land + Vector2(-3, -3), land + Vector2(3, -3), land + Vector2(3, 3), land + Vector2(-3, 3)]))
+		for step in stair["steps"]:
+			_rock_tier(b, step[0], step[1], step[2], TOR_STONE.darkened(rng.randf_range(0.0, 0.14)), rng)
+			keep_off_steps.append(step[0])
+	b.standable = false
+	_great_spires(b, _rng(273), low - 1.0, mains, shoulders, tops, keep_off_steps)
+	_great_tor_foot(b, rng, mains[0], shoulders[0])
+	add_piece(b, "GreatTor", 3500.0)
+
+
+# The Great Tor's tiers: each tier's outline and its shoulder's (map), each
+# top (world height), the lowest ground under it, and the random stream the
+# tiers were drawn from (the build goes on drawing its colours from it).
+func great_tor_plan() -> Dictionary:
+	var at: Vector2 = ZoneLayout.GREAT_TOR
+	var rng := _rng(271)
+	var mains: Array[PackedVector2Array] = []
+	var shoulders: Array[PackedVector2Array] = []
+	var tops: Array[float] = []
+	var mid := at
+	var heading := rng.randf() * TAU
+	var high := -INF
+	var low := INF
+	var reach := float(TOR_TIERS[0][0]) * GREAT_TOR_WIDE * TOR_REACH
+	for i in 15:
+		for j in 15:
+			var q: Vector2 = at + Vector2(i - 7, j - 7) * (reach / 7.0)
+			if q.distance_to(at) > reach:
+				continue
+			high = maxf(high, ground(q))
+			low = minf(low, ground(q))
+	var floor_y := high
+	var axis := rng.randf() * TAU
+	var k := 0
+	for tier in TOR_TIERS:
+		if k > 0:
+			# The summit sits nearer the middle of the tier below, so a ledge
+			# runs all round it for the last stair.
+			var last := k == TOR_TIERS.size() - 1
+			mid += Vector2.from_angle(heading) * TOR_SHIFT * GREAT_TOR_WIDE * GREAT_TOR_SHIFT * (GREAT_TOR_SUMMIT_SHIFT if last else 1.0)
+			heading += rng.randf_range(GREAT_TOR_TURN.x, GREAT_TOR_TURN.y)
+		floor_y += float(tier[1]) * GREAT_TOR_TALL * rng.randf_range(1.0 - GREAT_TOR_RISE_JITTER, 1.0 + GREAT_TOR_RISE_JITTER)
+		var radius := float(tier[0]) * GREAT_TOR_WIDE
+		mains.append(_great_outline(rng, mid, radius, axis + rng.randf_range(-GREAT_TOR_TWIST, GREAT_TOR_TWIST)))
+		var shoulder := mid + Vector2.from_angle(rng.randf() * TAU) * radius * 0.75
+		shoulders.append(_great_outline(rng, shoulder, radius * 0.5, rng.randf() * TAU))
+		tops.append(floor_y)
+		k += 1
+	return {"mains": mains, "shoulders": shoulders, "tops": tops, "low": low, "rng": rng}
+
+
+# The search for the Great Tor's stairs (`_great_stair` for each route up each
+# cliff). Seconds of work, so it is not run at load: tools/author_great_tor.gd
+# runs it and writes data/great_tor_stairs.gd, which the build reads, and
+# tools/check_great_tor_stairs.gd fails when the file is not what it gives.
+func great_tor_search_stairs(plan: Dictionary) -> Array:
+	var mains: Array[PackedVector2Array] = plan["mains"]
+	var stairs: Array = []
+	var srng := _rng(272)
+	for t in mains.size():
+		for r in GREAT_TOR_ROUTES[t]:
+			var stair := _great_stair(srng, t, mains, plan["shoulders"], plan["tops"], stairs, plan["low"])
+			if not stair.is_empty():
+				stairs.append(stair)
+	return stairs
+
+
+# The stairs as data/great_tor_stairs.gd holds them, in `_great_stair`'s shape.
+static func great_tor_stairs_from_data() -> Array:
+	var out: Array = []
+	for row in GreatTorStairsData.STAIRS:
+		var steps: Array = []
+		for step in row[3]:
+			var outline := PackedVector2Array()
+			var flat: Array = step[2]
+			for i in range(0, flat.size(), 2):
+				outline.append(Vector2(flat[i], flat[i + 1]))
+			steps.append([outline, float(step[0]), float(step[1])])
+		out.append({"tier": int(row[0]), "head": Vector2(row[1][0], row[1][1]), "land": Vector2(row[2][0], row[2][1]), "steps": steps})
+	return out
+
+
+# One of the Great Tor's tiers: `_rock_tier`'s block, its cliffs banded,
+# each band of each face its own shade (strata), so a cliff tens of metres
+# long and high reads as stone.
+func _great_tier(b: LowPoly, outline: PackedVector2Array, y_from: float, y_to: float, color: Color, rng: RandomNumberGenerator) -> void:
+	var count := outline.size()
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	mid /= count
+	var cuts: Array[float] = [y_from]
+	var y := y_to - TOR_BEVEL - rng.randf_range(GREAT_TOR_BAND.x, GREAT_TOR_BAND.y)
+	var upper: Array[float] = []
+	while y > y_from + 1.0:
+		upper.push_front(y)
+		y -= rng.randf_range(GREAT_TOR_BAND.x, GREAT_TOR_BAND.y)
+	cuts.append_array(upper)
+	cuts.append(y_to - TOR_BEVEL)
+	var inside := ZoneLayout.to_world(mid, (y_from + y_to) * 0.5)
+	b.solid_begin()
+	for i in count:
+		var j := (i + 1) % count
+		var p := outline[i]
+		var q := outline[j]
+		for c in cuts.size() - 1:
+			var shade := color.darkened(rng.randf_range(-0.04, 0.16))
+			b.outward_quad(ZoneLayout.to_world(p, cuts[c]), ZoneLayout.to_world(q, cuts[c]), ZoneLayout.to_world(q, cuts[c + 1]), ZoneLayout.to_world(p, cuts[c + 1]), inside, shade)
+		var pi := p + (mid - p).normalized() * TOR_BEVEL
+		var qi := q + (mid - q).normalized() * TOR_BEVEL
+		var edge := color.darkened(rng.randf_range(0.0, 0.1)).lightened(0.05)
+		b.outward_quad(ZoneLayout.to_world(p, y_to - TOR_BEVEL), ZoneLayout.to_world(q, y_to - TOR_BEVEL), ZoneLayout.to_world(qi, y_to), ZoneLayout.to_world(pi, y_to), inside, edge)
+		b.outward_tri(ZoneLayout.to_world(pi, y_to), ZoneLayout.to_world(qi, y_to), ZoneLayout.to_world(mid, y_to), inside, color.lightened(0.08))
+	b.solid_end(1.0)
+
+
+# Round the Great Tor's foot: fallen blocks, some leaning on the first cliff
+# (clear of its outline by a crack, so no solid is inside a floor), and
+# scree a body walks through.
+func _great_tor_foot(b: LowPoly, rng: RandomNumberGenerator, outline: PackedVector2Array, shoulder: PackedVector2Array) -> void:
+	var centre := Vector2.ZERO
+	for p in outline:
+		centre += p
+	centre /= outline.size()
+	var placed := 0
+	for attempt in 400:
+		if placed >= 22:
+			break
+		var a := rng.randf() * TAU
+		var dir := Vector2.from_angle(a)
+		# Out from the middle to the first cliff, then a little further.
+		var r := 1.0
+		while _inside_by(outline, centre + dir * r) > 0.0 or _inside_by(shoulder, centre + dir * r) > 0.0:
+			r += 1.0
+		var size := rng.randf_range(2.5, 7.0)
+		var p := centre + dir * (r + size * 1.3 + rng.randf_range(0.5, 14.0))
+		if not ZoneLayout.inside(p):
+			continue
+		b.blob(stand(p, rng.randf() * TAU, size * 0.25), Vector3(1.2, 0.75, 1.0) * size, 0.25, TOR_STONE.darkened(rng.randf_range(0.04, 0.2)))
+		placed += 1
+	b.solid = false
+	for i in 120:
+		var dir := Vector2.from_angle(rng.randf() * TAU)
+		var r := 1.0
+		while _inside_by(outline, centre + dir * r) > 0.0 or _inside_by(shoulder, centre + dir * r) > 0.0:
+			r += 1.0
+		var p := centre + dir * (r + rng.randf_range(0.5, 22.0))
+		var s := rng.randf_range(0.2, 0.7)
+		b.blob(stand(p, rng.randf() * TAU, s * 0.3), Vector3(1.2, 0.7, 1.0) * s, 0.3, TOR_STONE.darkened(rng.randf_range(0.0, 0.2)))
+	b.solid = true
+
+
+# A convex outline of up to GREAT_TOR_CORNERS corners round `mid` (map),
+# `radius` give or take, longer along `turn` than across it.
+func _great_outline(rng: RandomNumberGenerator, mid: Vector2, radius: float, turn: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var stretch := rng.randf_range(1.1, 1.25)
+	for i in GREAT_TOR_CORNERS:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / GREAT_TOR_CORNERS
+		var r := radius * rng.randf_range(0.86, 1.06)
+		pts.append(mid + Vector2(cos(a) * r * stretch, sin(a) * r).rotated(turn))
+	return ZoneObstacleBake.convex_hull(pts)
+
+
+# One stair up the cliff of tier `t` (from the ground for t = 0, else from the
+# top of tier t - 1): a run of blocks laid along the cliff's foot, following it
+# round its corners, the highest a jump under the tier's top. Of a few hundred
+# tries, the first that stands wholly on the floor below, clear of every tier
+# above it, with room to stand at its foot and its head, and far from the
+# stairs already laid up this cliff.
+# {"tier", "head", "land", "steps": [[outline, from, to], ...]}, or empty when
+# none will do.
+func _great_stair(rng: RandomNumberGenerator, t: int, mains: Array[PackedVector2Array], shoulders: Array[PackedVector2Array], tops: Array[float], stairs: Array, low: float) -> Dictionary:
+	var upper := mains[t]
+	var centre := Vector2.ZERO
+	for p in upper:
+		centre += p
+	centre /= upper.size()
+	var climb_to := tops[t]
+	for attempt in 600:
+		# Past half the tries, a steeper stair of shorter blocks, jumps all
+		# the way, for a cliff whose ledge is too short for the usual one.
+		var tight := attempt >= 300
+		var spacing := GREAT_TOR_STEP_LONG * (0.8 if tight else 1.0)
+		var pattern: Array = [GREAT_TOR_STAIR_RISES[1]] if tight else GREAT_TOR_STAIR_RISES
+		var e := rng.randi() % upper.size()
+		var side_long := upper[e].distance_to(upper[(e + 1) % upper.size()])
+		if side_long < 2.0 * GREAT_TOR_STEP_LONG:
+			continue
+		var head_pos := rng.randf_range(GREAT_TOR_STEP_LONG, side_long - GREAT_TOR_STEP_LONG)
+		# Down the stair is round the outline one way or the other.
+		var down := 1 if rng.randf() < 0.5 else -1
+		var head_at := _outline_walk(upper, centre, e, head_pos, 0.0, down)
+		var head: Vector2 = head_at[0]
+		var head_out: Vector2 = head_at[2]
+		var foot_off := GREAT_TOR_STEP_GAP + GREAT_TOR_STEP_DEEP * 0.5
+		var base_y := tops[t - 1] if t > 0 else ground(head + head_out * foot_off)
+		if t == 0:
+			# From the ground: twice over, the second time read at the foot the
+			# first count of blocks puts it at.
+			for _pass in 2:
+				var count := _great_rises(climb_to, base_y, pattern).size() - 1
+				var at_foot := _outline_walk(upper, centre, e, head_pos, (count + 0.7) * spacing, down, foot_off)
+				base_y = ground(at_foot[0] + at_foot[2] * foot_off)
+		var rises := _great_rises(climb_to, base_y, pattern)
+		var n := rises.size() - 1
+		var ok := true
+		var y := climb_to
+		var outlines: Array[PackedVector2Array] = []
+		var levels: Array[float] = []
+		for s in n:
+			y -= float(rises[n - s])
+			var long := spacing * rng.randf_range(0.88, 1.0) - 0.05
+			var deep := GREAT_TOR_STEP_DEEP * rng.randf_range(0.85, 1.2)
+			var at := _outline_walk(upper, centre, e, head_pos, s * spacing, down, foot_off)
+			var back: Vector2 = at[0]
+			var along: Vector2 = at[1]
+			var out: Vector2 = at[2]
+			var near := back + out * GREAT_TOR_STEP_GAP
+			var quad := PackedVector2Array([
+				near + along * (long * 0.5), near - along * (long * 0.5),
+				near - along * (long * 0.5) + out * deep + Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12)),
+				near + along * (long * 0.5) + out * deep + Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))])
+			quad = ZoneObstacleBake.convex_hull(quad)
+			if not _great_step_fits(quad, t, mains, shoulders, stairs, 0.3):
+				ok = false
+				break
+			# Clear of this stair's own blocks (round a corner, two can meet).
+			for own in outlines:
+				for q in quad:
+					if _inside_by(own, q) > 0.0:
+						ok = false
+			if t == 0:
+				for q in quad:
+					if ground(q) > y - 0.15:
+						ok = false
+			# Beside it along a side, not touching at a corner only: round a
+			# sharp corner the two part in a wedge a short jump cannot cross.
+			if not outlines.is_empty() and (_outline_gap(outlines[-1], quad) > GREAT_TOR_STEP_APART
+					or _outline_middle(outlines[-1]).distance_to(_outline_middle(quad)) > spacing * GREAT_TOR_STEP_TURN):
+				ok = false
+			if not ok:
+				break
+			outlines.append(quad)
+			levels.append(y)
+		if not ok:
+			continue
+		# The foot: room beside the lowest block on the floor below.
+		var foot_at := _outline_walk(upper, centre, e, head_pos, (n + 0.7) * spacing, down, foot_off)
+		var foot: Vector2 = foot_at[0] + foot_at[2] * foot_off
+		if not _great_step_fits(PackedVector2Array([foot]), t, mains, shoulders, stairs, 0.9):
+			continue
+		if t == 0 and levels[-1] - ground(foot) > float(GREAT_TOR_STAIR_RISES[1]) + 0.03:
+			continue
+		# The landing: the top of tier t just inside its cliff, clear of every tier above.
+		var land := head - head_out * 1.5
+		var clear := true
+		for j in range(t + 1, mains.size()):
+			if _inside_by(mains[j], land) > -1.2 or _inside_by(shoulders[j], land) > -1.2:
+				clear = false
+		if not clear or _inside_by(upper, land) < 1.0:
+			continue
+		# Far from the stairs already laid up this cliff.
+		for other in stairs:
+			if other["tier"] == t and other["head"].distance_to(head) < GREAT_TOR_ROUTE_APART:
+				clear = false
+		if not clear:
+			continue
+		var steps: Array = []
+		for s in outlines.size():
+			var root := (tops[t - 1] - GREAT_TOR_SHOULDER_DROP - 0.5) if t > 0 else (low - 1.0)
+			steps.append([outlines[s], root, levels[s]])
+		return {"tier": t, "head": head, "land": land, "steps": steps}
+	return {}
+
+
+static func _outline_middle(outline: PackedVector2Array) -> Vector2:
+	var mid := Vector2.ZERO
+	for p in outline:
+		mid += p
+	return mid / outline.size()
+
+
+# The gap between two convex outlines that do not overlap (map metres): the
+# nearest a corner of either comes to a side of the other.
+static func _outline_gap(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var gap := INF
+	for pair in [[a, b], [b, a]]:
+		var from: PackedVector2Array = pair[0]
+		var to: PackedVector2Array = pair[1]
+		for p in from:
+			for i in to.size():
+				var q := Geometry2D.get_closest_point_to_segment(p, to[i], to[(i + 1) % to.size()])
+				gap = minf(gap, p.distance_to(q))
+	return gap
+
+
+# A point on the convex `outline` (map), found by starting `pos` metres along
+# its side `e` (from corner e toward corner e + 1) and walking `distance`
+# metres round it, toward higher corners for `way` 1 and lower for -1. A
+# corner is turned as an arc `round_r` long per radian: the point stays on the
+# corner while the direction turns, so a block laid there `round_r` out from
+# the cliff keeps its spacing from the one before as a stair turns.
+# [the point, the side's direction there (the way walked), its outward normal].
+static func _outline_walk(outline: PackedVector2Array, centre: Vector2, e: int, pos: float, distance: float, way: int, round_r: float = 0.0) -> Array:
+	var n := outline.size()
+	var side := e
+	var at := pos
+	var left := distance
+	for guard in 4 * n:
+		var a := outline[side]
+		var c := outline[(side + 1) % n]
+		var long := a.distance_to(c)
+		var along := (c - a) / long
+		var room := (long - at) if way > 0 else at
+		if left <= room:
+			at += left * way
+			return [a + along * at, along * way, _outward(along, a, centre)]
+		left -= room
+		var next := (side + 1) % n if way > 0 else (side - 1 + n) % n
+		var corner := c if way > 0 else a
+		var next_along := (outline[(next + 1) % n] - outline[next]).normalized()
+		var turn := absf((along * way).angle_to(next_along * way))
+		var arc := round_r * turn
+		if left <= arc and arc > 0.0:
+			var dir := (along * way).rotated((along * way).angle_to(next_along * way) * left / arc)
+			return [corner, dir, _outward(dir, corner, centre)]
+		left -= arc
+		side = next
+		at = 0.0 if way > 0 else outline[side].distance_to(outline[(side + 1) % n])
+	return [outline[e], Vector2.RIGHT, Vector2.UP]
+
+
+# The normal to `dir` pointing away from `centre`, at the point `at`.
+static func _outward(dir: Vector2, at: Vector2, centre: Vector2) -> Vector2:
+	var out := Vector2(dir.y, -dir.x)
+	if (at - centre).dot(out) < 0.0:
+		out = -out
+	return out.normalized()
+
+
+# The rises of a stair from `base_y` (the floor at its foot) up to
+# `climb_to`, the last a jump onto the tier's top: `pattern`'s rises in
+# turn, scaled down to fit.
+func _great_rises(climb_to: float, base_y: float, pattern: Array) -> Array:
+	var drop := climb_to - base_y
+	var pattern_sum := 0.0
+	var rises: Array = []
+	var i := 0
+	while pattern_sum < drop:
+		var r := float(pattern[i % pattern.size()])
+		rises.append(r)
+		pattern_sum += r
+		i += 1
+	var scale := drop / pattern_sum
+	for j in rises.size():
+		rises[j] = float(rises[j]) * scale
+	return rises
+
+
+# Whether a stair block's outline (map) stands on the floor of tier t - 1,
+# its top or its shoulder (or on the ground for t = 0), by `margin` at least,
+# and clear of every tier from t up and of every stair already laid by
+# `margin`. Its corners, the middles of its sides and its middle are tried.
+func _great_step_fits(outline: PackedVector2Array, t: int, mains: Array[PackedVector2Array], shoulders: Array[PackedVector2Array], stairs: Array, margin: float) -> bool:
+	var points := PackedVector2Array(outline)
+	if outline.size() > 2:
+		var centre := Vector2.ZERO
+		for i in outline.size():
+			centre += outline[i]
+			points.append((outline[i] + outline[(i + 1) % outline.size()]) * 0.5)
+		points.append(centre / outline.size())
+	for q in points:
+		if t > 0 and _inside_by(mains[t - 1], q) < margin and _inside_by(shoulders[t - 1], q) < margin:
+			return false
+		for j in range(t, mains.size()):
+			if _inside_by(mains[j], q) > -GREAT_TOR_STEP_GAP * 0.5 or _inside_by(shoulders[j], q) > -margin:
+				return false
+		if t == 0 and not ZoneLayout.inside(q):
+			return false
+		for other in stairs:
+			for step in other["steps"]:
+				if _inside_by(step[0], q) > -margin:
+					return false
+	return true
+
+
+# Spires on the Great Tor's tiers from the third up: pillars tens of metres
+# high, rooted at the tor's foot, clear of every tier above and every stair.
+func _great_spires(b: LowPoly, rng: RandomNumberGenerator, root: float, mains: Array[PackedVector2Array], shoulders: Array[PackedVector2Array], tops: Array[float], keep_steps: Array) -> void:
+	for k in range(2, mains.size()):
+		var count := 3 if k < 6 else 2
+		var placed: Array[Vector2] = []
+		for s in count:
+			var r := rng.randf_range(3.5, 7.0) * (0.7 if s > 0 else 1.0)
+			var keep_off: Array = []
+			for j in range(k + 1, mains.size()):
+				keep_off.append(mains[j])
+				keep_off.append(shoulders[j])
+			if keep_off.is_empty():
+				keep_off.append(PackedVector2Array([mains[k][0]]))
+			for step in keep_steps:
+				keep_off.append(step)
+			var spot := _great_spire_spot(rng, r * TOR_SPIRE_BULGE, mains[k], keep_off, placed)
+			if is_nan(spot.x):
+				continue
+			placed.append(spot)
+			var tall := rng.randf_range(22.0, 44.0) * (0.65 if s > 0 else 1.0)
+			var lean := Vector2.from_angle(rng.randf() * TAU) * tall * rng.randf_range(0.02, 0.06)
+			var color := TOR_STONE.darkened(0.04 + 0.015 * k + rng.randf_range(-0.03, 0.03))
+			_spire(b, rng, spot, root, tops[k], tall, r, lean, color)
+
+
+# A spot for a spire of radius `r` on the top `outline`, a few metres in from
+# its edge, clear of each of `keep_off` by a body's way round, and of the
+# spires `placed`. NAN when none will do.
+func _great_spire_spot(rng: RandomNumberGenerator, r: float, outline: PackedVector2Array, keep_off: Array, placed: Array[Vector2]) -> Vector2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in outline:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	for i in 400:
+		var q := Vector2(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y))
+		var inside := _inside_by(outline, q)
+		if inside < r + 1.0 or inside > r + 12.0:
+			continue
+		var clear := true
+		for other in keep_off:
+			if other.size() >= 3 and _inside_by(other, q) > -(r + 3.0):
+				clear = false
+				break
+		for p in placed:
+			if p.distance_to(q) < 2.0 * r + 6.0:
+				clear = false
+		if clear:
+			return q
+	return Vector2(NAN, NAN)
