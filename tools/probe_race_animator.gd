@@ -20,7 +20,9 @@ extends SceneTree
 # it, or shuffling round when it is turned where it sits, or getting up on the spot while
 # the body runs off, a dead body left standing or breathing, or one that gets up, sits,
 # jumps or shuffles while it lies there). Exits 1 on any miss. Run:
-#   godot --headless --path . -s tools/probe_race_animator.gd
+#   godot --headless --path . --fixed-fps 60 -s tools/probe_race_animator.gd
+# At the fixed rate: the clips laid over the body advance on drawn frames, and a headless run
+# draws as fast as the machine does, so without it the handover checks vary from run to run.
 
 const RACE := "Gnome"
 # How far the soles may sit off the ground, and how near the run's rate must be.
@@ -182,11 +184,12 @@ func _plant_slip(body: Node3D, skel: Skeleton3D, player: AnimationPlayer, dir: V
 func _watch_swing(body: Node3D, skel: Skeleton3D, hand: String, arm: String, held: float,
 		dir: Vector3, speed: float, seconds: float) -> Dictionary:
 	var dt: float = 1.0 / Engine.physics_ticks_per_second
-	var seen: Dictionary = {"high": -INF, "ahead": -INF, "step": 0.0, "loose": 0.0, "feet": 0.0,
+	var seen: Dictionary = {"high": -INF, "ahead": -INF, "step": 0.0, "step_chest": 0.0, "loose": 0.0, "feet": 0.0,
 			"wound": 0.0, "struck": 0.0, "head": 0.0}
 	var chest_was: Basis = _basis(skel, CHEST)
 	var head_was: Basis = _basis(skel, HEAD)
 	var last: Vector3 = body.global_transform.affine_inverse() * _bone(skel, hand)
+	var last_on_chest: Vector3 = chest_was.inverse() * (_bone(skel, hand) - _bone(skel, CHEST))
 	var ankles: Array[Vector3] = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
 	for i in int(seconds / dt):
 		body.global_position += dir * speed * dt
@@ -198,6 +201,10 @@ func _watch_swing(body: Node3D, skel: Skeleton3D, hand: String, arm: String, hel
 		var in_body: Vector3 = body.global_transform.affine_inverse() * at
 		seen["step"] = maxf(seen["step"], in_body.distance_to(last))
 		last = in_body
+		# the same on the chest: what the overlay does, whatever the body under it does
+		var on_chest: Vector3 = _basis(skel, CHEST).inverse() * (at - chest)
+		seen["step_chest"] = maxf(seen["step_chest"], on_chest.distance_to(last_on_chest))
+		last_on_chest = on_chest
 		seen["loose"] = maxf(seen["loose"], absf(_bone(skel, arm).distance_to(chest) - held))
 		var chest_round: float = _round(skel, CHEST, chest_was)
 		seen["wound"] = minf(seen["wound"], chest_round)
@@ -1376,9 +1383,10 @@ func _run() -> void:
 	var sw_second: StringName = animator.laid_over()
 	var sw_cross: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, 0.2)
 	_check(sw_first == &"swing_r" and sw_second == &"swing_l", "a swing seen is the main hand's, and one seen during it the off hand's (%s, then %s)" % [sw_first, sw_second])
-	_check(sw_cross["step"] < sw_plain["step"] * 1.6 + 0.01,
-		"one swing takes over from another with no jump in the pose (the hand's biggest step %.0f mm, %.0f in a swing alone)" % [
-			sw_cross["step"] * 1000.0, sw_plain["step"] * 1000.0])
+	# measured on the chest: the swing seen steps into the blow, and the lunge is not the overlay's
+	_check(sw_cross["step_chest"] < sw_plain["step_chest"] * 1.6 + 0.01,
+		"one swing takes over from another with no jump in the pose (the hand's biggest step on the chest %.0f mm, %.0f in a swing alone)" % [
+			sw_cross["step_chest"] * 1000.0, sw_plain["step_chest"] * 1000.0])
 	await _move(body, own_way, 0.0, thrust_length + 0.3)
 	animator.swing_seen()
 	_check(animator.laid_over() == &"swing_r", "and with none in play it is the main hand's again (%s)" % animator.laid_over())
