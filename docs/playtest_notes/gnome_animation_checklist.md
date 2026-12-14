@@ -183,7 +183,8 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Judge it** → the step, the hop back, the overhead's hop: what would you change? notes:
 
 ## 2e7 — The hit reaction (added 2026-12-13)
-- [ ] **Let a mob hit you, standing and in the combat stance** → each hit he flinches: the chest knocked back, the head snapping back and forward again, the arms jerked out; light hits alternate between two flinches. notes:
+- [ ] **Let a mob hit you, standing, auto-attack off** → each hit he flinches: the chest knocked back, the head snapping back and coming up slowly, the arms jerked out and gliding home; light hits alternate between two flinches. notes:
+- [ ] **Let a mob hit you in the combat stance** → the hands come up to protect him: the lead forearm up in front of his face, or the elbows in with a crunch over them, then back to the fists-up stance; a hard hit brings both hands up by his face. notes:
 - [ ] **Take a big hit (a tenth of your hit points or more)** → the hard flinch: knocked further, arms flung, a shake of the head after. notes:
 - [ ] **Get hit while swinging, while casting, on the run, and dead** → mid-swing or mid-cast the arms keep doing that; on the run he flinches over the run; dead, nothing. notes:
 - [ ] **Two seats: a second player gets hit in view** → their gnome flinches too, hard for a big hit. notes:

@@ -1673,10 +1673,13 @@ func _run() -> void:
 		"the notes list two light flinches and a hard one, laid over the stand")
 	_check(RaceAnimator.is_hard_hit(10.0, 100.0) and not RaceAnimator.is_hard_hit(9.0, 100.0)
 		and not RaceAnimator.is_hard_hit(50.0, 0.0), "a hit of a tenth of the hit points or more is a hard one")
+	animator.set_combat(false)
+	while animator.in_combat():
+		await _move(body, own_way, 0.0, 0.25)
 	await _move(body, own_way, 0.0, 1.0)
 	animator.hit_taken()
 	await _move(body, own_way, 0.0, 0.1)
-	_check(animator.laid_over() == &"hit" and animator.current_clip() in [&"idle", &"combat"],
+	_check(animator.laid_over() == &"hit" and animator.current_clip() == &"idle",
 		"struck, he flinches over the stand (%s over %s)" % [animator.laid_over(), animator.current_clip()])
 	var hit_at: float = animator._overlay.through()
 	animator.hit_taken()
@@ -1710,6 +1713,36 @@ func _run() -> void:
 	_check(hit_kinds.has(&"hit") and hit_kinds.has(&"hit_b") and not hit_kinds.has(&"hit_hard"),
 		"light hits pick both light flinches, never the hard one (%s)" % [hit_kinds.keys()])
 	animator.variety = false
+	await _move(body, own_way, 0.0, 1.0)
+	# Fighting, the hands come up instead: a guard flinch over the combat stance, the lead
+	# hand raised above where the stance holds it.
+	_check(str(clips.get("hit_guard", {}).get("hit", "")) == "guard_light" and str(clips.get("hit_guard_b", {}).get("hit", "")) == "guard_light"
+		and str(clips.get("hit_guard_hard", {}).get("hit", "")) == "guard_hard" and str(clips["hit_guard"].get("over", "")) == "combat",
+		"the notes list two light guard flinches and a hard one, laid over the combat stance")
+	animator.set_combat(true)
+	await _move(body, own_way, 0.0, 1.0)
+	var lead_held: float = _bone(skel, "DEF-hand.L").y - _bone(skel, CHEST).y
+	animator.hit_taken(true)
+	var lead_high: float = -INF
+	for _k: int in 12:
+		await physics_frame
+		lead_high = maxf(lead_high, _bone(skel, "DEF-hand.L").y - _bone(skel, CHEST).y)
+	_check(animator.laid_over() == &"hit_guard_hard" and animator.current_clip() == &"combat",
+		"struck hard in the stance, the guard flinch over the stance (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(lead_high > lead_held + 0.02, "and the lead hand comes up to cover (%.0f mm higher than the stance holds it)" % ((lead_high - lead_held) * 1000.0))
+	await _move(body, own_way, 0.0, 1.2)
+	animator.variety = true
+	var guard_kinds: Dictionary = {}
+	for _i: int in 40:
+		animator._overlay.stop(0.001)
+		await physics_frame
+		await physics_frame
+		animator.hit_taken()
+		guard_kinds[animator.laid_over()] = true
+	_check(guard_kinds.has(&"hit_guard") and guard_kinds.has(&"hit_guard_b") and guard_kinds.size() == 2,
+		"light hits in the stance pick both light guard flinches and nothing else (%s)" % [guard_kinds.keys()])
+	animator.variety = false
+	animator.set_combat(false)
 	await _move(body, own_way, 0.0, 1.0)
 	animator.died()
 	animator.hit_taken(true)

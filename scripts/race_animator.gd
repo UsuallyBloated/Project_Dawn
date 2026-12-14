@@ -320,8 +320,9 @@ var _steps: Dictionary = {}
 # not the same one; with `variety` off it is always the first (for probes).
 var _swings: Dictionary = {HAND_MAIN: [], HAND_OFF: []}
 var variety: bool = true
-# The flinches ("light", "hard"), as the notes mark them.
-var _hits: Dictionary = {"light": [], "hard": []}
+# The flinches as the notes mark them: "light" and "hard" over the stand, and
+# "guard_light" and "guard_hard" over the combat stance (the hands come up).
+var _hits: Dictionary = {"light": [], "hard": [], "guard_light": [], "guard_hard": []}
 # Swimming: the stroke and treading water (&"" for a model without them), the
 # stroke's metres a second at its own rate, and the surface's height on the
 # model above its soles. `_stroking` is whether the stroke is in play.
@@ -660,17 +661,20 @@ func swing_seen() -> void:
 
 ## The body was struck: a flinch is laid over whatever the model is doing, the
 ## hard one for a hard hit (`is_hard_hit`), a light one picked at random
-## otherwise. A swing or a cast in play keeps the arms (no flinch); dead or in
-## the water there is none.
+## otherwise. Fighting (`in_combat`), the hands come up to protect him (the
+## guard flinches); otherwise they jerk. A swing or a cast in play keeps the
+## arms (no flinch); dead or in the water there is none.
 func hit_taken(hard: bool = false) -> void:
 	if _dead or _swimming or _overlay == null:
 		return
-	var pool: Array = _hits["hard"] if hard and not _hits["hard"].is_empty() else _hits["light"]
+	var prefix: String = "guard_" if in_combat() and not _hits["guard_light"].is_empty() else ""
+	var pool: Array = _hits[prefix + "hard"] if hard and not _hits[prefix + "hard"].is_empty() \
+			else _hits[prefix + "light"]
 	if pool.is_empty():
 		return
 	if _overlay.held():
 		var current: StringName = _overlay.clip()
-		if not (_hits["light"].has(current) or _hits["hard"].has(current)):
+		if not _hits.values().any(func(clips: Array) -> bool: return clips.has(current)):
 			return
 		if not hard and _overlay.through() < HIT_RETAKE * _player.get_animation(current).length:
 			return
