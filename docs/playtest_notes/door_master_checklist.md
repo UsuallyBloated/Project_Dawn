@@ -21,7 +21,10 @@ to the deploy branches on December 12; the redeploy is the plan's first row). Fr
 redeploy the build is frozen until the door: nothing new lands but fixes these rows find, so no
 row is played twice. Two pieces land on purpose with the final zip on January 5, before
 part F (the user, 2026-12-12): public hosting (login over TLS with invite codes, no Tailscale)
-and the Gnome animation, so part F's "seeing each other" rows are played with it.
+and the Gnome animation, so part F's "seeing each other" rows are played with it. And one
+change to the zone lands earlier, about December 24, on purpose (the user, 2026-12-14): a river
+through the town, with its own redeploy and zip. Parts A to D do not depend on the map and run
+before it; part 0 and part E run after it.
 
 | Code | Sheet | Code | Sheet |
 |---|---|---|---|
@@ -54,17 +57,18 @@ and the Gnome animation, so part F's "seeing each other" rows are played with it
 
 | Part | Seats | What | Rows | About |
 |---|---|---|---|---|
-| 0 | one, then two | Finish `town_rebuild_checklist.md` | 13 | 1.5 h |
+| 0 | one, then two | Finish `town_rebuild_checklist.md`, after the river (with part E) | 13 | 1.5 h |
 | A | one | Setup | 4 | 0.25 h |
 | B | one, GM | Town: windows, chat, the bank and vault, food and water | 52 | 5 h |
 | C | one, GM | Casters: the numbers, the cast rules, DoTs, Bind and Gate, Summon Food, pets and charm, factions | 74 | 8 h |
 | D | one, GM | Melee, skills, songs, bows and items | 45 | 4.5 h |
-| E | one, GM | The world: falls, flight, cliffs, water, standing on things, scenery, wildlife, the zone | 128 | 12 h |
+| E | one, GM | The world, on the river build: falls, flight, cliffs, water, standing on things, scenery, wildlife, the zone | 128 | 12 h |
 | F | two (three for one row) | Groups, tells, PvP, combat together, seeing each other | 79 | 8 h |
 | G | operator | The tools, restarts, the record and the journals | 22 | 2 h |
 
 Six minutes a row is the plan's standing estimate; these rows are denser than most, so the hours
-above allow a little more. A part can stop and resume; parts B to D can run in any order.
+above allow a little more. A part can stop and resume; parts B to D can run in any order. Part 0 and part E wait for the river
+through the town (about December 24).
 
 ## What to bring
 
@@ -78,15 +82,16 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 
 ---
 
-## Part 0 — Finish the town sheet
+## Part 0 — Finish the town sheet (after the river, with part E)
 
 - [ ] **The 13 rows still open in `town_rebuild_checklist.md`**, in that sheet → marked there.
-  Several rows below that tested the same thing were moved to it (each says so in its own sheet).
-  notes:
+  Held until the river through the town lands (about December 24), since it changes the town;
+  the sheet is revised for the river first. Several rows below that tested the same thing were
+  moved to it (each says so in its own sheet). notes:
 
 ## Part A — Setup
 
-- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 20`) → `build="034b878"` or later,
+- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 20`) → `build="31b9238"` or later,
   `min_client=0.5.1`, `dev_cmds=false`, `roamers=on`, the `obstacles=` hash, then the `water`
   and `wandering wildlife` lines; no migration error; `ledger check mismatches=0`. notes:
 - [ ] **Every seat on the newest zip** (`/version` matches the login screen, no `-debug`). notes:
@@ -95,6 +100,9 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   about 16,500 things; no red line. Keep it in mind for the part's last row. SM.38 notes:
 
 ## Part B — One seat in town
+
+These rows are about windows, the bank and food, not the town's layout, so they run before the
+river. If a row sends you somewhere the river later moves, the row still holds; only the walk changes.
 
 ### B1. Windows and chat
 
@@ -546,7 +554,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 - [ ] **5 bread in a pouch, base full, buy more bread; then buy a BAG** → the pouch stack fills
   first; the bag refused ("Your bags are full"). BG.19 BG.21 notes:
 
-## Part E — One seat, the world (GM)
+## Part E — One seat, the world (GM; on the river build)
 
 ### E1. Falls and the fling
 
