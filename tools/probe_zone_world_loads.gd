@@ -15,7 +15,7 @@ const STAND_TOLERANCE := 0.08
 # Where the body is dropped (map points, east and north), and what the place is.
 const DROPS := [
 	[Vector2(60, 60), "a chunk's middle, in the town"],
-	[Vector2(400, 400), "the seam where four chunks meet"],
+	[Vector2(-400, 400), "the seam where four chunks meet"],
 	[Vector2(-400, 0), "a seam on the west road"],
 	[Vector2(1700, 0), "the Wraith Gate plateau"],
 	[Vector2(-1722, 70), "the western hills' crest, outside the Ossuary's dais"],

@@ -20,6 +20,10 @@ extends ZoneDressing
 # across the zone (0: always).
 const CAMP_RANGE := 1100.0
 const LANDMARK_RANGE := 0.0
+# How far the pass's braziers and its two old stones stand either side of the
+# road's line, metres.
+const PASS_BRAZIER_OFF := 8.0
+const PASS_STONE_OFF := 11.0
 # Standing on scenery (docs/design/standing_on_scenery.md): a step rises no more
 # than this, under the half metre a body steps up (world/obstacles.rs STEP_UP).
 const STEP_RISE := 0.45
@@ -52,7 +56,7 @@ func _build() -> void:
 	_build_doors()
 	_build_overlook()
 	_build_milestones()
-	_build_coldrun_bridge()
+	_build_eastrun_bridge()
 	_build_lookout_tors()
 	_build_great_tor()
 
@@ -97,22 +101,23 @@ func _palisade(b: LowPoly, center: Vector2, radius: float, from_angle: float, to
 # --- The pass ------------------------------------------------------------
 
 # Four braziers on stone piers at the pass's mouths, and the two old stones
-# that mark the way north.
+# that mark the way north, either side of the road (the Coldrun's gorge runs
+# down the pass's west side, so they keep to the road's verges).
 func _build_pass() -> void:
 	var b := LowPoly.new(101)
 	var glow := LowPoly.new(102)
-	var half := ZoneLayout.PASS_HALF_WIDTH - 4.0
+	var half := PASS_BRAZIER_OFF
 	for z in [ZoneLayout.PASS_SOUTH - 6.0, ZoneLayout.PASS_NORTH + 6.0]:
 		for sx in [-1.0, 1.0]:
-			var at := Vector2(ZoneLayout.PASS_X + sx * half, z)
+			var at := Vector2(ZoneLayout.PASS_ROAD_X + sx * half, z)
 			b.box(stand(at), Vector3(2.0, 4.2, 2.0), ZoneProps.STONE_DARK)
 			b.column(stand(at, 0.0, 4.2), 0.5, 0.9, 0.7, 6, Color(0.2, 0.2, 0.22))
 			glow.cone(stand(at, 0.0, 4.9), 0.7, 1.7, 5, ZoneProps.FLAME)
 			add_light(on_ground(at, 6.0), ZoneProps.FLAME, 3.0, 26.0, true)
 	for sx in [-1.0, 1.0]:
-		var at := Vector2(ZoneLayout.PASS_X + sx * (half + 10.0), ZoneLayout.PASS_SOUTH - 34.0)
+		var at := Vector2(ZoneLayout.PASS_ROAD_X + sx * PASS_STONE_OFF, ZoneLayout.PASS_SOUTH - 34.0)
 		ZoneProps.standing_stone(b, stand(at, sx * 0.4), 3.0, 11.0, sx * 0.05)
-	ZoneProps.signpost(b, stand(Vector2(ZoneLayout.PASS_X + 9.0, ZoneLayout.PASS_SOUTH - 46.0), 0.3))
+	ZoneProps.signpost(b, stand(Vector2(ZoneLayout.PASS_ROAD_X + 9.0, ZoneLayout.PASS_SOUTH - 46.0), 0.3))
 	add_piece(b, "Pass", 2600.0)
 	add_glow(glow, "PassFires", 3.0, 2600.0)
 
@@ -587,21 +592,21 @@ func _build_overlook() -> void:
 	add_piece(b, "Overlook", 900.0)
 
 
-# A stone bridge over the Coldrun's lower reach, north to south across it
+# A stone bridge over the Eastrun's lower reach, north to south across it
 # (docs/design/standing_on_scenery.md). Everything here is a floor: the deck
 # (its underside clears a swimmer's head, so the river can be swum under it),
 # the piers it stands on (walls to a swimmer, their tops under the deck), the
 # rails along it (walls to a body on the deck, more than a step over it) and
 # the steps down off each end to the banks. The heights are the bank's and the
 # river's own (data/zone_layout.gd RIVERS; the author's report checks them).
-func _build_coldrun_bridge() -> void:
+func _build_eastrun_bridge() -> void:
 	const DECK := 29.0
 	const THICK := 0.3
 	const WIDTH := 4.0
 	const NORTH_END := 708.0
 	const SOUTH_END := 678.0
 	var b := LowPoly.new(251)
-	var x := ZoneLayout.COLDRUN_BRIDGE.x
+	var x := ZoneLayout.EASTRUN_BRIDGE.x
 	b.standable = true
 	var mid := Vector2(x, (NORTH_END + SOUTH_END) * 0.5)
 	_slab(b, mid, Vector2(WIDTH, NORTH_END - SOUTH_END), DECK - THICK, DECK, ZoneProps.STONE_PALE.darkened(0.08))
@@ -616,7 +621,7 @@ func _build_coldrun_bridge() -> void:
 	_slab(b, Vector2(x, NORTH_END + 1.8), Vector2(WIDTH, 1.2), ground(Vector2(x, NORTH_END + 1.8)) - 0.6, DECK - 2.0 * STEP_RISE, ZoneProps.STONE_PALE.darkened(0.14))
 	_slab(b, Vector2(x, SOUTH_END - 0.6), Vector2(WIDTH, 1.2), ground(Vector2(x, SOUTH_END - 0.6)) - 0.5, DECK - STEP_RISE, ZoneProps.STONE_PALE.darkened(0.12))
 	b.standable = false
-	add_piece(b, "ColdrunBridge", 1200.0)
+	add_piece(b, "EastrunBridge", 1200.0)
 
 
 # Two stepped tors, lookouts in the open fields near the town

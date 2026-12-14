@@ -60,6 +60,11 @@ static func yaw_to_world(yaw: float) -> float:
 # server's gate test (`world/obstacles_content.rs`, the wall it walks) and its
 # safe area (`data/safe_areas.toml`, which stays inside the walls).
 const TOWN_HALF := 50.0
+# How far the town's ground stands over the floor: it is built on a low rise so
+# the Coldrun can run past it lower down (data/terrain_features.toml
+# `town_level`, which the terrain author holds equal to this). LOCKSTEP with the
+# server's `world::TOWN_LEVEL` (tools/check_constant_lockstep.gd).
+const TOWN_LEVEL := 10.0
 # Where the four streets meet the square: each road is painted from here out
 # through its gate, so the street and the road are one line.
 const SQUARE_EDGE := 10.0
@@ -123,10 +128,11 @@ const ROADS := [
 		Vector2(SQUARE_EDGE, 0), Vector2(TOWN_HALF, 0), Vector2(GATE_RUNOUT, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
 		Vector2(1120, -300), Vector2(1300, -400), Vector2(1390, -640), Vector2(1620, -760), EAST_DOOR]},
 	{"name": "the north road", "width": 6.0, "points": [
-		# East of Bat Hollow, straight through the pass (it is 60 m wide), then
-		# east round the Broken Crypt's bowl and up the arm to the door.
-		Vector2(0, SQUARE_EDGE), Vector2(0, TOWN_HALF), Vector2(0, GATE_RUNOUT), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(0, 730), Vector2(0, 770),
-		Vector2(0, 1030), Vector2(40, 1046), Vector2(150, 1070), Vector2(265, 1160), Vector2(305, 1260),
+		# East of Bat Hollow, fording the Tarnrun, through the pass (it is 60 m
+		# wide) along its east side above the Coldrun's gorge, then east round
+		# the Broken Crypt's bowl and up the arm to the door.
+		Vector2(0, SQUARE_EDGE), Vector2(0, TOWN_HALF), Vector2(0, GATE_RUNOUT), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(PASS_ROAD_X, 730), Vector2(PASS_ROAD_X, 770),
+		Vector2(PASS_ROAD_X, 1030), Vector2(40, 1046), Vector2(150, 1070), Vector2(265, 1160), Vector2(305, 1260),
 		Vector2(245, 1420), Vector2(100, 1540), Vector2(0, 1660), NORTH_DOOR]},
 	{"name": "the barrow track", "width": 4.0, "points": [
 		# Out by the farm lane, north of the bone fields, up the hills to the overlook.
@@ -250,11 +256,11 @@ const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
 # Standing on scenery (docs/design/standing_on_scenery.md): a bridge over the
-# Coldrun's lower reach, running north to south across it at its middle, and
+# Eastrun's lower reach, running north to south across it at its middle, and
 # two stepped tors in the open fields near the town, climbed by a jump, a step
 # and a jump (a lookout each: the Shepherd's Tor by the Sheepstones, the Old
 # Men's Tor in the western fields).
-const COLDRUN_BRIDGE := Vector2(1260, 693)
+const EASTRUN_BRIDGE := Vector2(1260, 693)
 const LOOKOUT_TORS := [Vector2(226, 292), Vector2(-414, 228)]
 # The Great Tor: the lookout tors' stacked stone at a giant's scale, a climb
 # of more than a hundred metres in the flats south-east of the town, between
@@ -265,6 +271,9 @@ const GREAT_TOR_CLEARING := 200.0
 # its middle, and north of the town at its two mouths, map values like all here).
 const PASS_X := 0.0
 const PASS_HALF_WIDTH := 30.0
+# The north road's line through the pass: its east side, since the Coldrun's
+# gorge takes the west (the pass's dressing stands either side of the road).
+const PASS_ROAD_X := 15.0
 const PASS_SOUTH := 790.0
 const PASS_NORTH := 1010.0
 
@@ -356,7 +365,7 @@ const SITE_CLEARINGS := {
 const EXTRA_CLEARINGS := [
 	[MILL, 22.0], [WRAITH_GATE_ARCH, 40.0], [BARROW_MOUTH, 30.0], [OSSUARY_RUIN, 50.0],
 	[WAGON_WRECK, 10.0], [EAST_DOOR, 26.0], [NORTH_DOOR, 22.0], [SOUTH_DOOR, 22.0], [OVERLOOK, 16.0],
-	[COLDRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
+	[EASTRUN_BRIDGE, 24.0], [LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
 	[GREAT_TOR, GREAT_TOR_CLEARING],
 ]
 # Nor inside the town's walls, nor on the open ground just outside them (the
@@ -617,8 +626,8 @@ const ROCKS := [
 	{"at": Vector2(470, 1180), "variant": 1, "yaw": 10.0, "scale": 1.5},
 	{"at": Vector2(484, 1192), "variant": 3, "yaw": 125.0, "scale": 1.2},
 	{"at": Vector2(458, 1194), "variant": 6, "yaw": 230.0, "scale": 1.3},
-	{"at": Vector2(-78, 1700), "variant": 2, "yaw": 300.0, "scale": 1.4},
-	{"at": Vector2(-90, 1712), "variant": 6, "yaw": 60.0, "scale": 1.1},
+	{"at": Vector2(-30, 1700), "variant": 2, "yaw": 300.0, "scale": 1.4},
+	{"at": Vector2(-40, 1714), "variant": 6, "yaw": 60.0, "scale": 1.1},
 
 	# --- The mountains' foot at the ends of the roads ---
 
@@ -1204,8 +1213,10 @@ const ROCKS := [
 # it. The server holds the same waters (data/waters.toml, held in step by
 # tools/check_water_lockstep.gd) and carries every swimmer by them.
 const WATERS := [
-	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 29.0, "radius": 75.0},
+	{"name": "Scar Tarn", "center": Vector2(890, 478), "level": 19.0, "radius": 75.0},
 	{"name": "Coldrun Mere", "center": Vector2(1160, 732), "level": 22.5, "radius": 32.0},
+	{"name": "the Meeting Pool", "center": Vector2(-60, 350), "level": 6.0, "radius": 30.0},
+	{"name": "the Town Mere", "center": Vector2(-110, -275), "level": 4.0, "radius": 45.0},
 ]
 # A water's surface is looked for this far past its radius (the outline wobbles
 # and the blend beyond the shore can dip under the level). The server's
@@ -1225,7 +1236,7 @@ const FLOAT_DRAFT := 1.3
 # The server holds the same rivers (data/waters.toml, held in step by
 # tools/check_water_lockstep.gd).
 const RIVERS := [
-	{"name": "the Coldrun", "width": 24.0, "points": [
+	{"name": "the Eastrun", "width": 24.0, "points": [
 		{"at": Vector2(1530, 590), "level": 32.6, "speed": 1.2},
 		{"at": Vector2(1490, 625), "level": 31.6, "speed": 1.1},
 		{"at": Vector2(1445, 662), "level": 30.8, "speed": 1.0},
@@ -1235,6 +1246,163 @@ const RIVERS := [
 		{"at": Vector2(1240, 692), "level": 26.6, "speed": 1.0},
 		{"at": Vector2(1213, 704), "level": 23.4, "speed": 1.2},
 		{"at": Vector2(1180, 718), "level": 22.5, "speed": 0.8},
+	]},
+	{"name": "the Coldrun", "width": 24.0, "points": [
+		{"at": Vector2(-70, 1830), "level": 100.4, "speed": 0.5},
+		{"at": Vector2(-72.8, 1793.4), "level": 96.0, "speed": 1.1},
+		{"at": Vector2(-75.6, 1756.9), "level": 94.7, "speed": 0.7},
+		{"at": Vector2(-81.3, 1718.1), "level": 93.4, "speed": 0.7},
+		{"at": Vector2(-88.8, 1689.4), "level": 90.9, "speed": 0.9},
+		{"at": Vector2(-98.8, 1662.5), "level": 84.2, "speed": 1.2},
+		{"at": Vector2(-111.3, 1637.5), "level": 78.1, "speed": 1.2},
+		{"at": Vector2(-126.9, 1612.5), "level": 73.1, "speed": 1.2},
+		{"at": Vector2(-145.6, 1587.5), "level": 66.6, "speed": 1.2},
+		{"at": Vector2(-167.5, 1562.5), "level": 59.9, "speed": 1.2},
+		{"at": Vector2(-192.5, 1537.5), "level": 55.7, "speed": 1.1},
+		{"at": Vector2(-215, 1511.3), "level": 51.3, "speed": 1.1},
+		{"at": Vector2(-235, 1483.8), "level": 48.8, "speed": 0.9},
+		{"at": Vector2(-252.5, 1455), "level": 45.7, "speed": 1.0},
+		{"at": Vector2(-267.5, 1425), "level": 41.7, "speed": 1.1},
+		{"at": Vector2(-278.1, 1394.4), "level": 39.0, "speed": 0.9},
+		{"at": Vector2(-284.4, 1363.1), "level": 36.2, "speed": 0.9},
+		{"at": Vector2(-286.3, 1331.3), "level": 34.9, "speed": 0.7},
+		{"at": Vector2(-283.8, 1298.8), "level": 34.6, "speed": 0.5},
+		{"at": Vector2(-278.1, 1266.9), "level": 34.3, "speed": 0.6},
+		{"at": Vector2(-269.4, 1235.6), "level": 34.1, "speed": 0.5},
+		{"at": Vector2(-257.5, 1205), "level": 33.9, "speed": 0.5},
+		{"at": Vector2(-242.5, 1175), "level": 33.6, "speed": 0.5},
+		{"at": Vector2(-225, 1148.1), "level": 33.4, "speed": 0.5},
+		{"at": Vector2(-205, 1124.4), "level": 33.2, "speed": 0.5},
+		{"at": Vector2(-182.5, 1103.8), "level": 33.0, "speed": 0.5},
+		{"at": Vector2(-157.5, 1086.3), "level": 32.8, "speed": 0.5},
+		{"at": Vector2(-132.4, 1070.6), "level": 32.6, "speed": 0.5},
+		{"at": Vector2(-107.1, 1056.9), "level": 32.4, "speed": 0.5},
+		{"at": Vector2(-81.8, 1045), "level": 32.2, "speed": 0.5},
+		{"at": Vector2(-56.3, 1035), "level": 32.0, "speed": 0.5},
+		{"at": Vector2(-37.1, 1013.1), "level": 31.8, "speed": 0.5},
+		{"at": Vector2(-24.4, 979.4), "level": 31.6, "speed": 0.5},
+		{"at": Vector2(-18, 933.8), "level": 31.3, "speed": 0.5},
+		{"at": Vector2(-18, 905), "level": 31.1, "speed": 0.5},
+		{"at": Vector2(-18, 876.3), "level": 30.9, "speed": 0.5},
+		{"at": Vector2(-17.9, 828.8), "level": 30.6, "speed": 0.5},
+		{"at": Vector2(-17.6, 791.3), "level": 30.3, "speed": 0.5},
+		{"at": Vector2(-17.3, 763.8), "level": 30.1, "speed": 0.5},
+		{"at": Vector2(-16.8, 746.3), "level": 30.0, "speed": 0.5},
+		{"at": Vector2(-16, 728.1), "level": 29.9, "speed": 0.5},
+		{"at": Vector2(-15, 709.4), "level": 29.8, "speed": 0.5},
+		{"at": Vector2(-13.8, 690), "level": 29.6, "speed": 0.5},
+		{"at": Vector2(-12.3, 670), "level": 29.5, "speed": 0.5},
+		{"at": Vector2(-11.1, 650), "level": 29.3, "speed": 0.5},
+		{"at": Vector2(-10.4, 630), "level": 29.2, "speed": 0.5},
+		{"at": Vector2(-10, 610), "level": 29.1, "speed": 0.5},
+		{"at": Vector2(-10, 590), "level": 28.9, "speed": 0.5},
+		{"at": Vector2(-10.9, 570), "level": 28.8, "speed": 0.5},
+		{"at": Vector2(-12.8, 550), "level": 26.2, "speed": 1.1},
+		{"at": Vector2(-15.6, 530), "level": 23.6, "speed": 1.2},
+		{"at": Vector2(-19.4, 510), "level": 21.3, "speed": 1.1},
+		{"at": Vector2(-23.8, 490.6), "level": 19.2, "speed": 1.0},
+		{"at": Vector2(-28.8, 471.9), "level": 17.1, "speed": 1.0},
+		{"at": Vector2(-34.4, 453.8), "level": 15.2, "speed": 1.0},
+		{"at": Vector2(-40.6, 436.3), "level": 13.1, "speed": 1.0},
+		{"at": Vector2(-45.9, 419.4), "level": 11.1, "speed": 1.1},
+		{"at": Vector2(-50.3, 403.1), "level": 9.6, "speed": 1.0},
+		{"at": Vector2(-54.4, 383.8), "level": 6.0, "speed": 1.2},
+		{"at": Vector2(-60, 350), "level": 6.0, "speed": 0.5},
+	]},
+	{"name": "the Merebeck", "width": 20.0, "points": [
+		{"at": Vector2(1150, 712), "level": 22.5, "speed": 0.5},
+		{"at": Vector2(1147.2, 677.1), "level": 22.4, "speed": 0.5},
+		{"at": Vector2(1145.3, 657.9), "level": 22.3, "speed": 0.5},
+		{"at": Vector2(1143.4, 642.6), "level": 22.2, "speed": 0.5},
+		{"at": Vector2(1141.3, 627.5), "level": 22.2, "speed": 0.5},
+		{"at": Vector2(1138.8, 612.5), "level": 22.2, "speed": 0.5},
+		{"at": Vector2(1135.6, 598.1), "level": 22.1, "speed": 0.5},
+		{"at": Vector2(1131.9, 584.4), "level": 22.1, "speed": 0.5},
+		{"at": Vector2(1127.5, 571.3), "level": 22.1, "speed": 0.5},
+		{"at": Vector2(1122.5, 558.8), "level": 22.0, "speed": 0.5},
+		{"at": Vector2(1115.9, 547.5), "level": 22.0, "speed": 0.5},
+		{"at": Vector2(1107.8, 537.5), "level": 21.9, "speed": 0.5},
+		{"at": Vector2(1098.1, 528.8), "level": 21.9, "speed": 0.5},
+		{"at": Vector2(1086.9, 521.3), "level": 21.9, "speed": 0.5},
+		{"at": Vector2(1074.1, 514.5), "level": 21.8, "speed": 0.5},
+		{"at": Vector2(1059.7, 508.5), "level": 21.8, "speed": 0.5},
+		{"at": Vector2(1043.8, 503.3), "level": 21.8, "speed": 0.5},
+		{"at": Vector2(1026.3, 498.8), "level": 21.7, "speed": 0.5},
+		{"at": Vector2(1008.8, 494.9), "level": 21.7, "speed": 0.5},
+		{"at": Vector2(991.3, 491.8), "level": 21.6, "speed": 0.5},
+		{"at": Vector2(969.4, 488.9), "level": 19.0, "speed": 1.1},
+		{"at": Vector2(930, 485), "level": 19.0, "speed": 0.5},
+	]},
+	{"name": "the Tarnrun", "width": 20.0, "points": [
+		{"at": Vector2(830, 468), "level": 19.0, "speed": 0.5},
+		{"at": Vector2(804.7, 452.3), "level": 18.9, "speed": 0.5},
+		{"at": Vector2(790.3, 443.5), "level": 18.8, "speed": 0.5},
+		{"at": Vector2(778.4, 436.5), "level": 18.7, "speed": 0.5},
+		{"at": Vector2(766.3, 429.5), "level": 18.7, "speed": 0.5},
+		{"at": Vector2(753.8, 422.5), "level": 18.6, "speed": 0.5},
+		{"at": Vector2(739.7, 416.6), "level": 18.5, "speed": 0.5},
+		{"at": Vector2(724.1, 411.9), "level": 18.4, "speed": 0.5},
+		{"at": Vector2(706.9, 408.3), "level": 18.4, "speed": 0.5},
+		{"at": Vector2(688.1, 405.8), "level": 18.3, "speed": 0.5},
+		{"at": Vector2(669.1, 404), "level": 18.2, "speed": 0.5},
+		{"at": Vector2(649.7, 403), "level": 18.1, "speed": 0.5},
+		{"at": Vector2(630, 402.8), "level": 18.0, "speed": 0.5},
+		{"at": Vector2(610, 403.3), "level": 17.9, "speed": 0.5},
+		{"at": Vector2(591.3, 403.9), "level": 17.8, "speed": 0.5},
+		{"at": Vector2(573.8, 404.6), "level": 17.7, "speed": 0.5},
+		{"at": Vector2(557.5, 405.5), "level": 17.7, "speed": 0.5},
+		{"at": Vector2(542.5, 406.5), "level": 17.6, "speed": 0.5},
+		{"at": Vector2(525, 407.4), "level": 17.5, "speed": 0.5},
+		{"at": Vector2(505, 408.1), "level": 17.4, "speed": 0.5},
+		{"at": Vector2(482.5, 408.8), "level": 17.3, "speed": 0.5},
+		{"at": Vector2(457.5, 409.3), "level": 17.2, "speed": 0.5},
+		{"at": Vector2(433.1, 408.4), "level": 17.1, "speed": 0.5},
+		{"at": Vector2(409.4, 406.1), "level": 17.0, "speed": 0.5},
+		{"at": Vector2(386.3, 402.5), "level": 16.6, "speed": 0.6},
+		{"at": Vector2(363.8, 397.5), "level": 14.7, "speed": 0.9},
+		{"at": Vector2(340.6, 391.9), "level": 13.4, "speed": 0.8},
+		{"at": Vector2(316.9, 385.6), "level": 11.5, "speed": 0.9},
+		{"at": Vector2(292.5, 378.8), "level": 9.5, "speed": 0.9},
+		{"at": Vector2(267.5, 371.3), "level": 8.6, "speed": 0.7},
+		{"at": Vector2(242.5, 364.4), "level": 7.7, "speed": 0.7},
+		{"at": Vector2(217.5, 358.1), "level": 7.6, "speed": 0.5},
+		{"at": Vector2(192.5, 352.5), "level": 7.5, "speed": 0.5},
+		{"at": Vector2(167.5, 347.5), "level": 7.4, "speed": 0.5},
+		{"at": Vector2(143.1, 343.8), "level": 7.3, "speed": 0.5},
+		{"at": Vector2(119.4, 341.3), "level": 7.2, "speed": 0.5},
+		{"at": Vector2(96.3, 340), "level": 6.5, "speed": 0.7},
+		{"at": Vector2(73.8, 340), "level": 6.1, "speed": 0.6},
+		{"at": Vector2(50.6, 340.6), "level": 6.1, "speed": 0.5},
+		{"at": Vector2(26.9, 341.9), "level": 6.1, "speed": 0.5},
+		{"at": Vector2(-3.8, 344.4), "level": 6.1, "speed": 0.5},
+		{"at": Vector2(-31.9, 347.2), "level": 6.1, "speed": 0.5},
+		{"at": Vector2(-60, 350), "level": 6.0, "speed": 0.5},
+	]},
+	{"name": "the Lower Coldrun", "width": 20.0, "points": [
+		{"at": Vector2(-60, 350), "level": 6.0, "speed": 0.5},
+		{"at": Vector2(-74.1, 319.1), "level": 5.0, "speed": 0.6},
+		{"at": Vector2(-88.1, 288.1), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-101.6, 253.1), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-109.7, 224.4), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-115.6, 195), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-119.4, 165), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-122.2, 135), "level": 5.0, "speed": 0.5},
+		{"at": Vector2(-124.1, 105), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-125, 75), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-125, 45), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-124.4, 16.3), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-123.1, -11.3), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-121.3, -37.5), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-118.8, -62.5), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-116.6, -86.3), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-114.7, -108.8), "level": 4.9, "speed": 0.5},
+		{"at": Vector2(-113.1, -130), "level": 4.8, "speed": 0.5},
+		{"at": Vector2(-111.9, -150), "level": 4.8, "speed": 0.5},
+		{"at": Vector2(-110.9, -170.9), "level": 4.8, "speed": 0.5},
+		{"at": Vector2(-110.3, -192.8), "level": 4.8, "speed": 0.5},
+		{"at": Vector2(-110, -221.6), "level": 4.1, "speed": 0.6},
+		{"at": Vector2(-110, -248.3), "level": 4.1, "speed": 0.5},
+		{"at": Vector2(-110, -275), "level": 4.0, "speed": 0.5},
 	]},
 ]
 # A river's water is looked for this many half widths from its line: past its

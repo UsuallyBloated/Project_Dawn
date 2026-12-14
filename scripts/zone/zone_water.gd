@@ -56,7 +56,7 @@ const FOAM_MOUTH_UP := 5.0
 # The current at which foam is at its strongest; slower water foams less.
 const FOAM_FULL_SPEED := 1.2
 # The most spots the shader takes (water.gdshader's FOAM_SPOTS).
-const FOAM_SPOTS := 8
+const FOAM_SPOTS := 16
 
 # The surface of each water, by name, for the tools.
 var surfaces: Dictionary = {}
@@ -147,7 +147,8 @@ func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
 
 
 # Every spot of foam in the zone, from ZoneLayout.RIVERS: one at the foot of
-# each steep reach and one at each river's mouth. Each is a dictionary: `at`
+# each run of steep reaches (rapids foam where they land, not all the way down)
+# and one at each river's mouth. Each is a dictionary: `at`
 # (world x/z), `dir` (the way the water runs there, a world x/z unit vector),
 # `down` and `up` (how far it reaches downstream and upstream, metres) and
 # `strength` (0 to 1, by the current there).
@@ -156,16 +157,22 @@ static func foam_spots() -> Array[Dictionary]:
 	for river in ZoneLayout.RIVERS:
 		var points: Array = river["points"]
 		for i in range(points.size() - 1):
-			var a: Dictionary = points[i]
-			var b: Dictionary = points[i + 1]
-			var run := (b["at"] as Vector2).distance_to(a["at"])
-			if run <= 0.0 or (float(a["level"]) - float(b["level"])) / run <= FOAM_STEEP_GRADE:
+			if not _steep(points, i) or (i + 1 < points.size() - 1 and _steep(points, i + 1)):
 				continue
-			spots.append(_foam_spot(a, b, FOAM_FOOT_DOWN, FOAM_FOOT_UP))
+			spots.append(_foam_spot(points[i], points[i + 1], FOAM_FOOT_DOWN, FOAM_FOOT_UP))
 		if points.size() >= 2:
 			spots.append(_foam_spot(points[points.size() - 2], points[points.size() - 1],
 				FOAM_MOUTH_DOWN, FOAM_MOUTH_UP))
 	return spots
+
+
+# Whether the reach from a river's point i to the next falls more steeply than
+# FOAM_STEEP_GRADE.
+static func _steep(points: Array, i: int) -> bool:
+	var a: Dictionary = points[i]
+	var b: Dictionary = points[i + 1]
+	var run := (b["at"] as Vector2).distance_to(a["at"])
+	return run > 0.0 and (float(a["level"]) - float(b["level"])) / run > FOAM_STEEP_GRADE
 
 
 # A spot at the lower point `b` of the reach from `a`, facing down it.

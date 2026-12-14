@@ -37,8 +37,25 @@
 
 grid_size = 400         # 400 x 400 cells of 10 m: the 4 km plate
 cell_size = 10.0
-# The town and its walls stand on ground at 0 out to this far from the origin.
-town_flat_radius = 150.0
+# The town and its walls stand on level ground at town_level out to this far
+# from the origin (the town's rise below lifts it, so the Coldrun runs by it
+# lower down; nothing is dug below the floor at 0).
+town_flat_radius = 90.0
+town_level = 10.0
+
+# --- The town's rise ------------------------------------------------------------
+
+# The town stands on a low rise, town_level over the floor, so the Coldrun can
+# run past its west wall lower down and into the Town Mere south-west of it
+# (the town was the lowest ground in the zone, at the floor, where nothing can
+# be dug lower; 2026-12-14). Level out to flat_radius, easing to nothing by
+# radius.
+[[hill]]
+name = "the town's rise"
+center = [0.0, 0.0]
+radius = 450.0
+flat_radius = 100.0
+height = 10.0
 
 # --- The western hills ------------------------------------------------------
 
@@ -375,7 +392,8 @@ wall_slope = 3.0
 
 # --- Water ---------------------------------------------------------------------------
 
-# Scar Tarn: a lake under the Long Scar, its water level at 29 m, six metres
+# Scar Tarn: a lake under the Long Scar, its water level at 19 m (29 until
+# 2026-12-14, lowered so Coldrun Mere drains into it), six metres
 # deep over a bed 80 m across, the shore about 150 m across. Set last, after
 # the rolling ground, so the shore is level; ground more than keep_above over
 # the shore is left alone, so the Scar's cliff runs down into the water. The
@@ -384,16 +402,17 @@ wall_slope = 3.0
 [[lake]]
 name = "Scar Tarn"
 center = [890.0, 478.0]
-level = 29.0
+level = 19.0
 depth = 6.0
 bed_radius = 40.0
 radius = 75.0
 blend = 50.0
 wobble = 0.2
-keep_above = 8.0
+keep_above = 12.0
 
 # Coldrun Mere, in the low ground at the ridge's foot north-east of Scar Tarn,
-# where the Coldrun ends.
+# where the Eastrun ends; the Merebeck drains it round the Long Scar's east end
+# into Scar Tarn.
 [[lake]]
 name = "Coldrun Mere"
 center = [1160.0, 732.0]
@@ -401,6 +420,32 @@ level = 22.5
 depth = 4.0
 bed_radius = 16.0
 radius = 32.0
+blend = 30.0
+wobble = 0.15
+keep_above = 8.0
+
+# The Meeting Pool, north-west of the town: the Coldrun comes down to it from
+# the pass and the Tarnrun from Scar Tarn; the Lower Coldrun leaves it.
+[[lake]]
+name = "the Meeting Pool"
+center = [-60.0, 350.0]
+level = 6.0
+depth = 3.0
+bed_radius = 15.0
+radius = 30.0
+blend = 25.0
+wobble = 0.15
+keep_above = 8.0
+
+# The Town Mere, south-west of the town below its rise, where the Lower Coldrun
+# ends: its bed on the floor.
+[[lake]]
+name = "the Town Mere"
+center = [-110.0, -275.0]
+level = 4.0
+depth = 4.0
+bed_radius = 22.0
+radius = 45.0
 blend = 30.0
 wobble = 0.15
 keep_above = 8.0
@@ -419,12 +464,12 @@ keep_above = 8.0
 # predicts it from data/zone_layout.gd RIVERS; the server carries swimmers by
 # data/waters.toml; tools/check_water_lockstep.gd holds the three together.
 
-# The Coldrun: from a spring at the eastern range's foot, across the meadow
+# The Eastrun: from a spring at the eastern range's foot, across the meadow
 # and through a rise, down a short chute to Coldrun Mere. A ford in the middle
 # lets walkers (and wandering animals) cross: the mere's north shore meets the
 # ridge's foot, so without it the ground east of the river would be cut off.
 [[river]]
-name = "the Coldrun"
+name = "the Eastrun"
 width = 24.0
 freeboard = 0.6
 blend = 20.0
@@ -432,6 +477,58 @@ points = [1530.0, 590.0, 1490.0, 625.0, 1445.0, 662.0, 1395.0, 688.0, 1335.0, 69
 levels = [32.6, 31.6, 30.8, 29.2, 28.4, 27.6, 26.6, 23.4, 22.5]
 speeds = [1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 1.0, 1.2, 0.8]
 depths = [2.4, 2.4, 2.4, 2.4, 0.9, 2.4, 2.4, 3.0, 3.0]
+
+# The Coldrun: from a spring under the north door down through the Greywood,
+# through the pass in a gorge (blend 8: walls of rock) and in rapids down to
+# the Meeting Pool north of the town.
+[[river]]
+name = "the Coldrun"
+width = 24.0
+freeboard = 0.6
+blend = 20.0
+points = [-70.0, 1830.0, -72.8, 1793.4, -75.6, 1756.9, -81.3, 1718.1, -88.8, 1689.4, -98.8, 1662.5, -111.3, 1637.5, -126.9, 1612.5, -145.6, 1587.5, -167.5, 1562.5, -192.5, 1537.5, -215.0, 1511.3, -235.0, 1483.8, -252.5, 1455.0, -267.5, 1425.0, -278.1, 1394.4, -284.4, 1363.1, -286.3, 1331.3, -283.8, 1298.8, -278.1, 1266.9, -269.4, 1235.6, -257.5, 1205.0, -242.5, 1175.0, -225.0, 1148.1, -205.0, 1124.4, -182.5, 1103.8, -157.5, 1086.3, -132.4, 1070.6, -107.1, 1056.9, -81.8, 1045.0, -56.3, 1035.0, -37.1, 1013.1, -24.4, 979.4, -18.0, 933.8, -18.0, 905.0, -18.0, 876.3, -17.9, 828.8, -17.6, 791.3, -17.3, 763.8, -16.8, 746.3, -16.0, 728.1, -15.0, 709.4, -13.8, 690.0, -12.3, 670.0, -11.1, 650.0, -10.4, 630.0, -10.0, 610.0, -10.0, 590.0, -10.9, 570.0, -12.8, 550.0, -15.6, 530.0, -19.4, 510.0, -23.8, 490.6, -28.8, 471.9, -34.4, 453.8, -40.6, 436.3, -45.9, 419.4, -50.3, 403.1, -54.4, 383.8, -60.0, 350.0]
+levels = [100.4, 96.0, 94.7, 93.4, 90.9, 84.2, 78.1, 73.1, 66.6, 59.9, 55.7, 51.3, 48.8, 45.7, 41.7, 39.0, 36.2, 34.9, 34.6, 34.3, 34.1, 33.9, 33.6, 33.4, 33.2, 33.0, 32.8, 32.6, 32.4, 32.2, 32.0, 31.8, 31.6, 31.3, 31.1, 30.9, 30.6, 30.3, 30.1, 30.0, 29.9, 29.8, 29.6, 29.5, 29.3, 29.2, 29.1, 28.9, 28.8, 26.2, 23.6, 21.3, 19.2, 17.1, 15.2, 13.1, 11.1, 9.6, 6.0, 6.0]
+speeds = [0.5, 1.1, 0.7, 0.7, 0.9, 1.2, 1.2, 1.2, 1.2, 1.2, 1.1, 1.1, 0.9, 1.0, 1.1, 0.9, 0.9, 0.7, 0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.1, 1.2, 1.1, 1.0, 1.0, 1.0, 1.0, 1.1, 1.0, 1.2, 0.5]
+depths = [2.4, 3.0, 2.4, 2.4, 2.4, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.4, 2.4, 3.0, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.4, 3.0, 2.4]
+blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+
+# The Merebeck: out of Coldrun Mere south-west into Scar Tarn.
+[[river]]
+name = "the Merebeck"
+width = 20.0
+freeboard = 0.6
+blend = 20.0
+points = [1150.0, 712.0, 1147.2, 677.1, 1145.3, 657.9, 1143.4, 642.6, 1141.3, 627.5, 1138.8, 612.5, 1135.6, 598.1, 1131.9, 584.4, 1127.5, 571.3, 1122.5, 558.8, 1115.9, 547.5, 1107.8, 537.5, 1098.1, 528.8, 1086.9, 521.3, 1074.1, 514.5, 1059.7, 508.5, 1043.8, 503.3, 1026.3, 498.8, 1008.8, 494.9, 991.3, 491.8, 969.4, 488.9, 930.0, 485.0]
+levels = [22.5, 22.4, 22.3, 22.2, 22.2, 22.2, 22.1, 22.1, 22.1, 22.0, 22.0, 21.9, 21.9, 21.9, 21.8, 21.8, 21.8, 21.7, 21.7, 21.6, 19.0, 19.0]
+speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.1, 0.5]
+depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0, 2.4]
+blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0]
+
+# The Tarnrun: out of Scar Tarn west in a cut below the tarn, then across the
+# meadows to the Meeting Pool; the north road fords it at map (85, 340).
+[[river]]
+name = "the Tarnrun"
+width = 20.0
+freeboard = 0.6
+blend = 20.0
+points = [830.0, 468.0, 804.7, 452.3, 790.3, 443.5, 778.4, 436.5, 766.3, 429.5, 753.8, 422.5, 739.7, 416.6, 724.1, 411.9, 706.9, 408.3, 688.1, 405.8, 669.1, 404.0, 649.7, 403.0, 630.0, 402.8, 610.0, 403.3, 591.3, 403.9, 573.8, 404.6, 557.5, 405.5, 542.5, 406.5, 525.0, 407.4, 505.0, 408.1, 482.5, 408.8, 457.5, 409.3, 433.1, 408.4, 409.4, 406.1, 386.3, 402.5, 363.8, 397.5, 340.6, 391.9, 316.9, 385.6, 292.5, 378.8, 267.5, 371.3, 242.5, 364.4, 217.5, 358.1, 192.5, 352.5, 167.5, 347.5, 143.1, 343.8, 119.4, 341.3, 96.3, 340.0, 73.8, 340.0, 50.6, 340.6, 26.9, 341.9, -3.8, 344.4, -31.9, 347.2, -60.0, 350.0]
+levels = [19.0, 18.9, 18.8, 18.7, 18.7, 18.6, 18.5, 18.4, 18.4, 18.3, 18.2, 18.1, 18.0, 17.9, 17.8, 17.7, 17.7, 17.6, 17.5, 17.4, 17.3, 17.2, 17.1, 17.0, 16.6, 14.7, 13.4, 11.5, 9.5, 8.6, 7.7, 7.6, 7.5, 7.4, 7.3, 7.2, 6.5, 6.1, 6.1, 6.1, 6.1, 6.1, 6.0]
+speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.9, 0.8, 0.9, 0.9, 0.7, 0.7, 0.5, 0.5, 0.5, 0.5, 0.5, 0.7, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5]
+depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 1.0, 1.0, 2.4, 2.4, 2.4, 2.4, 2.4]
+blends = [20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+
+# The Lower Coldrun: out of the Meeting Pool past the town's west wall into
+# the Town Mere; the barrow track fords it at map (-125, -20).
+[[river]]
+name = "the Lower Coldrun"
+width = 20.0
+freeboard = 0.6
+blend = 20.0
+points = [-60.0, 350.0, -74.1, 319.1, -88.1, 288.1, -101.6, 253.1, -109.7, 224.4, -115.6, 195.0, -119.4, 165.0, -122.2, 135.0, -124.1, 105.0, -125.0, 75.0, -125.0, 45.0, -124.4, 16.3, -123.1, -11.3, -121.3, -37.5, -118.8, -62.5, -116.6, -86.3, -114.7, -108.8, -113.1, -130.0, -111.9, -150.0, -110.9, -170.9, -110.3, -192.8, -110.0, -221.6, -110.0, -248.3, -110.0, -275.0]
+levels = [6.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.8, 4.8, 4.8, 4.8, 4.1, 4.1, 4.0]
+speeds = [0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.5, 0.5]
+depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 1.0, 1.0, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4]
+blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
 
 # --- The mountains ------------------------------------------------------------------
 

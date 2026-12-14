@@ -234,14 +234,14 @@ func _check_camera(world: Node) -> void:
 	var space := (world as Node3D).get_world_3d().direct_space_state
 	# From the middle of the inn's common room: straight up is the roof, and
 	# north is the front wall (0.4 m thick, far too thin to be a big solid).
-	var eye := ZoneLayout.to_world(Vector2(-10.6, -12.0), 1.6)
+	var eye := ZoneLayout.to_world(Vector2(-10.6, -12.0), ZoneLayout.TOWN_LEVEL + 1.6)
 	var up := _ray(space, eye, eye + Vector3.UP * 12.0)
-	_check(not up.is_empty() and up["position"].y > 4.0 and up["position"].y < 8.5, "CAMERA the inn's roof stops the camera above the common room (%s)" % ("at %.1f m up" % up["position"].y if not up.is_empty() else "nothing hit"))
-	var north := _ray(space, eye, ZoneLayout.to_world(Vector2(-10.6, -6.0), 1.6))
+	_check(not up.is_empty() and up["position"].y - ZoneLayout.TOWN_LEVEL > 4.0 and up["position"].y - ZoneLayout.TOWN_LEVEL < 8.5, "CAMERA the inn's roof stops the camera above the common room (%s)" % ("at %.1f m up" % (up["position"].y - ZoneLayout.TOWN_LEVEL) if not up.is_empty() else "nothing hit"))
+	var north := _ray(space, eye, ZoneLayout.to_world(Vector2(-10.6, -6.0), ZoneLayout.TOWN_LEVEL + 1.6))
 	var wall_z := -10.0
 	_check(not north.is_empty() and absf(ZoneLayout.to_map(north["position"]).y - wall_z) < 0.1, "CAMERA the inn's front wall stops the camera at its inside face (%s)" % ("at z %.2f" % ZoneLayout.to_map(north["position"]).y if not north.is_empty() else "nothing hit"))
 	# Out in the square nothing is overhead.
-	var open := ZoneLayout.to_world(Vector2(0, 0), 1.6)
+	var open := ZoneLayout.to_world(Vector2(0, 0), ZoneLayout.TOWN_LEVEL + 1.6)
 	_check(_ray(space, open, open + Vector3.UP * 30.0).is_empty(), "CAMERA nothing is over the square")
 	await _check_camera_sweep(world)
 

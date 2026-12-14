@@ -188,10 +188,11 @@ func _check_variants(world: Node) -> void:
 			unknown += 1
 			continue
 		seen[kinds[i]] = true
-		# A kind stood by hand (the crags) names each thing's variant itself;
+		# A kind stood by hand (the crags) names each thing's variant itself, and a
+		# mixed one (the skeletons) draws all its variants in every cell;
 		# the cap is on what the scatter may draw per cell, and the batch
 		# budget below still counts every batch.
-		if ZoneFlora.KINDS[kind].get("stood", false):
+		if ZoneFlora.KINDS[kind].get("stood", false) or ZoneFlora.KINDS[kind].get("mixed", false):
 			continue
 		var cell := Vector2i(int(floor(points[i].x / ZoneFlora.CELL)), int(floor(points[i].z / ZoneFlora.CELL)))
 		var key := "%s %s" % [cell, kind]

@@ -14,7 +14,9 @@ extends Node3D
 # stands), never by another throw of the scatter's dice, so adding a variant
 # or a kind moves no tree. A cell draws at most MAX_VARIANTS_PER_CELL of a
 # kind's variants, to keep the draw calls down; every variant still grows
-# somewhere in the zone.
+# somewhere in the zone. A "mixed" kind (the skeletons, one model a race, and
+# few of each) draws from all its variants in every cell, so none hangs on the
+# luck of which cells it fell in.
 #
 # Drawn only: no node here is a physics body. What stops a player at a trunk
 # or a boulder is the zone's obstacle data (zone_obstacles.gd), which the
@@ -86,7 +88,7 @@ const KINDS := {
 		"near": 520.0, "sink": 0.05, "bake": "pieces"},
 	"skeleton": {"model": "skeleton", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
 		"scale": Vector2(0.95, 1.05), "squash": false, "near": 150.0, "far": "skeleton_far", "far_fit": "blob",
-		"end": 450.0, "sink": 0.03, "bake": "pieces"},
+		"end": 450.0, "sink": 0.03, "bake": "pieces", "mixed": true},
 }
 
 @export var terrain_path := NodePath("../TerrainMesh")
@@ -361,10 +363,11 @@ func _beside_road(along: float, left: bool, offset_t: float, offset: Vector2, le
 
 
 # Which of a kind's variants grow in a cell: all of them when there are few
-# enough, else MAX_VARIANTS_PER_CELL picked by the cell itself.
+# enough or the kind is mixed, else MAX_VARIANTS_PER_CELL picked by the cell
+# itself.
 static func cell_variants(cell: Vector2i, kind: String) -> Array:
 	var variants: Array = KINDS[kind]["variants"]
-	if variants.size() <= MAX_VARIANTS_PER_CELL:
+	if variants.size() <= MAX_VARIANTS_PER_CELL or KINDS[kind].get("mixed", false):
 		return variants
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d,%d,%s" % [cell.x, cell.y, kind])
