@@ -251,6 +251,12 @@ func show_swing() -> void:
 	if _race_anim and not is_dead:
 		_race_anim.swing_seen()
 
+## This player was seen to shoot at something out of melee reach (RemotePlayerManager):
+## the model draws and looses a bow. A corpse does not.
+func show_shot() -> void:
+	if _race_anim and not is_dead:
+		_race_anim.shot_seen()
+
 ## This player took a hit of `amount` (RemotePlayerManager, from the server's
 ## hit): the model flinches, hard for a big bite of its hit points. A corpse does not.
 func show_hit(amount: int) -> void:

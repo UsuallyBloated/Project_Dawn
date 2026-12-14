@@ -75,6 +75,9 @@ extends Node
 # mark `step_for` that swing is played under it, the back foot coming forward as
 # the blow lands and going back after; moving off cuts it short.
 #
+# A bow shot is laid over the same way (`shoot`), the string let go
+# `shot_release` seconds in, when the game draws the arrow flying.
+#
 # A hit taken is laid over the same way (`hit_taken`): a flinch, light or hard,
 # unless the hands are busy swinging or casting.
 #
@@ -129,6 +132,8 @@ const HIT_RETAKE: float = 0.6
 const HIT_BLEND_IN: float = 0.04
 # Laid over too: the hands at work while a spell's bar runs, and the spell let go.
 const CLIP_CAST: StringName = &"cast"
+# Laid over too: a bow drawn and loosed.
+const CLIP_SHOOT: StringName = &"shoot"
 const CLIP_CAST_RELEASE: StringName = &"cast_release"
 
 # Metres a second. Faster than START is moving; slower than STOP is standing
@@ -320,6 +325,8 @@ var _steps: Dictionary = {}
 # not the same one; with `variety` off it is always the first (for probes).
 var _swings: Dictionary = {HAND_MAIN: [], HAND_OFF: []}
 var variety: bool = true
+# Seconds into the bow shot that the string is let go (the notes' `strike_at`).
+var _shoot_release: float = 0.0
 # The flinches as the notes mark them: "light" and "hard" over the stand, and
 # "guard_light" and "guard_hard" over the combat stance (the hands come up).
 var _hits: Dictionary = {"light": [], "hard": [], "guard_light": [], "guard_hard": []}
@@ -417,6 +424,8 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 		if bool(facts.get("combat", false)):
 			animator._combat_stand = StringName(clip)
 			continue
+		if StringName(clip) == CLIP_SHOOT:
+			animator._shoot_release = float(facts.get("strike_at", 0.0))
 		if facts.has("step_for"):
 			animator._steps[StringName(str(facts["step_for"]))] = StringName(clip)
 			continue
@@ -680,6 +689,30 @@ func hit_taken(hard: bool = false) -> void:
 			return
 	var clip: StringName = pool[0] if not variety or pool.size() == 1 else pool[randi() % pool.size()]
 	_overlay.play(clip, HIT_BLEND_IN)
+
+
+## The body shoots a bow: drawn and loosed, laid over whatever the model is
+## doing. A model with no bow shot ignores it, and so does a dead body; hands
+## that are casting do not shoot.
+func shoot() -> void:
+	if _dead or _overlay == null or not _overlay.has(CLIP_SHOOT) or (_overlay.clip() == CLIP_CAST and _overlay.held()):
+		return
+	_eyes_front()
+	_overlay.play(CLIP_SHOOT)
+
+
+## Another player's body was seen to shoot (a blow from further off than a
+## melee weapon reaches): it shoots, and holds the combat stance a while.
+func shot_seen() -> void:
+	if not _dead:
+		_combat_hold = COMBAT_HOLD
+		_take_stand()
+	shoot()
+
+
+## Seconds into the bow shot that the string is let go (0 for a model with none).
+func shot_release() -> float:
+	return _shoot_release if _overlay != null and _overlay.has(CLIP_SHOOT) else 0.0
 
 
 ## Whether a hit of `amount` against a body of `max_hp` is a hard one.

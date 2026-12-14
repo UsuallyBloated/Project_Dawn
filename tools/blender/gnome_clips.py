@@ -3499,6 +3499,38 @@ HIT_GUARD_HARD = {            # both: the forearms up over the face, the chin tu
 }
 
 
+# ---- laid over the body: a bow shot -----------------------------------------------------------
+# The user, 2026-12-12, the bow shot. Laid over whatever the legs are doing, as a swing is. He
+# turns his left side to what he shoots (the chest round to his right, the head staying on the
+# target), raises the bow arm straight out in front of him, brings the string hand up to it and
+# draws it back to his jaw, the elbow high; holds a moment; lets go (SHOOT_RELEASE: the game sends
+# the arrow then), the string hand flicking back past his ear and the bow arm kicking up a little;
+# and comes back to the stand.
+SHOOT_FRAMES = 26
+SHOOT_RELEASE = 12
+SHOOT = {
+    "twist": [(0, 0.0), (4, -18.0), (8, -28.0), (12, -30.0), (14, -27.0), (19, -12.0), (23, -4.0), (26, 0.0)],
+    "chest": [(0, 0.0), (5, -3.0), (10, -5.0), (13, -3.0), (18, -1.0), (26, 0.0)],
+    "look": [(0, 0.0), (4, 3.0), (8, 5.0), (12, 5.5), (15, 4.0), (20, 1.5), (26, 0.0)],
+    "nod": [(0, 0.0), (5, 2.0), (10, 3.5), (12, 3.5), (14, 1.0), (19, 0.5), (26, 0.0)],
+    "tilt": [(0, 0.0), (6, -3.0), (11, -5.0), (13, -4.5), (19, -1.5), (26, 0.0)],
+    # the bow arm: straight out in front, kicked up a little by the release
+    ("L", "swing"): [(0, 0.0), (3, -40.0), (6, -76.0), (9, -82.0), (11.5, -84.0), (13.5, -90.0), (16, -78.0),
+                     (20, -40.0), (23, -12.0), (26, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (3, 20.0), (6, 6.0), (9, 2.0), (12, 0.0), (14, 4.0), (18, 14.0), (22, 8.0), (26, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (4, -10.0), (8, -20.0), (12, -22.0), (15, -18.0), (20, -8.0), (26, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (5, -8.0), (9, -12.0), (12, -13.0), (16, -9.0), (21, -3.0), (26, 0.0)],
+    # the string hand: up to the bow, drawn back to the jaw along the arrow, the elbow out at
+    # shoulder height (the upper arm swung up level and turned out, the forearm rolled to lie
+    # across toward the face); let go and flicked back
+    ("R", "swing"): [(0, -0.0), (3, -31.0), (6, -55.8), (9, -60.1), (11.5, -62.0), (13.5, -58.9), (16, -49.6), (20, -26.0), (23, -8.7), (26, -0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 30.0), (6, 60.0), (9, 88.0), (11.5, 100.0), (13.5, 74.0), (16, 60.0), (20, 32.0), (23, 10.0), (26, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (3, 7.5), (6, 15.0), (9, 22.0), (11.5, 25.0), (13.5, 18.5), (16, 15.0), (20, 8.0), (23, 2.5), (26, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (3, 6.0), (6, -13.5), (9, -36.0), (11.5, -45.0), (13.5, -59.0), (16, -51.0), (20, -22.5), (23, -6.8), (26, 0.0)],
+    ("R", "wrist"): [(0, 0.0), (6, -10.0), (11, -14.0), (13.5, 12.0), (17, 4.0), (26, 0.0)],
+}
+
+
 # ---- laid over the body: a cast -------------------------------------------------------------
 # While a spell's bar runs he holds his hands up in front of his chest and works them: each
 # hand goes round a small circle of its own, the left higher and further forward than the
@@ -3718,6 +3750,8 @@ CLIPS = {
     "hit_guard_hard": {"frames": HIT_GUARD_HARD_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                        "key": key_over(HIT_GUARD_HARD, HIT_GUARD_HARD_FRAMES, combat_pose(0.0)), "kind": "over",
                        "over": "combat", "hit": "guard_hard"},
+    "shoot": {"frames": SHOOT_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+              "key": key_over(SHOOT, SHOOT_FRAMES), "kind": "over", "over": "idle", "strike": SHOOT_RELEASE},
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_cast, "kind": "over", "over": "idle"},
     "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,

@@ -27,6 +27,9 @@ const REMOTE_PLAYER_SCENE := preload("res://scenes/remote_player.tscn")
 # melee weapon's reach (Combat.MELEE_RANGE) and as much again for two bodies
 # drawn a moment behind where the server has them.
 const SWING_SEEN_REACH: float = 6.0
+# And how far one is still drawn as a bow shot: a bow's reach (Combat.RANGED_RANGE)
+# and as much slack. Further off than a melee weapon reaches, a blow is an arrow.
+const SHOT_SEEN_REACH: float = 30.0
 
 var _last_scene: Node = null
 # Set when a scene swap drops _by_id; cleared once we've reinstantiated
@@ -434,8 +437,9 @@ func _on_miss(attacker: int, target: int) -> void:
 # Another player's blow has been answered by the server (a physical hit, a
 # miss, an evade): their model swings. The wire names the attacker and the
 # target and nothing of the weapon, so a blow from further off than a melee
-# weapon reaches (an arrow) is left alone; the player's own swings are drawn as
-# they go out (Combat.player_swung), not here.
+# weapon reaches is taken for an arrow (only a bow reaches that far) and drawn
+# as a bow shot; the player's own swings and shots are drawn as they go out
+# (Combat.player_swung, Combat.player_shot), not here.
 func _show_swing(attacker: int, target: int) -> void:
 	var rp = _by_id.get(attacker)
 	if rp == null or not is_instance_valid(rp):
@@ -444,9 +448,13 @@ func _show_swing(attacker: int, target: int) -> void:
 	if target == Net.get_player_id():
 		var players := get_tree().get_nodes_in_group("player")
 		struck = players[0] as Node3D if not players.is_empty() else null
-	if struck == null or rp.global_position.distance_to(struck.global_position) > SWING_SEEN_REACH:
+	if struck == null:
 		return
-	rp.show_swing()
+	var apart: float = rp.global_position.distance_to(struck.global_position)
+	if apart <= SWING_SEEN_REACH:
+		rp.show_swing()
+	elif apart <= SHOT_SEEN_REACH:
+		rp.show_shot()
 
 # The scene node for an entity id, by partition: a pet, a mob, or a player.
 # Null when the id is not in view.

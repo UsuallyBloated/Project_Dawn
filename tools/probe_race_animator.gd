@@ -1751,6 +1751,45 @@ func _run() -> void:
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)
 
+	# A bow shot: laid over the stand, the bow arm out in front and the string hand drawn
+	# back by the head at the release, which the notes time; dead or casting, none.
+	_check(str(clips.get("shoot", {}).get("over", "")) == "idle"
+		and absf(float(clips.get("shoot", {}).get("strike_at", 0.0)) - animator.shot_release()) < 0.001
+		and animator.shot_release() > 0.2 and animator.shot_release() < 0.6,
+		"the notes list a bow shot laid over the stand, let go %.2f s in" % animator.shot_release())
+	await _move(body, own_way, 0.0, 1.0)
+	var chest_at: Vector3 = _bone(skel, CHEST)
+	animator.shoot()
+	await _move(body, own_way, 0.0, animator.shot_release())
+	var bow_hand: Vector3 = _bone(skel, "DEF-hand.L") - _bone(skel, CHEST)
+	var string_hand: Vector3 = _bone(skel, "DEF-hand.R") - _bone(skel, CHEST)
+	var ahead_dir: Vector3 = -body.global_basis.z
+	_check(animator.laid_over() == &"shoot" and animator.current_clip() == &"idle",
+		"told to shoot, the shot is laid over the stand (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(bow_hand.dot(ahead_dir) > 0.15 and bow_hand.y > 0.0,
+		"at the release the bow hand is out in front at shoulder height (%.2f m ahead, %.2f m up)" % [bow_hand.dot(ahead_dir), bow_hand.y])
+	_check(string_hand.y > 0.08 and string_hand.dot(ahead_dir) < bow_hand.dot(ahead_dir) - 0.15,
+		"and the string hand drawn back by the head (%.2f m up, %.2f m behind the bow hand)" % [string_hand.y, bow_hand.dot(ahead_dir) - string_hand.dot(ahead_dir)])
+	await _move(body, own_way, 0.0, 1.0)
+	_check(animator.laid_over() == &"", "the shot over, nothing is laid over him (%s)" % animator.laid_over())
+	animator.cast_begun()
+	await physics_frame
+	animator.shoot()
+	await physics_frame
+	_check(animator.laid_over() == &"cast", "hands that are casting do not shoot (%s)" % animator.laid_over())
+	animator.cast_broken()
+	await _move(body, own_way, 0.0, 1.0)
+	animator.shot_seen()
+	await physics_frame
+	_check(animator.laid_over() == &"shoot" and animator.in_combat(), "another player seen to shoot shoots, and takes the stance")
+	await _move(body, own_way, 0.0, 1.0)
+	animator.died()
+	animator.shoot()
+	await physics_frame
+	_check(animator.laid_over() == &"", "dead, he does not shoot (%s)" % animator.laid_over())
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
+
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
 	quit(1 if _fails > 0 else 0)

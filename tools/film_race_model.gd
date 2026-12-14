@@ -28,7 +28,8 @@ extends SceneTree
 # dropped, and another player's body taking it from a swing seen. `--take strike` films each
 # swing from the stance with its step (push off, step in, hop back), then auto-attack with the
 # swings picked at random. `--take hit` films him struck: light and hard, in the stance, a
-# flurry, mid-swing and on the run.
+# flurry, mid-swing and on the run. `--take shoot` films bow shots: standing, from the combat
+# stance, on the run, at a walk, and another player's body seen shooting.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -681,6 +682,31 @@ func _take_hit() -> void:
 	_animator.variety = false
 
 
+func _bow_shot(seconds: float, speed: float, doing: String) -> void:
+	_animator.shoot()
+	await _move(seconds, speed, doing)
+
+
+func _take_shoot() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(1.0, 0.0, "standing")
+	await _bow_shot(1.6, 0.0, "a bow shot: draw, hold, let go")
+	await _bow_shot(1.6, 0.0, "and again")
+	_animator.set_combat(true)
+	await _move(1.0, 0.0, "auto-attack on: the combat stance")
+	for i: int in 3:
+		await _bow_shot(1.2, 0.0, "shooting from the stance, a shot every 1.2 s")
+	await _move(0.6, RUN_SPEED, "running")
+	await _bow_shot(1.2, RUN_SPEED, "a shot on the run")
+	await _move(0.6, WALK_SPEED, "walking")
+	await _bow_shot(1.3, WALK_SPEED, "a shot at a walk")
+	_animator.set_combat(false)
+	await _move(1.2, 0.0, "auto-attack off")
+	_animator.shot_seen()
+	await _move(1.6, 0.0, "another player's body, a shot seen from afar")
+
+
 func _take_swing() -> void:
 	_first_from = SWING_FROM
 	_first_at = SWING_AT
@@ -799,6 +825,8 @@ func _run() -> void:
 		await _take_strike()
 	elif _take == "hit":
 		await _take_hit()
+	elif _take == "shoot":
+		await _take_shoot()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

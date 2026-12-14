@@ -267,6 +267,7 @@ func _ready() -> void:
 	PlayerDeath.player_died.connect(_on_died_model)
 	PlayerDeath.player_respawned.connect(_on_respawned_model)
 	Combat.player_swung.connect(_on_swung_model)
+	Combat.player_shot.connect(_on_shot_model)
 	Combat.auto_attack_toggled.connect(_on_auto_attack_model)
 	Skills.skill_used.connect(_on_skill_used_model)
 	Spells.casting_started.connect(_on_cast_begun_model)
@@ -1248,11 +1249,22 @@ func _on_respawned_model() -> void:
 
 
 # The race model swings with the hand the swing went out for. A skill that
-# strikes (Backstab, Kick) is a swing of the main hand; a bow's is not one.
+# strikes (Backstab, Kick) is a swing of the main hand; with a bow it is a shot.
 # Auto-attack on: the model takes its combat stance when it stands.
 func _on_auto_attack_model(on: bool) -> void:
 	if _race_anim:
 		_race_anim.set_combat(on)
+
+
+# The race model draws and looses a bow shot as it goes out; the arrow is drawn
+# flying from the moment it lets go (Combat asks `shot_release`).
+func _on_shot_model() -> void:
+	if _race_anim:
+		_race_anim.shoot()
+
+
+func shot_release() -> float:
+	return _race_anim.shot_release() if _race_anim else 0.0
 
 
 # The race model flinches at a hit the server says landed on us
@@ -1268,9 +1280,11 @@ func _on_swung_model(is_offhand: bool) -> void:
 
 
 func _on_skill_used_model(skill: SkillData) -> void:
-	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY \
-			and skill.damage_multiplier > 0.0 and not Combat.wields_ranged_weapon():
-		_race_anim.swing()
+	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY and skill.damage_multiplier > 0.0:
+		if Combat.wields_ranged_weapon():
+			_race_anim.shoot()
+		else:
+			_race_anim.swing()
 
 
 # The race model's hands work while a spell's bar runs, push out as it goes off
