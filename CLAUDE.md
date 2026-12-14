@@ -342,7 +342,7 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    `docs/schedule_detail.toml` first if a row needs to move), commit the plan file with both
    outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
    the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
-   index.html, schedule.json, anim/) at its `visualizer_url`. The detail carries
+   index.html, schedule.json, anim/, gnome/, map/) at its `visualizer_url`. The detail carries
    dates and dependencies only, never status. In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
