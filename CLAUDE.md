@@ -5399,7 +5399,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
-  mechanic. Not started.
+  mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
+  `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
+  Researched with sources (EQEmu's weather code, WoW's `SMSG_WEATHER` and TrinityCore's drift,
+  SWGEmu's damaging storms, M&M's roadmap, FFXI's elemental weather): the classic games kept
+  weather cosmetic for years. Proposed: server-owned weather per region (about four), drifting
+  every 10 real minutes on server RNG, one appended `Weather` message; slice 1 cosmetic (the
+  look round the camera, EQ's chat lines, dry under roofs, a GM tool), effects later as server
+  rules (spells, wind on arrows, weather spawns, storms that hurt with shelter judged by the
+  obstacle ceiling). Found: the server has no date or season, and `world_calendar.md`'s time
+  scale is stale against the 20-minute game day.
 - [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
   the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
