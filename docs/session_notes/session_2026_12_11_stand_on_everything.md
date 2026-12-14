@@ -402,6 +402,46 @@ Greywood; it opens no way past the ridge (the walk-out, climb-out and pocket pro
 mob below the lip evades as below any cliff. No bridges yet: the two road crossings are fords.
 The Great Tor stays as it was; the old proposal (`coldrun_extension.md`) is superseded.
 
+## 15. Three bridges (2026-12-14)
+
+The user: "add some bridges, but make them interesting and make them structurable and visibly
+sound. The other bridge has gaps in the geometry." The old Eastrun bridge was a slab on three
+piers whose deck floated over its banks at both ends and whose piers stopped short of the bed.
+
+`scripts/zone/zone_bridges.gd` (new) builds every bridge in `ZoneLayout.BRIDGES` (new, with
+`TARN_BRIDGE`, `EASTRUN_BRIDGE`, `BARROW_BRIDGE` and a clearing each) out of closed solids. The
+deck is a run of slices along the axis, each a block from the deck's top down to what carries
+it: an arch's underside (an ellipse, sloped across the slice so the curve is smooth) or below
+the ground under a pier or an approach. The deck is level over the crown and steps down to the
+banks in even steps of at most 0.3 m (the server's step up is 0.5).
+
+- **The Tarn Bridge** (map 85, 340, over the Lower Coldrun): three arches, a refuge with a
+  cutwater off each side of both piers, parapets broken round the refuges, newels with caps.
+- **The Eastrun Bridge** (map 1260, 693): a humpback, one arch over the water, 4.5 m over
+  the river at its crown. Its first numbers left the arch too flat to build (0.54 m of rise
+  against the 0.6 minimum), so it came out solid; raised and fitted to the water.
+- **The Barrow Bridge** (map -125, -21): a covered timber span on two pointed stone piers,
+  truss walls (posts, a top chord, handrails, alternating braces), a gabled roof that holds the
+  camera, stone approaches.
+
+Drawn only: the voussoir rings and the string course. The decks, refuges and piers are floors
+(built standable); the parapets, newels and trusses are ordinary solids, stood on by the bake's
+own rule as a wall is (built standable, a newel's top at 1.2 m over the deck failed REACH and
+JUMP). The z-fight check found 101 places at first, three shapes: the end newels, parapets and
+deck slice sharing end faces; parapets and newels sharing their sunk undersides; the covered
+bridge's chord ending flush with its end posts. Fixed with named insets and sinks; 0 places.
+
+Checks: `check_standables` (31,072 tops, 544 built, 0 failures), `check_zone_zfight` (0),
+`check_zone_scenery`, all 26 client checks against `server-terrain`, the zone, obstacle, river,
+foam, swimming and standing probes; the server suite (575 unit, 223 world). Obstacles 44,349
+prisms (31,072 walk, 32,295 sight), hash `9fcf0750358c`; the terrain unchanged. Commits: client
+`520ee98`, server `0115779`, both on `feat/coldrun`, local. Renders:
+`F:/Projects/terrain_sample_renders/bridges_v5`.
+
+**Exploit lens:** every block a body can touch is a solid on both sides from one obstacle file;
+the decks are reachable floors by the standables proof; a mob that cannot follow a body onto a
+parapet evades as below any top. The road fords are unchanged.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
@@ -409,5 +449,5 @@ The Great Tor stays as it was; the old proposal (`coldrun_extension.md`) is supe
   (boot line `build="31b9238"`, the same hashes; merged, pushed and exported 2026-12-12, section 11). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.
-- **The Coldrun branch** (section 14) waits on the user's eye; shipping it ships the Great Tor
+- **The Coldrun branch** (sections 14 and 15) waits on the user's eye; shipping it ships the Great Tor
   and Enduring Breath with it (minimum client 0.6.0, a zip and a redeploy together).

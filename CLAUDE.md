@@ -5117,6 +5117,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   server test, all 26 client checks and every probe green. Waits on the user's eye; flagged: a
   fall from the gorge's lip lands on its dry bank (up to about 110 HP), 10 to 15 m off the north
   road, and the crossings are fords, not bridges.
+  **Three bridges BUILT 2026-12-14 on `feat/coldrun`, local** (user: "add some bridges, but make
+  them interesting and make them structurable and visibly sound. The other bridge has gaps in
+  the geometry"; client `520ee98`, server `0115779`; session note section 15; renders
+  `F:/Projects/terrain_sample_renders/bridges_v5`). `scripts/zone/zone_bridges.gd` builds each
+  out of closed solids that meet each other and the ground with no gap (the old Eastrun bridge's
+  deck floated over its banks): the Tarn Bridge, three stone arches with refuges; the Eastrun
+  Bridge, a stone humpback in place of the old slab; the Barrow Bridge, a covered timber span on
+  stone piers. Decks step at most 0.3 m; the decks, refuges and piers are floors, the parapets,
+  newels and trusses ordinary solids. Obstacles 44,349 prisms, hash `9fcf0750358c`; the suite
+  and all 26 checks green. The road fords are unchanged.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
