@@ -760,6 +760,9 @@ def write_notes(path, feet_y):
             fields.append('"over": "%s"' % clip["over"])
             if "strike" in clip:
                 fields.append('"strike_at": %.4f' % (clip["strike"] / clips.FPS))
+            if "hit" in clip:
+                # a hit taken: "light" or "hard"
+                fields.append('"hit": "%s"' % clip["hit"])
             if "hand" in clip:
                 # a swing: of the main hand or the off hand, and its share of that hand's swings
                 fields.append('"hand": "%s"' % clip["hand"])

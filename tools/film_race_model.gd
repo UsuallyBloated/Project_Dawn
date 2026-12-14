@@ -27,7 +27,8 @@ extends SceneTree
 # `--take combat` films the combat stance: taken up, swung from, run out of, turned in,
 # dropped, and another player's body taking it from a swing seen. `--take strike` films each
 # swing from the stance with its step (push off, step in, hop back), then auto-attack with the
-# swings picked at random.
+# swings picked at random. `--take hit` films him struck: light and hard, in the stance, a
+# flurry, mid-swing and on the run.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -648,6 +649,38 @@ func _take_strike() -> void:
 	await _move(1.0, 0.0, "auto-attack off")
 
 
+func _hit(hard: bool, seconds: float, speed: float, doing: String) -> void:
+	_animator.hit_taken(hard)
+	await _move(seconds, speed, doing)
+
+
+func _take_hit() -> void:
+	_first_from = SWING_FROM
+	_first_at = SWING_AT
+	await _move(1.0, 0.0, "standing")
+	_animator.variety = true
+	seed(3)
+	await _hit(false, 1.0, 0.0, "a light hit")
+	await _hit(false, 1.0, 0.0, "another")
+	await _hit(false, 1.0, 0.0, "another")
+	await _hit(true, 1.4, 0.0, "a hard hit")
+	_animator.set_combat(true)
+	await _move(1.0, 0.0, "in the combat stance")
+	await _hit(false, 1.0, 0.0, "a light hit in the stance")
+	await _hit(true, 1.4, 0.0, "a hard hit in the stance")
+	for i: int in 5:
+		await _hit(false, 0.25, 0.0, "a flurry of light hits, a quarter second apart")
+	await _move(1.0, 0.0, "the stance")
+	await _swing(false, 0.15, 0.0, "struck mid-swing: the swing keeps his arms", &"swing_r")
+	await _hit(true, 1.4, 0.0, "struck mid-swing: the swing keeps his arms")
+	_animator.set_combat(false)
+	await _move(0.6, RUN_SPEED, "running")
+	await _hit(false, 0.9, RUN_SPEED, "a light hit on the run")
+	await _hit(true, 1.2, RUN_SPEED, "a hard hit on the run")
+	await _move(1.0, 0.0, "standing")
+	_animator.variety = false
+
+
 func _take_swing() -> void:
 	_first_from = SWING_FROM
 	_first_at = SWING_AT
@@ -764,6 +797,8 @@ func _run() -> void:
 		await _take_combat()
 	elif _take == "strike":
 		await _take_strike()
+	elif _take == "hit":
+		await _take_hit()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

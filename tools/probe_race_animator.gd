@@ -1657,6 +1657,59 @@ func _run() -> void:
 	animator.set_combat(false)
 	await _move(body, own_way, 0.0, 0.5)
 
+	# A hit taken: a flinch laid over the body, light or hard; another light one gives way
+	# to it only once most of it has run, a hard one at once; a swing keeps the arms; dead
+	# there is none.
+	_check(str(clips.get("hit", {}).get("hit", "")) == "light" and str(clips.get("hit_b", {}).get("hit", "")) == "light"
+		and str(clips.get("hit_hard", {}).get("hit", "")) == "hard" and str(clips["hit"].get("over", "")) == "idle",
+		"the notes list two light flinches and a hard one, laid over the stand")
+	_check(RaceAnimator.is_hard_hit(10.0, 100.0) and not RaceAnimator.is_hard_hit(9.0, 100.0)
+		and not RaceAnimator.is_hard_hit(50.0, 0.0), "a hit of a tenth of the hit points or more is a hard one")
+	await _move(body, own_way, 0.0, 1.0)
+	animator.hit_taken()
+	await _move(body, own_way, 0.0, 0.1)
+	_check(animator.laid_over() == &"hit" and animator.current_clip() in [&"idle", &"combat"],
+		"struck, he flinches over the stand (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	var hit_at: float = animator._overlay.through()
+	animator.hit_taken()
+	await physics_frame
+	_check(animator._overlay.through() > hit_at, "a second light hit at once does not start the flinch over")
+	animator.hit_taken(true)
+	await physics_frame
+	_check(animator.laid_over() == &"hit_hard", "a hard hit takes over at once (%s)" % animator.laid_over())
+	await _move(body, own_way, 0.0, 1.2)
+	_check(animator.laid_over() == &"", "the flinch over, nothing is laid over him (%s)" % animator.laid_over())
+	animator.swing()
+	await physics_frame
+	animator.hit_taken(true)
+	await physics_frame
+	_check(animator.laid_over() == &"swing_r", "struck mid-swing, the swing keeps his arms (%s)" % animator.laid_over())
+	await _move(body, own_way, 0.0, 1.2)
+	await _move(body, own_way, 5.0, 0.8)
+	animator.hit_taken()
+	await physics_frame
+	_check(animator.laid_over() == &"hit" and animator.current_clip() == &"run",
+		"struck on the run, the flinch is laid over the run (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	await _move(body, own_way, 0.0, 1.0)
+	animator.variety = true
+	var hit_kinds: Dictionary = {}
+	for _i: int in 40:
+		animator._overlay.stop(0.001)
+		await physics_frame
+		await physics_frame
+		animator.hit_taken()
+		hit_kinds[animator.laid_over()] = true
+	_check(hit_kinds.has(&"hit") and hit_kinds.has(&"hit_b") and not hit_kinds.has(&"hit_hard"),
+		"light hits pick both light flinches, never the hard one (%s)" % [hit_kinds.keys()])
+	animator.variety = false
+	await _move(body, own_way, 0.0, 1.0)
+	animator.died()
+	animator.hit_taken(true)
+	await physics_frame
+	_check(animator.laid_over() == &"", "dead, he does not flinch (%s)" % animator.laid_over())
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
+
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
 	quit(1 if _fails > 0 else 0)

@@ -3384,6 +3384,59 @@ def key_over(tables, frames):
     return key
 
 
+# ---- laid over the body: a hit taken -------------------------------------------------------
+# The user, 2026-12-12, the hit reaction: he flinches when he is struck. Laid over whatever the
+# legs are doing, as a swing is. The chest is knocked back and turned, the head snaps back and
+# comes forward past where it was, the arms are jerked out late and each its own way, and
+# everything settles back into the stand. Two light ones, struck from his left and from his
+# right, picked at random so a run of blows is not one jerk over and over; and a hard one for a
+# blow that takes a big bite out of him: knocked further, the arms flung, and the head shaken
+# as he gathers himself.
+HIT_FRAMES = 12
+HIT = {                       # struck from his left: turned to his right
+    "chest": [(0, 0.0), (2, -9.0), (5, 3.0), (8, -1.0), (12, 0.0)],
+    "twist": [(0, 0.0), (2, -7.0), (5, 2.0), (8, -1.0), (12, 0.0)],
+    "nod": [(0, 0.0), (2, -12.0), (5, 5.0), (8, -1.5), (12, 0.0)],
+    "tilt": [(0, 0.0), (2, 6.0), (6, -2.0), (12, 0.0)],
+    "look": [(0, 0.0), (3, 6.0), (7, -1.0), (12, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (2, -14.0), (5, 3.0), (8, -2.0), (12, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (2, 18.0), (6, 4.0), (12, 0.0)],
+    ("L", "swing"): [(0, 0.0), (3, 8.0), (6, -3.0), (12, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, -10.0), (6, 3.0), (9, -1.0), (12, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 25.0), (7, 6.0), (12, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (3, -6.0), (7, 2.0), (12, 0.0)],
+}
+HIT_B = {                     # struck from his right: turned to his left, the right arm the one flung
+    "chest": [(0, 0.0), (2, -8.0), (5, 2.0), (9, -1.0), (12, 0.0)],
+    "twist": [(0, 0.0), (2, 8.0), (5, -2.5), (9, 0.5), (12, 0.0)],
+    "nod": [(0, 0.0), (2, -10.0), (5, 6.0), (8, -1.0), (12, 0.0)],
+    "tilt": [(0, 0.0), (2, -7.0), (6, 2.0), (12, 0.0)],
+    "look": [(0, 0.0), (3, -5.0), (7, 2.0), (12, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (2, -16.0), (5, 2.0), (9, -1.5), (12, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (2, 14.0), (6, 3.0), (12, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, 10.0), (6, -2.0), (12, 0.0)],
+    ("L", "swing"): [(0, 0.0), (3, -12.0), (7, 3.0), (9, -2.5), (12, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (2, 10.0), (4, 30.0), (8, 5.0), (12, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (3, -5.0), (6, 2.0), (9, -2.5), (12, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (4, 6.0), (8, -1.0), (12, 0.0)],
+}
+HIT_HARD_FRAMES = 20
+HIT_HARD = {
+    "chest": [(0, 0.0), (3, -16.0), (7, 5.0), (11, -2.0), (15, 1.0), (20, 0.0)],
+    "twist": [(0, 0.0), (3, -14.0), (8, 4.0), (12, -1.5), (20, 0.0)],
+    "nod": [(0, 0.0), (3, -20.0), (7, 8.0), (11, -2.0), (20, 0.0)],
+    "tilt": [(0, 0.0), (3, 10.0), (8, -3.0), (20, 0.0)],
+    "look": [(0, 0.0), (3, 7.0), (8, -2.0), (11, 6.0), (14, -5.0), (17, 2.0), (20, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (2, -12.0), (4, -30.0), (8, 4.0), (12, -4.0), (16, 2.5), (20, 0.0)],
+    ("L", "swing"): [(0, 0.0), (3, 12.0), (5, 20.0), (9, -4.0), (13, 3.0), (17, -2.5), (20, 0.0)],
+    ("L", "elbow"): [(0, 0.0), (3, 18.0), (5, 30.0), (9, 4.0), (14, 8.0), (20, 0.0)],
+    ("R", "swing"): [(0, 0.0), (3, -12.0), (5, -25.0), (9, 4.0), (13, -3.0), (17, 2.5), (20, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (4, -18.0), (8, 2.0), (12, -3.0), (16, 2.5), (20, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (3, 20.0), (6, 40.0), (10, 8.0), (14, 12.0), (20, 0.0)],
+    ("R", "wrist"): [(0, 0.0), (4, -18.0), (8, 6.0), (20, 0.0)],
+}
+
+
 # ---- laid over the body: a cast -------------------------------------------------------------
 # While a spell's bar runs he holds his hands up in front of his chest and works them: each
 # hand goes round a small circle of its own, the left higher and further forward than the
@@ -3588,6 +3641,12 @@ CLIPS = {
         "key": key_step(SWING_L_FRAMES, "thrust"), "kind": "step", "step_for": "swing_l", "step_kind": "thrust"},
     "step_l_hook": {"frames": SWING_L_HOOK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
         "key": key_step(SWING_L_HOOK_FRAMES, "hook"), "kind": "step", "step_for": "swing_l_hook", "step_kind": "hook"},
+    "hit": {"frames": HIT_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+            "key": key_over(HIT, HIT_FRAMES), "kind": "over", "over": "idle", "hit": "light"},
+    "hit_b": {"frames": HIT_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+              "key": key_over(HIT_B, HIT_FRAMES), "kind": "over", "over": "idle", "hit": "light"},
+    "hit_hard": {"frames": HIT_HARD_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
+                 "key": key_over(HIT_HARD, HIT_HARD_FRAMES), "kind": "over", "over": "idle", "hit": "hard"},
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_cast, "kind": "over", "over": "idle"},
     "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,

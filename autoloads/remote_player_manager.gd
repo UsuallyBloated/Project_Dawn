@@ -260,6 +260,8 @@ func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int)
 			# the only word of it on the wire.
 			if amount > 0 and players[0].has_method("stand"):
 				players[0].stand()
+			if players[0].has_method("show_hit"):
+				players[0].show_hit(amount)
 		if attacker >= RemoteEnemyManager.ENEMY_ID_BASE:
 			var attacker_node: Node = RemoteEnemyManager.get_enemy(attacker)
 			var attacker_name := ""
@@ -291,6 +293,7 @@ func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int)
 	var rp = _by_id.get(target)
 	if rp != null and is_instance_valid(rp):
 		DamageNumbers.spawn_damage(rp.global_position, amount, crit)
+		rp.show_hit(amount)
 		# PvP outgoing: if this Hit's attacker is us, log the strike
 		# against the target. Every outgoing "You hit X for N" line is
 		# written here, for players and mobs alike, so the number is the

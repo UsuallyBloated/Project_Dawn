@@ -75,6 +75,9 @@ extends Node
 # mark `step_for` that swing is played under it, the back foot coming forward as
 # the blow lands and going back after; moving off cuts it short.
 #
+# A hit taken is laid over the same way (`hit_taken`): a flinch, light or hard,
+# unless the hands are busy swinging or casting.
+#
 # A cast is laid over the same way, in two parts: while the spell's bar runs
 # the hands work in front of the chest (`cast_begun`, a loop that goes on until
 # it is told otherwise), and as the spell goes off they are pushed out and come
@@ -117,6 +120,13 @@ const CLIP_SWING_MAIN: StringName = &"swing_r"
 const CLIP_SWING_OFF: StringName = &"swing_l"
 const HAND_MAIN: String = "main"
 const HAND_OFF: String = "off"
+# A hit that takes this share of the body's most hit points or more is a hard
+# one: the hard flinch. A light flinch in play gives way to another only once
+# HIT_RETAKE of it has run (a hard one at once), so a flurry of blows is not a
+# jitter. A flinch comes in over HIT_BLEND_IN seconds: it is a jolt.
+const HIT_HARD_SHARE: float = 0.1
+const HIT_RETAKE: float = 0.6
+const HIT_BLEND_IN: float = 0.04
 # Laid over too: the hands at work while a spell's bar runs, and the spell let go.
 const CLIP_CAST: StringName = &"cast"
 const CLIP_CAST_RELEASE: StringName = &"cast_release"
@@ -310,6 +320,8 @@ var _steps: Dictionary = {}
 # not the same one; with `variety` off it is always the first (for probes).
 var _swings: Dictionary = {HAND_MAIN: [], HAND_OFF: []}
 var variety: bool = true
+# The flinches ("light", "hard"), as the notes mark them.
+var _hits: Dictionary = {"light": [], "hard": []}
 # Swimming: the stroke and treading water (&"" for a model without them), the
 # stroke's metres a second at its own rate, and the surface's height on the
 # model above its soles. `_stroking` is whether the stroke is in play.
@@ -452,6 +464,10 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 					"leaves_at": float(facts.get("leaves_at", 0.0)),
 					"lands_at": float(facts.get("lands_at", 0.0)),
 				})
+	for clip: String in clips:
+		var hit: String = str((clips[clip] as Dictionary).get("hit", ""))
+		if player.has_animation(clip) and animator._hits.has(hit):
+			animator._hits[hit].append(StringName(clip))
 	for clip: String in clips:
 		var hand: String = str((clips[clip] as Dictionary).get("hand", ""))
 		if player.has_animation(clip) and animator._swings.has(hand):
@@ -640,6 +656,31 @@ func swing_seen() -> void:
 		_combat_hold = COMBAT_HOLD
 		_take_stand()
 	swing(offhand)
+
+
+## The body was struck: a flinch is laid over whatever the model is doing, the
+## hard one for a hard hit (`is_hard_hit`), a light one picked at random
+## otherwise. A swing or a cast in play keeps the arms (no flinch); dead or in
+## the water there is none.
+func hit_taken(hard: bool = false) -> void:
+	if _dead or _swimming or _overlay == null:
+		return
+	var pool: Array = _hits["hard"] if hard and not _hits["hard"].is_empty() else _hits["light"]
+	if pool.is_empty():
+		return
+	if _overlay.held():
+		var current: StringName = _overlay.clip()
+		if not (_hits["light"].has(current) or _hits["hard"].has(current)):
+			return
+		if not hard and _overlay.through() < HIT_RETAKE * _player.get_animation(current).length:
+			return
+	var clip: StringName = pool[0] if not variety or pool.size() == 1 else pool[randi() % pool.size()]
+	_overlay.play(clip, HIT_BLEND_IN)
+
+
+## Whether a hit of `amount` against a body of `max_hp` is a hard one.
+static func is_hard_hit(amount: float, max_hp: float) -> bool:
+	return max_hp > 0.0 and amount >= HIT_HARD_SHARE * max_hp
 
 
 ## Whether `clip` is one of the main hand's swings.

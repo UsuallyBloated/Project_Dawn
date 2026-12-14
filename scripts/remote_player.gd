@@ -251,6 +251,12 @@ func show_swing() -> void:
 	if _race_anim and not is_dead:
 		_race_anim.swing_seen()
 
+## This player took a hit of `amount` (RemotePlayerManager, from the server's
+## hit): the model flinches, hard for a big bite of its hit points. A corpse does not.
+func show_hit(amount: int) -> void:
+	if _race_anim and not is_dead and amount > 0:
+		_race_anim.hit_taken(RaceAnimator.is_hard_hit(amount, max_hp))
+
 ## The jump relay's cue. The arc is in the Positions, a moment behind the cue
 ## (the interpolation's delay), so the race model's jump starts when the body
 ## is seen to rise (`_follow_jump`). A corpse does not jump.

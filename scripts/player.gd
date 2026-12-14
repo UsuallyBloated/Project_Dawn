@@ -1255,6 +1255,13 @@ func _on_auto_attack_model(on: bool) -> void:
 		_race_anim.set_combat(on)
 
 
+# The race model flinches at a hit the server says landed on us
+# (RemotePlayerManager), hard for a big bite of our hit points.
+func show_hit(amount: int) -> void:
+	if _race_anim and amount > 0:
+		_race_anim.hit_taken(RaceAnimator.is_hard_hit(amount, PlayerStats.max_hp))
+
+
 func _on_swung_model(is_offhand: bool) -> void:
 	if _race_anim:
 		_race_anim.swing(is_offhand)
