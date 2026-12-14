@@ -220,6 +220,11 @@ func _arches(bridge: Dictionary, runs: Array) -> Array:
 		var crown := top_min - RING
 		if crown - spring >= MIN_RISE:
 			out.append([a, b, spring, crown])
+		else:
+			# Said aloud, since the bridge still builds (solid where the arch
+			# was meant to be) and only a render would show it.
+			push_warning("%s: the arch from %.1f to %.1f rises %.2f m, under MIN_RISE (%.1f); built solid. Raise crown_over or narrow the arch." \
+				% [bridge["name"], a, b, crown - spring, MIN_RISE])
 	return out
 
 

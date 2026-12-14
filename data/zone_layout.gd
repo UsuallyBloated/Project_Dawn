@@ -128,7 +128,7 @@ const ROADS := [
 		Vector2(SQUARE_EDGE, 0), Vector2(TOWN_HALF, 0), Vector2(GATE_RUNOUT, 0), Vector2(280, 10), Vector2(470, -30), Vector2(680, -150), Vector2(900, -290),
 		Vector2(1120, -300), Vector2(1300, -400), Vector2(1390, -640), Vector2(1620, -760), EAST_DOOR]},
 	{"name": "the north road", "width": 6.0, "points": [
-		# East of Bat Hollow, fording the Tarnrun, through the pass (it is 60 m
+		# East of Bat Hollow, over the Tarnrun by the Tarn Bridge, through the pass (it is 60 m
 		# wide) along its east side above the Coldrun's gorge, then east round
 		# the Broken Crypt's bowl and up the arm to the door.
 		Vector2(0, SQUARE_EDGE), Vector2(0, TOWN_HALF), Vector2(0, GATE_RUNOUT), Vector2(70, 250), Vector2(100, 430), Vector2(50, 610), Vector2(PASS_ROAD_X, 730), Vector2(PASS_ROAD_X, 770),
