@@ -5102,6 +5102,21 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `tools/author_great_tor.gd` and held by `tools/check_great_tor_stairs.gd`. Waits on the
   user's eye on the shape and the numbers (the scale, the site, the lean, the stairs per
   cliff). Not shipped; it would ride a zip and a redeploy with the minimum client raised.
+  **The Coldrun across the zone, BUILT 2026-12-14 on `feat/coldrun` in both repos** (from
+  `feat/great-tor`, so it carries the Great Tor and Enduring Breath; client `386fffd`, server
+  `b913af3`, local, nothing shipped; user: "Coldrun should run by or through the town. Likely
+  accross the entire zone", then "raise the town 10m, the gorge through the pass sounds cool,
+  yes to the east branch"; session note `session_2026_12_11_stand_on_everything.md` section 14;
+  renders `F:/Projects/terrain_sample_renders/coldrun_v1`). The town on a 10 m rise
+  (`TOWN_LEVEL` on both sides, a lockstep pair; the starter spawn on it); the Coldrun from the
+  north door through the Greywood, a gorge up to about 30 m deep down the pass's west side, and
+  rapids to the Meeting Pool, then the Lower Coldrun past the town to the Town Mere; the old
+  Coldrun renamed the Eastrun, the Merebeck into Scar Tarn (now 19 m), the Tarnrun to the
+  Meeting Pool; the north road on the pass's east side (`PASS_ROAD_X`), fords where the roads
+  cross. Terrain hash `105bf318e7ec`, obstacles `3ffd9eb11248`; minimum client 0.6.0. Every
+  server test, all 26 client checks and every probe green. Waits on the user's eye; flagged: a
+  fall from the gorge's lip lands on its dry bank (up to about 110 HP), 10 to 15 m off the north
+  road, and the crossings are fords, not bridges.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);

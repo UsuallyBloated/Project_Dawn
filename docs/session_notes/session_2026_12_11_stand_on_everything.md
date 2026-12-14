@@ -354,6 +354,54 @@ feature branch, merged, exported or deployed.
   are Unreal only; Fab's license summary allows use outside Unreal. They clash with the
   low-poly look as they come.
 
+## 14. The Coldrun across the zone, the town on a rise (2026-12-14)
+
+The user, in the morning: "Coldrun should run by or through the town. Likely accross the
+entire zone", then on the plan: "raise the town 10m, the gorge through the pass sounds cool,
+yes to the east branch." Built on `feat/coldrun` in both repos, from `feat/great-tor` (so it
+carries the Great Tor and Enduring Breath): client `386fffd`, server `b913af3`, local, nothing
+pushed, merged, exported or deployed. Renders: `F:/Projects/terrain_sample_renders/coldrun_v1`.
+
+- **The town on a rise.** The town was the lowest ground in the zone, on the floor at 0,
+  which nothing is dug below, so no river could run past it. It now stands 10 m up
+  (`town_level` and a 450 m rise in `terrain_features.toml`; `ZoneLayout.TOWN_LEVEL` and the
+  server's `world::TOWN_LEVEL`, a new lockstep pair; the starter spawn stands on it). The six
+  NPC nodes in `world.tscn` stand at 10.
+- **The waters.** The Coldrun: from a spring under the north door through the Greywood's west
+  side, down the pass's west half in a gorge up to about 30 m deep (walls of rock: a per-point
+  bank blend, new in the author), then in rapids to **the Meeting Pool** north-west of the
+  town; **the Lower Coldrun** on past the west wall to **the Town Mere**. The east branch: the
+  old Coldrun is **the Eastrun**; **the Merebeck** drains Coldrun Mere into Scar Tarn, which is
+  lowered from 29 to 19 m; **the Tarnrun** leaves the tarn in a cut south of the Meadow Tor and
+  crosses the meadows to the Meeting Pool. Levels came from a scratch planner (kept in the
+  session's scratchpad, not the repo): the taut line under the ground, pulled three quarters
+  of the way up to it so the gorge is shallower, the corners rounded.
+- **Roads.** The north road keeps to the pass's east side (`PASS_ROAD_X` 15) and fords the
+  Tarnrun at map (85, 340); the barrow track fords the Lower Coldrun at (-125, -20). The
+  pass's braziers and old stones stand on the road's verges (two had been left in the gorge).
+- **Smaller changes.** The server takes rivers 20 to 40 m wide (a channel needs two cells), so
+  the Merebeck and the Tarnrun are 20. Three rocks moved off the new channels (two by the north
+  door; the Tarnrun goes round the Meadow Tor instead). Foam marks the foot of each run of
+  rapids, not every steep reach, and the shader takes 16 spots (12 used). Skeletons draw from
+  all sixteen races in every cell: the race #4 skeleton's few spots went under water and the
+  scenery check, which wants every model to grow somewhere, caught it.
+- **Tests.** The server's town tests hold the town flat at its level; the integration
+  harness's default plate stands at the town's level, so the town's people stand on it; tests
+  written for a ground at 0 with nothing near the town take `start_on_the_floor`, and the
+  obstacle tests stand their solids on a plate at 0. Whole server suite green (575 unit, 223
+  world, the rest), fmt and clippy clean; all 26 client checks; every probe (the
+  interpolation probe failed once and passed three reruns, a timing flake). Minimum client
+  **0.6.0** on both sides (a 0.5.1 build draws the town 10 m under the server's).
+- **Hashes.** Terrain `105bf318e7ec`; obstacles 44,050 prisms, `3ffd9eb11248`.
+
+**For the user's eye (exploit lens included):** a fall from the gorge's lip lands on its dry
+bank, not the water (the deep water is the middle 12 m), so it costs what the height costs, up
+to about 110 HP at the deepest: a hazard 10 to 15 m from the north road, which a low-level
+character can die of. A body in the gorge swims or wades out downstream or up into the
+Greywood; it opens no way past the ridge (the walk-out, climb-out and pocket proofs pass). A
+mob below the lip evades as below any cliff. No bridges yet: the two road crossings are fords.
+The Great Tor stays as it was; the old proposal (`coldrun_extension.md`) is superseded.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
@@ -361,3 +409,5 @@ feature branch, merged, exported or deployed.
   (boot line `build="31b9238"`, the same hashes; merged, pushed and exported 2026-12-12, section 11). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.
+- **The Coldrun branch** (section 14) waits on the user's eye; shipping it ships the Great Tor
+  and Enduring Breath with it (minimum client 0.6.0, a zip and a redeploy together).
