@@ -35,6 +35,7 @@ hours_per_week = 30
 minutes_per_checklist_row = 6
 stale_checklist_days = 30
 published_url = "https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM"
+visualizer_url = "https://claude.ai/artifact/QFB8w9MDU12edBdtSzfZ84"
 plan_file = "docs/playtest_notes/door_master_checklist.md"
 milestones_note = "Placed by working forward from December 14: the build frozen first so nothing is tested twice, the one-seat sheets over the holidays, the two-seat sheet on the final zip, and four quiet days before the door."
 model_note = "Every build row names the Claude model it runs on. Prices are Anthropic's list prices per million tokens, from the claude-api reference (cached 2026-11-03): Claude Fable 5.2 costs twice what Claude Opus 5.5 costs, for input and for output alike. The rule: Opus by default; Fable where a wrong first design costs a rebuild or opens an exploit; for the largest jobs, Fable writes the plan and Opus builds from it. Judge the cost per finished job, not per token: a cheaper session that has to build something twice is not cheaper."

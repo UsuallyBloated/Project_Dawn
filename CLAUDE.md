@@ -340,7 +340,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    `docs/session_notes/README.md`. If the session changed a To-Do status or a checklist,
    regenerate the planner's week-by-week detail: `python tools/schedule_detail.py` (edit
    `docs/schedule_detail.toml` first if a row needs to move), commit the plan file with both
-   outputs, and republish the page at the link recorded in the plan file. The detail carries
+   outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
+   the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
+   index.html, schedule.json, anim/) at its `visualizer_url`. The detail carries
    dates and dependencies only, never status. In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
@@ -419,6 +421,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   from `docs/schedule_detail.toml` by `tools/schedule_detail.py`: one row per checklist sitting,
   build step, redeploy, decision or friend session, with owner, needs and dependencies. Dates
   only, never status; every row names the checklist or To-Do entry its status lives in.
+  **The animated view of the same plan** → `docs/schedule_visualizer/index.html` ("Road to the
+  door"): the plan's weeks and lanes, a this-week panel with each step's slack, the path to the
+  door, and the road before the plan from the session index and the To-Do's deploy lines. Its
+  data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
+  `schedule_detail.py` run.
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.

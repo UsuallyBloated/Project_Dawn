@@ -34,6 +34,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+import schedule_visualizer_data
+
 REPO = Path(__file__).resolve().parents[1]
 PLAN = REPO / "docs" / "schedule_detail.toml"
 OUT_MD = REPO / "docs" / "schedule_detail.md"
@@ -281,7 +283,10 @@ def main() -> int:
     OUT_MD.write_text(render_md(ctx), encoding="utf-8", newline="\n")
     OUT_HTML.write_text(render_html(ctx), encoding="utf-8", newline="\n")
 
+    viz = schedule_visualizer_data.write(ctx, LANES, LANE_LABEL, LANE_WHO)
+
     print(f"schedule_detail: wrote {OUT_MD.relative_to(REPO)} and {OUT_HTML.relative_to(REPO)}")
+    print(f"  and {viz.relative_to(REPO)} (republish the visualizer at meta.visualizer_url)")
     print(f"  reconciled {today}, repo {head}: {len(rows)} rows across {len(weeks)} weeks; "
           f"verification debt {debt_rows} open rows in {debt_files} checklists "
           f"({debt_two_seat} need a second seat); build lane {build_days:g} Claude days "

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to the door</title>
+<meta name="claude:search" content="An interactive map of the Project Dawn friends-build schedule: every planned step laid out by week and by lane (decide, build, operate, verify, people), with milestones and the door at the end. A this-week panel lists what is due now with each step's slack before the door moves. Hover or tap a step to light up the chain of steps it waits on and the steps that wait on it, trace the path to the door, search, and read each step's full entry. It also lays out the road so far, one card per work session with the server deploys flagged. Animated throughout: a dawn sky with a gnome walking the road to a glowing door, light flowing along the links, a comet that walks the longest chain, and a torch-lit door that knocks. A night-to-dawn swimlane timeline, like a Gantt chart or a dependency map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1716;--s1:#11201f;--s2:#172b29;--line:#26403d;--ink:#e9efe9;--mut:#a3b5b0;--dawn:#ffb38a;--rose:#ff8a6b;
+--decide:#d28e05;--build:#338ced;--operate:#e76624;--verify:#9887ef;--people:#00a888}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:19px}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.hero{background:radial-gradient(ellipse 60% 120% at 100% 0%,rgba(255,138,107,.22),transparent 60%),linear-gradient(180deg,#081211,var(--bg));padding-bottom:12px}
+.lede{color:var(--mut);max-width:68ch;margin:12px 0 0}
+.figs{display:flex;flex-wrap:wrap;gap:8px 36px;margin-top:22px;max-width:760px}
+.fig b{display:block;font:600 clamp(28px,3.4vw,40px)/1 Cinzel,Georgia,serif;color:var(--dawn)}
+.fig span{color:#dfe7e3;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+input[type=search]{font:16px Inter,sans-serif;background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:min(100%,280px)}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:0}
+button.on{background:#3a2620;border-color:var(--rose)}
+.scroll{overflow-x:auto}
+#tl{position:relative;display:grid;
+ background:linear-gradient(90deg,#0a1514 0%,#10201e 55%,#2a221d 88%,#4a2c22 100%);border:1px solid var(--line);border-radius:14px}
+#tl>div{border-left:1px solid rgba(255,255,255,.05);padding:8px}
+#tl .lab{border-left:0;position:sticky;left:0;z-index:4;background:#0c1817;box-shadow:6px 0 10px -4px rgba(0,0,0,.6)}
+.wk{cursor:pointer;border-bottom:1px solid var(--line)}
+.wk b{display:block;font:600 15px Cinzel,Georgia,serif}
+.wk span{font-size:13px;color:var(--mut)}
+.wk.hl,.cell.hl{background:rgba(255,179,138,.07)}
+.ms{position:relative;min-height:58px;border-bottom:1px solid var(--line)}
+.flag{position:relative;font-size:13px;line-height:1.3;padding:9px 0 2px 10px;margin-bottom:8px;border-left:2px solid var(--dawn);color:var(--ink)}
+.flag em{display:block;font-style:normal;color:var(--dawn);font-size:13px}
+.lab b{display:block;font-size:15px}
+.lab span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.cell{display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;min-height:62px;border-top:1px solid rgba(255,255,255,.04)}
+.tok{all:unset;box-sizing:border-box;cursor:pointer;font:600 13px/1 Inter,sans-serif;min-width:38px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;
+ color:var(--ink);background:color-mix(in srgb,var(--c) 30%,#0c1716);border:1.5px solid var(--c);position:relative;z-index:2;transition:opacity .15s,transform .15s}
+.tok.t{background:transparent;border-style:dashed}
+.tok.ck::after{content:"";position:absolute;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--dawn);border:2px solid var(--bg)}
+.tok:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
+#tl.dim .tok:not(.lit){opacity:.18}
+.tok.lit{transform:scale(1.08)}
+.tok.sel{box-shadow:0 0 0 3px var(--dawn)}
+.door{grid-row:1/span 7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;border-left:1px solid rgba(255,179,138,.3)!important}
+.door svg{width:76px;height:auto}
+.door b{font:700 17px Cinzel,Georgia,serif;color:var(--dawn)}
+.door span{font-size:13px;color:#f3d6c4}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+#links path{fill:none;stroke-width:1.6}
+#links line{stroke:var(--dawn);stroke-opacity:.28;stroke-dasharray:3 5}
+#links line.dep{stroke:#7fd4b8}
+#links line.now{stroke:#fff;stroke-opacity:.55;stroke-dasharray:none}
+#links circle{fill:var(--dawn)}#links circle.dep{fill:#7fd4b8}#links circle.now{fill:#fff}
+.hint{color:var(--mut);font-size:14px;margin:10px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--mut);margin-top:6px}
+.key i{display:inline-block;width:22px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1.5px solid var(--mut)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--s1);border-left:1px solid var(--line);z-index:20;overflow-y:auto;padding:22px 22px 40px;
+ transform:translateX(105%);transition:transform .2s;box-shadow:-20px 0 40px rgba(0,0,0,.4)}
+#drawer.open{transform:none}
+#drawer .x{position:absolute;top:12px;right:12px}
+.dhead{display:flex;gap:10px;align-items:center;margin:4px 48px 10px 0;flex-wrap:wrap}
+.pill{font:600 13px Inter;padding:4px 10px;border-radius:999px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 25%,transparent)}
+.what{font-size:17px;margin:6px 0 16px}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 12px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0}
+dd ul{margin:0;padding-left:18px}
+.idl{all:unset;cursor:pointer;font-weight:600;border-bottom:1px solid var(--line);margin-right:8px;display:inline-block;padding:4px 0}
+.idl:focus-visible{outline:2px solid var(--dawn)}
+.note{margin-top:14px;font-size:14px;color:#f3d6c4;background:#2a1e18;border:1px solid #5a3a2c;border-radius:10px;padding:10px 12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:18px}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar .tr{height:18px;background:var(--s2);border-radius:4px}
+.bar .fl{height:100%;border-radius:4px;min-width:2px}
+.bar b{text-align:right;font-weight:600}
+.sub{color:var(--mut);font-size:14px;margin:-6px 0 10px}
+.strip{position:relative;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.strip>article{flex:0 0 min(330px,84%);scroll-snap-align:start;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:18px;cursor:pointer}
+.strip>article:hover{border-color:var(--mut)}
+.strip>article.plan{border-color:#5a4436}
+.strip h3{margin:4px 0 8px}
+.strip .r{color:var(--dawn);font-size:13px}
+.strip p{font-size:15px;color:#cdd8d4;margin:0 0 12px}
+.cnt{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
+.cnt i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.nav{display:flex;gap:8px;justify-content:space-between;align-items:end;flex-wrap:wrap}
+details{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:14px}
+summary{cursor:pointer;font:600 18px Cinzel,Georgia,serif;min-height:30px}
+details p,details li{font-size:15px;color:#cdd8d4}
+.risk{border-top:1px solid var(--line);padding:10px 0}
+.risk b{display:block}
+footer{color:var(--mut);font-size:13px}
+#load{color:var(--mut)}
+.hero{position:relative;overflow:hidden;min-height:clamp(360px,44vw,540px)}
+.hero>.in{position:relative;z-index:1}
+.hero h1,.hero .lede,.fig{text-shadow:0 1px 12px #081211,0 0 3px #081211,0 0 2px #081211}
+#tl.boot .tok{animation:lamp .6s cubic-bezier(.2,.9,.3,1.35) both;animation-delay:var(--d,0ms)}
+@keyframes lamp{0%{opacity:0;transform:translateY(8px) scale(.4)}55%{opacity:1}100%{opacity:1;transform:none}}
+.tok.pop{animation:pop .55s ease-out}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1.08)}}
+.flag::before{content:"";position:absolute;left:0;top:0;width:12px;height:8px;background:var(--rose);clip-path:polygon(0 0,100% 50%,0 100%);transform-origin:0 50%;animation:wave 2.6s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:skewY(-9deg) scaleX(1)}50%{transform:skewY(9deg) scaleX(.82)}}
+.bar .fl{width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.door{padding:0!important;overflow:hidden}
+#tl .wk.pw{background:rgba(255,179,138,.06)}
+.wk.pw span{color:#f3d6c4}
+.hcol{background:rgba(255,179,138,.02)}
+.plog{display:flex;flex-direction:column;gap:8px;background:rgba(255,179,138,.035)}
+.logc{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:#1b2422;border:1px solid #4a3a30;border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.35;position:relative;z-index:2;transition:opacity .15s,border-color .15s}
+.logc:hover{border-color:var(--dawn)}
+.logc:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
+.logc em{display:block;font-style:normal;color:var(--dawn)}
+.logc i{display:inline-block;font-style:normal;margin-top:6px;color:#0b1716;background:#7fd4b8;border-radius:999px;padding:1px 8px}
+#tl.boot .logc{animation:lamp .6s cubic-bezier(.2,.9,.3,1.35) both;animation-delay:var(--d,0ms)}
+#tl.dim .logc:not(.lit){opacity:.22}
+.flag.dep{border-left-color:#7fd4b8;padding-top:2px}.flag.dep::before{display:none}.flag.dep em{display:inline;margin-right:5px}.flag.dep::before{background:#7fd4b8}.flag.dep em{color:#7fd4b8}
+.flag.now{border-left-color:#fff}.flag.now::before{background:#fff}.flag.now em{color:#fff}
+.nowgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.nowgrid .side{display:grid;gap:16px;align-content:start}
+@media(max-width:820px){.nowgrid{grid-template-columns:minmax(0,1fr)}}
+.nl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.nl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.nl p{margin:0;font-size:15px}
+.nl.small p{font-size:14px;color:#cdd8d4}
+.nl .meta{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.np{all:unset;cursor:pointer;font:600 13px/1 Inter,sans-serif;min-width:38px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;color:var(--ink);background:color-mix(in srgb,var(--c) 30%,#0c1716);border:1.5px solid var(--c)}
+.np:focus-visible{outline:2px solid var(--dawn);outline-offset:2px}
+.sl{display:inline-block;margin-top:6px;font-size:13px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.sl.crit{border-color:var(--rose);color:#ffd1c2;background:#3a1f19}
+#chain.walking{border-color:var(--dawn);color:var(--dawn)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){dl{grid-template-columns:1fr}dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+ <h1>The road to the door</h1>
+ <p class="lede" id="lede">Every step of the friends-build push, laid out week by week and lane by lane, with what each step waits on.</p>
+ <div class="figs" id="figs"><span id="load">Loading the plan…</span></div>
+</div></header>
+
+<section class="band" id="nowband" style="padding-bottom:8px"><div class="in">
+ <h2 id="nowh">This week</h2>
+ <div class="nowgrid" id="now"></div>
+ <p class="hint">Slack is how many days a step can slip before its deadline moves: the next step waiting on it, its milestone, or the door. It comes from the plan's own estimates; a Claude day is a day, and desk hours count against a 30-hour week.</p>
+</div></section>
+
+<section class="band" style="padding-top:18px"><div class="in">
+ <div class="ctl" role="toolbar" aria-label="Filters">
+  <input type="search" id="q" placeholder="Search steps, checklists, To-Do" aria-label="Search steps">
+  <span id="chips" style="display:contents"></span>
+  <button id="chain" aria-pressed="false">Trace the path to the door</button>
+  <button id="all" aria-pressed="false">Show every link</button>
+ </div>
+ <div class="scroll"><div id="tl"><svg id="links" aria-hidden="true"></svg></div></div>
+ <div class="key">
+  <span><i style="background:color-mix(in srgb,var(--build) 30%,#0c1716);border-color:var(--build)"></i>Committed step</span>
+  <span><i style="border-style:dashed"></i>Tentative: waits on an approval or a decision</span>
+  <span><i style="border-radius:50%;width:10px;height:10px;background:var(--dawn);border:0"></i>Has a checklist to run</span>
+ </div>
+ <p class="hint">Hover or tap a step to light the chain of steps it waits on and the steps waiting on it. Click or tap it for its whole entry.</p>
+</div></section>
+
+<section class="band" style="background:#0e1b1a"><div class="in">
+ <h2>Where the time goes, week by week</h2>
+ <div class="grid2">
+  <div class="card"><h3>Your hours at the desk</h3><p class="sub" style="margin-top:4px">Sittings, redeploys, exports, onboarding</p><div id="uh"></div></div>
+  <div class="card"><h3>Claude's build days</h3><p class="sub" style="margin-top:4px">Often unattended, on days you are away</p><div id="cd"></div></div>
+ </div>
+ <div id="models"></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <div class="nav"><h2>Week by week</h2><span><button id="prev" aria-label="Previous week">Previous</button> <button id="next" aria-label="Next week">Next</button></span></div>
+ <div class="strip" id="strip" tabindex="0" aria-label="Weeks"></div>
+</div></section>
+
+<section class="band" style="background:#0e1b1a"><div class="in">
+ <h2>After the door, the risks, and the words</h2>
+ <details open><summary>After the door</summary><div id="after"></div></details>
+ <details><summary>Risks the plan names</summary><div id="risks"></div></details>
+ <details><summary>Glossary</summary><div id="gloss"></div></details>
+</div></section>
+
+<footer class="band"><div class="in" id="foot">Read from docs/schedule_detail.toml. This page carries dates and dependencies only; whether a step passed lives in its checklist and the To-Do.</div></footer>
+
+<aside id="drawer" aria-label="Step details" aria-hidden="true"><button class="x" id="close">Close</button><div id="dbody"></div></aside>
+
+<script src="anim/sky.js"></script>
+<script src="anim/flow.js"></script>
+<script src="anim/door.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fd=d=>`${MON[d.getMonth()]} ${d.getDate()}`;
+const fdw=d=>`${DAY[d.getDay()]} ${fd(d)}`;
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const num=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(/\.0$/,'');
+
+let D,R={},deps={},kids={},lanes=[],weeks=[],off=new Set(),sel=null,mode=null,chainSet=null,chainArr=[],walkSet=null,showAll=false,query='';
+const HEX={decide:'#d28e05',build:'#338ced',operate:'#e76624',verify:'#9887ef',people:'#00a888'};
+const PD=window.PD||{};let flowApi=null,doorApi=null,walkCancel=null;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const safe=f=>{try{return f()}catch(e){console.warn(e);return null}};
+
+function start(){
+ const t=new Date();const today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+ lanes=D.lanes;weeks=D.weeks;const L=lanes.length;
+ for(const r of D.rows){R[r.id]=r;deps[r.id]=r.waits_on||[];kids[r.id]=kids[r.id]||[];for(const d of deps[r.id])(kids[d]=kids[d]||[]).push(r.id)}
+ const s0=pd(weeks[0].starts),end=add(pd(weeks[weeks.length-1].starts),6);
+ const logs=D.log||[],deps2=D.deploys||[];
+ const hf=pd(D.history_from||weeks[0].starts);
+ const mon=d=>add(d,-((d.getDay()+6)%7));
+ const fmtISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const inW=(ds,a)=>{const k=Math.round((pd(ds)-a)/864e5);return k>=0&&k<=6?k:-1};
+ // Every week column: the road before the plan (from the history start), the plan's own weeks, then any week past the plan up to today.
+ const cols=[];
+ for(let a=mon(hf);a<mon(s0);a=add(a,7))cols.push({id:'h'+cols.length,a,hist:'before the plan'});
+ weeks.forEach((w,i)=>cols.push({id:w.id,a:pd(w.starts),w,n:i+1}));
+ for(let a=add(pd(weeks[weeks.length-1].starts),7);a<=today;a=add(a,7))cols.push({id:'x'+cols.length,a,hist:'after the plan'});
+ const door=D.milestones.find(m=>m.paused)||[...D.milestones].sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();
+ const paused=D.meta.target_paused;
+ const uh=D.rows.filter(r=>/user/.test(r.who||'')).reduce((a,r)=>a+(r.hours||0),0);
+ const cd=D.rows.reduce((a,r)=>a+(r.days||0),0);
+ const seen=new Map();for(const r of D.rows)if(r.open_rows!=null)seen.set(r.checklist+'|'+(r.sections||[]).join(','),r.open_rows);
+ const ck=[...seen.values()].reduce((a,b)=>a+b,0);
+ $('#lede').textContent=`${D.rows.length} steps across ${weeks.length} weeks, ${fd(s0)} to ${fd(end)}, each in its week and lane with what it waits on, ${door.paused?`and the door's date paused${paused?', '+paused:''}`:`to the door on ${fdw(pd(door.date))}`}. Before them, the road so far: every sitting and server deploy since ${fd(hf)}.`;
+ $('#figs').innerHTML=[[D.rows.length,'steps planned'],[num(cd),'Claude build days'],[num(uh),'hours of your desk time'],[ck,'checklist rows still to run'],[logs.length,`sittings since ${fd(hf)}`],[deps2.length,`server deploys since ${fd(hf)}`]]
+  .map(([b,s])=>`<div class="fig"><b data-v="${esc(b)}">${calm?esc(b):'0'}</b><span>${esc(s)}</span></div>`).join('');
+ if(!calm){const t0=performance.now(),els=[...document.querySelectorAll('.fig b')];
+  const tick=t=>{const k=Math.min(1,(t-t0)/1600),e=1-(1-k)**3;for(const b of els){const v=Number(b.dataset.v);b.textContent=Number.isInteger(v)?String(Math.round(v*e)):num(Math.round(v*e*10)/10)}if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+ $('#chips').innerHTML=lanes.map(l=>`<button class="chip" id="lane-${l.id}" data-l="${l.id}" aria-pressed="true"><i style="background:var(--${l.id})"></i>${esc(l.label)}</button>`).join('');
+
+ // Timeline grid: row 1 weeks, row 2 milestones and deploys, then one row per lane, then the sittings row.
+ const tl=$('#tl');
+ tl.style.gridTemplateColumns=`132px ${cols.map(c=>c.hist?'minmax(170px,.9fr)':'minmax(150px,1fr)').join(' ')} 128px`;
+ tl.style.minWidth=(260+cols.reduce((a,c)=>a+(c.hist?170:150),0))+'px';
+ const DC=cols.length+2,SR=L+3;
+ const card=(l,li,d)=>{const live=deps2.filter(x=>l.text.includes(x.build));
+  return `<button class="logc" data-log="${li}" style="--d:${d}ms" title="${esc(l.head)}"><em>${esc(fdw(pd(l.date)))}</em>${esc(l.head)}${live.length?`<br><i>Reached players ${esc(fd(pd(live[live.length-1].date)))}</i>`:''}</button>`};
+ let h='<div class="lab" style="grid-row:1;grid-column:1;border-bottom:1px solid var(--line)"></div>';
+ h+=`<div class="lab ms" style="grid-row:2;grid-column:1"><b style="font-size:14px">Milestones</b><span>and server deploys</span></div>`;
+ lanes.forEach((l,li)=>{h+=`<div class="lab" data-lane="${l.id}" style="grid-row:${li+3};grid-column:1;border-top:1px solid rgba(255,255,255,.04)"><b style="color:var(--${l.id})">${esc(l.label)}</b><span>${esc(l.who)}</span></div>`});
+ h+=`<div class="lab" style="grid-row:${SR};grid-column:1;border-top:1px solid var(--line)"><b style="color:var(--dawn)">Sittings</b><span>what was built, from the session notes</span></div>`;
+ cols.forEach((c,ci)=>{const col=ci+2,range=`${fd(c.a)} to ${fd(add(c.a,6))}`;
+  h+=c.hist?`<div class="wk pw" data-w="${c.id}" style="grid-row:1;grid-column:${col}"><b>${esc(fd(c.a))}</b><span>to ${esc(fd(add(c.a,6)))}, ${c.hist}</span></div>`
+   :`<div class="wk" data-w="${c.id}" style="grid-row:1;grid-column:${col}"><b>Week ${c.n}</b><span>${esc(range)}</span></div>`;
+  // flags: milestones (grouped by date), deploys (grouped by date), today; stacked so none collide
+  const items=[];const byM={},byD={};
+  for(const m of D.milestones){if(m.paused||inW(m.date,c.a)<0)continue;(byM[m.date]=byM[m.date]||[]).push(m)}
+  for(const d of deps2){if(inW(d.date,c.a)<0)continue;(byD[d.date]=byD[d.date]||[]).push(d)}
+  for(const [ds,ms] of Object.entries(byM))items.push({ds,o:0,h:()=>`<div class="flag" data-f="${(inW(ds,c.a)+.5)/7}"><em>${esc(fdw(pd(ds)))}</em>${ms.map(m=>esc(m.name)).join('<br>')}</div>`});
+  for(const [ds,dd] of Object.entries(byD))items.push({ds,o:1,h:()=>`<div class="flag dep" data-f="${(inW(ds,c.a)+.5)/7}" title="${esc(dd.map(d=>`Server ${d.build} live ${d.time?d.time+' UTC':''}: ${d.head} (To-Do: ${d.entry})`).join('\n'))}"><em>${esc(fdw(pd(ds)))}</em>${dd.length>1?`${dd.length} deploys: ${esc(dd.map(d=>d.build).join(', '))}`:`${esc(dd[0].build)} live`}</div>`});
+  const k=Math.round((today-c.a)/864e5);if(k>=0&&k<=6)items.push({ds:fmtISO(today),o:2,h:()=>`<div class="flag now" data-f="${(k+.5)/7}"><em>Today</em>${esc(fdw(today))}</div>`});
+  items.sort((a,b)=>a.ds.localeCompare(b.ds)||a.o-b.o);
+  const fl=items.map(x=>x.h()).join('');
+  h+=`<div class="ms" data-w="${c.id}" style="grid-row:2;grid-column:${col};position:relative;border-bottom:1px solid var(--line)">${fl}</div>`;
+  const ls=logs.map((l,li)=>({l,li})).filter(x=>inW(x.l.date,c.a)>=0);
+  const cards=ls.map(({l,li},j)=>card(l,li,ci*110+j*60)).join('');
+  if(c.hist){h+=`<div class="cell hcol" data-w="${c.id}" style="grid-row:3/span ${L};grid-column:${col}"></div><div class="cell plog" data-w="${c.id}" style="grid-row:${SR};grid-column:${col};border-top:1px solid var(--line)">${cards||'<span style="color:var(--mut);font-size:13px">No sittings recorded this week</span>'}</div>`;return}
+  lanes.forEach((l,li)=>{const rs=D.rows.filter(r=>r.week===c.id&&r.lane===l.id);
+   h+=`<div class="cell" data-lane="${l.id}" data-w="${c.id}" style="grid-row:${li+3};grid-column:${col}">${rs.map((r,ri)=>`<button class="tok${r.tentative?' t':''}${r.checklist?' ck':''}" id="t-${esc(r.id)}" data-id="${esc(r.id)}" style="--c:var(--${l.id});--d:${ci*110+li*45+ri*22}ms" title="${esc(r.id+': '+r.what)}" aria-label="${esc(r.id+', '+l.label+': '+r.what)}">${esc(r.id)}</button>`).join('')}</div>`});
+  h+=`<div class="cell plog" data-w="${c.id}" style="grid-row:${SR};grid-column:${col};border-top:1px solid var(--line)">${cards}</div>`;
+ });
+ const past=!door.paused&&today>pd(door.date);
+ h+=`<div class="door" style="grid-column:${DC};grid-row:1/span ${L+3}"><b>${esc(door.name)}</b><span>${door.paused?'Date paused':esc(fdw(pd(door.date)))}</span></div>`;
+ tl.classList.add('boot');
+ tl.insertAdjacentHTML('beforeend',h);
+ setTimeout(()=>tl.classList.remove('boot'),cols.length*110+L*45+30*22+700);
+ if(PD.door)doorApi=safe(()=>PD.door.mount(tl.querySelector('.door'),{title:door.name,sub:door.paused?'Date paused':fdw(pd(door.date)),note:past?`Today, ${fd(today)}, is past it`:''}));
+ if(PD.flow)flowApi=safe(()=>PD.flow.mount(tl));
+ if(PD.sky)safe(()=>PD.sky.mount($('.hero')));
+ // open scrolled to today's week, or the plan's first week, with a little of the road before it in view
+ const focusCol=cols.find(c=>today>=c.a&&today<=add(c.a,6))||cols.find(c=>!c.hist);
+ requestAnimationFrame(()=>{const fi=cols.indexOf(focusCol),sc=tl.parentElement,fw=tl.querySelector(`.wk[data-w="${focusCol.id}"]`);if(!sc||!fw)return;const back=Math.max(0,Math.min(2,Math.floor((sc.clientWidth-132)/fw.offsetWidth)-2)),el=tl.querySelector(`.wk[data-w="${cols[Math.max(0,fi-back)].id}"]`);sc.scrollLeft=Math.max(0,el.offsetLeft-132)});
+
+ // Weekly load (the plan's weeks only: the road before it has no estimates)
+ const wl=weeks.map(w=>{const rs=D.rows.filter(r=>r.week===w.id);return{w,u:rs.filter(r=>/user/.test(r.who||'')).reduce((a,r)=>a+(r.hours||0),0),c:rs.reduce((a,r)=>a+(r.days||0),0)}});
+ const mu=Math.max(...wl.map(x=>x.u),1),mc=Math.max(...wl.map(x=>x.c),1);
+ const bars=(k,m,col,unit)=>wl.map(x=>`<div class="bar" title="${esc(`Week of ${fd(pd(x.w.starts))}: ${num(x[k])} ${unit}`)}"><span>${esc(fd(pd(x.w.starts)))}</span><div class="tr"><div class="fl" data-w="${x[k]/m*100}" style="background:${col}"></div></div><b>${esc(num(x[k]))}${unit==='hours'?' h':' d'}</b></div>`).join('');
+ $('#uh').innerHTML=bars('u',mu,'var(--dawn)','hours');
+ $('#cd').innerHTML=bars('c',mc,'var(--build)','days');
+ const grow=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.querySelectorAll('.fl').forEach((f,i)=>{f.style.transitionDelay=i*90+'ms';f.style.width=f.dataset.w+'%'});grow.unobserve(e.target)}},{threshold:.3});
+ document.querySelectorAll('.grid2 .card').forEach(c=>grow.observe(c));
+ if(D.models&&D.models.length)$('#models').innerHTML=`<h3 style="margin:26px 0 6px">Which Claude builds what</h3>${D.meta.model_note?`<p class="sub" style="margin:0 0 12px;max-width:80ch">${esc(D.meta.model_note)}</p>`:''}<div class="grid2">${D.models.map(m=>`<div class="card"><h3>${esc(m.model)}</h3><p class="sub" style="margin:4px 0 8px;color:var(--dawn)">${esc(m.price)} per million tokens</p><p style="margin:0 0 8px;font-size:15px">${esc(m.gets)}</p><p style="margin:0;font-size:14px;color:var(--mut)">${esc(m.why)}</p></div>`).join('')}</div>`;
+
+ // Week strip: the road before the plan, then the plan's weeks
+ $('#strip').innerHTML=cols.map(c=>{const ls=logs.filter(l=>inW(l.date,c.a)>=0),dd=deps2.filter(d=>inW(d.date,c.a)>=0);
+  const range=`${fd(c.a)} to ${fd(add(c.a,6))}`;
+  if(c.hist)return `<article data-w="${c.id}" tabindex="0"><span class="r">${esc(range)}, ${c.hist}</span><h3>${ls.length} sitting${ls.length===1?'':'s'}, ${dd.length} deploy${dd.length===1?'':'s'}</h3><p>${ls.length?esc(ls.map(l=>l.head).join('; '))+'.':'Nothing recorded in the session notes this week.'}</p>
+  <div class="cnt">${dd.map(d=>`<span><i style="background:#7fd4b8"></i>${esc(fd(pd(d.date)))}: server ${esc(d.build)}</span>`).join('')}</div></article>`;
+  const rs=D.rows.filter(r=>r.week===c.id);
+  return `<article data-w="${c.id}" tabindex="0" class="plan"><span class="r">Week ${c.n}, ${esc(range)}</span><h3>${esc(c.w.title)}</h3><p>${esc(c.w.summary)}</p>
+  <div class="cnt">${lanes.map(l=>{const n=rs.filter(r=>r.lane===l.id).length;return n?`<span><i style="background:var(--${l.id})"></i>${n} ${esc(l.label.toLowerCase())}</span>`:''}).join('')}${ls.length?`<span><i style="background:var(--dawn)"></i>${ls.length} sitting${ls.length===1?'':'s'}</span>`:''}</div></article>`}).join('');
+ requestAnimationFrame(()=>{const st=$('#strip'),a=st.querySelector(`article[data-w="${focusCol.id}"]`);if(a)st.scrollLeft=a.offsetLeft-st.firstElementChild.offsetLeft});
+ $('#after').innerHTML=(D.meta.after_note?`<p style="color:var(--mut)">${esc(D.meta.after_note)}</p>`:'')+(D.after||[]).map(a=>`<p>${esc(a.text)}</p>`).join('');
+ $('#risks').innerHTML=(D.risks||[]).map(r=>`<div class="risk"><b>${esc(r.risk)}</b><p style="margin:4px 0">${esc(r.impact)}</p><p style="margin:4px 0;color:var(--dawn)">${esc(r.mitigation)}</p></div>`).join('');
+ $('#gloss').innerHTML='<dl>'+(D.glossary||[]).map(g=>`<dt>${esc(g.term)}</dt><dd>${esc(g.meaning)}</dd>`).join('')+'</dl>';
+ $('#foot').textContent=`Read from docs/schedule_detail.toml (${D.meta.title||'the plan'}) and the session index at commit ${D.head}, ${fd(pd(D.reconciled))}. This page carries dates and dependencies only; whether a step passed lives in its checklist and the To-Do.`;
+
+ chainSet=longest(s0,door,end);
+ renderNow(today,s0,end);
+ bind();
+ const ro=new ResizeObserver(draw);ro.observe(tl);
+ draw();
+}
+
+function closure(id,map){const out=new Set(),st=[id];while(st.length){const x=st.pop();for(const y of map[x]||[])if(!out.has(y)){out.add(y);st.push(y)}}return out}
+// The path to the door, weighted by the plan's own estimates. A step starts no earlier than its
+// week and no earlier than everything it waits on finishes; a Claude day is a day, and desk hours
+// count against the week's hours (hours_per_week / 7 a day). Slack is how far a step can slip
+// before something that leads to the door would finish after the door's day.
+let slack={},ES={},EF={},bindBy={};
+function longest(s0,door,end){
+ const perDay=(D.meta.hours_per_week||30)/7;
+ const dur=r=>r.days!=null?r.days:(r.hours||0)/perDay;
+ const off=d=>(d-s0)/864e5;
+ // a step's own day ("Thu Dec 17 to Sun Dec 20") pins its earliest start; the year is the one that puts it near the plan
+ const DAYRE=/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})/;
+ const dayOf=r=>{const m=DAYRE.exec(r.day||'');if(!m)return null;const mo=MON.indexOf(m[1]);let d=new Date(s0.getFullYear(),mo,Number(m[2]));if(d<add(s0,-60))d=new Date(s0.getFullYear()+1,mo,Number(m[2]));return d};
+ const ef=id=>{if(id in EF)return EF[id];const r=R[id],wk=weeks.find(w=>w.id===r.week);let es=wk?off(pd(wk.starts)):0;const dd=dayOf(r);if(dd)es=Math.max(es,off(dd));
+  for(const d of deps[id])if(R[d])es=Math.max(es,ef(d));ES[id]=es;return EF[id]=es+dur(r)};
+ for(const id in R)ef(id);
+ const ms=id=>D.milestones.find(m=>m.id===id);
+ const doorOff=(door.paused?off(end):off(pd(door.date)))+1;
+ // latest finish: before anything waiting on it must start, before the end of its milestone's day, and before the door
+ const LF={};const lf=id=>{if(id in LF)return LF[id];const r=R[id];let v=doorOff,why=door.name+(door.paused?'':`, ${fdw(pd(door.date))}`);
+  const m=r.milestone&&ms(r.milestone);if(m&&!m.paused){const x=off(pd(m.date))+1;if(x<v){v=x;why=`${m.name}, ${fdw(pd(m.date))}`}}
+  for(const k of (kids[id]||[]).filter(k=>R[k])){const x=lf(k)-dur(R[k]);if(x<v){v=x;why=`${k}, which waits on it`}}
+  bindBy[id]=why;return LF[id]=v};
+ for(const id in R)slack[id]=lf(id)-EF[id];
+ // the path to the door: from the step that ends at the door (or finishes last), back through whichever step it waits on has the least slack
+ const ends=Object.keys(R).filter(id=>R[id].milestone===door.id);
+ let cur=(ends.length?ends:Object.keys(R)).reduce((a,b)=>EF[b]>EF[a]?b:a);const path=[cur];
+ while(deps[cur].some(d=>R[d])){cur=deps[cur].filter(d=>R[d]).reduce((a,b)=>slack[a]<slack[b]||(slack[a]===slack[b]&&EF[a]>=EF[b])?a:b);path.push(cur)}
+ chainArr=path.slice().reverse();
+ return new Set(path);
+}
+const slackText=id=>{const v=slack[id];if(v==null)return'';const by=bindBy[id]?` (${bindBy[id]})`:'';if(v<-.25)return`Over by ${num(Math.round(-v*2)/2)} days: the estimates do not fit before its deadline${by}`;if(v<=.25)return`None: if this slips, so does its deadline${by}`;return`${num(Math.round(v*2)/2)} days before its deadline moves${by}`};
+
+function renderNow(today,s0,end){
+ const wk=weeks.find(w=>today>=pd(w.starts)&&today<=add(pd(w.starts),6));
+ const nxt=wk?weeks[weeks.indexOf(wk)+1]:(today<s0?weeks[0]:null);
+ const band=$('#nowband');
+ if(!wk&&!nxt){band.hidden=true;return}
+ const head=wk?`This week: ${wk.title}`:`Starting ${fdw(pd(nxt.starts))}: ${nxt.title}`;
+ $('#nowh').textContent=head;
+ const pill=r=>`<button class="idl np" data-go="${esc(r.id)}" style="--c:var(--${r.lane})">${esc(r.id)}</button>`;
+ const time=r=>r.days!=null?`${num(r.days)} Claude day${r.days===1?'':'s'}`:r.by?`by ${fdw(pd(r.by))}`:r.hours?`about ${num(r.hours)} h`:'';
+ const line=r=>{const sv=slack[r.id],crit=sv!=null&&sv<=.25;
+  return `<li>${pill(r)}<div><p>${esc(r.what.length>170?r.what.slice(0,167).replace(/\s+\S*$/,'')+'…':r.what)}</p>
+  <span class="meta">${[r.day,r.who,time(r),r.model].filter(Boolean).map(esc).join(' · ')}${(deps[r.id]||[]).length?` · waits on ${deps[r.id].map(esc).join(', ')}`:''}</span>
+  ${sv!=null?`<span class="sl${crit?' crit':''}">${crit?(sv<-.25?'Over its deadline':'No slack'):'Slack '+num(Math.round(sv*2)/2)+' d'}</span>`:''}</div></li>`};
+ const ord=r=>lanes.findIndex(l=>l.id===r.lane);
+ const list=w=>D.rows.filter(r=>r.week===w.id).sort((a,b)=>ord(a)-ord(b)||a.id.localeCompare(b.id,undefined,{numeric:true}));
+ const soon=D.rows.filter(r=>r.lane==='decide'&&r.by&&!r.by_paused&&pd(r.by)>=add(today,-7)&&pd(r.by)<=add(today,14));
+ $('#now').innerHTML=`<div class="card"><h3>${wk?`Week ${weeks.indexOf(wk)+1}, ${esc(fd(pd(wk.starts)))} to ${esc(fd(add(pd(wk.starts),6)))}`:'Nothing scheduled yet this week'}</h3><ul class="nl">${wk?list(wk).map(line).join(''):''}</ul></div>
+  <div class="side">${nxt?`<div class="card"><h3>Next: week ${weeks.indexOf(nxt)+1}, from ${esc(fd(pd(nxt.starts)))}</h3><ul class="nl small">${list(nxt).map(r=>`<li>${pill(r)}<div><p>${esc(r.what.length>90?r.what.slice(0,87).replace(/\s+\S*$/,'')+'…':r.what)}</p></div></li>`).join('')}</ul></div>`:''}
+  ${soon.length?`<div class="card"><h3>Decisions due</h3><ul class="nl small">${soon.map(r=>`<li>${pill(r)}<div><p>${esc(r.what.length>90?r.what.slice(0,87).replace(/\s+\S*$/,'')+'…':r.what)}</p><span class="meta">by ${esc(fdw(pd(r.by)))}</span></div></li>`).join('')}</ul></div>`:''}</div>`;
+ $('#now').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)open(g.dataset.go)});
+}
+
+function lit(){
+ // which tokens to light: hover/selection chain, longest chain, or search
+ let set=null;
+ const focus=mode||sel;
+ if(focus){set=new Set([focus,...closure(focus,deps),...closure(focus,kids)])}
+ else if(walkSet)set=walkSet;
+ else if(chainSet&&$('#chain').getAttribute('aria-pressed')==='true')set=chainSet;
+ if(query){const q=query.toLowerCase();const m=new Set(D.rows.filter(r=>[r.id,r.what,r.checklist,r.todo,r.who,r.model,(r.sections||[]).join(' '),(r.needs||[]).join(' ')].join(' ').toLowerCase().includes(q)).map(r=>r.id));
+  set=set?new Set([...set].filter(x=>m.has(x))):m}
+ const tl=$('#tl');
+ const qq=query.toLowerCase();let lm=false;
+ for(const c of tl.querySelectorAll('.logc')){const on=!!qq&&(D.log[c.dataset.log].text+' '+D.log[c.dataset.log].date).toLowerCase().includes(qq);c.classList.toggle('lit',on);lm=lm||on}
+ if(qq&&!set)set=new Set();
+ tl.classList.toggle('dim',!!set||lm);
+ for(const b of tl.querySelectorAll('.tok')){b.classList.toggle('lit',!!set&&set.has(b.dataset.id));b.classList.toggle('sel',b.dataset.id===sel)}
+ return set;
+}
+
+function draw(){
+ const set=lit();const svg=$('#links'),tl=$('#tl');
+ const box=tl.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
+ const pos=id=>{const e=document.getElementById('t-'+id);if(!e||!e.offsetParent)return null;const r=e.getBoundingClientRect();return{l:r.left-box.left,r:r.right-box.left,y:r.top-box.top+r.height/2}};
+ let p='';const hotP=[];
+ // milestone lines
+ for(const f of tl.querySelectorAll('.flag')){const cr=f.parentElement.getBoundingClientRect();const x=cr.left-box.left+Number(f.dataset.f)*cr.width,y=cr.bottom-box.top;const k=f.classList.contains('dep')?'dep':f.classList.contains('now')?'now':'';p+=`<line class="${k}" x1="${x}" x2="${x}" y1="${y+4}" y2="${box.height-4}"/><circle class="${k}" cx="${x}" cy="${y}" r="3.5"/>`}
+ const chainOn=$('#chain').getAttribute('aria-pressed')==='true'&&!mode&&!sel;
+ for(const r of D.rows)for(const d of deps[r.id]){
+  const a=pos(d),b=pos(r.id);if(!a||!b)continue;
+  const hot=set&&set.has(d)&&set.has(r.id)&&(mode||sel||chainOn||walkSet);
+  if(!hot&&!showAll)continue;
+  const x1=a.r,x2=b.l,dx=Math.max(30,Math.abs(x2-x1)*.45);
+  const col=`var(--${r.lane})`;
+  if(hot)hotP.push({p:[x1,a.y,x1+dx,a.y,x2-dx,b.y,x2,b.y],color:HEX[r.lane]||'#ffb38a',hot:true});
+  p+=`<path d="M${x1},${a.y} C${x1+dx},${a.y} ${x2-dx},${b.y} ${x2},${b.y}" stroke="${hot?col:'#a3b5b0'}" stroke-opacity="${hot?.95:.14}" ${hot?'':'stroke-width="1"'}/>`;
+ }
+ svg.innerHTML=p;
+ if(flowApi)safe(()=>PD.flow.set(hotP));
+}
+
+function open(id){
+ const r=R[id];if(!r)return;sel=id;mode=null;
+ const l=lanes.find(x=>x.id===r.lane);const wi=weeks.findIndex(w=>w.id===r.week);const w=weeks[wi];
+ const time=r.days!=null?`${num(r.days)} Claude day${r.days===1?'':'s'}`:r.by?(r.by_paused?'Before the door':`By ${fdw(pd(r.by))}`):r.hours?`About ${num(r.hours)} h of your time`:'';
+ const ms=r.milestone&&D.milestones.find(m=>m.id===r.milestone);
+ const links=a=>a.length?a.map(x=>`<button class="idl" data-go="${esc(x)}" style="color:var(--${R[x]?.lane||'ink'})">${esc(x)}</button>`).join(''):'<span style="color:var(--mut)">Nothing</span>';
+ const f=[['Week',`Week ${wi+1}, from ${esc(fd(pd(w.starts)))}${r.day?` · ${esc(r.day)}`:''}`],['Who',esc(r.who)],['Model',esc(r.model||'')],['Time',esc(time)],
+  ['Needs',r.needs?.length?'<ul>'+r.needs.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':''],
+  ['Slack',esc(slackText(id))],['Waits on',links(deps[id])],['Unlocks',links(kids[id]||[])],['Done when',esc(r.done_when)],
+  ['Checklist',r.checklist?`${esc(r.checklist)}${r.sections?.length?`, ${esc(r.sections.join(' '))}`:''}${r.checklist_branch?` (on ${esc(r.checklist_branch)})`:''}${r.open_rows!=null?`<br><span style="color:var(--dawn)">${r.open_rows} row${r.open_rows===1?'':'s'} still to run${r.two_seat_rows?`, ${r.two_seat_rows} need two seats`:''}</span>`:''}`:''],
+  ['To-Do entry',r.todo?`“${esc(r.todo)}”`:''],['Milestone',ms?`${esc(ms.name)}, ${ms.paused?'date paused':esc(fdw(pd(ms.date)))}`:''],['Blocks',esc(r.blocks||'')]]
+  .filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+ $('#dbody').innerHTML=`<div class="dhead"><span class="pill" style="--c:var(--${r.lane})">${esc(r.id)}</span><span style="color:var(--${r.lane});font-weight:600">${esc(l.label)}</span></div>
+  <p class="what">${esc(r.what)}</p><dl>${f}</dl>${r.tentative?'<p class="note">Tentative: this step waits on an approval or a decision, so it is drawn but not committed.</p>':''}`;
+ const d=$('#drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');
+ draw();
+}
+function openLog(i){
+ const l=D.log[i];if(!l)return;sel=null;mode=null;
+ const live=(D.deploys||[]).filter(d=>l.text.includes(d.build));
+ $('#dbody').innerHTML=`<div class="dhead"><span class="pill" style="--c:#ffb38a">${esc(fdw(pd(l.date)))}</span><span style="color:var(--dawn);font-weight:600">Since the pause</span></div>
+  <h3 style="margin:4px 0 10px">${esc(l.head)}</h3><p class="what" style="font-size:15px">${esc(l.text)}</p>
+  <dl><dt>Session note</dt><dd>docs/session_notes/${esc(l.file)}</dd>${live.length?`<dt>On the server</dt><dd>${live.map(d=>`${esc(d.build)}, ${esc(fdw(pd(d.date)))}${d.time?' '+esc(d.time)+' UTC':''}`).join('<br>')}</dd>`:''}</dl>
+  <p class="note">From the session index. It says what was built and shipped; whether a playtest passed lives in the checklists and the To-Do.</p>`;
+ const d=$('#drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');draw();
+}
+function close(){sel=null;const d=$('#drawer');d.classList.remove('open');d.setAttribute('aria-hidden','true');draw()}
+function hiWeek(wid){
+ document.querySelectorAll('#tl .wk,#tl .cell').forEach(e=>e.classList.toggle('hl',e.dataset.w===wid));
+ const c=document.querySelector(`#tl .wk[data-w="${wid}"]`);c?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+}
+
+function walk(){
+ const tl=$('#tl'),b=$('#chain');
+ document.getElementById('t-'+chainArr[0])?.scrollIntoView({block:'nearest',inline:'start',behavior:calm?'auto':'smooth'});
+ // let the scroll settle before measuring tile centres
+ setTimeout(()=>{
+  const bx=tl.getBoundingClientRect();
+  const pts=chainArr.map(id=>{const e=document.getElementById('t-'+id),r=e.getBoundingClientRect();return{id,x:r.left-bx.left+r.width/2,y:r.top-bx.top+r.height/2,color:HEX[R[id].lane]}});
+  walkSet=new Set();b.classList.add('walking');draw();
+  const step=(id,i)=>{walkSet?.add(id);const e=document.getElementById('t-'+id);if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+   if(!calm&&i>2)e?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+   draw();
+   if(i===pts.length-1){setTimeout(()=>{walkSet=null;b.classList.remove('walking');walkCancel=null;draw();
+    tl.querySelector('.door')?.scrollIntoView({block:'nearest',inline:'end',behavior:calm?'auto':'smooth'});
+    if(doorApi)safe(()=>doorApi.knock())},calm?0:450)}};
+  if(flowApi)walkCancel=safe(()=>PD.flow.walk(pts,step));
+  else{pts.forEach((p,i)=>setTimeout(()=>step(p.id,i),calm?0:i*320))}
+ },calm?0:450);
+}
+
+function bind(){
+ const tl=$('#tl');
+ tl.addEventListener('mouseover',e=>{const b=e.target.closest('.tok');if(b&&b.dataset.id!==mode){mode=b.dataset.id;draw()}});
+ tl.addEventListener('mouseleave',()=>{if(mode){mode=null;draw()}});
+ tl.addEventListener('mouseout',e=>{if(e.target.closest('.tok')&&!e.relatedTarget?.closest?.('.tok')){mode=null;draw()}});
+ tl.addEventListener('click',e=>{const lc=e.target.closest('.logc');if(lc){openLog(Number(lc.dataset.log));return}const b=e.target.closest('.tok');if(b){if(flowApi){const bx=tl.getBoundingClientRect(),r=b.getBoundingClientRect();safe(()=>PD.flow.burst(r.left-bx.left+r.width/2,r.top-bx.top+r.height/2,HEX[R[b.dataset.id].lane]))}open(b.dataset.id);return}const w=e.target.closest('.wk');if(w)hiWeek(w.dataset.w)});
+ $('#dbody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){open(g.dataset.go);document.getElementById('t-'+g.dataset.go)?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}});
+ $('#close').onclick=close;
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ $('#q').addEventListener('input',e=>{query=e.target.value.trim();draw()});
+ $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const l=b.dataset.l;
+  const on=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',String(!on));on?off.add(l):off.delete(l);
+  document.querySelectorAll(`#tl [data-lane="${l}"]`).forEach(e=>e.style.display=on?'none':'');draw()});
+ $('#chain').onclick=e=>{const b=e.currentTarget;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on);
+  if(walkCancel){safe(walkCancel);walkCancel=null}walkSet=null;b.classList.remove('walking');
+  if(on){close();walk()}else draw()};
+ $('#all').onclick=e=>{const b=e.currentTarget;showAll=!showAll;b.setAttribute('aria-pressed',String(showAll));b.classList.toggle('on',showAll);draw()};
+ const st=$('#strip');
+ st.addEventListener('click',e=>{const a=e.target.closest('article');if(a){hiWeek(a.dataset.w);$('#tl').scrollIntoView({behavior:'smooth',block:'center'})}});
+ const step=dir=>{const c=st.firstElementChild;if(c)st.scrollBy({left:dir*(c.getBoundingClientRect().width+14),behavior:'smooth'})};
+ $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+ st.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+}
+
+(async()=>{
+ try{
+  const res=await fetch('schedule.json');if(!res.ok)throw new Error(res.status);
+  const reader=res.body.getReader();let got=0;const parts=[];
+  for(;;){const{done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent=`Loading the plan… ${Math.round(got/1024)} KB`}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  D=JSON.parse(new TextDecoder().decode(buf));
+  start();
+ }catch(err){$('#load').textContent='The plan could not be loaded: '+err.message}
+})();
+}
+</script>
+</body>
+</html>
