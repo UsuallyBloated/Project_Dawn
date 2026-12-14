@@ -415,12 +415,12 @@ it: an arch's underside (an ellipse, sloped across the slice so the curve is smo
 the ground under a pier or an approach. The deck is level over the crown and steps down to the
 banks in even steps of at most 0.3 m (the server's step up is 0.5).
 
-- **The Tarn Bridge** (map 85, 340, over the Lower Coldrun): three arches, a refuge with a
+- **The Tarn Bridge** (map 85, 340, carrying the north road over the Tarnrun): three arches, a refuge with a
   cutwater off each side of both piers, parapets broken round the refuges, newels with caps.
 - **The Eastrun Bridge** (map 1260, 693): a humpback, one arch over the water, 4.5 m over
   the river at its crown. Its first numbers left the arch too flat to build (0.54 m of rise
   against the 0.6 minimum), so it came out solid; raised and fitted to the water.
-- **The Barrow Bridge** (map -125, -21): a covered timber span on two pointed stone piers,
+- **The Barrow Bridge** (map -125, -21, carrying the barrow track over the Lower Coldrun): a covered timber span on two pointed stone piers,
   truss walls (posts, a top chord, handrails, alternating braces), a gabled roof that holds the
   camera, stone approaches.
 
@@ -440,7 +440,16 @@ prisms (31,072 walk, 32,295 sight), hash `9fcf0750358c`; the terrain unchanged. 
 
 **Exploit lens:** every block a body can touch is a solid on both sides from one obstacle file;
 the decks are reachable floors by the standables proof; a mob that cannot follow a body onto a
-parapet evades as below any top. The road fords are unchanged.
+parapet evades as below any top. Both road crossings are bridges now; there are no road
+fords left (a check of every road against every river found two crossings, both bridged).
+
+**Afterwards, the same day** (user: "make sure the bridges are saved in a way that we can come
+in and refine later, please. They are not their final form."): `docs/design/bridges.md` holds
+what exists, every field, the rules a change must keep, the loop for a change with the camera
+lines, and the ideas left; the builder warns when an arch is too flat to build (client
+`e0d55ee`). Corrected here: this section first put the Tarn Bridge over the Lower Coldrun and
+said the road fords were unchanged. The user on the gorge rail: "Guard rails are for cowards."
+None will be built.
 
 ## Left
 

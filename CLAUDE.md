@@ -5122,11 +5122,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the geometry"; client `520ee98`, server `0115779`; session note section 15; renders
   `F:/Projects/terrain_sample_renders/bridges_v5`). `scripts/zone/zone_bridges.gd` builds each
   out of closed solids that meet each other and the ground with no gap (the old Eastrun bridge's
-  deck floated over its banks): the Tarn Bridge, three stone arches with refuges; the Eastrun
-  Bridge, a stone humpback in place of the old slab; the Barrow Bridge, a covered timber span on
-  stone piers. Decks step at most 0.3 m; the decks, refuges and piers are floors, the parapets,
-  newels and trusses ordinary solids. Obstacles 44,349 prisms, hash `9fcf0750358c`; the suite
-  and all 26 checks green. The road fords are unchanged.
+  deck floated over its banks): the Tarn Bridge, three stone arches with refuges, carrying the
+  north road over the Tarnrun; the Eastrun Bridge, a stone humpback in place of the old slab;
+  the Barrow Bridge, a covered timber span on stone piers, carrying the barrow track over the
+  Lower Coldrun. Both road crossings are bridges now, so the "fords" flag above is closed.
+  Decks step at most 0.3 m; the decks, refuges and piers are floors, the parapets, newels and
+  trusses ordinary solids. Obstacles 44,349 prisms, hash `9fcf0750358c`; the suite and all 26
+  checks green. **Not their final form (user):** `docs/design/bridges.md` (client `e0d55ee`) is
+  the way back in, every field, rule and check a refinement needs. **No guard rail at the
+  gorge (user, 2026-12-14: "Guard rails are for cowards.")**: the fall stays a hazard.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
