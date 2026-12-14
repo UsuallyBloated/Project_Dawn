@@ -3373,15 +3373,21 @@ def over_line(tables, base=None):
     return line
 
 
-def key_over(tables, frames, base=None):
+def key_over(tables, frames, base=None, exact=()):
     """The keyer of a one-shot laid over the body: `tables` over the stand (or `base`), the
     forearms and hands following late, and let go of as it ends so that it ends in that pose
-    exactly."""
+    exactly. An arm named in `exact` ("L", "R") takes its tables as they are, with no follow:
+    a hand placed with care (the bow string drawn to the jaw) goes where it is put."""
     line = over_line(tables, base)
 
     def key(rig, rest, frame, t):
         s = t * frames
-        key_pose(rig, rest, frame, following(line, -OVER_BEFORE, s, smooth((frames - s) / OVER_LOOSE)))
+        pose = following(line, -OVER_BEFORE, s, smooth((frames - s) / OVER_LOOSE))
+        if exact:
+            placed = line(s)
+            for side in exact:
+                pose[side] = placed[side]
+        key_pose(rig, rest, frame, pose)
 
     return key
 
@@ -3511,7 +3517,7 @@ HIT_GUARD_HARD = {            # both: the forearms up over the face, the chin tu
 SHOOT_FRAMES = 26
 SHOOT_RELEASE = 12
 SHOOT = {
-    "twist": [(0, 0.0), (4, -30.0), (8, -50.0), (12, -55.0), (14, -52.0), (19, -25.0), (23, -8.0), (26, 0.0)],
+    "twist": [(0, 0.0), (3, -10.0), (5, -20.0), (8, -42.0), (11.5, -55.0), (14, -52.0), (19, -25.0), (23, -8.0), (26, 0.0)],
     "chest": [(0, 0.0), (5, -3.0), (10, -5.0), (13, -3.0), (18, -1.0), (26, 0.0)],
     "look": [(0, 0.0), (4, 3.0), (8, 5.0), (12, 5.5), (15, 4.0), (20, 1.5), (26, 0.0)],
     "nod": [(0, 0.0), (5, 2.0), (10, 3.5), (12, 3.5), (14, 1.0), (19, 0.5), (26, 0.0)],
@@ -3520,15 +3526,40 @@ SHOOT = {
     ("L", "swing"): [(0, 0.0), (3, -40.0), (6, -76.0), (9, -82.0), (11.5, -84.0), (13.5, -90.0), (16, -78.0),
                      (20, -40.0), (23, -12.0), (26, 0.0)],
     ("L", "elbow"): [(0, 0.0), (3, 20.0), (6, 6.0), (9, 2.0), (12, 0.0), (14, 4.0), (18, 14.0), (22, 8.0), (26, 0.0)],
-    ("L", "arm_in"): [(0, 0.0), (4, -18.0), (8, -38.0), (12, -45.0), (15, -38.0), (20, -16.0), (26, 0.0)],
-    ("L", "arm_down"): [(0, 0.0), (5, -8.0), (9, -12.0), (12, -13.0), (16, -9.0), (21, -3.0), (26, 0.0)],
-    # the string hand: up to the bow, drawn back to the jaw along the arrow, the elbow out at
-    # shoulder height (the upper arm swung up level and turned out, the forearm rolled to lie
-    # across toward the face); let go and flicked back
-    ("R", "swing"): [(0, 0.0), (3, -31.0), (6, -55.8), (9, -60.1), (11.5, -62.0), (13.5, -60.0), (16, -48.0), (20, -24.0), (23, -8.0), (26, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (3, 30.0), (6, 60.0), (9, 88.0), (11.5, 100.0), (13.5, 94.0), (16, 76.0), (20, 40.0), (23, 12.0), (26, 0.0)],
-    ("R", "arm_turn"): [(0, 0.0), (3, 7.5), (6, 15.0), (9, 22.0), (11.5, 25.0), (13.5, 18.5), (16, 15.0), (20, 8.0), (23, 2.5), (26, 0.0)],
-    ("R", "arm_in"): [(0, 0.0), (3, 6.0), (6, -13.5), (9, -36.0), (11.5, -45.0), (13.5, -49.0), (16, -40.0), (20, -22.0), (23, -7.0), (26, 0.0)],
+    ("L", "arm_in"): [(0, 0.0), (4, -21.0), (8, -45.0), (12, -53.0), (15, -45.0), (20, -19.0), (26, 0.0)],
+    ("L", "arm_down"): [(0, 0.0), (5, 5.0), (9, 8.0), (12, 9.0), (16, 6.0), (21, 2.0), (26, 0.0)],
+    # the string hand: up onto the line of the arrow as far toward the bow as it reaches, then
+    # straight back along it to his jaw, in front of his ear, the elbow out level behind it (the
+    # user, 2026-12-14: "have the right hand come straight back from the bow, not behind the
+    # head"); let go, it eases back a centimetre or two and drops down his side. Solved a frame
+    # at a time from the stand's pose (the arm's turns at about +/-90 are the stand's own pose
+    # again, and the elbow lifts out from there with no jump), the return solved back from the
+    # stand and met at 15.75; keyed exactly (no follow), so the hand is where it was solved.
+    ("R", "swing"): [(0, 0.0), (0.5, -5.8), (1, -7.6), (2, 3.7), (3, 6.8), (4, 0.9), (5, -13.1),
+                     (6, -32.8), (7, -53.2), (8, -55.2), (9, -63.4), (10, -74.4), (11, -81.4),
+                     (11.5, -84.9), (13, -83.6), (14, -80.5), (15, -72.3), (15.75, -34.8),
+                     (16.5, -18.9), (18, -9.8), (19.5, -5.6), (21, -2.3), (22.5, -0.0), (24, -3.6),
+                     (25, -6.2), (25.5, -5.8), (26, 0.0)],
+    ("R", "elbow"): [(0, 0.0), (0.5, 0.2), (1, 10.8), (2, 33.8), (3, 47.9), (4, 62.2), (5, 68.6),
+                     (6, 60.2), (7, 61.7), (8, 61.4), (9, 61.4), (10, 52.5), (11, 55.4),
+                     (11.5, 57.5), (13, 64.1), (14, 65.4), (15, 59.0), (15.75, 60.0), (16.5, 56.6),
+                     (18, 47.0), (19.5, 33.0), (21, 20.9), (22.5, 10.4), (24, 2.9), (25, 0.0),
+                     (25.5, 0.2), (26, 0.0)],
+    ("R", "arm_turn"): [(0, 0.0), (0.5, 89.1), (1, 93.9), (2, 109.1), (3, 121.2), (4, 142.0),
+                        (5, 148.2), (6, 150.3), (7, 154.8), (8, 154.3), (9, 142.7), (10, 124.3),
+                        (11, 119.7), (11.5, 116.9), (13, 119.3), (14, 112.8), (15, 110.5),
+                        (15.75, 98.6), (16.5, 84.0), (18, 88.7), (19.5, 86.6), (21, 87.9),
+                        (22.5, 91.0), (24, 89.8), (25, 89.1), (25.5, 89.1), (26, 0.0)],
+    ("R", "arm_in"): [(0, 0.0), (0.5, -94.9), (1, -88.9), (2, -91.7), (3, -66.1), (4, -51.6),
+                      (5, -32.3), (6, -29.8), (7, -33.7), (8, -32.1), (9, -26.9), (10, -12.7),
+                      (11, -13.1), (11.5, -14.8), (13, -21.0), (14, -22.3), (15, -26.0),
+                      (15.75, -31.9), (16.5, -29.9), (18, -55.6), (19.5, -67.3), (21, -78.3),
+                      (22.5, -85.8), (24, -90.2), (25, -92.9), (25.5, -94.9), (26, 0.0)],
+    ("R", "arm_down"): [(0, 0.0), (0.5, 3.1), (1, 1.5), (2, -4.9), (3, -22.1), (4, -35.8),
+                        (5, -56.4), (6, -60.0), (7, -57.6), (8, -55.8), (9, -41.8), (10, -25.2),
+                        (11, -20.4), (11.5, -17.0), (13, -17.2), (14, -9.2), (15, -3.5),
+                        (15.75, -7.0), (16.5, -5.9), (18, -1.8), (19.5, -0.6), (21, -1.3),
+                        (22.5, -3.5), (24, 0.1), (25, 2.9), (25.5, 3.1), (26, 0.0)],
     ("R", "wrist"): [(0, 0.0), (6, -10.0), (11, -14.0), (13.5, 12.0), (17, 4.0), (26, 0.0)],
 }
 
@@ -3778,7 +3809,7 @@ CLIPS = {
                        "key": key_over(HIT_GUARD_HARD, HIT_GUARD_HARD_FRAMES, combat_pose(0.0)), "kind": "over",
                        "over": "combat", "hit": "guard_hard"},
     "shoot": {"frames": SHOOT_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-              "key": key_over(SHOOT, SHOOT_FRAMES), "kind": "over", "over": "idle", "strike": SHOOT_RELEASE},
+              "key": key_over(SHOOT, SHOOT_FRAMES, exact=("R",)), "kind": "over", "over": "idle", "strike": SHOOT_RELEASE},
     "shoot_stance": {"frames": SHOOT_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                      "key": key_shoot_stance, "kind": "land", "step_for": "shoot"},
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
