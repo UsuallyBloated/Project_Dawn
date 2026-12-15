@@ -4,6 +4,8 @@
 metadata/built_by = "tools/blender/build_gnome_anims.py"
 metadata/feet_y = -0.014
 metadata/swim_water = 0.800
+metadata/ride_seat = -0.060
+metadata/ride_width = 0.420
 metadata/over_bones = {
 "chest": "DEF-spine.003",
 "trunk": ["DEF-spine.001", "DEF-spine.002", "DEF-spine.003", "DEF-spine.004", "DEF-spine.005", "DEF-spine.006"],
@@ -36,6 +38,8 @@ metadata/clips = {
 "idle_shift_r": { "length": 3.2000, "loop": false, "from_idle": "idle", "to_idle": "idle_r" },
 "jump": { "length": 0.7000, "loop": false },
 "land": { "length": 0.5333, "loop": false },
+"ride": { "length": 3.2000, "loop": true, "ride": "still" },
+"ride_move": { "length": 3.2000, "loop": true, "ride": "moving" },
 "run": { "length": 1.0667, "loop": true, "ground_speed": 2.482, "from_speed": 2.00 },
 "run_fwd_left": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": 45.0 },
 "run_fwd_right": { "length": 1.0667, "loop": true, "turned_of": "run", "turned": -45.0 },

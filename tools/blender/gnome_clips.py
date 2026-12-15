@@ -3698,9 +3698,74 @@ def cast_release_tables():
 # A clip `over` a stand is never played whole: the game lays its upper body (OVER_BONES) over
 # the clip the body is playing, as a change from that stand's first pose. `strike` is the
 # frame its blow lands. One that begins in another such clip's first pose says so (`from`).
+# ---- riding -----------------------------------------------------------------------------------
+# The user, 2026-12-14, the riding pose: he sits astride a mount. The mount is drawn under the
+# body by the game (the flying mounts of player flight: the rider's feet are the mount's origin),
+# so the clip sits him on a saddle whose top is RIDE_SEAT under the soles' ground: the hips down
+# onto it, the knees out over it and bent, the feet hanging in the stirrups at its sides, the
+# trunk leaning a little forward and the hands forward and low on the reins, one a little ahead
+# of the other. `ride` is sitting still; `ride_move`, carried along, leans further in with the
+# hands lower. Each loop breathes and sways with the mount, so nothing holds still. The saddle's
+# numbers are placeholders until a mount model is fitted to them (the notes carry them).
+RIDE_SEAT = -0.06             # metres the saddle's top is under the soles' ground (the mount's origin)
+RIDE_WIDTH = 0.42             # metres across the saddle where the knees grip it (his legs are short)
+RIDE_FRAMES = IDLE_FRAMES     # one breath a loop, as the stand
+RIDE_SINK = -0.40             # the hips down onto the saddle
+RIDE_AFT = 0.02
+RIDE_FEET = {
+    "L": {"track": 0.27, "across": 0.0, "fwd": 0.030, "lift": -0.22, "out": 12.0, "pitch": 8.0, "toes": 0.0},
+    "R": {"track": 0.27, "across": 0.0, "fwd": 0.045, "lift": -0.22, "out": 14.0, "pitch": 10.0, "toes": 0.0},
+}
+RIDE_AIMS = {"L": (3.0, 2.5, 0.8), "R": (3.1, 2.5, 0.7)}      # the knees out over the saddle
+RIDE_ARMS = {      # on the reins: low and forward in front of him, not a mirror of each other
+    "L": {"arm_down": 34.0, "arm_in": 2.0, "swing": -34.0, "elbow": 58.0, "wrist": 12.0, "arm_turn": 21.0},
+    "R": {"arm_down": 36.0, "arm_in": 0.0, "swing": -28.0, "elbow": 64.0, "wrist": 8.0, "arm_turn": 25.0},
+}
+RIDE_MOVE = {"lean": 9.0, "nod": -7.0, "swing": -6.0, "elbow": -10.0, "sink": 0.02}   # carried along
+
+
+def ride_pose(t, go=0.0):
+    """Astride the saddle at share t of the loop; `go` 1 when carried along (leaning in)."""
+    turn = 2.0 * math.pi * t
+    breath = math.sin(turn)
+    after = math.sin(turn - 0.5)
+    sway = math.sin(turn + 1.0)               # side to side once a loop
+    bob = math.sin(2.0 * turn)                # up and down twice
+    look = math.sin(turn + 4.0) + 0.3 * math.sin(2.0 * turn + 1.0)
+    pose = {
+        "shift": 0.006 * sway, "aft": RIDE_AFT, "sink": RIDE_SINK + 0.004 * bob + RIDE_MOVE["sink"] * go,
+        "roll": 1.6 * sway, "lean": 8.0 + RIDE_MOVE["lean"] * go + 0.8 * bob,
+        "hips": 0.0, "turn": 0.0, "twist": 1.0 * math.sin(turn + 2.5),
+        "chest": 2.0 - IDLE_CHEST * breath,
+        "look": IDLE_LOOK * look / 1.3 * (1.0 - 0.5 * go),
+        "nod": -5.0 + RIDE_MOVE["nod"] * go + 1.0 * after,
+    }
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        aim = RIDE_AIMS[side]
+        arm = RIDE_ARMS[side]
+        pose[side] = dict(arm, **RIDE_FEET[side], aim_x=aim[0], aim_y=aim[1], aim_z=aim[2])
+        # the hands give with the mount's sway, each its own way
+        pose[side]["swing"] = arm["swing"] + RIDE_MOVE["swing"] * go + 1.5 * math.sin(turn + (0.3 if side == "L" else 1.9))
+        pose[side]["elbow"] = arm["elbow"] + RIDE_MOVE["elbow"] * go + 2.0 * math.sin(turn + (1.2 if side == "L" else 2.8))
+        pose[side]["arm_down"] = arm["arm_down"] + 1.0 * sign * sway
+    return pose
+
+
+def key_ride(rig, rest, frame, t):
+    key_pose(rig, rest, frame, ride_pose(t))
+
+
+def key_ride_move(rig, rest, frame, t):
+    key_pose(rig, rest, frame, ride_pose(t, 1.0))
+
+
 CLIPS = {
     "idle": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_idle, "kind": "idle"},
+    "ride": {"frames": RIDE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+             "key": key_ride, "kind": "ride", "ride": "still"},
+    "ride_move": {"frames": RIDE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+                  "key": key_ride_move, "kind": "ride", "ride": "moving"},
     "combat": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_combat, "kind": "idle", "combat": True},
     "crouch": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,

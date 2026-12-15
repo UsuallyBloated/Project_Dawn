@@ -62,6 +62,10 @@ extends Node
 # (`swim_water`) when the body floats, and turned to swim the way it goes: its
 # head down as it dives, up as it rises, round to the side it swims to. Backing
 # up, a model with a backstroke (`back_speed`) swims on its back, head first.
+# Riding is told the same way (`set_riding`): a model with riding clips (the
+# notes' `ride`) sits astride the saddle the mount is drawn with, its top
+# `ride_seat` under his soles, still or leaning in while the mount carries him;
+# nothing on foot plays meanwhile (no gait, seat, jump or turning steps).
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -253,6 +257,11 @@ const SWIM_STOP_SPEED: float = 0.2
 const SWIM_RATE_MIN: float = 0.6
 const SWIM_RATE_MAX: float = 1.8
 const SWIM_BLEND: float = 0.3
+# Riding. Metres a second the mount must carry him past to lean in (`ride_move`),
+# and come under to sit still again; seconds a change of riding clip blends.
+const RIDE_START_SPEED: float = 0.5
+const RIDE_STOP_SPEED: float = 0.3
+const RIDE_BLEND: float = 0.35
 # Degrees a swimmer turns head down (or up) at most, diving or rising.
 const SWIM_PITCH_MAX: float = 70.0
 # Swimming further round than this from the way it faces, it is backing up:
@@ -335,6 +344,12 @@ var _hits: Dictionary = {"light": [], "hard": [], "guard_light": [], "guard_hard
 # model above its soles. `_stroking` is whether the stroke is in play.
 var _swimming: bool = false
 var _swim_clip: StringName = &""
+# Riding (`set_riding`): astride a mount, sitting still (`_ride_still`) or carried
+# along (`_ride_moving`); &"" for a model with no such clip.
+var _riding: bool = false
+var _ride_still: StringName = &""
+var _ride_moving: StringName = &""
+var _ride_carried: bool = false
 var _tread_clip: StringName = &""
 var _swim_speed: float = 1.0
 # The backstroke, if the model has one: played forward when the swimmer backs up
@@ -416,6 +431,12 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			continue
 		if bool(facts.get("tread", false)):
 			animator._tread_clip = StringName(clip)
+			continue
+		if facts.has("ride"):
+			if str(facts["ride"]) == "moving":
+				animator._ride_moving = StringName(clip)
+			else:
+				animator._ride_still = StringName(clip)
 			continue
 		if StringName(clip) == CLIP_DEATH:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
@@ -572,7 +593,7 @@ func _physics_process(delta: float) -> void:
 	_heading = _heading_now()
 	if _feet != null:
 		# the feet go on the ground only with the body on them
-		_feet.wanted = not (_dead or _swimming or _seated or _airborne)
+		_feet.wanted = not (_dead or _swimming or _seated or _airborne or _riding)
 	if _combat_hold > 0.0:
 		_combat_hold -= delta
 		if _combat_hold <= 0.0:
@@ -582,6 +603,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _swimming:
 		_swim()
+		return
+	if _riding:
+		_ride()
 		return
 	if _seated:
 		# Sitting down runs to its last pose, which is the seat's first: the
@@ -652,7 +676,7 @@ func swing(offhand: bool = false, which: StringName = &"") -> void:
 	# Standing in the combat stance, the back foot steps forward into the blow. On
 	# the move the legs are the gait's; a step already in play runs on.
 	if _steps.has(clip) and in_combat() and _wanted_stand() == _combat_stand and _action == &"" \
-			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne):
+			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne or _riding):
 		play_once(_steps[clip])
 
 
@@ -704,7 +728,7 @@ func shoot() -> void:
 	_overlay.play(CLIP_SHOOT)
 	# On the move the legs are the gait's and only the upper body turns.
 	if _steps.has(CLIP_SHOOT) and in_combat() and _wanted_stand() == _combat_stand and _action == &"" \
-			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne):
+			and _gait < 0 and _turn == 0.0 and not (_seated or _swimming or _airborne or _riding):
 		play_once(_steps[CLIP_SHOOT])
 
 
@@ -795,7 +819,7 @@ func laid_over_weight() -> float:
 ## that is already seated (a player who comes into view sitting) in the seat
 ## with no sitting down. A model with no seat ignores it, and so does a swimmer.
 func set_seated(seated: bool, at_once: bool = false) -> void:
-	if _dead or _swimming or seated == _seated or not _player.has_animation(CLIP_SIT):
+	if _dead or _swimming or _riding or seated == _seated or not _player.has_animation(CLIP_SIT):
 		return
 	_seated = seated
 	_airborne = false
@@ -842,6 +866,8 @@ func draws_pose(pose: String) -> bool:
 			return has_death()
 		"swimming":
 			return _swim_clip != &""
+		"riding":
+			return _ride_still != &""
 	return false
 
 
@@ -898,7 +924,7 @@ func _wanted_stand() -> StringName:
 # A body standing still takes up the stand it should be in (into or out of the
 # combat stance) at once; anything else picks it up when it next stands.
 func _take_stand() -> void:
-	if _dead or _seated or _swimming or _airborne or _action != &"" or _gait >= 0 or _turn != 0.0:
+	if _dead or _seated or _swimming or _airborne or _riding or _action != &"" or _gait >= 0 or _turn != 0.0:
 		return
 	var want: StringName = _wanted_stand()
 	if _stand == want or (want == CLIP_IDLE and _stand != _combat_stand and _fidget_to != _combat_stand):
@@ -926,6 +952,7 @@ func set_swimming(swimming: bool) -> void:
 		return
 	if swimming:
 		_seated = false
+		_riding = false
 		_player.play(_tread_clip, SWIM_BLEND)
 	else:
 		_choose_clip(SWIM_BLEND)
@@ -934,6 +961,47 @@ func set_swimming(swimming: bool) -> void:
 ## Whether the model is swimming: for probes.
 func is_swimming() -> bool:
 	return _swimming
+
+
+## The body rides a mount, or has got off it. A model with a riding clip sits
+## astride the saddle (its top `ride_seat` under the soles in the notes: the
+## mount model is drawn there) until told otherwise, still or leaning in as the
+## mount carries him; one without plays as it stands. Whatever was playing gives
+## way to it: a seat, a jump, getting up, a step into a blow. Swings, casts and
+## bow shots are laid over it as over anything else.
+func set_riding(riding: bool) -> void:
+	if riding == _riding or _ride_still == &"":
+		return
+	_riding = riding
+	_seated = false
+	_airborne = false
+	_action = &""
+	_stride_after = -1.0
+	_turn = 0.0
+	_fidget = &""
+	_gait = NOTHING
+	_player.speed_scale = 1.0
+	if _dead:
+		return
+	if riding:
+		_ride_carried = false
+		_player.play(_ride_still, RIDE_BLEND)
+	else:
+		_choose_clip(RIDE_BLEND)
+
+
+## Whether the model is riding: for probes.
+func is_riding() -> bool:
+	return _riding
+
+
+# A tick astride: sitting still, or leaning in while the mount carries him.
+func _ride() -> void:
+	var carried: bool = _speed > (RIDE_STOP_SPEED if _ride_carried else RIDE_START_SPEED)
+	var clip: StringName = _ride_moving if carried and _ride_moving != &"" else _ride_still
+	_ride_carried = carried
+	if _player.current_animation != clip:
+		_player.play(clip, RIDE_BLEND)
 
 
 ## Degrees the model is turned head up (less than 0, head down) and round to the
@@ -1034,6 +1102,7 @@ func died() -> void:
 			or _player.current_animation_position >= SIT_COMMITTED * _player.current_animation_length)
 	_dead = true
 	_seated = false
+	_riding = false          # a death ends a ride; the game says if he rides again
 	_airborne = false
 	_stride_after = -1.0
 	_turn = 0.0
@@ -1070,7 +1139,7 @@ func is_dead() -> bool:
 ## this returns the seconds to wait before `jumped`. Moving, already in the
 ## air, or on a model with no wind-up, it plays nothing and returns 0: jump now.
 func wind_up() -> float:
-	if _seated or _dead:
+	if _seated or _dead or _riding:
 		return 0.0
 	if _action == CLIP_WINDUP:
 		return maxf(_windup_left, 0.0)
@@ -1084,7 +1153,7 @@ func wind_up() -> float:
 ## The body has left the ground in a jump. Out of a gait with leaps of its own
 ## it plays the one that suits the stride; otherwise the standing jump.
 func jumped() -> void:
-	if _dead:
+	if _dead or _riding:
 		return
 	_seated = false          # a body in the air is not sitting, whatever it was last told
 	var leap: Dictionary = _gait_jump()

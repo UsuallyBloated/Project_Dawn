@@ -1822,6 +1822,61 @@ func _run() -> void:
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)
 
+	# ---- riding ----
+	# Astride a mount: the notes name the ride still and carried along, and the saddle (its
+	# top under his soles, its width); told he rides, he sits down onto it, his hips well down
+	# and his feet hanging below the ground he stood on (the mount is drawn under him), leans
+	# in when carried, and plays nothing on foot; swings and shots are laid over the ride.
+	animator.set_combat(false)
+	await _move(body, own_way, 0.0, 7.0)
+	_check(clips.has("ride") and clips.has("ride_move") and bool(clips["ride"]["loop"]) and bool(clips["ride_move"]["loop"])
+		and float(notes.get_meta("ride_seat", 1.0)) < 0.0 and float(notes.get_meta("ride_width", 0.0)) > 0.3
+		and animator.draws_pose("riding"),
+		"the notes list the ride, still and carried along, and the saddle (%.2f m under his soles, %.2f m wide)" % [
+			float(notes.get_meta("ride_seat", 0.0)), float(notes.get_meta("ride_width", 0.0))])
+	var hips_standing: float = _bone(skel, "DEF-spine").y - body.global_position.y
+	animator.set_riding(true)
+	await _move(body, own_way, 0.0, 0.8)
+	var hips_riding: float = _bone(skel, "DEF-spine").y - body.global_position.y
+	var feet_riding: float = maxf(_bone(skel, "DEF-foot.L").y, _bone(skel, "DEF-foot.R").y) - body.global_position.y
+	_check(animator.is_riding() and animator.current_clip() == &"ride",
+		"told he rides, he sits astride (%s)" % animator.current_clip())
+	_check(hips_standing - hips_riding > 0.3 and feet_riding < 0.0,
+		"his hips down onto the saddle (%.2f m lower than standing) and his feet hanging below the ground he stood on (ankles %.2f m)" % [
+			hips_standing - hips_riding, feet_riding])
+	await _move(body, own_way, 8.0, 0.8)
+	_check(animator.current_clip() == &"ride_move", "carried along, he leans in (%s)" % animator.current_clip())
+	await _move(body, own_way, 0.0, 0.8)
+	_check(animator.current_clip() == &"ride", "stopped, he sits still again (%s)" % animator.current_clip())
+	animator.set_seated(true)
+	var waited: float = animator.wind_up()
+	animator.jumped()
+	await physics_frame
+	_check(animator.current_clip() == &"ride" and not animator.is_seated() and waited == 0.0,
+		"riding, nothing on foot plays: told to sit or jump, he rides on (%s)" % animator.current_clip())
+	animator.swing()
+	await physics_frame
+	_check(animator.laid_over() == &"swing_r" and animator.current_clip() == &"ride",
+		"a swing is laid over the ride (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	await _move(body, own_way, 0.0, 1.0)
+	animator.shoot()
+	await physics_frame
+	_check(animator.laid_over() == &"shoot" and animator.current_clip() == &"ride",
+		"and so is a bow shot, the legs staying astride (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	await _move(body, own_way, 0.0, 1.2)
+	animator.set_riding(false)
+	await _move(body, own_way, 0.0, 0.6)
+	_check(not animator.is_riding() and [&"idle", &"combat"].has(animator.current_clip()),
+		"off the mount, he stands (%s)" % animator.current_clip())
+	animator.set_riding(true)
+	await _move(body, own_way, 0.0, 0.5)
+	animator.died()
+	await physics_frame
+	_check(animator.is_dead() and not animator.is_riding() and animator.current_clip() == &"death",
+		"killed riding, he falls and the ride is over (%s)" % animator.current_clip())
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.5)
+
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
 	quit(1 if _fails > 0 else 0)

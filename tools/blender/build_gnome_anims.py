@@ -53,6 +53,7 @@ LEG_LIMIT = 0.985        # a leg may straighten this far; past 1.0 Rigify stretc
 GROUND_SLACK = 0.004     # metres a planted foot may sit off the soles' level
 KNEE_SLACK = 0.008       # metres a running knee may sit off the hip-to-ankle line
 CLIP_SLACK = 0.001       # metres an arm may sink into the body
+RIDE_SLACK = 0.02        # metres the seat may sit off the saddle, and the knees in from its sides
 LEG_CLIP_SLACK = 0.002   # metres one lower leg may press into the other (cross-legged, they touch)
 PLANT_SLACK = 0.001      # metres a hand held on the ground may move
 TWIST_JUMP_LIMIT = 45.0  # degrees the bone halfway down a thigh may turn in half a frame (a flip is 60 to 150)
@@ -375,6 +376,27 @@ def check_swim(name, rig, scene, measure, rest, sole, checks):
     checks.need(deepest <= CLIP_SLACK, "%s: arms clear of the body (deepest %.3f m, %s)" % (name, deepest, where))
     checks.need(crossed <= CLIP_SLACK, "%s: the legs clear of each other (deepest %.3f m)" % (name, crossed))
     check_loop(rig, scene, name, frames, checks)
+
+
+def check_ride(name, rig, scene, measure, rest, sole, checks):
+    """Riding: as swimming (no leg overstretched, the arms and the legs clear, the loop closed),
+    and on every frame the seat rests on the saddle (the lowest of the hips within RIDE_SLACK of
+    RIDE_SEAT under the soles' ground) and the knees are out over its sides (each at least
+    half RIDE_WIDTH off the centre line, less RIDE_SLACK)."""
+    check_swim(name, rig, scene, measure, rest, sole, checks)
+    frames = clips.CLIPS[name]["frames"]
+    seat_off, knee_in = 0.0, 1.0
+    for frame in range(frames):
+        scene.frame_set(frame)
+        seat = measure.lowest(("DEF-spine", "DEF-pelvis")) - sole
+        seat_off = max(seat_off, abs(seat - clips.RIDE_SEAT))
+        for side in ("L", "R"):
+            knee = rig.world("DEF-shin." + side)
+            knee_in = min(knee_in, abs(knee.x))
+    checks.need(seat_off <= RIDE_SLACK, "%s: the seat rests on the saddle, %.2f m under the ground (furthest off %.3f m)" % (
+        name, clips.RIDE_SEAT, seat_off))
+    checks.need(knee_in >= clips.RIDE_WIDTH / 2.0 - RIDE_SLACK, "%s: the knees out over the saddle's sides (nearest the middle %.3f m)" % (
+        name, knee_in))
 
 
 def check_sit(name, rig, scene, measure, rest, sole, checks):
@@ -779,6 +801,9 @@ def write_notes(path, feet_y):
         if name == "swim_tread":
             # where he stays in the water
             fields.append('"tread": true')
+        if "ride" in clip:
+            # astride a mount: "still", or "moving" while the mount carries him along
+            fields.append('"ride": "%s"' % clip["ride"])
         if clip.get("kind") == "death":
             # seconds in, his seat is on the ground: where a death begun sitting picks it up
             fields.append('"down_at": %.4f' % (clip["seated"][0] / clips.FPS))
@@ -791,6 +816,10 @@ def write_notes(path, feet_y):
         "metadata/feet_y = %.3f" % feet_y,
         # where the water's surface is on him while he swims, metres above his soles
         "metadata/swim_water = %.3f" % clips.SWIM_WATER,
+        # the saddle the ride sits him on: its top this far under his soles' ground (the mount's
+        # origin), this wide where his knees grip it; a mount model is fitted to these
+        "metadata/ride_seat = %.3f" % clips.RIDE_SEAT,
+        "metadata/ride_width = %.3f" % clips.RIDE_WIDTH,
         "metadata/over_bones = {",
         ",\n".join('"%s": %s' % (part, json.dumps(clips.OVER_BONES[part]))
                    for part in ("chest", "trunk", "carried", "riders", "limbs")),
@@ -840,7 +869,7 @@ def main():
     kinds = {"idle": check_idle, "air": check_air, "land": check_land, "stand": check_land,
              "turned": check_turned, "turn": check_turn, "close": check_close,
              "sit": check_sit, "seat": check_sit, "death": check_death, "over": check_over,
-             "swim": check_swim, "step": check_step}
+             "swim": check_swim, "step": check_step, "ride": check_ride}
     for name, clip in clips.CLIPS.items():
         rig.show(name)
         check = check_gait if "gait" in clip else kinds[clip["kind"]]

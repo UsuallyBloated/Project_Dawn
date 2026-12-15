@@ -29,7 +29,9 @@ extends SceneTree
 # swing from the stance with its step (push off, step in, hop back), then auto-attack with the
 # swings picked at random. `--take hit` films him struck: light and hard, in the stance, a
 # flurry, mid-swing and on the run. `--take shoot` films bow shots: standing, from the combat
-# stance, on the run, at a walk, and another player's body seen shooting.
+# stance, on the run, at a walk, and another player's body seen shooting. `--take ride` films
+# him astride a placeholder mount fitted to the notes' saddle: still, carried slow and fast,
+# stopped, a swing and a bow shot from the saddle.
 # `--take slope` films him on a hill (a plane at SLOPE_DEGREES): standing, walking and running
 # up it, standing and backing down it, then across it, his feet put on the ground by
 # scripts/race_foot_ik.gd.
@@ -525,6 +527,74 @@ func _take_swim() -> void:
 	await _swim_go(Vector3.FORWARD, 2.0, 0.0, "treading water")
 
 
+# Astride a mount: the body carried RIDE_HEIGHT over the floor, and under it a placeholder
+# mount of plain shapes fitted to the notes' saddle (a barrel whose top is `ride_seat` under his
+# soles and `ride_width` across, a neck and head ahead, four legs to the floor). The game's
+# mounts are drawn by the mount's own model; this only shows where the saddle is.
+const RIDE_HEIGHT := 0.95
+const RIDE_FROM := Vector3(-3.0, 0.9, -0.6)
+const RIDE_AT := Vector3(0.0, 0.4, 0.0)
+
+func _take_ride() -> void:
+	_first_from = RIDE_FROM
+	_first_at = RIDE_AT
+	_follow = 1.0
+	_follow_behind = 1.0
+	_height = RIDE_HEIGHT
+	var notes: Resource = load(RaceModel.MODELS[_race]["anim"])
+	var seat: float = float(notes.get_meta("ride_seat", -0.06))
+	var radius: float = 0.5 * float(notes.get_meta("ride_width", 0.42))
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color(0.45, 0.33, 0.22)
+	var mount := Node3D.new()
+	_body.add_child(mount)
+	var barrel := MeshInstance3D.new()
+	var shape := CapsuleMesh.new()
+	shape.radius = radius
+	shape.height = 1.4
+	barrel.mesh = shape
+	barrel.material_override = hide
+	barrel.rotation.x = PI / 2.0
+	barrel.position = Vector3(0.0, seat - radius, 0.05)
+	mount.add_child(barrel)
+	var neck := MeshInstance3D.new()
+	var neck_shape := CapsuleMesh.new()
+	neck_shape.radius = 0.11
+	neck_shape.height = 0.7
+	neck.mesh = neck_shape
+	neck.material_override = hide
+	neck.rotation.x = -0.6
+	neck.position = Vector3(0.0, seat + 0.05, -0.72)
+	mount.add_child(neck)
+	var head := MeshInstance3D.new()
+	var head_shape := BoxMesh.new()
+	head_shape.size = Vector3(0.18, 0.18, 0.36)
+	head.mesh = head_shape
+	head.material_override = hide
+	head.position = Vector3(0.0, seat + 0.3, -1.0)
+	mount.add_child(head)
+	var leg_length: float = RIDE_HEIGHT + seat - radius
+	for x in [-0.12, 0.12]:
+		for z in [-0.45, 0.5]:
+			var leg := MeshInstance3D.new()
+			var leg_shape := CylinderMesh.new()
+			leg_shape.top_radius = 0.06
+			leg_shape.bottom_radius = 0.045
+			leg_shape.height = leg_length
+			leg.mesh = leg_shape
+			leg.material_override = hide
+			leg.position = Vector3(x, seat - radius - 0.5 * leg_length, z)
+			mount.add_child(leg)
+	_animator.set_riding(true)
+	await _move(2.5, 0.0, "astride a mount, sitting still")
+	await _move(3.0, WALK_SPEED * 1.5, "carried along: he leans in")
+	await _move(2.5, 8.0, "carried fast")
+	await _move(2.0, 0.0, "stopped")
+	await _swing(false, 1.2, 0.0, "a swing from the saddle")
+	await _bow_shot(1.6, 0.0, "a bow shot from the saddle")
+	await _move(1.5, 0.0, "sitting still")
+
+
 # On a hill: the floor tilted, the body kept on it (`_place`), and the model's foot solve
 # told where the ground is, as the zone's terrain would tell it in the game.
 func _take_slope() -> void:
@@ -827,6 +897,8 @@ func _run() -> void:
 		await _take_hit()
 	elif _take == "shoot":
 		await _take_shoot()
+	elif _take == "ride":
+		await _take_ride()
 	elif _take == "sit_close":
 		await _take_sit_close()
 	elif _take == "death":

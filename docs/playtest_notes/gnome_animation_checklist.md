@@ -197,6 +197,15 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 - [ ] **Two seats: a second player shoots a bow in view from beyond melee reach** → their gnome draws and looses (a bow shot from within a few metres shows as a swing: the wire does not say which weapon). notes:
 - [ ] **Judge it** → the draw, the hold, the release: what would you change? notes:
 
+## 2e9 — Riding (added 2026-12-14)
+Needs a build with mounts (the flying mounts of player flight) and this branch together: the animator's `set_riding` is told from the mount state at that merge. Until then the film `gnome_ride_v1.mp4` is the look.
+- [ ] **Mount up and sit still** → he sits astride the saddle, hips down onto it, knees out over its sides, feet hanging in the stirrups at its sides, leaning a little forward with both hands low in front on the reins (not a mirror of each other); he breathes and sways a little with the mount, nothing frozen. notes:
+- [ ] **Fly or ride forward** → he leans further in, hands lower; stopped, he sits up again, with no flicker between the two. notes:
+- [ ] **Jump or sit while mounted** → nothing on foot plays; he stays astride. notes:
+- [ ] **Swing a weapon or shoot a bow from the saddle** → the swing or the shot plays over his upper body; his legs stay astride. notes:
+- [ ] **Get off the mount** → he stands. notes:
+- [ ] **Two seats: a partner mounts in view** → their Gnome sits astride their mount as yours does. notes:
+
 ## 2e4 — Feet on slopes (added 2026-12-12)
 - [ ] **Stand on a hillside, facing up it, then down it, then across it** → both feet on the ground, each lying along the slope: the uphill foot neither sunk into the hill nor the downhill one standing on air; across the hill the uphill leg bent more and the body sunk a little. notes:
 - [ ] **Walk and run up, down and across a hill** → no foot sinks into the ground or treads air as the stride lands; no jolt in the body's height. notes:
