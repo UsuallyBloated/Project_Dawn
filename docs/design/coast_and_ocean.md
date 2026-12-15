@@ -1,0 +1,207 @@
+# A coastline and an ocean
+
+**Status: designed 2026-12-15, nothing built; nine decisions wait on the user (section 8).**
+The user, 2026-12-15: "We need a coastline! and an ocean!", then "yes, write the design doc".
+The starting zone is the sample zone and gets one of every mechanic the game will have; the sea
+is the one body of water it does not have yet.
+
+## 1. What other games did (researched 2026-12-15, sources named)
+
+**World of Warcraft: fatigue, not a wall.** Swimming out into the very deep open water around the
+continents brings up a Fatigue bar that drains on the surface, under it, water walking or flying
+over it. When it is empty the character takes damage until it swims back toward shallower water,
+which fills the bar again; the wiki puts the damage at 20% of maximum health every 2 seconds.
+Mana regeneration stops in fatigue water, and damage absorption has not protected against it
+since patch 1.7.0. It is the game's way of keeping players from going off the map without an
+invisible wall. Under the sea, a depth barrier kills outright (except in Vashj'ir). Sources:
+[warcraft.wiki.gg, Fatigue](https://warcraft.wiki.gg/wiki/Fatigue),
+[Allakhazam, Fatigue (WoW)](https://camelot.allakhazam.com/wiki/Fatigue_(WoW)),
+[warcraft.wiki.gg, Swimming](https://warcraft.wiki.gg/wiki/Swimming).
+
+**EverQuest: invisible walls and boats.** The Ocean of Tears and Erud's Crossing could not be
+entered or left by swimming in the original game; the boats crossed the zone line, and a swimmer
+following one met an invisible wall where the boat turned and zoned. Players reported swimming
+under a boat as it crossed, and one report describes a swimmer stuck fast to the barrier (called
+a bug). The P99 wiki notes there is "no handy zone edge to cross in order to escape when fighting
+in the ocean". All of this is player report (forum posts and a 1990s mailing list), not official
+documentation. Sources:
+[P99 forums, swimming into the boat](https://www.project1999.com/forums/archive/index.php/t-281876.html),
+[P99 wiki, Ocean of Tears](https://wiki.project1999.com/Ocean_of_Tears),
+[EQ bards mailing list archive](https://raw.githubusercontent.com/dbsanfte/eq-archives/master/mailing-lists/eqbards/html/4526.html).
+
+**What I take from them:** a sea needs an end, and the two classic answers are a wall (EQ) and
+a cost that rises until you turn back (WoW). WoW's cost is a share of max HP; ours should be an
+amount, by the user's rule for environmental damage (falls, drowning).
+
+## 2. What we have to build on
+
+Read in both repos on 2026-12-15.
+
+- **Water is data both sides hold.** `data/waters.toml` (server, compiled in) and
+  `ZoneLayout.WATERS` / `RIVERS` (client), held equal by `tools/check_water_lockstep.gd`. A lake
+  is a level within `WATER_REACH` (1.9) radii of a centre; a point is wet where the ground is
+  below the level. A river is a sloping water along a line with a current, ending in a lake at
+  that lake's level.
+- **Swimming, air, drowning, the Swimming skill, Enduring Breath, the fall cushion** all work
+  from `level_over` / `float_height` (`world/water.rs`), whatever the water's shape. A sea that
+  answers those two questions gets all of it for free.
+- **Land creatures stop at the shore.** A mob's step into swimming depth is refused like a step
+  up a face, so the stuck clock and the evade rule hold there (C5, A7); the roam map leaves
+  swimming depth out; a charmed mob released in deep water is set down ashore.
+- **The edge of the plate is held** (`Terrain::hold_to_plate`, rule A5): a body that stands on
+  the plate stays on it, walking, falling, flying or swimming.
+- **The ground never goes below 0.** The terrain author clamps every height at 0
+  (`author_terrain.gd`, `maxf(h, 0.0)`), the server's ground is `max(h, floor_y)` with
+  `floor_y = 0.0` in `terrain.toml`, and the client's `Floor` is a `WorldBoundaryShape3D` at
+  y = 0. **A sea needs a bed below its level, so this is the first thing that must change.**
+- **The zone is closed by mountains on every side.** Everything outside `ZoneLayout.BASINS`
+  is raised into mountains whose foot is a face all round; `nobody_walks_out_of_the_zone`
+  (`terrain_content.rs`) proves it by walking from the town (water counts as a road) and
+  requiring that no walk reaches the plate's three outer rows. **A sea that reaches the plate's
+  edge breaks that proof by design**, so the proof must learn where the sea's edge is held.
+- **The water surface is drawn per grid cell** (`ZoneWater`) over cells with a corner below the
+  level, so a surface ends at the plate's edge. The camera sees 7 km (`player.tscn` far = 7000),
+  so from the shore the sea would visibly stop 2 km out.
+- **Every water's edge is held closed by a test**
+  (`every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`, `water.rs`, and its river
+  twin): ground at or over the level at the end of its reach. A sea is open at the plate's edge on purpose.
+
+## 3. Where the sea goes
+
+The south-west corner. Today it is a block of mountains about 1.5 km by 1.2 km: south of the
+basin's edge from (-520, -1020) to (-1780, -610) (map coordinates, north up), west of the war
+camp's vale, reaching the plate's west and south edges. No camp, road, NPC or roam region is in
+it. The nearest camps are the Boar Thicket (-422, -334), 450 m north of the coast, and the
+Ossuary (-1731, 123) up in the barrow hills.
+
+- **The coast** runs where the mountains' foot is now, from the war camp's vale round to the
+  barrow hills: a sandy bay in the middle, rocky headlands at both ends where the mountains come
+  down to the water. The headland on the east keeps the vale closed (the gnolls' vale stays a
+  vale, the south road unchanged).
+- **The Coldrun reaches the sea.** It ends today in the Town Mere (-110, -275). A new river, the
+  Mere Outflow (working name), leaves the mere on its south-west side and runs about 850 m down
+  to the bay, past the Boar Thicket's south-east edge (about 180 m from its middle) and west of
+  the south road all the way (it never crosses a road). It falls the mere's 4 m to sea level.
+- **The sea** fills the corner to the plate's edges and is drawn on past them to the horizon.
+
+The alternative sites are worse: the far west is 100 m of mountain between the barrow hills and
+the plate's edge; the south-east would cut the east arm off from its door; the north is the
+Greywood and its door.
+
+## 4. Proposed design
+
+### 4.1 The sea as water
+
+- **A new kind of water, `[[sea]]`**, beside `[[water]]` and `[[river]]`: a name, a level, and
+  an outline (a polygon in map coordinates, closed past the plate's edge). A point is in the sea
+  where it lies inside the outline and the ground is below the level. `level_over` asks rivers
+  first, then lakes, then the sea, so a river's mouth hands over to the sea with no step, as it
+  does into a lake.
+- **Sea level 0.** The ground's floor moves down: `floor_y` to -60 on the server, the client's
+  `Floor` plane with it, and the author's clamp to the same number. Land keeps every height it
+  has now (nothing on land is below 0, so nothing on land moves); only the sea's bed goes below.
+- **The bed:** a beach from the waterline down to about 1.3 m (wading), shelving to swimming
+  depth within 30 to 60 m of the shore, then down to a floor of about 15 m across the bay, and
+  past a drop-off line deeper toward the plate's edge (25 to 40 m). The bay's floor is where
+  divers go; the deep water is where the edge is.
+- **Lockstep:** the outline and level in both data files, `check_water_lockstep.gd` extended;
+  the server refuses to start on a sea whose outline is open inside the plate.
+
+### 4.2 The far edge: the open sea
+
+**Recommended: WoW's answer as an amount, with the plate's hold behind it.**
+- A second line in the sea's data, the **open sea line**, about 250 m inside the plate's edge.
+- Past it, a swimmer is **in the open sea**. The breath bar becomes the **fatigue** bar (the
+  same bar, its own label): it drains as air does even with the head out, refills ten times as
+  fast back inside the line, and when empty the drowning rule takes over (10 and doubling every
+  2 s, an amount, rule A8's ledger). One bar, one damage rule, no new message on the wire.
+  Enduring Breath does **not** cover fatigue (it covers air).
+- The **plate's hold** stays as the backstop: nobody passes the edge whatever their hit points.
+- Fatigue is the server's. The client shows what the server sends, as with the breath bar.
+
+The cheaper alternative is the plate's hold alone (EQ's invisible wall): a swimmer stops dead
+2 km out. It costs nothing to build but reads as a bug, and EQ's reports show players found it so.
+
+### 4.3 How it looks
+
+- **The horizon:** one large flat surface at sea level from the plate's edge out past the
+  camera's far plane, drawn with the same shader as the rest of the sea, deep-coloured (there is
+  no ground under it). From the beach the sea runs to the sky.
+- **A swell:** the surface moves in the shader only, a few centimetres near the shore and at most
+  about 0.3 m in deep water, so a swimmer's head stays out and nobody hides in a trough. The
+  server's level stays flat.
+- **Surf:** foam where the water is shallow, breaking along the beach, using the river foam's
+  per-pixel weight on depth instead of on a river's line.
+- **Ground paint and scenery:** sand on the beach, wet sand at the waterline, rock on the
+  headlands; driftwood, shells, beached boats and rocks (scenery, standable where solid, rule
+  A11). No trees below the dune line. Underwater: rocks, weed and a wreck on the bay's floor,
+  solids like any other.
+
+### 4.4 Corpses and the deep
+
+A corpse sinks to the bed (it does today). With no skill, 30 s of air reaches a bed about 25 m
+down and back; past that, a corpse could be out of reach. **Recommended:** keep the sea inside
+the open sea line no deeper than 20 m, so every corpse a swimmer can die over is reachable with
+no skill; the deep water past the line is fatigue water, and a corpse there sinks to a bed a
+diver can reach only with Enduring Breath or skill. The other answer (corpses wash ashore) is
+easier on players and less EverQuest; it is a decision.
+
+### 4.5 Not in this design
+
+Tides (they would move the server's level and every swimmer with it), boats and ships (the
+vehicles design, `handoff_vehicles_slice1.md`, is the home for them), sea creatures that swim
+(a new kind of mob AI in three dimensions: its own design), fishing, weather on the waves
+(`weather.md`). Each is a later addition the sea leaves room for.
+
+## 5. Slices
+
+1. **The floor and the sea.** `floor_y` and the author's clamp to -60; the `[[sea]]` kind on both
+   sides with its lockstep; the south-west corner reshaped (the coast, the bay, the drop-off);
+   the Mere Outflow; the walk-out proof taught that the sea's edge is held by the plate (section
+   6, row 1); the closed-water test taught that a sea is open only at the plate. Server: no wire
+   change. The surface drawn to the plate's edge only. Renders for the user's eye before going
+   further, as the terrain sample was.
+2. **The horizon, the swell and the surf.** Client only.
+3. **The open sea's fatigue.** Server and client; the breath bar's label. Wire: the label can
+   ride the existing `BreathUpdate` if it gains a trailing flag (an append), so a protocol bump.
+4. **Dressing.** The beach's scenery, the headlands' rocks, the wreck; the obstacle export.
+
+Slices 1, 2 and 4 ship in one zip and one redeploy with the minimum client raised (rule L4: an old
+zip would draw mountains where the server has sea). Slice 3 rides the next bump.
+
+## 6. Exploit lens
+
+| # | Hole | Answer |
+|---|---|---|
+| 1 | Swim off the map | The plate's hold (A5) stops every body at the edge; fatigue turns swimmers back before it. The walk-out proof is changed to allow the walk to reach the plate's edge **only** through sea cells, and a new test walks swimmers into the plate's edge from every sea cell beside it and requires the hold to keep them on the plate. A gap in the mountains still fails the proof. |
+| 2 | Escape a fight into the sea | Unchanged from lakes: land mobs stop at the shore and evade after a second (C5), so a swimmer can leave a fight and cannot win one from the water. |
+| 3 | A corpse nobody can reach | The 20 m cap inside the open sea line (4.4), or washing ashore (decision 6). |
+| 4 | Fatigue dodged | The server keeps it; a flier over the open sea drains too (WoW's rule), which matters once player flight ships; a relog keeps the bar, as the air ledger does (A8). |
+| 5 | The floor moved | Nothing on land changes height, but every place that reads `floor_y` or assumes ground at or above 0 is re-read in the build (falls past the plate's edge, corpses at load, the Floor plane, the author's paint). |
+| 6 | The swell as cover | Visual only and small (0.3 m at most); the server's sight checks use the flat level, so a swimmer in a trough is seen and targetable as on a lake. |
+| 7 | Wildlife in the sea | The roam map leaves swimming depth out; beach roamers (if any) are land creatures and stop at the waterline. |
+| 8 | A modified client's own sea | The server's ground and water are compiled in and hashed; a client that draws land where the server has sea swims where the server says. |
+
+## 7. Cost
+
+About two to three days for slices 1, 2 and 4 together (the floor change and the proofs are most
+of it), half a day for slice 3. No migration. One zip and one redeploy, minimum client raised.
+
+## 8. Decisions for the user
+
+1. **The site:** the south-west corner, as in section 3 (recommended), or somewhere else.
+2. **The Coldrun to the sea:** a new river from the Town Mere to the bay (recommended), or the
+   sea with no river.
+3. **The far edge:** fatigue past an open sea line with the plate's hold behind it (recommended),
+   or the hold alone (an invisible wall).
+4. **Fatigue's numbers:** drain like air and damage like drowning (10, doubling every 2 s), the
+   same bar relabelled (recommended), or a gentler rule.
+5. **Depth:** 15 m across the bay, at most 20 m inside the open sea line, deeper past it
+   (recommended).
+6. **Corpses in the sea:** they sink to the bed, kept reachable by the depth cap (recommended,
+   EverQuest's way), or they wash ashore.
+7. **The shore:** mostly sand with rocky headlands (recommended), or rocky cliffs with small coves.
+8. **The look:** a horizon to the far plane, a small swell, surf on the beach (recommended), or a
+   flat sea to start.
+9. **Content now:** none beyond scenery, with crabs or gulls as wildlife later (recommended), or
+   beach wildlife in slice 1.
