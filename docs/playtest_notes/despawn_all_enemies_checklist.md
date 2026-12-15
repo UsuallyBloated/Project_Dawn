@@ -1,5 +1,7 @@
 # Despawn All Enemies Playtest Checklist — 2026-10-19
 
+> **Triage 2026-12-12 (the door plan).** 4 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag DA.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The Test Panel's **Despawn All Enemies** used to free only your own client's copies of the mobs:
 they vanished from your screen and stayed in the world, still fighting everyone else and still
 able to hit you, invisible (To-Do "Test Panel 'Despawn All Enemies' leaves enemies invisible",
@@ -19,12 +21,12 @@ the send, the button prints "TestPanel: this build's wire layer cannot despawn e
 instead.
 
 ## Setup
-- [ ] The Oct 22 redeploy and export (`check_wire_layer.gd` lists `send_dev_despawn_enemies` OK)
-- [ ] A GM account with the Test Panel showing (`/testpanel` if it is hidden)
-- [ ] For §2, a second seat (two-boxing works), ideally a Beast Master for the warder row
+- [-] The Oct 22 redeploy and export (`check_wire_layer.gd` lists `send_dev_despawn_enemies` OK) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A GM account with the Test Panel showing (`/testpanel` if it is hidden) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] For §2, a second seat (two-boxing works), ideally a Beast Master for the warder row notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The mobs really go
-- [ ] **Spawn two mobs with the Test Panel, then press Despawn All Enemies** → both vanish at once and chat says "Despawned N enemies." (N at least 2; mobs at nearby camps count too). notes:
+- [-] **Spawn two mobs with the Test Panel, then press Despawn All Enemies** → both vanish at once and chat says "Despawned N enemies." (N at least 2; mobs at nearby camps count too). notes: triage 2026-12-12: COVERED, bump_build_master_checklist.md O3.5 (2026-11-06): Despawn All among the Test Panel tools.
 - [ ] **Stand where they were and press Tab** → nothing to target; nothing hits you over the next half minute. notes:
 - [ ] **Do it beside a camp** → the camp empties, and its mobs come back on the camp's usual respawn timer, not at once and not never. notes:
 - [ ] **Press it with nothing around** → "Despawned 0 enemies." and nothing else happens. notes:

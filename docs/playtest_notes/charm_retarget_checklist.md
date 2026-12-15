@@ -1,5 +1,7 @@
 # Charm Re-target Playtest Checklist — 2026-10-12
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag CR.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 A charm used to drop your target: the server re-keys the mob under a new id when the charm
 lands and again when it ends, and the client saw a despawn plus an unrelated spawn. Now both
 spawns say which id they replace and the client moves its target across, so the mob stays
@@ -54,10 +56,10 @@ only to players who can see you.
 
 ## 4 — Bump-day cut-over
 
-- [ ] **An October 5 client tries to log in** after the R720 has
+- [-] **An October 5 client tries to log in** after the R720 has notes: triage 2026-12-12: RETIRED, an old-client row: every older zip is refused at login (minimum client 0.5.1), and testers always get the newest build.
       `PROJECTDAWN_MIN_CLIENT_VERSION=0.2.0` → refused at login with "client version 0.1.0
       below required 0.2.0". notes:
-- [ ] **The new client logs in** → normal login. notes:
+- [-] **The new client logs in** → normal login. notes: triage 2026-12-12: COVERED, every login on the newest zip since.
 
 ## 5 — Regression
 

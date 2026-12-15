@@ -1,5 +1,7 @@
 # Air, Drowning and the Swimming Skill Playtest Checklist — 2026-12-01
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag SA.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Slice 2 of `docs/design/water_and_swimming.md`: a body under water has air, drowns when it is
 gone, and learns to swim by swimming. The server keeps the air and deals the drowning; the
 client draws a bar. Section 6 (added 2026-12-09) is the swimmer's glide, the down key and the
@@ -87,6 +89,15 @@ half a second, a stop that drifts half a metre with no Swimming skill and a metr
 - [ ] **Two seats: one swims, starts, stops and dives; the other watches from the shore** → the watcher sees the same gathering of way and the same drift, and the swimmer's own screen has no rubber-banding. notes:
 - [ ] **Dive a few metres and look up** → the surface is there from below: a bright window of sky overhead and dark water round it, the rim moving with the ripples. From above the water looks as before. notes:
 - [ ] **The same at night** → the window is dim; it does not glow. notes:
+
+## 6b — Enduring Breath (2026-12-13)
+
+- [ ] **A Druid of level 6 or more casts Enduring Breath on themselves (4 s bar)** → "You feel no need to breathe."; the buff bar shows it with 18m at level 6, 27m from level 9. notes:
+- [ ] **Dive to the bottom of Scar Tarn and stay there for a minute or more** → no air bar counting down, no drowning; swimming works as before. notes:
+- [ ] **Cast it on a group-mate beside you (Shaman or Enchanter 12, Ranger 20, Beast Master 25 also have it)** → they get the line and the buff for the CASTER's level, and stay under without drowning. notes:
+- [ ] **A character below the level tries to cast it (a Druid of 5, a Ranger of 19)** → refused, no mana spent. notes:
+- [ ] **Let it run out under water (or die and respawn)** → "You resume breathing."; the air bar shows and counts down from full; the drowning comes as before when it is empty. notes:
+- [ ] **Relog while it is on** → it is gone after the relog (buffs are not kept), and the air is what you left with. notes:
 
 ## 7 — Regression
 

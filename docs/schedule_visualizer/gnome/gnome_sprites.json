@@ -1,0 +1,47 @@
+{
+ "cell": [
+  126,
+  172
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 12,
+   "fps": 3.75,
+   "loop": true,
+   "length": 3.2,
+   "from": [
+    "idle"
+   ]
+  },
+  "run": {
+   "row": 1,
+   "frames": 14,
+   "fps": 13.125,
+   "loop": true,
+   "length": 1.0667,
+   "from": [
+    "run"
+   ],
+   "groundPxPerSec": 297.84
+  },
+  "wave": {
+   "row": 2,
+   "frames": 18,
+   "fps": 11.86,
+   "loop": false,
+   "length": 1.4333,
+   "from": [
+    "windup",
+    "jump",
+    "land"
+   ]
+  }
+ },
+ "footY": 167.8,
+ "footX": 63.0,
+ "charH": 124.6,
+ "pxPerM": 128.0,
+ "facing": 1,
+ "source": "assets/models/characters/gnome/gnome.glb via tools/blender/render_gnome_sprites.py"
+}

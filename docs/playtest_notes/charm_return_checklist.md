@@ -1,5 +1,7 @@
 # Charm Return Playtest Checklist — 2026-10-06
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag CN.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 A charm that ends now hands the mob back instead of deleting it: the pet vanishes and the same
 creature stands in its place, hostile, with the HP it had, and it goes straight for the one who
 charmed it (EQ's rule; asked for on the ported-spells sheet the same evening). The camp slot

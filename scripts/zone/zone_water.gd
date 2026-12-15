@@ -34,6 +34,30 @@ const UNDER_FULL_AT := 6.0
 # How bright the surface is from below in the dark of night, against 1 by day.
 const UNDER_NIGHT_LIGHT := 0.12
 
+# Foam where a river's water is broken: at the foot of a steep reach (a chute
+# into a pool) and at the mouth where it runs into still water. Derived from
+# ZoneLayout.RIVERS alone (no data of its own), as a few spots handed to the
+# shader, which draws the falloff per pixel: the grid's 10 m cells are too
+# coarse to carry a fade of 15 to 20 m on their corners without the cells'
+# triangles showing. Every surface gets the same spots, so foam runs across
+# the seam where a river's surface meets a lake's.
+#
+# A reach whose level falls faster than this is steep (a chute); the terrain
+# author's RIVER_STEEP_GRADE (tools/author_terrain.gd), which digs its pool.
+const FOAM_STEEP_GRADE := 0.1
+# How far foam reaches from the foot of a chute, metres: down into the pool,
+# and back up over the lip of the drop.
+const FOAM_FOOT_DOWN := 28.0
+const FOAM_FOOT_UP := 6.0
+# How far it reaches from a river's mouth: out into the still water, and back
+# up the river.
+const FOAM_MOUTH_DOWN := 18.0
+const FOAM_MOUTH_UP := 5.0
+# The current at which foam is at its strongest; slower water foams less.
+const FOAM_FULL_SPEED := 1.2
+# The most spots the shader takes (water.gdshader's FOAM_SPOTS).
+const FOAM_SPOTS := 16
+
 # The surface of each water, by name, for the tools.
 var surfaces: Dictionary = {}
 var _terrain: TerrainMesh
@@ -116,9 +140,87 @@ func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
+	_set_foam(material)
 	instance.material_override = material
 	add_child(instance)
 	surfaces[water_name] = instance
+
+
+# Every spot of foam in the zone, from ZoneLayout.RIVERS: one at the foot of
+# each run of steep reaches (rapids foam where they land, not all the way down)
+# and one at each river's mouth. Each is a dictionary: `at`
+# (world x/z), `dir` (the way the water runs there, a world x/z unit vector),
+# `down` and `up` (how far it reaches downstream and upstream, metres) and
+# `strength` (0 to 1, by the current there).
+static func foam_spots() -> Array[Dictionary]:
+	var spots: Array[Dictionary] = []
+	for river in ZoneLayout.RIVERS:
+		var points: Array = river["points"]
+		for i in range(points.size() - 1):
+			if not _steep(points, i) or (i + 1 < points.size() - 1 and _steep(points, i + 1)):
+				continue
+			spots.append(_foam_spot(points[i], points[i + 1], FOAM_FOOT_DOWN, FOAM_FOOT_UP))
+		if points.size() >= 2:
+			spots.append(_foam_spot(points[points.size() - 2], points[points.size() - 1],
+				FOAM_MOUTH_DOWN, FOAM_MOUTH_UP))
+	return spots
+
+
+# Whether the reach from a river's point i to the next falls more steeply than
+# FOAM_STEEP_GRADE.
+static func _steep(points: Array, i: int) -> bool:
+	var a: Dictionary = points[i]
+	var b: Dictionary = points[i + 1]
+	var run := (b["at"] as Vector2).distance_to(a["at"])
+	return run > 0.0 and (float(a["level"]) - float(b["level"])) / run > FOAM_STEEP_GRADE
+
+
+# A spot at the lower point `b` of the reach from `a`, facing down it.
+static func _foam_spot(a: Dictionary, b: Dictionary, down: float, up: float) -> Dictionary:
+	var at := ZoneLayout.to_world_xz(b["at"])
+	return {
+		"at": at,
+		"dir": (at - ZoneLayout.to_world_xz(a["at"])).normalized(),
+		"down": down,
+		"up": up,
+		"strength": clampf(float(b["speed"]) / FOAM_FULL_SPEED, 0.0, 1.0),
+	}
+
+
+# How much foam the shader draws at a world x/z point, 0 to 1, before its
+# pattern breaks it up: the strongest spot's, each fading smoothly from its
+# centre to its reach (`down` on its downstream side, `up` behind it). The
+# shader's foam_weight(), written out again for the tools.
+static func foam_weight(p: Vector2) -> float:
+	var best := 0.0
+	for spot in foam_spots():
+		var d: Vector2 = p - (spot["at"] as Vector2)
+		var reach: float = spot["down"] if d.dot(spot["dir"]) >= 0.0 else spot["up"]
+		var t := clampf(d.length() / reach, 0.0, 1.0)
+		best = maxf(best, float(spot["strength"]) * (1.0 - t * t * (3.0 - 2.0 * t)))
+	return best
+
+
+# Hands the foam spots to a surface's material (water.gdshader's foam_spot and
+# foam_shape, and their count).
+static func _set_foam(material: ShaderMaterial) -> void:
+	var spots := foam_spots()
+	if spots.size() > FOAM_SPOTS:
+		push_warning("ZoneWater: %d foam spots, the shader takes %d." % [spots.size(), FOAM_SPOTS])
+		spots.resize(FOAM_SPOTS)
+	var where := PackedVector4Array()
+	var shape := PackedVector4Array()
+	where.resize(FOAM_SPOTS)
+	shape.resize(FOAM_SPOTS)
+	for k in spots.size():
+		var spot: Dictionary = spots[k]
+		var at: Vector2 = spot["at"]
+		var dir: Vector2 = spot["dir"]
+		where[k] = Vector4(at.x, at.y, dir.x, dir.y)
+		shape[k] = Vector4(spot["down"], spot["up"], spot["strength"], 0.0)
+	material.set_shader_parameter(&"foam_spot", where)
+	material.set_shader_parameter(&"foam_shape", shape)
+	material.set_shader_parameter(&"foam_count", spots.size())
 
 
 # One flat mesh at the water's level: the square of every terrain cell within

@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Row 65 needs a forged client: an honest one cannot target while dead (`autoloads/targeting.gd` returns early on `PlayerDeath.is_dead`). The server's refusal is still there (`handlers.rs`, "You can't bind your soul while dead.") and belongs in a server test, not a sitting.
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
+
 Closes the respawn death-loop: the first external tester died, respawned on the spot beside the
 two mobs that killed her, and died again 20 seconds later. Respawn now moves you.
 
@@ -64,7 +66,7 @@ No bind needed for this section; unbound respawn goes to the starter spawn.
 - [x] **(If convenient) restart the server, then die** → bind still honored. notes:
 
 ## 5 — Bind is refused while dead (guard)
-- [ ] **Die, and while dead/awaiting respawn try to bind** (you would have to reach her as a corpse;
+- [-] **Die, and while dead/awaiting respawn try to bind** (you would have to reach her as a corpse; notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
       if you cannot get there dead, mark `[-]`) → refused, no `bind point set` in the log. This guard
       stops a corpse binding where it fell, which would rebuild the loop. notes:
 

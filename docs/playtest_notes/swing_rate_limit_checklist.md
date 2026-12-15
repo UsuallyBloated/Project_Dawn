@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Rows 37 and 39 are covered by `haste_limiter_and_cast_relay_checklist.md` row 32 (2026-11-01: a Haste on a Warrior, fought through with no rejection line), against a limiter rebuilt to read the player's real haste.
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason; no row of this sheet is left for the door.
+
 The server now enforces a per-hand minimum interval between swings (no swing timer existed, so a
 modified client could spam `Attack` for an attack-speed hack). It derives the equipped weapon's
 `weapon_delay`, assumes max haste, and silently drops any same-hand swing that arrives faster than
@@ -36,9 +38,9 @@ Neither should appear for ANY legit action below. (They only fire for forged / t
 - [x] **Watch for ~30s** → no swing-rate rejections in `server.log` for either hand. notes:
 
 ## 3 — Haste (calibration case)
-- [ ] **Get a Haste buff (Enchanter Haste, or Bard song) and fight** → the faster hasted cadence is
+- [-] **Get a Haste buff (Enchanter Haste, or Bard song) and fight** → the faster hasted cadence is notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
   fully honored; no hasted swings are dropped. notes:
-- [ ] **`server.log` shows NO `swing-rate limit (too fast)` line while hasted.** notes:
+- [-] **`server.log` shows NO `swing-rate limit (too fast)` line while hasted.** notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 
 ## 4 — Ranged (regression)
 - [x] **Equip a bow and auto-fire at range** → shots fire at the bow's cadence, none dropped. notes:

@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: moved.** The Give Food & Drink row rides `food_and_water_checklist.md`: take that sheet's bread and water through this button (it grants through the same server path as the Bow, Bags and Craft rows, which passed) and mark this row from there.
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag DP.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Three things: (1) the Test Panel now grants items **server-side** (no more client-only ghosts),
 via a new **GEAR** section with a searchable item picker + the moved loadout buttons; (2) `/give`
 (GmCommand) is now **dev-gated** (`is_dev`), closing the exploit-audit's top finding while still

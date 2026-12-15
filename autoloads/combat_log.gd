@@ -190,6 +190,9 @@ func _connect_signals() -> void:
 		add_line("Your shield absorbs %d damage. (%d remaining)" % [absorbed, remaining], MsgType.HEAL))
 	BuffManager.absorb_broken.connect(func():
 		add_line("Your shield has been destroyed!", MsgType.DAMAGE_IN))
+	# EverQuest's lines for Enduring Breath.
+	BuffManager.water_breathing_changed.connect(func(active: bool):
+		add_line("You feel no need to breathe." if active else "You resume breathing.", MsgType.INFO))
 	BuffManager.evade_boost_applied.connect(func():
 		add_line("You slip into a defensive stance.", MsgType.INFO))
 	PetManager.pet_info.connect(func(text): add_line(text, MsgType.INFO))

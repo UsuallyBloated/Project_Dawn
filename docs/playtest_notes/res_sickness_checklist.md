@@ -1,5 +1,7 @@
 # Resurrection Sickness Playtest Checklist — 2026-10-15
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag RS.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The last open piece of the corpse plan, built to classic EQ's Resurrection Effects as Project
 1999 keeps them (user call 2026-10-15: "Difficult is what we are looking for"). An accepted
 resurrection **lands you at a quarter of your max HP with no mana**, beside whatever killed
@@ -24,9 +26,9 @@ line. The HP and mana bars dropping on landing, the buff bar and the character s
 tells. The XP refund tiers are unchanged (25/50/75%, locked 2026-06-22).
 
 ## Setup
-- [ ] Server redeployed at `528ae23` or later (`build=` on the boot line)
-- [ ] For §2, the next export (built from this checklist's commit or later)
-- [ ] Two seats: a Cleric 20+ on one, a character of level 8 or higher on the other (a bigger cut is easier to read on the sheet)
+- [-] Server redeployed at `528ae23` or later (`build=` on the boot line) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] For §2, the next export (built from this checklist's commit or later) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Two seats: a Cleric 20+ on one, a character of level 8 or higher on the other (a bigger cut is easier to read on the sheet) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The landing and the sickness (server side, works on the old client)
 - [ ] **Die, respawn, let the Cleric cast Resurrection (Minor) on the corpse, accept** → you are summoned to the corpse, the XP refund arrives, chat says "You are exhausted.", and your HP bar drops to a quarter with your mana bar at zero. notes:

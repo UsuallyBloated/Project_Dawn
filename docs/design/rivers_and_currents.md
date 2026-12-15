@@ -250,7 +250,17 @@ from the design above:
   one step. The soak's rule (a step into water never lifts the body) was written for still
   water; it now allows exactly the rise of the surface, no more. Not a server fault.
 - **Shown:** the surface is laid cell by cell, sloped with the level, its ripples carried
-  downstream by the current (two phases blended so they never stretch). No foam yet.
+  downstream by the current (two phases blended so they never stretch).
+- **Foam (2026-12-12):** drawn only, client only. `ZoneWater.foam_spots` derives a spot at
+  the foot of every reach steeper than 0.1 (the author's `RIVER_STEEP_GRADE`) and one at every
+  mouth, from `ZoneLayout.RIVERS` alone, and hands them to every surface's material as
+  uniforms; the shader fades each smoothly over its reach (28 m into the pool and 6 m up the
+  chute; 18 m out from the mouth and 5 m up the river), scaled by the current there, and breaks
+  it up with value noise on the world position, drawn out along the current into streaks and
+  carried down it with the ripples' two phases. Per pixel rather than on the mesh's corners,
+  since the grid's 10 m cells would show their triangles in a 20 m fade. Lit by the scene, so
+  it dims at night. No particles. `tools/probe_river_foam.gd`; three rows in the checklist's
+  section 9.
 
 Server: `world/water.rs` (`River`, `RiverPoint`, the load rules, `current_at`),
 `Terrain::current`, the swimming branch of `tick/movement.rs` (the drift added before the

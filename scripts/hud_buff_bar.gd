@@ -41,6 +41,9 @@ func _on_buffs_changed() -> void:
 		_timer_labels["stat"] = _add_icon("stat", stat.get("buff_name", "Focused"))
 	for pstat in BuffManager.get_primary_stat_buffs():
 		_timer_labels["primary_stat:%s" % pstat.buff_name] = _add_icon("primary_stat", pstat.buff_name)
+	var breath := BuffManager.get_water_breathing()
+	if not breath.is_empty():
+		_timer_labels["breath"] = _add_icon("breath", breath.get("buff_name", "Breath"))
 	var dshield := BuffManager.get_damage_shield()
 	if not dshield.is_empty():
 		_timer_labels["damage_shield"] = _add_icon("damage_shield", dshield.get("buff_name", "Thorns"))
@@ -64,6 +67,7 @@ func _add_icon(type: String, spell_name: String) -> Label:
 		"stat":     style.border_color = Color(0.70, 0.40, 0.90)
 		"primary_stat":  style.border_color = Color(0.95, 0.80, 0.35)
 		"damage_shield": style.border_color = Color(0.85, 0.40, 0.20)
+		"breath":   style.border_color = Color(0.30, 0.75, 0.80)
 		"stealth":  style.border_color = Color(0.45, 0.45, 0.55)
 		"lich":     style.border_color = Color(0.55, 0.10, 0.80)
 		_:          style.border_color = UITheme.C_BORDER
@@ -132,6 +136,10 @@ func _update_timers() -> void:
 				if b.buff_name == sname:
 					lbl.text = "%ds" % ceili(b.remaining)
 					break
+		elif key == "breath":
+			var b := BuffManager.get_water_breathing()
+			if not b.is_empty():
+				lbl.text = _minutes_or_seconds(b.remaining)
 		elif key == "damage_shield":
 			var b := BuffManager.get_damage_shield()
 			if not b.is_empty():
@@ -140,3 +148,9 @@ func _update_timers() -> void:
 			lbl.text = "%ds" % ceili(BuffManager.get_stealth_remaining())
 		elif key == "lich":
 			lbl.text = "ON"
+
+
+# A long buff's time left: minutes while a minute or more is left (a
+# 27-minute buff reads "27m", not "1620s"), seconds after.
+func _minutes_or_seconds(secs: float) -> String:
+	return "%dm" % ceili(secs / 60.0) if secs >= 60.0 else "%ds" % ceili(secs)

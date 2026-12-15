@@ -157,7 +157,9 @@ func _parse_value(raw: String):
 		for part in raw.trim_prefix("{").trim_suffix("}").split(",", false):
 			var kv := part.split("=", false)
 			if kv.size() == 2:
-				table[kv[0].strip_edges()] = _parse_value(kv[1].strip_edges())
+				# A key with a space in it is quoted ("Beast Master" = 25).
+				var key := kv[0].strip_edges().trim_prefix("\"").trim_suffix("\"")
+				table[key] = _parse_value(kv[1].strip_edges())
 		return table
 	if raw.begins_with("["):
 		var items: Array = []

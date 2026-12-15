@@ -35,6 +35,12 @@ enum DamageType { FIRE, ICE, LIGHTNING, ARCANE, HEALING, HOLY, NATURE, SPIRIT, S
 # Movement speed buff (1.4 = 40% faster). 0 = none.
 @export var move_speed_mult: float = 0.0
 @export var move_speed_duration: float = 0.0
+# Water breathing (Enduring Breath): the bearer needs no air while it holds.
+# It lasts water_breathing_per_level seconds a level of the caster, at most
+# water_breathing_duration (the server's Spell::water_breathing_secs decides;
+# the client shows the time the server's buff snapshot gives).
+@export var water_breathing_duration: float = 0.0
+@export var water_breathing_per_level: float = 0.0
 # Mana regeneration buff (MP per second).
 @export var mp_regen_hps: float = 0.0
 @export var mp_regen_duration: float = 0.0

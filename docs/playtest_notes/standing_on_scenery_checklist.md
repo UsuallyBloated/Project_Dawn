@@ -1,5 +1,7 @@
 # Standing on Scenery Playtest Checklist — 2026-12-09
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag ST.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Bodies can now stand on scenery built to be stood on, jump (the server simulates the jump),
 step up 0.5 m, and walk or swim under a solid whose underside is above their head. The first
 pieces: a bridge over the Coldrun, two lookout tors, the Ossuary's dais, and the Wraith
@@ -30,8 +32,8 @@ Tip: the server counts refused climbs in the once-a-minute `world health` line
 it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then walk.
 
 ## Setup
-- [ ] Start the server from `F:\Projects\server-terrain` (`$env:PD_DEV_CMDS=1; cargo run -p projectdawn-server` for the GM tools) → the boot line has `obstacles=44742 prisms`. notes:
-- [ ] Log in from the terrain worktree's client (editor or a scratch export) on a GM account; a second seat for section 6 → both in the world. notes:
+- [-] Start the server from `F:\Projects\server-terrain` (`$env:PD_DEV_CMDS=1; cargo run -p projectdawn-server` for the GM tools) → the boot line has `obstacles=44742 prisms`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] Log in from the terrain worktree's client (editor or a scratch export) on a GM account; a second seat for section 6 → both in the world. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The jump
 - [ ] **Jump on flat ground** → one hop about 1.2 m high, the same arc every time; you land where you took off when standing still. notes:
@@ -44,7 +46,7 @@ it". A GM can `/fly` to each piece; land with `/fly off` a few metres away, then
 - [ ] **Walk onto the bridge from the south bank** → the end step takes you up without a jump; `/loc` height on the deck is about 29. notes:
 - [ ] **Walk the length of the deck** → smooth, no stutter at the piers, no sinking into the boards. notes:
 - [ ] **Walk into a rail** → it stops you as a wall does; you cannot walk off the side. notes:
-- [ ] **Jump onto a rail** → you come back down on the deck; the rail is not a floor. notes:
+- [-] **Jump onto a rail** → you come back down on the deck; the rail is not a floor. notes: triage 2026-12-12: SUPERSEDED, every solid in a body's way is stood on since 2026-12-11, a rail too (section 9).
 - [ ] **Walk off the north end** → down the two steps onto the bank, no fall, no damage. notes:
 - [ ] **Swim or wade down the river under the deck** → you pass under it between the piers; a pier stops you; you are never put on top of the deck from below. notes:
 - [ ] **Jump while standing under the deck's edge on the bank** → your head stops at the underside and you drop back; you do not come out on top. notes:
@@ -103,6 +105,9 @@ Build: server and client from `feat/swimming-air` after 2026-12-11 (minimum clie
 - [ ] **Walk under the lanterns, lintels and awnings in the town** → nothing at head height stops you that did not before. notes:
 - [ ] **Talk to every NPC behind a counter** (Brom, Thalia, Hadrik, Sister Maelis) → as before; nothing new in the way. notes:
 - [ ] **In a camp, jump onto a crate with a mob on you** → beside the crate it still hits you; if you stand out of its reach it evades (your hits do nothing) and walks home after about 8 s. notes:
+- [ ] **Stand on a tall crate (or a roof) over a mob that can't reach you, and keep hitting it** → it walks round the crate trying to reach you, then gives up in about 8 to 12 s and walks home, back at full health; it never circles for good. notes:
+- [ ] **Stand on the Coldrun bridge over a mob on the bank, out of its reach** (pull it with a spell first) → it comes as close as it can (under the bridge's end, or to the water's edge), then gives up in about 8 to 12 s and walks home, back at full health; it never waits below you for good, and while it is stuck your hits do nothing. notes:
+- [ ] **Seat B watches A press jump twice fast (the second while still in the air) and while swimming in deep water** (two seats) → B sees a hop only for the jumps A actually makes; a press the server turns down shows B nothing. notes:
 - [ ] **Try to climb out of the zone over scenery at the mountains' foot and at the three road doors** → no chain of crags, rocks or door pieces gets you onto the mountains. notes:
 - [ ] **Log out standing on a barrel, a wall and a boulder, then log back in** → you come back standing on it, not inside it. notes:
 - [ ] **Seat B watches A stand on a barrel and a wall** (two seats) → B sees A on top, not sunk in or floating. notes:
