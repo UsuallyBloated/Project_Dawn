@@ -6452,6 +6452,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `ed1f3db`). The shot still goes to the server at once; only the drawn arrow waits for the
   release. Probe 558 checks. **Newest films:** slope v1, combat stance v1, strike step v1,
   strike character v1, hit reaction v1 to v5, bow shot v1 and v2, swim v9.
+  **The bow shot finished and a riding pose, 2026-12-14 (branch tip `ca67daf`, local, client
+  only; session note `session_2026_12_14_gnome_stance_hit_bow_ride.md`).** Three more bow
+  notes: the string hand comes straight back from the bow and never behind the head
+  (`63bb541`, the draw arm solved frame by frame); a longer draw to beside the ear and a snap
+  back at the release (`0bab3ca`); standing, the hips and legs turn 49 degrees while he aims
+  (`f3c1fe2`, a `shoot_stance` body clip under the shot). The user on v5: "we will keep this
+  for now. nice work." **Riding** (`e44a178`): astride a mount, `ride` (still) and `ride_move`
+  (carried along, leaning in), the seat on the saddle and the knees round the mount's back, a
+  build check of each; `RaceAnimator.set_riding` is wired when the player-flight branch's
+  mounts meet this one (they draw the rider at the mount's origin). The user: "hahahahaha i
+  love it. lets keep this here for now." The deploy branch (the Coldrun build, client 0.6.0)
+  merged in (`ca67daf`); all 26 client checks and every probe pass on it (probe 577; the feet
+  and pose-relay probes run without `--fixed-fps`, as `commands.md` says). **Films still
+  unanswered:** strafe v1, walk-run-jump v2, death v1, swing v1, cast v1.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
