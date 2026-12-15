@@ -165,13 +165,13 @@ means = "The full friend group's first evening, Thursday January 15 (user, 2026-
 id = "w1"
 starts = 2026-12-14
 title = "Freeze the build, then the town services and the casters"
-summary = "The freeze began with the redeploy of the terrain session's last work (server 31b9238, Saturday night). Parts A to C of the master sheet run this week; none of them depend on the map. A Claude session starts the river through the town, the one zone change the user put in front of the door; the town sheet waits for it."
+summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb): it waits only on the user's redeploy, after which part E and the town sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
 
 [[week]]
 id = "w2"
 starts = 2026-12-21
-title = "Melee, then the river lands"
-summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week; the river through the town reaches the server and the zip about the 24th; the first half of part E on the river build at the weekend. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting."
+title = "Melee and the first half of the world"
+summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting."
 
 [[week]]
 id = "w3"
@@ -225,7 +225,7 @@ id = "v1"
 week = "w3"
 lane = "verify"
 day = "Mon Dec 28"
-what = "Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: \"we are about to change the town by running a river through it\") and revised for it first, then finished on the river build."
+what = "Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: \"we are about to change the town by running a river through it\"), revised for it the same night, then finished on the river build."
 who = "user at a desk"
 checklist = "town_rebuild_checklist.md"
 todo = "The town rebuilt smaller"
@@ -260,6 +260,18 @@ milestone = "m2"
 done_when = "Every row of part C marked."
 
 [[row]]
+id = "b10"
+week = "w1"
+lane = "build"
+day = "Mon Dec 14, night"
+what = "Checklist rows for what the river build shipped: a new sheet, coldrun_and_great_tor_checklist.md (the town on its rise, the Coldrun and its gorge, the east waters, the three bridges, the Great Tor), the town sheet revised for the rise, and the new rows plus Enduring Breath's compiled into part E of the master sheet (E4b and E10)."
+who = "Claude"
+model = "Claude Opus 5.5"
+days = 0.25
+waits_on = ["b9"]
+done_when = "Every open row of the new sheet and of Enduring Breath's section has a tag in the master sheet."
+
+[[row]]
 id = "b1"
 week = "w1"
 lane = "build"
@@ -292,40 +304,38 @@ id = "v5"
 week = "w2"
 lane = "verify"
 day = "Sat Dec 26 to Sun Dec 27"
-what = "Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air and the rivers. On the river build (o5)."
+what = "Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air, Enduring Breath and the rivers (E1 to E4b). On the river build (o5)."
 who = "user at a desk, a GM account"
 checklist = "door_master_checklist.md"
-sections = ["E1.", "E2.", "E3.", "E4."]
+sections = ["E1.", "E2.", "E3.", "E4.", "E4b."]
 waits_on = ["o5"]
 milestone = "m3"
-done_when = "Every row of E1 to E4 marked."
+done_when = "Every row of E1 to E4b marked."
 
 [[row]]
 id = "b9"
 week = "w1"
 lane = "build"
-day = "Tue Dec 15 to Tue Dec 22"
-what = "A river through the town (user, 2026-12-14): its course through the walls and out to the zone's water, a bridge or ford on every street it crosses, the buildings and NPCs it displaces moved, both sides' ground and obstacle files re-exported, the server's zone tests (camps reachable, nobody out of the zone, no pocket, the safe area, every NPC inside service range) green, and the town sheet revised for it. The minimum client raised, since an older zip would draw the old town. Built on a side branch; the user sees renders before it merges."
-who = "Claude, the user approving the renders"
+day = "Sat Dec 12 to Mon Dec 14"
+what = "The river through the town, built by the terrain session on feat/coldrun from the Great Tor branch (user, 2026-12-14: \"Coldrun should run by or through the town\"; \"raise the town 10m, the gorge through the pass sounds cool\"): the town on a 10 m rise, the Coldrun from the north door down a gorge in the pass to the Meeting Pool and on to the Town Mere, the east waters renamed and joined, three bridges; it carries the Great Tor and Enduring Breath. Merged, pushed and exported on December 14 (server 0115779, zip 6d5fabb, minimum client 0.6.0)."
+who = "the terrain session (Claude)"
 model = "Claude Opus 5.5"
 days = 3
-tentative = true
-todo = "The town rebuilt smaller"
-done_when = "The branch pushed with the suite and every client check green; the user's yes on the renders."
+todo = "More interesting terrain: cliffs and large rocks"
+done_when = "Both deploy branches at the river build, pushed; the zip in builds/."
 
 [[row]]
 id = "o5"
-week = "w2"
+week = "w1"
 lane = "operate"
-day = "Thu Dec 24"
-what = "The river lands: the deploy branches fast-forwarded to it, the R720 redeployed, the client exported, release, stamped, and zipped to every tester the same hour (the old zip is refused at login from the restart)."
-who = "user over SSH and for sending; Claude for the merge and the export"
-hours = 1.25
+day = "any evening this week, the sooner the better"
+what = "The river lands on the R720: stop, copy, start at server 0115779, and the zip 6d5fabb to every tester the same hour (the 495dd42 zip is refused at login from the restart). No migration, no SQL."
+who = "the user over SSH and for sending"
+hours = 0.75
 needs = ["everyone logged out", "the R720 over SSH"]
 waits_on = ["b9"]
-tentative = true
-todo = "The town rebuilt smaller"
-done_when = "The boot line shows the river build's build= with the new obstacles hash, min_client raised, dev_cmds=false and ledger check mismatches=0; the zip is sent."
+todo = "More interesting terrain: cliffs and large rocks"
+done_when = "The boot line shows build=\"0115779\" min_client=0.6.0 dev_cmds=false, terrain hash 105bf318e7ec, obstacles hash 9fcf0750358c, ledger check mismatches=0; the zip is sent."
 
 [[row]]
 id = "b2"
@@ -382,13 +392,13 @@ id = "v6"
 week = "w3"
 lane = "verify"
 day = "Mon Dec 28 to Wed Dec 30, after the town sheet"
-what = "Part E, second half: standing on things and the server's jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All."
+what = "Part E, second half: standing on things and the server's jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All, then the Coldrun, the town on its rise, the bridges and the Great Tor (E10)."
 who = "user at a desk, a GM account"
 checklist = "door_master_checklist.md"
-sections = ["E5.", "E6.", "E7.", "E8.", "E9."]
+sections = ["E5.", "E6.", "E7.", "E8.", "E9.", "E10."]
 waits_on = ["o5", "v1"]
 milestone = "m3"
-done_when = "Every row of E5 to E9 marked."
+done_when = "Every row of E5 to E10 marked."
 
 [[row]]
 id = "v7"
@@ -430,10 +440,10 @@ done_when = "Caddy running with a certificate for the name; ufw status shows onl
 
 [[row]]
 id = "b7"
-week = "w3"
+week = "w1"
 lane = "build"
-day = "by Sat Jan 2"
-what = "Public hosting made ready to merge: feat/public-hosting merged forward onto the frozen deploy tip (31b9238 and any fixes since) in both repos, the suite and every client check green on the pair, the migrations rehearsed on a copy of the live database, and two items the plan found since: the backup folder shut to other accounts (750, and umask 077 in the backup script) and the minimum client raised for the wss login. Its exploit ledger is re-read against the merged code."
+day = "Mon Dec 14, night (unattended)"
+what = "Public hosting made ready to merge: feat/public-hosting merged forward onto the deploy tip (the river build, 0115779) in both repos, the suite and every client check green on the pair, the migrations rehearsed on a copy of the live database, and two items the plan found since: the backup folder shut to other accounts (750, and umask 077 in the backup script) and the minimum client raised to 0.7.0 for the wss login. Its exploit ledger is re-read against the merged code."
 who = "Claude"
 model = "Claude Opus 5.5"
 days = 1
@@ -635,7 +645,3 @@ risk = "Cutover day is the biggest single change before the door"
 impact = "The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day."
 mitigation = "The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b7), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door."
 
-[[risk]]
-risk = "The river is late"
-impact = "The town sheet and all of part E wait on it, about fourteen hours of sittings."
-mitigation = "Parts D and G and the hosting preparation do not wait for it, so a few days' slip moves part E into the first days of January without moving the final zip; past January 2, part E runs alongside part F."
