@@ -188,6 +188,11 @@ const CROUCH_BLEND: float = 0.25
 # their body keeps the stance for COMBAT_HOLD seconds after each swing seen.
 const COMBAT_BLEND: float = 0.25
 const COMBAT_HOLD: float = 6.0
+# Casting, the stand is the casting stance (knees bent, a foot back) from the
+# bar's start until CAST_HOLD seconds after the spell goes off or is broken; an
+# instant spell holds it for its push and CAST_HOLD more. It blends as the
+# combat stance does.
+const CAST_HOLD: float = 0.5
 # Dying blends in over DEATH_BLEND from whatever the model was doing, and a
 # body that lives again is blended back onto its feet in REVIVE_BLEND (a
 # respawn has moved it elsewhere by then; nobody watches it get up).
@@ -326,6 +331,11 @@ var _crouch_stand: StringName = &""
 var _combat_stand: StringName = &""
 var _combat: bool = false
 var _combat_hold: float = 0.0
+# Casting (`cast_begun` until the spell goes off or breaks, then `_cast_hold`
+# seconds more) the stand is the casting stance, `_cast_stand` (&"" for none).
+var _cast_stand: StringName = &""
+var _casting: bool = false
+var _cast_hold: float = 0.0
 # The step into a blow played under each swing (swing's clip to the step's) while
 # the body stands in the combat stance: the back foot comes forward as it strikes.
 var _steps: Dictionary = {}
@@ -444,6 +454,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
 		if bool(facts.get("combat", false)):
 			animator._combat_stand = StringName(clip)
+			continue
+		if bool(facts.get("casting", false)):
+			animator._cast_stand = StringName(clip)
 			continue
 		if StringName(clip) == CLIP_SHOOT:
 			animator._shoot_release = float(facts.get("strike_at", 0.0))
@@ -599,6 +612,11 @@ func _physics_process(delta: float) -> void:
 		if _combat_hold <= 0.0:
 			_combat_hold = 0.0
 			_take_stand()
+	if _cast_hold > 0.0:
+		_cast_hold -= delta
+		if _cast_hold <= 0.0:
+			_cast_hold = 0.0
+			_take_stand()
 	if _dead:
 		return
 	if _swimming:
@@ -669,6 +687,12 @@ func play_once(clip: StringName, blend: float = BLEND) -> void:
 func swing(offhand: bool = false, which: StringName = &"") -> void:
 	if _dead or _overlay == null or (_overlay.clip() == CLIP_CAST and _overlay.held()):
 		return
+	# A blow is a fight: standing, he is in the combat stance. With auto-attack on
+	# he is already; off (a strike skill, another player's swing seen) he takes it
+	# up for COMBAT_HOLD seconds, not from the straight-legged idle.
+	if not _combat:
+		_combat_hold = COMBAT_HOLD
+		_take_stand()
 	_eyes_front()
 	var clip: StringName = which if which != &"" and _overlay.has(which) \
 			else _pick_swing(HAND_OFF if offhand else HAND_MAIN)
@@ -686,9 +710,6 @@ func swing(offhand: bool = false, which: StringName = &"") -> void:
 ## hand's is the off hand's; any other is the main hand's.
 func swing_seen() -> void:
 	var offhand: bool = _overlay != null and is_main_swing(_overlay.clip())
-	if not _dead:
-		_combat_hold = COMBAT_HOLD
-		_take_stand()
 	swing(offhand)
 
 
@@ -781,6 +802,8 @@ func _pick_swing(hand: String) -> StringName:
 func cast_begun() -> void:
 	if _dead or _overlay == null or not _overlay.has(CLIP_CAST):
 		return
+	_casting = true
+	_take_stand()
 	_eyes_front()
 	_overlay.play(CLIP_CAST)
 
@@ -791,6 +814,9 @@ func cast_begun() -> void:
 func cast_released() -> void:
 	if _dead or _overlay == null or not _overlay.has(CLIP_CAST_RELEASE):
 		return
+	_casting = false
+	_cast_hold = _player.get_animation(CLIP_CAST_RELEASE).length + CAST_HOLD
+	_take_stand()
 	_eyes_front()
 	_overlay.play(CLIP_CAST_RELEASE)
 
@@ -798,6 +824,9 @@ func cast_released() -> void:
 ## The cast was stopped before it went off (the caster moved, was hit, let it
 ## go): the hands fall. Nothing else that is laid over is touched.
 func cast_broken() -> void:
+	if _casting:
+		_casting = false
+		_cast_hold = CAST_HOLD
 	if _overlay != null and _overlay.clip() == CLIP_CAST and _overlay.held():
 		_overlay.stop()
 
@@ -911,14 +940,33 @@ func in_combat() -> bool:
 	return _combat_stand != &"" and (_combat or _combat_hold > 0.0)
 
 
-# The stand the body should be in now: crouched, the crouch's; in combat, the
-# combat stance; otherwise the idle.
+## Whether the model stands in its casting stance when it stands: for probes.
+func in_cast_stance() -> bool:
+	return _cast_stand != &"" and (_casting or _cast_hold > 0.0)
+
+
+## The stand the body takes when it stands still now: for probes.
+func wanted_stand() -> StringName:
+	return _wanted_stand()
+
+
+# The stand the body should be in now: crouched, the crouch's; casting, the
+# casting stance (ahead of the combat stance: the spell's hands and feet); in
+# combat, the combat stance; otherwise the idle.
 func _wanted_stand() -> StringName:
 	if _crouched and _crouch_stand != &"":
 		return _crouch_stand
+	if in_cast_stance():
+		return _cast_stand
 	if in_combat():
 		return _combat_stand
 	return CLIP_IDLE
+
+
+# Whether `clip` is one of the stands taken for a while (combat, casting), which
+# the idle's own stands and fidgets give way to.
+func _set_stand(clip: StringName) -> bool:
+	return clip != &"" and (clip == _combat_stand or clip == _cast_stand)
 
 
 # A body standing still takes up the stand it should be in (into or out of the
@@ -927,7 +975,7 @@ func _take_stand() -> void:
 	if _dead or _seated or _swimming or _airborne or _riding or _action != &"" or _gait >= 0 or _turn != 0.0:
 		return
 	var want: StringName = _wanted_stand()
-	if _stand == want or (want == CLIP_IDLE and _stand != _combat_stand and _fidget_to != _combat_stand):
+	if _stand == want or (want == CLIP_IDLE and not _set_stand(_stand) and not _set_stand(_fidget_to)):
 		return
 	_stand_afresh(COMBAT_BLEND)
 
@@ -1096,6 +1144,8 @@ func died() -> void:
 	if _dead or not has_death():
 		return
 	_combat_hold = 0.0
+	_casting = false
+	_cast_hold = 0.0
 	# On the ground already: seated, or far enough into sitting down that getting
 	# up again would play (`set_seated`'s own line).
 	var down: bool = _seated and (_action != CLIP_SIT_DOWN or not _player.is_playing()
@@ -1429,8 +1479,8 @@ func _tend_stand() -> void:
 	if _fidget != &"":
 		if _player.is_playing():
 			return
-		if in_combat() and _fidget_to != _combat_stand:
-			# a turn's close ends in the idle's stand: in combat it is the stance
+		if (in_combat() or in_cast_stance()) and _fidget_to != _wanted_stand():
+			# a turn's close ends in the idle's stand: fighting or casting it is a stance
 			_stand_afresh(COMBAT_BLEND)
 			return
 		if _fidget_to != _stand:

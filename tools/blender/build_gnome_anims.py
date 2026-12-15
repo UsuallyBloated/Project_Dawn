@@ -749,6 +749,9 @@ def write_notes(path, feet_y):
         if clip.get("combat"):
             # the stand the game plays while he fights
             fields.append('"combat": true')
+        if clip.get("casting"):
+            # the stand the game plays while a spell is cast
+            fields.append('"casting": true')
         if clip.get("crouched"):
             # played while the body crouches: the crouched stand, or the crouched gait
             fields.append('"crouched": true')

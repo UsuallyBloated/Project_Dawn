@@ -781,7 +781,7 @@ func _take_swing() -> void:
 	_first_from = SWING_FROM
 	_first_at = SWING_AT
 	await _move(0.8, 0.0, "standing")
-	await _swing(false, 1.3, 0.0, "a swing of the main hand")
+	await _swing(false, 1.3, 0.0, "a swing of the main hand: he drops into the combat stance")
 	await _swing(false, 1.3, 0.0, "and again")
 	await _swing(true, 1.2, 0.0, "a swing of the off hand")
 	# two weapons: each hand on its own timer, here a third of a second apart
@@ -824,7 +824,7 @@ func _take_cast() -> void:
 	_first_at = SWING_AT
 	await _move(0.8, 0.0, "standing")
 	_animator.cast_begun()
-	await _move(2.5, 0.0, "a spell with a 2.5 second bar")
+	await _move(2.5, 0.0, "a spell with a 2.5 second bar: the casting stance, knees bent")
 	_animator.cast_released()
 	await _move(1.2, 0.0, "the spell goes off")
 	_animator.cast_released()
@@ -841,7 +841,7 @@ func _take_cast() -> void:
 	await _move(0.4, WALK_SPEED, "walking")
 	_animator.cast_released()
 	await _move(1.1, WALK_SPEED, "an instant spell at a walk")
-	await _move(0.4, 0.0, "standing")
+	await _move(1.0, 0.0, "standing: back out of the casting stance")
 	# a fight: a swing, a spell begun, a swing that comes due during its bar, the release
 	_animator.swing()
 	await _move(0.9, 0.0, "a swing")

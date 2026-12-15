@@ -237,6 +237,7 @@ func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
 		seen["far" + side] = -INF
 		seen["reach" + side] = 0.0
 		sum[side] = 0.0
+		seen["on_chest" + side] = Vector3.ZERO
 		last[side] = body.global_transform.affine_inverse() * _bone(skel, sides[side][0])
 		least[side] = last[side]
 		most[side] = last[side]
@@ -254,6 +255,7 @@ func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
 			seen["far" + side] = maxf(seen["far" + side], ahead)
 			seen["reach" + side] = maxf(seen["reach" + side], at.distance_to(_bone(skel, sides[side][1])))
 			sum[side] += at.y - chest.y
+			seen["on_chest" + side] += _basis(skel, CHEST).inverse() * (at - chest)
 			var in_body: Vector3 = body.global_transform.affine_inverse() * at
 			seen["step"] = maxf(seen["step"], in_body.distance_to(last[side]))
 			last[side] = in_body
@@ -264,6 +266,7 @@ func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
 				_bone(skel, "DEF-foot.R").distance_to(ankles[1])))
 	for side: String in sides:
 		seen["mean" + side] = float(sum[side]) / maxi(ticks, 1)
+		seen["on_chest" + side] = (seen["on_chest" + side] as Vector3) / maxi(ticks, 1)
 		seen["span" + side] = ((most[side] as Vector3) - (least[side] as Vector3)).length()
 	return seen
 
@@ -1332,22 +1335,34 @@ func _run() -> void:
 	var held_l: float = _bone(skel, "DEF-upper_arm.L").distance_to(sw_chest)
 	var breast_held: float = _bone(skel, "DEF-breast.R").distance_to(sw_chest)
 	var stood_clip: StringName = animator.current_clip()
+	var stood_hips: float = _bone(skel, PELVIS).y
 	animator.swing()
 	await _move(body, own_way, 0.0, 0.03)
-	_check(animator.laid_over() == &"swing_r" and animator.current_clip() == stood_clip,
-		"told to swing, the main hand's swing is laid over the stand, which plays on (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	# A blow is a fight: with auto-attack off (a strike skill) he takes up the combat stance,
+	# its knees bent, and steps into the blow; the swing is laid over that.
+	_check(stood_clip == &"idle" and animator.laid_over() == &"swing_r" and animator.current_clip() == &"step_r" and animator.in_combat(),
+		"told to swing standing, the main hand's swing is laid over him and he steps into it from the combat stance (%s over %s, from %s)" % [
+			animator.laid_over(), animator.current_clip(), stood_clip])
 	_check(animator.laid_over_weight() < 0.7, "it comes in over a moment, not at once (%.2f of it after two ticks)" % animator.laid_over_weight())
 	var sw_stand: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, swing_length - 0.03)
 	_check(sw_stand["high"] > hung_r.y + 0.25, "the hand goes up over the shoulder (%.2f m higher than it hangs)" % (sw_stand["high"] - hung_r.y))
 	_check(sw_stand["ahead"] > hung_r.dot(own_way) + 0.12, "and is brought down in front of him (%.2f m ahead of where it hangs)" % (sw_stand["ahead"] - hung_r.dot(own_way)))
-	_check(sw_stand["feet"] < 0.003, "his feet stay where they stand (they moved %.1f mm)" % (sw_stand["feet"] * 1000.0))
+	_check(sw_stand["feet"] > 0.05, "standing, the back foot steps into the blow (it moved %.0f mm)" % (sw_stand["feet"] * 1000.0))
+	_check(_bone(skel, PELVIS).y < stood_hips - 0.02, "his knees bent in the stance, not straight (the hips %.0f mm lower than standing)" % (
+		(stood_hips - _bone(skel, PELVIS).y) * 1000.0))
 	_check(sw_stand["wound"] < -10.0 and sw_stand["wound"] > -30.0 and sw_stand["struck"] > 12.0 and sw_stand["struck"] < 35.0,
 		"his chest winds back and comes round with the blow (%.0f degrees one way, %.0f the other)" % [sw_stand["wound"], sw_stand["struck"]])
 	_check(sw_stand["head"] < 14.0, "while his head stays on what he hits (it turns %.0f degrees at most)" % sw_stand["head"])
 	_check(sw_stand["loose"] < 0.012, "the arm stays on its shoulder (%.1f mm off its place by the chest)" % (sw_stand["loose"] * 1000.0))
 	await _move(body, own_way, 0.0, 0.3)
-	_check(animator.laid_over() == &"" and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02,
-		"the swing over, nothing is laid over him and the hand hangs where it did (%s, %.1f mm off)" % [
+	var sw_after: StringName = animator.laid_over()
+	# the stance is held a while after a blow; then he stands as he did
+	while animator.in_combat():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.5)
+	_check(sw_after == &"" and animator.laid_over() == &"" and animator.current_clip() == &"idle"
+			and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02,
+		"the swing over and the stance let go, nothing is laid over him and the hand hangs where it did (%s, %.1f mm off)" % [
 			animator.laid_over(), (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) * 1000.0])
 	# The off hand's is a different swing: a thrust with the left.
 	animator.swing(true)
@@ -1376,6 +1391,11 @@ func _run() -> void:
 	await _move(body, own_way, 0.0, 0.8)
 	# Another player's swing comes with no word of which hand: a second one seen while the
 	# main hand's is in play is the off hand's, and it takes over without a jump in the pose.
+	# (from the idle, as the reference was taken when the check was written: the swing on the run
+	# above holds the combat stance a while)
+	while animator.in_combat():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
 	animator.swing_seen()
 	var sw_first: StringName = animator.laid_over()
 	var sw_plain: Dictionary = await _watch_swing(body, skel, "DEF-hand.R", "DEF-upper_arm.R", held_r, own_way, 0.0, 0.25)
@@ -1435,10 +1455,12 @@ func _run() -> void:
 	own_way = -body.global_basis.z
 	await _move(body, own_way, 0.0, 0.5)
 	var ca_stood: StringName = animator.current_clip()
+	var ca_stood_hips: float = _bone(skel, PELVIS).y
 	animator.cast_begun()
 	await _move(body, own_way, 0.0, 0.03)
-	_check(animator.laid_over() == &"cast" and animator.current_clip() == ca_stood,
-		"told a cast has begun, the cast is laid over the stand, which plays on (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(ca_stood == &"idle" and animator.laid_over() == &"cast" and animator.current_clip() == &"cast_stance" and animator.in_cast_stance(),
+		"told a cast has begun, the cast is laid over him and he takes up the casting stance (%s over %s, from %s)" % [
+			animator.laid_over(), animator.current_clip(), ca_stood])
 	await _move(body, own_way, 0.0, 0.3)
 	var ca_hold: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, cast_length * 2.5)
 	_check(animator.laid_over() == &"cast" and animator.laid_over_weight() > 0.99,
@@ -1450,8 +1472,12 @@ func _run() -> void:
 			ca_hold["near_l"] - hung_l.dot(own_way), ca_hold["near_r"] - hung_r.dot(own_way)])
 	_check(ca_hold["span_l"] > 0.03 and ca_hold["span_r"] > 0.03,
 		"each going round a path of its own (%.0f and %.0f mm across)" % [ca_hold["span_l"] * 1000.0, ca_hold["span_r"] * 1000.0])
-	_check(absf(ca_hold["mean_l"] - ca_hold["mean_r"]) > 0.01,
-		"and not a mirror of the other (the left is held %.0f mm higher than the right)" % ((ca_hold["mean_l"] - ca_hold["mean_r"]) * 1000.0))
+	# measured on the chest, so the stand under the cast (its lean, its weight on one foot) is not read as the cast's
+	var ca_mirror: float = (ca_hold["on_chest_l"] as Vector3).distance_to((ca_hold["on_chest_r"] as Vector3) * Vector3(-1.0, 1.0, 1.0))
+	_check(ca_mirror > 0.01,
+		"and not a mirror of the other (on the chest the left hand is held %.0f mm from where the right's mirror is)" % (ca_mirror * 1000.0))
+	_check(_bone(skel, PELVIS).y < ca_stood_hips - 0.02,
+		"in the casting stance his knees are bent (the hips %.0f mm lower than standing)" % ((ca_stood_hips - _bone(skel, PELVIS).y) * 1000.0))
 	_check(ca_hold["feet"] < 0.003 and ca_hold["loose"] < 0.012,
 		"his feet stay where they stand and his arms on their shoulders (%.1f mm, %.1f mm)" % [ca_hold["feet"] * 1000.0, ca_hold["loose"] * 1000.0])
 	# The spell goes off: the release takes over from the loop, wherever the loop had got to.
@@ -1464,9 +1490,16 @@ func _run() -> void:
 		"the arms are pushed out straight in front of him (the hands %.0f and %.0f mm further from their shoulders than they were held)" % [
 			(ca_push["reach_l"] - ca_hold["reach_l"]) * 1000.0, (ca_push["reach_r"] - ca_hold["reach_r"]) * 1000.0])
 	await _move(body, own_way, 0.0, 0.3)
+	var ca_gone: StringName = animator.laid_over()
+	var ca_still: bool = animator.in_cast_stance()
+	while animator.in_cast_stance():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
+	_check(ca_gone == &"" and ca_still and animator.current_clip() == &"idle",
+		"the spell gone, he holds the casting stance a moment, then stands as he did (%s, then %s)" % [ca_gone, animator.current_clip()])
 	_check(animator.laid_over() == &"" and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02
 			and (_bone(skel, "DEF-hand.L") - _bone(skel, CHEST)).distance_to(hung_l) < 0.02,
-		"the spell gone, nothing is laid over him and his hands hang where they did (%s, %.1f and %.1f mm off)" % [animator.laid_over(),
+		"and his hands hang where they did (%s, %.1f and %.1f mm off)" % [animator.laid_over(),
 			(_bone(skel, "DEF-hand.L") - _bone(skel, CHEST)).distance_to(hung_l) * 1000.0,
 			(_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) * 1000.0])
 	# An instant spell has no bar: the release alone, from his sides.
@@ -1487,9 +1520,47 @@ func _run() -> void:
 	await _move(body, own_way, 0.0, 0.06)
 	var ca_falling: float = animator.laid_over_weight()
 	await _move(body, own_way, 0.0, 0.3)
-	_check(ca_falling > 0.0 and ca_falling < 1.0 and animator.laid_over() == &""
+	var ca_fell: StringName = animator.laid_over()
+	while animator.in_cast_stance():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
+	_check(ca_falling > 0.0 and ca_falling < 1.0 and ca_fell == &""
 			and (_bone(skel, "DEF-hand.R") - _bone(skel, CHEST)).distance_to(hung_r) < 0.02,
-		"a cast broken off lets the hands fall over a moment (%.2f of it left after three ticks, then %s)" % [ca_falling, animator.laid_over()])
+		"a cast broken off lets the hands fall over a moment (%.2f of it left after three ticks, then %s)" % [ca_falling, ca_fell])
+	# An instant spell holds the casting stance through its push and a moment after.
+	animator.cast_released()
+	await _move(body, own_way, 0.0, 0.1)
+	var ca_instant: StringName = animator.current_clip()
+	while animator.in_cast_stance():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
+	_check(ca_instant == &"cast_stance" and animator.current_clip() == &"idle",
+		"an instant spell takes the casting stance for its push, then he stands (%s, then %s)" % [ca_instant, animator.current_clip()])
+	# Fighting, a spell is still cast from the casting stance, and gone he is back in the combat stance.
+	animator.set_combat(true)
+	await _move(body, own_way, 0.0, 0.5)
+	var ca_fighting: StringName = animator.current_clip()
+	animator.cast_begun()
+	await _move(body, own_way, 0.0, 0.4)
+	var ca_fight_cast: StringName = animator.current_clip()
+	animator.cast_released()
+	while animator.in_cast_stance():
+		await physics_frame
+	await _move(body, own_way, 0.0, 0.4)
+	_check(ca_fighting == &"combat" and ca_fight_cast == &"cast_stance" and animator.current_clip() == &"combat",
+		"fighting, he casts from the casting stance and goes back to the combat stance (%s, %s, then %s)" % [
+			ca_fighting, ca_fight_cast, animator.current_clip()])
+	animator.set_combat(false)
+	await _move(body, own_way, 0.0, 0.5)
+	# Killed mid-cast, the stance goes with the spell: revived, he stands.
+	animator.cast_begun()
+	await _move(body, own_way, 0.0, 0.3)
+	animator.died()
+	var ca_dead_stance: bool = animator.in_cast_stance()
+	animator.revived()
+	await _move(body, own_way, 0.0, 0.6)
+	_check(not ca_dead_stance and animator.current_clip() == &"idle",
+		"killed mid-cast he lets the stance go, and revived he stands (%s)" % animator.current_clip())
 	# Hands that are casting do not swing; let go, they can at once. And breaking off a
 	# cast that is not there leaves a swing alone.
 	animator.cast_begun()
@@ -1696,6 +1767,9 @@ func _run() -> void:
 	await physics_frame
 	_check(animator.laid_over() == &"swing_r", "struck mid-swing, the swing keeps his arms (%s)" % animator.laid_over())
 	await _move(body, own_way, 0.0, 1.2)
+	# the swing took up the combat stance a while (auto-attack is off): out of it, he flinches as ever
+	while animator.in_combat():
+		await physics_frame
 	await _move(body, own_way, 5.0, 0.8)
 	animator.hit_taken()
 	await physics_frame

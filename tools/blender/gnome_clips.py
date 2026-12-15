@@ -2203,6 +2203,49 @@ def key_combat(rig, rest, frame, t):
     key_pose(rig, rest, frame, combat_pose(t))
 
 
+# ---- the casting stance ----------------------------------------------------------------------
+# The user, 2026-12-15, on the cast's film: "Same thing with the knees here. the stance look realy
+# rigid." The cast was laid over the idle, whose legs are all but straight. This is the stand he
+# takes while a spell's bar runs and as it goes off: the knees bent and the weight down (less
+# than the combat stance), the right foot set back and turned out so the feet are not a pair, the
+# trunk leaning into the spell and the hips turned a little with the right foot, and the knees
+# giving with the breath, a slow sink and rise once a loop with the trunk following late. The
+# arms are the cast's (it is laid over this); the stand's own hang under it.
+CAST_SINK = 0.032             # metres the body sinks into the knees
+CAST_GIVE = 0.007             # and gives this much more at the bottom of each breath
+CAST_LEAN = 5.0               # degrees the trunk leans into the spell
+CAST_TURN = -6.0              # the hips turned, the left a little forward
+CAST_WIDE = 0.015             # metres each foot is further out
+CAST_FEET_FWD = {"L": 0.020, "R": -0.040}         # the right foot set back
+CAST_TOES_OUT = {"L": 2.0, "R": 12.0}             # and turned out more
+
+
+def cast_stance_pose(t):
+    """The casting stance at share t of its loop: the stand (`stand_pose`) with the knees bent,
+    the right foot back, the trunk leaning in."""
+    turn = 2.0 * math.pi * t
+    give = 0.5 - 0.5 * math.cos(turn)                 # 0 at the loop's start, 1 half way
+    late = 0.5 - 0.5 * math.cos(turn - 0.6)           # the trunk a moment behind the knees
+    pose = stand_pose(t)
+    pose["sink"] -= CAST_SINK + CAST_GIVE * give
+    pose["lean"] += CAST_LEAN + 1.5 * late
+    pose["turn"] += CAST_TURN
+    pose["twist"] += CAST_TURN * 0.5
+    # the eyes stay on the spell's target
+    pose["nod"] -= (CAST_LEAN + 1.5 * late) * 0.8
+    pose["look"] -= CAST_TURN * 0.4
+    for side in ("L", "R"):
+        f = pose[side]
+        f["track"] += CAST_WIDE
+        f["fwd"] += CAST_FEET_FWD[side]
+        f["out"] += CAST_TOES_OUT[side]
+    return pose
+
+
+def key_cast_stance(rig, rest, frame, t):
+    key_pose(rig, rest, frame, cast_stance_pose(t))
+
+
 # ---- the steps into a blow -------------------------------------------------------------------
 # The user, 2026-12-12: "When the character strikes he should step forward with is back foot."
 # Then, on what would give it character ("doesnt need to be too realistic. go ahead!"): the
@@ -3768,6 +3811,8 @@ CLIPS = {
                   "key": key_ride_move, "kind": "ride", "ride": "moving"},
     "combat": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_combat, "kind": "idle", "combat": True},
+    "cast_stance": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
+                    "key": key_cast_stance, "kind": "idle", "casting": True},
     "crouch": {"frames": IDLE_FRAMES, "step": 2, "loop": True, "knee_aim": IDLE_KNEE_AIM,
                "key": key_crouch, "kind": "idle", "crouched": True},
     "crouch_run": {"frames": CROUCH_RUN.frames, "step": 1, "loop": True, "knee_aim": CROUCH_KNEE_AIM,
