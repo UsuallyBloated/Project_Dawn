@@ -142,6 +142,11 @@ func request_board(vehicle: RemoteVehicle, seat: int) -> void:
 			refusal = "You are already aboard."
 	elif vehicle.hull_gap(player.global_position) > vehicle.boarding_reach() + BOARD_REACH_SLACK:
 		refusal = "You are too far away to board."
+	if refusal == "" and seat != VehicleDefinitions.ANY_SEAT \
+			and (seat < 0 or seat >= VehicleDefinitions.seat_count(vehicle.kind)):
+		# A seat the kind does not have (the server says the same). Never
+		# sent: the wire's seat is one byte, and 255 means "any seat".
+		refusal = "There is no such seat."
 	if refusal != "":
 		CombatLog.add_line(refusal, CombatLog.MsgType.INFO)
 		return

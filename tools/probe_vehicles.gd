@@ -21,8 +21,9 @@ extends SceneTree
 #     the helm is let go;
 #   - a Teleport sets the body down at once, whenever the player_aboard that
 #     says so arrives; a one-seat vehicle held down onto the floor asks to get
-#     off, one with more seats does not; a held key asks at most twice a
-#     second;
+#     off, once for each time it is held down there, and one with more seats
+#     does not; a held key asks at most twice a second; a seat number the
+#     kind does not have is never sent;
 #   - another player aboard is drawn in their seat, their own Positions
 #     ignored until they are on foot again, when the next is taken whole;
 #   - a despawn takes the vehicle and everyone's seat on it away.
@@ -157,7 +158,7 @@ func _run() -> void:
 	# ── Out of reach ────────────────────────────────────────────────────────
 	_lines.clear()
 	chat.chat_submitted.emit("/board")
-	_check(_requests.is_empty() and _said("There is nothing there to board."),
+	_check(_requests.is_empty() and _said("There is nothing in reach to board."),
 		"/board with nothing in reach says so and sends nothing")
 	vehicles.request_board(v, VehicleDefinitions.ANY_SEAT)
 	_check(_requests.is_empty() and _said("You are too far away to board."),
@@ -177,6 +178,17 @@ func _run() -> void:
 	_requests.clear()
 	chat.chat_submitted.emit("/board helm")
 	_check(_requests == [["board", vid, 0]], "/board helm asks for the helm (%s)" % [_requests])
+	_requests.clear()
+	# A seat the kind does not have is said here and never sent: the wire's
+	# seat is one byte, and a number past it used to arrive as "any seat".
+	_lines.clear()
+	chat.chat_submitted.emit("/board 3")
+	_check(_requests.is_empty() and _said("There is no such seat."),
+		"/board 3 aboard a two-seat kind says so and sends nothing (%s)" % [_requests])
+	_lines.clear()
+	chat.chat_submitted.emit("/board 256")
+	_check(_requests.is_empty() and _said("There is no such seat."),
+		"and so does /board 256 (%s)" % [_requests])
 	_requests.clear()
 	# A right-click, through the game's own picking: the ray finds the click
 	# box and the vehicle is asked for a seat.
@@ -437,9 +449,22 @@ func _run() -> void:
 	Input.action_press("fly_down")
 	_fly(player, 120, 1.0 / 60.0)
 	Input.action_release("fly_down")
-	_check(absf(player._driver.pos.y) < 0.001 and not _requests.is_empty() and _requests[0] == ["disembark", 0, 0],
-		"held down onto the floor, its rider asks to get off (%s)" % [_requests])
+	_check(absf(player._driver.pos.y) < 0.001 and _requests == [["disembark", 0, 0]],
+		"held down onto the floor, its rider asks to get off, once (%s)" % [_requests])
 	_check(player.is_aboard(), "and rides until the server answers")
+	# Still held down there (the server refused: a roof, a lake): it does not
+	# ask again until the key is let go and held down again.
+	_requests.clear()
+	player._disembark_asked_at = -INF
+	Input.action_press("fly_down")
+	_fly(player, 30, 1.0 / 60.0)
+	_check(_requests.is_empty(), "still held down there, it does not ask again (%s)" % [_requests])
+	Input.action_release("fly_down")
+	_fly(player, 1, 1.0 / 60.0)
+	Input.action_press("fly_down")
+	_fly(player, 2, 1.0 / 60.0)
+	Input.action_release("fly_down")
+	_check(_requests == [["disembark", 0, 0]], "let go and held down again, it asks again (%s)" % [_requests])
 	# The server's word puts the body at another vehicle's helm: the first is
 	# let go, and what is predicted is the new one.
 	var oid := base + 4

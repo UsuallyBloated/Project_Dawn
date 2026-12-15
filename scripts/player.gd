@@ -118,6 +118,9 @@ var aboard_seat := -1
 var _driver: VehicleDriver = null
 var _vehicle_world: VehicleStep.World = null
 var _disembark_asked_at := -INF
+# A one-seat vehicle held down onto the floor asked to land already: it asks
+# once for each time it is held down there, not for as long as the key is held.
+var _landing_asked := false
 signal aboard_changed(aboard: bool)
 
 # Swimming (docs/design/water_and_swimming.md, slice 1). The server carries a
@@ -943,6 +946,7 @@ func _leave_seat() -> void:
 	_release_helm()
 	aboard_vehicle = 0
 	aboard_seat = -1
+	_landing_asked = false
 	velocity = Vector3.ZERO
 	visual.rotation.y = 0.0
 	_server_pos_target = global_position
@@ -969,14 +973,16 @@ func set_seat_facing(heading: float) -> void:
 # Ask the server to let this body off its vehicle (it sets a body down only
 # from a vehicle low over ground a foot reaches). A held key asks at most
 # every DISEMBARK_ASK_SECS; the server's answer, not this, ends the ride.
-func request_disembark() -> void:
+# True when the request went out.
+func request_disembark() -> bool:
 	if not is_aboard():
-		return
+		return false
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _disembark_asked_at < DISEMBARK_ASK_SECS:
-		return
+		return false
 	_disembark_asked_at = now
 	Net.disembark()
+	return true
 
 # The driven vehicle's newest position from the server: the helm's prediction
 # is held to it (scripts/vehicle_driver.gd).
@@ -1037,10 +1043,17 @@ func _aboard_tick(delta: float, chat_focused: bool) -> void:
 
 	# A vehicle with one seat is a mount: held down onto the floor, its rider
 	# asks to get off, as a GM's flight lands. One with more stays where it is
-	# put down (the sit key or /disembark gets off).
-	if descending and _driver != null and VehicleDefinitions.seat_count(vehicle.kind) == 1 \
-			and VehicleStep.height_over_floor(_vehicle_world, vehicle.kind, _driver.pos, _driver.yaw) <= 0.01:
-		request_disembark()
+	# put down (the sit key or /disembark gets off). It asks once each time
+	# it is held down there: on a floor nobody may be set down on (a roof, a
+	# lake) the server's refusal is said once, not twice a second for as long
+	# as the key is held.
+	var held_down: bool = descending and _driver != null \
+			and VehicleDefinitions.seat_count(vehicle.kind) == 1 \
+			and VehicleStep.height_over_floor(_vehicle_world, vehicle.kind, _driver.pos, _driver.yaw) <= 0.01
+	if not held_down:
+		_landing_asked = false
+	elif not _landing_asked:
+		_landing_asked = request_disembark()
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies

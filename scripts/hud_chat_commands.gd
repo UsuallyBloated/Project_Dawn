@@ -455,7 +455,9 @@ func _cmd_board(_text: String, lower: String) -> void:
 		if words[1] == "helm":
 			seat = VehicleDefinitions.HELM
 		elif words[1].is_valid_int() and int(words[1]) >= 1:
-			seat = int(words[1]) - 1
+			# Never the wire's "any seat" (255) out of a number: a number that
+			# large names a seat no vehicle has, and is told so.
+			seat = mini(int(words[1]) - 1, VehicleDefinitions.ANY_SEAT - 1)
 		else:
 			CombatLog.add_line("Usage: %s [seat number | helm]" % words[0], CombatLog.MsgType.INFO)
 			return
@@ -473,7 +475,7 @@ func _cmd_board(_text: String, lower: String) -> void:
 	else:
 		vehicle = RemoteVehicleManager.nearest_boardable(_player.global_position)
 	if vehicle == null:
-		CombatLog.add_line("There is nothing there to board.", CombatLog.MsgType.INFO)
+		CombatLog.add_line("There is nothing in reach to board.", CombatLog.MsgType.INFO)
 		return
 	RemoteVehicleManager.request_board(vehicle, seat)
 

@@ -1,14 +1,18 @@
 # Vehicles: ships, boats, mounts and machines that carry people
 
-*Designed 2026-12-13, nothing built. Asked for by the user on 2026-12-12 and 12-13: "a solid
+*Designed 2026-12-13. **Slice 1a (seats) BUILT 2026-12-14 and 12-15** on `feat/player-flight`
+in both repos, local and unshipped: section "As built: slice 1a" says what exists and where it
+differs from the sections above it. Slices 1b (boats) and 1c (walking on decks) are not
+started. Asked for by the user on 2026-12-12 and 12-13: "a solid
 design for vehicles would be very wise", then "multiple characters should be able to ride on
 the same vehicle and move around on the same vehicle without killing the server", with Space
 Engineers and Star Citizen as references, then "Go ahead with the design doc". Reviewed
 against the code the same night and revised ("i want this to be ironed out and ready when
-Fable becomes available"; section "The review of 2026-12-13"). **Fifteen decisions wait on
-the user (section 9).** The build is handed off in `docs/design/handoff_vehicles_slice1.md`.
+Fable becomes available"; section "The review of 2026-12-13"). Of the fifteen decisions
+(section 9) the user answered four on 2026-12-14; the rest are taken as recommended. The
+build is handed off in `docs/design/handoff_vehicles_slice1.md`.
 This design takes over from player flight (`docs/design/player_flight.md`, built on
-`feat/player-flight`, unshipped): its two mounts become this design's first vehicles.*
+`feat/player-flight`, unshipped): its two mounts are this design's first vehicles.*
 
 ## 1. What we want
 
@@ -517,10 +521,18 @@ What the sections above do not say, or said differently:
   gets the helm when it is free and anyone else the first free passenger seat (the helm only
   when nothing else is left); a seat named is taken if it is free. Anyone aboard may move to a
   free seat after the 2 s wait.
-- **The owner's deed.** Used at the helm, it lands by the landing rule (low, over a landing
-  spot). Used from a passenger seat or from the ground, it puts the vehicle away from any
-  height and everyone aboard is set down at the set-down spot, unhurt: the owner's tool against
-  a stranger at the helm. One vehicle a player.
+- **A `Board` tells nothing about what is out of reach.** A vehicle that is not there (a
+  made-up id, or one that ended) and one out of reach get one line ("There is nothing in reach
+  to board."), what the body's own state refuses (a fight, the wait) is said before the
+  vehicle is looked up at all, and from a seat any id but the body's own vehicle gets the
+  seat's line. Vehicle ids count up from a known base, so two answers would have let a
+  modified client in town learn how many vehicles are out and when each comes and goes.
+- **The owner's deed.** While the vehicle is the owner's to fly (aboard it, with the helm
+  their own or empty) the deed lands it by the landing rule (low, over a landing spot); a
+  step to another seat in the air is no way round that. With someone else at the helm, or
+  from the ground, the deed puts the vehicle away from any height and everyone aboard is set
+  down at the set-down spot, unhurt: the owner's tool against a stranger at the helm. One
+  vehicle a player.
 - **Leaving** is 3.7 as written. Two details: a port takes a body off its vehicle and starts no
   boarding wait, and only an owner whose deed left their holdings while they rode pays for the
   height (nothing over water deep enough to catch a fall).
@@ -529,7 +541,9 @@ What the sections above do not say, or said differently:
   no mob sees them; a kill credited to them pays nothing at all (`kill_pays`: XP, quest credit,
   faction, alignment, loot), so a pet left at a camp farms nothing for an owner in a seat; no
   XP, journal or loot-turn share; nobody aboard is bound. Drop, loot, bind and sit are refused
-  from a seat. `/camp` counts a seat as sitting, which is a passenger's way out in the air.
+  from a seat. `/camp` counts a seat as sitting, which is a passenger's way out in the air;
+  a driver may camp only while the vehicle holds (steering ends a camp, as a step does on
+  foot).
 - **The soak** (`world/fuzzing/vehicles.rs`, fuzz target `vehicle_voyage`): random voyages
   through the real vehicle steps, the real handler and the real body step, every tick held to
   the rules of where a vehicle may be, who may be aboard and where anyone who leaves is put.
@@ -555,8 +569,16 @@ What the sections above do not say, or said differently:
   floor asks by itself, as a GM's flight lands; one with more seats stays where it is put.
   Right-click a vehicle, or `/board [seat number | helm]`, to take a seat; `/seat <n>` moves
   to another. A vehicle's only collider is a click box on a physics layer of its own (7): no
-  body walks into it and no camera stops at it. `tools/probe_vehicles.gd` (88 checks; 28
-  faults planted in the client each fail it).
+  body walks into it and no camera stops at it. A one-seat vehicle held down onto a floor
+  asks to land once for each time it is held down there. `tools/probe_vehicles.gd` (92
+  checks; 31 faults planted in the client each fail it).
+- **Reviewed** (`/code-review`, high, on both halves, 2026-12-15): nothing important, eight
+  small findings, each checked in the code. Seven are fixed (the `Board` answers, the
+  owner's deed from a passenger seat with the helm empty, steering through a camp, a seat
+  number past 255 arriving as "any seat", the landing ask repeated twice a second on a roof,
+  a parked vehicle keeping its last driver's `driver_ack`, the vehicle table read at boot
+  and not at the first deed's use), each with a test that fails with the old behaviour put
+  back. The eighth is flagged below (a vehicle taken on the run).
 
 **Flagged, the user's to judge after play:**
 
@@ -575,6 +597,11 @@ What the sections above do not say, or said differently:
 - A long ride from a seat follows the vehicle's heading only in what is drawn; the camera
   stays the rider's own (decision 11 said it turns with the vehicle; at the helm the vehicle
   turns to the camera's body instead).
+- A vehicle summoned or boarded on the run starts forward at once: the walking Moves still
+  on their way when the server seats the body are read as steering, for about a round trip
+  (a metre or two), and the driver's prediction is then blended onto the server's. Nothing
+  is gained by it. "Stand still to board" (WoW's rule for mounting) would end it and is a
+  rule the user would feel, so it is theirs to call.
 
 **Not in 1a:** boats (1b), walking on decks (1c) and the cost measurements of section 4,
 which wait for a vehicle big enough to measure.

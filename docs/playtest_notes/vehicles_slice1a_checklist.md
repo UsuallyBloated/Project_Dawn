@@ -56,19 +56,20 @@ hold them; set down` should never appear. Lines the player is told come on the S
 
 ## 3 — One seat: getting off
 - [ ] **High up, right-click the feather (or /disembark, or the sit key)** → expected: "You are too high to get off. Fly lower first." and still flying. notes:
-- [ ] **Hold Shift down onto the ground** → expected: after half a second on the ground you step down ("You step down."), the griffon is gone, you stand. notes:
+- [ ] **Hold Shift down onto the ground** → expected: as the griffon comes to rest you step down ("You step down."), the griffon is gone, you stand. notes:
 - [ ] **Right after stepping down, right-click the feather** → expected: "You must wait a moment." (2 s). notes:
 - [ ] **Hover low over the ridge's crest, or a mountain's foot, and /disembark** → expected: "You cannot get off here." notes:
 - [ ] **Low over a lake, /disembark** → expected: "You cannot get off here." (land on the shore). notes:
 - [ ] **Settle on a roof, a crag or a tor's top and /disembark; and hover under a bridge and /disembark** → expected: "You cannot get off here." each time. notes:
+- [ ] **Hold Shift down onto a roof (or a lake) and keep it held** → expected: one "You cannot get off here.", not a line every half second; let go and press again: one more. notes:
 - [ ] **Low over open ground, /disembark** → expected: "You step down.", standing on the ground at once (no drop). notes:
 - [ ] **/disembark (or /dismount) on foot** → expected: "You are not aboard anything." notes:
 
 ## 4 — Two seats: a passenger (A owns the gyrocopter, B rides)
 - [ ] **A uses the Gyrocopter Key; B watches** → expected: B sees the gyrocopter appear with A seated in front. notes:
 - [ ] **B right-clicks the gyrocopter from beside it** → expected: "You board the Gnomish Gyrocopter."; B sits in the back seat; B's HUD reads "Aboard the Gnomish Gyrocopter"; A sees B seated. notes:
-- [ ] **B from across the square: /board** → expected: "There is nothing there to board." (nothing within reach); from a few metres too far, right-click it → "You are too far away to board." notes:
-- [ ] **B stands behind a wall with the gyrocopter just the other side and right-clicks it (or /board)** → expected: "You are too far away to board." (no hand through a wall). notes:
+- [ ] **B from across the square: /board** → expected: "There is nothing in reach to board."; from a few metres too far, right-click it → "You are too far away to board." notes:
+- [ ] **B stands behind a wall with the gyrocopter just the other side and right-clicks it (or /board)** → expected: "There is nothing in reach to board." (no hand through a wall; the server answers a vehicle out of reach and one that is not there alike). notes:
 - [ ] **A flies with B aboard** → expected: B rides in the seat, smoothly, the world moving past; B's W A S D do nothing; B can turn the camera. notes:
 - [ ] **B presses the sit key (or /disembark) in the air** → expected: "You are too high to get off. Fly lower first." notes:
 - [ ] **B tries to cast, swing, drop an item on the ground, and types /sit** → expected: "You cannot do that while aboard." each time (a repeated cast or swing key says it once per ride). notes:
@@ -85,10 +86,11 @@ hold them; set down` should never appear. Lines the player is told come on the S
 - [ ] **B: /seat 1 (or /seat helm)** → expected: B moves to the front seat (no chat line; inside 2 s of boarding, "You must wait a moment."), the HUD reads "At the helm of the Gnomish Gyrocopter", and B can fly it. notes:
 - [ ] **A right-clicks the gyrocopter while B is at the helm** → expected: A boards the back seat of their own craft. notes:
 - [ ] **A (in the back): /seat 1** → expected: "That seat is taken." notes:
-- [ ] **Either: /seat 3** → expected: "There is no such seat."; **/seat x** → "Usage: /seat [seat number | helm]". notes:
+- [ ] **Either: /seat 3** → expected: "There is no such seat."; **/seat 300** → the same; **/seat x** → "Usage: /seat [seat number | helm]". notes:
 - [ ] **B flies off with A aboard; A right-clicks the Gyrocopter Key (A is not at the helm)** → expected: "You put your Gnomish Gyrocopter away."; B is told "The Gnomish Gyrocopter is put away, and you are set down."; both stand on the ground under where it last flew over open ground, unhurt, whatever the height. notes:
 - [ ] **A on the ground, B alone at the helm in the air; A right-clicks the key** → expected: the same: the craft is put away and B is set down unhurt. notes:
 - [ ] **A at the helm, high: right-click the key** → expected: "You are too high to get off. Fly lower first." (the pilot lands it first). notes:
+- [ ] **A alone, high: /seat 2, wait two seconds, right-click the key** → expected: the same refusal (with nobody else at the helm the owner lands it first, from either seat); the gyrocopter hangs where it was left; /seat 1, fly down, and the key puts it away. notes:
 
 ## 6 — The deed, leaving and saving
 - [ ] **A alone on the griffon about 20 m up: destroy the feather (drag it to the trash)** → expected: "Your Griffon is gone, and you fall!"; A is on the ground where the griffon last flew over open ground and loses what a fall from that height costs (20 m costs 49 HP). notes:
@@ -97,6 +99,7 @@ hold them; set down` should never appear. Lines the player is told come on the S
 - [ ] **A at the helm in the air with B aboard: A uses Quit Game** → expected: B is told "The Gnomish Gyrocopter's owner has left, and you are set down." and stands on the ground, unhurt; A logs back in on the ground too. notes:
 - [ ] **B (a passenger) closes the window (X) in the air; A flies on; B logs back in after 30 s** → expected: B comes back on foot on open ground the craft flew over, never in the air; the back seat is free meanwhile. notes:
 - [ ] **B aboard in the air: /camp** → expected: the 30 s countdown runs from the seat (no need to sit); B leaves; B logs back in on the ground. notes:
+- [ ] **A at the helm, hovering with no key held: /camp, then press W** → expected: the countdown starts, and vanishes the moment the craft is flown (a helm that flies is not sitting still). **Holding W: /camp** → no countdown starts. notes:
 - [ ] **A on the griffon in the air: Quit Game, log back in** → expected: on foot on the ground where the griffon last flew over open walkable ground (not a roof or a crag). notes:
 - [ ] **A group-mate on the ground casts Evacuate (Druid 16) with A aboard nearby (within 30 m)** → expected: A arrives in the town on foot; A's one-seat vehicle is gone. notes:
 - [ ] **A GM aboard: `/damage 99999`** → expected: the death screen; the corpse lies on open ground under where the vehicle last flew over some, never on a roof or in the air. notes:

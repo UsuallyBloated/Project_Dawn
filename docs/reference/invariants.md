@@ -454,7 +454,8 @@ seat is.
 From a seat nothing is fought, cast, dropped, looted or bound, mobs do not see anyone
 aboard, nobody fights to or from a seat (`combat::can_attack`; a pet left on the ground is
 fair game), and nothing is earned there: a kill credited to someone aboard pays nothing, and
-nobody aboard takes an XP share.
+nobody aboard takes an XP share. A seat counts as sitting for `/camp`, but a helm that
+steers is not sitting still: steering ends a camp, as a step does on foot.
 The client draws a vehicle and predicts its driver's step with the same numbers and the same
 rule, both held to the server's.
 Why: a vehicle that flew out of the zone, through a wall or onto a perch; a seat taken to
@@ -472,6 +473,8 @@ too thin, in two pieces, or whose tick outruns its sweep),
 `every_deed_names_a_vehicle_in_the_table`, `no_rider_reaches_the_rim_of_the_compiled_zone`,
 `nobody_fights_to_or_from_a_seat_or_the_air`, `a_kill_credited_to_someone_aboard_pays_nothing`,
 `nobody_aboard_takes_an_xp_share`, `an_owner_flies_their_griffon_and_gets_off_near_the_ground`,
+`a_helm_that_steers_is_not_sitting_still`,
+`an_owner_alone_camps_only_while_it_holds_and_lands_before_putting_away`,
 `random_voyages_never_break_the_rules_of_a_vehicle` (the vehicle soak: every tick of every
 voyage, each vehicle where one may be and no further than its kind allows, through nothing
 solid), `the_step_fixtures_are_current` and `check_vehicle_step.gd` (the server's answers for
@@ -485,7 +488,9 @@ A body leaves a seat for the ground, and only for a spot the server chose: a lan
 on or under a top). Asking to get off (`Disembark`) is let only while the vehicle is within
 `VEHICLE_LAND_HEIGHT` (3 m) of the floor under its hull and its middle is over a landing
 spot, and the body is set down there. Every other way out of a seat ends at the vehicle's
-set-down spot, the last landing spot its middle passed over: the vehicle put away, its deed
+set-down spot, the last landing spot its middle passed over: the vehicle put away (an owner
+aboard a vehicle that is theirs to fly, the helm their own or empty, lands it first; with
+someone else at the helm, or from the ground, the deed puts it away where it is), its deed
 out of its owner's holdings (sold, traded, dropped, banked, lost with a death), its owner out
 of the world, its park time run out empty; a death (the body is set down before the corpse is
 made, so no corpse lies on a crag or past the zone's edge); and every server move of a body
@@ -495,7 +500,9 @@ rode pays for the height they were at; a passenger pays nothing for what someone
 A seat is taken from within the kind's reach of the hull along a run a body could walk
 (never through a wall), on a vehicle moving no faster than a run, and only when it is free;
 the seat asked for or, with none named, the helm for the owner and a passenger seat for
-anyone else. A made-up vehicle and one that has gone are refused with one line.
+anyone else. A vehicle that is not there (made up, or gone) and one out of reach are refused
+with one line, and what the body's own state refuses is said first, so no answer to a
+`Board` tells which vehicles are out in the zone.
 Why: a seat used as a ladder (ride over a wall, a cliff or the zone's edge and step off);
 a corpse or a login where no foot reaches; a passenger killed by an owner who logs out; a
 hand through a wall.
@@ -505,8 +512,12 @@ Held by: `a_body_is_set_down_on_bare_reachable_ground_only`,
 `a_passenger_who_quits_in_the_air_is_saved_on_the_ground`,
 `a_port_takes_a_rider_off_their_vehicle`,
 `a_newcomer_is_shown_the_vehicle_then_who_sits_on_it`,
+`an_owner_lands_what_is_theirs_to_fly`,
+`the_owner_is_given_the_helm_and_anyone_else_a_passenger_seat`,
+`an_owner_alone_camps_only_while_it_holds_and_lands_before_putting_away`,
 `an_owner_flies_their_griffon_and_gets_off_near_the_ground` (too high to get off, the quick
-second summon refused, the deed destroyed in the air a fall its owner pays for),
+second summon refused, the deed destroyed in the air a fall its owner pays for, a made-up
+vehicle asked for in a fight answered with the fight),
 `random_voyages_never_break_the_rules_of_a_vehicle` (seats and bodies agree every tick, a
 seat is taken only by someone who might, and whoever leaves one is on the ground at a
 landing spot, unhurt unless they let their own deed go in the air), and `probe_vehicles.gd`
