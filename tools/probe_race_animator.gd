@@ -75,6 +75,10 @@ func _move(body: Node3D, dir: Vector3, speed: float, seconds: float) -> void:
 		body.global_position += dir * speed * dt
 		await physics_frame
 
+# Whether `clip` is one of the deaths (`death`, or a collapse for a body that dies on its feet).
+func _dying(clip: StringName) -> bool:
+	return str(clip).begins_with("death")
+
 func _bone(skel: Skeleton3D, bone: String) -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin
 
@@ -1258,14 +1262,20 @@ func _run() -> void:
 	# model has a death of its own: it falls, and lies on the clip's last pose until revived.
 	_check(clips.has("death") and not bool(clips["death"]["loop"]) and animator.has_death(),
 		"the notes list a death, played once")
-	var death_length: float = float(clips["death"]["length"])
+	var feet_deaths: Array = clips.keys().filter(func(c: String) -> bool: return bool(clips[c].get("on_feet", false)))
+	_check(not feet_deaths.is_empty() and feet_deaths.all(func(c: String) -> bool: return not bool(clips[c]["loop"])),
+		"and a collapse or more for dying on his feet, each played once (%s)" % [feet_deaths])
+	var death_length: float = 0.0
+	for c: String in feet_deaths + ["death"]:
+		death_length = maxf(death_length, float(clips[c]["length"]))
 	var own_way: Vector3 = -body.global_basis.z
 	await _move(body, own_way, 0.0, 0.5)
 	animator.died()
 	await _move(body, own_way, 0.0, 0.1)
-	_check(animator.current_clip() == &"death" and animator.is_dead(), "killed, he falls (%s)" % animator.current_clip())
+	_check(feet_deaths.has(str(animator.current_clip())) and animator.is_dead(),
+		"killed on his feet, he collapses (%s), no sitting first" % animator.current_clip())
 	await _move(body, own_way, 0.0, death_length + 0.4)
-	_check(animator.current_clip() == &"death" and not player.is_playing(),
+	_check(_dying(animator.current_clip()) and not player.is_playing(),
 		"and lies on the death's last pose (%s, %s)" % [animator.current_clip(), "held" if not player.is_playing() else "still playing"])
 	var head_up: float = _bone(skel, HEAD).y - body.global_position.y
 	_check(head_up < 0.25, "his head by the ground (%.2f m up)" % head_up)
@@ -1275,7 +1285,7 @@ func _run() -> void:
 	animator.jumped()
 	await _spin(body, pace, 0.5)
 	animator.landed()
-	_check(animator.current_clip() == &"death" and dead_wind == 0.0 and not animator.is_seated(),
+	_check(_dying(animator.current_clip()) and dead_wind == 0.0 and not animator.is_seated(),
 		"told to sit, jump and turn, a dead body goes on lying (%s)" % animator.current_clip())
 	await _move(body, own_way, 0.0, 0.3)
 	animator.revived()
@@ -1289,13 +1299,16 @@ func _run() -> void:
 	_check(animator.current_clip() == &"idle" and not animator.is_dead()
 			and absf(_bone(skel, PELVIS).y - body.global_position.y - (hips_stood - body.global_position.y)) < 0.01,
 		"revived, he is on his feet (%s)" % animator.current_clip())
-	_check(lay_at.y < hips_stood - 0.25, "where dead his hips had been by the ground (%.2f m under where he stands)" % (hips_stood - lay_at.y))
+	# (the hip joint is nearer his back than his belly: face down it lies higher than on his back)
+	var ground_y: float = body.global_position.y
+	_check(lay_at.y - ground_y < 0.5 * (hips_stood - ground_y),
+		"where dead his hips had been by the ground (the hip joint %.2f m up, %.2f standing)" % [lay_at.y - ground_y, hips_stood - ground_y])
 	# Killed on the run, and killed where he sits: the death takes over from either.
 	own_way = -body.global_basis.z
 	await _move(body, own_way, 5.0, 0.5)
 	animator.died()
 	await _move(body, own_way, 0.0, 0.2)
-	_check(animator.current_clip() == &"death", "killed on the run, he falls (%s)" % animator.current_clip())
+	_check(feet_deaths.has(str(animator.current_clip())), "killed on the run, he collapses (%s)" % animator.current_clip())
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.8)
 	animator.set_seated(true)
@@ -1307,7 +1320,7 @@ func _run() -> void:
 	for _i: int in 24:
 		await _move(body, own_way, 0.0, 0.02)
 		rose = maxf(rose, _bone(skel, PELVIS).y - sat_hips)
-	_check(animator.current_clip() == &"death", "killed where he sits, he falls (%s)" % animator.current_clip())
+	_check(animator.current_clip() == &"death", "killed where he sits, he falls back from the seat (%s)" % animator.current_clip())
 	_check(rose < 0.03, "from where he sits, not from a stand (his hips rose %.0f mm)" % (rose * 1000.0))
 	_check(clips["death"].has("down_at") and float(clips["death"]["down_at"]) > 0.0
 			and float(clips["death"]["down_at"]) < death_length, "the notes say when the death has him on the ground")
@@ -1438,7 +1451,7 @@ func _run() -> void:
 	var sw_dropped: StringName = animator.laid_over()
 	animator.swing()
 	await _move(body, own_way, 0.0, 0.1)
-	_check(sw_dying == &"swing_r" and sw_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
+	_check(sw_dying == &"swing_r" and sw_dropped == &"" and animator.laid_over() == &"" and _dying(animator.current_clip()),
 		"killed mid-swing he drops it, and dead he does not swing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)
@@ -1609,7 +1622,7 @@ func _run() -> void:
 	animator.cast_begun()
 	animator.cast_released()
 	await _move(body, own_way, 0.0, 0.1)
-	_check(ca_dying == &"cast" and ca_dropped == &"" and animator.laid_over() == &"" and animator.current_clip() == &"death",
+	_check(ca_dying == &"cast" and ca_dropped == &"" and animator.laid_over() == &"" and _dying(animator.current_clip()),
 		"killed mid-cast he drops it, and dead he casts nothing (%s over %s)" % [animator.laid_over(), animator.current_clip()])
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)
@@ -1946,7 +1959,7 @@ func _run() -> void:
 	await _move(body, own_way, 0.0, 0.5)
 	animator.died()
 	await physics_frame
-	_check(animator.is_dead() and not animator.is_riding() and animator.current_clip() == &"death",
+	_check(animator.is_dead() and not animator.is_riding() and _dying(animator.current_clip()),
 		"killed riding, he falls and the ride is over (%s)" % animator.current_clip())
 	animator.revived()
 	await _move(body, own_way, 0.0, 0.5)

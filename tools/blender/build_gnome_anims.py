@@ -810,6 +810,9 @@ def write_notes(path, feet_y):
         if clip.get("kind") == "death":
             # seconds in, his seat is on the ground: where a death begun sitting picks it up
             fields.append('"down_at": %.4f' % (clip["seated"][0] / clips.FPS))
+        if clip.get("on_feet"):
+            # a death the game plays for a body that dies on its feet (picked at random among them)
+            fields.append('"on_feet": true')
         lines.append('"%s": { %s }' % (name, ", ".join(fields)))
     text = "\n".join([
         '[gd_resource type="Resource" format=3]',
@@ -888,6 +891,9 @@ def main():
     check_seam(rig, scene, ("sit_idle", 0), ("stand_up", 0), checks)
     check_seam(rig, scene, ("stand_up", clips.STAND_UP_FRAMES), ("idle", 0), checks)
     check_seam(rig, scene, ("idle", 0), ("death", 0), checks)
+    for name, clip in clips.CLIPS.items():
+        if clip.get("on_feet"):
+            check_seam(rig, scene, ("idle", 0), (name, 0), checks)
     # a step into a blow, and the legs turned under a bow shot, leave the combat stance and
     # hand back to it
     for name, clip in clips.CLIPS.items():

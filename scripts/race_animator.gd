@@ -386,6 +386,10 @@ var _overlay: RaceOverlay
 # whose notes name no legs.
 var _feet: RaceFootIK
 var _death_down_at: float = 0.0   # seconds into the death at which the seat is on the ground
+# The deaths for a body that dies on its feet (the notes' `on_feet`): a limp collapse, one
+# picked at random. Dying in the seat plays `death` (from the seat, back is the way down); a
+# model with none of these plays `death` whatever it was doing.
+var _feet_deaths: Array[StringName] = []
 # Where in its cycle the gait takes up again after the jump in play: the share
 # a gait's own jump ends in, or under 0 for wherever the gait starts.
 var _stride_after: float = -1.0
@@ -450,6 +454,9 @@ static func attach(model: Node3D, notes: Resource) -> RaceAnimator:
 			continue
 		if StringName(clip) == CLIP_DEATH:
 			animator._death_down_at = float(facts.get("down_at", 0.0))
+		if bool(facts.get("on_feet", false)):
+			animator._feet_deaths.append(StringName(clip))
+			continue
 		if not is_zero_approx(float(facts.get("turns", 0.0))):
 			animator._turns.append({"clip": StringName(clip), "turns": float(facts["turns"]), "closes": []})
 		if bool(facts.get("combat", false)):
@@ -1157,16 +1164,27 @@ func died() -> void:
 	_stride_after = -1.0
 	_turn = 0.0
 	_fidget = &""
-	_action = CLIP_DEATH
 	_gait = NOTHING
 	_player.speed_scale = 1.0
 	if _overlay != null:
 		_overlay.drop()
 	if down and _death_down_at > 0.0:
+		_action = CLIP_DEATH
 		_player.play(CLIP_DEATH, DOWN_BLEND)
 		_player.seek(_death_down_at, true)
 	else:
-		_player.play(CLIP_DEATH, DEATH_BLEND)
+		_action = _feet_death() if not down else CLIP_DEATH
+		_player.play(_action, DEATH_BLEND)
+
+
+# The death for a body that dies on its feet: one of the collapses (with no variety, the
+# first), or `death` for a model with none.
+func _feet_death() -> StringName:
+	if _feet_deaths.is_empty():
+		return CLIP_DEATH
+	if not variety or _feet_deaths.size() == 1:
+		return _feet_deaths[0]
+	return _feet_deaths[randi() % _feet_deaths.size()]
 
 
 ## The body lives again (a respawn, a resurrection): it is on its feet.

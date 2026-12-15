@@ -22,6 +22,7 @@ metadata/clips = {
 "crouch": { "length": 3.2000, "loop": true, "crouched": true },
 "crouch_run": { "length": 0.9333, "loop": true, "ground_speed": 1.220, "from_speed": 0.00, "crouched": true },
 "death": { "length": 1.2000, "loop": false, "down_at": 0.3667 },
+"death_fwd": { "length": 1.2000, "loop": false, "down_at": 0.5667, "on_feet": true },
 "fall": { "length": 0.8000, "loop": true },
 "hit": { "length": 0.7333, "loop": false, "over": "idle", "hit": "light" },
 "hit_b": { "length": 0.7333, "loop": false, "over": "idle", "hit": "light" },

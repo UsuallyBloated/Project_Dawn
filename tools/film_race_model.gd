@@ -649,17 +649,17 @@ func _take_death() -> void:
 	_first_at = DEATH_AT
 	await _move(1.0, 0.0, "standing")
 	_animator.died()
-	await _move(3.4, 0.0, "killed where he stands")
+	await _move(3.4, 0.0, "killed where he stands: the knees go, he pitches forward")
 	_animator.revived()
 	await _move(1.0, 0.0, "revived (in the game he is at his bind point by now)")
 	await _move(1.0, RUN_SPEED, "running")
 	_animator.died()
-	await _move(2.8, 0.0, "killed on the run")
+	await _move(2.8, 0.0, "killed on the run: he collapses")
 	_animator.revived()
 	await _move(0.8, 0.0, "revived")
 	await _sit(true, 1.8, "sitting")
 	_animator.died()
-	await _move(2.8, 0.0, "killed where he sits")
+	await _move(2.8, 0.0, "killed where he sits: back from the seat")
 
 
 # He swings as the player scripts tell the animator: on the tick the swing goes out to the
