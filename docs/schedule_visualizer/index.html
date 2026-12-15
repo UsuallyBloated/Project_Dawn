@@ -305,8 +305,8 @@ function start(){
  if(PD.door)doorApi=safe(()=>PD.door.mount(tl.querySelector('.door'),{title:door.name,sub:door.paused?'Date paused':fdw(pd(door.date)),note:past?`Today, ${fd(today)}, is past it`:''}));
  if(PD.flow)flowApi=safe(()=>PD.flow.mount(tl));
  {const pS=s0.getTime(),pD=(door.paused?add(end,1):pd(door.date)).getTime(),fr=d=>Math.max(0,Math.min(1,(d.getTime()-pS)/(pD-pS)));
-  const lanterns=D.milestones.filter(m=>m!==door&&!m.paused).map(m=>({at:fr(pd(m.date)),lit:today>pd(m.date),label:m.name}));
-  if(PD.sky)skyApi=safe(()=>PD.sky.mount($('.hero'),{progress:fr(today),lanterns,doorOpen:!door.paused&&today>=pd(door.date),snow:winter(today)}));}
+  const lanterns=D.milestones.filter(m=>m!==door&&!m.paused).map(m=>({at:fr(pd(m.date)),lit:today>pd(m.date),label:m.name,sub:fdw(pd(m.date))}));
+  if(PD.sky)skyApi=safe(()=>PD.sky.mount($('.hero'),{progress:fr(today),lanterns,doorOpen:!door.paused&&today>=pd(door.date),snow:winter(today),doorLabel:{label:door.name,sub:door.paused?'Date paused':fdw(pd(door.date))}}));}
  if(PD.snow)safe(()=>PD.snow.mount(tl,{zIndex:1,regions:()=>[...tl.querySelectorAll('.wk[data-snow]')].map(e=>[e.offsetLeft,e.offsetLeft+e.offsetWidth])}));
  viewCtx={s0,door,end,today,cols};
  // open scrolled to today's week, or the plan's first week, with a little of the road before it in view

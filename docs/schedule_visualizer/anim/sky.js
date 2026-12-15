@@ -3,7 +3,9 @@
    door on the right hill, and a gnome standing on the road at today's place in the plan.
    The sun's height and the sky's warmth follow the same progress: a glow under the ridge at
    the plan's start, fully risen with rays at the door. Lantern posts mark points on the road.
-   Usage: PD.sky.mount(el, { progress, lanterns, doorOpen, snow, seed })
+   Usage: PD.sky.mount(el, { progress, lanterns, doorOpen, snow, seed, doorLabel })
+   Each lantern is { at, lit, label, sub }; a lamp and the door show their label and sub
+   on hover, focus or tap.
      returns { destroy(), setRunning(bool) }.
    The gnome is drawn by PD.gnome.draw(ctx, x, footY, heightPx, clip, t, facing) once
    PD.gnome.ready resolves; while it is absent or declines, a silhouette stands in.
@@ -212,7 +214,7 @@
       for (var li = 0; li < opts.lanterns.length; li++) {
         var lo = opts.lanterns[li];
         if (!lo || !isFinite(Number(lo.at))) continue;
-        lanternSpec.push({ at: clamp(Number(lo.at), 0, 1), lit: !!lo.lit, label: String(lo.label || '') });
+        lanternSpec.push({ at: clamp(Number(lo.at), 0, 1), lit: !!lo.lit, label: String(lo.label || ''), sub: String(lo.sub || '') });
       }
     }
 
@@ -224,6 +226,64 @@
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block';
     el.insertBefore(canvas, el.firstChild);
     var ctx = canvas.getContext('2d');
+
+    // The labels: a hit area over each lamp and the door, and one tip shown for whichever
+    // is hovered, focused or tapped. The canvas takes no pointer; only these small areas do.
+    var tipLayer = document.createElement('div');
+    tipLayer.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none';
+    var tip = document.createElement('div');
+    tip.setAttribute('role', 'tooltip');
+    tip.style.cssText = 'position:absolute;display:none;max-width:240px;padding:7px 10px;border-radius:8px;' +
+      'background:rgba(8,18,17,0.94);border:1px solid rgba(255,179,138,0.45);color:#e9efe9;font:13px/1.35 system-ui,sans-serif;' +
+      'box-shadow:0 4px 18px rgba(0,0,0,0.5);transform:translate(-50%,calc(-100% - 10px));white-space:normal;pointer-events:none';
+    tipLayer.appendChild(tip);
+    el.appendChild(tipLayer);
+    var spots = [], tipFor = null;
+    function showTip(sp) {
+      tipFor = sp;
+      tip.textContent = '';
+      var b = document.createElement('b'); b.textContent = sp.label; b.style.cssText = 'display:block;color:#ffb38a;font-weight:600';
+      tip.appendChild(b);
+      if (sp.sub) { var d = document.createElement('span'); d.textContent = sp.sub; d.style.cssText = 'display:block;color:#a3b5b0'; tip.appendChild(d); }
+      tip.style.display = 'block';
+      var tx = clamp(sp.cx, 130, Math.max(130, W - 130));
+      tip.style.left = tx + 'px'; tip.style.top = sp.top + 'px';
+    }
+    function hideTip(sp) { if (!sp || tipFor === sp) { tipFor = null; tip.style.display = 'none'; } }
+    function makeSpot(label, sub) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', sub ? label + ', ' + sub : label);
+      b.style.cssText = 'position:absolute;pointer-events:auto;background:transparent;border:0;padding:0;margin:0;cursor:help;border-radius:6px';
+      var sp = { el: b, label: label, sub: sub, cx: 0, top: 0 };
+      b.addEventListener('mouseenter', function () { showTip(sp); });
+      b.addEventListener('mouseleave', function () { hideTip(sp); });
+      b.addEventListener('focus', function () { showTip(sp); });
+      b.addEventListener('blur', function () { hideTip(sp); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (tipFor === sp) hideTip(sp); else showTip(sp); });
+      tipLayer.appendChild(b);
+      spots.push(sp);
+      return sp;
+    }
+    function onDocTap() { hideTip(null); }
+    document.addEventListener('click', onDocTap);
+    function placeSpot(sp, x0, y0, x1, y1) {
+      var minW = 28, cx = (x0 + x1) / 2;
+      var w = Math.max(minW, x1 - x0), h = Math.max(minW, y1 - y0);
+      sp.el.style.left = (cx - w / 2) + 'px'; sp.el.style.top = (y1 - h) + 'px';
+      sp.el.style.width = w + 'px'; sp.el.style.height = h + 'px';
+      sp.cx = cx; sp.top = y1 - h;
+      if (tipFor === sp) showTip(sp);
+    }
+    var lampSpots = lanternSpec.map(function (l) { return makeSpot(l.label, l.sub); });
+    var doorSpot = opts.doorLabel && opts.doorLabel.label ? makeSpot(String(opts.doorLabel.label), String(opts.doorLabel.sub || '')) : null;
+    function placeSpots() {
+      for (var i = 0; i < lampSpots.length && i < lamps.length; i++) {
+        var L = lamps[i];
+        placeSpot(lampSpots[i], L.fx - L.h * 0.15, L.fy - L.h * 1.05, L.fx + L.h * 0.45, L.fy + 2);
+      }
+      if (doorSpot) placeSpot(doorSpot, door.x - door.w, door.base - door.h * 1.2, door.x + door.w, door.base + 2);
+    }
     if (!ctx) { canvas.remove(); return noopApi(); }
 
     var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -954,7 +1014,7 @@
       if (dead) return;
       // Resizing a canvas clears it, and ResizeObserver runs after this frame's draw, so
       // redraw at once rather than show a blank frame.
-      try { build(); draw(reduced ? 0 : clock, reduced); } catch (e) { fail(e); }
+      try { build(); placeSpots(); draw(reduced ? 0 : clock, reduced); } catch (e) { fail(e); }
     }
 
     function onPointer(e) {
@@ -979,6 +1039,7 @@
     if (finePointer && !reduced) window.addEventListener('pointermove', onPointer, { passive: true });
 
     build();
+    placeSpots();
     if (reduced) stillFrame(); else updateRunning();
 
     return {
@@ -989,6 +1050,8 @@
         if (io) io.disconnect();
         document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('pointermove', onPointer);
+        document.removeEventListener('click', onDocTap);
+        if (tipLayer.parentNode) tipLayer.parentNode.removeChild(tipLayer);
         if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
         if (madeRelative) el.style.position = '';
       },
