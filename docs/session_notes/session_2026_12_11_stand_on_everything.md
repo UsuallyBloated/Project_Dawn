@@ -451,6 +451,30 @@ lines, and the ideas left; the builder warns when an arch is too flat to build (
 said the road fords were unchanged. The user on the gorge rail: "Guard rails are for cowards."
 None will be built.
 
+## 16. The Coldrun shipped (2026-12-14)
+
+The user: "1. yes" (ship), "2. Make sure the bridges are saved in a way that we can come in and
+refine later", "3. Guard rails are for cowards.", "4. go ahead" (the fuzz hour), "5. ... If
+you're capable of planning go ahead" (weather).
+
+- **Bridges refinable:** `docs/design/bridges.md` (client `e0d55ee`); `_arches` warns, naming
+  the bridge, when an arch comes out too flat and is built solid.
+- **The fuzz hour** on server `0115779` in WSL: `walk` 5,147,133 runs, `mob_chase` 3,155,007, no
+  crash, timeout or out-of-memory.
+- **Weather planned:** `docs/design/weather.md` (`389c039`), ten decisions for the user.
+- **The ship:** the deploy branch merged into `feat/coldrun` (one conflict, the testers' sheet,
+  both sides kept; client `6d5fabb`), both deploy branches fast-forwarded and pushed (server
+  `0115779`, client `6d5fabb`). The server suite, fmt and clippy green on the deploy checkout;
+  all 26 client checks green there once a `--import` rebuilt the checkout's class cache (stale
+  after the fast-forward, it did not know `ZoneBridges`, and the stair check hung for 2.5 hours
+  on the script error instead of failing; the same check takes 14 s in the feature worktree).
+  The zip `builds/ProjectDawn-alpha-6d5fabb.zip`, built with Python's zipfile (PowerShell 5.1's
+  `Compress-Archive` writes backslash paths that `unzip` rejects), boots and passes its checks
+  from inside the pack. The R720 redeploy and the zip to the testers are the user's; boot line
+  in the To-Do.
+- **Planner note:** the door plan had the river landing around 2026-12-24 (rows b9 / o5); it
+  shipped ten days early.
+
 ## Left
 
 - **Ship the fixes and the soak** (the user's word): server only, no wire change, no
@@ -458,5 +482,5 @@ None will be built.
   (boot line `build="31b9238"`, the same hashes; merged, pushed and exported 2026-12-12, section 11). The client's three doc changes ride the client branch.
 - **The playtest:** section 9 of `standing_on_scenery_checklist.md` (15 rows now).
 - **`feat/public-hosting`** merges the deploy branch in again after that ship.
-- **The Coldrun branch** (sections 14 and 15) waits on the user's eye; shipping it ships the Great Tor
-  and Enduring Breath with it (minimum client 0.6.0, a zip and a redeploy together).
+- **The Coldrun:** shipped to the deploy branches (section 16); the R720 redeploy and the zip
+  `6d5fabb` to the testers in the same hour, then rows 28 to 28f of the testers' sheet.

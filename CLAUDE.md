@@ -5131,6 +5131,23 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checks green. **Not their final form (user):** `docs/design/bridges.md` (client `e0d55ee`) is
   the way back in, every field, rule and check a refinement needs. **No guard rail at the
   gorge (user, 2026-12-14: "Guard rails are for cowards.")**: the fall stays a hazard.
+  **MERGED, PUSHED AND EXPORTED 2026-12-14 (user: "1. yes"), pending the R720 redeploy and the
+  playtest.** Both deploy branches fast-forwarded to `feat/coldrun` and pushed: server
+  `0115779`, client `6d5fabb` (the deploy branch's records merged into the side branch first).
+  It ships the Coldrun, the town on its rise, the gorge, the three bridges, the Great Tor and
+  Enduring Breath. Minimum client **0.6.0**, so the `495dd42` zip is refused at login from the
+  redeploy on. No wire change, no migration, no SQL. On the deploy checkouts: fmt and clippy
+  clean, the whole server suite green (575 unit, 223 world, the rest), all 26 client checks (a
+  stale class cache on the client checkout hung the stair check until a `--import` rebuilt it;
+  the build itself was fine). The fuzz hour on `0115779` ran clean (`walk` 5.1 million runs,
+  `mob_chase` 3.2 million). The zip `builds/ProjectDawn-alpha-6d5fabb.zip` (stamped `6d5fabb`, a
+  release export from a clean detached worktree, the DLL `7852c56e` unchanged) boots clean
+  headless and passes the wire-layer, standables, tor-climb and stair checks and the foam and
+  town probes from inside the pack. The testers' sheet in the zip has rows 28 to 28f.
+  **Left, the user's:** the redeploy (stop, copy, start); the boot line must read
+  `build="0115779" min_client=0.6.0 dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0,
+  hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`,
+  `ledger check mismatches=0`; then the zip to every tester in the same hour.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
