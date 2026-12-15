@@ -155,19 +155,23 @@ vehicles design, `handoff_vehicles_slice1.md`, is the home for them), sea creatu
 
 ## 5. Slices
 
+**The plans (2026-12-15):** slices 1, 3 and 4 are Opus's, `plan_coast_and_ocean_opus.md`;
+slice 2 is Fable's, `handoff_coast_look_fable.md`, after Fable finishes the flying system.
+
 1. **The floor and the sea.** `floor_y` and the author's clamp to -60; the `[[sea]]` kind on both
    sides with its lockstep; the south-west corner reshaped (the coast, the bay, the drop-off);
    the Mere Outflow; the walk-out proof taught that the sea's edge is held by the plate (section
    6, row 1); the closed-water test taught that a sea is open only at the plate. Server: no wire
-   change. The surface drawn to the plate's edge only. Renders for the user's eye before going
-   further, as the terrain sample was.
-2. **The horizon, the swell and the surf.** Client only.
+   change. The surface drawn, with a plain flat horizon plane so the sea can ship before its
+   look is finished. Renders for the user's eye before going further, as the terrain sample was.
+2. **The horizon, the swell and the surf.** Client only. Fable's, after the flying system.
 3. **The open sea's fatigue.** Server and client; the breath bar's label. Wire: the label can
    ride the existing `BreathUpdate` if it gains a trailing flag (an append), so a protocol bump.
 4. **Dressing.** The beach's scenery, the headlands' rocks, the wreck; the obstacle export.
 
-Slices 1, 2 and 4 ship in one zip and one redeploy with the minimum client raised (rule L4: an old
-zip would draw mountains where the server has sea). Slice 3 rides the next bump.
+Slices 1, 3 and 4 ship together in one zip and one redeploy with the minimum client raised
+(rule L4: an old zip would draw mountains where the server has sea). Slice 2, the look, is a
+later client-only zip.
 
 ## 6. Exploit lens
 

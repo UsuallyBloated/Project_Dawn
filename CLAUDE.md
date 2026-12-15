@@ -5432,7 +5432,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `floor_y`, the client's Floor plane); fatigue past an open sea line as an amount (the breath
   bar relabelled, drowning's damage), the plate's hold behind it; a horizon, a small visual
   swell and surf; the walk-out proof taught that the sea's edge is held by the plate. Four
-  slices; slices 1, 2 and 4 in one zip and redeploy with the minimum client raised.
+  slices. **Plans written 2026-12-15:** slices 1, 3 and 4 (the floor, the sea, the proofs,
+  fatigue, dressing; one zip and redeploy, minimum client 0.7.0) are Opus's,
+  `docs/design/plan_coast_and_ocean_opus.md`; slice 2 (the horizon's look, the swell, the surf;
+  client only) is Fable's, `docs/design/handoff_coast_look_fable.md`, after Fable finishes the
+  flying system. Both wait on the nine decisions.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
