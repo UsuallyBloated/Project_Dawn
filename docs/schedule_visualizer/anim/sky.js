@@ -648,7 +648,7 @@
       if (gnomeReady && PD.gnome && typeof PD.gnome.draw === 'function') {
         var drew = false;
         ctx.save();
-        try { drew = PD.gnome.draw(ctx, gx, gy, h, clip, ct, clip === 'wave' ? -1 : 1) === true; }
+        try { drew = PD.gnome.draw(ctx, gx, gy, h, clip, ct, 1) === true; }
         catch (e) {
           // A failing model costs the model, not the scene: the silhouette takes over for good.
           gnomeReady = false;

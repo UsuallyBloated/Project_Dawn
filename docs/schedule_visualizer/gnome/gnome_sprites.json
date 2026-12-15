@@ -42,6 +42,6 @@
  "footX": 63.0,
  "charH": 124.6,
  "pxPerM": 128.0,
- "facing": 1,
+ "facing": -1,
  "source": "assets/models/characters/gnome/gnome.glb via tools/blender/render_gnome_sprites.py"
 }

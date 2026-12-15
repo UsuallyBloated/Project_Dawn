@@ -6,8 +6,8 @@
 #
 # Writes <out dir>/gnome_sprites.png (one row per clip, equal cells, transparent)
 # and <out dir>/gnome_sprites.json (cell size, rows, frame counts, fps, the feet
-# line). Side-on, facing screen-right, orthographic, EEVEE, lit for a dawn scene:
-# a warm key from the right and front, a cool dim fill from the left, a rim from
+# line). Side-on (the sheet faces screen-left), orthographic, EEVEE, lit for a dawn scene:
+# a warm key on his front, a cool dim fill on his back, a rim from
 # behind so the silhouette reads on a dark hillside. The model carries no material
 # (the game draws it in Godot's default), so it gets a plain light clay here.
 #
@@ -134,7 +134,8 @@ def build_scene(scene):
         # A sun shines along its -Z; point that along `direction`.
         obj.rotation_euler = mathutils.Vector(direction).to_track_quat("-Z", "Y").to_euler()
 
-    # The camera is at -X looking +X, so screen-right is -Y (the way the gnome faces).
+    # The camera is at -X looking +X, so screen-right is -Y. The gnome faces +Y, so the
+    # sheet faces screen-left ("facing": -1 in the notes); the page mirrors it as needed.
     sun("key", KEY_COLOR, 3.2, (0.55, 0.85, -0.45))     # from the right and front, above
     sun("fill", FILL_COLOR, 0.9, (0.45, -0.9, -0.2))    # from the left, dim
     sun("rim", RIM_COLOR, 6.0, (-0.9, 0.35, -0.25))     # from behind, a little right
@@ -288,7 +289,7 @@ def main():
         "footX": round(cell_w / 2, 1),
         "charH": round((stand_top - ground_z) * PX_PER_M, 1),
         "pxPerM": PX_PER_M,
-        "facing": 1,
+        "facing": -1,
         "source": "assets/models/characters/gnome/gnome.glb via tools/blender/render_gnome_sprites.py",
     }
     with open(os.path.join(out_dir, "gnome_sprites.json"), "w", encoding="utf-8") as fh:

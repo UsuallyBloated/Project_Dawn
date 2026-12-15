@@ -2,10 +2,11 @@
    The sheet and its notes (gnome/gnome_sprites.png, gnome/gnome_sprites.json) are rendered
    from assets/models/characters/gnome/gnome.glb by tools/blender/render_gnome_sprites.py:
    one row per clip (idle and run loop; "wave" is a one-shot hop of arrival), side-on and
-   facing screen-right, lit for dawn from the right.
+   lit on his front. The notes' "facing" says which way the sheet faces (-1: screen-left);
+   draw turns him to the facing asked for, whatever the sheet's.
    Usage: PD.gnome.ready.then(ok => ...); PD.gnome.draw(ctx, x, footY, heightPx, clip, t, facing)
    draws the clip's frame at t seconds with the feet at (x, footY) and the standing figure
-   heightPx tall; facing -1 mirrors it. draw returns false (and draws nothing) until the
+   heightPx tall, facing screen-right (facing 1) or screen-left (-1). draw returns false (and draws nothing) until the
    sheet has loaded, and never throws. PD.gnome.meta holds the notes once loaded. */
 (function () {
   'use strict';
@@ -69,7 +70,7 @@
       i = c.loop ? i % c.frames : Math.min(i, c.frames - 1);
       var cw = meta.cell[0], ch = meta.cell[1];
       var s = heightPx / (meta.charH || ch);
-      var flip = facing === -1 ? -1 : 1;
+      var flip = (facing === -1 ? -1 : 1) * (meta.facing === -1 ? -1 : 1);
       ctx.save();
       try {
         ctx.translate(x, footY);
