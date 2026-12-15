@@ -45,7 +45,7 @@ uniform float flow_period = 3.0;
 // way the water runs there (x, y, then the direction's x, y), and its shape:
 // how far it reaches downstream and upstream, metres, and its strength, 0 to 1.
 // FOAM_SPOTS must match ZoneWater.FOAM_SPOTS.
-#define FOAM_SPOTS 8
+#define FOAM_SPOTS 16
 uniform vec4 foam_spot[FOAM_SPOTS];
 uniform vec4 foam_shape[FOAM_SPOTS];
 uniform int foam_count = 0;

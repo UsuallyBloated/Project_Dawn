@@ -90,6 +90,15 @@ half a second, a stop that drifts half a metre with no Swimming skill and a metr
 - [ ] **Dive a few metres and look up** → the surface is there from below: a bright window of sky overhead and dark water round it, the rim moving with the ripples. From above the water looks as before. notes:
 - [ ] **The same at night** → the window is dim; it does not glow. notes:
 
+## 6b — Enduring Breath (2026-12-13)
+
+- [ ] **A Druid of level 6 or more casts Enduring Breath on themselves (4 s bar)** → "You feel no need to breathe."; the buff bar shows it with 18m at level 6, 27m from level 9. notes:
+- [ ] **Dive to the bottom of Scar Tarn and stay there for a minute or more** → no air bar counting down, no drowning; swimming works as before. notes:
+- [ ] **Cast it on a group-mate beside you (Shaman or Enchanter 12, Ranger 20, Beast Master 25 also have it)** → they get the line and the buff for the CASTER's level, and stay under without drowning. notes:
+- [ ] **A character below the level tries to cast it (a Druid of 5, a Ranger of 19)** → refused, no mana spent. notes:
+- [ ] **Let it run out under water (or die and respawn)** → "You resume breathing."; the air bar shows and counts down from full; the drowning comes as before when it is empty. notes:
+- [ ] **Relog while it is on** → it is gone after the relog (buffs are not kept), and the air is what you left with. notes:
+
 ## 7 — Regression
 
 - [ ] **Wade in, float, dive to the bed, rise, try to sit** → as on the swimming sheet. notes:

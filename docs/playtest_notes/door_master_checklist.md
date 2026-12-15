@@ -21,7 +21,10 @@ to the deploy branches on December 12; the redeploy is the plan's first row). Fr
 redeploy the build is frozen until the door: nothing new lands but fixes these rows find, so no
 row is played twice. Two pieces land on purpose with the final zip on January 5, before
 part F (the user, 2026-12-12): public hosting (login over TLS with invite codes, no Tailscale)
-and the Gnome animation, so part F's "seeing each other" rows are played with it.
+and the Gnome animation, so part F's "seeing each other" rows are played with it. And one
+change to the zone lands earlier, about December 24, on purpose (the user, 2026-12-14): a river
+through the town, with its own redeploy and zip. Parts A to D do not depend on the map and run
+before it; part 0 and part E run after it.
 
 | Code | Sheet | Code | Sheet |
 |---|---|---|---|
@@ -54,17 +57,18 @@ and the Gnome animation, so part F's "seeing each other" rows are played with it
 
 | Part | Seats | What | Rows | About |
 |---|---|---|---|---|
-| 0 | one, then two | Finish `town_rebuild_checklist.md` | 13 | 1.5 h |
+| 0 | one, then two | Finish `town_rebuild_checklist.md`, on the river build (with part E) | 12 | 1.5 h |
 | A | one | Setup | 4 | 0.25 h |
 | B | one, GM | Town: windows, chat, the bank and vault, food and water | 52 | 5 h |
 | C | one, GM | Casters: the numbers, the cast rules, DoTs, Bind and Gate, Summon Food, pets and charm, factions | 74 | 8 h |
 | D | one, GM | Melee, skills, songs, bows and items | 45 | 4.5 h |
-| E | one, GM | The world: falls, flight, cliffs, water, standing on things, scenery, wildlife, the zone | 128 | 12 h |
+| E | one, GM | The world, on the river build: falls, flight, cliffs, water, Enduring Breath, standing on things, scenery, wildlife, the zone, the Coldrun, the bridges, the Great Tor | 160 | 15 h |
 | F | two (three for one row) | Groups, tells, PvP, combat together, seeing each other | 79 | 8 h |
 | G | operator | The tools, restarts, the record and the journals | 22 | 2 h |
 
 Six minutes a row is the plan's standing estimate; these rows are denser than most, so the hours
-above allow a little more. A part can stop and resume; parts B to D can run in any order.
+above allow a little more. A part can stop and resume; parts B to D can run in any order. Part 0 and part E wait for the river
+through the town (about December 24).
 
 ## What to bring
 
@@ -78,15 +82,16 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 
 ---
 
-## Part 0 — Finish the town sheet
+## Part 0 — Finish the town sheet (after the river, with part E)
 
-- [ ] **The 13 rows still open in `town_rebuild_checklist.md`**, in that sheet → marked there.
-  Several rows below that tested the same thing were moved to it (each says so in its own sheet).
-  notes:
+- [ ] **The rows still open in `town_rebuild_checklist.md`**, in that sheet → marked there.
+  Held until the river through the town lands (about December 24), since it changes the town;
+  the sheet was revised for the river on 2026-12-14. Several rows below that tested the same thing were
+  moved to it (each says so in its own sheet). notes:
 
 ## Part A — Setup
 
-- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 20`) → `build="034b878"` or later,
+- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 20`) → `build="31b9238"` or later,
   `min_client=0.5.1`, `dev_cmds=false`, `roamers=on`, the `obstacles=` hash, then the `water`
   and `wandering wildlife` lines; no migration error; `ledger check mismatches=0`. notes:
 - [ ] **Every seat on the newest zip** (`/version` matches the login screen, no `-debug`). notes:
@@ -95,6 +100,9 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   about 16,500 things; no red line. Keep it in mind for the part's last row. SM.38 notes:
 
 ## Part B — One seat in town
+
+These rows are about windows, the bank and food, not the town's layout, so they run before the
+river. If a row sends you somewhere the river later moves, the row still holds; only the walk changes.
 
 ### B1. Windows and chat
 
@@ -546,7 +554,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 - [ ] **5 bread in a pouch, base full, buy more bread; then buy a BAG** → the pouch stack fills
   first; the bag refused ("Your bags are full"). BG.19 BG.21 notes:
 
-## Part E — One seat, the world (GM)
+## Part E — One seat, the world (GM; on the river build)
 
 ### E1. Falls and the fling
 
@@ -674,7 +682,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   swimming.", no camp; the rest works as on land. TS.60 TS.61 notes:
 - [ ] **Walk off the Scar's lip over the deep tarn; Fling 20 m afloat in the middle; Fling 20 m in
   the shallows** → no damage, afloat with a full breath; back into the water unhurt; the landing
-  costs 49 (shallow water catches nothing). TS.65 SA.96 TS.66 TS.67 notes:
+  costs 49 (shallow water catches nothing). TS.65 SA.105 TS.66 TS.67 notes:
 - [ ] **Swim on the surface a minute; look down and swim under; come up after ten seconds; drag the
   bar and dive again; wade waist deep** → no bar; "Air 30 s" under the cast bar running down a
   second a second; it refills in about a second and hides; it shows where you left it; no bar.
@@ -707,7 +715,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   it stands. SA.68 SA.69 SA.70 notes:
 - [ ] **A mob chasing you, swim out 10 m; hit it after a second or two; stay ten seconds more; swim
   back beside a mob** → it stops where the water deepens; it evades and takes nothing; it walks
-  home; one on the shore attacks once it can reach you. TS.71 TS.72 TS.73 TS.74 SA.97
+  home; one on the shore attacks once it can reach you. TS.71 TS.72 TS.73 TS.74 SA.106
   notes:
 - [ ] **A pet class swims across with the pet following; watch the tarn five minutes from the Scar's
   top** → the pet swims at the surface, never the bed; no animal walks through the water. TS.75
@@ -727,7 +735,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 - [ ] **Dive a few metres and look up, by day and at night** → a bright window of sky overhead,
   dark water round it, the rim moving with the ripples; dim at night. SA.90 SA.91 notes:
 - [ ] **Wade in, float, dive, rise, try to sit; the character window, inventory and spell book** →
-  as above; the weapon, armour and casting skills read as before. SA.95 SA.98 notes:
+  as above; the weapon, armour and casting skills read as before. SA.104 SA.107 notes:
 - [ ] **The Coldrun from its bank; swim into the middle and let go** → the water runs from the
   cliff's foot to the mere, ripples downstream, no surface past a bank; you are carried downstream.
   TS.125 TS.126 notes:
@@ -745,6 +753,22 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   at the pool's head drifting down, no hard square edge; lighter, sparser foam at the mouth and
   none on either lake or the calm river; dim and pale at night, never glowing. TS.136 TS.137
   TS.138 notes:
+
+### E4b. Enduring Breath (shipped 2026-12-14; a Druid 6+, a group-mate; Scar Tarn)
+
+- [ ] **A Druid of level 6 or more casts Enduring Breath on themselves (4 s bar)** → "You feel no
+  need to breathe."; the buff bar shows it with 18m at level 6, 27m from level 9. SA.95 notes:
+- [ ] **Dive to the bottom of Scar Tarn and stay there for a minute or more** → no air bar counting
+  down, no drowning; swimming works as before. SA.96 notes:
+- [ ] **Cast it on a group-mate beside you (Shaman or Enchanter 12, Ranger 20, Beast Master 25 also
+  have it)** → they get the line and the buff for the CASTER's level, and stay under without
+  drowning. SA.97 notes:
+- [ ] **A character below the level tries to cast it (a Druid of 5, a Ranger of 19)** → refused, no
+  mana spent. SA.98 notes:
+- [ ] **Let it run out under water (or die and respawn)** → "You resume breathing."; the air bar
+  shows and counts down from full; the drowning comes as before when it is empty. SA.99 notes:
+- [ ] **Relog while it is on** → it is gone after the relog (buffs are not kept), and the air is
+  what you left with. SA.100 notes:
 
 ### E5. Standing on things and the server's jump
 
@@ -961,6 +985,93 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
 - [ ] **Stand where two despawned mobs were and Tab; press it beside a camp; with nothing around**
   → nothing to target, nothing hits you for half a minute; the camp empties and refills on its
   usual timer; "Despawned 0 enemies." DA.30 DA.31 DA.32 notes:
+
+### E10. The Coldrun, the town on its rise, the bridges and the Great Tor (shipped 2026-12-14)
+
+The old Coldrun is now **the Eastrun**, and Scar Tarn sits at 19 m (it was 29): read the E4 rows
+that name the Coldrun's chute, ford and bridge as the Eastrun's, and expect a higher drop from the
+Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
+
+*Setup: confirm the river build before part E:*
+
+- [ ] **The R720's boot line** → `build="0115779"` or later, `min_client=0.6.0`, `dev_cmds=false`,
+  `terrain=400x400 cells of 10 m, floor 0, hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk,
+  32295 sight), hash 9fcf0750358c`, `water waters=` naming the new waters, `ledger check
+  mismatches=0`. CG.27 notes:
+- [ ] **Launch the previous zip (`495dd42`) and log in** → refused on the login screen with the
+  out-of-date line (0.5.1 against 0.6.0). CG.28 notes:
+
+*The town on its rise:*
+
+- [ ] **Log in a new character** → the square, with `/loc`'s height about 10; the six people stand
+  on the ground, not sunk or floating. CG.31 notes:
+- [ ] **Walk out of each gate and on down to the land** → the road slopes down off the rise; you
+  walk it without a step you cannot take and without falling. CG.32 notes:
+- [ ] **Run straight down the rise's side away from any road** → a slope you can run down, no fall
+  damage; walking back up it works. CG.33 notes:
+- [ ] **Pull a mob from the nearest camp up the rise to a gate** → it follows up the slope and
+  through the gate; one that cannot reach you evades and goes home. CG.34 notes:
+
+*The Coldrun and its gorge:*
+
+- [ ] **Walk the north road from the town: over the Tarn Bridge, then into the pass** → the road
+  keeps to the pass's east side; the gorge opens on your left (the west), deep, with the river at
+  its bottom. CG.37 notes:
+- [ ] **Stand at the gorge's lip and look down; walk along it** → rock walls, the river below;
+  nothing stops you at the edge (no rail). CG.38 notes:
+- [ ] **A GM with full HP steps off the lip at its deepest** → you land on the dry bank, not the
+  water, and the damage is what the drop's height costs (`fall` in the journal); a low-level
+  character can die of it. CG.39 notes:
+- [ ] **From the gorge's floor, get out** → you can swim or wade out downstream (towards the town)
+  or up into the Greywood; you cannot climb its walls, and nothing leads past the ridge. CG.40
+  notes:
+- [ ] **Swim down the rapids to the Meeting Pool** → the current carries you; foam where each run of
+  rapids ends. CG.41 notes:
+- [ ] **Follow the Lower Coldrun past the west wall to the Town Mere; swim in the mere** → it swims
+  like any lake; the air bar and drowning as elsewhere. CG.42 notes:
+- [ ] **Up at the north door, find the spring** → the Coldrun starts there and runs south through
+  the Greywood's west side. CG.43 notes:
+
+*The east waters:*
+
+- [ ] **Find the Eastrun (the river once called the Coldrun) and swim in it** → as before: a current
+  that carries you, headway upstream. CG.46 notes:
+- [ ] **Follow the Merebeck from Coldrun Mere into Scar Tarn** → a stream you can swim; Scar Tarn's
+  surface sits lower than it did (19 m, was 29), and the Long Scar's drop to it is higher. CG.47
+  notes:
+- [ ] **Follow the Tarnrun out of the tarn, round the Meadow Tor, to the Meeting Pool** → a stream
+  all the way; no rock stands in its channel. CG.48 notes:
+
+*The bridges:*
+
+- [ ] **Tarn Bridge: walk over it, step into a refuge, walk into a parapet** → the deck's steps
+  carry you up and down without a jump; the refuges are floors you can stand in; the parapets stop
+  you. CG.51 notes:
+- [ ] **Tarn Bridge: swim under each arch** → you pass under; the piers stop you; no gap in the
+  stone anywhere you look. CG.52 notes:
+- [ ] **Eastrun Bridge: walk over the hump, then swim under its arch** → the steps carry you over;
+  underneath you pass below the arch; the deck meets both banks with no gap. CG.53 notes:
+- [ ] **Barrow Bridge: walk through it, then swim under it** → the roof keeps the camera inside with
+  you; underneath, the stone piers stop you and the gaps between them are open. CG.54 notes:
+- [ ] **Stand on each bridge over a mob on the bank** → the mob comes up the approach and onto the
+  deck, or evades after a second if it cannot reach you; it never stands under you unhurt for good.
+  CG.55 notes:
+
+*The Great Tor:*
+
+- [ ] **Climb the Great Tor to the summit** → every ledge can be reached from the one below by a
+  step or a jump; nothing stops you halfway with no way on. CG.58 notes:
+- [ ] **At the summit, look round** → the zone laid out below; nothing draws through the rock. CG.59
+  notes:
+- [ ] **Step off a high ledge (a GM with full HP)** → the fall costs what its height costs, as
+  anywhere. CG.60 notes:
+- [ ] **Climb out of reach of a mob that followed you** → it evades after a second and goes home
+  after eight; it never stands below you unhurt. CG.61 notes:
+
+*Regression:*
+
+- [ ] **Server journal after the sitting** → no `ERROR`, no panic; `slope_refusals` only where
+  someone pushed at a cliff or a rock. CG.64 notes:
 
 ## Part F — Two seats (A and B; two-boxing works; B on the plain account where a row says so)
 
@@ -1180,7 +1291,7 @@ above allow a little more. A part can stop and resume; parts B to D can run in a
   it sized`; no `inside the global cooldown` lines from honest play; `drowning` lines only where a
   body was under with no air; a `faction standing changed` line for every faction chat line and
   `alignment tier changed` where a tier flipped; `slope_refusals` only in minutes spent at
-  cliffs. OB.105 TS.87 SA.99 FD.45 ST.94 ST.114 VG.89 WW.96 FA.86 GC.45 SM.77
+  cliffs. OB.105 TS.87 SA.108 FD.45 ST.94 ST.114 VG.89 WW.96 FA.86 GC.45 SM.77
   Z4.146 notes:
 - [ ] **The `world health` lines with everyone online** → `over_budget=0`, the median tick in low
   single milliseconds with 124 to 138 mobs, the worst no worse than 13 ms. TS.103 WW.95 notes:

@@ -341,5 +341,35 @@ Server `28599b6`, client `6ff47f3` on `feat/swimming-air`; no wire change, no mi
   comes for the swimmer as far as the water lets it, and evades there.
 - **Quit Game** (found while reading the leave path: a clean quit leaves at once, in a fight
   too) is as the user wants it: "quit game works as intended right now." Nothing changed.
-- **Still not built:** Enduring Breath; a swimming pose for other players; the surface drawn
-  from below.
+- **Still not built:** Enduring Breath (built 2026-12-13, below); a swimming pose for other
+  players (the pose relay since); the surface drawn from below (since 2026-12-09).
+
+## As built: Enduring Breath (2026-12-13)
+
+The user: "Lets go into enduring breath next" (2026-12-12), then "Go ahead with Enduring
+Breath" on the recommendations below. EverQuest's spell as Allakhazam's raw data for spell 86
+and the EQ Legends wiki give it (the Project 1999 wiki refuses automated reads):
+
+- **Who and when:** Druid 6, Shaman 12, Enchanter 12, Ranger 20, Beast Master 25 (the
+  Beastlord's level). 35 mana, a 4 s cast, 1.5 s recast, cast on a friend (within the 30 m
+  friendly reach) or yourself, Alteration.
+- **How long:** 180 s a level of the CASTER, 1,620 s at most: EverQuest's 18 minutes at
+  level 6 to 27 from level 9 (`Spell::water_breathing_secs`; the fields
+  `water_breathing_per_level` and `water_breathing_duration` on both sides, compared by the
+  spell lockstep check). The first spell whose length grows with the caster's level.
+- **What it does:** a new buff kind (`BuffEffect::WaterBreathing`); the breath step
+  (`tick/breath.rs::breathe`) treats its bearer as breathing under water: the air comes back
+  and nothing drowns it. Like every buff it ends at death and is not kept across a relog,
+  which only ever costs the bearer.
+- **Shown:** the client takes the buff from the server's snapshot (it never puts it on by
+  itself), shows it on the buff bar in minutes while a minute or more is left, and prints
+  EverQuest's "You feel no need to breathe." and "You resume breathing." No wire change.
+- **Not built:** EverQuest's Fish Scales reagent (no reagents exist), its line to bystanders
+  ("X doesn't seem to be breathing anymore."), a worn item with the effect, and a pet's own
+  breath (pets swim with their owner and hold none).
+- **Tests:** server `enduring_breath_lasts_by_the_casters_level`,
+  `water_breathing_needs_no_air_and_its_end_brings_the_need_back` and, end to end,
+  `enduring_breath_lets_a_diver_stay_under` (both breath tests fail with the rule removed);
+  client `tools/probe_enduring_breath.gd`. Found on the way: the spell lockstep check's small
+  TOML reader kept the quotes on a quoted key (`"Beast Master" = 25`), the first class name
+  with a space in a `class_min_levels`; it strips them now.

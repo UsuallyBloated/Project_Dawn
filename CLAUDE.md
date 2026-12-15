@@ -340,7 +340,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    `docs/session_notes/README.md`. If the session changed a To-Do status or a checklist,
    regenerate the planner's week-by-week detail: `python tools/schedule_detail.py` (edit
    `docs/schedule_detail.toml` first if a row needs to move), commit the plan file with both
-   outputs, and republish the page at the link recorded in the plan file. The detail carries
+   outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
+   the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
+   index.html, schedule.json, anim/, gnome/, map/) at its `visualizer_url`. The detail carries
    dates and dependencies only, never status. In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
@@ -419,6 +421,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   from `docs/schedule_detail.toml` by `tools/schedule_detail.py`: one row per checklist sitting,
   build step, redeploy, decision or friend session, with owner, needs and dependencies. Dates
   only, never status; every row names the checklist or To-Do entry its status lives in.
+  **The animated view of the same plan** → `docs/schedule_visualizer/index.html` ("Road to the
+  door"): the plan's weeks and lanes, a this-week panel with each step's slack, the path to the
+  door, and the road before the plan from the session index and the To-Do's deploy lines. Its
+  data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
+  `schedule_detail.py` run.
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
@@ -5076,6 +5083,78 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   hashes, nobody online at the stop, `saved=0 unsaved=0`, 15 corpses loaded, `ledger check
   mismatches=0`); `gm_flight_checklist.md` section 10 is runnable now, the server's half on
   any zip.
+- [ ] **A zone built on the lookout tors** *(user, 2026-12-13, on the two tors of 2026-12-10,
+  the stacked rock tiers climbed by jumping, with stone spires: "the rock structure you built
+  recently should be 20x larger to make it interesting", then "Really there should be an
+  entire zone based on the concept of the rock you made.")*. A whole zone of climbable rock:
+  tors and stacks at every scale, routes up them by steps and jumps, ledges, spires. Not
+  designed. Needs the multi-zone epic (the server runs one zone); the standing-on-scenery
+  rules and `check_tor_climb.gd` are its foundation. Meanwhile, a far bigger tor in the
+  starting zone is the proposed prototype (a 20x scale-up kept climbable: jumpable steps,
+  many more tiers), not yet decided.
+  **The prototype BUILT 2026-12-13 (night, the user: "show me what you come up with"), local
+  on `feat/great-tor` in both repos** (client `18d933f`, server `b974409`, from
+  `feat/swimming-air`; renders in `F:/Projects/terrain_sample_renders/great_tor_v3`; session
+  note `session_2026_12_11_stand_on_everything.md` section 13): the Great Tor at map
+  (1000, -580), 11 times as broad and 16 times as high as the lookout tors, the summit 118 m
+  over its foot, 21 stairs of 328 blocks, every one of its 350 tops reached by
+  `check_tor_climb.gd`; the stairs authored into `data/great_tor_stairs.gd` by
+  `tools/author_great_tor.gd` and held by `tools/check_great_tor_stairs.gd`. Waits on the
+  user's eye on the shape and the numbers (the scale, the site, the lean, the stairs per
+  cliff). Not shipped; it would ride a zip and a redeploy with the minimum client raised.
+  **The Coldrun across the zone, BUILT 2026-12-14 on `feat/coldrun` in both repos** (from
+  `feat/great-tor`, so it carries the Great Tor and Enduring Breath; client `386fffd`, server
+  `b913af3`, local, nothing shipped; user: "Coldrun should run by or through the town. Likely
+  accross the entire zone", then "raise the town 10m, the gorge through the pass sounds cool,
+  yes to the east branch"; session note `session_2026_12_11_stand_on_everything.md` section 14;
+  renders `F:/Projects/terrain_sample_renders/coldrun_v1`). The town on a 10 m rise
+  (`TOWN_LEVEL` on both sides, a lockstep pair; the starter spawn on it); the Coldrun from the
+  north door through the Greywood, a gorge up to about 30 m deep down the pass's west side, and
+  rapids to the Meeting Pool, then the Lower Coldrun past the town to the Town Mere; the old
+  Coldrun renamed the Eastrun, the Merebeck into Scar Tarn (now 19 m), the Tarnrun to the
+  Meeting Pool; the north road on the pass's east side (`PASS_ROAD_X`), fords where the roads
+  cross. Terrain hash `105bf318e7ec`, obstacles `3ffd9eb11248`; minimum client 0.6.0. Every
+  server test, all 26 client checks and every probe green. Waits on the user's eye; flagged: a
+  fall from the gorge's lip lands on its dry bank (up to about 110 HP), 10 to 15 m off the north
+  road, and the crossings are fords, not bridges.
+  **Three bridges BUILT 2026-12-14 on `feat/coldrun`, local** (user: "add some bridges, but make
+  them interesting and make them structurable and visibly sound. The other bridge has gaps in
+  the geometry"; client `520ee98`, server `0115779`; session note section 15; renders
+  `F:/Projects/terrain_sample_renders/bridges_v5`). `scripts/zone/zone_bridges.gd` builds each
+  out of closed solids that meet each other and the ground with no gap (the old Eastrun bridge's
+  deck floated over its banks): the Tarn Bridge, three stone arches with refuges, carrying the
+  north road over the Tarnrun; the Eastrun Bridge, a stone humpback in place of the old slab;
+  the Barrow Bridge, a covered timber span on stone piers, carrying the barrow track over the
+  Lower Coldrun. Both road crossings are bridges now, so the "fords" flag above is closed.
+  Decks step at most 0.3 m; the decks, refuges and piers are floors, the parapets, newels and
+  trusses ordinary solids. Obstacles 44,349 prisms, hash `9fcf0750358c`; the suite and all 26
+  checks green. **Not their final form (user):** `docs/design/bridges.md` (client `e0d55ee`) is
+  the way back in, every field, rule and check a refinement needs. **No guard rail at the
+  gorge (user, 2026-12-14: "Guard rails are for cowards.")**: the fall stays a hazard.
+  **MERGED, PUSHED AND EXPORTED 2026-12-14 (user: "1. yes"), pending the R720 redeploy and the
+  playtest.** Both deploy branches fast-forwarded to `feat/coldrun` and pushed: server
+  `0115779`, client `6d5fabb` (the deploy branch's records merged into the side branch first).
+  It ships the Coldrun, the town on its rise, the gorge, the three bridges, the Great Tor and
+  Enduring Breath. Minimum client **0.6.0**, so the `495dd42` zip is refused at login from the
+  redeploy on. No wire change, no migration, no SQL. On the deploy checkouts: fmt and clippy
+  clean, the whole server suite green (575 unit, 223 world, the rest), all 26 client checks (a
+  stale class cache on the client checkout hung the stair check until a `--import` rebuilt it;
+  the build itself was fine). The fuzz hour on `0115779` ran clean (`walk` 5.1 million runs,
+  `mob_chase` 3.2 million). The zip `builds/ProjectDawn-alpha-6d5fabb.zip` (stamped `6d5fabb`, a
+  release export from a clean detached worktree, the DLL `7852c56e` unchanged) boots clean
+  headless and passes the wire-layer, standables, tor-climb and stair checks and the foam and
+  town probes from inside the pack. The testers' sheet in the zip has rows 28 to 28f.
+  **Left, the user's:** the redeploy (stop, copy, start); the boot line must read
+  `build="0115779" min_client=0.6.0 dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0,
+  hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`,
+  `ledger check mismatches=0`; then the zip to every tester in the same hour.
+  **DEPLOYED 2026-12-15 13:44 UTC** (R720 boot line `build="0115779" min_client=0.6.0
+  dev_cmds=false roamers=on`, terrain `105bf318e7ec`, obstacles `44349 prisms (31072 walk, 32295
+  sight), hash 9fcf0750358c`, `water waters=4 (Scar Tarn, Coldrun Mere, the Meeting Pool, the Town
+  Mere) rivers=5`, nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
+  mismatches=0`). The zip to send is `6d5fabb`; `495dd42` is refused at login from now on. The
+  same morning the backup folder on the host was closed to all but the `projectdawn` group, the
+  operator added to it (the hosting branch's runbook step, done early).
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
@@ -5458,7 +5537,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
-  mechanic. Not started.
+  mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
+  `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
+  Researched with sources (EQEmu's weather code, WoW's `SMSG_WEATHER` and TrinityCore's drift,
+  SWGEmu's damaging storms, M&M's roadmap, FFXI's elemental weather): the classic games kept
+  weather cosmetic for years. Proposed: server-owned weather per region (about four), drifting
+  every 10 real minutes on server RNG, one appended `Weather` message; slice 1 cosmetic (the
+  look round the camera, EQ's chat lines, dry under roofs, a GM tool), effects later as server
+  rules (spells, wind on arrows, weather spawns, storms that hurt with shelter judged by the
+  obstacle ceiling). Found: the server has no date or season, and `world_calendar.md`'s time
+  scale is stale against the 20-minute game day.
 - [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
   the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
@@ -6459,6 +6547,46 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checks. **Films with the user, not answered:** swim v5 (the backstroke), and the earlier
   strafe, walk-run-jump v2, death, swing and cast films. **Next:** (11) feet on slopes, then
   flying.
+  **Feet on slopes, the combat stance, the step into a blow, the hit reactions and the bow
+  shot, 2026-12-12 to 12-14 (branch tip `ed1f3db`, local, client only; recorded here from the
+  branch's commits, no session note yet).** Both strokes' feet held 45 degrees off the shin
+  (user: "match the forward stroke's feet too"; `cad3918`, `2a43897`). **Feet on slopes**
+  (list item 11): `RaceFootIK` sets each foot on its own ground, sinks the body for the lower
+  one and lays a planted foot along the slope, only while he is on his feet (`cf86e79`;
+  `probe_feet_on_slopes.gd`, 31 checks). **The combat stance:** a `combat` stand (knees bent,
+  left foot ahead, fists up, a small bounce) while auto-attack is on, and for six seconds after
+  a swing seen on another player (`f64b40b`). **The step into a blow** (user: "he should step
+  forward with is back foot"): a step under each swing in the stance, the back heel peeling up
+  first, the free arm thrown back, a hop back into the stance, and more swings picked at
+  random (main hand: the chop, a sideways hack, a rare two-handed overhead; off hand: the
+  thrust, an uppercut) (`d8f6f7c`, `5231d18`). **Hit reactions:** two light flinches and a
+  hard one (a tenth of the hit points or more), laid over whatever the body does, on every hit
+  the server reports on him or another player in view; none while dead or swimming, a swing or
+  cast keeps the arms. Tuned on four notes (the head back as fast and up slower, the twitch
+  slowed, the arms' shake smoothed into one jerk and a glide home), and in the combat stance
+  he guards instead (user: "cover the face or the body"): the lead forearm up before the face,
+  or elbows in and a crunch (`f5cc4ea` to `aaae692`). **The bow shot:** the body turns
+  sideways, the bow arm goes out, the string is drawn to the cheek and let go 0.4 s in, then
+  the hand eases down beside the face (user's second pass: "sideways, and no hand behind the
+  head"); in the stance the hips and feet turn too, on the move only the upper body; a bow
+  skill plays it, and another player's blow from 6 to 30 m is drawn as a shot (`9e81bc2`,
+  `ed1f3db`). The shot still goes to the server at once; only the drawn arrow waits for the
+  release. Probe 558 checks. **Newest films:** slope v1, combat stance v1, strike step v1,
+  strike character v1, hit reaction v1 to v5, bow shot v1 and v2, swim v9.
+  **The bow shot finished and a riding pose, 2026-12-14 (branch tip `ca67daf`, local, client
+  only; session note `session_2026_12_14_gnome_stance_hit_bow_ride.md`).** Three more bow
+  notes: the string hand comes straight back from the bow and never behind the head
+  (`63bb541`, the draw arm solved frame by frame); a longer draw to beside the ear and a snap
+  back at the release (`0bab3ca`); standing, the hips and legs turn 49 degrees while he aims
+  (`f3c1fe2`, a `shoot_stance` body clip under the shot). The user on v5: "we will keep this
+  for now. nice work." **Riding** (`e44a178`): astride a mount, `ride` (still) and `ride_move`
+  (carried along, leaning in), the seat on the saddle and the knees round the mount's back, a
+  build check of each; `RaceAnimator.set_riding` is wired when the player-flight branch's
+  mounts meet this one (they draw the rider at the mount's origin). The user: "hahahahaha i
+  love it. lets keep this here for now." The deploy branch (the Coldrun build, client 0.6.0)
+  merged in (`ca67daf`); all 26 client checks and every probe pass on it (probe 577; the feet
+  and pose-relay probes run without `--fixed-fps`, as `commands.md` says). **Films still
+  unanswered:** strafe v1, walk-run-jump v2, death v1, swing v1, cast v1.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
