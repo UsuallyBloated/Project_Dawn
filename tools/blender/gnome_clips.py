@@ -3498,6 +3498,46 @@ SWING_L_HOOK = {
 }
 
 
+# The hand that does not strike keeps its guard (the user, 2026-12-15: "What the character
+# attacks they always drop their other hand, that is a lapse in guard. their arms can come down
+# a little bit to portray weight balance/distribution but dont completely drop the arm and keep
+# the hand up"). It is keyed from the combat stance's guard, not the stand's hanging arm, and
+# dips a little at the blow and comes back; the big throw back for balance is gone. The striking
+# arm and the chest are the swing's own, as before. (The two-handed overhead has no free hand.)
+def guard_dip(frames, strike):
+    """The free arm's tables: come forward a touch as the blow winds up, give a little down
+    and back as it lands, and come home, each part turning on its own frame."""
+    k, n = strike, frames
+    return {
+        "swing": [(0, 0.0), (k - 4, -8.0), (k, 6.0), (k + 3, 11.0), (k + 7, 4.0), (n, 0.0)],
+        "elbow": [(0, 0.0), (k - 3, 5.0), (k + 1, -6.0), (k + 4, -10.0), (k + 8, -2.0), (n, 0.0)],
+        "arm_down": [(0, 0.0), (k - 5, -4.0), (k + 1, 5.0), (k + 5, 7.0), (k + 9, 2.0), (n, 0.0)],
+        "arm_in": [(0, 0.0), (k - 2, -3.0), (k + 2, -7.0), (k + 6, -6.0), (n, 0.0)],
+    }
+
+
+# Over the stand's trunk (not the stance's, turned to lead with the left) the guard is carried a
+# little further forward and the elbow a little more open, so the rear fist clears the face.
+GUARD_HOLD = {"L": {}, "R": {"swing": -12.0, "elbow": -18.0, "arm_in": -4.0}}
+
+
+def guarded(tables, free, frames, strike):
+    """A swing's tables with the arm on side `free` holding its guard (`guard_dip`), and the
+    pose to lay them on: the stand with that arm where the combat stance holds it."""
+    kept = {part: rows for part, rows in tables.items() if not (isinstance(part, tuple) and part[0] == free)}
+    kept.update({(free, part): rows for part, rows in guard_dip(frames, strike).items()})
+    base = stand_pose(0.0)
+    base[free] = dict(base[free], **{part: combat_pose(0.0)[free][part] + GUARD_HOLD[free].get(part, 0.0)
+                                      for part in ("swing", "elbow", "arm_down", "arm_in", "arm_turn", "wrist")})
+    return kept, base
+
+
+def key_guarded(tables, free, frames, strike):
+    """The keyer of a swing whose other hand keeps its guard."""
+    kept, base = guarded(tables, free, frames, strike)
+    return key_over(kept, frames, base)
+
+
 def over_pose(adds, base=None):
     """The stand held still with `adds` added to it: a number for a part of the trunk, or
     for (side, part) of an arm. `base` is the pose to add to (the stand's first, unless a clip
@@ -4001,19 +4041,19 @@ CLIPS = {
                   "key": key_death_fwd, "kind": "death", "seated": (DEATH_FWD_DOWN, DEATH_FWD_STILL),
                   "on_feet": True},
     "swing_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                "key": key_over(SWING_R, SWING_R_FRAMES), "kind": "over", "over": "idle",
+                "key": key_guarded(SWING_R, "L", SWING_R_FRAMES, SWING_R_STRIKE), "guard": "L", "kind": "over", "over": "idle",
                 "strike": SWING_R_STRIKE, "hand": "main", "share": 0.45},
     "swing_r_hack": {"frames": SWING_R_HACK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                     "key": key_over(SWING_R_HACK, SWING_R_HACK_FRAMES), "kind": "over", "over": "idle",
+                     "key": key_guarded(SWING_R_HACK, "L", SWING_R_HACK_FRAMES, SWING_R_HACK_STRIKE), "guard": "L", "kind": "over", "over": "idle",
                      "strike": SWING_R_HACK_STRIKE, "hand": "main", "share": 0.40},
     "swing_r_over": {"frames": SWING_R_OVER_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                      "key": key_over(SWING_R_OVER, SWING_R_OVER_FRAMES), "kind": "over", "over": "idle",
                      "strike": SWING_R_OVER_STRIKE, "hand": "main", "share": 0.15},
     "swing_l": {"frames": SWING_L_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                "key": key_over(SWING_L, SWING_L_FRAMES), "kind": "over", "over": "idle",
+                "key": key_guarded(SWING_L, "R", SWING_L_FRAMES, SWING_L_STRIKE), "guard": "R", "kind": "over", "over": "idle",
                 "strike": SWING_L_STRIKE, "hand": "off", "share": 0.6},
     "swing_l_hook": {"frames": SWING_L_HOOK_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                     "key": key_over(SWING_L_HOOK, SWING_L_HOOK_FRAMES), "kind": "over", "over": "idle",
+                     "key": key_guarded(SWING_L_HOOK, "R", SWING_L_HOOK_FRAMES, SWING_L_HOOK_STRIKE), "guard": "R", "kind": "over", "over": "idle",
                      "strike": SWING_L_HOOK_STRIKE, "hand": "off", "share": 0.4},
     "step_r": {"frames": SWING_R_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
         "key": key_step(SWING_R_FRAMES, "chop"), "kind": "step", "step_for": "swing_r", "step_kind": "chop"},

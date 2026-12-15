@@ -179,7 +179,7 @@ Sit and stand with your sit key. A seated Gnome used to stand there breathing.
 
 ## 2e6 — Stepping into the blow (added 2026-12-13)
 - [ ] **Swing from the combat stance a few times** → each blow, the back (right) heel peels up, the foot steps past the lead foot as the blow lands, the free arm is thrown back, and he hops back into the stance, both feet briefly off the ground. notes:
-- [ ] **Keep auto-attack going for a minute** → the swings vary: the chop, a sideways hack, now and then a big two-handed overhead with a hop in; the off hand thrusts or throws an uppercut; nothing looks like the same blow over and over. notes:
+- [ ] **Keep auto-attack going for a minute** → the swings vary: the chop, a sideways hack, now and then a big two-handed overhead with a hop in; the off hand thrusts or throws an uppercut; nothing looks like the same blow over and over. The hand that is not striking keeps its guard up throughout (2026-12-15, the user: "dont completely drop the arm and keep the hand up"): it gives a little down and back as the blow lands and comes back up; it never drops to his side (the two-handed overhead uses both hands). notes:
 - [ ] **Move off in the middle of a swing, and swing on the run** → the run takes over at once; on the run there is no step, only the swing. notes:
 - [ ] **Two seats: a second player fights in view** → their gnome steps into its blows too (its swings are picked on your screen, so they need not match theirs). notes:
 - [ ] **Judge it** → the step, the hop back, the overhead's hop: what would you change? notes:

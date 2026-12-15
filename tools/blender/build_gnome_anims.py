@@ -543,14 +543,18 @@ def check_over(name, rig, scene, measure, rest, sole, checks):
         check_loop(rig, scene, name, frames, checks)
 
 
-def check_seam(rig, scene, first, second, checks):
-    """One clip ends in the pose the next begins with: (clip, frame) pairs."""
+def check_seam(rig, scene, first, second, checks, leave_arm=None):
+    """One clip ends in the pose the next begins with: (clip, frame) pairs. `leave_arm` ("L" or
+    "R") leaves that arm out: a swing's free arm begins and ends at the combat guard."""
+    keep = [not (leave_arm and any(pb.name.startswith("DEF-" + part) and pb.name.split(".")[1] == leave_arm
+                                   for part in ("upper_arm", "forearm", "hand")))
+            for pb in rig.bones if pb.name.startswith("DEF-")]
     rig.show(first[0])
     scene.frame_set(first[1])
     a = joints(rig)
     rig.show(second[0])
     scene.frame_set(second[1])
-    worst = max((p - q).length for p, q in zip(a, joints(rig)))
+    worst = max((p - q).length for p, q, k in zip(a, joints(rig), keep) if k)
     checks.need(worst <= LOOP_SLACK, "%s ends in the pose %s begins with (joints differ by %.4f m)" % (
         first[0], second[0], worst))
 
@@ -901,11 +905,14 @@ def main():
             check_seam(rig, scene, ("combat", 0), (name, 0), checks)
             check_seam(rig, scene, (name, clip["frames"]), ("combat", 0), checks)
     # a one-shot laid over the body begins and ends in the pose it is laid over: the game
-    # lays it on as a change from that pose, so there it changes nothing
+    # lays it on as a change from that pose, so there it changes nothing. A swing's free arm
+    # (`guard`) begins and ends at the combat stance's guard instead, where the body's own arm
+    # is when he fights; `guarded` keys its ends there.
     for name, clip in clips.CLIPS.items():
         if "over" in clip and not clip["loop"]:
-            check_seam(rig, scene, (clip.get("from", clip["over"]), 0), (name, 0), checks)
-            check_seam(rig, scene, (name, clip["frames"]), (clip["over"], 0), checks)
+            free = clip.get("guard")
+            check_seam(rig, scene, (clip.get("from", clip["over"]), 0), (name, 0), checks, free)
+            check_seam(rig, scene, (name, clip["frames"]), (clip["over"], 0), checks, free)
     # a gait's own jump begins in the gait's pose and ends in it; a shift of weight is the
     # one stand as it begins and the other as it ends, and a look is its stand at both ends
     for name, clip in clips.CLIPS.items():
