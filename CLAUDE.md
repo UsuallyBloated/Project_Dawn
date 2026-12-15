@@ -5148,6 +5148,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `build="0115779" min_client=0.6.0 dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0,
   hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`,
   `ledger check mismatches=0`; then the zip to every tester in the same hour.
+  **DEPLOYED 2026-12-15 13:44 UTC** (R720 boot line `build="0115779" min_client=0.6.0
+  dev_cmds=false roamers=on`, terrain `105bf318e7ec`, obstacles `44349 prisms (31072 walk, 32295
+  sight), hash 9fcf0750358c`, `water waters=4 (Scar Tarn, Coldrun Mere, the Meeting Pool, the Town
+  Mere) rivers=5`, nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
+  mismatches=0`). The zip to send is `6d5fabb`; `495dd42` is refused at login from now on. The
+  same morning the backup folder on the host was closed to all but the `projectdawn` group, the
+  operator added to it (the hosting branch's runbook step, done early).
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
