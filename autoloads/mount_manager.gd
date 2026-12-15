@@ -1,12 +1,14 @@
 extends Node
 
-# Mounts. Two kinds of mount item:
+# Mounts and vehicle deeds. Two kinds of item carry `is_mount`:
 #
-#   - A flying mount (player flight, docs/design/player_flight.md): an item
-#     with a `mount_kind` ("ornithopter", "griffon"), right-clicked in the
-#     inventory. It is used, not eaten: the server decides whether the rider
-#     may take to the air (never in a fight, while falling or held) and tells
-#     the body (`player_mount`). Used again in the air, it asks to land.
+#   - A vehicle's deed (docs/design/vehicles.md): an item with a
+#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter"), right-clicked
+#     in the inventory. It is used, not eaten: the server summons the vehicle
+#     where its owner stands and seats them at the helm (never in a fight,
+#     while falling, swimming or held), or says why not; used again with the
+#     vehicle out, it puts the vehicle away. Everything about the vehicle is
+#     the server's (RemoteVehicleManager draws what it says).
 #   - A ground mount (the Brown Steed Whistle): the server decides movement
 #     speed and has no ground mount model yet, so a whistle refuses honestly,
 #     as the tradeskills do, until the server rides it.
@@ -19,14 +21,14 @@ extends Node
 #   - Speed:     the mount's multiplier overrides every other speed source;
 #                encumbrance still applies on top.
 
-# Use the mount item at (`location`, `slot`): a flying mount goes to the
-# server (which answers with the mount or a line saying why not); a ground
+# Use the mount item at (`location`, `slot`): a vehicle's deed goes to the
+# server (which answers with the vehicle or a line saying why not); a ground
 # mount refuses.
 func summon(item: ItemData, location: String = "", slot: int = -1) -> bool:
 	if item == null or not item.is_mount:
 		CombatLog.add_line("You can't ride that.", CombatLog.MsgType.INFO)
 		return false
-	if item.mount_kind != "" and slot >= 0:
+	if item.vehicle_kind != "" and slot >= 0:
 		Net.broadcast_use_consumable(location, slot)
 		return true
 	CombatLog.add_line("Mounts are not available online yet.", CombatLog.MsgType.INFO)

@@ -5,13 +5,12 @@
 [resource]
 script = ExtResource("1_item")
 item_name = "Griffon Feather"
-description = "A long golden feather that hums faintly in the wind. Right-click to call a griffon and take to the air. Not in a fight. Fly low and right-click again (or /dismount) to land."
+description = "A long golden feather that hums faintly in the wind. Right-click to call a griffon and take to the air. Not in a fight. Fly low and right-click again (or /disembark) to land."
 type = 10
 rarity = 2
 stack_size = 1
 is_mount = true
 mount_name = "Griffon"
-mount_kind = "griffon"
-flight_speed = 16.0
+vehicle_kind = "griffon"
 vendor_price = 1200
 weight = 0.1

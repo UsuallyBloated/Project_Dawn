@@ -119,9 +119,9 @@ func command_follow() -> void:
 func command_attack(target = null) -> void:
 	if not has_pet():
 		return
-	# A GM in flight fights through nothing, a pet included; the server refuses
-	# the same way for a client that sends anyway.
-	if Combat.refuse_if_flying():
+	# A GM in flight and anyone aboard a vehicle fight through nothing, a pet
+	# included; the server refuses the same way for a client that sends anyway.
+	if Combat.refuse_if_untouchable():
 		return
 	if target == null:
 		target = Combat.current_target

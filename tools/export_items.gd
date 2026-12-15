@@ -85,9 +85,8 @@ const FIELD_MAP := {
 	"no_rent":             "no_rent",
 	# NO DROP: it never leaves the character holding it
 	"no_drop":             "no_drop",
-	# A flying mount: its model and its speed (the server flies the rider)
-	"mount_kind":          "mount_kind",
-	"flight_speed":        "flight_speed",
+	# A vehicle's deed: the kind it summons (the server flies the vehicle)
+	"vehicle_kind":        "vehicle_kind",
 }
 
 # Emit order — keeps the TOML stable across runs. Path, name,
@@ -110,8 +109,7 @@ const EMIT_ORDER := [
 	"weight",
 	"no_rent",
 	"no_drop",
-	"mount_kind",
-	"flight_speed",
+	"vehicle_kind",
 ]
 
 const ALWAYS_EMIT := ["path", "name", "item_type", "stack_size"]

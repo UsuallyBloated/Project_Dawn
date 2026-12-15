@@ -429,38 +429,88 @@ off; since 2026-12-10), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
-### A12. A rider flies where the server lets it, and a mount is no way out of anything
-Player flight (`docs/design/player_flight.md`, since 2026-12-12): a flying mount is an item
-the player holds, and using it asks the server, which alone puts a body in the air. It
-refuses in a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any
-mob hunting the player), while falling, swimming, rooted, stunned or mezzed, and within 2 s of
-the last getting on or off. The
-server moves a rider (`mount_step`): at the mount's own speed with no boost; over the flight
-map's flyable cells only (the ground a foot reaches from the town, a margin of 120 m round
-it, and the holes it encloses; never the plate's outer ring of cells), so the mountains that
-close the zone close it to a rider; never into ground that rises faster than a tick's reach
-(a cliff is climbed, not flown into); stopped by every solid as a body in the air is; never
-more than `MOUNT_MAX_HEIGHT` (120 m) over its floor; never with its head in an underside. A
-rider is let down only within `MOUNT_LAND_HEIGHT` (3 m) of the floor and on a landing spot
-(bare, dry ground a foot reaches from the town, with room for a body; never on or under a
-top), set on the ground there, and is saved at the last such spot it flew over, never on a
-perch. Mobs do not see a rider, and nobody fights to or from the air (`combat::can_attack`; a
-rider's pet on the ground is fair game). A rider who no longer holds the mount's item (sold,
-traded, dropped or banked in the air) is set down at that last landing spot and pays for the
-height it was at, never a fall it could steer from where it was.
-Why: a mount that flew out of the zone, onto a perch no foot reaches, through a wall, out of
-a fight, or that was kept after its item was sold.
-Held by: `a_mount_is_refused_in_a_fight_and_taken_after_it`,
-`a_rider_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
-`a_rider_flies_over_a_house_and_never_through_it`,
-`the_landing_spot_is_dry_ground_a_foot_reaches`, `nobody_fights_to_or_from_the_air`,
-`a_rider_never_puts_its_head_into_an_underside`, `a_rider_is_let_down_on_bare_ground_only`,
-`a_rider_off_a_plateau_comes_down_a_reach_a_tick`,
-`no_rider_reaches_the_rim_of_the_compiled_zone`, `every_mount_item_flies_inside_the_bounds`,
-`a_rider_takes_to_the_air_on_a_mount_and_lands_near_the_ground` (too high to get off, the
-quick remount refused, the item dropped in the air a fall),
-`a_newcomer_sees_a_rider_on_their_mount`, and `probe_player_mount.gd` (the body flies only on
-the server's word, with no boost, under the ceiling, and asks to land).
+### A12. A vehicle goes where the server lets it, and a seat is no way out of anything
+Vehicles (`docs/design/vehicles.md`, slice 1a, since 2026-12-15; the flying mounts of
+`docs/design/player_flight.md` are its one-seat kinds): a vehicle is a server entity with
+seats, summoned by a deed its owner holds. Using the deed asks the server, which alone puts a
+vehicle in the world and a body in a seat. A seat is refused to the dead, to a GM in flight, in
+a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any mob hunting
+the player), while falling, swimming, rooted, stunned or mezzed, and within 2 s of the last
+seat change; a vehicle appears only where its whole hull has room, and a player has one
+vehicle out at a time. Taking a seat settles the world round the boarder as a takeoff does:
+every mob forgets them, what they left ticking ends, their pet stands down.
+The server moves the vehicle (`step_air`), from the Move of whoever sits at the helm and
+nothing else: a direction and a facing, never a position; at the kind's own speed with no
+boost, turning at the kind's own rate; holding still when the driver's Moves stop coming. Its
+hull (a few circles as tall as the kind) moves whole or not at all: over the flight map's
+flyable cells only (the ground a foot reaches from the town, a margin of 120 m round it, and
+the holes it encloses; never the plate's outer ring of cells), so the mountains that close the
+zone close it to a vehicle; never into ground that rises faster than a tick's reach (a cliff
+is climbed, not flown into); stopped by every solid as a body in the air is, over the whole
+hull from its base to its top, the way there tested in pieces no circle can skip a wall
+between; never more than `VEHICLE_MAX_HEIGHT` (120 m) over the floor under it; never with
+its top in an underside. A passenger's Moves steer nothing, and a body aboard is where its
+seat is.
+From a seat nothing is fought, cast, dropped, looted or bound, mobs do not see anyone
+aboard, nobody fights to or from a seat (`combat::can_attack`; a pet left on the ground is
+fair game), and nothing is earned there: a kill credited to someone aboard pays nothing, and
+nobody aboard takes an XP share.
+The client draws a vehicle and predicts its driver's step with the same numbers and the same
+rule, both held to the server's.
+Why: a vehicle that flew out of the zone, through a wall or onto a perch; a seat taken to
+leave a fight, or to farm from where nothing can answer; a hull steered by someone who is
+not at its helm; a client whose own idea of the step flies where the server's does not.
+Held by: `a_seat_is_refused_in_a_fight_and_taken_after_it`,
+`a_vehicle_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
+`a_vehicle_flies_over_a_house_and_never_through_it`,
+`a_vehicle_never_puts_its_top_into_an_underside`,
+`a_hull_stops_a_hair_under_a_deck_and_still_moves`,
+`a_vehicle_off_a_plateau_comes_down_a_reach_a_tick`, `a_long_hull_stops_whole_at_a_wall`,
+`a_turn_into_a_wall_is_refused`, `a_tall_hull_does_not_pass_under_a_low_bridge`,
+`a_hull_rests_on_the_highest_ground_under_it`, `a_bad_kind_does_not_load` (a kind too fast,
+too thin, in two pieces, or whose tick outruns its sweep),
+`every_deed_names_a_vehicle_in_the_table`, `no_rider_reaches_the_rim_of_the_compiled_zone`,
+`nobody_fights_to_or_from_a_seat_or_the_air`, `a_kill_credited_to_someone_aboard_pays_nothing`,
+`nobody_aboard_takes_an_xp_share`, `an_owner_flies_their_griffon_and_gets_off_near_the_ground`,
+`random_voyages_never_break_the_rules_of_a_vehicle` (the vehicle soak: every tick of every
+voyage, each vehicle where one may be and no further than its kind allows, through nothing
+solid), `the_step_fixtures_are_current` and `check_vehicle_step.gd` (the server's answers for
+800 steps, replayed through the client's copy of the step), `check_vehicle_lockstep.gd` (the
+kinds table), and `probe_vehicles.gd` (the body sits, steers and leaves only on the server's
+word).
+
+### A13. Nobody leaves a vehicle to wherever their seat happened to be
+A body leaves a seat for the ground, and only for a spot the server chose: a landing spot
+(`landing_spot`: bare, dry ground a foot reaches from the town, with room for a body; never
+on or under a top). Asking to get off (`Disembark`) is let only while the vehicle is within
+`VEHICLE_LAND_HEIGHT` (3 m) of the floor under its hull and its middle is over a landing
+spot, and the body is set down there. Every other way out of a seat ends at the vehicle's
+set-down spot, the last landing spot its middle passed over: the vehicle put away, its deed
+out of its owner's holdings (sold, traded, dropped, banked, lost with a death), its owner out
+of the world, its park time run out empty; a death (the body is set down before the corpse is
+made, so no corpse lies on a crag or past the zone's edge); and every server move of a body
+(a port, a resurrection summon, a respawn) takes it off its vehicle first. A save writes that
+spot, so nobody logs in in the air or on a perch. Only an owner whose deed went while they
+rode pays for the height they were at; a passenger pays nothing for what someone else did.
+A seat is taken from within the kind's reach of the hull along a run a body could walk
+(never through a wall), on a vehicle moving no faster than a run, and only when it is free;
+the seat asked for or, with none named, the helm for the owner and a passenger seat for
+anyone else. A made-up vehicle and one that has gone are refused with one line.
+Why: a seat used as a ladder (ride over a wall, a cliff or the zone's edge and step off);
+a corpse or a login where no foot reaches; a passenger killed by an owner who logs out; a
+hand through a wall.
+Held by: `a_body_is_set_down_on_bare_reachable_ground_only`,
+`a_body_aboard_is_saved_on_the_ground_and_a_port_takes_it_off`,
+`a_passenger_rides_and_is_set_down_when_the_owner_leaves`,
+`a_passenger_who_quits_in_the_air_is_saved_on_the_ground`,
+`a_port_takes_a_rider_off_their_vehicle`,
+`a_newcomer_is_shown_the_vehicle_then_who_sits_on_it`,
+`an_owner_flies_their_griffon_and_gets_off_near_the_ground` (too high to get off, the quick
+second summon refused, the deed destroyed in the air a fall its owner pays for),
+`random_voyages_never_break_the_rules_of_a_vehicle` (seats and bodies agree every tick, a
+seat is taken only by someone who might, and whoever leaves one is on the ground at a
+landing spot, unhurt unless they let their own deed go in the air), and `probe_vehicles.gd`
+(a Teleport takes the local body out of its seat at once).
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row

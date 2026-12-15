@@ -1,0 +1,156 @@
+extends SceneTree
+# Compares the client's VehicleDefinitions (data/vehicle_definitions.gd) with
+# the server's data/vehicles.toml: every kind on both sides, in the same
+# order, and every number of each (speed, turn rate, top, boarding reach, park
+# time, each hull circle, each seat). The client draws a vehicle, seats the
+# bodies aboard it and predicts its driver's step from these numbers, so a
+# kind changed on one side alone shows riders beside their seats and pulls a
+# driven vehicle back every tick. Also holds every deed item
+# (data/loot/items/*.tres with a `vehicle_kind`) to a kind in the table.
+#
+# Exits 0 when they agree, 1 on any drift, 2 when the TOML cannot be read.
+# Run headless:
+#   godot --headless --path . -s tools/check_vehicle_lockstep.gd -- <path to vehicles.toml>
+
+const DEFAULT_SERVER_TOML := "F:/Projects/server/crates/projectdawn-server/data/vehicles.toml"
+const ITEMS_DIR := "res://data/loot/items/"
+# Every key a row has, and whether its value is a number (compared to this).
+const TOLERANCE := 0.000001
+const TEXT_KEYS := ["id", "name", "medium"]
+const NUMBER_KEYS := ["speed", "turn_rate", "top", "boarding_reach", "park_secs"]
+const LIST_KEYS := ["hull", "seats"]
+
+
+func _initialize() -> void:
+	var toml_path := DEFAULT_SERVER_TOML
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		toml_path = args[0]
+
+	var problems: Array[String] = []
+	var server := _parse_vehicles_toml(toml_path, problems)
+	if server.is_empty():
+		printerr("No vehicles read from %s (wrong path, or the server repo is not checked out there)." % toml_path)
+		for p in problems:
+			printerr("  " + p)
+		quit(2)
+		return
+
+	var client: Array = VehicleDefinitions.ALL
+	if client.size() != server.size():
+		problems.append("the client has %d kinds, the server %d" % [client.size(), server.size()])
+	for i in mini(client.size(), server.size()):
+		var c: Dictionary = client[i]
+		var s: Dictionary = server[i]
+		var id := String(s.get("id", "?"))
+		for key in TEXT_KEYS:
+			if String(c.get(key, "")) != String(s.get(key, "")):
+				problems.append("%s: %s is %s here, %s on the server" % [id, key, c.get(key), s.get(key)])
+		for key in NUMBER_KEYS:
+			if not c.has(key) or not s.has(key) or absf(float(c[key]) - float(s[key])) > TOLERANCE:
+				problems.append("%s: %s is %s here, %s on the server" % [id, key, c.get(key), s.get(key)])
+		for key in LIST_KEYS:
+			var why := _lists_differ(c.get(key), s.get(key))
+			if why != "":
+				problems.append("%s: %s %s" % [id, key, why])
+		for key in c:
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in LIST_KEYS):
+				problems.append("%s: the client row has a key the check does not know, %s" % [id, key])
+		for key in s:
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in LIST_KEYS):
+				problems.append("%s: the server row has a key the check does not know, %s" % [id, key])
+
+	# Every deed names a kind this build can draw, and every kind has a deed.
+	var deed_kinds: Dictionary = {}
+	var dir := DirAccess.open(ITEMS_DIR)
+	if dir == null:
+		problems.append("cannot open %s" % ITEMS_DIR)
+	else:
+		for entry in dir.get_files():
+			# (.res and .remap are what an exported pack holds.)
+			var file := entry.trim_suffix(".remap")
+			if not (file.ends_with(".tres") or file.ends_with(".res")):
+				continue
+			var item := load(ITEMS_DIR + file)
+			if item == null or not ("vehicle_kind" in item):
+				continue
+			var kind_id := String(item.get("vehicle_kind"))
+			if kind_id == "":
+				continue
+			deed_kinds[kind_id] = file
+			if VehicleDefinitions.kind(kind_id).is_empty():
+				problems.append("%s names the vehicle %s, which is not in VehicleDefinitions" % [file, kind_id])
+		for k in client:
+			if not deed_kinds.has(String(k["id"])):
+				problems.append("no deed item summons the %s" % k["id"])
+
+	print("Vehicle lockstep: client %d kinds, server %d, %d deeds (%s)" % [client.size(), server.size(), deed_kinds.size(), toml_path])
+	for p in problems:
+		print("  " + p)
+	if problems.is_empty():
+		print("  no drift")
+	quit(1 if not problems.is_empty() else 0)
+
+
+# "" when two lists of number triples agree, else what differs.
+func _lists_differ(a: Variant, b: Variant) -> String:
+	if not (a is Array and b is Array):
+		return "is missing on one side"
+	var la: Array = a
+	var lb: Array = b
+	if la.size() != lb.size():
+		return "has %d entries here, %d on the server" % [la.size(), lb.size()]
+	for i in la.size():
+		var ra: Array = la[i]
+		var rb: Array = lb[i]
+		if ra.size() != rb.size():
+			return "entry %d has %d numbers here, %d on the server" % [i, ra.size(), rb.size()]
+		for k in ra.size():
+			if absf(float(ra[k]) - float(rb[k])) > TOLERANCE:
+				return "entry %d is %s here, %s on the server" % [i, ra, rb]
+	return ""
+
+
+# Just enough TOML for vehicles.toml: the `key = value` lines of each
+# `[[vehicle]]` block, a value being a quoted string, a number, or an inline
+# array of number arrays (which is JSON as it stands). Rows in file order.
+func _parse_vehicles_toml(path: String, problems: Array[String]) -> Array:
+	var out: Array = []
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		problems.append("cannot open the file (error %d)" % FileAccess.get_open_error())
+		return out
+	var row: Dictionary = {}
+	var in_vehicle := false
+	while not f.eof_reached():
+		var line := f.get_line().strip_edges()
+		if line == "" or line.begins_with("#"):
+			continue
+		if line.begins_with("["):
+			if in_vehicle and not row.is_empty():
+				out.append(row)
+			in_vehicle = line == "[[vehicle]]"
+			row = {}
+			continue
+		if not in_vehicle:
+			continue
+		var eq := line.find("=")
+		if eq < 0:
+			continue
+		var key := line.substr(0, eq).strip_edges()
+		var value := line.substr(eq + 1).strip_edges()
+		if value.begins_with("\""):
+			row[key] = value.trim_prefix("\"").trim_suffix("\"")
+		elif value.begins_with("["):
+			var parsed: Variant = JSON.parse_string(value)
+			if parsed == null:
+				problems.append("%s: cannot read %s" % [key, value])
+			else:
+				row[key] = parsed
+		elif value.is_valid_float():
+			row[key] = value.to_float()
+		else:
+			problems.append("%s: cannot read %s" % [key, value])
+	if in_vehicle and not row.is_empty():
+		out.append(row)
+	return out

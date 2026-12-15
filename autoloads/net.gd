@@ -231,9 +231,20 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
-# Player flight (docs/design/player_flight.md): the flying mount a player rides
-# ("" on foot) and its speed, for this character too.
-signal world_player_mount(id: int, kind: String, speed: float)
+# Vehicles (PD_W0034, docs/design/vehicles.md): things with seats that carry
+# players. A vehicle came into view (it leaves by `world_entity_despawn`);
+# `kind` is a row of data/vehicle_definitions.gd, `owner` the player whose
+# deed summoned it. Before the spawn of anyone aboard it.
+signal world_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: float)
+# Where a vehicle is: every tick while someone is at its helm, a keepalive
+# while it is parked. `sequence` rises with each step the server takes with
+# it; `driver_ack` is the sequence of the driver's last Move taken into this
+# position (the helm's own prediction is held to it).
+signal world_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int)
+# Which vehicle and seat a player is in (seat 0 is the helm); `vehicle` is 0
+# when they are on foot again. For this character too. Aboard, a player has
+# no position of their own: they are where their seat is.
+signal world_player_aboard(id: int, vehicle: int, seat: int)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -416,13 +427,14 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
 			+ "signal); other players will look standing whatever they do. Rebuild the "
 			+ "DLL with addons/gdext_net/build.ps1.")
-	# By name as well: an older DLL costs the mounts, not the client.
-	if has_signal("player_mount"):
-		connect("player_mount", _on_player_mount)
+	# By name as well: an older DLL costs the vehicles, not the client.
+	if has_signal("vehicle_spawn") and has_signal("vehicle_position") and has_signal("player_aboard"):
+		connect("vehicle_spawn", _on_vehicle_spawn)
+		connect("vehicle_position", _on_vehicle_position)
+		connect("player_aboard", _on_player_aboard)
 	else:
-		DebugLog.error("Net: gdext_net.dll predates player flight (no player_mount "
-			+ "signal); a mount will not fly. Rebuild the DLL with "
-			+ "addons/gdext_net/build.ps1.")
+		DebugLog.error("Net: gdext_net.dll predates vehicles (no vehicle_spawn signal); "
+			+ "nothing can be boarded. Rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -1398,15 +1410,41 @@ func _on_player_jumped(id: int) -> void:
 func _on_player_pose(id: int, pose: String) -> void:
 	world_player_pose.emit(id, pose)
 
-func _on_player_mount(id: int, kind: String, speed: float) -> void:
-	world_player_mount.emit(id, kind, speed)
+func _on_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: float) -> void:
+	world_vehicle_spawn.emit(id, kind, owner, pos, yaw)
 
-# Get off the flying mount ridden (player flight). The server answers with
-# `player_mount` ("" kind) or a line saying why not. By name: an older DLL
-# costs the landing.
-func dismount() -> bool:
-	return _state == State.CONNECTED_APP and has_method("send_dismount") \
-			and bool(call("send_dismount"))
+func _on_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int) -> void:
+	world_vehicle_position.emit(id, pos, yaw, sequence, driver_ack)
+
+func _on_player_aboard(id: int, vehicle: int, seat: int) -> void:
+	world_player_aboard.emit(id, vehicle, seat)
+
+# Take a seat aboard vehicle `vehicle`: `seat` is a seat's number (0 the
+# helm) or VehicleDefinitions.ANY_SEAT for the server's pick; sent while
+# aboard that vehicle it is a move to another free seat. The server answers
+# with `player_aboard` or a line saying why not. By name: an older DLL costs
+# the boarding, not the client.
+func board(vehicle: int, seat: int) -> bool:
+	if _state != State.CONNECTED_APP:
+		return false
+	var sent: bool = has_method("send_board") and bool(call("send_board", vehicle, seat))
+	vehicle_request_sent.emit("board", vehicle, seat)
+	return sent
+
+# Leave the vehicle this character is aboard. The server lets it only where
+# the vehicle is low over ground a body may be set down on, and answers with
+# a teleport and `player_aboard` (vehicle 0) or a line saying why not.
+func disembark() -> bool:
+	if _state != State.CONNECTED_APP:
+		return false
+	var sent: bool = has_method("send_disembark") and bool(call("send_disembark"))
+	vehicle_request_sent.emit("disembark", 0, 0)
+	return sent
+
+# A vehicle request left for the server (`board`, `disembark`): what the
+# headless probes read, since the wire layer's own send is not observable
+# in-process (the GM line's `gm_line_sent` is the same idea).
+signal vehicle_request_sent(what: String, vehicle: int, seat: int)
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)

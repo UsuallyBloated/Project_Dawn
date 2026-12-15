@@ -180,7 +180,7 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 			return
 		var item: ItemData = slot["item"]
 		if item.is_mount:
-			# A mount: a flying one goes to the server, a ground one
+			# A mount: a vehicle's deed goes to the server, a ground one
 			# refuses (MountManager).
 			MountManager.summon(item, NetProtocol.inv_location_bag(bag_index), index)
 			get_viewport().set_input_as_handled()

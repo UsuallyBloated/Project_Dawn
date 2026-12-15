@@ -59,7 +59,8 @@ func _init() -> void:
 		"/track": _cmd_track,
 		"/languages": _cmd_languages,
 		"/stopsong": _cmd_stopsong,
-		"/dismount": _cmd_dismount,
+		# Vehicles: getting off (boarding takes a seat's number, below).
+		"/disembark": _cmd_disembark, "/dismount": _cmd_disembark,
 		# Groups and loot.
 		"/accept": _cmd_accept, "/accept invite": _cmd_accept,
 		"/leave": _cmd_leave, "/leave group": _cmd_leave,
@@ -99,6 +100,10 @@ func _init() -> void:
 		"/heal": _cmd_heal,
 		# GM flight: bare, a speed, or "off".
 		"/fly": _cmd_fly,
+		# Vehicles: bare (the server picks the seat), a seat's number, or
+		# "helm". `/seat` is the same asked from aboard.
+		"/board": _cmd_board,
+		"/seat": _cmd_board,
 	}
 
 func _ready() -> void:
@@ -151,7 +156,9 @@ func _cmd_stand(_text: String, _lower: String) -> void:
 # sitting is checked here first so a standing player gets the line at once
 # and sends nothing. `/camp cancel` stops a countdown.
 func _cmd_camp(_text: String, _lower: String) -> void:
-	if Combat.is_player_seated():
+	# A seat aboard a vehicle is a seat (the server camps a passenger out of
+	# one, and brings them back on the ground).
+	if Combat.is_player_seated_for_camp():
 		Net.broadcast_camp()
 	else:
 		CombatLog.add_line("You must be sitting to camp.", CombatLog.MsgType.INFO)
@@ -423,14 +430,52 @@ func _cmd_version(_text: String, _lower: String) -> void:
 	for line in BuildInfo.verbose().split("\n"):
 		CombatLog.add_line(line, CombatLog.MsgType.INFO)
 
-# Player flight (docs/design/player_flight.md): get off the flying mount
-# ridden. The server lets a rider down only near the ground; its answer (the
-# mount gone, or a line saying why not) is what lands the body.
-func _cmd_dismount(_text: String, _lower: String) -> void:
-	if is_instance_valid(_player) and _player.has_method("is_mounted") and _player.is_mounted():
-		_player.request_dismount()
+# Vehicles (docs/design/vehicles.md): get off the vehicle this body is aboard.
+# The server sets a body down only from a vehicle low over ground a foot
+# reaches; its answer (the body on the ground, or a line saying why not) is
+# what ends the ride.
+func _cmd_disembark(_text: String, _lower: String) -> void:
+	if is_instance_valid(_player) and _player.has_method("is_aboard") and _player.is_aboard():
+		_player.request_disembark()
 	else:
-		CombatLog.add_line("You are not riding anything.", CombatLog.MsgType.INFO)
+		CombatLog.add_line("You are not aboard anything.", CombatLog.MsgType.INFO)
+
+# Vehicles: `/board` takes a seat aboard the nearest vehicle in reach (the
+# server picks which: the helm for its owner, a passenger seat for anyone
+# else); `/board <n>` and `/board helm` ask for a seat by number (1 is the
+# helm). From aboard, `/seat <n>` (or `/board <n>`) moves to another free seat
+# of the same vehicle. The server decides every one of them and says why not.
+func _cmd_board(_text: String, lower: String) -> void:
+	if not is_instance_valid(_player) or PlayerDeath.refuse_if_dead():
+		return
+	var words := lower.split(" ", false)
+	var asked_seat: bool = words.size() >= 2
+	var seat := VehicleDefinitions.ANY_SEAT
+	if asked_seat:
+		if words[1] == "helm":
+			seat = VehicleDefinitions.HELM
+		elif words[1].is_valid_int() and int(words[1]) >= 1:
+			seat = int(words[1]) - 1
+		else:
+			CombatLog.add_line("Usage: %s [seat number | helm]" % words[0], CombatLog.MsgType.INFO)
+			return
+	var vehicle: RemoteVehicle = null
+	if _player.has_method("is_aboard") and _player.is_aboard():
+		vehicle = RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
+		if not asked_seat:
+			# Bare, from a seat: say where this body sits.
+			var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
+			CombatLog.add_line("You are aboard the %s, in seat %d%s." % [
+				vehicle_name, _player.aboard_seat + 1,
+				" (the helm)" if _player.aboard_seat == VehicleDefinitions.HELM else ""],
+				CombatLog.MsgType.INFO)
+			return
+	else:
+		vehicle = RemoteVehicleManager.nearest_boardable(_player.global_position)
+	if vehicle == null:
+		CombatLog.add_line("There is nothing there to board.", CombatLog.MsgType.INFO)
+		return
+	RemoteVehicleManager.request_board(vehicle, seat)
 
 # GM flight (docs/design/handoff_gm_flight.md): `/fly` at the default speed,
 # `/fly <m/s>`, `/fly off`. The body does it (player.gd), and tells the

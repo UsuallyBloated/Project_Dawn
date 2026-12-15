@@ -206,34 +206,42 @@ func play_jump() -> void:
 
 ## The pose relay's cue: the server's word on what this player is doing. Kept
 ## while dead (the corpse lies as it fell) and drawn again on the respawn.
-# Player flight (docs/design/player_flight.md): the flying mount this player
-# rides, drawn under them (scripts/mount_model.gd), "" for none.
-var mount_kind := ""
-var _mount_model: Node3D = null
-
-func set_mount(kind: String) -> void:
-	if kind == mount_kind:
-		return
-	mount_kind = kind
-	if _mount_model != null:
-		_mount_model.queue_free()
-		_mount_model = null
-	if kind != "":
-		_mount_model = MountModel.build(kind)
-		add_child(_mount_model)
-	if not is_dead:
-		_draw_pose()
-
 func set_pose(new_pose: String) -> void:
 	pose = new_pose if new_pose in PoseCapsule.POSES else "standing"
 	if not is_dead:
 		_draw_pose()
 
 func _draw_pose(lift: float = 0.0) -> void:
-	# A rider sits in the saddle, whatever the relayed pose (a rider's is
-	# "flying").
-	var drawn := "sitting" if mount_kind != "" else pose
-	PoseCapsule.apply($Visual, drawn, _visual_base_y, lift)
+	PoseCapsule.apply($Visual, pose, _visual_base_y, lift)
+
+# Vehicles (docs/design/vehicles.md): aboard one, this player has no position
+# of their own. They are where their seat is, and the vehicle's node puts the
+# body there each frame (RemoteVehicle.place_riders); the server sends no
+# Position for them, and tells their pose as sitting. So the interpolation
+# stands down while RemoteVehicleManager has them aboard, and starts over when
+# they are on foot again: the Positions resume from wherever the server set
+# the body down, and the first of them is taken whole.
+var _was_aboard := false
+
+# Whether this player is aboard a vehicle now. On the change either way the
+# interpolation starts over, before anything else is done with it.
+func _sync_aboard() -> bool:
+	var aboard := RemoteVehicleManager.is_aboard(char_id)
+	if aboard != _was_aboard:
+		_was_aboard = aboard
+		_snapshots.clear()
+		_last_seq = -1
+	return aboard
+
+func on_position_update(pos: Vector3, yaw: float, sequence: int) -> void:
+	if _sync_aboard():
+		return
+	super(pos, yaw, sequence)
+
+func _physics_process(delta: float) -> void:
+	if _sync_aboard():
+		return
+	super(delta)
 
 func _process(delta: float) -> void:
 	super(delta)

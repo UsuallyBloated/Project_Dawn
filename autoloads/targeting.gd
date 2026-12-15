@@ -216,6 +216,12 @@ func interact_at(mouse_pos: Vector2) -> bool:
 		return false
 	var dist: float = obj.global_position.distance_to(player.global_position)
 
+	if obj is VehicleClickBox:
+		# A vehicle: ask for a seat. The server picks which (the helm for its
+		# owner, a passenger seat for anyone else) and decides whether.
+		RemoteVehicleManager.request_board(obj.vehicle, VehicleDefinitions.ANY_SEAT)
+		return true
+
 	if obj is MiningNode:
 		if dist > INTERACT_RANGE_GATHER:
 			CombatLog.add_line("You are too far away.", CombatLog.MsgType.INFO)

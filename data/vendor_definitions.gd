@@ -34,6 +34,7 @@ const ALL: Dictionary = {
 			"Copper Chain Vest", "Iron Chain Vest", "Iron Chain Coif",
 			"Iron Chain Boots", "Iron Chain Gloves", "Iron Chain Leggings",
 			"Clockwork Ornithopter Key",
+			"Gyrocopter Key",
 		],
 	},
 	"Leatherworker": {

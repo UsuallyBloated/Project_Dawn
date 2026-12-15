@@ -16,6 +16,9 @@ const NO_AMMUNITION_LINE      := "You have no ammunition."
 # The server's line for a GM in flight who swings, casts or uses a skill
 # (`handlers.rs::FLYING_REFUSAL`).
 const FLYING_LINE             := "You cannot do that while flying."
+# The server's line for anyone aboard a vehicle who swings, casts, uses a
+# skill, sits, drops or loots (`handlers.rs::ABOARD_REFUSAL`).
+const ABOARD_LINE             := "You cannot do that while aboard."
 const EVASION_PER_AGI         := 0.005
 const EVASION_MAX             := 0.50
 const CRIT_PER_DEX            := 0.003
@@ -48,25 +51,42 @@ func is_player_seated() -> bool:
 func is_player_flying() -> bool:
 	return is_instance_valid(_player) and _player.is_flying
 
-# Said "You cannot do that while flying." during this flight already (the
-# dead gate's rule: once, not a line per press).
-var _told_flying := false
+# Vehicles (docs/design/vehicles.md): nor does anyone aboard one.
+func is_player_aboard() -> bool:
+	return is_instance_valid(_player) and _player.is_aboard()
 
-## For a swing, a cast, a skill or a pet attack: true while flying, with the
-## server's own line said once per flight, so the caller refuses before
-## anything is sent, announced or put on cooldown. The server refuses the same
-## way for a client that sends anyway.
-func refuse_if_flying() -> bool:
-	if not is_player_flying():
+# Seated as /camp asks (the server's `seated_for_camp`): sitting on the
+# ground, or in a seat aboard a vehicle.
+func is_player_seated_for_camp() -> bool:
+	return is_player_seated() or is_player_aboard()
+
+# Said the line during this flight or this ride already (the dead gate's
+# rule: once, not a line per press).
+var _told_untouchable := false
+
+## For a swing, a cast, a skill or a pet attack: true in a GM's flight and
+## aboard a vehicle (the server's `untouchable`: nothing can answer from
+## there, so nothing is dealt from there), with the server's own line said
+## once per flight or ride, so the caller refuses before anything is sent,
+## announced or put on cooldown. The server refuses the same way for a client
+## that sends anyway.
+func refuse_if_untouchable() -> bool:
+	var line := ""
+	if is_player_aboard():
+		line = ABOARD_LINE
+	elif is_player_flying():
+		line = FLYING_LINE
+	else:
 		return false
-	if not _told_flying:
-		CombatLog.add_line(FLYING_LINE, CombatLog.MsgType.INFO)
-		_told_flying = true
+	if not _told_untouchable:
+		CombatLog.add_line(line, CombatLog.MsgType.INFO)
+		_told_untouchable = true
 	return true
 
-# Taking off disengages auto-attack: no swing goes out from the air.
-func on_flight_started() -> void:
-	_told_flying = false
+# Taking off, or taking a seat, disengages auto-attack: no swing goes out
+# from the air or from a vehicle.
+func on_untouchable_started() -> void:
+	_told_untouchable = false
 	if is_auto_attacking:
 		is_auto_attacking = false
 		auto_attack_toggled.emit(false)
@@ -158,8 +178,9 @@ func target_server_id(node) -> int:
 	return 0
 
 func toggle_auto_attack() -> void:
-	# Switching it on is refused while dead or flying; switching it off never is.
-	if not is_auto_attacking and (PlayerDeath.refuse_if_dead() or refuse_if_flying()):
+	# Switching it on is refused while dead, flying or aboard a vehicle;
+	# switching it off never is.
+	if not is_auto_attacking and (PlayerDeath.refuse_if_dead() or refuse_if_untouchable()):
 		return
 	is_auto_attacking = not is_auto_attacking
 	auto_attack_toggled.emit(is_auto_attacking)

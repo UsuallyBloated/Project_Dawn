@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_name = "Gyrocopter Key"
+description = "A toothed brass key as long as a hand, warm from the engine it starts. Right-click to roll out a gnomish gyrocopter: two seats in tandem under a rotor, the front one the pilot's. Anyone beside it may climb in (right-click it, or /board). Not in a fight. Fly low and /disembark to step down; right-click the key again to put it away."
+type = 10
+rarity = 2
+stack_size = 1
+is_mount = true
+mount_name = "Gnomish Gyrocopter"
+vehicle_kind = "gyrocopter"
+vendor_price = 2500
+weight = 0.3

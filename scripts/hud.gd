@@ -650,19 +650,37 @@ func _connect_player_state() -> void:
 		_player.state_changed.connect(_on_player_state_changed)
 	if _player.has_signal("flight_changed"):
 		_player.flight_changed.connect(_on_flight_changed)
+	if _player.has_signal("aboard_changed"):
+		_player.aboard_changed.connect(_on_aboard_changed)
+
+# The line at the top of the screen for a GM in flight or anyone aboard a
+# vehicle (the two never hold at once).
+func _ensure_flight_label() -> void:
+	if _flight_label != null:
+		return
+	_flight_label = Label.new()
+	_flight_label.name = "FlightLabel"
+	_flight_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_flight_label.offset_top = FLIGHT_LABEL_TOP
+	_flight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flight_label.add_theme_color_override("font_color", FLIGHT_LABEL_COLOR)
+	_flight_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flight_label)
 
 func _on_flight_changed(flying: bool, speed: float) -> void:
-	if _flight_label == null:
-		_flight_label = Label.new()
-		_flight_label.name = "FlightLabel"
-		_flight_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_flight_label.offset_top = FLIGHT_LABEL_TOP
-		_flight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_flight_label.add_theme_color_override("font_color", FLIGHT_LABEL_COLOR)
-		_flight_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_flight_label)
+	_ensure_flight_label()
 	_flight_label.text = "Flying %d m/s" % int(round(speed))
 	_flight_label.visible = flying
+
+# Vehicles (docs/design/vehicles.md): which vehicle the body is aboard, and
+# whether it holds the helm. The body's own state, which follows the server's.
+func _on_aboard_changed(aboard: bool) -> void:
+	_ensure_flight_label()
+	if aboard and is_instance_valid(_player):
+		var vehicle := RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
+		var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
+		_flight_label.text = ("At the helm of the %s" if _player.is_at_helm() else "Aboard the %s") % vehicle_name
+	_flight_label.visible = aboard
 
 # ── Process ───────────────────────────────────────────────────────────────────
 
@@ -684,7 +702,7 @@ func _process(delta: float) -> void:
 	# when the count reaches 0 still seated, the client drives the clean logout
 	# itself (_complete_camp).
 	if _camp_active and _camp_label != null:
-		if not Combat.is_player_seated():
+		if not Combat.is_player_seated_for_camp():
 			_camp_active = false
 			_camp_label.visible = false
 		else:

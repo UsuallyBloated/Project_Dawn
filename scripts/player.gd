@@ -24,17 +24,9 @@ const FLY_BOOST = 2.0
 const FLY_CEILING = 1000.0
 # Two jump presses this close together toggle flight (Minecraft's gesture).
 const FLY_DOUBLE_TAP_SECS = 0.3
-# Player flight (docs/design/player_flight.md): a rider on a flying mount
-# climbs no higher than this over the floor under it, and is let down only
-# this close to it. The server's MOUNT_MAX_HEIGHT and MOUNT_LAND_HEIGHT, held
-# in lockstep by tools/check_constant_lockstep.gd.
-const MOUNT_MAX_HEIGHT = 120.0
-const MOUNT_LAND_HEIGHT = 3.0
-# Ground rising more than a tick's reach under a rider's step is a wall (the
-# server's MOUNT_RISE_SLACK over the reach): a cliff is climbed, not flown into.
-const MOUNT_RISE_SLACK = 0.05
-# How often a rider holding the descend key on the ground asks to get off.
-const DISMOUNT_ASK_SECS = 0.5
+# Vehicles (docs/design/vehicles.md): how often a body aboard one asks to get
+# off while the key is held. The server's answer, not the key, sets it down.
+const DISEMBARK_ASK_SECS = 0.5
 # The body's frame step (_process, which flies it) runs ahead of every node at
 # the default priority 0. Net is one of those: an autoload, so otherwise first
 # in the frame, and its frame step is what puts queued messages on the wire. A
@@ -116,12 +108,17 @@ var _fly_recon := FlyReconciler.new()
 var _fly_vel := Vector3.ZERO
 var _last_jump_tap_at: float = -1.0
 signal flight_changed(flying: bool, speed: float)
-# Player flight: the mount this body rides ("ornithopter", "griffon"), "" on
-# foot or in a GM's flight. Set only by the server's `player_mount` for this
-# character: the server decides who flies, this body flies itself by it.
-var mount_kind := ""
-var _mount_model: Node3D = null
-var _dismount_asked_at := -INF
+# Vehicles (docs/design/vehicles.md): the vehicle this body is aboard (0 on
+# foot) and its seat (-1 on foot), as the server says (RemoteVehicleManager
+# relays its `player_aboard`). Aboard, the body is where its seat is: the
+# vehicle's node puts it there each frame. At the helm (seat 0) this body's
+# keys fly the vehicle, predicted by `_driver` over `_vehicle_world`.
+var aboard_vehicle := 0
+var aboard_seat := -1
+var _driver: VehicleDriver = null
+var _vehicle_world: VehicleStep.World = null
+var _disembark_asked_at := -INF
+signal aboard_changed(aboard: bool)
 
 # Swimming (docs/design/water_and_swimming.md, slice 1). The server carries a
 # body in swimming-depth water between the bed and the floating height
@@ -205,9 +202,11 @@ var _on_deck := false
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
-# The direction the last physics step worked out for its Move (sent or not:
-# one goes out per server tick). Kept so tools/probe_swimming.gd can swim a
-# model server on the body's own Moves.
+# The direction the body last worked out for its Move: on foot each physics
+# step's (sent or not: one goes out per server tick), aboard a vehicle the one
+# that went out. Kept so the probes can read the body's own Moves
+# (tools/probe_swimming.gd swims a model server on them; tools/probe_vehicles.gd
+# holds a passenger's to nothing).
 var _move_dir := Vector3.ZERO
 # Whether a text field has the keyboard, as the last physics step found it.
 # The answer walks the whole scene tree (about a millisecond in the zone), so
@@ -275,7 +274,12 @@ func _ready() -> void:
 	# a resurrection summon, a fling all arrive as a Teleport; a death as HP 0).
 	Net.world_teleport.connect(_on_world_teleport)
 	PlayerDeath.player_died.connect(_on_died_in_flight)
-	Net.world_player_mount.connect(_on_world_player_mount)
+	RemoteVehicleManager.aboard_changed.connect(_on_aboard_changed)
+	RemoteVehicleManager.vehicle_moved.connect(_on_vehicle_moved)
+	# A body made while its character is already aboard takes its seat at once.
+	var me := Net.get_player_id()
+	if RemoteVehicleManager.is_aboard(me):
+		_on_aboard_changed(me, RemoteVehicleManager.vehicle_of(me), RemoteVehicleManager.seat_of(me))
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
@@ -297,7 +301,7 @@ func _enter_state(new_state: PlayerState) -> void:
 	state_changed.emit(state)
 
 func sit() -> void:
-	if _refuse_sit_in_water():
+	if _refuse_sit_aboard() or _refuse_sit_in_water():
 		return
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
@@ -308,6 +312,14 @@ func _refuse_sit_in_water() -> bool:
 	if not is_swimming:
 		return false
 	CombatLog.add_line("You cannot sit while swimming.", CombatLog.MsgType.INFO)
+	return true
+
+# Nobody sits down aboard a vehicle: a seat is a seat already (the server
+# refuses it with the same line).
+func _refuse_sit_aboard() -> bool:
+	if not is_aboard():
+		return false
+	CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
 	return true
 
 func stand() -> void:
@@ -446,12 +458,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_last_jump_tap_at = now
 		if event.is_action("toggle_crouch"):
-			if state == PlayerState.STANDING:
+			if is_aboard():
+				pass  # a seat is a seat
+			elif state == PlayerState.STANDING:
 				_enter_state(PlayerState.CROUCHING)
 			elif state == PlayerState.CROUCHING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
-			if state == PlayerState.STANDING:
+			if is_aboard():
+				# Standing up out of a seat is getting off.
+				request_disembark()
+			elif state == PlayerState.STANDING:
 				if not _refuse_sit_in_water():
 					_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
@@ -517,8 +534,10 @@ func _physics_process(delta: float) -> void:
 		_swim_vel = Vector3.ZERO
 		move_and_slide()
 		return
-	# Flight moves the body every rendered frame, in _process.
-	if is_flying:
+	# Flight moves the body every rendered frame, in _process; aboard a
+	# vehicle the body is where its seat is, and the vehicle's node puts it
+	# there every rendered frame.
+	if is_flying or is_aboard():
 		return
 	# Both buttons held → run forward, steered by the right-button mouselook.
 	var mouse_run := is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -823,8 +842,11 @@ func _move_due(delta: float) -> bool:
 # travel at 25 m/s and 3.3 m at 200, which the camera riding the body shows as
 # judder on any display faster than the physics rate.
 func _process(delta: float) -> void:
-	if is_flying and not PlayerDeath.is_dead:
-		_fly_tick(delta, _text_focused)
+	if not PlayerDeath.is_dead:
+		if is_aboard():
+			_aboard_tick(delta, _text_focused)
+		elif is_flying:
+			_fly_tick(delta, _text_focused)
 	_draw_own_pose()
 
 # What this body is doing, drawn on its own capsule as other players are told
@@ -833,6 +855,9 @@ func _process(delta: float) -> void:
 func own_pose() -> String:
 	if PlayerDeath.is_dead:
 		return "standing"
+	if is_aboard():
+		# A seat is a seat on every screen (the pose relay says the same).
+		return "sitting"
 	if is_flying:
 		return "flying"
 	if is_swimming:
@@ -845,9 +870,7 @@ func own_pose() -> String:
 	return "standing"
 
 func _draw_own_pose() -> void:
-	# A rider sits in the saddle (the pose relay says "flying"; the seat is
-	# how a body on a mount is drawn).
-	var now_pose := "sitting" if is_mounted() else own_pose()
+	var now_pose := own_pose()
 	if now_pose == _own_pose_drawn:
 		return
 	_own_pose_drawn = now_pose
@@ -859,61 +882,175 @@ func can_fly() -> bool:
 	return Net.is_gm() and not PlayerDeath.is_dead and Net.is_app_ready() and _received_first_pos
 
 func toggle_flight() -> void:
-	if is_mounted():
-		request_dismount()
-	elif is_flying:
+	if is_aboard():
+		# At a helm the jump key climbs, so two quick presses are two nudges
+		# up and no takeoff. (`/fly` from a seat says why not: start_flight.)
+		return
+	if is_flying:
 		stop_flight()
 	else:
 		start_flight(fly_speed)
 
-# ── Player flight (docs/design/player_flight.md) ─────────────────────────────
+# ── Vehicles (docs/design/vehicles.md) ───────────────────────────────────────
 
-func is_mounted() -> bool:
-	return mount_kind != ""
+func is_aboard() -> bool:
+	return aboard_vehicle != 0
 
-# The server's word on this body's mount: on (fly at its speed) or off (the
-# body falls the last of the way on its own gravity, as the server's harmless
-# drop does). Another player's mount is RemotePlayerManager's.
-func _on_world_player_mount(id: int, kind: String, speed: float) -> void:
+func is_at_helm() -> bool:
+	return aboard_vehicle != 0 and aboard_seat == VehicleDefinitions.HELM
+
+# The server's word on who sits where: this body took a seat, moved to
+# another, or is on foot again. Another player's seat is their own body's
+# business and the vehicle's.
+func _on_aboard_changed(id: int, vehicle_id: int, seat: int) -> void:
 	if id != Net.get_player_id():
 		return
-	if kind != "":
-		mount_kind = kind
-		fly_speed = speed
-		if is_flying:
-			_fly_vel = FlyGlide.carry_over(_fly_vel, fly_speed, 1.0)
-			flight_changed.emit(true, fly_speed)
-		else:
-			_take_off()
-	elif is_mounted():
-		mount_kind = ""
-		stop_flight(false)
-	_show_mount(mount_kind)
-
-# Ask the server to let this rider down (it lands them only near the ground,
-# over ground a foot reaches from the town). Held keys ask at most every
-# DISMOUNT_ASK_SECS; the server's answer, not this, ends the flight.
-func request_dismount() -> void:
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - _dismount_asked_at < DISMOUNT_ASK_SECS:
+	if vehicle_id == 0:
+		_leave_seat()
 		return
-	_dismount_asked_at = now
-	Net.dismount()
+	var boarding := not is_aboard()
+	if seat != VehicleDefinitions.HELM or vehicle_id != aboard_vehicle:
+		_release_helm()
+	aboard_vehicle = vehicle_id
+	aboard_seat = seat
+	if boarding:
+		_settle_into_seat()
+	aboard_changed.emit(true)
 
-# The mount's model under this body (scripts/mount_model.gd), or none.
-func _show_mount(kind: String) -> void:
-	if _mount_model != null:
-		_mount_model.queue_free()
-		_mount_model = null
-	if kind != "":
-		_mount_model = MountModel.build(kind)
-		add_child(_mount_model)
+# The body takes a seat: whatever it was doing on foot stops. The server has
+# done the same on its side (every mob forgot it, its song stopped, its pet
+# stood down).
+func _settle_into_seat() -> void:
+	velocity = Vector3.ZERO
+	_swim_vel = Vector3.ZERO
+	_jump_pending = false
+	_autorun = false
+	_on_deck = false
+	if is_swimming:
+		is_swimming = false
+		swimming_changed.emit(false)
+	if state != PlayerState.STANDING:
+		_enter_state(PlayerState.STANDING)
+	if Spells.is_casting():
+		Spells.cancel_cast()
+	BardSongs.stop_singing()
+	Combat.on_untouchable_started()
+
+# On foot again, where the server put the body (its Teleport came first).
+func _leave_seat() -> void:
+	if not is_aboard():
+		return
+	_release_helm()
+	aboard_vehicle = 0
+	aboard_seat = -1
+	velocity = Vector3.ZERO
+	visual.rotation.y = 0.0
+	_server_pos_target = global_position
+	aboard_changed.emit(false)
+
+# The helm let go (a move to another seat, a set-down, the vehicle gone): the
+# vehicle is drawn from the server's positions again.
+func _release_helm() -> void:
+	if _driver == null:
+		return
+	_driver = null
+	_vehicle_world = null
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if vehicle != null:
+		vehicle.set_driven(false)
+
+# Called by the vehicle this body is aboard, each frame: what is drawn of the
+# body faces the way the vehicle heads, as every other player sees it. The
+# body itself keeps its own facing: the camera rides it, and at the helm it
+# is what the vehicle turns toward.
+func set_seat_facing(heading: float) -> void:
+	visual.rotation.y = wrapf(heading - rotation.y, -PI, PI)
+
+# Ask the server to let this body off its vehicle (it sets a body down only
+# from a vehicle low over ground a foot reaches). A held key asks at most
+# every DISEMBARK_ASK_SECS; the server's answer, not this, ends the ride.
+func request_disembark() -> void:
+	if not is_aboard():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _disembark_asked_at < DISEMBARK_ASK_SECS:
+		return
+	_disembark_asked_at = now
+	Net.disembark()
+
+# The driven vehicle's newest position from the server: the helm's prediction
+# is held to it (scripts/vehicle_driver.gd).
+func _on_vehicle_moved(vehicle_id: int, pos: Vector3, yaw: float, driver_ack: int) -> void:
+	if _driver != null and vehicle_id == aboard_vehicle:
+		_driver.observe(driver_ack, pos, yaw)
+
+# One rendered frame aboard. The vehicle's node puts this body in its seat
+# (RemoteVehicle.place_riders); in a passenger seat that is all. At the helm
+# this body's keys fly the vehicle: WASD in the body's facing, jump up,
+# fly_down down, at the kind's speed with no boost, the heading following the
+# facing at the kind's turn rate. The server flies it; this predicts the
+# server's own step and is brought to its word (scripts/vehicle_driver.gd).
+# A Move goes out each server tick either way: the helm's carries where the
+# ease takes the vehicle over the next tick, a passenger's only its facing.
+func _aboard_tick(delta: float, chat_focused: bool) -> void:
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	var wish := Vector3.ZERO
+	var descending := false
+	if is_at_helm() and vehicle != null and not vehicle.kind.is_empty():
+		if _driver == null:
+			_driver = VehicleDriver.new(vehicle.kind, vehicle.server_pos, vehicle.server_yaw)
+			_vehicle_world = VehicleStep.zone_world(_zone_terrain(), _obstacles)
+			vehicle.set_driven(true)
+		if not chat_focused:
+			if Input.is_action_pressed("move_forward"):
+				wish -= transform.basis.z
+			if Input.is_action_pressed("move_backward"):
+				wish += transform.basis.z
+			if Input.is_action_pressed("move_left"):
+				wish -= transform.basis.x
+			if Input.is_action_pressed("move_right"):
+				wish += transform.basis.x
+			if Input.is_action_pressed("jump"):
+				wish += Vector3.UP
+			if Input.is_action_pressed("fly_down"):
+				wish -= Vector3.UP
+				descending = true
+		if is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			wish -= transform.basis.z
+		if wish != Vector3.ZERO:
+			wish = wish.normalized()
+		_driver.advance(_vehicle_world, wish, rotation.y, delta)
+		vehicle.set_driven_pose(_driver.pos, _driver.yaw)
+		if not is_look_active and (is_camera_active or wish != Vector3.ZERO):
+			var recenter := 1.0 - exp(-CAM_YAW_RECENTER_RATE * delta)
+			_cam_yaw = lerp_angle(_cam_yaw, 0.0, recenter)
+			_apply_camera_pivot()
+	else:
+		_release_helm()
+
+	if Net.is_app_ready() and _move_due(delta):
+		# A passenger's Move carries its facing and no direction.
+		_move_dir = _driver.plan(wish) if _driver != null else Vector3.ZERO
+		var seq := Net.send_movement(_move_dir, false, rotation.y)
+		if _driver != null and seq >= 0:
+			_driver.record(_vehicle_world, seq, _move_dir, rotation.y)
+
+	# A vehicle with one seat is a mount: held down onto the floor, its rider
+	# asks to get off, as a GM's flight lands. One with more stays where it is
+	# put down (the sit key or /disembark gets off).
+	if descending and _driver != null and VehicleDefinitions.seat_count(vehicle.kind) == 1 \
+			and VehicleStep.height_over_floor(_vehicle_world, vehicle.kind, _driver.pos, _driver.yaw) <= 0.01:
+		request_disembark()
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies
 # itself and predicts what the server does.
 func start_flight(speed: float) -> void:
 	if not can_fly():
+		return
+	if is_aboard():
+		# Nobody takes to the air out of a seat (the server refuses it).
+		CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
 		return
 	if not (is_finite(speed) and speed >= MIN_FLY_SPEED and speed <= MAX_FLY_SPEED):
 		CombatLog.add_line(
@@ -924,10 +1061,6 @@ func start_flight(speed: float) -> void:
 	# and the HUD use the same number.
 	fly_speed = snappedf(speed, 0.1)
 	Net.broadcast_gm_command("fly %.1f" % fly_speed)
-	if is_mounted():
-		# The server makes a GM's mount a GM's flight; so does this body.
-		mount_kind = ""
-		_show_mount("")
 	if is_flying:
 		# A lower speed in flight: the velocity still carried from the old one
 		# is cut to what the new one can fly (scripts/fly_glide.gd).
@@ -936,8 +1069,7 @@ func start_flight(speed: float) -> void:
 		return
 	_take_off()
 
-# The body leaves the ground: a GM's `fly`, or the server's word that this
-# rider is on a mount.
+# The body leaves the ground (a GM's `fly`).
 func _take_off() -> void:
 	is_flying = true
 	velocity = Vector3.ZERO
@@ -953,7 +1085,7 @@ func _take_off() -> void:
 		Spells.cancel_cast()
 	BardSongs.stop_singing()
 	_fly_recon.reset()
-	Combat.on_flight_started()
+	Combat.on_untouchable_started()
 	flight_changed.emit(true, fly_speed)
 
 # Land: the server is told (`fly off`) unless the server itself ended the
@@ -961,10 +1093,6 @@ func _take_off() -> void:
 # where it is, as the server's harmless fall does.
 func stop_flight(tell_server: bool = true) -> void:
 	if not is_flying:
-		return
-	if tell_server and is_mounted():
-		# A rider asks; the server's answer lands them.
-		request_dismount()
 		return
 	is_flying = false
 	velocity = Vector3.ZERO
@@ -979,9 +1107,10 @@ func _on_world_teleport(pos: Vector3) -> void:
 	# reconciler must aim there too, or it would pull the body back toward
 	# the track it was on before the teleport.
 	stop_flight(false)
-	if is_mounted():
-		mount_kind = ""
-		_show_mount("")
+	# Every server move of a body takes it off its vehicle first: it is on
+	# foot from here, whenever the `player_aboard` that says so arrives.
+	if is_aboard():
+		RemoteVehicleManager.local_left()
 	_server_pos_target = pos
 	_fly_recon.reset()
 	# A swimmer moved by the server (a port, a summon) arrives at rest.
@@ -994,9 +1123,6 @@ func _on_died_in_flight() -> void:
 	# branch of _physics_process applies no gravity, so the body is put there
 	# here or it would hang in the air over its own corpse.
 	stop_flight(false)
-	if is_mounted():
-		mount_kind = ""
-		_show_mount("")
 	global_position.y = _fly_ground_at(global_position.x, global_position.z)
 	_server_pos_target = global_position
 
@@ -1028,8 +1154,7 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 			descending = true
 	if mouse_run:
 		direction -= transform.basis.z
-	# A mount flies at its own speed: no boost.
-	var boost := FLY_BOOST if (not chat_focused and not is_mounted() and Input.is_action_pressed("fly_boost")) else 1.0
+	var boost := FLY_BOOST if (not chat_focused and Input.is_action_pressed("fly_boost")) else 1.0
 	if direction != Vector3.ZERO:
 		direction = direction.normalized()
 	var target := direction * fly_speed * boost
@@ -1038,18 +1163,17 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 	_fly_vel = flown[1]
 	var terrain := _zone_terrain()
 	var wanted: Vector3 = global_position + flown[0]
-	var p := _mount_move(global_position, wanted, terrain) if is_mounted() else _fly_clamp(wanted, terrain)
+	var p := _fly_clamp(wanted, terrain)
 	# Held at the plate's edge, the ground or the ceiling, the velocity into it
 	# is spent, so letting go of the key does not leave the body pressing on.
 	if p.x != wanted.x:
 		_fly_vel.x = 0.0
 	if p.z != wanted.z:
 		_fly_vel.z = 0.0
-	var ground := _mount_floor(terrain, p) if is_mounted() else _ground_of(terrain, p.x, p.z)
-	var ceiling := minf(ground + MOUNT_MAX_HEIGHT, FLY_CEILING) if is_mounted() else maxf(FLY_CEILING, ground)
+	var ground := _ground_of(terrain, p.x, p.z)
 	if p.y <= ground and _fly_vel.y < 0.0:
 		_fly_vel.y = 0.0
-	elif p.y >= ceiling and _fly_vel.y > 0.0:
+	elif p.y >= maxf(FLY_CEILING, ground) and _fly_vel.y > 0.0:
 		_fly_vel.y = 0.0
 	global_position = p
 
@@ -1073,15 +1197,13 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 				# speed it is flying at (a body at rest has no tick jitter, so
 				# its band is a hair).
 				var moving := maxf(_fly_vel.length(), target.length())
-				var aim := global_position + dir_sent * fly_speed * MOVE_SEND_INTERVAL
 				_fly_recon.record(seq,
-					_mount_move(global_position, aim, terrain) if is_mounted() else _fly_clamp(aim, terrain),
+					_fly_clamp(global_position + dir_sent * fly_speed * MOVE_SEND_INTERVAL, terrain),
 					moving)
 		global_position += _fly_recon.step(delta)
 
 	# Held down into the ground: the landing. The client decides it and tells
-	# the server; the server never lands a flier on its own. A rider asks, and
-	# lands on the server's answer.
+	# the server; the server never lands a flier on its own.
 	if descending and p.y <= ground + 0.01:
 		stop_flight()
 
@@ -1123,72 +1245,6 @@ func _fly_clamp(p: Vector3, terrain: TerrainMesh) -> Vector3:
 	var ground := _ground_of(terrain, p.x, p.z)
 	p.y = clampf(p.y, ground, maxf(FLY_CEILING, ground))
 	return p
-
-# The floor under a rider at `p`: the ground, the top of a solid under its
-# feet, or the surface of the water there (a mount skims a lake). The
-# server's `mount_floor`.
-func _mount_floor(terrain: TerrainMesh, p: Vector3) -> float:
-	var floor_y := _ground_of(terrain, p.x, p.z)
-	if _obstacles != null:
-		var top := _obstacles.stand_top(Vector2(p.x, p.z), p.y)
-		if not is_nan(top):
-			floor_y = maxf(floor_y, top)
-	if terrain != null:
-		var level := ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(p.x, p.z)), _ground_of(terrain, p.x, p.z))
-		floor_y = maxf(floor_y, level)
-	return floor_y
-
-# Where a rider that was at `from` is when its frame (or a Move's prediction)
-# asks for `to`: the server's `mount_step` but for the flight map, which only
-# the server holds (where it holds a rider at the zone's edge, the flight
-# reconciler brings this body to it). Ground rising more than the step's
-# reach is a wall; what stands on the ground stops it as it stops a body in
-# the air; up and down it stays between its floor and MOUNT_MAX_HEIGHT over
-# that floor, and under anything hanging over it; on the plate.
-func _mount_move(from: Vector3, to: Vector3, terrain: TerrainMesh) -> Vector3:
-	var reach := from.distance_to(to)
-	var rise_ok := func(x: float, z: float) -> bool:
-		return _ground_of(terrain, x, z) <= from.y + reach + MOUNT_RISE_SLACK
-	var p := _clamp_to_plate(to, terrain)
-	if not rise_ok.call(p.x, p.z):
-		if rise_ok.call(p.x, from.z):
-			p.z = from.z
-		elif rise_ok.call(from.x, p.z):
-			p.x = from.x
-		else:
-			p.x = from.x
-			p.z = from.z
-	if _obstacles != null:
-		var held := _obstacles.resolve_at(Vector2(from.x, from.z), Vector2(p.x, p.z),
-			ZoneObstacles.BODY_RADIUS, Vector2(from.y, 0.0))
-		if rise_ok.call(held.x, held.y):
-			p.x = held.x
-			p.z = held.y
-		else:
-			p.x = from.x
-			p.z = from.z
-	var room := _mount_room(terrain, from, reach, p.x, p.z)
-	# Ground or a top that would lift the head into an underside is no step:
-	# the rider holds its place (the server's rule).
-	if room.x > room.y:
-		p.x = from.x
-		p.z = from.z
-		room = _mount_room(terrain, from, reach, p.x, p.z)
-	p.y = maxf(minf(p.y, room.y), room.x)
-	return p
-
-# The room for a rider at (x, z) that was at `from`: (floor, highest the feet
-# may be). The mount's ceiling over the floor comes down at most a reach a
-# step when the ground falls away (leaving a plateau is a descent), and the
-# zone's ceiling and anything overhead cap it. The server's `mount_step`.
-func _mount_room(terrain: TerrainMesh, from: Vector3, reach: float, x: float, z: float) -> Vector2:
-	var floor_y := _mount_floor(terrain, Vector3(x, from.y, z))
-	var top := minf(maxf(floor_y + MOUNT_MAX_HEIGHT, from.y - reach), FLY_CEILING)
-	if _obstacles != null:
-		var over := _obstacles.ceiling(Vector2(x, z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
-		if not is_nan(over):
-			top = minf(top, over - ZoneObstacles.BODY_HEIGHT)
-	return Vector2(floor_y, top)
 
 # The ground under a world point: the zone's TerrainMesh where there is one
 # (its `height_at` is local to the node), the floor at 0 otherwise.
@@ -1267,6 +1323,11 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 	if sequence <= _last_server_seq and _received_first_pos:
 		return
 	_last_server_seq = sequence
+
+	# Aboard a vehicle the server sends this body no Position (it is where its
+	# seat is); one already on its way when the seat was taken is not followed.
+	if is_aboard():
+		return
 
 	if is_flying and _received_first_pos:
 		# In flight the error is measured against the prediction for this very

@@ -49,7 +49,6 @@ func _ready() -> void:
 	Net.world_entity_died.connect(_on_entity_died)
 	Net.world_player_jumped.connect(_on_player_jumped)
 	Net.world_player_pose.connect(_on_player_pose)
-	Net.world_player_mount.connect(_on_player_mount)
 	Net.world_damage_shield_trigger.connect(_on_damage_shield_trigger)
 	# Track 22.H — peer target broadcast routes through the same
 	# shared EntityTarget signal RemoteEnemyManager uses. We filter
@@ -482,15 +481,6 @@ func _on_player_pose(id: int, pose: String) -> void:
 	var rp = _by_id.get(id)
 	if rp != null and is_instance_valid(rp):
 		rp.set_pose(pose)
-
-# Player flight: another player's mount ("" when they get off). Our own is
-# player.gd's.
-func _on_player_mount(id: int, kind: String, _speed: float) -> void:
-	if id == Net.get_player_id():
-		return
-	var rp = _by_id.get(id)
-	if rp != null and is_instance_valid(rp):
-		rp.set_mount(kind)
 
 # Track 22.H — peer target broadcast. EntityTarget is shared with
 # enemy AI; filter by id partition (< ENEMY_ID_BASE = player) so

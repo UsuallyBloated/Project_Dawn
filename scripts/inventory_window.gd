@@ -224,7 +224,7 @@ func _on_cell_input(event: InputEvent, index: int) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if item.is_mount:
-			# A mount: a flying one goes to the server, a ground one
+			# A mount: a vehicle's deed goes to the server, a ground one
 			# refuses (MountManager).
 			MountManager.summon(item, NetProtocol.INV_LOCATION_BASE, index)
 		elif item.type == ItemData.Type.BAG:
