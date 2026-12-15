@@ -25,6 +25,19 @@ cat /opt/projectdawn/.env             # note PROJECTDAWN_WORLD_ENDPOINT and PD_N
 
 Nobody online for the rest of this: `sudo -u projectdawn env PROJECTDAWN_DB=/opt/projectdawn/world.db PROJECTDAWN_BACKUP_DIR=/data/projectdawn-backups /opt/projectdawn/src/scripts/backup.sh` first, so there is a copy from the last minute before the migration.
 
+Then close the backup folder (once; a backup holds every account and its password hash, and the
+folder is readable by any account on the host until now). The hosting build's `backup.sh` writes
+every new backup 600 under `umask 077`; the folder and the files already in it need:
+
+```
+sudo chmod 750 /data/projectdawn-backups
+sudo chmod 600 /data/projectdawn-backups/*.db
+sudo ls -lt /data/projectdawn-backups/ | head   # the step's backup is there; plain ls is refused now
+```
+
+This stops the weekly off-box `scp` from reading the backups; settle it the same evening
+(`server_operations.md`, "Off-box copy", the two ways).
+
 ## 1. DuckDNS (ten minutes)
 
 1. At duckdns.org, the name `NAME` pointing at the public IPv4; copy the token.

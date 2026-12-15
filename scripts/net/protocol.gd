@@ -29,7 +29,11 @@ extends RefCounted
 # 0.6.0 with the Coldrun across the zone, the town on its 10 m rise and the
 # Great Tor (2026-12-14): a 0.5.1 build draws the town under the server's and
 # no river, gorge, pools or Great Tor.
-const CLIENT_VERSION := "0.6.0"
+# 0.7.0 with the public host: wss:// for any server that is not local, and
+# registration by invite code. A 0.6.0 build speaks plain ws:// to a host
+# name and sends no invite, so it can neither reach the auth service through
+# the TLS proxy nor make an account.
+const CLIENT_VERSION := "0.7.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

@@ -228,10 +228,27 @@ The prune only removes files named `world-*.db`. One file there is kept by hand 
 another name: `pre-0020-20261130.db`, the database as it was just before the forward-only
 migration `0020` (2026-11-30). Delete it once nobody would go back that far.
 
+**The folder is closed to everyone but the service account** (from the public hosting
+build on; found 2026-11-30). A backup holds what the live database does (every account and
+its password hash), and the folder used to be mode 755 with the files 644, listable and
+readable by any account on the host while the live database sits behind `/opt/projectdawn`
+(750). `backup.sh` now runs under `umask 077`, so every new backup is 600 and a folder it
+creates is 700. The folder that already exists keeps its own mode, so once, on the host:
+
+```
+sudo chmod 750 /data/projectdawn-backups
+sudo chmod 600 /data/projectdawn-backups/*.db
+```
+
+From then on the operator account cannot list the folder or read a backup without `sudo`,
+which is why the checks below carry it. **This also stops the weekly off-box copy** (below:
+`scp` as the operator account reads files that are now the service account's alone). Settle
+that in the same sitting, before the next weekly run; see "Off-box copy".
+
 **Check they are happening:**
 
 ```
-ls -lt /data/projectdawn-backups/ | head
+sudo ls -lt /data/projectdawn-backups/ | head
 ```
 
 The newest file should be from this morning. If it is not:
@@ -253,7 +270,7 @@ denied` (hit 2026-10-02), the backup WAS written and only the confirmation line 
 ran it from a directory the `projectdawn` account cannot enter (your own home), and the old
 script's pruning step exits on that. Confirm with the `ls -lt` above. The script is fixed in the
 repo to prune from inside the backup directory; until the host has pulled that fix, run
-`cd /tmp` first.
+`cd /tmp` first. Confirm with `sudo ls -lt` once the folder is closed (above).
 
 **Verify a backup actually contains data**, rather than being a file of the right size:
 
@@ -330,6 +347,14 @@ scp wrightt@100.93.108.112:/data/projectdawn-backups/*.db "$dest"
 `"$dest"` must stay quoted: `My Drive` contains a space, and unquoted it splits into two
 arguments and the copy fails. It runs without a password prompt because of the SSH key set up
 in Stage H7.
+
+**Once the backup folder is closed (Backups, above) this copy fails**: `wrightt` can no
+longer read files that `backup.sh` writes 600 as `projectdawn`. Not settled yet; two ways,
+the user's call: (a) `backup.sh` under `umask 027` instead of `077`, and
+`sudo usermod -aG projectdawn wrightt`, so the operator reads the backups through the group
+(the operator holds `sudo` already, so the group grants nothing new) and nobody else can; or
+(b) keep `077` and fetch through a narrow `sudoers` rule for the copy. Until one is done, look
+at the `LastWriteTime` check below after the first weekly run.
 
 **Check it is still running:** Task Scheduler shows **Last Run Result**, where `0x0` is
 success. Or look at the `LastWriteTime` on the files in that folder; `scp` stamps them with

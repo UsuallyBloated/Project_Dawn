@@ -29,7 +29,8 @@ Do not invite someone onto a server you have not looked at today.
 - [x] `systemctl is-active projectdawn` reads `active`
 - [x] `journalctl -u projectdawn -n 20 --no-pager` startup line shows **`dev_cmds=false`** and
   `world_endpoint=100.93.108.112:7777`
-- [x] `ls -lt /data/projectdawn-backups/ | head` shows a backup from this morning
+- [x] `sudo ls -lt /data/projectdawn-backups/ | head` shows a backup from this morning (the
+  `sudo` since the folder was closed to the operator account; `server_operations.md`, Backups)
 
 ### 2. Share the machine (not your tailnet)
 
