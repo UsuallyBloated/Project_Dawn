@@ -133,10 +133,10 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Mon Dec 14<span class="stat-sub">repo 6d5fabb</span></div></div>
-<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">420 rows<span class="stat-sub">scheduled, in 3 checklist(s); 68 in two-seat sections</span></div></div>
-<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">9.5 days<span class="stat-sub">of Claude time, 5 of them waiting on a yes</span></div></div>
-<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">57.25 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Mon Dec 14<span class="stat-sub">repo 99515db</span></div></div>
+<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">451 rows<span class="stat-sub">scheduled, in 3 checklist(s); 68 in two-seat sections</span></div></div>
+<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">9.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
+<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">59.75 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
 <div class="rule-note"><p><b>This page carries no status.</b> It says what happens, who does it, what it needs, how long it takes, what it waits on, and where the result gets written down. Whether a row passed lives in the checklist it names or in the To-Do entry it names, never here. The open-row counts are the size of the sitting still to run, read from the checklist files when this page was generated. They are not a verdict.</p></div>
 </header>
@@ -167,8 +167,8 @@
 </div></section>
 <section>
 <h2><span class="week-head"><span>Freeze the build, then the town services and the casters</span><span class="when">W1 &middot; December 14 to 20</span></span></h2>
-<p class="lede">The freeze began with the redeploy of the terrain session&#x27;s last work (server 31b9238, Saturday night). Parts A to C of the master sheet run this week; none of them depend on the map. A Claude session starts the river through the town, the one zone change the user put in front of the door; the town sheet waits for it.</p>
-<div class="week-meta"><span>the user's time: 13.75 h</span><span>Claude build days: 3.5</span></div>
+<p class="lede">The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb): it waits only on the user&#x27;s redeploy, after which part E and the town sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river&#x27;s checklist rows and merged public hosting forward on its branch.</p>
+<div class="week-meta"><span>the user's time: 14.5 h</span><span>Claude build days: 4.75</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -182,6 +182,16 @@
 <td class="done">The user&#x27;s yes, recorded in the session note of the day.</td>
 </tr>
 <tr>
+<td class="id">b10</td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Mon Dec 14, night</span>Checklist rows for what the river build shipped: a new sheet, coldrun_and_great_tor_checklist.md (the town on its rise, the Coldrun and its gorge, the east waters, the three bridges, the Great Tor), the town sheet revised for the rise, and the new rows plus Enduring Breath&#x27;s compiled into part E of the master sheet (E4b and E10).</td>
+<td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
+<td class="needs">nothing</td>
+<td class="time">0.25 Claude days</td>
+<td class="id">b9</td>
+<td class="done">Every open row of the new sheet and of Enduring Breath&#x27;s section has a tag in the master sheet.</td>
+</tr>
+<tr>
 <td class="id">b1</td>
 <td><span class="chip build">Build</span></td>
 <td class="what"><span class="day">after each part comes back</span>Copy each filled part&#x27;s marks into the sheets its rows came from, propose the To-Do ticks those rows earn, and fix what the sittings found (a fix that needs the client waits for the final zip, o3; a server fix redeploys on its own row).</td>
@@ -191,15 +201,25 @@
 <td class="id">v2, v3</td>
 <td class="done">The source sheets carry every mark; each finding has a To-Do line or a commit.</td>
 </tr>
-<tr class="tent">
+<tr>
 <td class="id">b9</td>
-<td><span class="chip build">Build</span><span class="chip tent">tentative</span></td>
-<td class="what"><span class="day">Tue Dec 15 to Tue Dec 22</span>A river through the town (user, 2026-12-14): its course through the walls and out to the zone&#x27;s water, a bridge or ford on every street it crosses, the buildings and NPCs it displaces moved, both sides&#x27; ground and obstacle files re-exported, the server&#x27;s zone tests (camps reachable, nobody out of the zone, no pocket, the safe area, every NPC inside service range) green, and the town sheet revised for it. The minimum client raised, since an older zip would draw the old town. Built on a side branch; the user sees renders before it merges.</td>
-<td>Claude, the user approving the renders<br><span class="chip model">Claude Opus 5.5</span></td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Sat Dec 12 to Mon Dec 14</span>The river through the town, built by the terrain session on feat/coldrun from the Great Tor branch (user, 2026-12-14: &quot;Coldrun should run by or through the town&quot;; &quot;raise the town 10m, the gorge through the pass sounds cool&quot;): the town on a 10 m rise, the Coldrun from the north door down a gorge in the pass to the Meeting Pool and on to the Town Mere, the east waters renamed and joined, three bridges; it carries the Great Tor and Enduring Breath. Merged, pushed and exported on December 14 (server 0115779, zip 6d5fabb, minimum client 0.6.0).</td>
+<td>the terrain session (Claude)<br><span class="chip model">Claude Opus 5.5</span></td>
 <td class="needs">nothing</td>
 <td class="time">3 Claude days</td>
 <td class="id"></td>
-<td class="done">The branch pushed with the suite and every client check green; the user&#x27;s yes on the renders.<span class="ref">To-Do entry: <code>The town rebuilt smaller</code></span></td>
+<td class="done">Both deploy branches at the river build, pushed; the zip in builds/.<span class="ref">To-Do entry: <code>More interesting terrain: cliffs and large rocks</code></span></td>
+</tr>
+<tr>
+<td class="id">b7</td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Mon Dec 14, night (unattended)</span>Public hosting made ready to merge: feat/public-hosting merged forward onto the deploy tip (the river build, 0115779) in both repos, the suite and every client check green on the pair, the migrations rehearsed on a copy of the live database, and two items the plan found since: the backup folder shut to other accounts (750, and umask 077 in the backup script) and the minimum client raised to 0.7.0 for the wss login. Its exploit ledger is re-read against the merged code.</td>
+<td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
+<td class="needs">nothing</td>
+<td class="time">1 Claude day</td>
+<td class="id"></td>
+<td class="done">Both branches pushed, 0 behind the deploy branches; the rehearsal boots to rate_limit=true require_invite=true with the vault rows kept; the ledger&#x27;s eight rows each cite a test.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
 </tr>
 <tr class="tent">
 <td class="id">o1</td>
@@ -210,6 +230,16 @@
 <td class="time">0.75 h</td>
 <td class="id">d1</td>
 <td class="done">The boot line shows build=&quot;31b9238&quot; with dev_cmds=false and ledger check mismatches=0; the zip 495dd42 is sent.<span class="ref">To-Do entry: <code>More interesting terrain: cliffs and large rocks</code></span></td>
+</tr>
+<tr>
+<td class="id">o5</td>
+<td><span class="chip operate">Operate</span></td>
+<td class="what"><span class="day">any evening this week, the sooner the better</span>The river lands on the R720: stop, copy, start at server 0115779, and the zip 6d5fabb to every tester the same hour (the 495dd42 zip is refused at login from the restart). No migration, no SQL.</td>
+<td>the user over SSH and for sending</td>
+<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
+<td class="time">0.75 h</td>
+<td class="id">b9</td>
+<td class="done">The boot line shows build=&quot;0115779&quot; min_client=0.6.0 dev_cmds=false, terrain hash 105bf318e7ec, obstacles hash 9fcf0750358c, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>More interesting terrain: cliffs and large rocks</code></span></td>
 </tr>
 <tr>
 <td class="id">v2</td>
@@ -234,9 +264,9 @@
 </tbody></table></div>
 </section>
 <section>
-<h2><span class="week-head"><span>Melee, then the river lands</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
-<p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week; the river through the town reaches the server and the zip about the 24th; the first half of part E on the river build at the weekend. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting.</p>
-<div class="week-meta"><span>the user's time: 13.25 h</span><span>Claude build days: 1.5</span></div>
+<h2><span class="week-head"><span>Melee and the first half of the world</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
+<p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting.</p>
+<div class="week-meta"><span>the user's time: 12.5 h</span><span>Claude build days: 1.5</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -269,16 +299,6 @@
 <td class="id"></td>
 <td class="done">A design note in docs/design/ with its decisions listed for the user.<span class="ref">To-Do entry: <code>Server-authoritative tradeskills</code></span></td>
 </tr>
-<tr class="tent">
-<td class="id">o5</td>
-<td><span class="chip operate">Operate</span><span class="chip tent">tentative</span></td>
-<td class="what"><span class="day">Thu Dec 24</span>The river lands: the deploy branches fast-forwarded to it, the R720 redeployed, the client exported, release, stamped, and zipped to every tester the same hour (the old zip is refused at login from the restart).</td>
-<td>user over SSH and for sending; Claude for the merge and the export</td>
-<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
-<td class="time">1.25 h</td>
-<td class="id">b9</td>
-<td class="done">The boot line shows the river build&#x27;s build= with the new obstacles hash, min_client raised, dev_cmds=false and ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>The town rebuilt smaller</code></span></td>
-</tr>
 <tr>
 <td class="id">p0</td>
 <td><span class="chip operate">Operate</span></td>
@@ -302,19 +322,19 @@
 <tr>
 <td class="id">v5</td>
 <td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Sat Dec 26 to Sun Dec 27</span>Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air and the rivers. On the river build (o5).</td>
+<td class="what"><span class="day">Sat Dec 26 to Sun Dec 27</span>Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air, Enduring Breath and the rivers (E1 to E4b). On the river build (o5).</td>
 <td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 67 rows to run</li></ul></td>
-<td class="time">7 h</td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 73 rows to run</li></ul></td>
+<td class="time">7.5 h</td>
 <td class="id">o5</td>
-<td class="done">Every row of E1 to E4 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
+<td class="done">Every row of E1 to E4b marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
 </tr>
 </tbody></table></div>
 </section>
 <section>
 <h2><span class="week-head"><span>The town, the rest of the world and the record</span><span class="when">W3 &middot; December 28 to January 3</span></span></h2>
 <p class="lede">The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator&#x27;s checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; the Gnome animation and public hosting are merged onto the frozen build and checked together.</p>
-<div class="week-meta"><span>the user's time: 12 h</span><span>Claude build days: 4</span></div>
+<div class="week-meta"><span>the user's time: 14.5 h</span><span>Claude build days: 3</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -326,16 +346,6 @@
 <td class="time">1 Claude day</td>
 <td class="id">v6, v7</td>
 <td class="done">Every finding from parts B to E has a commit or a To-Do line saying why it waits.</td>
-</tr>
-<tr>
-<td class="id">b7</td>
-<td><span class="chip build">Build</span></td>
-<td class="what"><span class="day">by Sat Jan 2</span>Public hosting made ready to merge: feat/public-hosting merged forward onto the frozen deploy tip (31b9238 and any fixes since) in both repos, the suite and every client check green on the pair, the migrations rehearsed on a copy of the live database, and two items the plan found since: the backup folder shut to other accounts (750, and umask 077 in the backup script) and the minimum client raised for the wss login. Its exploit ledger is re-read against the merged code.</td>
-<td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
-<td class="needs">nothing</td>
-<td class="time">1 Claude day</td>
-<td class="id"></td>
-<td class="done">Both branches pushed, 0 behind the deploy branches; the rehearsal boots to rate_limit=true require_invite=true with the vault rows kept; the ledger&#x27;s eight rows each cite a test.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
 </tr>
 <tr>
 <td class="id">b8</td>
@@ -370,22 +380,22 @@
 <tr>
 <td class="id">v1</td>
 <td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Mon Dec 28</span>Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: &quot;we are about to change the town by running a river through it&quot;) and revised for it first, then finished on the river build.</td>
+<td class="what"><span class="day">Mon Dec 28</span>Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: &quot;we are about to change the town by running a river through it&quot;), revised for it the same night, then finished on the river build.</td>
 <td>user at a desk</td>
-<td class="needs"><ul><li>checklist town_rebuild_checklist.md: 11 rows to run, 4 of them in a two-seat section</li></ul></td>
-<td class="time">1.5 h</td>
+<td class="needs"><ul><li>checklist town_rebuild_checklist.md: 10 rows to run, 4 of them in a two-seat section</li></ul></td>
+<td class="time">1 h</td>
 <td class="id">o5</td>
 <td class="done">Every row of the town sheet marked.<span class="ref">checklist: <a href="playtest_notes/town_rebuild_checklist.md"><code>town_rebuild_checklist.md</code></a></span><span class="ref">To-Do entry: <code>The town rebuilt smaller</code></span></td>
 </tr>
 <tr>
 <td class="id">v6</td>
 <td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Mon Dec 28 to Wed Dec 30, after the town sheet</span>Part E, second half: standing on things and the server&#x27;s jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All.</td>
+<td class="what"><span class="day">Mon Dec 28 to Wed Dec 30, after the town sheet</span>Part E, second half: standing on things and the server&#x27;s jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All, then the Coldrun, the town on its rise, the bridges and the Great Tor (E10).</td>
 <td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 70 rows to run</li></ul></td>
-<td class="time">7 h</td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 96 rows to run</li></ul></td>
+<td class="time">10 h</td>
 <td class="id">o5, v1</td>
-<td class="done">Every row of E5 to E9 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
+<td class="done">Every row of E5 to E10 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
 </tr>
 <tr>
 <td class="id">v7</td>
@@ -517,7 +527,6 @@
 <tr><td class="what"><b>A friend cannot connect on the evening</b></td><td class="needs">The door opens without them.</td><td class="needs">Public hosting from January 5 (o3), so nobody needs Tailscale; invite codes go out the same day with a login asked for that week (p1).</td></tr>
 <tr><td class="what"><b>The marks copied back into the wrong row</b></td><td class="needs">A To-Do item ticked on a row that never ran, or a passed row left open.</td><td class="needs">Every master row names its source rows by sheet and line; a script copies them and refuses a tag that no longer points at an open row.</td></tr>
 <tr><td class="what"><b>Cutover day is the biggest single change before the door</b></td><td class="needs">The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day.</td><td class="needs">The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b7), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door.</td></tr>
-<tr><td class="what"><b>The river is late</b></td><td class="needs">The town sheet and all of part E wait on it, about fourteen hours of sittings.</td><td class="needs">Parts D and G and the hosting preparation do not wait for it, so a few days&#x27; slip moves part E into the first days of January without moving the final zip; past January 2, part E runs alongside part F.</td></tr>
 </tbody></table></div></section>
 <section><h2>Assumptions</h2>
 <ul class="plain"><li>A checklist row takes about six minutes to run, so the door master sheet&#x27;s 381 rows (plus the town sheet&#x27;s 13) are about forty hours at a desk. <i>Source: This project&#x27;s own sittings (handoff note, 2026-10-05); the master sheet&#x27;s own sittings table.</i></li><li>The user has about twelve to fifteen hours a week for sittings over the holidays, so the sheets are spread over four weeks. <i>Source: The user, 2026-12-12 (&quot;ok&quot; to the twelve to fifteen asked).</i></li><li>Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting and the Gnome animation, which land together with the final zip on January 5, before the two-seat part. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid. <i>Source: The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice.</i></li><li>A redeploy costs the user about fifteen minutes and takes the world down for about two minutes; an export plus zipping and sending it costs about an hour. <i>Source: docs/deployment/server_operations.md; the October plan&#x27;s assumption.</i></li><li>Build steps are laid out at roughly half the pace a plan estimates, with a review pass folded into each. <i>Source: docs/schedule.md section 1.</i></li><li>The model prices are the list prices on 2026-11-03 and may change; the split between the models is about what each is good for, and holds even if the prices move. <i>Source: The claude-api reference&#x27;s model table (cached 2026-11-03).</i></li></ul>
@@ -537,5 +546,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-14 at repo 6d5fabb</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-14 at repo 99515db</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>
