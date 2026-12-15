@@ -2154,11 +2154,15 @@ def key_crouch(rig, rest, frame, t):
 # knees bent and the weight down, the feet apart with the left ahead and the right back and
 # turned out, the hips and shoulders turned a little so the left side leads, the fists up in front
 # of him, the left (the lead) out and higher, the right back by his chin, each with its own bend.
-# One loop of IDLE_FRAMES: the breath, and a small bounce on the knees twice a loop, the arms
+# One loop of IDLE_FRAMES: the breath, and a bounce on the knees twice a loop, the arms
 # answering it a moment late; the head still, eyes on what he fights. It is the idle's stand with
 # these added, so a swing laid over it works as over the idle.
 COMBAT_SINK = 0.045           # metres the body sinks into the knees
-COMBAT_BOUNCE = 0.006         # and bounces this much, twice a loop
+COMBAT_BOUNCE = 0.012         # and bounces this much, twice a loop (0.006 until
+                              # 2026-12-15, the user: "a little more bounce in the legs")
+# Where in its bounce the loop starts: chosen so the stance's first frame is as low as it was
+# with the old bounce (0.003 m into it), since every step into a blow begins and ends there.
+COMBAT_BOUNCE_START = math.asin(2.0 * 0.003 / COMBAT_BOUNCE - 1.0)
 COMBAT_LEAN = 9.0             # degrees the trunk leans in
 COMBAT_TURN = -10.0           # the hips turned, the left forward
 COMBAT_TWIST = -6.0           # and the shoulders a little less
@@ -2174,8 +2178,7 @@ def combat_pose(t):
     """The combat stance at share t of its loop: the stand (`stand_pose`) with the knees bent,
     the feet set, the fists up."""
     turn = 2.0 * math.pi * t
-    bounce = math.sin(2.0 * turn)
-    late = math.sin(2.0 * turn - 0.7)
+    bounce = math.sin(2.0 * turn + COMBAT_BOUNCE_START)
     pose = stand_pose(t)
     pose["sink"] -= COMBAT_SINK + COMBAT_BOUNCE * (0.5 + 0.5 * bounce)
     pose["lean"] += COMBAT_LEAN
@@ -2212,7 +2215,8 @@ def key_combat(rig, rest, frame, t):
 # giving with the breath, a slow sink and rise once a loop with the trunk following late. The
 # arms are the cast's (it is laid over this); the stand's own hang under it.
 CAST_SINK = 0.032             # metres the body sinks into the knees
-CAST_GIVE = 0.007             # and gives this much more at the bottom of each breath
+CAST_GIVE = 0.013             # and gives this much more at the bottom of each breath (0.007 until the
+                              # user's "a little more bounce in the legs", the same day)
 CAST_LEAN = 5.0               # degrees the trunk leans into the spell
 CAST_TURN = -6.0              # the hips turned, the left a little forward
 CAST_WIDE = 0.015             # metres each foot is further out
@@ -3655,26 +3659,31 @@ CAST_ARMS = {                 # where each arm is held, added to the stand's
 CAST_CIRCLE = {"L": (14.0, 1.0, 0.0), "R": (13.0, -1.0, 2.4)}
 CAST_CHEST = 5.0              # degrees the chest curls in over the hands
 CAST_NOD = 7.0                # and the head comes down to them
-CAST_RELEASE_FRAMES = 15
+# The release, loosened on the user's "Casters hands when they shoot the spell look too rigid"
+# (2026-12-15; it was 15 frames, both elbows locking straight at the push and the arms coming
+# home together in one even sweep): the push as fast as before, but the elbows never quite lock,
+# the spell kicks the forearms back as it leaves, the wrists flick out and then go limp, and the
+# arms drop, swing a little past where they hang and settle, the right ahead of the left.
+CAST_RELEASE_FRAMES = 24
 # The release: each table's rows after its first, which is where the cast's loop begins.
 CAST_RELEASE = {
-    "chest": [(3, 11.0), (7, 3.0), (15, 0.0)],
-    "twist": [(3, 7.0), (8, -3.0), (15, 0.0)],
-    "look": [(3, 2.0), (8, -1.0), (15, 0.0)],
-    "nod": [(2, 10.0), (6, -5.0), (11, 1.0), (15, 0.0)],
-    "tilt": [(5, -2.0), (15, 0.0)],
-    ("R", "swing"): [(1, -42.0), (4, -92.0), (7, -84.0), (11, -30.0), (15, 0.0)],
-    ("R", "elbow"): [(1, 86.0), (4, -6.0), (7, -2.0), (11, 14.0), (15, 0.0)],
-    ("R", "arm_down"): [(4, -14.0), (9, -8.0), (15, 0.0)],
-    ("R", "arm_in"): [(4, 4.0), (15, 0.0)],
-    ("R", "arm_turn"): [(4, 6.0), (15, 0.0)],
-    ("R", "wrist"): [(2, -20.0), (5, 22.0), (9, 6.0), (15, 0.0)],
-    ("L", "swing"): [(2, -58.0), (5, -84.0), (8, -76.0), (12, -26.0), (15, 0.0)],
-    ("L", "elbow"): [(2, 66.0), (5, 2.0), (8, 4.0), (12, 14.0), (15, 0.0)],
-    ("L", "arm_down"): [(5, -20.0), (10, -10.0), (15, 0.0)],
-    ("L", "arm_in"): [(5, 2.0), (15, 0.0)],
-    ("L", "arm_turn"): [(5, 4.0), (15, 0.0)],
-    ("L", "wrist"): [(3, -14.0), (6, 18.0), (10, 4.0), (15, 0.0)],
+    "chest": [(3, 11.0), (6, 6.0), (9, -2.0), (14, 2.0), (24, 0.0)],
+    "twist": [(3, 7.0), (8, -4.0), (13, 2.0), (24, 0.0)],
+    "look": [(3, 2.0), (8, -1.0), (14, 0.5), (24, 0.0)],
+    "nod": [(2, 10.0), (6, -5.0), (10, 2.0), (15, -1.0), (24, 0.0)],
+    "tilt": [(5, -2.0), (12, 1.0), (24, 0.0)],
+    ("R", "swing"): [(1, -42.0), (4, -90.0), (6, -86.0), (8, -74.0), (11, -52.0), (15, -14.0), (18, 7.0), (21, 2.0), (24, 0.0)],
+    ("R", "elbow"): [(1, 84.0), (4, 10.0), (6, 6.0), (8, 28.0), (10, 18.0), (14, 22.0), (19, 6.0), (24, 0.0)],
+    ("R", "arm_down"): [(4, -14.0), (8, -10.0), (13, -4.0), (17, 2.0), (24, 0.0)],
+    ("R", "arm_in"): [(4, 4.0), (9, 6.0), (16, -2.0), (24, 0.0)],
+    ("R", "arm_turn"): [(4, 6.0), (10, 2.0), (24, 0.0)],
+    ("R", "wrist"): [(2, -22.0), (4, 20.0), (6, 26.0), (9, -8.0), (13, 12.0), (17, -4.0), (24, 0.0)],
+    ("L", "swing"): [(2, -58.0), (5, -84.0), (7, -80.0), (9, -70.0), (13, -40.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
+    ("L", "elbow"): [(2, 66.0), (5, 12.0), (7, 9.0), (9, 32.0), (12, 22.0), (16, 26.0), (21, 8.0), (24, 0.0)],
+    ("L", "arm_down"): [(5, -20.0), (9, -14.0), (14, -6.0), (19, 3.0), (24, 0.0)],
+    ("L", "arm_in"): [(5, 2.0), (11, 5.0), (18, -2.0), (24, 0.0)],
+    ("L", "arm_turn"): [(5, 4.0), (12, 1.0), (24, 0.0)],
+    ("L", "wrist"): [(3, -16.0), (5, 16.0), (7, 24.0), (10, -6.0), (15, 10.0), (19, -5.0), (24, 0.0)],
 }
 
 
