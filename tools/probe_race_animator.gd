@@ -1764,8 +1764,11 @@ func _run() -> void:
 	var bow_hand: Vector3 = _bone(skel, "DEF-hand.L") - _bone(skel, CHEST)
 	var string_hand: Vector3 = _bone(skel, "DEF-hand.R") - _bone(skel, CHEST)
 	var ahead_dir: Vector3 = -body.global_basis.z
-	_check(animator.laid_over() == &"shoot" and animator.current_clip() == &"idle",
-		"told to shoot, the shot is laid over the stand (%s over %s)" % [animator.laid_over(), animator.current_clip()])
+	_check(animator.laid_over() == &"shoot" and animator.current_clip() == &"shoot_stance" and animator.in_combat(),
+		"told to shoot standing, he takes up the combat stance and his legs turn under the shot (%s under %s)" % [animator.current_clip(), animator.laid_over()])
+	var hips_z: Vector3 = (skel.global_transform.basis * skel.get_bone_global_pose(skel.find_bone("DEF-spine")).basis).z.normalized()
+	var hips_turned: float = rad_to_deg(acos(clampf(Vector2(hips_z.x, hips_z.z).normalized().dot(Vector2(ahead_dir.x, ahead_dir.z).normalized()), -1.0, 1.0)))
+	_check(hips_turned >= 45.0, "aiming, his hips are turned sideways at least 45 degrees (%.1f)" % hips_turned)
 	_check(bow_hand.dot(ahead_dir) > 0.15 and bow_hand.y > 0.0,
 		"at the release the bow hand is out in front at shoulder height (%.2f m ahead, %.2f m up)" % [bow_hand.dot(ahead_dir), bow_hand.y])
 	_check(string_hand.y > 0.08 and string_hand.dot(ahead_dir) < bow_hand.dot(ahead_dir) - 0.15,
