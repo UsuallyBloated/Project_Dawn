@@ -1,5 +1,7 @@
 # The Haste-Aware Swing Limit and the Cast Relays — 2026-10-30
 
+> **Triage 2026-12-12 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag HL.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Two server-only items from Phase 4 of the housekeeping audit (the client/server line), built
 the night of 10-30 on the deploy branch; a redeploy, no export. **The swing-rate limit reads
 your haste**: the server used to let everyone swing as if fully hasted (a modified client could

@@ -138,6 +138,7 @@ const DISCIPLINE: Dictionary = {
 	"Haste":             "alteration",
 	# Druid / Shaman (new)
 	"Spirit of Wolf":    "alteration",
+	"Enduring Breath":   "alteration",
 	# Bard (new)
 	"Selos' Melody":      "alteration",
 	"Anthem of the Hunt": "alteration",
@@ -341,6 +342,10 @@ const ALL: Array = [
 
 	# ── Druid / Shaman (new) ──────────────────────────────────────────────────────
 	{"name": "Spirit of Wolf", "desc": "Calls the spirit of the wolf to guide your steps, increasing movement speed by 40%.", "mana_cost": 25.0, "cast_time": 1.0, "cooldown": 5.0, "base_damage": 0.0, "damage_type": "SPIRIT", "target_type": "ALLY", "heal_amount": 0.0, "move_speed_mult": 1.4, "move_speed_duration": 60.0, "min_level": 12, "classes": ["Druid", "Shaman"]},
+	# EverQuest's Enduring Breath (Allakhazam's raw data for spell 86): the
+	# bearer needs no air for 18 minutes at level 6 to 27 at level 9 (180 s a
+	# level of the caster, 1,620 s at most). No Fish Scales: no reagents yet.
+	{"name": "Enduring Breath", "desc": "Removes your target's need to breathe for 3 minutes for every level of the caster, up to 27 minutes.", "mana_cost": 35.0, "cast_time": 4.0, "cooldown": 1.5, "base_damage": 0.0, "damage_type": "SPIRIT", "target_type": "ALLY", "heal_amount": 0.0, "water_breathing_duration": 1620.0, "water_breathing_per_level": 180.0, "min_level": 6, "classes": ["Druid", "Shaman", "Enchanter", "Ranger", "Beast Master"], "class_min_levels": {"Druid": 6, "Shaman": 12, "Enchanter": 12, "Ranger": 20, "Beast Master": 25}},
 
 	# ── Bard (new) ────────────────────────────────────────────────────────────────
 	# Bard songs (the rework of 2026-10-20, classic EQ's rules): a 3 s sing,

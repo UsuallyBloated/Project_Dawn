@@ -1,5 +1,7 @@
 # Wandering Wildlife Playtest Checklist — 2026-11-16
 
+> **Triage 2026-12-12 (the door plan).** 3 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag WW.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Animals now wander the ground between the camps (design: `docs/design/wandering_wildlife.md`):
 70 by day in five level bands, 14 more at night. They walk short legs and pause, notice you as
 they pass, fight with the AI every mob has, and go home to where the fight began. Wolves travel
@@ -29,9 +31,9 @@ journal anchors: `wandering wildlife` (at world start), `world health` (tick tim
 minute), `enemy position fan`, `charm dropped for a new pet`, `kill credit granted`.
 
 ## Setup
-- [ ] Server redeployed; boot line reads `roamers=on` and `dev_cmds=false`. notes:
-- [ ] The `wandering wildlife` line at world start reads `slots=66 animals=84` (the share of the plate about 51%). notes:
-- [ ] One GM account and, for sections 5 and 9, a second seat. notes:
+- [-] Server redeployed; boot line reads `roamers=on` and `dev_cmds=false`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] The `wandering wildlife` line at world start reads `slots=66 animals=84` (the share of the plate about 51%). notes: triage 2026-12-12: COVERED, the 2026-12-11 boot line: wandering wildlife roamers=on slots=66 animals=84.
+- [-] One GM account and, for sections 5 and 9, a second seat. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 > **Known gotcha:** the animals only walk while somebody is in the world, and you only see one
 > walking when you are within view of it (120 to 240 m). An empty meadow at first glance is

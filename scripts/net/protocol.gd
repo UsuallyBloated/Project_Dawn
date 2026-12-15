@@ -26,7 +26,10 @@ extends RefCounted
 # tors, and knows nothing of swimming, breath or poses.
 # 0.5.1 with every solid in a body's way stood on (2026-12-11): a 0.5.0 build
 # stops at a barrel, a crate or a wall the server stands the body on.
-const CLIENT_VERSION := "0.5.1"
+# 0.6.0 with the Coldrun across the zone, the town on its 10 m rise and the
+# Great Tor (2026-12-14): a 0.5.1 build draws the town under the server's and
+# no river, gorge, pools or Great Tor.
+const CLIENT_VERSION := "0.6.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

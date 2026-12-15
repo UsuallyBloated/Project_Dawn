@@ -11,6 +11,8 @@ signal lich_form_changed(active: bool)
 signal haste_changed
 signal primary_stat_buff_changed
 signal damage_shield_applied(amount: int, buff_name: String)
+# Water breathing (Enduring Breath) began or ended on the local player.
+signal water_breathing_changed(active: bool)
 
 var _absorb_hp: float = 0.0
 # Most recent absorb source name (spell or skill). Used by
@@ -41,6 +43,9 @@ var _stat_buff: Dictionary = {}
 var _primary_stat_buffs: Array = []
 # {amount, remaining, buff_name}
 var _damage_shield: Dictionary = {}
+# Water breathing (Enduring Breath): {buff_name, remaining}. Only ever filled
+# from the server's buff snapshot; the server is what lets the bearer breathe.
+var _water_breathing: Dictionary = {}
 # stealth state
 var _stealth_remaining: float = 0.0
 # Lich Form
@@ -154,6 +159,16 @@ func add_damage_shield(amount: float, duration: float, buff_name: String) -> voi
 
 func get_damage_shield_amount() -> float:
 	return _damage_shield.get("amount", 0.0)
+
+func add_water_breathing(duration: float, buff_name: String) -> void:
+	var was := not _water_breathing.is_empty()
+	_water_breathing = {"buff_name": buff_name, "remaining": duration}
+	if not was:
+		water_breathing_changed.emit(true)
+	buffs_changed.emit()
+
+func get_water_breathing() -> Dictionary:
+	return _water_breathing
 
 func get_damage_shield() -> Dictionary:
 	return _damage_shield
@@ -295,6 +310,14 @@ func reconcile_with_server_snapshot(names: PackedStringArray, durations: PackedF
 			changed = true
 		else:
 			_speed_buff.remaining = server_remaining[nm]
+	if not _water_breathing.is_empty():
+		var nm: String = _water_breathing.get("buff_name", "")
+		if not server_remaining.has(nm):
+			_water_breathing.clear()
+			water_breathing_changed.emit(false)
+			changed = true
+		else:
+			_water_breathing.remaining = server_remaining[nm]
 	if not _haste_buff.is_empty():
 		var nm: String = _haste_buff.get("buff_name", "")
 		if not server_remaining.has(nm):
@@ -427,6 +450,8 @@ func _is_buff_locally_tracked(nm: String) -> bool:
 		return true
 	if _damage_shield.get("buff_name", "") == nm:
 		return true
+	if _water_breathing.get("buff_name", "") == nm:
+		return true
 	if _absorb_source == nm:
 		return true
 	return false
@@ -453,6 +478,10 @@ func _reconstruct_buff_from_spell(spell: SpellData, remaining: float) -> bool:
 		did = true
 	if spell.haste_amount > 0.0 and spell.haste_duration > 0.0 and _haste_buff.is_empty():
 		add_haste_buff(spell.haste_amount, remaining, spell.spell_name)
+		did = true
+	if spell.water_breathing_duration > 0.0 and _water_breathing.is_empty():
+		_water_breathing = {"buff_name": spell.spell_name, "remaining": remaining}
+		water_breathing_changed.emit(true)
 		did = true
 	if spell.move_speed_mult > 0.0 and spell.move_speed_duration > 0.0 and _speed_buff.is_empty():
 		add_speed_buff(spell.move_speed_mult, remaining, spell.spell_name)
@@ -484,6 +513,9 @@ func clear_all() -> void:
 	_haste_buff.clear()
 	_stat_buff.clear()
 	_damage_shield.clear()
+	if not _water_breathing.is_empty():
+		_water_breathing.clear()
+		water_breathing_changed.emit(false)
 	if not _primary_stat_buffs.is_empty():
 		var pstat_names: Array = []
 		for b in _primary_stat_buffs:
@@ -512,6 +544,7 @@ func _process(delta: float) -> void:
 	_tick_timed_buff(_speed_buff, delta)
 	_tick_timed_buff(_mp_regen_buff, delta)
 	_tick_timed_buff(_damage_shield, delta)
+	_tick_timed_buff(_water_breathing, delta)
 	if not _haste_buff.is_empty():
 		_haste_buff.remaining -= delta
 		if _haste_buff.remaining <= 0.0:

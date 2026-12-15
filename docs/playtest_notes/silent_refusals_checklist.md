@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Row 35 needs a forged client: the SELL list leaves out anything with no vendor value (`vendor_window.gd`). Row 68's request was answered 2026-08-24 (the out-of-range refusals log at info) and the cast refusals were rebuilt as a pre-flight on 2026-10-02.
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason; no row of this sheet is left for the door.
+
 Verifies that when the server refuses an action, it **says so**. Follows the audit prompted by the
 2026-08-21 vendor report ("player can buy from the merchant when their inventory is full, the item
 appears to disappear").
@@ -34,7 +36,7 @@ Refusals appear as a plain line in your chat window, with no speaker.
 - [x] **Try to buy with too little coin** → "You can't afford that." notes: I don't see a message that says "You can't afford that."  BUT  the buy button is greyed out and disabled, which is equally awesome.  good work.
 - [-] **Sell from an equipped slot** → "Take it off before selling it." notes: Equipped items are not listed in the "Sell" tab.  This is fine like this.  nice work.
 - [x] **Sell a bag with items in it** → "Empty the bag before selling it." notes:
-- [ ] **Sell something worthless** (no vendor value) → "The merchant won't take that." notes:
+- [-] **Sell something worthless** (no vendor value) → "The merchant won't take that." notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 - [x] **A normal buy and a normal sell still work exactly as before.** notes:
 
 ## 2 — Spells (the worst of the audit)
@@ -67,7 +69,7 @@ classes are not implemented.
 
 - [x] **Melee, looting, banking, grouping all behave as before.** notes:
 - [x] **No refusal text appears during ordinary successful play.** notes:
-- [ ] `server.log` still shows the matching `rejected` lines for anything you saw. notes: Please look into this for me.
+- [-] `server.log` still shows the matching `rejected` lines for anything you saw. notes: Please look into this for me. triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 
 ---
 

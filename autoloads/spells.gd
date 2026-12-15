@@ -587,6 +587,8 @@ func _load_spells() -> void:
 		s.port_is_group  = d.get("port_is_group", false)
 		s.move_speed_mult     = d.get("move_speed_mult", 0.0)
 		s.move_speed_duration = d.get("move_speed_duration", 0.0)
+		s.water_breathing_duration = d.get("water_breathing_duration", 0.0)
+		s.water_breathing_per_level = d.get("water_breathing_per_level", 0.0)
 		s.mp_regen_hps        = d.get("mp_regen_hps", 0.0)
 		s.mp_regen_duration   = d.get("mp_regen_duration", 0.0)
 		s.haste_amount        = d.get("haste_amount", 0.0)

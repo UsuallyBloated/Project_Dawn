@@ -317,7 +317,10 @@ alone) and draws a bar; nothing it sends changes its air, its drowning or its Sw
 swimmer's speed and air are what the server's score gives). A body that leaves the world
 under water lingers and goes on breathing like any other; when it comes back it is where it
 was, at its depth, with the air it left with (kept in the server's memory by character; a
-restart forgets it, with everyone out of the world). The dead hold no breath and are hurt no
+restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
+buff the server puts on and the server reads: its bearer breathes under water as above it,
+for as long as the server's own buff lasts (by the caster's level); the client only shows it.
+The dead hold no breath and are hurt no
 more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
 held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
 would have been a full breath for the price of a login.
@@ -330,7 +333,9 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_body_that_dies_afloat_leaves_its_corpse_on_the_bed`,
 `a_body_that_leaves_under_water_comes_back_as_it_left`,
 `a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
-`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`, and the walk soak, which keeps
+`a_racial_start_above_the_cap_stands_and_waits_for_the_cap`,
+`water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
+`enduring_breath_lets_a_diver_stay_under`, and the walk soak, which keeps
 its own book of every body's air
 
 ### A9. What other players see a character doing is the server's, and it moves nothing
@@ -387,7 +392,10 @@ underside is above a body's head is walked or swum under, and a top over the hea
 rising body there. The jump is the server's: the client's flag asks for one, and the server
 takes it only from a body standing on its footing (the ground or a top), not afloat, flying,
 dead, rooted, stunned or mezzed, at `JUMP_SPEED` (7 m/s) against the fall's gravity, so it
-rises about 1.2 m whatever the client says, and a fall counts from the top of the jump. Every
+rises about 1.2 m whatever the client says, and a fall counts from the top of the jump. Only
+a jump the server took is shown to the players in view (`PlayerJumped`, at most one a half
+second); one it turned down is shown to nobody (before 2026-12-12 a refused jump still sent
+the cue, so peers saw a hop that never happened). Every
 top built to be stood on is reachable from walkable ground and not in the last band a jump
 barely reaches; every top can be left again and is out of the water
 (`tools/check_standables.gd`); no jumper gets out of the zone or onto ground it could not
@@ -408,6 +416,8 @@ Held by: `a_step_is_stepped_onto_and_a_block_or_a_rock_is_a_wall`,
 `a_body_jumps_onto_a_block_and_lands_on_it_for_nothing`,
 `no_jump_reaches_a_block_higher_than_a_jump`,
 `a_jump_is_taken_only_from_a_footing_and_a_fall_counts_from_its_top`,
+`a_jump_is_asked_on_the_rising_edge_and_relayed_only_when_taken`,
+`a_jump_reaches_the_players_nearby_once_and_moves_nobody`,
 `a_body_walks_under_a_bridge_and_a_jump_under_it_stops_at_its_underside`,
 `nobody_jumps_out_of_the_zone`, `a_step_bent_onto_a_top_stands_on_it` (a step bent along a
 hillside onto a top stands on it), `a_step_up_under_a_deck_stops_before_the_head_meets_it`
@@ -487,15 +497,37 @@ A mob or a pet is stopped by the same solids as a player, at the same body radiu
 is nowhere a player fits and a mob does not. A mob held at a wall tries to walk round it;
 while its steps are not going as aimed, past a second's grace, it takes no damage, and after
 eight seconds with no way found it gives up on that target (the rule for a mob below a
-cliff, A5). A tree on the way costs it a step aside and never makes it immune. Why: a wall
-with a gap too narrow for a mob, or a spot a mob pushes at forever, is a place to kill from
-in safety.
+cliff, A5). A tree on the way costs it a step aside and never makes it immune. Only a step
+with the whole way to its target open counts toward the clear second that ends a mob's being
+held; a glance never does. So a mob circling a crate or a roof whose top holds its target
+gives up after eight seconds, walks home and heals, whatever it lost meanwhile (before
+2026-12-12 it swung wide at each corner, ran back in clear and started over, circled for
+good, and could be chipped down from the top at no risk). A step aimed (nearly) straight up
+or down at its target is held too: a mob under a bridge or an arch its target stands on can
+get no closer, and before 2026-12-12 it stood there for good, neither evading nor giving up,
+open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
+step high slides clear of that top's side, or does not step: left overlapping it, its next
+step began inside a solid and the placement search shoved it metres in a tick (the soak's
+second find), and that slide must leave it a real step's worth further along its aim or
+the step is held: a mob beside a crate a step over its spot, the ground falling away toward
+it, was slid back where it began (or round a loop of a few steps) and stood there for good
+(the fuzzer's finds, 2026-12-12). A stuck clock cleared by coming a metre closer leaves a
+mark, and one that starts again on the same target within eight seconds counts progress from
+that mark: a mob held along a wall that worked a metre closer, drifted back out and was held
+again cleared its clock every five-second lap and never gave up (the fuzzer's third find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
-`a_mob_in_a_dead_end_evades_and_gives_up`
+`a_mob_in_a_dead_end_evades_and_gives_up`,
+`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`,
+`a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`,
+`random_chases_never_break_the_rules_of_a_fight_with_a_mob` (the mob soak: random chases on
+random grounds with perches, bridges and water, every tick held to where a mob may be, its
+reach, and a chase and a walk home that end; fuzz target `mob_chase`,
+`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again)
 
 ## Client and server agree
 

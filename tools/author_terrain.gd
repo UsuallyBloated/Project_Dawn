@@ -312,8 +312,17 @@ static func river_points(f: Dictionary) -> PackedVector2Array:
 	return out
 
 
-# The nearest point of a river's line to p: its distance, and the level and the
-# bed's depth there, interpolated along the segment it falls on; and "high", the
+# A river's bank blend at its point i: "blends" when it has them (a gorge's
+# walls are a short blend), else its one "blend".
+static func _river_blend(f: Dictionary, i: int) -> float:
+	var blends: Array = f.get("blends", [])
+	if i < blends.size():
+		return float(blends[i])
+	return float(f.get("blend", 20.0))
+
+
+# The nearest point of a river's line to p: its distance, and the level, the
+# bed's depth and the bank's blend there, interpolated along the segment it falls on; and "high", the
 # highest level at the nearest point of any segment within `bank_reach` of p (a
 # bank beside a chute must clear the stretch above it as well as the one below).
 static func _river_nearest(f: Dictionary, p: Vector2, bank_reach: float) -> Dictionary:
@@ -334,6 +343,7 @@ static func _river_nearest(f: Dictionary, p: Vector2, bank_reach: float) -> Dict
 				"off": off,
 				"level": level,
 				"depth": lerpf(float(depths[i]), float(depths[i + 1]), t),
+				"blend": lerpf(_river_blend(f, i), _river_blend(f, i + 1), t),
 			}
 	best["high"] = maxf(high, float(best["level"]))
 	return best
@@ -345,14 +355,16 @@ static func _river_nearest(f: Dictionary, p: Vector2, bank_reach: float) -> Dict
 # and low ground is banked up; past the edge the bank blends back into the
 # ground over `blend`, never lower than just over the level while within the
 # river's reach (the water must stop at its banks, not run out over low
-# ground). Inside a lake's shore the channel only deepens the ground: the lake's
+# ground). The blend can vary along the line ("blends", one a point): a short
+# one where the river runs deep in the ground cuts a gorge with walls of rock
+# (faces), a long one a valley. Inside a lake's shore the channel only deepens the ground: the lake's
 # bed and the river's mouth meet with no wall between. The water itself is
 # drawn by the client from data/zone_layout.gd RIVERS.
 static func _river_height(f: Dictionary, features: Dictionary, p: Vector2, ground: float) -> float:
 	var half := float(f["width"]) * 0.5
 	var bank_reach := half * Layout.RIVER_REACH + RIVER_EDGE_MARGIN
 	var near := _river_nearest(f, p, bank_reach)
-	var blend: float = f.get("blend", 20.0)
+	var blend: float = near["blend"]
 	var off: float = near["off"]
 	if off >= half + blend:
 		return ground
@@ -887,18 +899,21 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 		print("  %-4s %-28s (%7.1f, %7.1f)  ground %6.1f m, steepest %4.1f deg" % [
 			"FAIL" if bad else "ok", c["name"], p.x, p.y, Exporter.ground_at(terrain, p.x, p.y), steep])
 
+	# Every NPC stands in the town, on its level.
 	print("\nNPCs:")
 	for n in npcs:
 		var p: Vector2 = n["pos"]
 		var steep := Exporter.slope_deg_at(terrain, p.x, p.y)
 		var h := Exporter.ground_at(terrain, p.x, p.y)
-		var bad := steep > FLOOR_MAX_ANGLE_DEG or absf(h - float(terrain["floor_y"])) > FLAT_EPSILON
+		var on_level := float(terrain["floor_y"]) + float(features.get("town_level", 0.0))
+		var bad := steep > FLOOR_MAX_ANGLE_DEG or absf(h - on_level) > FLAT_EPSILON
 		if bad:
 			fails += 1
 		print("  %-4s %-28s (%7.1f, %7.1f)  ground %6.1f m, steepest %4.1f deg" % ["FAIL" if bad else "ok", n["name"], p.x, p.y, h, steep])
 
-	# The town, every other metre: all at the floor.
+	# The town, every other metre: all level, at town_level over the floor.
 	var town_radius := int(features.get("town_flat_radius", DEFAULT_TOWN_FLAT_RADIUS))
+	var town_level: float = features.get("town_level", 0.0)
 	var town_bad := 0
 	var town_points := 0
 	for ix in range(-town_radius, town_radius + 1, 2):
@@ -906,12 +921,13 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 			if Vector2(ix, iz).length() > town_radius:
 				continue
 			town_points += 1
-			if not _flat_at(terrain, Vector2(origin.x + ix, origin.z + iz)):
+			if not _flat_at(terrain, Vector2(origin.x + ix, origin.z + iz), town_level):
 				town_bad += 1
-	if town_bad > 0:
+	if town_bad > 0 or not is_equal_approx(town_level, Layout.TOWN_LEVEL):
 		fails += 1
-	print("\n  %-4s the town (radius %d m): %d of %d points off the floor" % [
-		"FAIL" if town_bad > 0 else "ok", town_radius, town_bad, town_points])
+	print("\n  %-4s the town (radius %d m): %d of %d points off its level (%.1f m; ZoneLayout.TOWN_LEVEL %.1f)" % [
+		"FAIL" if town_bad > 0 or not is_equal_approx(town_level, Layout.TOWN_LEVEL) else "ok",
+		town_radius, town_bad, town_points, town_level, Layout.TOWN_LEVEL])
 
 	print("\nRoutes from the town, the straight line to each camp's first spawn, every metre (WARN past %d degrees):" % int(ROUTE_WARN_DEG))
 	var seen := {}
@@ -1563,8 +1579,8 @@ static func _corner_neighbours(which: int) -> Array:
 	return out
 
 
-static func _flat_at(terrain: Dictionary, p: Vector2) -> bool:
-	return absf(Exporter.ground_at(terrain, p.x, p.y) - float(terrain["floor_y"])) <= FLAT_EPSILON \
+static func _flat_at(terrain: Dictionary, p: Vector2, level: float = 0.0) -> bool:
+	return absf(Exporter.ground_at(terrain, p.x, p.y) - float(terrain["floor_y"]) - level) <= FLAT_EPSILON \
 		and Exporter.slope_deg_at(terrain, p.x, p.y) <= FLAT_EPSILON
 
 

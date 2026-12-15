@@ -287,8 +287,11 @@ static func built_standable(world: Node) -> Dictionary:
 	return out
 
 
+# The top to the millimetre the bake snaps it to: rounded to centimetres, a
+# top snapped to a .xx5 read back from the file's 32-bit floats rounds the
+# other way (63.525 is stored as 63.525001), and the piece no longer matched.
 static func built_key(top: float, mid: Vector2) -> String:
-	return "%.2f %.1f %.1f" % [top, mid.x, mid.y]
+	return "%.3f %.1f %.1f" % [top, mid.x, mid.y]
 
 
 # The floor a solid with outline `hull`, underside `base` and top `top` rests

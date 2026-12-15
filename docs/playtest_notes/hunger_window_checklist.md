@@ -1,5 +1,7 @@
 # Hunger Window Playtest Checklist — 2026-10-13
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag HW.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The hunger window (`docs/design/food_and_water.md` §8): a small panel below your character's
 information bar with a Food and a Water bar, fed by the server; plus EQ's eating emote for the
 people around you. **Rides the Oct 22 bump day** (PD_W0028): it needs the server redeployed from
@@ -36,10 +38,10 @@ edit today; to start hungry, use `set_char_appetite`'s SQL on a copy, or just pl
 
 ## 3 — The emote (two seats)
 
-- [ ] **Seat B stands beside seat A; A eats by hand** → B's chat shows `Chomp, chomp, chomp... <A> takes a bite from a Bread Loaf.` A does not see that line, only "You eat a Bread Loaf." notes:
+- [-] **Seat B stands beside seat A; A eats by hand** → B's chat shows `Chomp, chomp, chomp... <A> takes a bite from a Bread Loaf.` A does not see that line, only "You eat a Bread Loaf." notes: triage 2026-12-12: COVERED, say_range_checklist.md row 21 (2026-10-29): the partner saw 'Chomp, chomp, chomp...'.
 - [ ] **A drinks** → B sees the `Glug, glug, glug...` line. notes:
 - [ ] **A auto-eats** (runs out with bread in the bags) → B sees the emote for that too. notes:
-- [ ] **B walks two cells away (over 120 m) and A eats** → B sees nothing. notes:
+- [-] **B walks two cells away (over 120 m) and A eats** → B sees nothing. notes: triage 2026-12-12: SUPERSEDED, the emote reaches the say range (50 m) since 2026-10-27; say_range row 21 and two_hander_jump_reach_cast_bar row 50 passed it at 60 m.
 - [ ] **B's own bars never move when A eats** → the window is yours alone. notes:
 
 ## 4 — Death and stage changes

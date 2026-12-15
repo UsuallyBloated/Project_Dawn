@@ -8,12 +8,18 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **December 2026 build.** New this time: **cliffs and big rocks** across the meadows,
+> **Mid-December 2026 build.** New this time: the town stands on a rise, and **the Coldrun**
+> runs the length of the zone, from the north door through the Greywood, down a **gorge**
+> beside the north road's pass, and past the town into the Town Mere. **Three bridges** cross
+> the rivers, and **the Great Tor**, south-east of the town, is a climb of more than a hundred
+> metres. Druids, Shamans, Enchanters, Rangers and Beast Masters get **Enduring Breath**.
+> The previous build is refused at login; this one is needed.
+>
+> **Early December 2026 build.** New then: **cliffs and big rocks** across the meadows,
 > **water you can swim in** (two lakes and a river with a current), a **bridge** and two
 > **lookout tors** you can climb (you can jump onto anything solid now: crates, barrels,
 > walls, rocks), other
 > players drawn **sitting, crouching and swimming**, and falls that hurt by their height.
-> The previous build is refused at login; this one is needed.
 >
 > **November 2026 build.** The world was rebuilt on 2026-10-25 and every account made
 > before that day was erased with it; anything registered since still exists. If your
@@ -128,8 +134,10 @@ This is the single biggest thing to know before you play.
   a house says `You cannot see your target.` and costs nothing, so step to one side. **Anything
   solid can be stood on**: jump onto a crate, a barrel, a wall, a rock or a cart, and climb
   taller things one onto the next. You stand level with the top, even on a rounded rock. Tree
-  tops are not solid; you pass through them. Some things are built to be climbed: the bridge over the Coldrun (`/loc` 693, -1260; you can also walk or swim under
-  it), the two lookout tors, eleven tiers of rock to climb a jump or a step at a time (`/loc`
+  tops are not solid; you pass through them. Some things are built to be climbed: three bridges (the Tarn Bridge on the north road,
+  `/loc` 340, -85; the covered Barrow Bridge on the west track, `/loc` -21, 125; the Eastrun's
+  humpback, `/loc` 693, -1260; you can also swim under each, between its piers), the Great Tor
+  (`/loc` -580, -1000), a stack of ledges more than a hundred metres high, the two lookout tors, eleven tiers of rock to climb a jump or a step at a time (`/loc`
   292, -226 and 228, 414), the Ossuary's dais, and the steps at the Wraith Gate and the
   Broken Crypt. You step up half a metre without jumping; a jump lifts you a little over a
   metre. Monsters are stopped by
@@ -151,8 +159,14 @@ This is the single biggest thing to know before you play.
   which it does by swimming). When the air is gone you drown, a little at first and then
   fast, so come up. Monsters do not follow you into deep water and cannot be hurt from it.
   A fall into deep water costs nothing. You cannot sit, rest or `/camp` afloat. **The
-  Coldrun**, a river east of the town, runs into Coldrun Mere (`/loc` 732, -1160); its current
-  carries a swimmer downstream (not someone wading), and you can always swim against it, slowly.
+  Eastrun**, a river east of the town, runs into Coldrun Mere (`/loc` 732, -1160). **The
+  Coldrun** runs the length of the zone: from the north door through the Greywood, down a
+  gorge on the west side of the pass (the north road runs along its lip; a fall into the gorge
+  lands on its dry bank, not the water, and can kill), to the Meeting Pool (`/loc` 350, 60) and
+  past the town to the Town Mere (`/loc` -275, 110). A river's current carries a swimmer
+  downstream (not someone wading), and you can always swim against it, slowly. **Enduring
+  Breath** (Druid 6, Shaman and Enchanter 12, Ranger 20, Beast Master 25) lets you, or a friend
+  you cast it on, breathe under water for up to 27 minutes.
 - **Other players are drawn as they are**: sitting, crouching, swimming, flying (a GM), or
   lying still when they feign death.
 

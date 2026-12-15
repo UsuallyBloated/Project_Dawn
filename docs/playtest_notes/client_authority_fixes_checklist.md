@@ -1,5 +1,7 @@
 # Client-Authority Fixes Playtest Checklist — 2026-10-19
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag CA.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The first three fixes from the client-authority audit (`docs/security/client_authority_audit_2026_10_19.md`;
 the rule, user 2026-10-19: "Events happening on the client are a no-go"). Each moves something
 the client used to decide onto the server.
@@ -14,8 +16,8 @@ Diagnostics: a GM's Test Panel hit lands in the GM action log (`admin_report`, `
 crits show as crit hits in the combat log; carry weight shows on the character sheet.
 
 ## Setup
-- [ ] For §1 and §3: the server redeployed at `b81da60` or later (`build=` on the boot line)
-- [ ] For §2: the Oct 22 redeploy and export (after `feat/server-speed` is merged)
+- [-] For §1 and §3: the server redeployed at `b81da60` or later (`build=` on the boot line) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] For §2: the Oct 22 redeploy and export (after `feat/server-speed` is merged) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 - [x] A GM account; for §1 a second seat (two-boxing works)
 
 ## 1 — Fake hits are GM-only

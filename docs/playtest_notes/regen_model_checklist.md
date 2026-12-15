@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: re-run, optional, one seat.** Row 60 is still open (its Skills-tab half: a Warrior's Meditate stays 0; the MP half cannot be seen, since the pure melee hold a token 20 mana nothing spends); planner row v55. Row 50 is stale: the server logs no line for a meditate gain, and rows 44 and 54 showed the server owns it. Row 73 was redesigned: since 2026-10-14 a hit stands you; its successors are `seated_combat_checklist.md` rows 34 and 41, which the planner schedules.
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag RG.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 Verifies the classic-EQ regen rewrite (`docs/design/regen_model.md`): flat per-6s-tick rates by
 level bracket + posture, the Troll HP bonus, and the new **Meditate** casting skill (server-trained
 while sitting, scales sitting MP). Commit (a) flat rates was already playtested and felt good; this
@@ -49,7 +51,7 @@ The skill only advances while **sitting, out of combat, with MP below max** (act
   notes:
 - [x] **As Meditate climbs, seated MP/tick increases** (crosses 3/tick at meditate 12, 4 at 24, …).
   notes:
-- [ ] **`server.log` shows the server-side gains** (grep `meditate`) — training is server-owned,
+- [-] **`server.log` shows the server-side gains** (grep `meditate`) — training is server-owned, notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage: the server logs no line for a meditate gain.
   not client-claimed. notes:
 
 ## 3 — Meditate persists + syncs
@@ -72,7 +74,7 @@ The skill only advances while **sitting, out of combat, with MP below max** (act
 - [-] **Sit** → stamina still ~10/tick (posture makes no difference). notes: I'm not sure what costs Stamina at the moment. triage 2026-10-12: RETIRED, skill stamina is client-local; nothing to observe.
 
 ## 7 — Combat gate (regression: attack-while-seated fix intact)
-- [ ] **Sit, then take or deal damage** → for the next ~6s seated HP/MP regen is suppressed to the
+- [-] **Sit, then take or deal damage** → for the next ~6s seated HP/MP regen is suppressed to the notes: triage 2026-12-12: SUPERSEDED, a hit stands you since 2026-10-14 (the 2026-11-01 triage); seated_combat_checklist.md rows 34 and 41 are its successors.
   standing rate. notes:
 - [x] **6s after the last hit, still seated** → seated (fast) regen resumes. notes: Can't tell if this works.  6s tick seems to persist at normal pace regardless of incoming damage.
 

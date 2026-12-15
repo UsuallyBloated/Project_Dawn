@@ -16,6 +16,10 @@ extends SceneTree
 # JUMP_REACH above it), dropping to any floor below, with every point between
 # free at the higher of the two floors.
 #
+# The Great Tor (ZoneLayout.GREAT_TOR) is walked the same way on a coarser
+# grid (GREAT_GRID, a body's move up to GREAT_MOVE_CELLS of it), over a square
+# round all its tops: it is too broad for the small tors' grid in good time.
+#
 # Run from the client repo root:
 #   godot --headless --path . -s tools/check_tor_climb.gd
 # Exit code 1 when a tor has a top no walk reaches.
@@ -35,11 +39,22 @@ const TOR_TOPS_WITHIN := 16.0
 # a body some 3.5 m).
 const MOVE_CELLS := 4
 
+# The Great Tor's grid and longest move: half a metre, and a metre.
+const GREAT_GRID := 0.5
+const GREAT_MOVE_CELLS := 2
+# Past its widest top, the ground walked round the Great Tor.
+const GREAT_MARGIN := 8.0
+# The Great Tor's tops are looked for this far from its middle.
+const GREAT_TOPS_WITHIN := 260.0
+
 var _o: ZoneObstacles
 var _terrain: Dictionary
 var _ground := {}
 # The tops built standable (ZoneObstacleBake.built_standable).
 var _built: Dictionary = {}
+# The square being walked: its half side and its grid.
+var _half := HALF
+var _grid := GRID
 
 
 func _initialize() -> void:
@@ -63,16 +78,23 @@ func _run() -> void:
 	var fails := 0
 	var n := 0
 	for at in ZoneLayout.LOOKOUT_TORS:
-		fails += _climb(n, ZoneLayout.to_world_xz(at))
+		fails += _climb(n, ZoneLayout.to_world_xz(at), TOR_TOPS_WITHIN, HALF, GRID, MOVE_CELLS)
 		n += 1
+	var great := ZoneLayout.to_world_xz(ZoneLayout.GREAT_TOR)
+	var half := 0.0
+	for i in _built_tops(great, GREAT_TOPS_WITHIN):
+		for q in _o.corners_of(i):
+			half = maxf(half, maxf(absf(q.x - great.x), absf(q.y - great.y)))
+	fails += _climb(n, great, GREAT_TOPS_WITHIN, half + GREAT_MARGIN, GREAT_GRID, GREAT_MOVE_CELLS)
+	n += 1
 	print("%d tor(s) climbed, %d failure(s)" % [n, fails])
 	quit(1 if fails > 0 else 0)
 
 
-func _climb(n: int, c: Vector2) -> int:
-	_ground.clear()
+# The standable tops built standable within `within` of `c`.
+func _built_tops(c: Vector2, within: float) -> Array[int]:
 	var tops: Array[int] = []
-	for i in _o.walk_near(c, TOR_TOPS_WITHIN):
+	for i in _o.walk_near(c, within):
 		if _o.flags_of(i) & ZoneObstacles.FLAG_STAND == 0:
 			continue
 		var mid := Vector2.ZERO
@@ -80,9 +102,20 @@ func _climb(n: int, c: Vector2) -> int:
 		for q in corners:
 			mid += q
 		mid /= corners.size()
-		if mid.distance_to(c) <= TOR_TOPS_WITHIN and _built.has(ZoneObstacleBake.built_key(_o.top_of(i), mid)):
+		if mid.distance_to(c) <= within and _built.has(ZoneObstacleBake.built_key(_o.top_of(i), mid)):
 			tops.append(i)
-	var size := int(round(2.0 * HALF / GRID)) + 1
+	return tops
+
+
+func _climb(n: int, c: Vector2, within: float, half: float, grid: float, move_cells: int) -> int:
+	_ground.clear()
+	_half = half
+	_grid = grid
+	var tops := _built_tops(c, within)
+	var is_top := {}
+	for i in tops:
+		is_top[i] = true
+	var size := int(round(2.0 * half / grid)) + 1
 	var seen := {}
 	var queue: Array = []
 	for gx in size:
@@ -104,14 +137,14 @@ func _climb(n: int, c: Vector2) -> int:
 		var f: float = node[2]
 		highest = maxf(highest, f)
 		var p := _point(c, gx, gz)
-		for i in tops:
-			if absf(_o.top_of(i) - f) < 0.001 and _o._holds(i, p):
+		for i in _o.walk_near(p, 0.0):
+			if is_top.has(i) and absf(_o.top_of(i) - f) < 0.001 and _o._holds(i, p):
 				reached[i] = true
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
 				if dx == 0 and dz == 0:
 					continue
-				for reach in range(1, MOVE_CELLS + 1):
+				for reach in range(1, move_cells + 1):
 					var nx: int = gx + dx * reach
 					var nz: int = gz + dz * reach
 					if nx < 0 or nz < 0 or nx >= size or nz >= size:
@@ -144,7 +177,7 @@ func _climb(n: int, c: Vector2) -> int:
 
 
 func _point(c: Vector2, gx: int, gz: int) -> Vector2:
-	return c + Vector2(gx * GRID - HALF, gz * GRID - HALF)
+	return c + Vector2(gx * _grid - _half, gz * _grid - _half)
 
 
 func _ground_at(gx: int, gz: int, q: Vector2) -> float:

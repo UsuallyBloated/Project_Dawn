@@ -1,5 +1,7 @@
 # Seated Combat Playtest Checklist — 2026-10-14
 
+> **Triage 2026-12-12 (the door plan).** 6 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag SC.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The classic EQ seated-combat rule (user call 2026-10-14, both halves as Project 1999 and
 EQEmu keep them): **a hit on a sitting player cannot miss and lands for the most the attacker
 can do, with no armor taken off; and any damage stands you up.** Sitting near a mob is now
@@ -20,9 +22,9 @@ seated hit reads as the larger, unmitigated number every time. `/camp` is the se
 for "does the server think I sit": it is refused outright when the server has stood you.
 
 ## Setup
-- [ ] Server redeployed at `d4f6b47` or later (`build=` on the boot line)
-- [ ] For §3, the next export (built from this checklist's commit or later)
-- [ ] A character wearing some armor (any piece with AC), near a low mob it can survive
+- [-] Server redeployed at `d4f6b47` or later (`build=` on the boot line) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] For §3, the next export (built from this checklist's commit or later) notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A character wearing some armor (any piece with AC), near a low mob it can survive notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — A seated target takes the max
 - [ ] **Stand and let a low mob hit you three or four times** → the hit numbers in chat are the mob's swing less your armor; note the number. notes:
@@ -43,10 +45,10 @@ for "does the server think I sit": it is refused outright when the server has st
 - [ ] **Sit, get hit for 0 (an absorb rune eating the whole hit)** → you stay seated (no damage was taken). notes:
 
 ## 4 — Regression: nearby behavior unchanged
-- [ ] **Standing melee, PvP and mob** → hit numbers vary across the band and armor still mitigates, as before. notes:
-- [ ] **Sit out of combat for a minute** → the seated regen bonus still runs; nothing stands you. notes:
+- [-] **Standing melee, PvP and mob** → hit numbers vary across the band and armor still mitigates, as before. notes: triage 2026-12-12: COVERED, every fight since.
+- [-] **Sit out of combat for a minute** → the seated regen bonus still runs; nothing stands you. notes: triage 2026-12-12: COVERED, pre_door_check_checklist.md row 119 (2026-11-03): seated, HP and mana came back faster.
 - [ ] **Sit, cast a spell** → casting still stands you (the older rule), the cast lands. notes:
-- [ ] **Sit, swing at a mob** → swinging still stands you. notes:
+- [-] **Sit, swing at a mob** → swinging still stands you. notes: triage 2026-12-12: COVERED, attack_while_seated_checklist.md (2026-07-20).
 
 ## Notes / observations
 -

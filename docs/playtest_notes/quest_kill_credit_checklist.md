@@ -6,6 +6,8 @@
 
 > **Triage 2026-11-01: retired.** Rows 45 and 48 are covered by `quest_phase2_sliceA_checklist.md` rows 50 and 51 (a spell kill and a pet kill tick the objective, on the later server-side counting).
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason; no row of this sheet is left for the door.
+
 **The bug:** in launcher (online) mode, `QuestManager.notify_kill` only fired for *local Test-Room*
 enemies, never for server-driven kills, so a "kill N X" objective **never advanced** from real kills and
 the quest could never complete naturally. (This is what you hit last pass.)
@@ -44,10 +46,10 @@ character**, then **spawn Wolves from the Test Panel** and kill them.
   (test_q1 = 300). notes:
 
 ## 2 — Solo spell kill-credit
-- [ ] Kill a quest-target mob with a **spell** (not melee) → the objective advances the same way. notes:
+- [-] Kill a quest-target mob with a **spell** (not melee) → the objective advances the same way. notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 
 ## 3 — Pet kill-credit (pet class)
-- [ ] On a pet class (Beast Master / Mage / Necro…), let your **pet land the killing blow** on a quest mob →
+- [-] On a pet class (Beast Master / Mage / Necro…), let your **pet land the killing blow** on a quest mob → notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
   **you** (the owner) get the objective credit, even though the pet did the killing. notes:
 
 ## 4 — Group kill-credit + witness exclusion

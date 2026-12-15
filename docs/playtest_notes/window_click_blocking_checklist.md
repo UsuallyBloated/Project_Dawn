@@ -1,5 +1,7 @@
 # Clicks Stop at Windows — 2026-10-29
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag WC.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 A click on any part of an open window stops at that window: it never reaches a window under
 it, the HUD, or the world (user, 2026-10-26, on the bank: "the clicks are going THROUGH the
 window and effecting the windows/interface below"; scope: every window). The cause was not a
@@ -27,8 +29,8 @@ this sheet is the eyes-on half.
 | The disconnect notice | the whole screen dims, the panel centred | `debug.log` `World connection ended` |
 
 ## Setup
-- [ ] Both seats on the new export (login screen build stamp). notes:
-- [ ] A character near Thalia (the banker) carrying a bag with a few items in it. notes:
+- [-] Both seats on the new export (login screen build stamp). notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] A character near Thalia (the banker) carrying a bag with a few items in it. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 
 ## 1 — The bank over other windows (the reported case)
 - [ ] **Open the quest journal, then right-click Thalia** → the bank opens on top of the journal. notes:

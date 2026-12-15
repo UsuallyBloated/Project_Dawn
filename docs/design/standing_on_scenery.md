@@ -214,7 +214,7 @@ No wire change, no migration. Where it differs from section 3, or adds to it:
 - **Flagged, not built:** `place` does not know the zone's edge, so a body moved out of a crag
   at the mountains' foot could be set past the face (only if new rocks ever cover a saved
   position); the dais's outer 0.4 m band is a floor at the dais's height; a refused jump still
-  sends the `PlayerJumped` cue (cosmetic); upstairs (slice 3).
+  sends the `PlayerJumped` cue (cosmetic; fixed 2026-12-12, section 11); upstairs (slice 3).
 
 ## 10. Every object stood on (2026-12-11)
 
@@ -262,3 +262,65 @@ reversed: every solid that stands in a body's way is a floor.
 - **Shipping.** The obstacle file is new on both sides (44,892 prisms, 31,380 in a body's way
   and stood on, hash `46f73ed1402d`), and the minimum client is 0.5.1 so a 0.5.0 build, which
   stops at every barrel the server stands a body on, is refused at login.
+
+## 11. Two fixes after the ship (2026-12-12)
+
+- **Only a jump the server took is shown.** The cue (`PlayerJumped`) used to go out on the
+  `jumping` flag's rising edge, before the movement step decided anything, so a press the
+  server turned down (in the air, afloat, flying, rooted, stunned, mezzed) still showed the
+  other players a hop. Now the Move handler only asks for a jump (`note_move_jump`), the
+  movement step marks one it takes (`jump_taken`), and the relay runs at the end of the
+  movement step (5c, after the cell changes), still at most one a half second
+  (`take_jump_relay`) to the players who can see the jumper, never the jumper. The walk soak
+  holds the mark to the jump its own rule says the body takes.
+- **A mob below a top really gives up.** Section 10's "gives up after eight (C5)" was not
+  true for a small top. An integration test (`a_mob_below_a_crate_gives_up_on_a_player_on_its_top`:
+  a Cleric on a 2.6 m crate Smites a dummy) found the dummy circling the crate for good: at
+  each corner it swung out wide, found the next 3 m toward its target open, ran back in
+  straight for a second, and that clear second ended its stuck clock, so the 8 s never ran
+  out. It evaded most of the time but not all (a Smite landed 18 s in), so a player on the
+  crate could chip it down at no risk. The stuck clock now counts a step toward its clear
+  second only when the whole way to the goal is open for a body, and never a glance
+  (`Stride`: clear, glance, held); a target on a top the mob cannot climb is never on an
+  open line, so it gives up after 8 s, walks home and heals, whatever it lost meanwhile.
+  The check is asked only while a mob's clock runs. Rule C5 says so.
+- **The mob soak** (server `8b80bad`; `world/fuzzing/mobs.rs`, fuzz target `mob_chase`). The
+  crate fight was found by a test written by hand; nothing held the mobs the way the walk soak
+  holds a player. The soak plays random chases through a mob's real AI step on the walk soak's
+  grounds plus one or two tall perches (2 to 5 m): a wounded mob set on a player who stands on
+  the ground or the highest top at a random spot and moves now and then (half the stands a
+  minute long). Every tick the mob is out of every solid at its own height, out of swimming
+  depth, on a floor, never climbed more than a step, swinging only within reach (1.2 times its
+  melee range, in 3D); a chase of a player who stands still ends within the stuck clock's bound
+  (the straight line's time three times over, plus 21 s); a walk home ends at home, healed. A
+  chase that leaves the plate is ended and counted (the soak's grounds drop to the floor at
+  their edge with no face; the zone's edge is mountains nobody reaches). 1,000 chases in every
+  `cargo test`, 20,000 on request; a failure prints the chase's bytes to replay. Eight planted
+  faults each fail it. Its two finds, each with its own fix and test:
+  - **A mob under a bridge** its target stood on stood there for good: its step was aimed
+    straight up (`step_toward` is 3D) and counted clear, so no stuck clock ever started; it
+    neither evaded nor gave up, open to a second player beside it. A step with less than 5% of
+    its length over the ground is held now (`a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`).
+  - **A mob stepping off a top more than a step high** ended overlapping that top's side (its
+    middle had left the top, not all of it); its next step began inside a solid, was spent by
+    the placement search (`clear_of_at`, which looks round in rings) and shoved it 1.5 m in a
+    tick, round the far side of the deck. It slides clear by the overlap now
+    (`Obstacles::pushed_clear_at`, the push a step's pieces use) or the step is held. Players
+    never end inside a solid (the walk soak), so they never meet that search mid-walk.
+  - **A mob beside a crate whose top is exactly a step over its spot**, the ground falling away
+    toward the crate (the coverage-guided fuzzer's find, an hour of `mob_chase` in WSL, server
+    `feddee0`): a stride on, the top is a fraction past a step and a wall, so the slide just
+    above pushed the mob back where it began (or, from another side, three steps forward and
+    a fourth slid back past the start, a loop), and every step was judged clear. No stuck clock
+    started; it stood there for good, neither giving up nor evading. The slide must now leave
+    the body at least a real step's worth along its aim, or the step is not taken and is held.
+    Both of the fuzzer's inputs are kept as `the_chases_the_fuzzer_found_keep_the_rules`,
+    played in every `cargo test`.
+  - **A mob held along a wall that looped** (the fuzzer's third find, server `5789687`): it
+    worked a metre closer than where its stuck clock began, which cleared the clock, drifted
+    back out and was held again, a lap of about five seconds, so the clock never reached eight.
+    A clock cleared by progress now leaves a mark (the goal, the distance, the time), and a
+    clock that starts again on the same goal within `MOB_STUCK_SECS` counts progress from the
+    nearer of the mark and where it is held. A moving target carries the mark for 8 s only; a
+    state change drops it. Its input is the third in the same test.
+

@@ -42,17 +42,23 @@ def accessor(js: dict, binary: bytes, index: int) -> list:
 
 
 def _world_matrices(js: dict) -> list:
-    """(node index, world matrix) for every node that holds a mesh."""
+    """(node index, world matrix) for every node that holds a mesh.
+
+    A skinned mesh gets the identity: glTF ignores the transforms of the node holding it, and
+    at rest its joints and inverse bind matrices cancel out, so its vertices are drawn as
+    stored. (A rig exported under a node turned 180 degrees would otherwise read as facing
+    backwards.)
+    """
     nodes, found = js.get("nodes", []), []
+    identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
     def walk(idx, parent):
         world = mg.mat_mul(parent, mg.local_matrix(nodes[idx]))
         if "mesh" in nodes[idx]:
-            found.append((idx, world))
+            found.append((idx, identity if "skin" in nodes[idx] else world))
         for child in nodes[idx].get("children", []):
             walk(child, world)
 
-    identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
     scenes = js.get("scenes") or [{"nodes": list(range(len(nodes)))}]
     for root in scenes[js.get("scene", 0)].get("nodes", []):
         walk(root, identity)

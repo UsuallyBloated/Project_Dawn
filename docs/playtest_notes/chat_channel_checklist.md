@@ -2,6 +2,8 @@
 
 > **Triage 2026-11-01: retired.** The one open row is a setup row; every action row passed and both To-Do entries this sheet backs were ticked 2026-10-27.
 
+> **Triage 2026-12-12 (the door plan).** 1 open row retired below, each with its reason; no row of this sheet is left for the door.
+
 The chat line now works like WoW's: it always has a channel, shown in colour to the left of the
 text (`[Say]`, `[Shout]`, `[OOC]`, `[Group]`, `[Tell: Bob]`). Typing a channel command at the
 start of the line (`/say `, `/s `, `/shout `, `/sh `, `/ooc `, `/g `, `/group `, `/gsay `,
@@ -15,7 +17,7 @@ default channel set, it was only echoed on your own screen and nobody heard it).
 "the other side sees it" rows.
 
 ## Setup
-- [ ] Both players on the new export (login screen build stamp). notes:
+- [-] Both players on the new export (login screen build stamp). notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage above; marked now so the open count stops counting it.
 
 ## 1 — Channel commands switch the line
 - [x] **Press Enter** → the line opens showing `[Say]` on a window with no default channel.

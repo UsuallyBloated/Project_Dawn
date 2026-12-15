@@ -1,5 +1,7 @@
 # Command Confirmations Playtest Checklist — 2026-11-18
 
+> **Triage 2026-12-12 (the door plan).** 2 open rows retired below, each with its reason. Every row still open is in `door_master_checklist.md` under the tag CC.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The group, loot, auto-split and PvP commands used to print their success line the moment you
 typed them, whatever the server then decided (`/kick Nobody` said "Kicked Nobody from the
 group."). Now the client says nothing of its own and **the server says each line when it has
@@ -32,8 +34,8 @@ Two seats (A leads, B joins) for sections 1 to 3; one seat for 4 and 5. Nothing 
 written to the server journal for a success; the refusals keep their debug lines.
 
 ## Setup
-- [ ] The client is the new build (`/version`), on both seats. notes:
-- [ ] The server is redeployed from the same branch; boot line shows `dev_cmds=false`. notes:
+- [-] The client is the new build (`/version`), on both seats. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
+- [-] The server is redeployed from the same branch; boot line shows `dev_cmds=false`. notes: triage 2026-12-12: RETIRED, a setup row for a build long since live; the door master sheet's setup names the build.
 - [ ] Two characters in the world, standing together, not grouped. notes:
 
 ## 1 — Inviting and joining
