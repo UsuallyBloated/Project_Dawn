@@ -227,6 +227,12 @@ const pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return ne
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fd=d=>`${MON[d.getMonth()]} ${d.getDate()}`;
+// A lamp's tip: its date, then what lights it, read from the records on the last run.
+const partsText=ps=>{const n=ps.map(p=>p==='0'?'0 (the town sheet)':p);return (ps.length>1?'parts ':'part ')+(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]);};
+const lampSub=m=>{const d=fdw(pd(m.date));
+ if(m.parts)return m.lit?`${d} · Lit: every row of ${partsText(m.parts)} played`:`${d} · ${m.rows_left} row${m.rows_left===1?'':'s'} still to play in ${partsText(m.parts)}`;
+ if(m.build)return m.lit?`${d} · Lit: build ${m.build} deployed ${fd(pd(m.deployed))}`:`${d} · Waiting for build ${m.build} to be deployed`;
+ return d;};
 const fdw=d=>`${DAY[d.getDay()]} ${fd(d)}`;
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const num=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(/\.0$/,'');
@@ -305,7 +311,7 @@ function start(){
  if(PD.door)doorApi=safe(()=>PD.door.mount(tl.querySelector('.door'),{title:door.name,sub:door.paused?'Date paused':fdw(pd(door.date)),note:past?`Today, ${fd(today)}, is past it`:''}));
  if(PD.flow)flowApi=safe(()=>PD.flow.mount(tl));
  {const pS=s0.getTime(),pD=(door.paused?add(end,1):pd(door.date)).getTime(),fr=d=>Math.max(0,Math.min(1,(d.getTime()-pS)/(pD-pS)));
-  const lanterns=D.milestones.filter(m=>m!==door&&!m.paused).map(m=>({at:fr(pd(m.date)),lit:today>pd(m.date),label:m.name,sub:fdw(pd(m.date))}));
+  const lanterns=D.milestones.filter(m=>m!==door&&!m.paused).map(m=>({at:fr(pd(m.date)),lit:m.lit===true,label:m.name,sub:lampSub(m)}));
   if(PD.sky)skyApi=safe(()=>PD.sky.mount($('.hero'),{progress:fr(today),lanterns,doorOpen:!door.paused&&today>=pd(door.date),snow:winter(today),doorLabel:{label:door.name,sub:door.paused?'Date paused':fdw(pd(door.date))}}));}
  if(PD.snow)safe(()=>PD.snow.mount(tl,{zIndex:1,regions:()=>[...tl.querySelectorAll('.wk[data-snow]')].map(e=>[e.offsetLeft,e.offsetLeft+e.offsetWidth])}));
  viewCtx={s0,door,end,today,cols};

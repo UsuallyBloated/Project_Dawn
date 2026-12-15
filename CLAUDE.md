@@ -343,7 +343,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
    the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
    index.html, schedule.json, anim/, gnome/, map/) at its `visualizer_url`. The detail carries
-   dates and dependencies only, never status. In the same sessions, sync the Trello board
+   dates and dependencies only, never status typed by hand (the visualizer's milestone lamps
+   light from the master sheet's marks or a deploy line, worked out on every run; the rules are
+   the milestones' `lights_when_*` keys). In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
 5. Run a review pass (`/code-review`) if the session touches 5+ files or a core system

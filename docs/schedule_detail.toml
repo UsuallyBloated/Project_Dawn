@@ -127,30 +127,41 @@ meaning = "Two Claude models. Opus 5.5 is the everyday builder; Fable 5.2 is the
 
 # ---------------------------------------------------------------------------------------
 # Milestones.
+#
+# A milestone may say what lights its lamp on the visualizer ("Road to the door"). The lamp is
+# worked out on every run from the records, never written here as a status:
+#   lights_when_parts    = the parts of docs/playtest_notes/door_master_checklist.md whose
+#                          rows must all be marked ([x] or [-]); a blank row keeps it dark
+#   lights_when_deployed = a build sha that must appear in the To-Do's DEPLOYED lines
+# A milestone with neither (the door itself) lights on its date.
 
 [[milestone]]
 id = "m1"
 date = 2026-12-14
 name = "The door build frozen"
 means = "The terrain session's last work (server 31b9238, zip 495dd42, shipped to the deploy branches December 12) is on the R720 and in the testers' hands, and from here only fixes reach either. Every row after this is played on the build the friends will hold, give or take a fix."
+lights_when_deployed = "31b9238"
 
 [[milestone]]
 id = "m2"
 date = 2026-12-20
 name = "Town services and casters played"
 means = "Parts A to C of the master sheet filled (setup, windows and chat, the bank, food and water, the casters), their marks copied back."
+lights_when_parts = ["A", "B", "C"]
 
 [[milestone]]
 id = "m3"
 date = 2027-01-03
 name = "Every one-seat row played"
 means = "Parts D, E and G and the town sheet filled, the last two on the river build, their marks copied back; every fix they found is built."
+lights_when_parts = ["0", "D", "E", "G"]
 
 [[milestone]]
 id = "m4"
 date = 2027-01-10
 name = "The final zip in every friend's hands"
 means = "One last zip carrying every client fix, the R720 on the matching server, part F filled on it, and every friend logged in once."
+lights_when_parts = ["F"]
 
 [[milestone]]
 id = "m5"
