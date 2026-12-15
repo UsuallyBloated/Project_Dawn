@@ -5420,6 +5420,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   clock instead of failing to load. **Export note:** the DLL is hand-copied into `builds/`;
   the copy there today (09-25) predates this, so the export must take the rebuilt
   `addons/gdext_net/gdext_net.dll` with it.
+- [ ] **A coastline and an ocean** *(user, 2026-12-15: "We need a coastline! and an ocean!")*.
+  **DESIGNED 2026-12-15: `docs/design/coast_and_ocean.md`, nine decisions waiting on the user
+  (its section 8), nothing built.** Researched (WoW's fatigue in open water; EverQuest's ocean
+  zone walls, player reports). Proposed: the sea in the zone's south-west corner (a block of
+  mountains today, no camp or road in it), a sandy bay with rocky headlands, the Coldrun running
+  on from the Town Mere to the bay; a new `[[sea]]` water (a level over an outline) on both
+  sides; sea level 0 with the ground's floor moved to -60 (the author's clamp, the server's
+  `floor_y`, the client's Floor plane); fatigue past an open sea line as an amount (the breath
+  bar relabelled, drowning's damage), the plate's hold behind it; a horizon, a small visual
+  swell and surf; the walk-out proof taught that the sea's edge is held by the plate. Four
+  slices; slices 1, 2 and 4 in one zip and redeploy with the minimum client raised.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
