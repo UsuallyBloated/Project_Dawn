@@ -5275,6 +5275,57 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   with 1a. **Fifteen decisions** now (the fifteenth: hold player flight to ship with 1a, or ship
   it now). **The build handoff: `docs/design/handoff_vehicles_slice1.md`** (every anchor read
   in the code, the order, the tests, the traps).
+  **DECIDED 2026-12-14 (user), four in their words:** "For now hold it and ship once with the
+  vehicles" (decision 15); who may board, "For now anyone. Player should be able to choose who
+  they allow. Perhaps a "Group", "all", "friends", etc. options for filtering vehicles. but for
+  now in testing its open by default." (3); pets, "your rec sounds great" (13); "all seats
+  should be accessible by anyone who is allows" (14). The other eleven are taken as
+  recommended until the user says otherwise.
+  **SLICE 1a (SEATS) BUILT 2026-12-14 and 12-15 on `feat/player-flight` in both repos, local,
+  pending the user's word to ship and the playtest** (server `0970959`, `6f21397`, `4cbeffb`;
+  client `90190a7`, `5259b4d`; nothing pushed, merged, exported or deployed; the design's
+  "As built: slice 1a"; `vehicles_slice1a_checklist.md`, 83 rows, two seats, which replaces
+  `player_flight_checklist.md`; session note `session_2026_12_15_vehicles_slice1a.md`; rules
+  A12 and A13). The mount above is replaced before it ever shipped, under the same unshipped
+  PD_W0034 (`Board`, `Disembark`, `VehicleSpawn`, `VehiclePosition`, `PlayerAboard`; `Dismount`
+  and `PlayerMount` are gone; no migration). A vehicle is a server entity with seats, summoned
+  by its owner's deed: the Griffon Feather and the Clockwork Ornithopter Key (one seat each,
+  gone when empty) and a new Gyrocopter Key (Hadrik, 2,500 c) for the two-seat Gnomish
+  Gyrocopter (waits five minutes empty). Whoever sits at the helm steers, with a direction
+  and a facing; the hull moves whole or not at all, over flyable cells, stopped by every solid
+  from its base to its top, 120 m over its floor at most. Everyone else rides where their seat
+  is, with no Position of their own. Anyone in reach may take a free seat (a right-click,
+  `/board [seat | helm]`) and move between seats (`/seat`); nobody leaves except low over
+  ground a body could walk to (`/disembark`, the sit key), and whoever is aboard when a vehicle
+  ends (put away, its deed or its owner gone, a death, a save) is set down on such ground,
+  never where their seat was. One predicate, `untouchable()`, for a GM in flight and anyone
+  aboard: nothing is fought, cast or earned to or from a seat, and a kill credited to someone
+  aboard pays nothing (a pet left at a camp farms nothing). **The vehicle soak**
+  (`world/fuzzing/vehicles.rs`, fuzz target `vehicle_voyage`; 400 voyages in every `cargo
+  test`, 60,000 clean): its first run found a climb through a deck (a 2.6 m hull stopped
+  exactly under an underside rounded into it; `CEILING_GAP`); 48 planted faults caught. **The
+  step is held for the client's copy:** the server keeps its answers for 800 steps and 150
+  hull floors (`data/vehicle_step_fixtures.txt`) and `tools/check_vehicle_step.gd` replays
+  them through `scripts/vehicle_step.gd` (20 client and 5 server planted faults caught).
+  Client: `RemoteVehicleManager`, `RemoteVehicle`, `VehicleDriver` (the helm's prediction,
+  reconciled by `driver_ack`), `VehicleModel`; `probe_vehicles.gd` (92 checks, 31 planted
+  faults caught). **Reviewed** (`/code-review`, eight small findings, seven fixed, each with a
+  test that fails on the old behaviour): a `Board` no longer tells a vehicle that is not there
+  from one out of reach (it let a modified client in town count the vehicles out in the
+  zone); an owner aboard lands what is theirs to fly before the deed puts it away (a step to
+  the passenger seat was a way round the landing); steering ends a camp; a seat number past
+  255 no longer arrives as "any seat"; a held landing key asks once; the vehicle table is
+  read at boot. Tests: 602 unit and 229 world green, fmt and clippy clean, all 27 client
+  checks and all 41 probes. **Flagged, the user's to judge after play:** a passenger cannot
+  leave in the air except by `/camp` (a bail-out that pays for the height is one answer); the
+  boarding filter (all, group, friends) is not built; a seat is not sitting for regen or the
+  spell book; the hulls are taller than a body (no griffon through a doorway); a vehicle
+  taken on the run starts forward for a round trip ("stand still to board" would end it); the
+  camera stays the rider's own; the client holds no flight map. **Left:** the fuzz hour in
+  WSL; slices 1b (boats) and 1c (walking on decks, the cost numbers); at the merge, the
+  minimum client (rule L4), the protocol line, `feat/public-hosting`'s `intent_class`
+  (`Board`, `Disembark` in place of `Dismount`), the deploy branch merged in, the planner
+  and the Trello board.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

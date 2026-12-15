@@ -1,0 +1,199 @@
+# Session 2026-12-14 and 12-15: vehicles, slice 1a (seats)
+
+The user, on the fifteen decisions of `docs/design/vehicles.md`: "1. For now hold it and ship
+once with the vehicles 2. who may board: For now anyone. Player should be able to choose who
+they allow. Perhaps a "Group", "all", "friends", etc. options for filtering vehicles. but for
+now in testing its open by default. 3. your rec sounds great. 4. who drives: all seats should
+be accessible by anyone who is allows, this is related to 2. Keep up the great work." Read as:
+player flight is held and ships once, with vehicles (decision 15); anyone may board (3); pets
+as recommended (13); every seat, the helm included, open to anyone allowed (14). The other
+eleven are taken as recommended until the user says otherwise.
+
+Built on `feat/player-flight` in both repos (worktrees `F:\Projects\server-flight` and
+`F:\Projects\Project_Dawn-flight`). Local commits only: nothing pushed, merged, exported or
+deployed. Server `0970959` (the slice), `6f21397` (the step fixtures), `4cbeffb` (the
+review's fixes). Client `90190a7` (the slice), `5259b4d` (the review's fixes). Wire
+`PD_W0034`, the id player flight took and never shipped; no migration. Design as built:
+`docs/design/vehicles.md`, "As built: slice 1a". Sheet:
+`docs/playtest_notes/vehicles_slice1a_checklist.md` (83 rows, two seats), which replaces the
+mount sheet. Rules A12 and A13.
+
+## What a player can do
+
+Buy a Griffon Feather (Elara, 1,200 c), a Clockwork Ornithopter Key (Hadrik, 1,500 c) or a
+Gyrocopter Key (Hadrik, 2,500 c) and right-click it: the vehicle appears under you and you are
+at its helm. W A S D fly where you face, Space climbs, Shift descends, no boost. The griffon
+and the ornithopter have one seat and go the moment they are empty; the Gnomish Gyrocopter has
+two and waits five minutes. Anyone beside a vehicle may right-click it (or `/board`) to take a
+free seat, and `/seat <n>` moves between seats: whoever sits at the helm flies. Getting off is
+`/disembark` (or `/dismount`, or the sit key), let only low over ground a body could walk to;
+a one-seat vehicle held down onto the ground lets its rider off by itself. The same deed puts
+the vehicle away. Everyone in view sees the vehicle and who sits where.
+
+## Server (`server-flight`)
+
+- **The model.** `world/vehicles.rs`: the kinds table (`data/vehicles.toml`, load-checked: a
+  kind too fast, too thin, in two pieces, or whose fastest tick outruns its sweep does not
+  load), a vehicle's pose, the step an air vehicle takes (`step_air`), where a body may be set
+  down (`landing_spot`). `tick/vehicles.rs`: the vehicles themselves, their requests (a deed
+  used, `Board`, `Disembark`), their step and their relay. Player flight's `tick/mounts.rs`,
+  `Flight::mount`, `Dismount` and `PlayerMount` are gone.
+- **The wire** (`PD_W0034`): `Board { vehicle, seat }` and `Disembark` appended to
+  `ClientWorldMsg`; `VehicleSpawn`, `VehiclePosition { .., sequence, driver_ack }` and
+  `PlayerAboard` to `ServerWorldMsg`. Vehicle ids from `VEHICLE_ID_BASE` (4,000,000,000); the
+  pet range is closed below it on both sides.
+- **The step.** The helm's Move carries a direction in the world and the driver's facing; the
+  vehicle flies the direction at its kind's speed and its heading follows the facing at its
+  kind's turn rate. The whole hull moves or none of it: the move and the turn, then each axis
+  alone, then the turn in place; the way there tested in pieces no circle can skip a wall
+  between; over flyable cells only; never into ground rising faster than a tick's reach;
+  stopped by every solid from the hull's base to its top; never over 120 m above its floor.
+- **Seats.** A body aboard is where its seat is and gets no Position of its own; it is filed
+  in the AOI under the vehicle's position, so a vehicle and its riders enter and leave a
+  watcher's view together (the vehicle shown first, then the body, then the seat). A seat is
+  taken only alive, on the ground, out of a fight, out of the water, past the 2 s wait, within
+  the kind's reach of the hull along a run a body could walk, on a vehicle no faster than a
+  run. Taking one settles the world round the boarder as a takeoff does.
+- **Leaving.** Everyone who leaves a vehicle is set down on a landing spot (bare, dry ground a
+  foot reaches, room for a body): under the vehicle when it is low over one (`Disembark`),
+  else the vehicle's set-down spot, the last such spot its middle passed over (the vehicle put
+  away, its deed gone, its owner gone, its park time run out, a death, a save). Every server
+  move of a body takes it off its vehicle first. Only an owner whose deed went while they
+  rode pays for the height.
+- **One predicate for "untouchable"** (`PerConnection::untouchable()`: a GM in flight, or
+  anyone aboard). The sites, as the handoff asked: `combat.rs` (`can_attack`, both sides, and
+  `can_attack_pet_of`); `handlers.rs` (the untouchable gate: a swing dropped, a cast, a skill
+  and `/pet attack` refused); `tick/enemy_ai.rs` (the mobs' target list and the unseen list);
+  `tick/kills.rs` (`kill_pays`: a kill credited to someone untouchable pays no XP, quest
+  credit, faction, alignment or loot; and the XP and journal share); `tick/looting.rs` (the
+  coin split and both loot-turn picks); `tick/cast_rules.rs` (nobody is bound in a seat).
+  Every `is_flying()` left is about flight itself (the pose, the Move's vertical, `fly off`,
+  the movement step, the boarding refusal). Beside it, the aboard gate: drop, loot, bind and
+  sit are refused from a seat, and a GM's `fly` and fling do nothing there.
+
+## The soak, and its first find
+
+`world/fuzzing/vehicles.rs` (fuzz target `vehicle_voyage`): a small basin of fields, hills,
+crags, a lake, columns, crates, thin walls and decks; four players with a deed each; ticks of
+the real vehicle steps, the real handler and the real body step while they summon, board,
+steer into and over things, change seats, get off, are hurt, die, quit, lose their deeds and
+are ported. After every tick each vehicle must be where one may be, having gone no further
+than its kind allows through nothing solid; seats and bodies must agree; a seat must have been
+taken only by someone who might; whoever left one must be on the ground at a landing spot,
+unhurt unless they let their own deed go in the air. 400 voyages in every `cargo test`;
+60,000 ran clean (54 million ticks).
+
+**Its first run found a climb through a deck.** A hull 2.6 m tall that climbed until an
+underside stopped it ended a hair inside the solid (its base plus its top rounded over the
+underside; a body's 2 m never does), so it would not move from under it, and the next tick's
+look overhead no longer saw the solid. A hull now stops `CEILING_GAP` (1 cm) under anything
+overhead (`a_hull_stops_a_hair_under_a_deck_and_still_moves`, failing without the gap).
+
+Of 48 faults planted in the server one at a time, 47 fail the 400 voyages and the 48th (the
+gap taken out) a run of 3,000, with its unit test holding it in every run.
+
+## The step, held for the client's copy
+
+The client predicts its driver's step with `scripts/vehicle_step.gd`, a second copy of
+`step_air` in another language. The server's test `the_step_fixtures_are_current` keeps
+`data/vehicle_step_fixtures.txt`: a scenery of its own (a ground with a steep bank, a trench,
+a lake, a ramp and a plateau; 87 solids; five hulls) and the server's answer for 800 steps
+and 150 hull floors over it, made by scenario (a cliff's foot, the bank, a circle over a
+floor's corner, straight at a thin wall, head-high at a deck, under a deck), each kept only if
+its answer does not hang on the last bit of a float. `tools/check_vehicle_step.gd` (in
+`check_all.ps1`) replays the file through the client's step. 20 faults planted in the
+client's step and 5 in the server's each fail their side. The server compares to half a
+millimetre, not byte for byte: the hull's frame takes a sine and a cosine, whose last bit
+differs between builds.
+
+## Client (`Project_Dawn-flight`)
+
+- `RemoteVehicleManager` (an autoload) holds the vehicles and who sits where;
+  `RemoteVehicle` draws one (`VehicleModel`: the two mounts' placeholder models and a
+  gyrocopter, built in code, no collider), interpolates the server's positions 100 ms behind
+  and puts every rider in their seat each frame; a click box on a physics layer of its own
+  (7) makes it right-clickable and stops nothing.
+- `player.gd`: aboard on the server's `player_aboard` only. A passenger's Moves carry a
+  facing and no direction. At the helm `VehicleDriver` flies the server's step every rendered
+  frame with the flight's ease, reconciled by `driver_ack`. A Teleport takes the body out of
+  its seat at once.
+- `/board [seat | helm]`, `/seat`, `/disembark` and `/dismount`; the sit key gets off;
+  Combat, Spells, Skills and the pet panel refuse from a seat before sending; the HUD line
+  says "Aboard the ..." or "At the helm of the ...". A deed is an item with a `vehicle_kind`.
+- Checks: `check_vehicle_lockstep.gd` (the kinds table), `check_vehicle_step.gd`, twelve
+  constant pairs, the wire-layer names, the chat commands; 27 checks in `check_all.ps1`, all
+  passing against `server-flight`. `tools/probe_vehicles.gd` (92 checks; 31 planted faults
+  each fail it); all 41 probes pass. `tools/shot_vehicles.gd` renders the three kinds.
+
+## Review
+
+`/code-review` (high) on both halves: nothing important, eight small findings. Each was
+checked in the code first; seven are fixed (server `4cbeffb`, client `5259b4d`), each
+with a test that fails with the old behaviour put back (ten server plants and four client
+plants, all caught).
+
+- **A `Board` was an is-it-there test.** An id that named no vehicle got "There is nothing
+  there to board." and a real one anywhere in the zone got "You are too far away to board."
+  (or the fight's or the wait's line), so a modified client in town could count the vehicles
+  out and watch them come and go. Now what the body's own state refuses is said first, a
+  vehicle that is not there and one out of reach get one line ("There is nothing in reach to
+  board."), and from a seat any other id gets the seat's line. The rule the project already
+  holds for inspect, skills and casts.
+- **An owner alone could skip the landing.** The deed asked for a landing only from the helm,
+  and a step to the passenger seat is allowed in the air: fly up, change seat, use the deed,
+  and stand on the ground. Not a way out of anything (the spot is a checked one under the
+  vehicle's own path), but it made the landing rule moot for any kind with two seats. The
+  owner now lands whatever is theirs to fly: aboard it, with the helm their own or empty
+  (`owner_lands_first`). With someone else at the helm, or from the ground, the deed still
+  works from any height. The soak's rule follows, and catches the old behaviour inside its
+  400 voyages.
+- **A driver could camp and keep flying.** A seat counts as sitting and a body aboard never
+  "moves", so nothing ended a camp begun at the helm. Steering ends one now, and none begins
+  while steering (`PerConnection::steering`); a passenger still camps while carried.
+- **A seat number past 255 arrived as "any seat".** `/board 256` was clamped to the wire's
+  255. The command no longer makes that number, `request_board` refuses a seat the kind does
+  not have ("There is no such seat."), and the DLL sends nothing for a seat outside the byte
+  (rebuilt from `server-flight`).
+- **A one-seat vehicle held down on a roof or a lake asked to land twice a second**, each ask
+  answered "You cannot get off here." It asks once for each time it is held down there.
+- A parked vehicle kept its last driver's `driver_ack` where the wire's comment says 0; it
+  is 0 with nobody at the helm.
+- The vehicle table was read at the first deed's use, inside the tick; it is read at boot
+  (`vehicle table kinds=3` on the boot log), so a bad table stops the server where an
+  operator sees it.
+
+Not fixed, flagged: **a vehicle taken on the run starts forward at once.** The walking Moves
+still on their way when the server seats the body are read as steering for about a round trip
+(a metre or two at 16 to 20 m/s); the driver's prediction is then blended onto the server's.
+Nothing is gained by it. "Stand still to board" would end it and is a rule the user would
+feel, so it is theirs to call.
+
+## Numbers
+
+Server: fmt and clippy (`-D warnings`) clean; the whole workspace green, 602 unit and
+229 world tests (seven end to end for vehicles). Client: all 27 checks against
+`server-flight`, all 41 probes.
+
+## Flagged for the user, after play
+
+- A passenger cannot leave an air vehicle in the air except by `/camp`; a "bail out and pay
+  for the height" option is one answer.
+- The boarding filter (all, group, friends) is not built: everyone may board and take a free
+  helm.
+- Whether a passenger may meditate or memorize in a seat (a seat is not sitting for regen or
+  the spell book today).
+- The hulls are taller than a body: no griffon through a doorway.
+- The sit key means "get off" aboard; there is no key for the next seat.
+- A vehicle with a passenger seat puts nobody off when it lands, and is not solid to anyone.
+- The client holds no flight map: at the zone's edge the reconciler pulls a vehicle back.
+- The camera stays the rider's own (decision 11 said it turns with the vehicle).
+- A vehicle taken on the run (above).
+
+## Not done
+
+- Nothing pushed, merged, exported or deployed. At the merge: the minimum client raised on
+  both sides (rule L4), CLAUDE.md's protocol line to PD_W0034, `Board` and `Disembark` placed
+  in `feat/public-hosting`'s `intent_class`, the deploy branch (the Coldrun build) merged in,
+  the planner and Trello regenerated.
+- The coverage-guided hour of `vehicle_voyage` in WSL has not been run.
+- Slices 1b (boats) and 1c (walking on decks, and the cost measurements) are not started.

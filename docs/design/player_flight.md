@@ -6,7 +6,13 @@ around under their own control", then "Take your time and build it. dont worry t
 for fun."). Nothing merged, exported or deployed. Playtest sheet:
 `docs/playtest_notes/player_flight_checklist.md`. Rule A12 in `docs/reference/invariants.md`.
 **Superseded in shape by `docs/design/vehicles.md` (2026-12-13):** the two mounts become that
-design's first vehicles, and this branch's wire bump should ship once, with its slice 1.*
+design's first vehicles, and this branch's wire bump should ship once, with its slice 1.
+**Replaced 2026-12-15 by vehicles slice 1a, before it ever shipped:** the mount code this file
+describes is gone (`tick/mounts.rs`, `Flight::mount`, `Dismount`, `PlayerMount`,
+`MountModel`, `probe_player_mount.gd`, `player_flight_checklist.md`); the griffon and the
+ornithopter are one-seat vehicles, and the flight map and the review's rules below live on in
+`world/vehicles.rs` and `tick/vehicles.rs`. Kept as the record of the first build; what
+exists now is `vehicles.md`, "As built: slice 1a".*
 
 ## What it is
 

@@ -7,6 +7,17 @@ plugs in, in what order, what to test, and the traps earlier builds of this proj
 Every anchor below was read in the code on 2026-12-13, on `feat/player-flight` (server
 `9fcfc6d`, client `c48f40d` and after).*
 
+> **Slice 1a is BUILT (2026-12-15).** Sections 0 and 1 are history; what was built, and where
+> it differs from this plan, is `vehicles.md`, "As built: slice 1a" (read it before 1b). The
+> differences a builder of 1b and 1c meets first: the helm's Move steers in the world's frame
+> (a direction and a facing, not a throttle and a turn); a seated body gets no Position at
+> all, so `PassengerPosition` is still to add (1c); vehicles hold their own AOI cell and are
+> not in the grid; the kinds table has no `medium` but `air` yet (`Medium` refuses anything
+> else at load); the soak is `world/fuzzing/vehicles.rs` and the step's fixtures are
+> `data/vehicle_step_fixtures.txt`, both of which a new medium or a deck must be taught
+> (`PD_WRITE_FIXTURES=1` rewrites the fixtures; `tools/check_vehicle_step.gd` then holds the
+> client's copy to them). Start at section 2.
+
 ## 0. Before writing any code
 
 1. **The decisions.** `vehicles.md` section 9 lists fifteen calls for the user. Build only
