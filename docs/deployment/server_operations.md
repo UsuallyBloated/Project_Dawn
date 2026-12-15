@@ -228,22 +228,25 @@ The prune only removes files named `world-*.db`. One file there is kept by hand 
 another name: `pre-0020-20261130.db`, the database as it was just before the forward-only
 migration `0020` (2026-11-30). Delete it once nobody would go back that far.
 
-**The folder is closed to everyone but the service account** (from the public hosting
+**The folder is closed to everyone but the service account and its group** (from the public hosting
 build on; found 2026-11-30). A backup holds what the live database does (every account and
 its password hash), and the folder used to be mode 755 with the files 644, listable and
 readable by any account on the host while the live database sits behind `/opt/projectdawn`
-(750). `backup.sh` now runs under `umask 077`, so every new backup is 600 and a folder it
-creates is 700. The folder that already exists keeps its own mode, so once, on the host:
+(750). `backup.sh` now runs under `umask 027`, so every new backup is 640 and a folder it
+creates is 750, readable by the `projectdawn` group and nobody else. The operator account joins
+that group (it holds `sudo` already, so the group grants it nothing new; the user's call,
+2026-12-15), which keeps the weekly off-box copy working. The folder that already exists keeps
+its own mode and group, so once, on the host:
 
 ```
+sudo usermod -aG projectdawn wrightt
+sudo chgrp -R projectdawn /data/projectdawn-backups
 sudo chmod 750 /data/projectdawn-backups
-sudo chmod 600 /data/projectdawn-backups/*.db
+sudo chmod 640 /data/projectdawn-backups/*.db
 ```
 
-From then on the operator account cannot list the folder or read a backup without `sudo`,
-which is why the checks below carry it. **This also stops the weekly off-box copy** (below:
-`scp` as the operator account reads files that are now the service account's alone). Settle
-that in the same sitting, before the next weekly run; see "Off-box copy".
+The group takes effect at the operator's next login (a fresh SSH session, which the off-box
+`scp` always is). Any other account on the host can no longer list the folder or read a backup.
 
 **Check they are happening:**
 
@@ -348,13 +351,11 @@ scp wrightt@100.93.108.112:/data/projectdawn-backups/*.db "$dest"
 arguments and the copy fails. It runs without a password prompt because of the SSH key set up
 in Stage H7.
 
-**Once the backup folder is closed (Backups, above) this copy fails**: `wrightt` can no
-longer read files that `backup.sh` writes 600 as `projectdawn`. Not settled yet; two ways,
-the user's call: (a) `backup.sh` under `umask 027` instead of `077`, and
-`sudo usermod -aG projectdawn wrightt`, so the operator reads the backups through the group
-(the operator holds `sudo` already, so the group grants nothing new) and nobody else can; or
-(b) keep `077` and fetch through a narrow `sudoers` rule for the copy. Until one is done, look
-at the `LastWriteTime` check below after the first weekly run.
+**Once the backup folder is closed (Backups, above) this copy reads through the group**:
+`wrightt` is in the `projectdawn` group and `backup.sh` writes 640 (`umask 027`; the user chose
+this over a `sudoers` rule on 2026-12-15). If `wrightt` was not added to the group, or the
+existing files were not moved to it, the copy fails; look at the `LastWriteTime` check below
+after the first weekly run.
 
 **Check it is still running:** Task Scheduler shows **Last Run Result**, where `0x0` is
 success. Or look at the `LastWriteTime` on the files in that folder; `scp` stamps them with

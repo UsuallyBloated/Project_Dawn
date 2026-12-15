@@ -27,16 +27,19 @@ Nobody online for the rest of this: `sudo -u projectdawn env PROJECTDAWN_DB=/opt
 
 Then close the backup folder (once; a backup holds every account and its password hash, and the
 folder is readable by any account on the host until now). The hosting build's `backup.sh` writes
-every new backup 600 under `umask 077`; the folder and the files already in it need:
+every new backup 640 under `umask 027`, readable by the `projectdawn` group only; the operator
+joins the group so the weekly off-box `scp` keeps working, and the folder and the files already
+in it need:
 
 ```
+sudo usermod -aG projectdawn wrightt
+sudo chgrp -R projectdawn /data/projectdawn-backups
 sudo chmod 750 /data/projectdawn-backups
-sudo chmod 600 /data/projectdawn-backups/*.db
-sudo ls -lt /data/projectdawn-backups/ | head   # the step's backup is there; plain ls is refused now
+sudo chmod 640 /data/projectdawn-backups/*.db
+sudo ls -lt /data/projectdawn-backups/ | head   # the step's backup is there
 ```
 
-This stops the weekly off-box `scp` from reading the backups; settle it the same evening
-(`server_operations.md`, "Off-box copy", the two ways).
+(`server_operations.md`, "Backups" and "Off-box copy", say why.)
 
 ## 1. DuckDNS (ten minutes)
 
