@@ -40,6 +40,7 @@ FPS = 30
 
 
 LIMBS = ("DEF-upper_arm", "DEF-forearm", "DEF-hand", "DEF-thigh", "DEF-shin", "DEF-foot", "DEF-toe")
+LEGS = ("DEF-thigh", "DEF-shin", "DEF-foot", "DEF-toe")
 
 
 class Rest:
@@ -3246,10 +3247,13 @@ def key_death(rig, rest, frame, t):
 # makes it look like he has control." Then, of a keyed limp collapse: "lets look at that." Dying
 # on his feet he does not sit: the knees go out from under him and he drops straight down onto
 # them, the trunk already tipping, then pitches forward onto his chest with nothing to catch him.
-# The arms are dead weight: left behind as he drops, flung forward as he pitches, slapped down
-# beside him on the ground; the head trails the trunk all the way and bobs on the impact; the
-# body bounces once and settles face down, the head turned to his left, the left knee drawn a
-# little up and out. Dying in the seat still plays `death` (from the seat, back is the way down).
+# Then, on the first film: "the body isnt falling limp, its falling rigid. the arms should fall
+# to the ground". So the chest and the head go over first, folding at the hips, the head hanging
+# chin down; the arms are dead weight, hanging straight down whatever the trunk does and a moment
+# behind it, folded by the ground as they meet it and never propping him up, then sliding out to
+# lie on it (the left thrown out from his side, the right along it) and flopping once. The body
+# bounces once and settles face down, the head turned to his left, the left knee drawn a little
+# up and out. Dying in the seat still plays `death` (from the seat, back is the way down).
 DEATH_FWD_FRAMES = 36
 DEATH_FWD_DOWN = 17           # the frame the chest hits the ground: to here he is falling
 DEATH_FWD_STILL = 28          # the frame the bounce is over: from here he lies still on the ground
@@ -3262,9 +3266,11 @@ PRONE_FEET = {    # the legs out behind, toes down; the left knee a little up an
     "L": {"track": 0.10, "fwd": -0.10, "lift": 0.06, "out": 30.0, "pitch": 70.0, "aim": (3.0, 2.0, -10.0)},
     "R": {"track": 0.08, "fwd": -0.15, "lift": 0.05, "out": 8.0, "pitch": 85.0, "aim": (0.5, 0.0, -10.0)},
 }
-PRONE_ARMS = {    # face down, a swing back lifts an arm off the ground: the left along his side, the right out
-    "L": {"arm_down": 28.0, "arm_in": 0.0, "swing": 25.0, "elbow": 8.0, "wrist": 10.0, "arm_turn": 15.0},
-    "R": {"arm_down": 20.0, "arm_in": 0.0, "swing": 40.0, "elbow": 25.0, "wrist": -10.0, "arm_turn": 20.0},
+PRONE_ARMS = {    # where the arms are dropped: the left thrown out from his side, bent, the right along his side
+    # (face down a swing forward is into the ground: each is given a little more than lies on
+    # it, and ground_arms swings it back until it does)
+    "L": {"arm_down": 20.0, "arm_in": 0.0, "swing": -70.0, "elbow": 40.0, "wrist": 0.0, "arm_turn": -45.0},
+    "R": {"arm_down": 12.0, "arm_in": 12.0, "swing": -70.0, "elbow": 12.0, "wrist": 0.0, "arm_turn": 45.0},
 }
 DEATH_FWD_GO = {
     "rest": [(0, 0.0), (36, 1.0)],
@@ -3272,7 +3278,8 @@ DEATH_FWD_GO = {
     "sink": [(0, 0.0), (2, 0.04), (5, 0.22), (8, 0.48), (9, 0.55), (13, 0.74), (17, 1.0)],
     "aft": [(0, 0.0), (6, 0.12), (9, 0.30), (14, 0.75), (17, 1.0)],
     # the trunk tips as he drops and topples from his knees, falling faster all the way down
-    "lean": [(0, 0.0), (3, -0.02), (7, 0.08), (9, 0.18), (12, 0.40), (15, 0.78), (17, 1.0)],
+    # (the chest and head go first, folding over the hips: see the chest and nod in DEATH_FWD_ADD)
+    "lean": [(0, 0.0), (3, -0.02), (7, 0.05), (9, 0.12), (12, 0.32), (15, 0.74), (17, 1.0)],
     "shift": [(4, 0.0), (20, 1.0)],
     "roll": [(8, 0.0), (20, 1.0)],
     "turn": [(8, 0.0), (20, 1.0)],
@@ -3289,20 +3296,25 @@ DEATH_FWD_GO = {
     "arm R": [(0, 0.0), (10, 0.10), (18, 0.65), (24, 1.0)],
 }
 DEATH_FWD_ADD = {
-    # the blow snaps the chest and head back; then the head trails the falling trunk (chin up
-    # against it) and bobs down on the impact
-    "chest": [(0, 0.0), (2, -8.0), (6, 2.0), (17, 0.0), (19, -5.0), (22, 2.0), (25, -1.0), (30, 0.0)],
-    "nod": [(0, 0.0), (2, -10.0), (6, 6.0), (12, -12.0), (17, -18.0), (19, 10.0), (23, -4.0), (27, 0.0)],
-    # the arms left up as he drops, flung forward as he pitches, slapped down at the impact
-    ("L", "arm_down"): [(0, 0.0), (3, -10.0), (8, -24.0), (13, -10.0), (17, 0.0), (19, -12.0), (23, 4.0), (27, 0.0)],
-    ("R", "arm_down"): [(0, 0.0), (4, -8.0), (9, -28.0), (14, -14.0), (18, 0.0), (20, -9.0), (24, 3.0), (28, 0.0)],
-    # (a swing back is up off the ground once he is face down): the arms trail up behind him
-    # as he pitches, nothing reaching for the ground, and slap down after the chest lands
-    ("L", "swing"): [(0, 0.0), (5, -8.0), (10, -6.0), (14, 18.0), (16, 26.0), (18, 4.0), (20, 9.0), (23, 2.0), (27, 0.0)],
-    ("R", "swing"): [(0, 0.0), (6, -6.0), (11, -4.0), (15, 16.0), (17, 24.0), (19, 3.0), (21, 8.0), (24, 2.0), (28, 0.0)],
-    ("L", "elbow"): [(0, 0.0), (6, 15.0), (14, 22.0), (17, 4.0), (20, -6.0), (24, 0.0)],
-    ("R", "elbow"): [(0, 0.0), (7, 12.0), (15, 18.0), (18, 6.0), (21, -4.0), (25, 0.0)],
+    # The blow snaps the chest and head back; then nothing holds him up: the chest folds over
+    # the hips ahead of the trunk and the head hangs off it, chin down, until the chest lands
+    # and the head bobs on the impact.
+    "chest": [(0, 0.0), (2, -8.0), (6, 6.0), (10, 20.0), (13, 18.0), (16, 5.0), (17, 0.0), (19, -5.0),
+              (22, 2.0), (25, -1.0), (30, 0.0)],
+    "nod": [(0, 0.0), (2, -10.0), (6, 10.0), (10, 18.0), (14, 8.0), (17, -6.0), (19, 8.0), (23, -3.0), (27, 0.0)],
+    # the arms, flat on the ground, flop once as they come to rest
+    ("L", "elbow"): [(18, 0.0), (21, -6.0), (24, 5.0), (27, -2.0), (29, 0.0)],
+    ("R", "elbow"): [(19, 0.0), (22, 6.0), (25, -4.0), (28, 2.0), (30, 0.0)],
+    ("L", "wrist"): [(19, 0.0), (22, 10.0), (25, -5.0), (29, 0.0)],
+    ("R", "wrist"): [(20, 0.0), (23, -10.0), (26, 6.0), (30, 0.0)],
+    ("L", "arm_down"): [(20, 0.0), (23, -3.0), (26, 2.0), (29, 0.0)],
+    ("R", "arm_down"): [(21, 0.0), (24, 3.0), (27, -2.0), (30, 0.0)],
 }
+DEATH_FWD_ARMS_GO = 5         # frames the arms take to go limp: from here they hang where gravity has them
+DEATH_FWD_ARMS_OUT = 22.0     # degrees the hanging arms swing out from his sides
+DEATH_FWD_ARMS_LAG = 3.0      # frames the hanging arms run behind the trunk, as a weight on a string does
+DEATH_FWD_ARMS_SETTLE = (14, 26)   # from just before the chest lands to here the arms slide out to lie where they end
+ARM_SKIN = ("DEF-upper_arm", "DEF-forearm", "DEF-hand")
 
 
 def prone_pose():
@@ -3317,32 +3329,118 @@ def prone_pose():
     return pose
 
 
-def death_fwd_line(s):
-    """The forward collapse at frame s, before the ground has had its say; before 0, the stand."""
+def death_fwd_trunk(s):
+    """The forward collapse at frame s with the arms as the tables have them, before they hang."""
     stand = aimed(stand_pose(0.0), IDLE_KNEE_AIM)
     stand["tilt"] = 0.0
-    return staged(stand, prone_pose(), DEATH_FWD_GO, DEATH_FWD_ADD, s)
+    return stand, staged(stand, prone_pose(), DEATH_FWD_GO, DEATH_FWD_ADD, s)
 
 
-def key_death_fwd(rig, rest, frame, t):
-    s = t * DEATH_FWD_FRAMES
+def death_fwd_line(s):
+    """The forward collapse at frame s, before the ground has had its say; before 0, the stand.
+    The arms are dead weight: they go limp and hang straight down from the shoulders whatever
+    the trunk does (a swing forward of the trunk by as far as the chest has tipped), a moment
+    behind it, so they trail as he drops and swing under him as he pitches; the ground folds
+    them as they meet it (key_death_fwd), and once the chest is down they slide out to lie on
+    the ground where they end."""
+    stand, pose = death_fwd_trunk(s)
+    _, was = death_fwd_trunk(s - DEATH_FWD_ARMS_LAG)
+    tipped = (was["lean"] + was["chest"]) - (stand["lean"] + stand["chest"])
+    limp = smooth(s / DEATH_FWD_ARMS_GO)
+    first, last = DEATH_FWD_ARMS_SETTLE
+    settle = smooth((s - first) / (last - first))
+    lying = prone_pose()
+    for side in ("L", "R"):
+        hang = dict(stand[side])
+        hang["swing"] -= tipped * limp
+        hang["arm_down"] -= DEATH_FWD_ARMS_OUT * limp   # pushed out off the thighs as they come up under them
+        hang["elbow"] = lerp(hang["elbow"], 12.0, limp)
+        hang["wrist"] = lerp(hang["wrist"], 0.0, limp)
+        pose[side].update({part: lerp(hang[part], lying[side][part], settle)
+                           + (along(DEATH_FWD_ADD[(side, part)], s) if (side, part) in DEATH_FWD_ADD else 0.0)
+                           for part in ARM_PARTS})
+    return pose
+
+
+def key_one_arm(rig, frame, side, f):
+    """Key one arm as key_pose does."""
+    sign = 1.0 if side == "L" else -1.0
+    carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
+    key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"])
+
+
+def ground_arms(rig, rest, frame, pose, least=None):
+    """Keep each arm's skin out of the ground: an arm that would go into it is swung back (up
+    off the ground, lying face down) until it lies on it. Found by stepping out of the ground,
+    then halving the step. `least` gives a swing each side is swung back to at least. Returns
+    the swing each arm is keyed at."""
+    least = least or {}
+    swings = {}
+    for side in ("L", "R"):
+        f = dict(pose[side])
+
+        def low_at(swing):
+            f["swing"] = swing
+            key_one_arm(rig, frame, side, f)
+            bpy.context.view_layer.update()
+            return rest.measure.lowest(ARM_SKIN, side) - rest.sole
+
+        inside = max(pose[side]["swing"], least.get(side, -1e9))
+        if low_at(inside) >= 0.0:
+            swings[side] = inside
+            continue
+        outside = inside
+        for _ in range(36):
+            outside += 5.0
+            if low_at(outside) >= 0.0:
+                break
+        for _ in range(16):
+            mid = 0.5 * (inside + outside)
+            if low_at(mid) < 0.0:
+                inside = mid
+            else:
+                outside = mid
+        low_at(outside)
+        swings[side] = outside
+    return swings
+
+
+def key_death_fwd_body(rig, rest, frame, s):
+    """Key the forward collapse at frame s on `frame`, all but the arms' meeting the ground;
+    returns the pose."""
     pose = following(death_fwd_line, -SIT_BEFORE, s, smooth((DEATH_FWD_FRAMES - s) / SIT_LOOSE))
     key_pose(rig, rest, frame, pose)
     # the feet on the ground as they tip onto their toes
     ground_feet(rig, rest, frame, pose)
-    # Nothing of him goes into the ground on the way down (the knees, as he drops onto them),
-    # and from the impact the trunk lies on it, bouncing once.
-    # Raising the trunk with the feet held moves the legs too, so the lift is measured again.
+    # Nothing but the arms decides how high he is: on the way down nothing else goes into the
+    # ground (the knees, as he drops onto them), and from the impact the trunk lies on it,
+    # bouncing once. Raising the trunk with the feet held moves the legs too, so the lift is
+    # measured again. The arms take what the ground leaves them (ground_arms): they never prop
+    # him up.
     sink = pose["sink"]
     for _ in range(4):
         bpy.context.view_layer.update()
-        low = rest.measure.lowest() - rest.sole
+        low = rest.measure.lowest(rest.trunk + LEGS) - rest.sole
         if s >= DEATH_FWD_DOWN:
             low = min(low, rest.measure.lowest(rest.trunk) - rest.sole - along(DEATH_FWD_BOUNCE, s))
         if s < DEATH_FWD_DOWN and low >= 0.0 or abs(low) < 0.0005:
             break
         sink -= low
         rig.key_loc("torso", frame, (pose["shift"], pose["aft"], sink))
+    return pose
+
+
+def key_death_fwd(rig, rest, frame, t):
+    s = t * DEATH_FWD_FRAMES
+    # An arm falling onto the ground is keyed on it at each frame, but between two frames it
+    # would dip in as it swings down onto it: each frame keys it at least as far back as half
+    # a frame either side needs.
+    least = {}
+    for near in (s - 0.5, s + 0.5):
+        if 0.0 <= near <= DEATH_FWD_FRAMES:
+            for side, swing in ground_arms(rig, rest, frame, key_death_fwd_body(rig, rest, frame, near)).items():
+                least[side] = max(least.get(side, -1e9), swing)
+    ground_arms(rig, rest, frame, key_death_fwd_body(rig, rest, frame, s), least)
 
 
 # ---- laid over the body: a swing ------------------------------------------------------------
