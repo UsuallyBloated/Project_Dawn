@@ -245,12 +245,21 @@ def key_toes(rig, side, frame, foot, toes, at_crease=False):
     rig.key_rot(TIP_BONE + side, frame, toes, front)
 
 
-def key_arm(rig, side, frame, down, carry, bend, wrist):
+def rolled(rig, bone, degrees):
+    """A turn of `degrees` about the bone's own length as it lies at rest (as the body sees it)."""
+    if not degrees:
+        return IDENT
+    along_it = (rig.turn @ rig.bones[bone].bone.matrix_local.to_3x3().col[1]).normalized()
+    return Matrix.Rotation(math.radians(degrees), 3, along_it)
+
+
+def key_arm(rig, side, frame, down, carry, bend, wrist, roll=0.0):
     """Key one arm from an A-pose rest. Built in order: bring the arm down (`down`), bend the
-    elbow, then `carry` the whole arm (the swing from the shoulder and its turns)."""
+    elbow, then `carry` the whole arm (the swing from the shoulder and its turns). `roll` turns
+    the hand about the forearm's length (the palm over), the forearm taking half of it."""
     upper = carry @ down
-    fore = carry @ rx(-bend) @ down
-    hand = carry @ rx(-bend + wrist) @ down
+    fore = carry @ rx(-bend) @ down @ rolled(rig, "forearm_fk." + side, 0.5 * roll)
+    hand = carry @ rx(-bend + wrist) @ down @ rolled(rig, "hand_fk." + side, roll)
     rig.key_rot("upper_arm_fk." + side, frame, upper)
     rig.key_rot("forearm_fk." + side, frame, fore, upper)
     rig.key_rot("hand_fk." + side, frame, hand, fore)
@@ -1053,7 +1062,11 @@ def key_pose(rig, rest, frame, p):
         rig.key_rot("foot_ik." + side, frame, foot)
         key_toes(rig, side, frame, foot, out @ rx(f["toes"]) @ bank, at_crease=True)
         carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
-        key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"])
+        key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"],
+                sign * f.get("hand_roll", 0.0))
+        # the shoulder rolled forward (`shoulder`, degrees), carrying the arm with it; keyed in
+        # every pose so none leaves it where another put it
+        rig.key_rot("shoulder." + side, frame, rz(-sign * f.get("shoulder", 0.0)))
         if "aim_x" in f:
             rig.key_at("thigh_ik_target." + side, frame, (sign * f["aim_x"], -f["aim_y"], f["aim_z"]))
 
@@ -3257,14 +3270,16 @@ def key_death(rig, rest, frame, t):
 DEATH_FWD_FRAMES = 36
 DEATH_FWD_DOWN = 17           # the frame the chest hits the ground: to here he is falling
 DEATH_FWD_STILL = 28          # the frame the bounce is over: from here he lies still on the ground
-DEATH_FWD_BOUNCE = [(DEATH_FWD_DOWN, 0.0), (19, 0.014), (22, 0.0), (25, 0.004), (DEATH_FWD_STILL, 0.0)]
+DEATH_FWD_BOUNCE = [(DEATH_FWD_DOWN, 0.0), (20, 0.006), (24, 0.0), (DEATH_FWD_STILL, 0.0)]
 PRONE_AFT = -0.16             # metres the hips lie ahead of where they stood
 PRONE_SINK = -0.32            # a first height for the hips, lying, a little low: the ground decides it
 PRONE = {"shift": 0.02, "roll": -5.0, "lean": 86.0, "hips": 0.0, "turn": -6.0, "twist": 8.0,
          "chest": -6.0, "look": 65.0, "nod": -25.0, "tilt": 8.0}
-PRONE_FEET = {    # the legs out behind, toes down; the left knee a little up and out
-    "L": {"track": 0.10, "fwd": -0.10, "lift": 0.06, "out": 30.0, "pitch": 70.0, "aim": (3.0, 2.0, -10.0)},
-    "R": {"track": 0.08, "fwd": -0.15, "lift": 0.05, "out": 8.0, "pitch": 85.0, "aim": (0.5, 0.0, -10.0)},
+PRONE_FEET = {    # the legs out behind, the feet slack, pointing back along the ground with the toes in line
+    # (user, 2026-12-15: "the toes are bent against the ground, you can relax those"); the left
+    # knee a little up and out
+    "L": {"track": 0.10, "fwd": -0.10, "lift": 0.06, "out": 30.0, "pitch": 90.0, "toes": 98.0, "aim": (3.0, 2.0, -10.0)},
+    "R": {"track": 0.08, "fwd": -0.15, "lift": 0.05, "out": 8.0, "pitch": 95.0, "toes": 103.0, "aim": (0.5, 0.0, -10.0)},
 }
 PRONE_ARMS = {    # where the arms are dropped: the left thrown out from his side, bent, the right along his side
     # (face down a swing forward is into the ground: each is given a little more than lies on
@@ -3299,16 +3314,17 @@ DEATH_FWD_ADD = {
     # The blow snaps the chest and head back; then nothing holds him up: the chest folds over
     # the hips ahead of the trunk and the head hangs off it, chin down, until the chest lands
     # and the head bobs on the impact.
-    "chest": [(0, 0.0), (2, -8.0), (6, 6.0), (10, 20.0), (13, 18.0), (16, 5.0), (17, 0.0), (19, -5.0),
-              (22, 2.0), (25, -1.0), (30, 0.0)],
-    "nod": [(0, 0.0), (2, -10.0), (6, 10.0), (10, 18.0), (14, 8.0), (17, -6.0), (19, 8.0), (23, -3.0), (27, 0.0)],
-    # the arms, flat on the ground, flop once as they come to rest
-    ("L", "elbow"): [(18, 0.0), (21, -6.0), (24, 5.0), (27, -2.0), (29, 0.0)],
-    ("R", "elbow"): [(19, 0.0), (22, 6.0), (25, -4.0), (28, 2.0), (30, 0.0)],
-    ("L", "wrist"): [(19, 0.0), (22, 10.0), (25, -5.0), (29, 0.0)],
-    ("R", "wrist"): [(20, 0.0), (23, -10.0), (26, 6.0), (30, 0.0)],
-    ("L", "arm_down"): [(20, 0.0), (23, -3.0), (26, 2.0), (29, 0.0)],
-    ("R", "arm_down"): [(21, 0.0), (24, 3.0), (27, -2.0), (30, 0.0)],
+    "chest": [(0, 0.0), (2, -8.0), (6, 6.0), (10, 20.0), (13, 18.0), (16, 5.0), (17, 0.0), (20, -4.0),
+              (24, 1.5), (28, -0.5), (31, 0.0)],
+    "nod": [(0, 0.0), (2, -10.0), (6, 10.0), (10, 18.0), (14, 8.0), (17, -6.0), (20, 5.0), (25, -1.0), (30, 0.0)],
+    # the arms, flat on the ground, flop once, slowly, as they come to rest (user: "theres a
+    # little twitch when he hits the ground. can we smooth it out a little?")
+    ("L", "elbow"): [(18, 0.0), (23, -5.0), (29, 0.0)],
+    ("R", "elbow"): [(19, 0.0), (22, 5.0), (26, -1.5), (30, 0.0)],
+    ("L", "wrist"): [(19, 0.0), (24, 6.0), (30, 0.0)],
+    ("R", "wrist"): [(20, 0.0), (25, -6.0), (31, 0.0)],
+    ("L", "arm_down"): [(20, 0.0), (25, -2.0), (30, 0.0)],
+    ("R", "arm_down"): [(21, 0.0), (24, -3.0), (28, 1.0), (31, 0.0)],
 }
 DEATH_FWD_ARMS_GO = 5         # frames the arms take to go limp: from here they hang where gravity has them
 DEATH_FWD_ARMS_OUT = 22.0     # degrees the hanging arms swing out from his sides
@@ -3324,7 +3340,7 @@ def prone_pose():
         foot = PRONE_FEET[side]
         aim = foot["aim"]
         pose[side] = dict(PRONE_ARMS[side], track=foot["track"], across=0.0, fwd=foot["fwd"],
-                          lift=foot["lift"], out=foot["out"], pitch=foot["pitch"], toes=0.0,
+                          lift=foot["lift"], out=foot["out"], pitch=foot["pitch"], toes=foot["toes"],
                           aim_x=aim[0], aim_y=aim[1], aim_z=aim[2])
     return pose
 
@@ -3366,7 +3382,8 @@ def key_one_arm(rig, frame, side, f):
     """Key one arm as key_pose does."""
     sign = 1.0 if side == "L" else -1.0
     carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
-    key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"])
+    key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"],
+            sign * f.get("hand_roll", 0.0))
 
 
 def ground_arms(rig, rest, frame, pose, least=None):
@@ -3643,7 +3660,8 @@ def over_pose(adds, base=None):
     stand = base if base is not None else stand_pose(0.0)
     pose = dict(stand, tilt=0.0)
     for side in ("L", "R"):
-        pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0))
+        pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0),
+                          hand_roll=stand[side].get("hand_roll", 0.0), shoulder=stand[side].get("shoulder", 0.0))
     for part, value in adds.items():
         if isinstance(part, tuple):
             pose[part[0]][part[1]] += value
@@ -3904,28 +3922,39 @@ CAST_NOD = 7.0                # and the head comes down to them
 # The release, loosened on the user's "Casters hands when they shoot the spell look too rigid"
 # (2026-12-15; it was 15 frames, both elbows locking straight at the push and the arms coming
 # home together in one even sweep): the push as fast as before, but the elbows never quite lock,
-# the spell kicks the forearms back as it leaves, the wrists flick out and then go limp, and the
+# the spell kicks the forearms back as it leaves, the wrists flick and then go limp, and the
 # arms drop, swing a little past where they hang and settle, the right ahead of the left.
+# Then the user, the same day: "when the character throws the spell have the thumbs come
+# together and point the fingers in opposite directions", the fan: at the push both arms
+# reach in to meet in front of him, the wrists bent back and the hands turned over so the
+# palms face ahead, the thumbs together and each hand's fingers spread out to its own side,
+# the right a frame ahead of the left; then the kick back turns them home.
 CAST_RELEASE_FRAMES = 24
 # The release: each table's rows after its first, which is where the cast's loop begins.
 CAST_RELEASE = {
-    "chest": [(3, 11.0), (6, 6.0), (9, -2.0), (14, 2.0), (24, 0.0)],
-    "twist": [(3, 7.0), (8, -4.0), (13, 2.0), (24, 0.0)],
+    # the spell going out pushes him back: the chest arches away from the hands (which also
+    # leaves the forearms room to meet in front of it)
+    "chest": [(2, 1.0), (3, -8.0), (4, -10.0), (8, -10.5), (10, -5.0), (13, 1.0), (16, 2.0), (24, 0.0)],
+    "twist": [(2, 0.5), (3, 0.0), (8, 0.0), (11, -3.0), (15, 2.0), (24, 0.0)],   # square on while the hands meet
     "look": [(3, 2.0), (8, -1.0), (14, 0.5), (24, 0.0)],
-    "nod": [(2, 10.0), (6, -5.0), (10, 2.0), (15, -1.0), (24, 0.0)],
+    "nod": [(2, 6.0), (5, -4.0), (10, 2.0), (15, -1.0), (24, 0.0)],
     "tilt": [(5, -2.0), (12, 1.0), (24, 0.0)],
-    ("R", "swing"): [(1, -42.0), (4, -90.0), (6, -86.0), (8, -74.0), (11, -52.0), (15, -14.0), (18, 7.0), (21, 2.0), (24, 0.0)],
-    ("R", "elbow"): [(1, 84.0), (4, 10.0), (6, 6.0), (8, 28.0), (10, 18.0), (14, 22.0), (19, 6.0), (24, 0.0)],
-    ("R", "arm_down"): [(4, -14.0), (8, -10.0), (13, -4.0), (17, 2.0), (24, 0.0)],
-    ("R", "arm_in"): [(4, 4.0), (9, 6.0), (16, -2.0), (24, 0.0)],
-    ("R", "arm_turn"): [(4, 6.0), (10, 2.0), (24, 0.0)],
-    ("R", "wrist"): [(2, -22.0), (4, 20.0), (6, 26.0), (9, -8.0), (13, 12.0), (17, -4.0), (24, 0.0)],
-    ("L", "swing"): [(2, -58.0), (5, -84.0), (7, -80.0), (9, -70.0), (13, -40.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
-    ("L", "elbow"): [(2, 66.0), (5, 12.0), (7, 9.0), (9, 32.0), (12, 22.0), (16, 26.0), (21, 8.0), (24, 0.0)],
-    ("L", "arm_down"): [(5, -20.0), (9, -14.0), (14, -6.0), (19, 3.0), (24, 0.0)],
-    ("L", "arm_in"): [(5, 2.0), (11, 5.0), (18, -2.0), (24, 0.0)],
-    ("L", "arm_turn"): [(5, 4.0), (12, 1.0), (24, 0.0)],
-    ("L", "wrist"): [(3, -16.0), (5, 16.0), (7, 24.0), (10, -6.0), (15, 10.0), (19, -5.0), (24, 0.0)],
+    ("R", "swing"): [(1, -50.0), (4, -100.0), (6, -102.0), (8, -90.0), (11, -56.0), (15, -14.0), (18, 7.0), (21, 2.0), (24, 0.0)],
+    ("R", "elbow"): [(1, 70.0), (4, 10.0), (6, 8.0), (8, 26.0), (10, 20.0), (14, 22.0), (19, 6.0), (24, 0.0)],
+    ("R", "arm_down"): [(4, -20.0), (8, -17.0), (13, -4.0), (17, 2.0), (24, 0.0)],
+    ("R", "arm_in"): [(2, 12.0), (3, 30.0), (4, 46.0), (6, 45.0), (7, 32.0), (9, 16.0), (11, 8.0), (16, -2.0), (24, 0.0)],
+    ("R", "arm_turn"): [(4, -20.0), (7, -18.0), (11, 0.0), (24, 0.0)],
+    ("R", "wrist"): [(2, -30.0), (4, -88.0), (7, -84.0), (9, -30.0), (13, 12.0), (17, -4.0), (24, 0.0)],
+    ("R", "hand_roll"): [(2, 25.0), (4, 72.0), (7, 68.0), (11, 12.0), (16, 0.0), (24, 0.0)],
+    ("R", "shoulder"): [(2, 8.0), (4, 22.0), (7, 21.0), (10, 6.0), (14, 0.0), (24, 0.0)],
+    ("L", "swing"): [(2, -60.0), (4, -99.0), (7, -101.0), (9, -88.0), (13, -42.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
+    ("L", "elbow"): [(2, 62.0), (4, 11.0), (7, 9.0), (9, 30.0), (12, 22.0), (16, 26.0), (21, 8.0), (24, 0.0)],
+    ("L", "arm_down"): [(4, -19.0), (9, -16.0), (14, -6.0), (19, 3.0), (24, 0.0)],
+    ("L", "arm_in"): [(2, 10.0), (3, 28.0), (4, 45.0), (7, 44.0), (8, 31.0), (10, 15.0), (12, 7.0), (18, -2.0), (24, 0.0)],
+    ("L", "arm_turn"): [(4, -21.0), (8, -19.0), (12, 0.0), (24, 0.0)],
+    ("L", "wrist"): [(2, -26.0), (4, -86.0), (8, -84.0), (10, -30.0), (15, 10.0), (19, -5.0), (24, 0.0)],
+    ("L", "hand_roll"): [(2, 22.0), (4, 70.0), (8, 68.0), (12, 12.0), (17, 0.0), (24, 0.0)],
+    ("L", "shoulder"): [(2, 7.0), (4, 21.0), (8, 20.0), (11, 5.0), (15, 0.0), (24, 0.0)],
 }
 
 
@@ -3949,6 +3978,8 @@ def cast_adds(t):
         adds[(side, "arm_in")] = arm["arm_in"]
         adds[(side, "arm_turn")] = arm["arm_turn"] + 0.5 * across * math.cos(at + 0.5)
         adds[(side, "wrist")] = arm["wrist"] + across * math.sin(at + 2.0)
+        adds[(side, "hand_roll")] = 0.0
+        adds[(side, "shoulder")] = 0.0
     return adds
 
 
@@ -3956,11 +3987,51 @@ def key_cast(rig, rest, frame, t):
     key_pose(rig, rest, frame, over_pose(cast_adds(t)))
 
 
+def clear_arms(rig, rest, frame, pose):
+    """Keep the arms out of the body: an arm that goes into it is drawn out (less `arm_in`)
+    only as far as that frame needs. The release's hands meet in front of his chest, where an
+    arm grazes it; this lets them come as close as the body allows. Found by stepping out,
+    then halving the step."""
+    for side in ("L", "R"):
+        f = dict(pose[side])
+
+        def clear_at(back):
+            f["arm_in"] = pose[side]["arm_in"] - back
+            key_one_arm(rig, frame, side, f)
+            bpy.context.view_layer.update()
+            return rest.measure.arm_clip(side)[0] <= 0.0
+
+        if clear_at(0.0):
+            continue
+        inside, outside = 0.0, 0.0
+        for _ in range(30):
+            outside += 3.0
+            if clear_at(outside):
+                break
+        for _ in range(10):
+            mid = 0.5 * (inside + outside)
+            if clear_at(mid):
+                outside = mid
+            else:
+                inside = mid
+        clear_at(outside)
+
+
+def key_cast_release(rig, rest, frame, t):
+    s = t * CAST_RELEASE_FRAMES
+    pose = CAST_RELEASE_LINE(s)
+    key_pose(rig, rest, frame, pose)
+    clear_arms(rig, rest, frame, pose)
+
+
 def cast_release_tables():
     """The release's tables: each begins where the cast's loop does."""
     first = cast_adds(0.0)
     assert set(first) == set(CAST_RELEASE), "the release must bring home every part the cast moves"
     return {part: [(0, first[part])] + rows for part, rows in CAST_RELEASE.items()}
+
+
+CAST_RELEASE_LINE = over_line(cast_release_tables())
 
 
 # ---- the list -------------------------------------------------------------------------------
@@ -4185,7 +4256,7 @@ CLIPS = {
     "cast": {"frames": CAST_FRAMES, "step": 1, "loop": True, "knee_aim": IDLE_KNEE_AIM,
              "key": key_cast, "kind": "over", "over": "idle"},
     "cast_release": {"frames": CAST_RELEASE_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
-                     "key": key_over(cast_release_tables(), CAST_RELEASE_FRAMES), "kind": "over",
+                     "key": key_cast_release, "kind": "over",
                      "over": "idle", "from": "cast"},
     "windup": {"frames": WINDUP_FRAMES, "step": 1, "loop": False, "knee_aim": IDLE_KNEE_AIM,
                "key": key_windup, "kind": "land"},

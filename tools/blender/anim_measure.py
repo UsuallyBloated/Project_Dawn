@@ -95,15 +95,18 @@ class Measure:
             votes += crossings % 2
         return votes >= 5
 
-    def arm_clip(self):
+    def arm_clip(self, side=None):
         """How deep the forearms and hands sink into the trunk, head and thighs:
-        (metres, which arm part in which body part)."""
+        (metres, which arm part in which body part); of the arm on `side` ("L" or "R") only,
+        where one is given."""
         points, polys = self._points()
         faces = [f for f in polys if all(self.top[i].startswith(self.CORE) for i in f)]
         tree = BVHTree.FromPolygons(points, faces)
         worst, where = 0.0, "-"
         for i, name in enumerate(self.top):
-            if not name.startswith(self.ARM) or not self._inside(tree, points[i]):
+            if not name.startswith(self.ARM) or side is not None and name.split(".")[1][:1] != side:
+                continue
+            if not self._inside(tree, points[i]):
                 continue
             hit, _, face, dist = tree.find_nearest(points[i])
             if hit is not None and dist > worst:
