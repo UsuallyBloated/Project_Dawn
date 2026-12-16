@@ -5436,7 +5436,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   fatigue, dressing; one zip and redeploy, minimum client 0.7.0) are Opus's,
   `docs/design/plan_coast_and_ocean_opus.md`; slice 2 (the horizon's look, the swell, the surf;
   client only) is Fable's, `docs/design/handoff_coast_look_fable.md`, after Fable finishes the
-  flying system. Both wait on the nine decisions.
+  flying system. **ALL NINE DECIDED 2026-12-15 (user: "yes to all nine, go with your
+  recommendations. Begin with the Opus work")**; the Opus build began that night on
+  `feat/coast`.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every

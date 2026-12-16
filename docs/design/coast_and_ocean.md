@@ -1,6 +1,7 @@
 # A coastline and an ocean
 
-**Status: designed 2026-12-15, nothing built; nine decisions wait on the user (section 8).**
+**Status: designed 2026-12-15; all nine decisions DECIDED the same day (user: "yes to all
+nine, go with your recommendations"), each as recommended; the Opus build started that night.**
 The user, 2026-12-15: "We need a coastline! and an ocean!", then "yes, write the design doc".
 The starting zone is the sample zone and gets one of every mechanic the game will have; the sea
 is the one body of water it does not have yet.
@@ -192,6 +193,9 @@ About two to three days for slices 1, 2 and 4 together (the floor change and the
 of it), half a day for slice 3. No migration. One zip and one redeploy, minimum client raised.
 
 ## 8. Decisions for the user
+
+**All nine DECIDED 2026-12-15 (user): "yes to all nine, go with your recommendations."** Each
+is the recommended answer below.
 
 1. **The site:** the south-west corner, as in section 3 (recommended), or somewhere else.
 2. **The Coldrun to the sea:** a new river from the Town Mere to the bay (recommended), or the
