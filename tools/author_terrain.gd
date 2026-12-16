@@ -141,6 +141,8 @@ func _run(data_dir: String, report_only: bool) -> int:
 	var edge := edge_distances(features, terrain)
 	terrain["outside"] = edge["outside"]
 	terrain["depth"] = edge["depth"]
+	for key in ["bay", "sea_land", "sea_bay", "sea_open"]:
+		terrain[key] = edge[key]
 	terrain["heights"] = compose(features, terrain)
 
 	var fails := report(terrain, features, camps, npcs)
@@ -278,6 +280,12 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 	var noises := make_noises(features)
 	var outside: PackedFloat32Array = terrain.get("outside", PackedFloat32Array())
 	var depth: PackedFloat32Array = terrain.get("depth", PackedFloat32Array())
+	var bay: PackedByteArray = terrain.get("bay", PackedByteArray())
+	var sea_land: PackedFloat32Array = terrain.get("sea_land", PackedFloat32Array())
+	var sea_bay: PackedFloat32Array = terrain.get("sea_bay", PackedFloat32Array())
+	var sea_open: PackedFloat32Array = terrain.get("sea_open", PackedFloat32Array())
+	var seas: Array = features.get("sea", [])
+	var floor_y := float(terrain.get("floor_y", 0.0))
 	var mountains: Array = features.get("mountains", [])
 	var heights := PackedFloat32Array()
 	heights.resize((gs + 1) * (gs + 1))
@@ -286,19 +294,26 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 			var i := iz * (gs + 1) + ix
 			var p := vertex_map_point(origin, half, cell, ix, iz)
 			var h := height_at(features, noises, p, half)
-			if not outside.is_empty() and outside[i] > 0.0:
+			var in_bay := not bay.is_empty() and bay[i] == 1
+			if in_bay:
+				# The sea's own ground: the beach and the bed (sea_height).
+				h = sea_height(seas[0], noises, p, sea_land[i], sea_open[i])
+			elif not outside.is_empty() and outside[i] > 0.0:
 				for f in mountains:
 					h += mountain_height(f, noises, p, outside[i])
-			elif not depth.is_empty():
-				for f in mountains:
-					h += talus_inside(f, noises, p, depth[i])
+			else:
+				if not depth.is_empty():
+					for f in mountains:
+						h += talus_inside(f, noises, p, depth[i])
+				if not sea_bay.is_empty() and not seas.is_empty():
+					h = coast_lower(seas[0], features, noises, p, h, sea_bay[i])
 			# A river's channel is cut last, through whatever the ground is by
 			# then (scree, swells, a hump in its way), and never outside the
 			# walkable edge: the face at the foot keeps its height.
 			if outside.is_empty() or outside[i] <= 0.0:
 				for f in features.get("river", []):
 					h = _river_height(f, features, p, h)
-			heights[i] = snappedf(h, HEIGHT_STEP)
+			heights[i] = snappedf(maxf(h, floor_y), HEIGHT_STEP)
 	return heights
 
 
@@ -383,6 +398,9 @@ static func _river_height(f: Dictionary, features: Dictionary, p: Vector2, groun
 	for lake in features.get("lake", []):
 		if p.distance_to(_v2(lake["center"])) <= float(lake["radius"]):
 			return minf(ground, channel) if off <= half else ground
+	for sea in features.get("sea", []):
+		if Layout.in_polygon(bay_points(sea), p):
+			return minf(ground, channel) if off <= half else ground
 	return channel
 
 
@@ -397,21 +415,56 @@ static func edge_distances(features: Dictionary, terrain: Dictionary) -> Diction
 	var origin: Vector3 = terrain["origin"]
 	var half := gs * cell * 0.5
 	var row := gs + 1
+	var none := {"outside": PackedFloat32Array(), "depth": PackedFloat32Array(), "bay": PackedByteArray(),
+		"sea_land": PackedFloat32Array(), "sea_bay": PackedFloat32Array(), "sea_open": PackedFloat32Array()}
 	if features.get("mountains", []).is_empty():
-		return {"outside": PackedFloat32Array(), "depth": PackedFloat32Array()}
+		return none
+	# The sea's bay (the [[sea]]'s "bay" polygon) counts as inside: it is the
+	# sea's ground, never mountain, and the mountains rise from its edge where
+	# the basin does not meet it (the headlands' faces into the water).
+	var seas: Array = features.get("sea", [])
+	var bay_poly: Array = bay_points(seas[0]) if not seas.is_empty() else []
+	var open_poly: Array = []
+	if not seas.is_empty():
+		var sea := Layout.sea_named(seas[0].get("name", ""))
+		open_poly = sea.get("open_sea", [])
 	var inside := PackedByteArray()
 	inside.resize(row * row)
+	var bay := PackedByteArray()
+	bay.resize(row * row)
+	var land := PackedByteArray()
+	land.resize(row * row)
+	var open := PackedByteArray()
+	open.resize(row * row)
 	for iz in row:
 		for ix in row:
+			var i := iz * row + ix
 			var p := vertex_map_point(origin, half, cell, ix, iz)
-			var is_in := Layout.inside(p)
+			var in_basin := Layout.inside(p)
+			var is_in := in_basin
 			if not is_in:
 				for f in features.get("ridge", []):
 					if _on_ridge_footprint(f, p):
 						is_in = true
 						break
-			inside[iz * row + ix] = 1 if is_in else 0
-	return {"outside": _distance_to(inside, row, cell, 1), "depth": _distance_to(inside, row, cell, 0)}
+			var in_bay := not bay_poly.is_empty() and Layout.in_polygon(bay_poly, p)
+			bay[i] = 1 if in_bay else 0
+			land[i] = 1 if in_basin and not in_bay else 0
+			open[i] = 1 if in_bay and not open_poly.is_empty() and Layout.in_polygon(open_poly, p) else 0
+			inside[i] = 1 if is_in or in_bay else 0
+	var out := {"outside": _distance_to(inside, row, cell, 1), "depth": _distance_to(inside, row, cell, 0)}
+	if bay_poly.is_empty():
+		out.merge(none)
+		return out
+	out["bay"] = bay
+	# For a bay vertex, the metres to the nearest basin land (the beach is
+	# where that is small); for a land vertex, to the nearest bay vertex (the
+	# coast is lowered within coast_run of it); for an open-sea vertex, to the
+	# nearest one that is not (how far into the open sea it lies).
+	out["sea_land"] = _distance_to(land, row, cell, 1)
+	out["sea_bay"] = _distance_to(bay, row, cell, 1)
+	out["sea_open"] = _distance_to(open, row, cell, 0)
+	return out
 
 
 # Whether p is on a ridge's footprint: beside its line (never past its ends,
@@ -551,6 +604,66 @@ static func talus_inside(f: Dictionary, noises: Dictionary, p: Vector2, depth: f
 	return talus_at(f, noises, p) * smoothstep01(1.0 - depth / run)
 
 
+# --- The sea (docs/design/coast_and_ocean.md) ------------------------------
+
+# A [[sea]]'s bay polygon as map points: its "bay" array is flat, x then z.
+static func bay_points(f: Dictionary) -> Array:
+	var flat: Array = f.get("bay", [])
+	var out: Array = []
+	for i in range(0, flat.size() - 1, 2):
+		out.append(Vector2(float(flat[i]), float(flat[i + 1])))
+	return out
+
+
+# The sea's ground at a bay vertex `land` metres from the nearest basin land
+# and `open` metres into the open sea: the beach and the bed by the profile
+# ("profile_d" metres from the land, "profile_h" the height there, eased
+# between), its waterline wobbled by `shore_wobble` over `shore_wavelength`, a
+# bed with `bed_noise` of noise past `bed_from` metres, and past the open sea's
+# line `open_drop` metres deeper over `open_run`. A bay vertex beside the
+# mountains and far from the land is deep right to the cliff's foot.
+static func sea_height(f: Dictionary, noises: Dictionary, p: Vector2, land: float, open: float) -> float:
+	var ds: Array = f["profile_d"]
+	var hs: Array = f["profile_h"]
+	var d := land + float(f.get("shore_wobble", 0.0)) * (2.0 * n01(noises["shore"], p.x, p.y) - 1.0)
+	var h := float(hs[0])
+	if d >= float(ds[ds.size() - 1]):
+		h = float(hs[hs.size() - 1])
+	else:
+		for k in range(1, ds.size()):
+			if d < float(ds[k]):
+				var t := clampf((d - float(ds[k - 1])) / (float(ds[k]) - float(ds[k - 1])), 0.0, 1.0)
+				h = lerpf(float(hs[k - 1]), float(hs[k]), smoothstep01(t))
+				break
+	var bed_from := float(f.get("bed_from", 100.0))
+	var share := smoothstep01(clampf((d - bed_from) / 150.0, 0.0, 1.0))
+	h += float(f.get("bed_noise", 0.0)) * (2.0 * n01(noises["sea_bed"], p.x, p.y) - 1.0) * share
+	if open > 0.0:
+		h -= float(f.get("open_drop", 0.0)) * smoothstep01(clampf(open / maxf(float(f.get("open_run", 1.0)), 1.0), 0.0, 1.0))
+	return h
+
+
+# The land's ground within `coast_run` metres of the bay, lowered towards the
+# dune height (`dune`) at the shore so the coast comes down to a beach: the
+# ground less its cliffs (scarps and buttes, which keep their whole height and
+# meet the sea as bluffs) is eased down, the cliffs laid back on top. Ground
+# already at or under the dune height is left alone.
+static func coast_lower(f: Dictionary, features: Dictionary, noises: Dictionary, p: Vector2, h: float, to_bay: float) -> float:
+	var run := float(f.get("coast_run", 0.0))
+	if run <= 0.0 or to_bay >= run:
+		return h
+	var relief := 0.0
+	for g in features.get("scarp", []):
+		relief += _scarp_height(g, noises, p)
+	for g in features.get("butte", []):
+		relief += _butte_height(g, noises, p)
+	var base := h - relief
+	var dune := float(f.get("dune", 1.0))
+	if base > dune:
+		base = dune + (base - dune) * smoothstep01(to_bay / run)
+	return base + relief
+
+
 # A noise source of the given wavelength, whose values n01() reads as 0 to 1.
 static func _noise(seed_value: int, wavelength: float, octaves: int) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
@@ -592,7 +705,14 @@ static func make_noises(features: Dictionary) -> Dictionary:
 		"peaks": _noise(202, crag_wavelength, 3), "ranges": _noise(203, range_wavelength, 2),
 		"cliff": _noise(205, cliff_wavelength, 2), "buttress": _noise(206, buttress_wavelength, 2),
 		"talus": _noise(207, talus_wavelength, 2),
-		"scarp": _noise(404, SCARP_BEND_WAVELENGTH, 2)}
+		"scarp": _noise(404, SCARP_BEND_WAVELENGTH, 2),
+		"shore": _noise(501, _sea_key(features, "shore_wavelength", 170.0), 2),
+		"sea_bed": _noise(502, _sea_key(features, "bed_wavelength", 110.0), 3)}
+
+
+static func _sea_key(features: Dictionary, key: String, default_value: float) -> float:
+	var seas: Array = features.get("sea", [])
+	return float(seas[0].get(key, default_value)) if not seas.is_empty() else default_value
 
 
 static func height_at(features: Dictionary, noises: Dictionary, p: Vector2, half: float) -> float:
@@ -905,13 +1025,13 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 		var p: Vector2 = n["pos"]
 		var steep := Exporter.slope_deg_at(terrain, p.x, p.y)
 		var h := Exporter.ground_at(terrain, p.x, p.y)
-		var on_level := float(terrain["floor_y"]) + float(features.get("town_level", 0.0))
+		var on_level := float(features.get("town_level", 0.0))
 		var bad := steep > FLOOR_MAX_ANGLE_DEG or absf(h - on_level) > FLAT_EPSILON
 		if bad:
 			fails += 1
 		print("  %-4s %-28s (%7.1f, %7.1f)  ground %6.1f m, steepest %4.1f deg" % ["FAIL" if bad else "ok", n["name"], p.x, p.y, h, steep])
 
-	# The town, every other metre: all level, at town_level over the floor.
+	# The town, every other metre: all level, at town_level.
 	var town_radius := int(features.get("town_flat_radius", DEFAULT_TOWN_FLAT_RADIUS))
 	var town_level: float = features.get("town_level", 0.0)
 	var town_bad := 0
@@ -1139,6 +1259,10 @@ static func _report_rivers(terrain: Dictionary, features: Dictionary) -> int:
 			if (mouth["at"] as Vector2).distance_to(water["center"]) <= float(water["radius"]) \
 					and absf(float(mouth["level"]) - float(water["level"])) <= 0.01:
 				ends_in = water["name"]
+		for sea in Layout.SEAS:
+			if Layout.in_polygon(sea["outline"], mouth["at"]) \
+					and absf(float(mouth["level"]) - float(sea["level"])) <= 0.01:
+				ends_in = sea["name"]
 		if ends_in.is_empty():
 			broken = "it does not end in still water at that water's level"
 		print("  %-4s %-24s %s" % ["ok" if broken.is_empty() else "FAIL", river_name,
@@ -1233,13 +1357,16 @@ static func _report_rivers(terrain: Dictionary, features: Dictionary) -> int:
 
 
 # Whether there is river water at a map point on the edge of a river's reach
-# (still water there is the lake a river runs into, and is not counted).
+# (still water there is the lake or the sea a river runs into, and is not
+# counted).
 static func _open_river_edge(terrain: Dictionary, e: Vector2) -> bool:
 	var ew := Layout.to_world_xz(e)
 	var ground := Exporter.ground_at(terrain, ew.x, ew.y)
 	for water in Layout.WATERS:
 		if e.distance_to(water["center"]) <= float(water["radius"]) * Layout.WATER_REACH:
 			return false
+	if not Layout.sea_at(e).is_empty():
+		return false
 	return not Layout.river_over(e, ground).is_empty()
 
 
@@ -1328,6 +1455,7 @@ static func _report_water(terrain: Dictionary, features: Dictionary, camps: Arra
 		if not found:
 			print("  FAIL %-24s is a [[lake]] with no entry in ZoneLayout.WATERS: no water would be drawn or swum" % f.get("name", "a lake"))
 			fails += 1
+	fails += _report_seas(terrain, features)
 	# Nothing that stands is put in water: world points to map points.
 	var wet := 0
 	for entry in camps + npcs:
@@ -1340,6 +1468,98 @@ static func _report_water(terrain: Dictionary, features: Dictionary, camps: Arra
 	if wet == 0:
 		print("  ok   no camp spawn and no NPC stands in water")
 	return fails + wet
+
+
+# The seas (data/zone_layout.gd SEAS, the [[sea]] features). FAIL when a sea
+# and its [[sea]] disagree, when it has no swimming depth, when it is deeper than
+# its max_depth short of the open sea (a corpse there must be reachable by a
+# swimmer with no skill: 30 s of air at 1.75 m/s is about 25 m down and back),
+# when the open sea comes within SEA_OPEN_FROM_BEACH of the beach (fatigue is
+# for the far water), or when its water outline is open on the plate (ground
+# below its level inside the outline and outside the bay: the surface would end
+# in mid-air there). The open water at the plate's edge is the walk's to hold.
+const SEA_OPEN_FROM_BEACH := 300.0
+
+static func _report_seas(terrain: Dictionary, features: Dictionary) -> int:
+	if Layout.SEAS.is_empty():
+		return 0
+	var fails := 0
+	var gs: int = terrain["grid_size"]
+	var cell: float = terrain["cell_size"]
+	var origin: Vector3 = terrain["origin"]
+	var heights: PackedFloat32Array = terrain["heights"]
+	var sea_land: PackedFloat32Array = terrain.get("sea_land", PackedFloat32Array())
+	var half := gs * cell * 0.5
+	var row := gs + 1
+	print("\nSeas (%d in data/zone_layout.gd, %d [[sea]] in the features):" % [Layout.SEAS.size(), features.get("sea", []).size()])
+	for sea in Layout.SEAS:
+		var sea_name: String = sea["name"]
+		var f: Dictionary = {}
+		for g in features.get("sea", []):
+			if g.get("name", "") == sea_name:
+				f = g
+		if f.is_empty():
+			print("  FAIL %-24s has no [[sea]] of that name in the features" % sea_name)
+			fails += 1
+			continue
+		var level := float(sea["level"])
+		var bay := bay_points(f)
+		var max_depth := float(f.get("max_depth", INF))
+		var deepest := 0.0
+		var deepest_short := 0.0
+		var short_at := Vector2.ZERO
+		var open_near := INF
+		var open_near_at := Vector2.ZERO
+		var open := 0
+		var open_at := Vector2.ZERO
+		var wet := 0
+		for iz in row:
+			for ix in row:
+				var i := iz * row + ix
+				var p := vertex_map_point(origin, half, cell, ix, iz)
+				if not Layout.in_polygon(sea["outline"], p):
+					continue
+				var h := heights[i]
+				if h >= level:
+					continue
+				var in_bay := Layout.in_polygon(bay, p)
+				if not in_bay and not Layout.in_river_reach(p):
+					open += 1
+					open_at = p
+					continue
+				wet += 1
+				var depth := level - h
+				deepest = maxf(deepest, depth)
+				if Layout.in_polygon(sea["open_sea"], p):
+					if not sea_land.is_empty() and sea_land[i] < open_near:
+						open_near = sea_land[i]
+						open_near_at = p
+				elif depth > deepest_short:
+					deepest_short = depth
+					short_at = p
+		var deep_enough := deepest > Layout.FLOAT_DRAFT + 1.0
+		print("  %-4s %-24s level %.1f m, %d wet grid points, deepest %.1f m" % [
+			"ok" if deep_enough else "FAIL", sea_name, level, wet, deepest])
+		if not deep_enough:
+			fails += 1
+		var capped := deepest_short <= max_depth
+		print("  %-4s %-24s deepest short of the open sea %.1f m (at most %.1f)%s" % [
+			"ok" if capped else "FAIL", sea_name, deepest_short, max_depth,
+			"" if capped else "; at map (%d, %d)" % [int(short_at.x), int(short_at.y)]])
+		if not capped:
+			fails += 1
+		var far := open_near >= SEA_OPEN_FROM_BEACH
+		print("  %-4s %-24s the open sea is %.0f m from the beach at its nearest (at least %d)%s" % [
+			"ok" if far else "FAIL", sea_name, open_near, int(SEA_OPEN_FROM_BEACH),
+			"" if far else "; at map (%d, %d)" % [int(open_near_at.x), int(open_near_at.y)]])
+		if not far:
+			fails += 1
+		print("  %-4s %-24s closed on the plate: %d grid points below its level outside the bay%s" % [
+			"ok" if open == 0 else "FAIL", sea_name, open,
+			"" if open == 0 else "; one at map (%d, %d)" % [int(open_at.x), int(open_at.y)]])
+		if open > 0:
+			fails += 1
+	return fails
 
 
 # The large rocks (data/zone_layout.gd ROCKS). Each is a solid on both sides
@@ -1497,16 +1717,29 @@ static func _report_walk(terrain: Dictionary, features: Dictionary, camps: Array
 	if stranded.is_empty():
 		print("  ok   every camp spawn can be walked to")
 
+	# The sea reaches the plate's edge on purpose (docs/design/coast_and_ocean.md):
+	# a reached outer cell is no way out when it is open sea, where the plate's
+	# hold stops a swimmer and fatigue turns one back before it. Any other
+	# reached outer cell (land, or sea short of the open sea) is.
 	var escaped := 0
+	var by_sea := 0
+	var escaped_at := Vector2.ZERO
 	for cz in gs:
 		for cx in gs:
 			if cx == 0 or cz == 0 or cx == gs - 1 or cz == gs - 1:
 				var t := (cz * gs + cx) * 2
 				if reached[t] == 1 or reached[t + 1] == 1:
-					escaped += 1
+					var centre := Layout.to_map_xz(Vector2(origin.x - half + (cx + 0.5) * cell, origin.z - half + (cz + 0.5) * cell))
+					if Layout.in_open_sea(centre) and not Layout.sea_at(centre).is_empty():
+						by_sea += 1
+					else:
+						escaped += 1
+						escaped_at = centre
 	if escaped > 0:
 		fails += 1
-	print("  %-4s the plate's outer row of cells: %d reached" % ["FAIL" if escaped > 0 else "ok", escaped])
+	print("  %-4s the plate's outer row of cells: %d reached on land or short of the open sea%s (%d in the open sea)" % [
+		"FAIL" if escaped > 0 else "ok", escaped,
+		"" if escaped == 0 else ", one at map (%d, %d)" % [int(escaped_at.x), int(escaped_at.y)], by_sea])
 
 	var outside: PackedFloat32Array = terrain.get("outside", PackedFloat32Array())
 	if not outside.is_empty():
@@ -1580,7 +1813,7 @@ static func _corner_neighbours(which: int) -> Array:
 
 
 static func _flat_at(terrain: Dictionary, p: Vector2, level: float = 0.0) -> bool:
-	return absf(Exporter.ground_at(terrain, p.x, p.y) - float(terrain["floor_y"]) - level) <= FLAT_EPSILON \
+	return absf(Exporter.ground_at(terrain, p.x, p.y) - level) <= FLAT_EPSILON \
 		and Exporter.slope_deg_at(terrain, p.x, p.y) <= FLAT_EPSILON
 
 
@@ -1618,6 +1851,7 @@ func _write_paint(terrain: Dictionary) -> int:
 		_paint_field(data, half, mpp, field)
 	for road in Layout.ROADS:
 		_paint_road(data, half, mpp, mottle, road)
+	_paint_coast(data, terrain, half, mpp, mottle)
 
 	# From the map to the world (north is -z), then the mountains' rock, which
 	# reads the world-indexed edge grid.
@@ -1632,6 +1866,62 @@ func _write_paint(terrain: Dictionary) -> int:
 		return 3
 	print("\nPainted %s (%d px a side, %.2f m a pixel)." % [PAINT_PATH, PAINT_SIZE, mpp])
 	return 0
+
+
+# A sea's shore is sand (docs/design/coast_and_ocean.md, decision 7): every
+# pixel inside a sea's outline (the bay and the 45 m of beach and dune round
+# it, where nothing is planted: ZoneLayout.on_shore) turns to sand over
+# SAND_FADE metres in from the outline, darker where the water wets it, and
+# none of it climbs past SAND_TOP (the headlands are the mountains' rock,
+# painted after this). In the map's pixels, before the flip to the world.
+const SAND_FADE := 20.0
+const SAND_TOP := Vector2(2.0, 5.0)
+const WET_SAND := Vector2(0.45, -0.3)
+const SAND_ALPHA := 0.9
+
+static func _paint_coast(data: PackedByteArray, terrain: Dictionary, half: float, mpp: float, mottle: FastNoiseLite) -> void:
+	var heights: PackedFloat32Array = terrain["heights"]
+	var gs: int = terrain["grid_size"]
+	var cell: float = terrain["cell_size"]
+	for sea in Layout.SEAS:
+		var outline: Array = sea["outline"]
+		var box := Rect2(outline[0], Vector2.ZERO)
+		for q in outline:
+			box = box.expand(q)
+		var xs := _pixel_span(box.position.x, box.end.x, half, mpp)
+		var zs := _pixel_span(box.position.y, box.end.y, half, mpp)
+		for py in range(zs.x, zs.y):
+			var z := -half + (py + 0.5) * mpp
+			for px in range(xs.x, xs.y):
+				var x := -half + (px + 0.5) * mpp
+				var p := Vector2(x, z)
+				if not Layout.in_polygon(outline, p):
+					continue
+				var h := _grid_height(heights, gs, cell, half, x, -z)
+				if h >= SAND_TOP.y:
+					continue
+				var edge := INF
+				for i in outline.size():
+					edge = minf(edge, Geometry2D.get_closest_point_to_segment(p, outline[i], outline[(i + 1) % outline.size()]).distance_to(p))
+				var a := SAND_ALPHA * smoothstep01(clampf(edge / SAND_FADE, 0.0, 1.0))
+				a *= 1.0 - smoothstep01(clampf((h - SAND_TOP.x) / (SAND_TOP.y - SAND_TOP.x), 0.0, 1.0))
+				a *= lerpf(0.82, 1.0, n01(mottle, x, z))
+				var wet := smoothstep01(clampf((WET_SAND.x - h) / (WET_SAND.x - WET_SAND.y), 0.0, 1.0))
+				_over(data, (py * PAINT_SIZE + px) * 4, Layout.COLOR_SAND.lerp(Layout.COLOR_WET_SAND, wet), a)
+
+
+# The ground's height at a world point from the grid's heights, bilinear (the
+# paint's resolution does not need the triangles).
+static func _grid_height(heights: PackedFloat32Array, gs: int, cell: float, half: float, wx: float, wz: float) -> float:
+	var row := gs + 1
+	var fx := clampf((wx + half) / cell, 0.0, gs - 0.001)
+	var fz := clampf((wz + half) / cell, 0.0, gs - 0.001)
+	var cx := int(fx)
+	var cz := int(fz)
+	var tx := fx - cx
+	var tz := fz - cz
+	var i := cz * row + cx
+	return lerpf(lerpf(heights[i], heights[i + 1], tx), lerpf(heights[i + row], heights[i + row + 1], tx), tz)
 
 
 # The mountains are painted rock: a pixel outside the edge turns to the

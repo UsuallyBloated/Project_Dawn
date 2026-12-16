@@ -275,6 +275,9 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 			continue
 		if ZoneLayout.water_level_over(p, terrain.height_at(w.x, w.y)) > -INF:
 			continue
+		# Nothing grows on the sea's sand.
+		if ZoneLayout.on_shore(p):
+			continue
 		var kind: String = names[names.size() - 1]
 		for k in totals.size():
 			if throw <= totals[k]:

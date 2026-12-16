@@ -205,7 +205,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0033** (`crates/protocol`; since the water build, 2026-12-10); the client
+  protocol is **PD_W0034** (`crates/protocol`; since the coast build, 2026-12-16); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -343,7 +343,9 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
    outputs and `docs/schedule_visualizer/schedule.json` (the same run writes it), and republish
    the page at the plan file's `published_url` and the visualizer (`docs/schedule_visualizer/`:
    index.html, schedule.json, anim/, gnome/, map/) at its `visualizer_url`. The detail carries
-   dates and dependencies only, never status. In the same sessions, sync the Trello board
+   dates and dependencies only, never status typed by hand (the visualizer's milestone lamps
+   light from the master sheet's marks or a deploy line, worked out on every run; the rules are
+   the milestones' `lights_when_*` keys). In the same sessions, sync the Trello board
    with `python tools/trello_board.py` (the user's planner reads it too; it is regenerated
    from the To-Do, never edited by hand). If its token has expired, say so and move on.
 5. Run a review pass (`/code-review`) if the session touches 5+ files or a core system
@@ -5148,6 +5150,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `build="0115779" min_client=0.6.0 dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0,
   hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`,
   `ledger check mismatches=0`; then the zip to every tester in the same hour.
+  **DEPLOYED 2026-12-15 13:44 UTC** (R720 boot line `build="0115779" min_client=0.6.0
+  dev_cmds=false roamers=on`, terrain `105bf318e7ec`, obstacles `44349 prisms (31072 walk, 32295
+  sight), hash 9fcf0750358c`, `water waters=4 (Scar Tarn, Coldrun Mere, the Meeting Pool, the Town
+  Mere) rivers=5`, nobody online at the stop, `saved=0 unsaved=0`, one corpse loaded, `ledger check
+  mismatches=0`). The zip to send is `6d5fabb`; `495dd42` is refused at login from now on. The
+  same morning the backup folder on the host was closed to all but the `projectdawn` group, the
+  operator added to it (the hosting branch's runbook step, done early).
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
@@ -5413,6 +5422,105 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   clock instead of failing to load. **Export note:** the DLL is hand-copied into `builds/`;
   the copy there today (09-25) predates this, so the export must take the rebuilt
   `addons/gdext_net/gdext_net.dll` with it.
+- [ ] **A coastline and an ocean** *(user, 2026-12-15: "We need a coastline! and an ocean!")*.
+  **DESIGNED 2026-12-15: `docs/design/coast_and_ocean.md`, nine decisions waiting on the user
+  (its section 8), nothing built.** Researched (WoW's fatigue in open water; EverQuest's ocean
+  zone walls, player reports). Proposed: the sea in the zone's south-west corner (a block of
+  mountains today, no camp or road in it), a sandy bay with rocky headlands, the Coldrun running
+  on from the Town Mere to the bay; a new `[[sea]]` water (a level over an outline) on both
+  sides; sea level 0 with the ground's floor moved to -60 (the author's clamp, the server's
+  `floor_y`, the client's Floor plane); fatigue past an open sea line as an amount (the breath
+  bar relabelled, drowning's damage), the plate's hold behind it; a horizon, a small visual
+  swell and surf; the walk-out proof taught that the sea's edge is held by the plate. Four
+  slices. **Plans written 2026-12-15:** slices 1, 3 and 4 (the floor, the sea, the proofs,
+  fatigue, dressing; one zip and redeploy, minimum client 0.7.0) are Opus's,
+  `docs/design/plan_coast_and_ocean_opus.md`; slice 2 (the horizon's look, the swell, the surf;
+  client only) is Fable's, `docs/design/handoff_coast_look_fable.md`, after Fable finishes the
+  flying system. **ALL NINE DECIDED 2026-12-15 (user: "yes to all nine, go with your
+  recommendations. Begin with the Opus work")**; the Opus build began that night on
+  `feat/coast`.
+  **SLICES 1, 3 AND 4 BUILT 2026-12-15 (night, unattended) on `feat/coast` in both repos,
+  local, pending the user's word on the ship and the playtest** (server `a439e3a` to
+  `f69a48b`, client `4edc881` to `73d09da`; nothing pushed, merged, exported or deployed;
+  `coast_and_ocean_checklist.md`, 8 sections, on the client branch; session note
+  `session_2026_12_15_coast_and_ocean.md`; the design's section 9 is the as-built account).
+  **The Sundered Bay** in the south-west corner: a sand beach shelving to 15 m (16.5 m at most
+  short of the open sea line, 36 m at the deepest), the land within 250 m eased to dunes, rocky
+  headlands; the floor at -60 on both sides (no land height moved); a sea on both sides (a level
+  over an outline, the bay grown 45 m so the water never ends in mid-air; an open sea polygon at
+  map z -1550 / -1750, 364 m from the beach at its nearest); **the Mere Outflow** from the Town
+  Mere to the bay. **Fatigue:** past the open sea line a swimmer's bar drains with its head out,
+  refills only inside the line, and runs into the usual drowning; Enduring Breath does not cover
+  it; GM flight exempt; `BreathUpdate` gains a trailing `fatigue` flag (`PD_W0034`; the
+  vehicles branch took the same number, so whichever merges second takes `PD_W0035`); the bar
+  reads `Fatigue`. **The beach:** sand painted inside the outline, nothing planted on it, a
+  beached wreck, three upturned boats, fourteen driftwood logs. Terrain hash `df745666aac0`,
+  obstacles 44,308 prisms, hash `d873ae0a3e32`. **The proofs:** the walk-out proof allows the
+  plate's outer rows only in the open sea (165 cells, none on land), a planted way round the
+  western headland is caught, `nobody_swims_off_the_plate`, the sea's closure test, three
+  end-to-end tests on the compiled sea (a walker to the corpse on the floor; a mob held at the
+  waterline; a swimmer fatigued and turning back), each failing with its rule off. Server 586
+  unit and 226 world tests, fmt and clippy clean; all 26 client checks; rules A5, A7 and A8 on
+  the branch. **Found:** the client's ground lookup clamped at the old floor of 0 (fixed:
+  `TerrainMesh.FLOOR_Y`, held by the terrain lockstep check), and a body with no zone entry
+  spawned inside the town's rise (fixed). **Left, the user's word first:** the ship (the
+  minimum client to 0.7.0 on both sides with its test, both branches merged, the zip and the
+  redeploy together, no migration, a look at saved positions inside the sea's outline before
+  the stop; the door plan's freeze at `31b9238` is the user's to set aside, as for the
+  Coldrun); slice 2 (Fable: the horizon, which from high up shows its edges, the swell, the
+  surf); for the vehicles session, a boat or a flier over the open sea is not fatigued by this
+  code. Renders: `F:/Projects/terrain_sample_renders/coast_v2`.
+  **MERGED, PUSHED AND EXPORTED 2026-12-16 (user: "Push then ship"), pending the R720
+  redeploy and the playtest.** The minimum client is **0.7.0** on both sides (test
+  `the_compiled_minimum_is_above_the_last_build_without_the_sea`; the login test turns 0.6.0
+  away), so the `6d5fabb` zip is refused at login from the redeploy on. Wire `PD_W0034`, no
+  migration, no SQL. The deploy branch's records were merged into `feat/coast` and both deploy
+  branches fast-forwarded and pushed by name: server `30c4783`, client `25ada02`. Verified on
+  the deploy checkouts: fmt and clippy clean, the whole server workspace (587 unit, 226 world,
+  auth, ledger, persistence, migration, protocol), all 26 client checks. **Found there:**
+  `check_water_lockstep.gd` could not read a CRLF server file (the main checkout's `waters.toml`
+  has CRLF line ends; the sea parser looked for a bare newline after an outline and read the bay
+  as having no outline); fixed at read, client `25ada02`. The zip
+  `builds/ProjectDawn-alpha-25ada02.zip` (43,158,188 bytes; stamped `25ada02`, a release export
+  from the clean, pushed main checkout, the DLL `76602e72` rebuilt for PD_W0034), unpacked: a
+  clean headless boot, and the wire-layer check, the sea probe and the water check pass from
+  inside it. The testers' README and checklist in it gain the coast (rows 28g to 28i). Rehearsed
+  on a copy of the dev database: boot line `build="30c4783" min_client=0.7.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash df745666aac0 obstacles=44308 prisms
+  (31040 walk, 32248 sight), hash d873ae0a3e32`, then `water waters=4 (...) rivers=6 (..., the
+  Mere Outflow) seas=1 (the Sundered Bay)`, `ledger check mismatches=0`. **Saved positions
+  inside the sea need nothing:** a login over water holds the saved height between the bed and
+  the surface (`tick/session.rs`), so a character saved where the bay now is comes back afloat,
+  and the open sea was mountains only a GM could stand on. **The vehicles branch moves to
+  PD_W0035 at its merge.** **Left, the user's:** the redeploy (stop, copy, start; the boot line
+  above) and the zip to every tester in the same hour; then `coast_and_ocean_checklist.md`.
+  `feat/public-hosting` merges the deploy branch in again (its convention). Session note
+  `session_2026_12_15_coast_and_ocean.md`, "Shipped".
+  **DEPLOYED 2026-12-16 18:52 UTC** (R720 boot line `build="30c4783" min_client=0.7.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash df745666aac0
+  obstacles=44308 prisms (31040 walk, 32248 sight), hash d873ae0a3e32`, then `water waters=4
+  (...) rivers=6 (..., the Mere Outflow) seas=1 (the Sundered Bay)`, `roam_map_share=50.5%`, four
+  corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check mismatches=0`).
+  The zip to send is `25ada02`; `6d5fabb` is refused at login from now on;
+  `coast_and_ocean_checklist.md` is runnable. **Before the redeploy the zip was played for 23
+  minutes on the old server** (`0115779`, whose minimum client, 0.6.0, let 0.7.0 in): the server
+  walked the character over the mountains it still had where the zip draws the bay, so a fall
+  there read as a drowning, its corpse lay on those mountains about 380 m up, and a flier could
+  not come down below them. Nothing refuses a new zip on an old server (the minimum client turns
+  away only older zips). Session note `session_2026_12_15_coast_and_ocean.md`, "Deployed".
+  **User note 2026-12-16, in play, with a screenshot
+  (`F:\Projects\terrain_sample_renders\user_notes\water_ripples_look_tiled_2026_12_16.png`): "The
+  water pattern is repetitive and looks tiled. please make this look better from a distance."**
+  Read in `assets/materials/water.gdshader`, nothing changed yet: the ripples are five fixed trains
+  of sines (1.1 to 7.6 m long) at one strength on every water, the sea and its horizon plane
+  included, so one crossing pattern runs unbroken across the whole sea; and nothing fades a train
+  as it shrinks on screen, so from a few tens of metres out the short ones are under a pixel and
+  the per-pixel sample of them turns into the bands toward the horizon, made sharper by the glossy
+  surface (roughness 0.08). The shape of a fix: fade each train out as it nears a pixel and roughen
+  the surface in its place; vary the ripples' strength and heading over tens to hundreds of metres
+  (calm slicks, rougher patches) so no one pattern repeats. Drawn only, client only. Filed as item
+  6 of Fable's slice 2 (`docs/design/handoff_coast_look_fable.md`); the shader is every water's, so
+  the lakes and rivers change with it (their foam kept as approved).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every

@@ -184,7 +184,7 @@ the operator's machine gets one line in `C:\Windows\System32\drivers\etc\hosts`:
   to the client's `CLIENT_VERSION` by `check_constant_lockstep.gd`), so the cutover build
   raises that pair on the hosting branch and nothing is typed on the host; the `.env` line
   `PROJECTDAWN_MIN_CLIENT_VERSION` can only raise the minimum further. Confirm `min_client=`
-  on the boot line.
+  on the boot line: it reads `min_client=0.8.0` (the coast took 0.7.0 on 2026-12-16).
 - In the Tailscale admin console, remove the machine shares for the four testers. Your own
   node stays: SSH rides it.
 - Run `docs/playtest_notes/public_hosting_checklist.md` with one tester outside the house.

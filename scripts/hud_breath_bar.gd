@@ -2,7 +2,9 @@
 # (docs/design/water_and_swimming.md, slice 2). The server keeps the air and
 # deals the drowning; this draws what it says (Net.world_breath: seconds left
 # of the seconds a full breath lasts). Shown while the air is short of full,
-# hidden when it is full again. Centred under the cast bar; draggable like the
+# hidden when it is full again. In the open sea (docs/design/coast_and_ocean.md)
+# the same bar is the fatigue bar: shown while the server says so, full or not,
+# in its own colour and label. Centred under the cast bar; draggable like the
 # other HUD panels.
 extends DraggablePanel
 
@@ -12,12 +14,14 @@ const FOLLOW_RATE := 4.0
 # A breath this close to full is full (the last send before it fills).
 const FULL_SLACK_SECS := 0.05
 const C_AIR := Color(0.25, 0.62, 0.86)
+const C_FATIGUE := Color(0.86, 0.62, 0.22)
 const C_DROWNING := Color(0.85, 0.16, 0.12)
 
 @onready var _label: Label = $Label
 @onready var _progress: ProgressBar = $Progress
 var _air: float = 0.0
 var _full: float = 0.0
+var _fatigue: bool = false
 var _shown: float = 1.0
 
 
@@ -28,11 +32,14 @@ func _ready() -> void:
 
 
 # The server's word on the air. The first one after entering the world is a
-# full breath, which shows nothing.
-func _on_breath(air_secs: float, full_secs: float) -> void:
+# full breath, which shows nothing; fatigue shows the bar even when it is full.
+func _on_breath(air_secs: float, full_secs: float, fatigue: bool = false) -> void:
 	_air = maxf(air_secs, 0.0)
 	_full = maxf(full_secs, 0.0)
-	var short := _full > 0.0 and _air < _full - FULL_SLACK_SECS
+	if fatigue != _fatigue:
+		_fatigue = fatigue
+		UITheme.style_bar(_progress, C_FATIGUE if _fatigue else C_AIR, false)
+	var short := _full > 0.0 and (_fatigue or _air < _full - FULL_SLACK_SECS)
 	if short and not visible:
 		_shown = _share()
 	visible = short
@@ -52,5 +59,6 @@ func _share() -> float:
 func _paint() -> void:
 	_progress.value = _shown
 	var out := _air <= 0.0
-	_label.text = "Drowning!" if out else "Air  %d s" % int(ceil(_air))
+	var word := "Fatigue" if _fatigue else "Air"
+	_label.text = "Drowning!" if out else "%s  %d s" % [word, int(ceil(_air))]
 	_label.modulate = C_DROWNING if out else Color.WHITE

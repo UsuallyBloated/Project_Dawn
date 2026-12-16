@@ -23,8 +23,8 @@ const METHODS: Array[String] = ["rtt_ms", "packet_loss", "send_dev_despawn_enemi
 # Signals whose argument count grew: Net's handler takes the new count, so a
 # DLL emitting the old one fails at every emit. PD_W0031 gave group_roster the
 # members' levels and classes; PD_W0032 gave bank_item_snapshot what the bags
-# banked in a vault hold.
-const SIGNAL_ARGS: Dictionary = {"group_roster": 7, "bank_item_snapshot": 8}
+# banked in a vault hold; PD_W0034 gave breath_update the open sea's fatigue flag.
+const SIGNAL_ARGS: Dictionary = {"group_roster": 7, "bank_item_snapshot": 8, "breath_update": 3}
 # Methods whose argument count grew: Net calls with the new count, so an older
 # DLL fails at the call. PD_W0032 gave send_bank_withdraw_item the inner slot
 # of a banked bag; PD_W0033 gave send_move the crouch flag (the pose relay).

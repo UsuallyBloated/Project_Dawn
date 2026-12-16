@@ -1254,6 +1254,12 @@ Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
 - [ ] **Across F1 to F6, no command printed two lines for one success; then `/sit`, `/loc`, `/con`,
   a `/tell` and `/r`** → true; all as before. CC.71 CC.72 notes:
 
+### F7. The final zip in every friend's hands
+
+- [ ] **Every friend in the group logs in once on the final zip, with the R720 on its matching
+  server** → each reaches the world; each login screen's stamp (bottom right) is the final zip's
+  sha, with no `-debug` and no `UNSTAMPED BUILD`. notes:
+
 ## Part G — The operator, the record and the journals
 
 - [ ] **`admin_account` with no arguments; from the source tree on the R720** → every account with

@@ -210,7 +210,9 @@ signal world_hunger(hunger_secs: float, thirst_secs: float, cap_secs: float, dra
 # gives it, in seconds: on entering the world, about twice a second while it
 # is not full, and when it fills or runs out. The server keeps the air and
 # deals the drowning; the breath bar (scripts/hud_breath_bar.gd) only draws it.
-signal world_breath(air_secs: float, full_secs: float)
+# PD_W0034: `fatigue` is true in the open sea (docs/design/coast_and_ocean.md),
+# where the same bar drains whatever the head does and reads Fatigue.
+signal world_breath(air_secs: float, full_secs: float, fatigue: bool)
 # PD_W0033 — the utility skills' scores (Swimming), parallel arrays, right
 # after the skill snapshot on entering the world. UtilitySkills listens.
 signal world_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array)
@@ -1376,8 +1378,9 @@ func _on_entity_replaced(old_id: int, new_id: int) -> void:
 func _on_hunger_update(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float) -> void:
 	world_hunger.emit(hunger_secs, thirst_secs, cap_secs, drain_per_sec)
 
-func _on_breath_update(air_secs: float, full_secs: float) -> void:
-	world_breath.emit(air_secs, full_secs)
+# An older DLL emits two arguments; the flag then reads false (the air alone).
+func _on_breath_update(air_secs: float, full_secs: float, fatigue: bool = false) -> void:
+	world_breath.emit(air_secs, full_secs, fatigue)
 
 func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array) -> void:
 	world_utility_skill_snapshot.emit(keys, scores)

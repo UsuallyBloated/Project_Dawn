@@ -127,30 +127,41 @@ meaning = "Two Claude models. Opus 5.5 is the everyday builder; Fable 5.2 is the
 
 # ---------------------------------------------------------------------------------------
 # Milestones.
+#
+# A milestone may say what lights its lamp on the visualizer ("Road to the door"). The lamp is
+# worked out on every run from the records, never written here as a status:
+#   lights_when_parts    = the parts of docs/playtest_notes/door_master_checklist.md whose
+#                          rows must all be marked ([x] or [-]); a blank row keeps it dark
+#   lights_when_deployed = a build sha that must appear in the To-Do's DEPLOYED lines
+# A milestone with neither (the door itself) lights on its date.
 
 [[milestone]]
 id = "m1"
 date = 2026-12-14
 name = "The door build frozen"
 means = "The terrain session's last work (server 31b9238, zip 495dd42, shipped to the deploy branches December 12) is on the R720 and in the testers' hands, and from here only fixes reach either. Every row after this is played on the build the friends will hold, give or take a fix."
+lights_when_deployed = "31b9238"
 
 [[milestone]]
 id = "m2"
 date = 2026-12-20
 name = "Town services and casters played"
 means = "Parts A to C of the master sheet filled (setup, windows and chat, the bank, food and water, the casters), their marks copied back."
+lights_when_parts = ["A", "B", "C"]
 
 [[milestone]]
 id = "m3"
 date = 2027-01-03
 name = "Every one-seat row played"
 means = "Parts D, E and G and the town sheet filled, the last two on the river build, their marks copied back; every fix they found is built."
+lights_when_parts = ["0", "D", "E", "G"]
 
 [[milestone]]
 id = "m4"
 date = 2027-01-10
 name = "The final zip in every friend's hands"
 means = "One last zip carrying every client fix, the R720 on the matching server, part F filled on it, and every friend logged in once."
+lights_when_parts = ["F"]
 
 [[milestone]]
 id = "m5"
@@ -165,7 +176,7 @@ means = "The full friend group's first evening, Thursday January 15 (user, 2026-
 id = "w1"
 starts = 2026-12-14
 title = "Freeze the build, then the town services and the casters"
-summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb): it waits only on the user's redeploy, after which part E and the town sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
+summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb), and landed on the R720 on the 15th. The coast and the open sea followed: built overnight on the 15th and shipped on the 16th (server 30c4783, zip 25ada02, minimum client 0.7.0); it waits only on the user's redeploy, after which part E and the coast sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
 
 [[week]]
 id = "w2"
@@ -336,6 +347,44 @@ needs = ["everyone logged out", "the R720 over SSH"]
 waits_on = ["b9"]
 todo = "More interesting terrain: cliffs and large rocks"
 done_when = "The boot line shows build=\"0115779\" min_client=0.6.0 dev_cmds=false, terrain hash 105bf318e7ec, obstacles hash 9fcf0750358c, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "b11"
+week = "w1"
+lane = "build"
+day = "Tue Dec 15 (night) to Wed Dec 16"
+what = "The coast and the open sea (user, 2026-12-15: \"We need a coastline! and an ocean!\"; the nine decisions as recommended): the Sundered Bay in the south-west corner, a sand beach between rocky headlands with a wreck, boats and driftwood; the Mere Outflow from the Town Mere to the bay; the floor at -60; a swimmer tires past an open sea line. Built on feat/coast overnight on the 15th; merged, pushed and exported on December 16 (server 30c4783, zip 25ada02, minimum client 0.7.0). The horizon's look is Fable's, after the flying system."
+who = "Claude"
+model = "Claude Opus 5.5"
+days = 1
+waits_on = ["b9"]
+todo = "A coastline and an ocean"
+done_when = "Both deploy branches at the coast build, pushed; the zip in builds/."
+
+[[row]]
+id = "o6"
+week = "w1"
+lane = "operate"
+day = "any evening this week, the sooner the better"
+what = "The coast lands on the R720: stop, copy, start at server 30c4783, and the zip 25ada02 to every tester the same hour (the 6d5fabb zip is refused at login from the restart). No migration, no SQL."
+who = "the user over SSH and for sending"
+hours = 0.75
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b11"]
+todo = "A coastline and an ocean"
+done_when = "The boot line shows build=\"30c4783\" min_client=0.7.0 dev_cmds=false, terrain hash df745666aac0 with floor -60, obstacles hash d873ae0a3e32, the water line naming the Sundered Bay, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "v11"
+week = "w2"
+lane = "verify"
+day = "after the coast lands, beside part E"
+what = "The coast sheet: the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon; one seat for all but its two-seat section."
+who = "user at a desk"
+checklist = "coast_and_ocean_checklist.md"
+waits_on = ["o6"]
+todo = "A coastline and an ocean"
+done_when = "Every row of the coast sheet marked."
 
 [[row]]
 id = "b2"
