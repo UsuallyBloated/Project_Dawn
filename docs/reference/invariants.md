@@ -354,14 +354,18 @@ Held by: `a_pose_is_the_first_state_that_holds`,
 `a_newcomer_is_told_the_pose_with_the_spawn`, `a_flier_is_told_as_flying`,
 `a_watcher_on_the_bank_is_told_a_swimmer_swims`, `probe_pose_relay.gd`
 
-### A10. A current carries only a swimmer, never trains it, and never beats a run
+### A10. A current carries only a swimmer and a boat, never trains a swimmer, and never beats a run
 A river is a line of points, each with a water level and a speed, held to the client's
 `ZoneLayout.RIVERS` by `tools/check_water_lockstep.gd`; within its reach the river decides
 the water level, before any lake. The current runs along the line, strongest in the middle
 and nothing at the banks, and the server adds it to a swimmer's step before the obstacles and
 the slope rule, so a current carries a body nowhere a stroke could not. It carries a swimmer
-and nobody else: a wader, a flier, a pet, a corpse and a dropped bag stay where they are. It
-is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
+and nobody else on their own: a wader, a flier, a pet, a corpse and a dropped bag stay where
+they are. Since vehicles slice 1b it carries a boat with someone at its helm as well, read
+under the boat's middle and added to the pull before the boat's own rules (A14), so it
+carries a boat nowhere an oar could not; a boat with nobody at its helm lies where it was
+left (a boat's speed is its kind's own, A12, so the two limits that follow are the
+swimmer's). It is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
 m/s) always makes headway upstream, and a master swimming with it (70% of a run plus the
 current) is never faster than a run. Drift alone teaches nothing: a Swimming roll needs a
 stroke of the body's own. A river's levels never rise along its line, its grade is never
@@ -376,7 +380,9 @@ Held by: `a_rivers_level_falls_along_its_line`,
 `a_current_carries_an_idle_swimmer_and_teaches_it_nothing`,
 `a_fresh_swimmer_makes_headway_and_a_master_is_no_faster_than_a_run`,
 `a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
-`probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
+`a_rivers_current_carries_a_boat`, `probe_river.gd`, the walk soak, which lays a river
+across half its watered grounds, and the vehicle soak, which holds a boat to its speed and
+the current's and a boat nobody rows to the current alone
 
 ### A11. Every solid in a body's way is a floor, and the jump is the server's
 A solid carries a standable flag or it does not, and the server's compiled obstacle file
@@ -440,18 +446,20 @@ Vehicles (`docs/design/vehicles.md`, slice 1a, since 2026-12-15; the flying moun
 seats, summoned by a deed its owner holds. Using the deed asks the server, which alone puts a
 vehicle in the world and a body in a seat. A seat is refused to the dead, to a GM in flight, in
 a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any mob hunting
-the player), while falling, swimming, rooted, stunned or mezzed, and within 2 s of the last
+the player), while falling, rooted, stunned or mezzed, while swimming for anything but a
+boat (a boat is boarded, and launched, from the water), and within 2 s of the last
 seat change; a vehicle appears only where its whole hull has room, and a player has one
 vehicle out at a time. Taking a seat settles the world round the boarder as a takeoff does:
 every mob forgets them, what they left ticking ends, their pet stands down.
-The server moves the vehicle (`step_air`), from the Move of whoever sits at the helm and
+The server moves the vehicle (`step_air`; a boat by `step_water`, A14), from the Move of whoever sits at the helm and
 nothing else: a direction and a facing, never a position; at the kind's own speed with no
 boost, turning at the kind's own rate; holding still when the driver's Moves stop coming. Its
 hull (a few circles as tall as the kind) moves whole or not at all: over the flight map's
 flyable cells only (the ground a foot reaches from the town, a margin of 120 m round it, and
 the holes it encloses; never the plate's outer ring of cells), so the mountains that close the
 zone close it to a vehicle; never into ground that rises faster than a tick's reach (a cliff
-is climbed, not flown into); stopped by every solid as a body in the air is, over the whole
+is climbed, not flown into, and so is the wall where a lower water meets a higher one);
+stopped by every solid as a body in the air is, over the whole
 hull from its base to its top, the way there tested in pieces no circle can skip a wall
 between; never more than `VEHICLE_MAX_HEIGHT` (120 m) over the floor under it; never with
 its top in an underside. A passenger's Moves steer nothing, and a body aboard is where its
@@ -468,6 +476,7 @@ leave a fight, or to farm from where nothing can answer; a hull steered by someo
 not at its helm; a client whose own idea of the step flies where the server's does not.
 Held by: `a_seat_is_refused_in_a_fight_and_taken_after_it`,
 `a_vehicle_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
+`a_wall_of_water_is_climbed_not_flown_into`,
 `a_vehicle_flies_over_a_house_and_never_through_it`,
 `a_vehicle_never_puts_its_top_into_an_underside`,
 `a_hull_stops_a_hair_under_a_deck_and_still_moves`,
@@ -502,6 +511,11 @@ made, so no corpse lies on a crag or past the zone's edge); and every server mov
 (a port, a resurrection summon, a respawn) takes it off its vehicle first. A save writes that
 spot, so nobody logs in in the air or on a perch. Only an owner whose deed went while they
 rode pays for the height they were at; a passenger pays nothing for what someone else did.
+From a boat the spot is in the water, not on the ground (`water_spot`: water a swimmer
+reaches from the town, with room for a body; afloat where it is deep enough to swim, on the
+bed where it is waded): under the boat's middle for whoever climbs out, and the last such
+spot its middle lay over for every other way out. Nobody leaves a boat for the bank, a pier
+or a bridge, and nobody falls from one.
 A seat is taken from within the kind's reach of the hull along a run a body could walk
 (never through a wall), on a vehicle moving no faster than a run, and only when it is free;
 the seat asked for or, with none named, the helm for the owner and a passenger seat for
@@ -525,8 +539,50 @@ second summon refused, the deed destroyed in the air a fall its owner pays for, 
 vehicle asked for in a fight answered with the fight),
 `random_voyages_never_break_the_rules_of_a_vehicle` (seats and bodies agree every tick, a
 seat is taken only by someone who might, and whoever leaves one is on the ground at a
-landing spot, unhurt unless they let their own deed go in the air), and `probe_vehicles.gd`
+landing spot, unhurt unless they let their own deed go in the air; from a boat, in the water
+where it lay), `a_body_leaves_a_boat_into_the_water`,
+`a_rowboat_is_launched_rowed_and_left_into_the_water`, and `probe_vehicles.gd`
 (a Teleport takes the local body out of its seat at once).
+
+### A14. A boat lies only where all of it floats, and climbs no rapid and crosses no wall of water
+A boat (a vehicle whose medium is water, vehicles slice 1b, since 2026-12-15) is under A12 and
+A13 with these in place of the air's rules. It is launched by its deed on water beside its
+owner or round them (`boat_berth`: within the kind's reach of the owner along a clear run,
+the whole hull afloat), never on land. Its hull lies whole on water or does not move: under
+its middle and every point it is read at (each circle's middle and four points of its rim)
+there is water a swimmer reaches from the town (the flight map's landable water, so no boat
+is ever on a pond past the zone's edge), at least the kind's draft deep, whose surface falls
+no more steeply than `BOAT_MAX_GRADE` (0.05: a rapid, a chute or a fall is a wall to a boat
+from above and from below), and the levels under all of them are within
+`WATER_LEVEL_TOLERANCE` (0.3 m, and the most such water falls over the distance between
+them) of the level under its middle, so no hull lies across a step in the water. It rides
+with its base the kind's draft under the surface, and no solid is in it from there to its
+top: a pier or a rock stops it, and a bridge it does not fit under. A step is tested in
+pieces no longer than 1.5 of the hull's smallest radius, each one afloat by all of that and
+riding within the same tolerance of the piece before it (the points a hull is read at are a
+cross along the world's axes, which on the slant leaves room between two pieces for a wall
+of water). The driver's climb and dive are not read: a boat has no up. A boat with nobody at
+its helm does not move; one whose driver's Moves have stopped is carried by the current
+alone.
+Why: a boat rowed up a chute or over a fall is a road a swimmer does not have; a hull across
+a step in the water or over a shoal is a hull that is nowhere; a boat launched inland, or
+berthed past a wall, is a way through it; a small fast hull that is only asked about where
+its step ends goes through a post, over a spit and across a wall of water.
+Held by: `a_boat_rides_at_the_waterline_and_is_held_by_the_shallows`,
+`a_boat_slides_along_a_bank`, `a_boat_is_held_at_the_head_of_a_rapid`,
+`a_hull_never_lies_across_a_step_in_the_water`,
+`a_small_hull_rowed_slantwise_never_hops_a_step_in_the_water`,
+`a_fast_boat_is_tested_all_the_way`, `a_boat_fits_under_a_bridge_or_does_not`,
+`a_rivers_current_carries_a_boat`, `a_boat_is_berthed_on_the_water_beside_its_owner`,
+`a_bad_kind_does_not_load` (a boat with no draft, a flier with one, a seat under the
+waterline), `a_rowboat_is_launched_rowed_and_left_into_the_water` (inland the oar launches
+nothing; a climb in the helm's Moves lifts no boat; a swimmer's flier is refused from the
+water), `random_voyages_never_break_the_rules_of_a_vehicle` (every boat afloat by the soak's
+own reading after every step, no stretch of its way longer than a piece off water it floats
+on, its middle across no wall of water, through nothing solid), `the_step_fixtures_are_current`
+and `check_vehicle_step.gd` (the server's answers for 400 boat steps and 120 berths, replayed
+through the client's copy), `check_water_lockstep.gd`, and `probe_vehicles.gd` (the helm's
+prediction rows the server's step, the current included).
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row

@@ -606,6 +606,152 @@ What the sections above do not say, or said differently:
 **Not in 1a:** boats (1b), walking on decks (1c) and the cost measurements of section 4,
 which wait for a vehicle big enough to measure.
 
+## As built: slice 1b (2026-12-15)
+
+Boats, on `feat/player-flight` in both repos, local: nothing pushed, merged, exported or
+deployed. No wire change over slice 1a (`PD_W0034` as it stood; the DLL built for 1a still
+fits) and no migration. Rule A14 is new and A10, A12 and A13 are amended in
+`docs/reference/invariants.md`; the sheet is
+`docs/playtest_notes/vehicles_slice1b_boats_checklist.md` (two seats). **Not yet
+code-reviewed; what is left before the slice is closed is in
+`docs/design/handoff_vehicles_slice1b_finish.md`.**
+
+What section 3.4 and the handoff did not say, or said differently:
+
+- **One kind**: the Rowboat (`medium = "water"`, 6 m/s, turning 2 rad/s, 2.4 m from its base
+  to a seated rider's head, a draft of 0.3 m, six seats: the helm in the stern, two benches of
+  two, one in the bow; it waits five minutes empty). Its deed is the Rowboat Oar, 600 c, from
+  Elara. A kind's `draft` is how far under the surface its base rides: a boat must have one
+  (0.1 to 3 m), nothing else may, and no seat may be under the waterline (load checks).
+- **Where a boat may lie** (`navigable`, `water_under`, `afloat_at`). The hull is read at its
+  middle and, for each of its circles, the circle's middle and four points of its rim along
+  the world's axes (21 points for the Rowboat). Under every one there must be water the
+  flight map counts landable (water a swimmer reaches from the town, so no boat is on a pond
+  past the zone's edge), at least the draft deep, whose surface falls no more steeply than
+  `BOAT_MAX_GRADE` (0.05). The level under each must be within `WATER_LEVEL_TOLERANCE` (0.3 m)
+  of the level under the middle, give or take what such water falls over the distance between
+  them. The boat rides with its base the draft under the level at its middle, and no solid may
+  be in the hull from there to its top.
+- **A rapid is a wall, by its grade.** Section 3.4 held a boat off the chute by the level
+  tolerance alone. That is not enough: a short hull lies on a steep reach with its ends well
+  inside 0.3 m of each other and would be rowed up a chute a tick at a time. So the water's
+  grade is asked as well (`Waters::grade_at`, a river's fall along its line): the zone's gentle
+  reaches fall three in a hundred at most and are rowed; anything steeper stops a boat from
+  above and from below, whichever way it is turned. The level rule stays for where two waters
+  of different levels meet.
+- **The step** (`step_water`). The driver's climb and dive are not read. The move is the pull
+  (the direction at the kind's speed) plus the river's current under the boat's middle, read
+  as a swimmer's is. The pose is taken whole or not at all in the air step's order (the move
+  and the turn, the move along x alone, along z alone, the turn in place, then the same
+  without the turn, then it holds), so a boat slides along a bank. The way is tested in
+  pieces no longer than 1.5 of the hull's smallest radius, four at most, each one afloat.
+- **Each piece is held to the piece before it** (found 2026-12-15 by reasoning over the
+  soak's bound, before any play). The points a hull is read at are a cross along the world's
+  axes. A hull of radius r rowed at 45 degrees at a wall of water reaches only 0.71 r toward
+  it, and a piece is up to 1.5 r long, so a small fast hull could stand whole on one side at
+  one piece and whole on the other at the next: it hopped the wall, whatever its height. Each
+  piece must now ride within the tolerance (and the grade over the piece's length) of the
+  piece before it, the first of where the hull began. The Rowboat was never fast enough to do
+  it (0.3 m a tick against a radius of 1 m); a later small fast boat would have been.
+- **Launching** (`boat_berth`). The oar is used at the water's edge or while swimming. The
+  server looks at the owner's own spot, then 1.5, 3, 4.5 and 6 m out on eight bearings, ahead
+  first, for the nearest place where the whole hull floats clear, a body could be put in the
+  water under its middle, and the owner is within the kind's boarding reach of the hull along
+  a clear run (so a boat is no way through a wall). It lies the way the owner faces, or across
+  that where it does not fit so. Where there is none: "There is no water here to float your
+  Rowboat. Stand at the water's edge."
+- **From the water.** A swimmer may take a seat in a boat and in nothing else
+  (`water_refusal`: "You cannot board from the water." for anything that flies). It is asked
+  only of a vehicle already in reach, or of the swimmer's own deed, so the answer tells
+  nothing about vehicles that are not there.
+- **Leaving.** `/disembark` from a boat is always let, and puts the body in the water under
+  the boat's middle (`water_spot`: water a swimmer reaches from the town with room for a body,
+  afloat where it is deep enough to swim, standing on the bed where it is waded); where a
+  body cannot be put there, at the boat's set-down spot. (The handoff said the nearest hull
+  circle's middle; the boat's own middle is the spot the step already answers for.) A boat's
+  set-down spot is water and follows the boat. Every other ending (put away, the deed gone,
+  the owner gone, the park time run out) puts everyone aboard there, unhurt: nobody leaves a
+  boat for the bank, a pier or a bridge, and a boat is no height over anything, so an owner
+  whose deed goes pays nothing. A save from a seat writes that spot.
+- **Putting it away.** A boat needs no landing: the owner's deed puts it away from the helm,
+  from a bench or from the bank, wherever it lies.
+- **Who moves it.** With someone at the helm a boat takes its step every tick, so on a river
+  it drifts when no key is held; a helm whose Moves have stopped, or whose link is down,
+  drifts the same way and no more. With nobody at the helm it does not step at all: an empty
+  boat lies where it was left, on a river too. A helm may `/camp` while it drifts (a key that
+  rows ends the camp).
+- **The zone** (`tools/survey_boat_water.gd` walks every river's line with the client's copy
+  of the rule and prints each stretch a Rowboat floats on and what stops it elsewhere). All
+  four still waters float a boat. The Lower Coldrun is rowed from the Meeting Pool to the Town
+  Mere (624 of its 636 m) but for the Barrow Bridge. Rapids stop a boat on the Coldrun (1,004
+  of 1,663 m are rowed, in three stretches: the last 30 m above the Meeting Pool among them),
+  the Eastrun (344 of 389 m), the Merebeck (343 of 371 m) and the Tarnrun (799 of 913 m).
+- **No boat passes a bridge.** A Rowboat needs 2.10 m clear over the water (its top less its
+  draft). The Barrow Bridge's timber is 1.50 m over the water, with a pier on the river's
+  line; the Tarn Bridge's lowest stone is 1.89 to 2.07 m over it; the Eastrun Bridge's 1.32 to
+  1.51 m. A boat is put away, carried past and launched again. Raising a bridge or lowering a
+  kind's `top` is the user's call (`docs/design/bridges.md`, "Boats under a bridge").
+- **The client.** `VehicleStep` has the water step and the afloat rule, reading the game's
+  own water (`ZoneLayout.water_level_in`, `current_in`, `water_grade_in`). At the helm
+  `VehicleDriver` rows the server's step every rendered frame with the current on top of the
+  pull, kept out of the ease so the Move carries the pull alone; Space and Shift do nothing.
+  The Rowboat is drawn sitting in the water with oars that sweep by how fast it is drawn going
+  and rest when it stops or only drifts.
+- **The helm's heading, for every vehicle.** Each Move's predicted heading now turns one tick
+  on from the heading the last Move should have left (`_yaw_sent`), not from the heading
+  drawn. The drawn heading turns every rendered frame and so runs up to a tick's turn ahead of
+  the server's while it is on its way round, which was read as an error and corrected back: a
+  small swing at the start of a turn. This changes the fliers' helm as well as the boat's.
+- **A wall of water is climbed, not flown into** (an air-step fault old since slice 1a, found
+  2026-12-15 by the 60,000-voyage soak at voyage 6,398 and by the fuzzer ten minutes into its
+  hour). The air step asked the ground and the solids on a hull's way and never the water, so
+  a hull skimming a low water was lifted onto a higher one beside it in one tick, however high
+  the step between them (an ornithopter lifted 1.2 m where its speed allows 1.0). A piece of
+  the way now refuses water standing more than a tick's climb over the hull, as it refuses
+  ground (`open_floor`; the client's `_open_floor`). Nothing was reached by it that a vehicle
+  could not fly to; it broke "no further in a tick than the kind allows".
+- **The fixtures** hold the water step too: nine kinds (four of them boats), five still
+  waters, a river, four thin walls standing in the water, and what the server answers for 400
+  boat steps (100 for each boat kind) and 120 berths, beside the 800 air steps and 150 floors.
+  Made by scenario: into the shallows, along a bank, at the head of a rapid, across a step
+  between two waters, straight at a thin wall, slantwise at the wall of a pot of lower water.
+  `tools/check_vehicle_step.gd` replays them through the client's copy: none differ. **Not
+  held by them yet:** an air hull at a wall of water (the regenerated file did not change with
+  that fix; the handoff has the scenario to add).
+- **The soak** learned water: lake country with a tarn of lower water in it, river country,
+  thin posts and walls standing in the water, a fourth soak kind (a skiff of radius 0.4 m at
+  40 m/s, the fast thin hull the rules must hold), ports into the water, boats launched, rowed
+  across steps and at piles, boarded from the water, left, put away and lost. Every tick each
+  boat is held, by the soak's own reading of the water, to: afloat after every step, no
+  stretch of its way longer than a piece off water it floats on, its middle across no wall of
+  water, through nothing solid, no faster than its kind and the current, and everyone who
+  leaves it in the water where it lay.
+- **Tested.** Server: 616 unit tests and 231 world tests, fmt and clippy clean; eighteen
+  faults planted one at a time in the boat rules each fail (seventeen the soak's 400 voyages,
+  one the world test with real clients). Client: all 28 checks; twelve faults planted in its
+  water step each fail `check_vehicle_step.gd`; `probe_vehicles.gd` 129 checks. The soak:
+  6,000 voyages (5.4 million ticks) ran clean on `05a4647`; a run of 60,000 then stopped at voyage 6,398 on the wall of water (hole (b), the air step); that voyage replays clean on the fix, and the 60,000 were being run again on `3490a25` when this was written (the session note's last line has the result). An hour of fuzzing in WSL on `05a4647`: `walk` (2.7 million runs) and
+  `mob_chase` (0.84 million) clean; `vehicle_voyage` stopped after 40,020 runs on the wall of
+  water above and has not been run again on the fix.
+
+**Flagged, the user's to judge after play:**
+
+- No boat passes any of the three bridges (above).
+- Rapids and chutes stop a boat; a swimmer rides them down.
+- An empty boat does not drift; a boat with a helm that touches nothing does.
+- Climbing out always goes into the water under the boat, even against the bank.
+- Launching needs the water's edge (the berth is looked for up to 6 m out) or being in it.
+- A boat under way faster than a run (5 m/s; the Rowboat rows at 6) cannot be boarded: it
+  slows for a swimmer.
+- The Rowboat is faster than a run, and the current adds to it (up to 7.3 m/s): a kind's
+  speed is its own (decision 9).
+- A river's level steps across the inside of a sharp bend on a steep reach (the nearest point
+  of its line jumps there), so the level rule may hold a boat off the inner bank; and the
+  outside of a bend between two rapids is a flat patch a boat can be launched on and cannot
+  leave. Neither is a way past a rapid. The survey reads the centre line only.
+
+**Not in 1b:** walking on decks (1c) and the cost measurements of section 4.
+
 ## The review of 2026-12-13
 
 The first version of this design (commit `c48f40d`) was reviewed against the code the same

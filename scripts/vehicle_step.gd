@@ -1,22 +1,28 @@
 class_name VehicleStep
 extends RefCounted
 
-# The client's copy of the step an air vehicle takes (docs/design/vehicles.md,
-# the server's world/vehicles.rs `step_air`), so the vehicle a driver sees
-# under them stops where the server will stop it: at a wall, at a cliff, under
-# a bridge, on a roof. The server's answer is the rule; this is the
-# prediction, and where the two differ the driver's reconciler
-# (scripts/vehicle_driver.gd) brings the vehicle to the server's word.
+# The client's copy of the step a vehicle takes (docs/design/vehicles.md, the
+# server's world/vehicles.rs `step_air` and `step_water`), so the vehicle a
+# driver sees under them stops where the server will stop it: at a wall, at a
+# cliff, under a bridge, on a roof; a boat at the shallows, at a pier, at the
+# head of a rapid. The server's answer is the rule; this is the prediction,
+# and where the two differ the driver's reconciler (scripts/vehicle_driver.gd)
+# brings the vehicle to the server's word.
 #
 # One thing only the server holds: the flight map (where an air vehicle may
-# fly: inside the zone's walls). At the zone's edge the server holds a vehicle
-# this copy would let on, and the reconciler holds it there too.
+# fly: inside the zone's walls; and which water a swimmer reaches from the
+# town, the only water a boat lies on). At the zone's edge the server holds a
+# vehicle this copy would let on, and the reconciler holds it there too.
 #
 # The hull is a few circles in the vehicle's own frame (-z ahead, +x to its
 # right), each as tall as the kind's top. It moves whole or not at all: the
 # move and the turn together are tried first, then the move along x alone and
-# along z alone (it slides along a wall), then the turn in place, then the
-# same moves without the turn, then it holds.
+# along z alone (it slides along a wall or a bank), then the turn in place,
+# then the same moves without the turn, then it holds.
+#
+# A boat rides with its base the kind's draft under the surface of the water
+# its middle is over, wherever every point its hull is read at has water that
+# deep and that gentle under it; a river's current carries it.
 #
 # Held to the server's by tools/check_constant_lockstep.gd (the numbers) and
 # tools/check_vehicle_step.gd (the answers: the server's own steps over a
@@ -44,27 +50,49 @@ const MAX_HEIGHT := 120.0
 const FLY_CEILING := 1000.0
 # Nobody gets off a vehicle whose base is higher than this over its floor, m.
 const LAND_HEIGHT := 3.0
+# How far the water's level under any part of a boat's hull may be from the
+# level under its middle, m, over and above what a navigable surface falls in
+# between: a hull rides over a small step in the water and never lies across a
+# large one.
+const WATER_LEVEL_TOLERANCE := 0.3
+# The steepest water a boat lies on, metres the surface falls for each metre
+# along: a rapid, a chute or a fall is a wall to a boat.
+const BOAT_MAX_GRADE := 0.05
 
 
-# The world a hull flies through: the ground, the water standing over it and
-# the solids on it.
+# The world a hull moves through: the ground, the water standing over it (how
+# it runs and how steeply it falls, where it is a river) and the solids on it.
 class World extends RefCounted:
 	var obstacles: ZoneObstacles = null
 	var _ground: Callable
 	var _water: Callable
+	var _current: Callable
+	var _grade: Callable
 
 	# `ground` answers (x, z) -> the ground's height; `water` answers
-	# (x, z) -> the level of the water over it, -INF where it is dry.
-	func _init(ground: Callable, water: Callable, solids: ZoneObstacles = null) -> void:
+	# (x, z) -> the level of the water over it, -INF where it is dry. A world
+	# with rivers also gives `current`, (x, z) -> the current there as a
+	# Vector2 of world x and z in metres a second, and `grade`, (x, z) -> how
+	# steeply the surface falls there; without them the water is still.
+	func _init(ground: Callable, water: Callable, solids: ZoneObstacles = null,
+			current: Callable = Callable(), grade: Callable = Callable()) -> void:
 		_ground = ground
 		_water = water
 		obstacles = solids
+		_current = current
+		_grade = grade
 
 	func ground(x: float, z: float) -> float:
 		return _ground.call(x, z)
 
 	func water_level(x: float, z: float) -> float:
 		return _water.call(x, z)
+
+	func current(x: float, z: float) -> Vector2:
+		return _current.call(x, z) if _current.is_valid() else Vector2.ZERO
+
+	func water_grade(x: float, z: float) -> float:
+		return _grade.call(x, z) if _grade.is_valid() else 0.0
 
 	# The floor under (x, z) for a body in the air whose feet are at `y`: the
 	# ground, or the top of a standable solid there no higher than the feet.
@@ -90,7 +118,16 @@ static func zone_world(terrain: TerrainMesh, solids: ZoneObstacles) -> World:
 		if terrain == null:
 			return -INF
 		return ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(x, z)), ground.call(x, z))
-	return World.new(ground, water, solids)
+	var current := func(x: float, z: float) -> Vector2:
+		if terrain == null:
+			return Vector2.ZERO
+		return ZoneLayout.to_world_xz(
+				ZoneLayout.current_over(ZoneLayout.to_map_xz(Vector2(x, z)), ground.call(x, z)))
+	var grade := func(x: float, z: float) -> float:
+		if terrain == null:
+			return 0.0
+		return ZoneLayout.water_grade_over(ZoneLayout.to_map_xz(Vector2(x, z)), ground.call(x, z))
+	return World.new(ground, water, solids, current, grade)
 
 
 # An angle wrapped into [-PI, PI), as the server keeps a heading.
@@ -167,8 +204,16 @@ static func hull_clear_of_solids(world: World, kind: Dictionary, pos: Vector3, y
 	return true
 
 
-# A piece of a step, at the height the step began at: the ground under every
-# circle no higher than the hull can climb in this step, and no solid in it.
+# The floor at a point with nothing that stands on the ground counted: the
+# ground or, over water, the surface. The server's `open_floor`.
+static func _open_floor(world: World, x: float, z: float) -> float:
+	return maxf(world.ground(x, z), world.water_level(x, z))
+
+
+# A piece of a step, at the height the step began at: the ground and the water
+# under every circle no higher than the hull can climb in this step (a cliff
+# is climbed, not flown into, and so is the wall where a lower water meets a
+# higher one), and no solid in it.
 static func _passable(world: World, kind: Dictionary, pos: Vector3, yaw: float, reach: float) -> bool:
 	var feet := span_feet(kind, pos.y)
 	var tick_reach := float(kind["speed"]) * TICK_SECS
@@ -176,11 +221,11 @@ static func _passable(world: World, kind: Dictionary, pos: Vector3, yaw: float, 
 	for c in kind["hull"]:
 		var at := VehicleDefinitions.to_world(pos, yaw, c[0], c[1])
 		var r := float(c[2])
-		if world.ground(at.x, at.y) > limit \
-				or world.ground(at.x + r, at.y) > limit \
-				or world.ground(at.x - r, at.y) > limit \
-				or world.ground(at.x, at.y + r) > limit \
-				or world.ground(at.x, at.y - r) > limit:
+		if _open_floor(world, at.x, at.y) > limit \
+				or _open_floor(world, at.x + r, at.y) > limit \
+				or _open_floor(world, at.x - r, at.y) > limit \
+				or _open_floor(world, at.x, at.y + r) > limit \
+				or _open_floor(world, at.x, at.y - r) > limit:
 			return false
 		if world.obstacles != null:
 			for f in feet:
@@ -264,6 +309,135 @@ static func step_air(world: World, kind: Dictionary, from: Vector3, from_yaw: fl
 	dt = maxf(dt, 0.0) if is_finite(dt) else 0.0
 	var reach := float(kind["speed"]) * dt
 	return step(world, kind, from, from_yaw, dir * reach, turn_toward(kind, from_yaw, want_yaw, dt), reach)
+
+
+# The level of water a boat of `kind` may lie on at (x, z), or -INF: at least
+# the kind's draft deep, its surface falling no more steeply than
+# BOAT_MAX_GRADE. (The server also asks that a swimmer reaches the water from
+# the town; this copy holds no map of that.)
+static func _navigable(world: World, kind: Dictionary, x: float, z: float) -> float:
+	var level := world.water_level(x, z)
+	if level == -INF:
+		return -INF
+	if not (level - world.ground(x, z) >= float(kind["draft"]) and world.water_grade(x, z) <= BOAT_MAX_GRADE):
+		return -INF
+	return level
+
+
+# The water a boat's hull lies on at `pos` heading `yaw` (the height is not
+# read), when all of it does: the level under its middle, or -INF. Every point
+# the hull is read at (its middle, and the middle and four rim points of each
+# of its circles) is over navigable water, and the level under each is the
+# level under the middle, give or take WATER_LEVEL_TOLERANCE and the most a
+# navigable surface falls over the distance between them. The server's
+# `water_under`.
+static func water_under(world: World, kind: Dictionary, pos: Vector3, yaw: float) -> float:
+	if not (is_finite(pos.x) and is_finite(pos.z) and is_finite(yaw)):
+		return -INF
+	var middle := _navigable(world, kind, pos.x, pos.z)
+	if middle == -INF:
+		return -INF
+	for c in kind["hull"]:
+		var at := VehicleDefinitions.to_world(pos, yaw, c[0], c[1])
+		var r := float(c[2])
+		for s: Vector2 in [at, Vector2(at.x + r, at.y), Vector2(at.x - r, at.y), Vector2(at.x, at.y + r), Vector2(at.x, at.y - r)]:
+			var level := _navigable(world, kind, s.x, s.y)
+			if level == -INF:
+				return -INF
+			var far := Vector2(s.x - pos.x, s.y - pos.z).length()
+			if not (absf(level - middle) <= WATER_LEVEL_TOLERANCE + BOAT_MAX_GRADE * far):
+				return -INF
+	return middle
+
+
+# Where a boat rides at `pos`'s place heading `yaw`, when it may be there:
+# [position], its base the kind's draft under the surface of the water its
+# hull lies on and no solid in it from its base to its top; an empty array
+# where no boat lies. The server's `afloat_at`.
+static func afloat_at(world: World, kind: Dictionary, pos: Vector3, yaw: float) -> Array:
+	var level := water_under(world, kind, pos, yaw)
+	if level == -INF:
+		return []
+	var riding := Vector3(pos.x, level - float(kind["draft"]), pos.z)
+	if not hull_clear_of_solids(world, kind, riding, yaw):
+		return []
+	return [riding]
+
+
+# One candidate of a boat's step: the hull moved by (dx, dz) and turned by
+# `turn`. An empty array when at any piece of the way, or where it ends, the
+# hull would not be afloat, or when a piece rides a step in the water from
+# the piece before it; else [position, heading], riding on the water there.
+# The server's `try_water_pose`.
+static func _try_water_pose(world: World, kind: Dictionary, from: Vector3, from_yaw: float,
+		dx: float, dz: float, turn: float) -> Array:
+	var flat := sqrt(dx * dx + dz * dz)
+	var travel := flat + _max_offset(kind) * absf(turn)
+	var pieces := clampi(int(ceil(travel / (SWEEP_PIECE * _min_radius(kind)))), 1, MAX_SWEEP_PIECES)
+	# No piece rides a step in the water from the piece before it (the first:
+	# from where the hull began): the points a hull is read at leave room
+	# between two pieces for a wall of water to stand unseen.
+	var most := WATER_LEVEL_TOLERANCE + BOAT_MAX_GRADE * (flat / float(pieces))
+	var rode := from.y
+	var riding: Array = []
+	var heading := from_yaw
+	for k in range(1, pieces + 1):
+		var f := float(k) / float(pieces)
+		heading = wrap_angle(from_yaw + turn * f)
+		riding = afloat_at(world, kind, Vector3(from.x + dx * f, from.y, from.z + dz * f), heading)
+		if riding.is_empty():
+			return []
+		var now: float = (riding[0] as Vector3).y
+		if not (absf(now - rode) <= most):
+			return []
+		rode = now
+	return [riding[0], heading]
+
+
+# A step of a boat from `from` heading `from_yaw`: moved across the water by
+# `move` (world x and z: the pull and the current together), turned by `turn`.
+# Returns [position, heading]: the whole hull moved or nothing of it, by the
+# order `step` tries.
+static func step_boat(world: World, kind: Dictionary, from: Vector3, from_yaw: float,
+		move: Vector2, turn: float) -> Array:
+	var moves: Array[Vector2] = [move, Vector2(move.x, 0.0), Vector2(0.0, move.y), Vector2.ZERO]
+	var turns: Array[float] = [turn]
+	if turn != 0.0 and _turn_sweeps(kind):
+		turns.append(0.0)
+	for t in turns:
+		for i in moves.size():
+			if moves.slice(0, i).has(moves[i]):
+				continue
+			var got := _try_water_pose(world, kind, from, from_yaw, moves[i].x, moves[i].y, t)
+			if not got.is_empty():
+				return got
+	return [from, from_yaw]
+
+
+# One server tick of a boat, as the server takes it (`step_water`): along
+# `dir` (the driver's direction in the world, its length at most 1; a boat has
+# no up or down, so the vertical is not read) at the kind's speed, carried by
+# the river's current where its middle is, its heading following `want_yaw`
+# at the kind's turn rate. Returns [position, heading].
+static func step_water(world: World, kind: Dictionary, from: Vector3, from_yaw: float,
+		dir: Vector3, want_yaw: float, dt: float) -> Array:
+	var flat := Vector3.ZERO
+	if is_finite(dir.x) and is_finite(dir.z):
+		flat = Vector3(dir.x, 0.0, dir.z).limit_length(1.0)
+	dt = maxf(dt, 0.0) if is_finite(dt) else 0.0
+	var reach := float(kind["speed"]) * dt
+	var flow := world.current(from.x, from.z)
+	var move := Vector2(flat.x * reach + flow.x * dt, flat.z * reach + flow.y * dt)
+	return step_boat(world, kind, from, from_yaw, move, turn_toward(kind, from_yaw, want_yaw, dt))
+
+
+# One server tick of a vehicle of any kind: the step its medium takes (the
+# server's `step`).
+static func step_tick(world: World, kind: Dictionary, from: Vector3, from_yaw: float,
+		dir: Vector3, want_yaw: float, dt: float) -> Array:
+	if VehicleDefinitions.is_boat(kind):
+		return step_water(world, kind, from, from_yaw, dir, want_yaw, dt)
+	return step_air(world, kind, from, from_yaw, dir, want_yaw, dt)
 
 
 # How far a kind's heading turns toward `want_yaw` in `dt` seconds: the

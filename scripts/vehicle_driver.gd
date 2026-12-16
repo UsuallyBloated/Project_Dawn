@@ -3,9 +3,10 @@ extends RefCounted
 
 # The helm's prediction (docs/design/vehicles.md): where the vehicle the local
 # player drives is, so it answers the keys at once instead of a round trip
-# later. The server flies the vehicle (its `step_air`, one step a tick along
-# the driver's last Move, the heading following the driver's facing); this
-# flies the same step every rendered frame (scripts/vehicle_step.gd) with the
+# later. The server moves the vehicle (its `step_air` or, for a boat, its
+# `step_water`: one step a tick along the driver's last Move, the heading
+# following the driver's facing, a boat carried by the river besides); this
+# takes the same step every rendered frame (scripts/vehicle_step.gd) with the
 # flight's ease on top (scripts/fly_glide.gd), and is brought to the server's
 # word by the flight's reconciler (scripts/fly_reconciler.gd):
 #
@@ -15,7 +16,10 @@ extends RefCounted
 #   - each VehiclePosition says which Move it took (`driver_ack`), and the
 #     difference from the pose remembered for that Move is the real error: a
 #     tick's jitter is ignored, a large one applied whole, the rest blended
-#     out. The heading is held the same way with a band of its own.
+#     out. The heading is held the same way with a band of its own, and its
+#     prediction is kept a tick at a time, as the server turns: the heading
+#     drawn turns every rendered frame and so runs up to a tick's turn ahead
+#     of the server's while it is on its way round, which is no error.
 #
 # Nothing here decides anything: a vehicle is where the server has it.
 # Pure (no nodes, no autoloads), so tools/probe_vehicles.gd can fly it against
@@ -44,37 +48,69 @@ var yaw_corrections: int = 0
 var _recon := FlyReconciler.new()
 var _yaw_predicted: Dictionary = {}
 var _yaw_pending := 0.0
+# The heading the server should have after the last Move sent: each Move's
+# prediction turns one tick on from this, not from the heading drawn.
+var _yaw_sent := 0.0
 
 
 func _init(vehicle_kind: Dictionary, at: Vector3, heading: float) -> void:
 	kind = vehicle_kind
 	pos = at
 	yaw = heading
+	_yaw_sent = heading
 
 
 func speed() -> float:
 	return float(kind["speed"])
 
 
+# Whether the vehicle at this helm is a boat: it has no up or down, and a
+# river carries it.
+func is_boat() -> bool:
+	return VehicleDefinitions.is_boat(kind)
+
+
+# What the keys ask for, as this vehicle reads it: no longer than 1, and for a
+# boat flat.
+func _asked(wish: Vector3) -> Vector3:
+	if is_boat():
+		wish.y = 0.0
+	return wish.limit_length(1.0)
+
+
 # One rendered frame at the helm. `wish` is the direction the keys ask for in
 # the world (no longer than 1, the vertical included); `facing` is the
 # driver's facing, which the heading follows at the kind's turn rate.
 func advance(world: VehicleStep.World, wish: Vector3, facing: float, delta: float) -> void:
-	var flown := FlyGlide.advance(vel, wish.limit_length(1.0) * speed(), delta)
+	var flown := FlyGlide.advance(vel, _asked(wish) * speed(), delta)
 	var disp: Vector3 = flown[0]
 	vel = flown[1]
-	var got := VehicleStep.step(world, kind, pos, yaw, disp,
-		VehicleStep.turn_toward(kind, yaw, facing, delta), speed() * delta)
+	var turn := VehicleStep.turn_toward(kind, yaw, facing, delta)
+	var got: Array
+	if is_boat():
+		# The river carries a boat as the server's step does: the current
+		# where the hull's middle is, on top of the pull. It is kept out of
+		# the ease, so the Move carries the pull and nothing more.
+		var flow := world.current(pos.x, pos.z) * delta
+		disp = Vector3(disp.x + flow.x, 0.0, disp.z + flow.y)
+		got = VehicleStep.step_boat(world, kind, pos, yaw, Vector2(disp.x, disp.z), turn)
+	else:
+		got = VehicleStep.step(world, kind, pos, yaw, disp, turn, speed() * delta)
 	var p: Vector3 = got[0]
-	# Held at a wall, a cliff, the floor or an underside, the way the hull had
-	# into it is spent, so letting go of the key does not leave it pressing on.
+	# Held at a wall, a cliff, the floor or an underside (a boat: at a bank,
+	# a pier, the head of a rapid), the way the hull had into it is spent, so
+	# letting go of the key does not leave it pressing on.
 	if absf(p.x - (pos.x + disp.x)) > HELD_EPS:
 		vel.x = 0.0
 	if absf(p.z - (pos.z + disp.z)) > HELD_EPS:
 		vel.z = 0.0
-	var asked_y := pos.y + disp.y
-	if (p.y > asked_y + HELD_EPS and vel.y < 0.0) or (p.y < asked_y - HELD_EPS and vel.y > 0.0):
+	if is_boat():
+		# A boat's height is the water's.
 		vel.y = 0.0
+	else:
+		var asked_y := pos.y + disp.y
+		if (p.y > asked_y + HELD_EPS and vel.y < 0.0) or (p.y < asked_y - HELD_EPS and vel.y > 0.0):
+			vel.y = 0.0
 	pos = p
 	yaw = got[1]
 	# The server's corrections, paid out over a few frames.
@@ -92,15 +128,22 @@ func advance(world: VehicleStep.World, wish: Vector3, facing: float, delta: floa
 # vehicle over the next server tick, as a share of the kind's speed (never
 # longer than 1: a vehicle has no boost).
 func plan(wish: Vector3) -> Vector3:
-	return FlyGlide.plan(vel, wish.limit_length(1.0) * speed(), speed(), VehicleStep.TICK_SECS, 1.0)
+	return FlyGlide.plan(vel, _asked(wish) * speed(), speed(), VehicleStep.TICK_SECS, 1.0)
 
 
 # Move `seq` went out carrying `dir_sent` and `facing`: remember the pose the
-# server's tick should reach with it from here.
+# server's tick should reach with it from here, turning on from the heading
+# it should have had before it. A boat in a river is carried as well as
+# rowed, and the bands the position is held within are measured by how fast
+# it really goes.
 func record(world: VehicleStep.World, seq: int, dir_sent: Vector3, facing: float) -> void:
-	var got := VehicleStep.step_air(world, kind, pos, yaw, dir_sent, facing, VehicleStep.TICK_SECS)
-	_recon.record(seq, got[0], maxf(vel.length(), dir_sent.length() * speed()))
+	var got := VehicleStep.step_tick(world, kind, pos, _yaw_sent, dir_sent, facing, VehicleStep.TICK_SECS)
+	var going := maxf(vel.length(), dir_sent.length() * speed())
+	if is_boat():
+		going += world.current(pos.x, pos.z).length()
+	_recon.record(seq, got[0], going)
 	_yaw_predicted[seq] = got[1]
+	_yaw_sent = got[1]
 	if _yaw_predicted.size() > RING_SIZE:
 		var oldest := seq
 		for k in _yaw_predicted.keys():
@@ -141,8 +184,9 @@ func corrections() -> int:
 
 
 # The heading turned by a correction: every heading still waiting for its
-# VehiclePosition turns with it.
+# VehiclePosition turns with it, and so does the one the next is turned from.
 func _turn_by(by: float) -> void:
 	yaw = VehicleStep.wrap_angle(yaw + by)
+	_yaw_sent = VehicleStep.wrap_angle(_yaw_sent + by)
 	for k in _yaw_predicted.keys():
 		_yaw_predicted[k] = VehicleStep.wrap_angle(float(_yaw_predicted[k]) + by)

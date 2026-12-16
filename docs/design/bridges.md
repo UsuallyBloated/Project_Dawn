@@ -84,6 +84,25 @@ write to the deploy checkout).
    and `tools/check_all.ps1 -ServerRoot <server>`.
 6. Shipping a change an older build would draw differently raises the minimum client (rule L4).
 
+## Boats under a bridge (vehicles slice 1b, 2026-12-15)
+
+No bridge passes a boat today. A boat's hull must be clear of every solid from its base (the
+kind's draft under the water) to its top, over each of its hull circles, and float on water
+at every point it is read at. For the Rowboat that is **2.10 m clear over the water** (its
+top, 2.4 m, less its draft, 0.3 m) across a channel **2 m wide** with no pier in it.
+
+| Bridge | Lowest solid over the water on the river's line | What else stops a boat |
+|---|---|---|
+| The Tarn Bridge | 1.89 to 2.07 m | |
+| The Eastrun Bridge | 1.32 to 1.51 m | |
+| The Barrow Bridge | 1.50 m (the timber span) | a pier standing on the river's line |
+
+`godot --headless --path . -s tools/survey_boat_water.gd` prints this for every river.
+Whether boats should pass is the user's call, not decided: raise `crown_over` (and keep the
+piers off the river's line) on a bridge meant to be rowed under, or leave bridges as places
+where a boat is put away and launched again on the far side. A change here is a scenery
+change: the loop above, then the survey.
+
 ## Left for later (ideas, none decided)
 
 - Textures: every face is a flat tone today, like the rest of the zone.

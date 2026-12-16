@@ -994,8 +994,9 @@ func _on_vehicle_moved(vehicle_id: int, pos: Vector3, yaw: float, driver_ack: in
 # (RemoteVehicle.place_riders); in a passenger seat that is all. At the helm
 # this body's keys fly the vehicle: WASD in the body's facing, jump up,
 # fly_down down, at the kind's speed with no boost, the heading following the
-# facing at the kind's turn rate. The server flies it; this predicts the
-# server's own step and is brought to its word (scripts/vehicle_driver.gd).
+# facing at the kind's turn rate. A boat has no up or down: WASD rows it. The
+# server moves it; this predicts the server's own step and is brought to its
+# word (scripts/vehicle_driver.gd).
 # A Move goes out each server tick either way: the helm's carries where the
 # ease takes the vehicle over the next tick, a passenger's only its facing.
 func _aboard_tick(delta: float, chat_focused: bool) -> void:
@@ -1016,11 +1017,12 @@ func _aboard_tick(delta: float, chat_focused: bool) -> void:
 				wish -= transform.basis.x
 			if Input.is_action_pressed("move_right"):
 				wish += transform.basis.x
-			if Input.is_action_pressed("jump"):
-				wish += Vector3.UP
-			if Input.is_action_pressed("fly_down"):
-				wish -= Vector3.UP
-				descending = true
+			if not _driver.is_boat():
+				if Input.is_action_pressed("jump"):
+					wish += Vector3.UP
+				if Input.is_action_pressed("fly_down"):
+					wish -= Vector3.UP
+					descending = true
 		if is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			wish -= transform.basis.z
 		if wish != Vector3.ZERO:

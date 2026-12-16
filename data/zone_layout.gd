@@ -1439,10 +1439,18 @@ const RIVER_REACH := 2.25
 # mouth shares the level of the water it runs into, and a lake's wide reach
 # never claims the channel running into it); the server's `Waters::level_over`.
 static func water_level_over(p: Vector2, ground: float) -> float:
-	var at := river_over(p, ground)
+	return water_level_in(WATERS, RIVERS, p, ground)
+
+
+# The same question asked of any waters and rivers, written as WATERS and
+# RIVERS are (the zone's own are the questions the game asks;
+# tools/check_vehicle_step.gd asks these of a fixture's, so the vehicle step
+# is checked through the game's own water).
+static func water_level_in(waters: Array, rivers: Array, p: Vector2, ground: float) -> float:
+	var at := river_over_in(rivers, p, ground)
 	if not at.is_empty():
 		return float(at["level"])
-	for water in WATERS:
+	for water in waters:
 		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
 			return water["level"]
 	return -INF
@@ -1459,8 +1467,11 @@ static func in_river_reach(p: Vector2) -> bool:
 
 # Where a map point lies against a river's line: the level and the current
 # mid-stream at the nearest point of the line, the way the line runs there (a
-# unit map vector, source to mouth), how far the point is from it, and half the
-# river's width. Empty past its reach. The server's `River::at`.
+# unit map vector, source to mouth), how steeply the surface falls there
+# (metres down for each metre along; nothing where the nearest point is an end
+# of a stretch, since the level is one height all round it), how far the point
+# is from the line, and half the river's width. Empty past its reach. The
+# server's `River::at`.
 static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
 	var half := float(river["width"]) * 0.5
 	var points: Array = river["points"]
@@ -1477,6 +1488,7 @@ static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
 				"level": lerpf(float(a["level"]), float(b["level"]), t),
 				"speed": lerpf(float(a["speed"]), float(b["speed"]), t),
 				"along": ab.normalized(),
+				"grade": (float(a["level"]) - float(b["level"])) / ab.length() if t > 0.0 and t < 1.0 else 0.0,
 				"off": off,
 				"half": half,
 			}
@@ -1486,8 +1498,12 @@ static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
 # The river over a map point whose ground is `ground`: the nearest within reach
 # whose level stands over the ground; empty where there is none.
 static func river_over(p: Vector2, ground: float) -> Dictionary:
+	return river_over_in(RIVERS, p, ground)
+
+
+static func river_over_in(rivers: Array, p: Vector2, ground: float) -> Dictionary:
 	var best := {}
-	for river in RIVERS:
+	for river in rivers:
 		var at := river_at(river, p)
 		if not at.is_empty() and ground < float(at["level"]) \
 				and (best.is_empty() or float(at["off"]) < float(best["off"])):
@@ -1502,11 +1518,28 @@ static func river_over(p: Vector2, ground: float) -> Dictionary:
 # rest of its reach, out into the still water. The server's
 # `Waters::current_at`.
 static func current_over(p: Vector2, ground: float) -> Vector2:
-	var at := river_over(p, ground)
+	return current_in(RIVERS, p, ground)
+
+
+static func current_in(rivers: Array, p: Vector2, ground: float) -> Vector2:
+	var at := river_over_in(rivers, p, ground)
 	if at.is_empty() or float(at["off"]) >= float(at["half"]):
 		return Vector2.ZERO
 	var push := float(at["speed"]) * (1.0 - pow(float(at["off"]) / float(at["half"]), 2.0))
 	return (at["along"] as Vector2) * push
+
+
+# How steeply the water's surface falls over a map point whose ground is
+# `ground`: a river's fall along its line, metres down for each metre; nothing
+# in still water or on dry ground. What holds a boat at the head of a rapid
+# (scripts/vehicle_step.gd). The server's `Waters::grade_at`.
+static func water_grade_over(p: Vector2, ground: float) -> float:
+	return water_grade_in(RIVERS, p, ground)
+
+
+static func water_grade_in(rivers: Array, p: Vector2, ground: float) -> float:
+	var at := river_over_in(rivers, p, ground)
+	return float(at["grade"]) if not at.is_empty() else 0.0
 
 
 # The height a floating body's feet ride at over a map point whose ground is

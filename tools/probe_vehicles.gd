@@ -1,9 +1,13 @@
 extends SceneTree
 # Headless probe for the client half of vehicles (docs/design/vehicles.md,
-# slice 1a): things with seats that carry players. It plays the server's
-# messages into the client and looks at what the client makes of them:
+# slices 1a and 1b): things with seats that carry players. It plays the
+# server's messages into the client and looks at what the client makes of
+# them:
 #
 #   - each kind's model has its parts, no collider and something that moves;
+#     the rowboat's lies inside its hull, between the hull's base and its
+#     top, and its oars pull only while it is under way, back through the
+#     water and forward through the air;
 #   - a vehicle_spawn draws a vehicle, with a click box nothing else reads;
 #   - nothing boards a vehicle but the server's word (player_aboard), and
 #     what the client can see for itself is refused before it is sent (out of
@@ -26,7 +30,13 @@ extends SceneTree
 #     kind does not have is never sent;
 #   - another player aboard is drawn in their seat, their own Positions
 #     ignored until they are on foot again, when the next is taken whole;
-#   - a despawn takes the vehicle and everyone's seat on it away.
+#   - a despawn takes the vehicle and everyone's seat on it away;
+#   - a boat's helm rows it flat on the water at the kind's speed (the climb
+#     and dive keys do nothing, and it asks nobody off), its Moves are flat,
+#     the shallows hold it where the water is too thin for its draft, a
+#     river carries it with nobody rowing and its Moves then ask for nothing,
+#     the head of a rapid holds it, and a server that takes the same steps
+#     never has to correct it.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_vehicles.gd
 
@@ -105,14 +115,96 @@ func _run() -> void:
 		var m := VehicleModel.build(kind)
 		root.add_child(m)
 		await _frames(2)
-		var mover: Node3D = m._wings[0] if not m._wings.is_empty() else m._rotor
+		var mover: Node3D = null
+		if not m._wings.is_empty():
+			mover = m._wings[0]
+		elif m._rotor != null:
+			mover = m._rotor
+		elif not m._oars.is_empty():
+			# A boat's oars pull while it is under way.
+			mover = m._oars[0]
+			m.way = 1.0
 		var r0: Vector3 = mover.rotation if mover != null else Vector3.ZERO
 		await _frames(10)
 		_check(m._body.get_child_count() > 6, "the %s model has its parts (%d)" % [kind, m._body.get_child_count()])
 		_check(_colliders_under(m) == 0, "the %s model has no collider" % kind)
-		_check(mover != null and not mover.rotation.is_equal_approx(r0), "the %s moves (its wings or its rotor)" % kind)
+		_check(mover != null and not mover.rotation.is_equal_approx(r0), "the %s moves (its wings, its rotor or its oars)" % kind)
 		m.queue_free()
 	_check(VehicleModel.build("zeppelin").kind == "ornithopter", "an unknown kind draws the ornithopter")
+
+	# The rowboat's model: inside its kind's hull, between the hull's base
+	# and its top (the oars reach out over the water, as oars do).
+	var rowboat: Dictionary = VehicleDefinitions.kind("rowboat")
+	var draft := float(rowboat["draft"])
+	var boat_model := VehicleModel.build("rowboat")
+	root.add_child(boat_model)
+	await _frames(2)
+	boat_model.set_process(false)
+	var reach_x := 0.0
+	var reach_z := 0.0
+	for c in rowboat["hull"]:
+		reach_x = maxf(reach_x, absf(float(c[0])) + float(c[2]))
+		reach_z = maxf(reach_z, absf(float(c[1])) + float(c[2]))
+	var hull_box := _box_of(boat_model, boat_model._oars)
+	_check(hull_box.position.y >= -0.001 and hull_box.end.y <= float(rowboat["top"]) + 0.001,
+		"the rowboat's model stands on its hull's base and under its top (%.2f to %.2f of %.2f)"
+			% [hull_box.position.y, hull_box.end.y, float(rowboat["top"])])
+	_check(hull_box.position.x >= -reach_x - 0.001 and hull_box.end.x <= reach_x + 0.001
+			and hull_box.position.z >= -reach_z - 0.001 and hull_box.end.z <= reach_z + 0.001,
+		"and lies inside its hull's reach (x %.2f to %.2f of %.1f, z %.2f to %.2f of %.1f)"
+			% [hull_box.position.x, hull_box.end.x, reach_x, hull_box.position.z, hull_box.end.z, reach_z])
+	_check(hull_box.end.y > float(rowboat["top"]) - 0.15 and hull_box.size.z > reach_z * 1.8,
+		"as tall and as long as the kind is taken to be (%.2f m tall, %.2f m long)" % [hull_box.end.y, hull_box.size.z])
+	var floor_y := float(rowboat["seats"][0][1])
+	_check(floor_y > draft, "its riders' feet are over the water (%.2f over a draft of %.2f)" % [floor_y, draft])
+	# The oars: still at rest and on a drift, pulling under way, the blades
+	# back through the water and forward through the air, still again after.
+	var oar: Node3D = boat_model._oars[0]
+	var blade: Node3D = oar.get_child(1)
+	var rest: Vector3 = oar.rotation
+	boat_model.way = 0.0
+	for i in 60:
+		boat_model._row(1.0 / 60.0)
+	_check(oar.rotation.is_equal_approx(rest), "at rest its oars lie still")
+	_check(blade.global_position.y > draft + 0.08, "their blades over the water (%.2f m over it)" % (blade.global_position.y - draft))
+	boat_model.way = VehicleModel.OAR_WAY * 0.9
+	for i in 60:
+		boat_model._row(1.0 / 60.0)
+	_check(oar.rotation.is_equal_approx(rest), "a drift slower than a pull leaves them still")
+	boat_model.way = 1.0
+	var wet_aft := 0
+	var wet_fore := 0
+	var dry_fore := 0
+	var dry_aft := 0
+	var low := INF
+	var last_z: float = blade.global_position.z
+	for i in 240:
+		boat_model._row(1.0 / 60.0)
+		var at: Vector3 = blade.global_position
+		var going := at.z - last_z
+		last_z = at.z
+		low = minf(low, at.y)
+		if i < 60:
+			# (Taking up the stroke.)
+			continue
+		if at.y < draft - 0.03:
+			if going > 0.0:
+				wet_aft += 1
+			elif going < 0.0:
+				wet_fore += 1
+		elif at.y > draft + 0.1:
+			if going < 0.0:
+				dry_fore += 1
+			elif going > 0.0:
+				dry_aft += 1
+	_check(wet_aft > 20 and dry_fore > 20, "under way they pull: back through the water (%d frames), forward through the air (%d)" % [wet_aft, dry_fore])
+	_check(wet_fore == 0 and dry_aft <= 12, "and never forward through the water (%d frames; %d back in the air)" % [wet_fore, dry_aft])
+	_check(low > 0.0, "a blade never reaches under the hull's base (lowest %.2f m over it)" % low)
+	boat_model.way = 0.0
+	for i in 60:
+		boat_model._row(1.0 / 60.0)
+	_check(oar.rotation.is_equal_approx(rest), "the boat at rest again, so are they")
+	boat_model.queue_free()
 
 	# ── A world: a floor, the local body ────────────────────────────────────
 	var world := Node3D.new()
@@ -481,6 +573,143 @@ func _run() -> void:
 	await _frames(2)
 	_check(not player.is_aboard() and player._driver == null, "the vehicle gone, nobody is aboard it")
 
+	# ── A boat ──────────────────────────────────────────────────────────────
+	# A lake with its surface at 2 m: 3 m deep east of x = 100, shelving up
+	# to a dry bank at x = 97. A river's current (0.9 m/s toward +z) runs
+	# through it between z = 40 and z = 80, where a rapid begins.
+	var lake_level := 2.0
+	var flow := 0.9
+	var bed := func(x: float, _z: float) -> float:
+		return lake_level - clampf(x - 97.0, -0.5, 3.0)
+	var surface := func(x: float, _z: float) -> float:
+		return lake_level if x > 97.0 else -INF
+	var stream := func(_x: float, z: float) -> Vector2:
+		return Vector2(0.0, flow) if z >= 40.0 and z < 80.0 else Vector2.ZERO
+	var fall := func(_x: float, z: float) -> float:
+		return 0.08 if z >= 80.0 and z < 84.0 else 0.0
+	var lake := VehicleStep.World.new(bed, surface, null, stream, fall)
+	var waterline := lake_level - draft
+	var boat_speed := float(rowboat["speed"])
+	var bid := base + 5
+	net.world_vehicle_spawn.emit(bid, "rowboat", ME, Vector3(110.0, waterline, 0.0), 0.0)
+	net.world_player_aboard.emit(ME, bid, 0)
+	await _frames(2)
+	var b = vehicles.get_vehicle(bid)
+	_check(player.is_at_helm() and b != null and b.driven and player._driver != null and player._driver.is_boat(),
+		"launched, a boat's owner is at its helm")
+	player._vehicle_world = lake
+	_check(player.global_position.is_equal_approx(b.seat_world(0))
+			and absf(player.global_position.y - (lake_level - draft + floor_y)) < 0.001,
+		"in the helm's seat at the stern, feet over the water (y %.2f, the water at %.1f)" % [player.global_position.y, lake_level])
+	# Forward: it rows at the kind's speed and stays on the water.
+	player.rotation.y = 0.0
+	_requests.clear()
+	Input.action_press("move_forward")
+	_fly(player, 120, 1.0 / 60.0)
+	Input.action_release("move_forward")
+	var rowed: Vector3 = player._driver.pos - Vector3(110.0, waterline, 0.0)
+	var pulled: float = FlyGlide.advance(Vector3.ZERO, Vector3.FORWARD * boat_speed, 2.0)[0].length()
+	_check(absf(-rowed.z - pulled) < 0.05 and absf(rowed.x) < 0.001,
+		"the keys row it at the kind's speed (%.2f m in 2 s, the ease gives %.2f)" % [-rowed.z, pulled])
+	_check(absf(player._driver.pos.y - waterline) < 0.0001, "on the water (y %.3f)" % player._driver.pos.y)
+	_check(player._move_dir.y == 0.0 and player._move_dir.length() <= 1.0001 and player._move_dir.length() > 0.5,
+		"its Moves are flat and no longer than 1 (%s)" % player._move_dir)
+	_fly(player, 90, 1.0 / 60.0)
+	# The climb and dive keys are no keys of a boat's.
+	var lay: Vector3 = player._driver.pos
+	Input.action_press("jump")
+	_fly(player, 30, 1.0 / 60.0)
+	Input.action_release("jump")
+	Input.action_press("fly_down")
+	_fly(player, 30, 1.0 / 60.0)
+	Input.action_release("fly_down")
+	_check(player._driver.pos.is_equal_approx(lay) and player._move_dir == Vector3.ZERO,
+		"the climb and dive keys move no boat (%s)" % (player._driver.pos - lay))
+	_check(_requests.is_empty() and player.is_aboard(), "and ask nobody off it")
+	_check(player._driver.plan(Vector3.UP).length() < 0.001,
+		"asked straight up, a boat's helm asks the server for nothing (%s)" % player._driver.plan(Vector3.UP))
+	# West into the shallows: held where the water is too thin for its draft.
+	player.rotation.y = PI / 2.0
+	Input.action_press("move_forward")
+	_fly(player, 600, 1.0 / 60.0)
+	var thin := INF
+	for c in rowboat["hull"]:
+		for rim in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var mid := VehicleDefinitions.to_world(player._driver.pos, player._driver.yaw, c[0], c[1])
+			var p: Vector2 = mid + rim * float(c[2])
+			thin = minf(thin, lake_level - float(bed.call(p.x, p.y)))
+	_check(thin >= draft - 0.002 and thin < draft + 0.6,
+		"rowed at the bank, the shallows hold it where the water is too thin (%.2f m under its shallowest part, a draft of %.2f)" % [thin, draft])
+	_check(absf(player._driver.vel.x) < 0.01, "and the way it had into them is spent (%.3f m/s)" % player._driver.vel.x)
+	var aground: Vector3 = player._driver.pos
+	_fly(player, 60, 1.0 / 60.0)
+	Input.action_release("move_forward")
+	_check(player._driver.pos.is_equal_approx(aground), "held there for as long as it is rowed at the bank")
+	net.world_entity_despawn.emit(bid)
+	await _frames(2)
+	_check(not player.is_aboard() and player._driver == null, "the boat gone, nobody is aboard it")
+
+	# In the river: carried with nobody rowing, rowed against it and with
+	# it, and held at the head of the rapid; a server taking the same steps
+	# never has to correct the helm.
+	var rid := base + 6
+	net.world_vehicle_spawn.emit(rid, "rowboat", ME, Vector3(110.0, waterline, 50.0), 0.0)
+	net.world_player_aboard.emit(ME, rid, 0)
+	player.rotation.y = 0.0
+	await _frames(2)
+	var r = vehicles.get_vehicle(rid)
+	player._vehicle_world = lake
+	# (Those two frames were taken on dry land, where a boat goes nowhere.)
+	var river := [Vector3(110.0, waterline, 50.0), 0.0, 0]
+	_check(player.is_at_helm() and r != null and player._driver.pos.is_equal_approx(river[0]), "a boat in a river")
+	var ticks: int = _row_with_server(player, net, lake, rowboat, rid, river, 120)
+	_check(absf(player._driver.pos.z - (50.0 + flow * 2.0)) < 0.02 and absf(player._driver.pos.x - 110.0) < 0.001,
+		"the river carries it with nobody rowing (%.2f m in 2 s at %.1f m/s)" % [player._driver.pos.z - 50.0, flow])
+	_check(player._move_dir == Vector3.ZERO and ticks > 30, "and its Moves ask for nothing (%d sent)" % ticks)
+	_check(absf((river[0] as Vector3).z - player._driver.pos.z) < 0.06,
+		"the server's boat is carried as far (%.2f m apart)" % absf((river[0] as Vector3).z - player._driver.pos.z))
+	var z0: float = player._driver.pos.z
+	Input.action_press("move_forward")
+	_row_with_server(player, net, lake, rowboat, rid, river, 120)
+	Input.action_release("move_forward")
+	_check(absf((z0 - player._driver.pos.z) - (pulled - flow * 2.0)) < 0.05,
+		"rowed against the river it makes the pull less the current (%.2f m upstream in 2 s)" % (z0 - player._driver.pos.z))
+	_row_with_server(player, net, lake, rowboat, rid, river, 90)
+	_check(player._driver.snaps() == 0 and player._driver.corrections() == 0 and player._driver.yaw_corrections == 0,
+		"in open water a server that takes the same steps never corrects the helm (%d snaps, %d corrections, %d of the heading)"
+			% [player._driver.snaps(), player._driver.corrections(), player._driver.yaw_corrections])
+	# With the river, to the rapid: held at its head. The helm's steps are a
+	# frame long and the server's a tick, so the two are held up to a tick's
+	# pull apart for as long as it is rowed at the rapid.
+	player.rotation.y = PI
+	Input.action_press("move_forward")
+	_row_with_server(player, net, lake, rowboat, rid, river, 720)
+	var head: float = 80.0 - player._driver.pos.z
+	_check(head >= reach_z - 0.002 and head < reach_z + 0.6,
+		"rowed with the river, it is held at the head of the rapid (its middle %.2f m short of it, its hull %.1f m long)" % [head, reach_z * 2.0])
+	var a_tick := (boat_speed + flow) * VehicleStep.TICK_SECS
+	_check((river[0] as Vector3).distance_to(player._driver.pos) <= a_tick + 0.05,
+		"the server holds its boat within a tick's pull of there (%.2f m apart, a tick's pull %.2f)"
+			% [(river[0] as Vector3).distance_to(player._driver.pos), a_tick])
+	var held_at: Vector3 = player._driver.pos
+	_row_with_server(player, net, lake, rowboat, rid, river, 60)
+	_check(player._driver.pos.is_equal_approx(held_at), "and it stays there for as long as it is rowed at the rapid")
+	# Let go, the river alone carries both up to the rapid's head, where
+	# they rest together.
+	Input.action_release("move_forward")
+	_row_with_server(player, net, lake, rowboat, rid, river, 240)
+	head = 80.0 - player._driver.pos.z
+	var server_head: float = 80.0 - (river[0] as Vector3).z
+	_check(head >= reach_z - 0.002 and head < reach_z + 0.03 and server_head >= reach_z - 0.002 and server_head < reach_z + 0.06,
+		"let go, the river carries it no further than the rapid's head (the helm's %.3f m short of it, the server's %.3f)"
+			% [head - reach_z, server_head - reach_z])
+	_check((river[0] as Vector3).distance_to(player._driver.pos) < 0.06
+			and absf(wrapf(float(river[1]) - player._driver.yaw, -PI, PI)) < 0.01 and player._driver.snaps() == 0,
+		"where the server has the boat too, and never put it there whole (%.3f m apart, %d snaps)"
+			% [(river[0] as Vector3).distance_to(player._driver.pos), player._driver.snaps()])
+	net.world_entity_despawn.emit(rid)
+	await _frames(2)
+
 	# ── A kind this build does not know ─────────────────────────────────────
 	var zid := base + 3
 	net.world_vehicle_spawn.emit(zid, "zeppelin", OWNER, Vector3(40.0, 0.0, 40.0), 0.0)
@@ -502,6 +731,47 @@ func _run() -> void:
 	print("")
 	print("probe_vehicles: %s" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+# The box round every mesh under `n`, in `n`'s own frame, leaving out the
+# nodes in `skip` and everything under them.
+func _box_of(n: Node3D, skip: Array) -> AABB:
+	var box := AABB()
+	var first := true
+	var back := n.global_transform.affine_inverse()
+	var todo: Array = [n]
+	while not todo.is_empty():
+		var at: Node = todo.pop_back()
+		if at in skip:
+			continue
+		if at is MeshInstance3D:
+			var mine: AABB = back * (at as MeshInstance3D).global_transform * (at as MeshInstance3D).get_aabb()
+			box = mine if first else box.merge(mine)
+			first = false
+		for c in at.get_children():
+			todo.append(c)
+	return box
+
+# The helm for `count` frames of a sixtieth, against a model of the server:
+# every Move the body sends is taken by the server's own step (one tick along
+# it from where the server has the vehicle, a river carrying a boat besides),
+# and the position that gives is told back at once. `server` is the server's
+# [position, heading, sequence], kept between calls. The Moves sent.
+func _row_with_server(player: Node, net: Node, world: VehicleStep.World, kind: Dictionary,
+		vid: int, server: Array, count: int) -> int:
+	var sent := 0
+	for i in count:
+		var before: int = net._move_sequence
+		player._aboard_tick(1.0 / 60.0, false)
+		if net._move_sequence == before:
+			continue
+		sent += 1
+		var got := VehicleStep.step_tick(world, kind, server[0], server[1], player._move_dir,
+			player.rotation.y, VehicleStep.TICK_SECS)
+		server[0] = got[0]
+		server[1] = got[1]
+		server[2] += 1
+		net.world_vehicle_position.emit(vid, server[0], server[1], server[2], net._move_sequence)
+	return sent
 
 # Hold `action` while the game's own loop runs for at least `secs` of frame
 # time (probe_flight_toggle.gd's helper): the frame time the body was given.

@@ -95,6 +95,8 @@ const PAIRS := [
 	["world/vehicles.rs",   "MAX_SWEEP_PIECES",        "res://scripts/vehicle_step.gd",    "MAX_SWEEP_PIECES",       "eq"],
 	["world/vehicles.rs",   "RISE_SLACK",              "res://scripts/vehicle_step.gd",    "RISE_SLACK",             "eq"],
 	["world/vehicles.rs",   "CEILING_GAP",             "res://scripts/vehicle_step.gd",    "CEILING_GAP",            "eq"],
+	["world/vehicles.rs",   "WATER_LEVEL_TOLERANCE",   "res://scripts/vehicle_step.gd",    "WATER_LEVEL_TOLERANCE",  "eq"],
+	["world/vehicles.rs",   "BOAT_MAX_GRADE",          "res://scripts/vehicle_step.gd",    "BOAT_MAX_GRADE",         "eq"],
 	["world/vehicles.rs",   "HELM",                    "res://data/vehicle_definitions.gd", "HELM",                  "eq"],
 	["../../protocol/src/world.rs", "VEHICLE_ID_BASE", "res://data/vehicle_definitions.gd", "ID_BASE",               "eq"],
 	["../../protocol/src/world.rs", "ANY_SEAT",        "res://data/vehicle_definitions.gd", "ANY_SEAT",              "eq"],

@@ -18,6 +18,8 @@ const ITEMS_DIR := "res://data/loot/items/"
 const TOLERANCE := 0.000001
 const TEXT_KEYS := ["id", "name", "medium"]
 const NUMBER_KEYS := ["speed", "turn_rate", "top", "boarding_reach", "park_secs"]
+# Written on a boat's row alone, on both sides or neither.
+const OPTIONAL_NUMBER_KEYS := ["draft"]
 const LIST_KEYS := ["hull", "seats"]
 
 
@@ -49,15 +51,21 @@ func _initialize() -> void:
 		for key in NUMBER_KEYS:
 			if not c.has(key) or not s.has(key) or absf(float(c[key]) - float(s[key])) > TOLERANCE:
 				problems.append("%s: %s is %s here, %s on the server" % [id, key, c.get(key), s.get(key)])
+		for key in OPTIONAL_NUMBER_KEYS:
+			if c.has(key) != s.has(key) or (c.has(key) and absf(float(c[key]) - float(s[key])) > TOLERANCE):
+				problems.append("%s: %s is %s here, %s on the server" % [id, key, c.get(key), s.get(key)])
+		# A boat says how deep it sits, and nothing else does.
+		if VehicleDefinitions.is_boat(c) != c.has("draft"):
+			problems.append("%s: a boat has a draft and nothing else has one" % id)
 		for key in LIST_KEYS:
 			var why := _lists_differ(c.get(key), s.get(key))
 			if why != "":
 				problems.append("%s: %s %s" % [id, key, why])
 		for key in c:
-			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in LIST_KEYS):
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS):
 				problems.append("%s: the client row has a key the check does not know, %s" % [id, key])
 		for key in s:
-			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in LIST_KEYS):
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS):
 				problems.append("%s: the server row has a key the check does not know, %s" % [id, key])
 
 	# Every deed names a kind this build can draw, and every kind has a deed.

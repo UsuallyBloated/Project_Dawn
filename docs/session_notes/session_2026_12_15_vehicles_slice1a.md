@@ -197,3 +197,42 @@ Server: fmt and clippy (`-D warnings`) clean; the whole workspace green, 602 uni
   the planner and Trello regenerated.
 - The coverage-guided hour of `vehicle_voyage` in WSL has not been run.
 - Slices 1b (boats) and 1c (walking on decks, and the cost measurements) are not started.
+
+## Slice 1b: boats (the same day, later)
+
+Built on the same branches, local. What it is and where it differs from the plan:
+`docs/design/vehicles.md`, "As built: slice 1b". What is left of it:
+`docs/design/handoff_vehicles_slice1b_finish.md` (the session ended there because the weekly
+Fable allowance ran low; the user: hand off to Opus, or wait for Fable on Monday).
+
+1. **Before it.** An hour of fuzzing on the slice 1a commit ran clean (its numbers were not
+   kept). The deploy branch was merged into the flight branch in both repos, locally (server
+   `31d8ec6`, client `ee70d72`), my call, so the boats were built on the Coldrun build.
+2. **The Rowboat**: six seats, 6 m/s, a draft of 0.3 m; its deed the Rowboat Oar, 600 c, from
+   Elara. It lies only where all of its hull floats, is carried by the river, is launched at
+   the water's edge or from the water, and is left into the water. No wire change.
+3. **Two rule holes found and closed, neither by play.** (a) A small fast hull rowed
+   slantwise at a wall of water could hop it between two pieces of its step (the points a
+   hull is read at are a cross along the world's axes): each piece is now held to the piece
+   before it. Found by reasoning over the soak's own bound. (b) The air step asked the ground
+   and the solids on a hull's way and never the water, so a hull skimming a low water was
+   lifted onto a higher one in one tick whatever the step: old since slice 1a, found by the
+   60,000-voyage soak (voyage 6,398) and by the fuzzer (ten minutes in), fixed on both sides
+   with a unit test (server `3490a25`).
+4. **Found in the tools.** `until_says` in the world tests returns on a timeout without
+   failing, so one planted fault (a swimmer summoning a flier) was not caught until the test
+   asserted the line. `tools/survey_boat_water.gd` counted the stretch under a bridge as
+   floated in its tally (each leg's last sample overshot the leg); fixed.
+5. **The zone, by the survey.** All four still waters float a boat; the Lower Coldrun is
+   rowed end to end but for the Barrow Bridge; rapids stop boats on the other four rivers;
+   **no boat passes any of the three bridges** (a Rowboat needs 2.10 m clear; they give 1.32
+   to 2.07 m). The user's call.
+6. **Verified.** Server (`3490a25`): 616 unit and 231 world tests, fmt, clippy. Client: all
+   28 checks against the server worktree (run before the water-wall fix; `check_vehicle_step`
+   and `probe_vehicles` again after it: 0 differ, PASS). Planted faults: 18 in the server's
+   boat rules and 12 in the client's water step, each failing. The soak: 6,000 voyages (5.4 million ticks) ran clean on `05a4647`; a run of 60,000 then stopped at voyage 6,398 on the wall of water (hole (b), the air step); that voyage replays clean on the fix, and the 60,000 were being run again on `3490a25` when this was written (the session note's last line has the result). Fuzzing,
+   an hour on `05a4647`: `walk` 2.7 million runs and `mob_chase` 0.84 million clean;
+   `vehicle_voyage` stopped at 40,020 runs on hole (b) and was not run again on the fix.
+7. **Not done** (the handoff has each): `/code-review` of the slice; the water-wall rule in
+   the fixtures and in the soak's 400 voyages; the fuzz hour on the fix; three planted faults
+   in the client's helm; every probe; the session index row, the planner and Trello.

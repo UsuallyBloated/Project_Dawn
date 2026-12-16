@@ -50,6 +50,9 @@ var driven := false
 var _snapshots: Array[Dictionary] = []
 var _last_seq: int = -1
 var _click: VehicleClickBox = null
+var _model: VehicleModel = null
+# Where the vehicle was drawn last frame (the model is told how fast it goes).
+var _drawn_at := Vector3.ZERO
 
 
 # Identity and first pose, before the node enters the tree.
@@ -65,7 +68,8 @@ func setup(id: int, new_kind: String, new_owner: int, pos: Vector3, yaw: float) 
 func _ready() -> void:
 	name = "Vehicle_%d" % vehicle_id
 	add_to_group("remote_vehicles")
-	add_child(VehicleModel.build(kind_id))
+	_model = VehicleModel.build(kind_id)
+	add_child(_model)
 	_click = VehicleClickBox.new()
 	_click.vehicle = self
 	_click.collision_layer = CLICK_LAYER
@@ -80,6 +84,7 @@ func _ready() -> void:
 	add_child(_click)
 	global_position = server_pos
 	rotation.y = server_yaw
+	_drawn_at = server_pos
 
 
 # The click box: as wide and as long as the hull's circles reach, and as tall
@@ -144,7 +149,8 @@ func set_driven_pose(pos: Vector3, yaw: float) -> void:
 	place_riders()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_note_way(delta)
 	if driven:
 		return
 	if _snapshots.size() >= 2:
@@ -168,6 +174,20 @@ func _process(_delta: float) -> void:
 		global_position = _snapshots[0]["pos"]
 		rotation.y = _snapshots[0]["yaw"]
 	place_riders()
+
+
+# How fast the vehicle is drawn going across the ground since the last
+# frame, told to its model as a share of the kind's speed (a boat's oars pull
+# by it). Read from the picture, so it is right for the helm's prediction and
+# for the server's stream alike.
+func _note_way(delta: float) -> void:
+	if _model == null or delta <= 0.0:
+		return
+	var here := global_position
+	var flat := Vector2(here.x - _drawn_at.x, here.z - _drawn_at.z).length() / delta
+	_drawn_at = here
+	var flat_out := float(kind["speed"]) if kind.has("speed") else 0.0
+	_model.way = clampf(flat / flat_out, 0.0, 1.0) if flat_out > 0.0 else 0.0
 
 
 # Everyone aboard, put in their seat as the vehicle is drawn now: the local

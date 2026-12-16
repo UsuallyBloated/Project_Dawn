@@ -1,6 +1,6 @@
 class_name VehicleDefinitions
 
-# The vehicle kinds (docs/design/vehicles.md, slice 1a), mirrored from the
+# The vehicle kinds (docs/design/vehicles.md, slices 1a and 1b), mirrored from the
 # server's data/vehicles.toml and held to it number for number by
 # tools/check_vehicle_lockstep.gd. A vehicle is the server's: these numbers
 # let the client draw one, place the bodies aboard it and predict the step
@@ -9,9 +9,12 @@ class_name VehicleDefinitions
 # Everything is in the vehicle's own frame: +x to its right, -z ahead, y up
 # from the base of its hull (the part that rests on the ground).
 #
+#   medium          "air" (it flies) or "water" (a boat: it floats)
 #   speed           m/s
 #   turn_rate       rad/s its heading follows the driver's facing at
 #   top             its tallest point over the hull's base, m
+#   draft           a boat's alone: how far under the water's surface its
+#                   base rides, m (it floats only where the water is this deep)
 #   boarding_reach  how near a body must stand to take a seat, m
 #   park_secs       how long it waits empty before it goes back into its deed
 #   hull            circles [x, z, radius]: the only thing that meets the world
@@ -54,6 +57,19 @@ const ALL := [
 		"hull": [[0.0, -0.6, 0.8], [0.0, 0.6, 0.8]],
 		"seats": [[0.0, 0.4, -0.6], [0.0, 0.4, 0.6]],
 	},
+	{
+		"id": "rowboat",
+		"name": "Rowboat",
+		"medium": "water",
+		"speed": 6.0,
+		"turn_rate": 2.0,
+		"top": 2.4,
+		"draft": 0.3,
+		"boarding_reach": 4.0,
+		"park_secs": 300,
+		"hull": [[0.0, -1.8, 1.0], [0.0, -0.6, 1.0], [0.0, 0.6, 1.0], [0.0, 1.8, 1.0]],
+		"seats": [[0.0, 0.35, 1.9], [-0.45, 0.35, 0.6], [0.45, 0.35, 0.6], [-0.45, 0.35, -0.6], [0.45, 0.35, -0.6], [0.0, 0.35, -1.9]],
+	},
 ]
 
 # Vehicle ids begin here (the protocol crate's VEHICLE_ID_BASE): the entity
@@ -73,6 +89,12 @@ static func kind(id: String) -> Dictionary:
 		if k["id"] == id:
 			return k
 	return {}
+
+
+# Whether a kind is a boat: it floats on water and goes nowhere else. One
+# this build does not know is taken for a flier.
+static func is_boat(k: Dictionary) -> bool:
+	return String(k.get("medium", "air")) == "water"
 
 
 # A kind's display name, or the id itself for one this build does not know.

@@ -1,17 +1,20 @@
 extends SceneTree
 
 # Vehicle step check: replays the server's own answers through the client's
-# copy of the step an air vehicle takes. The server moves every vehicle with
-# `world/vehicles.rs` (`step_air`); the client predicts the same step with
-# scripts/vehicle_step.gd so the vehicle a driver sees under them stops where
-# the server stops it. Two copies of one rule in two languages drift unless
-# something holds them: the server's tests keep
+# copy of the step a vehicle takes. The server moves every vehicle with
+# `world/vehicles.rs` (`step_air`, and for a boat `step_water`); the client
+# predicts the same step with scripts/vehicle_step.gd so the vehicle a driver
+# sees under them stops where the server stops it. Two copies of one rule in
+# two languages drift unless something holds them: the server's tests keep
 # `data/vehicle_step_fixtures.txt` (a small scenery of its own: a ground with
-# a steep bank, a trench, a lake, a ramp and a plateau with a cliff on each
-# side, some ninety solids, five hulls; and what the step answered for 800
-# ticks over it and the floor under 150 hulls), and this check builds the
-# same scenery here, asks the GDScript step the same questions, and fails on
-# any answer that differs.
+# a steep bank, a trench with a river running down it into a lake, a ramp and
+# a plateau with a cliff on each side, some ninety solids, eight hulls; and
+# what the step answered for 800 ticks in the air and 300 on the water, the
+# floor under 150 hulls, and where a boat rides or does not at 120 places),
+# and this check builds the same scenery here, asks the GDScript step the
+# same questions, and fails on any answer that differs. The water is asked
+# through ZoneLayout's own questions (`water_level_in`, `current_in`,
+# `water_grade_in`), so the game's river code is part of what is held.
 #
 # Run from the client repo root:
 #   godot --headless --path . -s tools/check_vehicle_step.gd
@@ -25,8 +28,9 @@ const DEFAULT_FIXTURES := "F:/Projects/server/crates/projectdawn-server/data/veh
 # the fixtures keep only cases whose answer does not hang on that.
 const TOLERANCE := 0.0005
 const TURN_TOLERANCE := 0.001
-# How many of each kind the file must hold, so an emptied file cannot pass.
-const MIN_CASES := {"step": 700, "floor": 100}
+# How many of each kind the file must hold, so an emptied file cannot pass
+# ("step" counts the steps in the air, "row" those on the water).
+const MIN_CASES := {"step": 700, "row": 250, "floor": 100, "afloat": 100}
 
 
 # The fixtures' ground: a plate centred on the origin whose height depends on
@@ -51,14 +55,6 @@ class Ground extends RefCounted:
 		return maxf(heights[i] + u * (heights[i + 1] - heights[i]), floor_y)
 
 
-# One still water: `level` over ground lower than it, within `reach` of its
-# centre; -INF where it is dry (what VehicleStep.World asks for).
-class Water extends RefCounted:
-	var level := 0.0
-	var center := Vector2.ZERO
-	var reach := 0.0
-
-
 func _initialize() -> void:
 	var path := DEFAULT_FIXTURES
 	var args := OS.get_cmdline_user_args()
@@ -73,7 +69,10 @@ func _initialize() -> void:
 	f.close()
 
 	var ground := Ground.new()
-	var waters: Array[Water] = []
+	# The still waters and the rivers, written as ZoneLayout writes its own
+	# (the fixtures' x and z standing where a map point's two numbers do).
+	var waters: Array = []
+	var rivers: Array = []
 	var floats := PackedFloat32Array()
 	var prisms := 0
 	var kinds := {}
@@ -90,11 +89,16 @@ func _initialize() -> void:
 				for k in range(4, t.size()):
 					ground.heights.append(float(t[k]))
 			"water":
-				var w := Water.new()
-				w.level = float(t[1])
-				w.center = Vector2(float(t[2]), float(t[3]))
-				w.reach = float(t[4])
-				waters.append(w)
+				waters.append({"level": float(t[1]), "center": Vector2(float(t[2]), float(t[3])), "radius": float(t[4])})
+			"river":
+				var points: Array = []
+				for k in int(t[2]):
+					points.append({
+						"at": Vector2(float(t[3 + 4 * k]), float(t[4 + 4 * k])),
+						"level": float(t[5 + 4 * k]),
+						"speed": float(t[6 + 4 * k]),
+					})
+				rivers.append({"name": "a fixture river", "width": float(t[1]), "points": points})
 			"prism":
 				var corners := PackedVector2Array()
 				for k in int(t[5]):
@@ -103,9 +107,12 @@ func _initialize() -> void:
 				prisms += 1
 			"kind":
 				var hull: Array = []
-				for k in int(t[5]):
-					hull.append([float(t[6 + 3 * k]), float(t[7 + 3 * k]), float(t[8 + 3 * k])])
-				kinds[t[1]] = {"id": t[1], "speed": float(t[2]), "turn_rate": float(t[3]), "top": float(t[4]), "hull": hull}
+				for k in int(t[7]):
+					hull.append([float(t[8 + 3 * k]), float(t[9 + 3 * k]), float(t[10 + 3 * k])])
+				kinds[t[1]] = {
+					"id": t[1], "medium": t[2], "speed": float(t[3]), "turn_rate": float(t[4]),
+					"top": float(t[5]), "draft": float(t[6]), "hull": hull,
+				}
 			_:
 				cases.append(t)
 	if ground.cells < 1 or ground.heights.size() != ground.cells + 1:
@@ -119,26 +126,27 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var water_over := func(x: float, z: float) -> float:
-		var g := ground.at(x, z)
-		for w in waters:
-			if g < w.level and Vector2(x, z).distance_to(w.center) <= w.reach:
-				return w.level
-		return -INF
-	var world := VehicleStep.World.new(ground.at, water_over, obstacles)
+		return ZoneLayout.water_level_in(waters, rivers, Vector2(x, z), ground.at(x, z))
+	var current := func(x: float, z: float) -> Vector2:
+		return ZoneLayout.current_in(rivers, Vector2(x, z), ground.at(x, z))
+	var grade := func(x: float, z: float) -> float:
+		return ZoneLayout.water_grade_in(rivers, Vector2(x, z), ground.at(x, z))
+	var world := VehicleStep.World.new(ground.at, water_over, obstacles, current, grade)
 
-	var counts := {"step": 0, "floor": 0}
+	var counts := {"step": 0, "row": 0, "floor": 0, "afloat": 0}
 	var wrong := 0
 	for t in cases:
 		var what: String = t[0]
-		counts[what] = int(counts.get(what, 0)) + 1
 		var said := ""
 		var kind: Dictionary = kinds.get(t[1], {}) if t.size() > 1 else {}
+		var counted := "row" if what == "step" and VehicleDefinitions.is_boat(kind) else what
+		counts[counted] = int(counts.get(counted, 0)) + 1
 		if kind.is_empty():
 			said = "names a kind the file does not hold"
 		elif what == "step":
 			var from := Vector3(float(t[2]), float(t[3]), float(t[4]))
 			var dir := Vector3(float(t[6]), float(t[7]), float(t[8]))
-			var got := VehicleStep.step_air(world, kind, from, float(t[5]), dir, float(t[9]), VehicleStep.TICK_SECS)
+			var got := VehicleStep.step_tick(world, kind, from, float(t[5]), dir, float(t[9]), VehicleStep.TICK_SECS)
 			var at: Vector3 = got[0]
 			var heading: float = got[1]
 			var want := Vector3(float(t[11]), float(t[12]), float(t[13]))
@@ -148,6 +156,13 @@ func _initialize() -> void:
 			var got := VehicleStep.hull_floor(world, kind, Vector3(float(t[2]), float(t[3]), float(t[4])), float(t[5]))
 			if absf(got - float(t[7])) > TOLERANCE:
 				said = "the floor is %f" % got
+		elif what == "afloat":
+			var got := VehicleStep.afloat_at(world, kind, Vector3(float(t[2]), 0.0, float(t[3])), float(t[4]))
+			var held: String = t[6]
+			if got.is_empty() != (held == "none"):
+				said = "no boat rides there" if got.is_empty() else "a boat rides there at %f" % (got[0] as Vector3).y
+			elif not got.is_empty() and absf((got[0] as Vector3).y - float(held)) > TOLERANCE:
+				said = "a boat rides there at %f" % (got[0] as Vector3).y
 		else:
 			said = "is a kind of case this check does not know"
 		if said != "":
@@ -160,6 +175,6 @@ func _initialize() -> void:
 		if int(counts[what]) < int(MIN_CASES[what]):
 			print("FAIL  the fixtures hold %d %s cases (at least %d expected)" % [counts[what], what, MIN_CASES[what]])
 			fails += 1
-	print("%d prisms, %d kinds; %d steps and %d floors replayed; %d differ" % [
-		prisms, kinds.size(), counts["step"], counts["floor"], wrong])
+	print("%d prisms, %d kinds; %d steps in the air, %d on the water, %d floors and %d berths replayed; %d differ" % [
+		prisms, kinds.size(), counts["step"], counts["row"], counts["floor"], counts["afloat"], wrong])
 	quit(1 if fails > 0 else 0)

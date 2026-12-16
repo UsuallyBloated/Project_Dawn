@@ -16,7 +16,10 @@ Every anchor below was read in the code on 2026-12-13, on `feat/player-flight` (
 > else at load); the soak is `world/fuzzing/vehicles.rs` and the step's fixtures are
 > `data/vehicle_step_fixtures.txt`, both of which a new medium or a deck must be taught
 > (`PD_WRITE_FIXTURES=1` rewrites the fixtures; `tools/check_vehicle_step.gd` then holds the
-> client's copy to them). Start at section 2.
+> client's copy to them).
+>
+> **Slice 1b is BUILT too (2026-12-15), not yet reviewed.** What is left of it is
+> `handoff_vehicles_slice1b_finish.md`: start there, then section 3.
 
 ## 0. Before writing any code
 
@@ -140,6 +143,10 @@ Every anchor below was read in the code on 2026-12-13, on `feat/player-flight` (
 - A client probe of the vehicle and seated drawing, like `probe_player_mount.gd`.
 
 ## 2. Slice 1b: boats
+
+*Built 2026-12-15. `vehicles.md`, "As built: slice 1b", says where it differs from this
+paragraph: a rapid is held by the water's grade and not by the level tolerance alone, and a
+body leaves into the water under the boat's middle.*
 
 The water step of design 3.4 (draft under every circle, every circle on water the flight map
 counts landable, the levels within a tolerance so no boat straddles the Coldrun's chute, the

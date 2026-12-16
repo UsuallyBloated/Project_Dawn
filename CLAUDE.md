@@ -5405,6 +5405,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   minimum client (rule L4), the protocol line, `feat/public-hosting`'s `intent_class`
   (`Board`, `Disembark` in place of `Dismount`), the deploy branch merged in, the planner
   and the Trello board.
+  **Slice 1b (boats) BUILT 2026-12-15, local on `feat/player-flight` in both repos, unshipped,
+  not yet code-reviewed** (server `05a4647` and `3490a25`, client in the commit that carries
+  this line; no wire change; `vehicles_slice1b_boats_checklist.md`, unrun; the design's "As
+  built: slice 1b"; rule A14). A six-seat Rowboat (deed the Rowboat Oar, 600 c, Elara) that
+  lies only where all of its hull floats, is carried by the river, is launched at the water's
+  edge or from the water and left into the water. Two rule holes found and closed before any
+  play (a small fast hull hopping a wall of water on the slant; an air hull lifted over a wall
+  of water in one tick, old since 1a, found by the long soak and the fuzzer). **For the user:
+  no boat passes any of the three bridges** (a Rowboat needs 2.10 m clear, they give 1.32 to
+  2.07 m), rapids stop boats, an empty boat does not drift. **What is left of 1b, in order:
+  `docs/design/handoff_vehicles_slice1b_finish.md`** (the review, the water-wall rule in the
+  fixtures and the soak, a fuzz hour on the fix), then slice 1c.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

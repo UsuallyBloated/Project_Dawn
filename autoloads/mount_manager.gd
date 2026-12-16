@@ -3,12 +3,14 @@ extends Node
 # Mounts and vehicle deeds. Two kinds of item carry `is_mount`:
 #
 #   - A vehicle's deed (docs/design/vehicles.md): an item with a
-#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter"), right-clicked
-#     in the inventory. It is used, not eaten: the server summons the vehicle
-#     where its owner stands and seats them at the helm (never in a fight,
-#     while falling, swimming or held), or says why not; used again with the
-#     vehicle out, it puts the vehicle away. Everything about the vehicle is
-#     the server's (RemoteVehicleManager draws what it says).
+#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter", "rowboat"),
+#     right-clicked in the inventory. It is used, not eaten: the server
+#     summons the vehicle where its owner stands and seats them at the helm
+#     (never in a fight, while falling or held; a flier never while
+#     swimming, and a boat only on water beside its owner, who may be
+#     swimming in it), or says why not; used again with the vehicle out, it
+#     puts the vehicle away. Everything about the vehicle is the server's
+#     (RemoteVehicleManager draws what it says).
 #   - A ground mount (the Brown Steed Whistle): the server decides movement
 #     speed and has no ground mount model yet, so a whistle refuses honestly,
 #     as the tradeskills do, until the server rides it.

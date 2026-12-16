@@ -11,6 +11,7 @@ const ALL: Dictionary = {
 			"Wild Berries", "Wild Fruit", "Wild Mushroom",
 			"Skinning Knife", "Sewing Needle", "Pickaxe", "Arrow Bundle",
 			"Griffon Feather",
+			"Rowboat Oar",
 		],
 	},
 	"Alchemist": {
