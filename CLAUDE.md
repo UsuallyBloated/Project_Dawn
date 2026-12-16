@@ -5496,6 +5496,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   above) and the zip to every tester in the same hour; then `coast_and_ocean_checklist.md`.
   `feat/public-hosting` merges the deploy branch in again (its convention). Session note
   `session_2026_12_15_coast_and_ocean.md`, "Shipped".
+  **DEPLOYED 2026-12-16 18:52 UTC** (R720 boot line `build="30c4783" min_client=0.7.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash df745666aac0
+  obstacles=44308 prisms (31040 walk, 32248 sight), hash d873ae0a3e32`, then `water waters=4
+  (...) rivers=6 (..., the Mere Outflow) seas=1 (the Sundered Bay)`, `roam_map_share=50.5%`, four
+  corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check mismatches=0`).
+  The zip to send is `25ada02`; `6d5fabb` is refused at login from now on;
+  `coast_and_ocean_checklist.md` is runnable. **Before the redeploy the zip was played for 23
+  minutes on the old server** (`0115779`, whose minimum client, 0.6.0, let 0.7.0 in): the server
+  walked the character over the mountains it still had where the zip draws the bay, so a fall
+  there read as a drowning, its corpse lay on those mountains about 380 m up, and a flier could
+  not come down below them. Nothing refuses a new zip on an old server (the minimum client turns
+  away only older zips). Session note `session_2026_12_15_coast_and_ocean.md`, "Deployed".
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every

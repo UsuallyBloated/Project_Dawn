@@ -115,11 +115,44 @@ The user, in the morning: "Push then ship."
 - **The wire id:** the coast ships with PD_W0034. The vehicles branch (`feat/player-flight`)
   took the same number, so it moves to PD_W0035 at its merge.
 
+## Deployed (2026-12-16)
+
+- **On the R720 at 18:52 UTC**, the user's redeploy, nobody online at the stop (`saved=0
+  unsaved=0`). Boot line: `build="30c4783" min_client=0.7.0 dev_cmds=false rate_limit=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash df745666aac0 obstacles=44308 prisms
+  (31040 walk, 32248 sight), hash d873ae0a3e32`; then `water waters=4 (Scar Tarn, Coldrun Mere,
+  the Meeting Pool, the Town Mere) rivers=6 (the Eastrun, the Coldrun, the Merebeck, the Tarnrun,
+  the Lower Coldrun, the Mere Outflow) seas=1 (the Sundered Bay)`, `wandering wildlife ...
+  roam_map_share=50.5%`, `loaded persisted corpses count=4`, `ledger swept carried=234
+  deleted=234`, `ledger check mismatches=0`. The two warnings as before: the host's `.env` asks
+  for minimum client 0.1.0 (overruled) and `PD_NO_RATE_LIMIT=1`.
+- **Before it, the coast zip was played on the old server for 23 minutes** (18:16 to 18:39 UTC).
+  The R720 still ran `0115779`, whose minimum client, 0.6.0, let the 0.7.0 zip in. Reported as
+  "drowned while swimming; the corpse floats far above the water; flying, I cannot go lower, and
+  Shift only bounces". The journal, read over SSH from the dev box, told it differently: that
+  server knew no sea and still had the old mountains where the zip draws the bay, so it walked
+  the character over them while the zip drew it swimming. Three deaths, all falls: 22 m at the
+  Great Tor (59 damage; that corpse holds the starter kit), 18 m near the town (40), and 18 m on
+  those mountains in the south-west (38), the one taken for a drowning. Its corpse lay on the
+  mountains about 380 m up, and the server held the flier above them: Shift bounced because the
+  zip let the body dive toward its sea and the server put it back. The restart re-placed all four
+  corpses on the ground as it is now (`tick/mod.rs`, "Re-placed at load").
+- **The gap it shows:** nothing refuses a new zip on an old server. The minimum client turns away
+  only zips older than the server; a newer zip on an older server plays on ground that does not
+  match. A fix would have the server send its ground's hash at login and the client refuse a
+  mismatch (a wire change). Not built, and not on the To-Do (offered to the user).
+- **The first check when play looks wrong after an export:** the boot line's obstacles hash
+  against the `ZoneObstacles: N prisms, hash ...` line of the client's `debug.log`. The journal can
+  be read from the dev box without a prompt: `ssh -o BatchMode=yes wrightt@100.93.108.112
+  "journalctl -u projectdawn ..."`.
+- **The records:** the deploy line under the coast's To-Do entry; the planner regenerated and both
+  of its pages updated (the week-by-week page, which `tools/schedule_detail.py` now gives the
+  artifact host's `claude:search` description, and the visualizer's `schedule.json`, whose live
+  copy was a day behind); the Trello board read and found in step (0 writes).
+
 ## Left
 
-- The redeploy (the user's): everyone logged out; the usual stop, copy, start (no migration, no
-  SQL); the boot line as rehearsed with `build="30c4783"`; the zip `25ada02` to every tester in
-  the same hour (`6d5fabb` is refused at login from the restart). Then
+- The zip `25ada02` to every tester (`6d5fabb` is refused at login since the restart), then
   `coast_and_ocean_checklist.md`.
 - Slice 2 (Fable): the horizon's look (from high up the plain horizon shows its edges), the swell,
   the surf, after the flying system.
