@@ -293,3 +293,9 @@ walk soak's grounds have lakes and rivers but no sea, so fatigue is held by its 
 end tests, not the soak. Before the ship: an hour of the `walk` and `mob_chase` fuzz targets,
 the minimum client raised to 0.7.0 with its test, the SQL look at saved positions inside the
 sea's outline, and the boot line's new hashes in the records.
+
+**Shipped 2026-12-16:** the fuzz hour clean (5.48 million walks, 3.09 million chases); the
+minimum client 0.7.0; both deploy branches pushed (server `30c4783`, client `25ada02`); the zip
+`25ada02`. The SQL look proved unnecessary: a login over water holds the saved height between
+the bed and the surface, so a character saved where the bay now is comes back afloat, and the
+open sea was mountains only a GM could stand on. The redeploy is the user's.

@@ -205,7 +205,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0033** (`crates/protocol`; since the water build, 2026-12-10); the client
+  protocol is **PD_W0034** (`crates/protocol`; since the coast build, 2026-12-16); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -5470,6 +5470,32 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Coldrun); slice 2 (Fable: the horizon, which from high up shows its edges, the swell, the
   surf); for the vehicles session, a boat or a flier over the open sea is not fatigued by this
   code. Renders: `F:/Projects/terrain_sample_renders/coast_v2`.
+  **MERGED, PUSHED AND EXPORTED 2026-12-16 (user: "Push then ship"), pending the R720
+  redeploy and the playtest.** The minimum client is **0.7.0** on both sides (test
+  `the_compiled_minimum_is_above_the_last_build_without_the_sea`; the login test turns 0.6.0
+  away), so the `6d5fabb` zip is refused at login from the redeploy on. Wire `PD_W0034`, no
+  migration, no SQL. The deploy branch's records were merged into `feat/coast` and both deploy
+  branches fast-forwarded and pushed by name: server `30c4783`, client `25ada02`. Verified on
+  the deploy checkouts: fmt and clippy clean, the whole server workspace (587 unit, 226 world,
+  auth, ledger, persistence, migration, protocol), all 26 client checks. **Found there:**
+  `check_water_lockstep.gd` could not read a CRLF server file (the main checkout's `waters.toml`
+  has CRLF line ends; the sea parser looked for a bare newline after an outline and read the bay
+  as having no outline); fixed at read, client `25ada02`. The zip
+  `builds/ProjectDawn-alpha-25ada02.zip` (43,158,188 bytes; stamped `25ada02`, a release export
+  from the clean, pushed main checkout, the DLL `76602e72` rebuilt for PD_W0034), unpacked: a
+  clean headless boot, and the wire-layer check, the sea probe and the water check pass from
+  inside it. The testers' README and checklist in it gain the coast (rows 28g to 28i). Rehearsed
+  on a copy of the dev database: boot line `build="30c4783" min_client=0.7.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash df745666aac0 obstacles=44308 prisms
+  (31040 walk, 32248 sight), hash d873ae0a3e32`, then `water waters=4 (...) rivers=6 (..., the
+  Mere Outflow) seas=1 (the Sundered Bay)`, `ledger check mismatches=0`. **Saved positions
+  inside the sea need nothing:** a login over water holds the saved height between the bed and
+  the surface (`tick/session.rs`), so a character saved where the bay now is comes back afloat,
+  and the open sea was mountains only a GM could stand on. **The vehicles branch moves to
+  PD_W0035 at its merge.** **Left, the user's:** the redeploy (stop, copy, start; the boot line
+  above) and the zip to every tester in the same hour; then `coast_and_ocean_checklist.md`.
+  `feat/public-hosting` merges the deploy branch in again (its convention). Session note
+  `session_2026_12_15_coast_and_ocean.md`, "Shipped".
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every

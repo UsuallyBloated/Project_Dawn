@@ -8,6 +8,8 @@ swimmer tires (fatigue), and a horizon. A wreck, upturned boats and driftwood li
 **Build prerequisite:** the server and the client move together (new ground, new water, a wire
 change). The redeploy and the new zip go out in the same hour, and the previous zip is refused
 at login (the minimum client is raised). One seat is enough for every row but section 7.
+Shipped 2026-12-16: server `30c4783`, the zip `builds/ProjectDawn-alpha-25ada02.zip`, minimum
+client 0.7.0 (so the `6d5fabb` zip is refused).
 
 | Where | /loc (north, west) | What is there |
 |---|---|---|
@@ -21,10 +23,13 @@ line, which must list the Sundered Bay and the Mere Outflow. In the in-game cons
 bar change is the server's `BreathUpdate`.
 
 ## Setup
-- [ ] **Boot line** → names the new terrain and obstacle hashes, `floor -60`, and the `water`
-  line with `seas=the Sundered Bay` and the Mere Outflow among the rivers. notes:
+- [ ] **Boot line** → `build="30c4783" min_client=0.7.0 dev_cmds=false`, `terrain=400x400 cells
+  of 10 m, floor -60, hash df745666aac0`, `obstacles=44308 prisms (31040 walk, 32248 sight), hash
+  d873ae0a3e32`, and the `water` line ending `rivers=6 (..., the Mere Outflow) seas=1 (the
+  Sundered Bay)`; `ledger check mismatches=0`. notes:
 - [ ] **Log in on the new zip** → the town and everything you knew are where they were. notes:
-- [ ] **The previous zip** → refused at login with the out-of-date line. notes:
+- [ ] **The previous zip (`6d5fabb`)** → refused at login with the out-of-date line (0.6.0; the
+  server needs 0.7.0). notes:
 
 ## 1 — Getting there
 - [ ] **Walk south-west from the town toward the coast** → the land eases down to low dunes and

@@ -176,7 +176,7 @@ means = "The full friend group's first evening, Thursday January 15 (user, 2026-
 id = "w1"
 starts = 2026-12-14
 title = "Freeze the build, then the town services and the casters"
-summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb): it waits only on the user's redeploy, after which part E and the town sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
+summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb), and landed on the R720 on the 15th. The coast and the open sea followed: built overnight on the 15th and shipped on the 16th (server 30c4783, zip 25ada02, minimum client 0.7.0); it waits only on the user's redeploy, after which part E and the coast sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
 
 [[week]]
 id = "w2"
@@ -347,6 +347,44 @@ needs = ["everyone logged out", "the R720 over SSH"]
 waits_on = ["b9"]
 todo = "More interesting terrain: cliffs and large rocks"
 done_when = "The boot line shows build=\"0115779\" min_client=0.6.0 dev_cmds=false, terrain hash 105bf318e7ec, obstacles hash 9fcf0750358c, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "b11"
+week = "w1"
+lane = "build"
+day = "Tue Dec 15 (night) to Wed Dec 16"
+what = "The coast and the open sea (user, 2026-12-15: \"We need a coastline! and an ocean!\"; the nine decisions as recommended): the Sundered Bay in the south-west corner, a sand beach between rocky headlands with a wreck, boats and driftwood; the Mere Outflow from the Town Mere to the bay; the floor at -60; a swimmer tires past an open sea line. Built on feat/coast overnight on the 15th; merged, pushed and exported on December 16 (server 30c4783, zip 25ada02, minimum client 0.7.0). The horizon's look is Fable's, after the flying system."
+who = "Claude"
+model = "Claude Opus 5.5"
+days = 1
+waits_on = ["b9"]
+todo = "A coastline and an ocean"
+done_when = "Both deploy branches at the coast build, pushed; the zip in builds/."
+
+[[row]]
+id = "o6"
+week = "w1"
+lane = "operate"
+day = "any evening this week, the sooner the better"
+what = "The coast lands on the R720: stop, copy, start at server 30c4783, and the zip 25ada02 to every tester the same hour (the 6d5fabb zip is refused at login from the restart). No migration, no SQL."
+who = "the user over SSH and for sending"
+hours = 0.75
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b11"]
+todo = "A coastline and an ocean"
+done_when = "The boot line shows build=\"30c4783\" min_client=0.7.0 dev_cmds=false, terrain hash df745666aac0 with floor -60, obstacles hash d873ae0a3e32, the water line naming the Sundered Bay, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "v11"
+week = "w2"
+lane = "verify"
+day = "after the coast lands, beside part E"
+what = "The coast sheet: the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon; one seat for all but its two-seat section."
+who = "user at a desk"
+checklist = "coast_and_ocean_checklist.md"
+waits_on = ["o6"]
+todo = "A coastline and an ocean"
+done_when = "Every row of the coast sheet marked."
 
 [[row]]
 id = "b2"
