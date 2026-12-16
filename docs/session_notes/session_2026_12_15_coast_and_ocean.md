@@ -53,7 +53,8 @@ redeploy waiting on the user; recorded in `session_2026_12_11_stand_on_everythin
   swimming, river, river-foam, plate-edge, obstacle-walk, town and breath-bar probes. The terrain
   author's report is clean (165 outer cells reached, all in the open sea; none on land).
 - Renders: `F:/Projects/terrain_sample_renders/coast_v1` and `coast_v2`.
-- An hour of the `walk` and `mob_chase` fuzz targets in WSL on `f69a48b` (result below).
+- An hour of the `walk` and `mob_chase` fuzz targets in WSL on `f69a48b`, eleven forks each:
+  5.48 million walks and 3.09 million chases, no crash, timeout or out-of-memory, no artifact.
 
 ## Found on the way
 
