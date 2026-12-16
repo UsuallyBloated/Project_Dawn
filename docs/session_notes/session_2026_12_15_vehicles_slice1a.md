@@ -236,3 +236,4 @@ Fable allowance ran low; the user: hand off to Opus, or wait for Fable on Monday
 7. **Not done** (the handoff has each): `/code-review` of the slice; the water-wall rule in
    the fixtures and in the soak's 400 voyages; the fuzz hour on the fix; three planted faults
    in the client's helm; every probe; the session index row, the planner and Trello.
+8. **The 60,000-voyage soak on the fix (`3490a25`) ran clean** (ticks: 54000000), after the session's other records were committed.
