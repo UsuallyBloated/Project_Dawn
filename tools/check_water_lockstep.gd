@@ -41,7 +41,9 @@ func _initialize() -> void:
 		printerr("No waters.toml at %s (wrong path, or a server from before water)." % path)
 		quit(2)
 		return
-	var text := FileAccess.get_file_as_string(path)
+	# A Windows checkout holds the file with CRLF line ends; the sea parser looks
+	# for a bare newline after an outline's closing bracket.
+	var text := FileAccess.get_file_as_string(path).replace("\r\n", "\n")
 	var server := _parse(text)
 	var server_rivers := _parse_rivers(text)
 
