@@ -2284,6 +2284,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
   clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting
   server (`b5c838c0`), all 26 client checks green on the pair.
+  **MERGED FORWARD 2026-12-16 across the coast, the minimum client raised to 0.8.0** (user:
+  "fix the hosting branch"; server `e6cec2d`, client `56eb1e6`, both pushed). The coast took
+  0.7.0 on the deploy branch, the number this branch had taken for TLS and invites, so the
+  coast's zip would have logged in to the public host over plain `ws://` with no invite field;
+  `MIN_CLIENT_VERSION` and `CLIENT_VERSION` are 0.8.0 here, the test
+  `the_compiled_minimum_is_above_the_last_build_without_tls_and_invites` names 0.7.0 as the
+  build turned away, and the login test refuses 0.7.0. PD_W0034 adds no client intent, so
+  `intent_class` is unchanged; no migration changed. fmt and clippy clean, the suite green (603
+  unit, 228 world, 12 auth, the rest), the DLL rebuilt from the hosting server (`7020cf7e`),
+  all 27 client checks green on the pair; a boot on a copy of the dev database read
+  `min_client=0.8.0`, the coast's ground and sea, `ledger check mismatches=0`. The cutover's
+  boot line reads `min_client=0.8.0`.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll
