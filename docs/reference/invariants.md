@@ -334,7 +334,11 @@ was, at its depth, with the air it left with (kept in the server's memory by cha
 restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
 buff the server puts on and the server reads: its bearer breathes under water as above it,
 for as long as the server's own buff lasts (by the caster's level); the client only shows it.
-The dead hold no breath and are hurt no
+In a sea's open sea a swimmer is fatigued (since 2026-12-15): the same count runs down there
+whether its head is under or not (once, not twice, when it is both), comes back only inside
+the open sea line, and runs into the same drowning; water breathing does not cover it. The
+server decides where the line is and tells the owner the flag with the air; the client only
+names the bar. The dead hold no breath and are hurt no
 more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
 held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
 would have been a full breath for the price of a login.
@@ -349,7 +353,11 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
 `a_racial_start_above_the_cap_stands_and_waits_for_the_cap`,
 `water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
-`enduring_breath_lets_a_diver_stay_under`, and the walk soak, which keeps
+`enduring_breath_lets_a_diver_stay_under`,
+`a_swimmer_is_fatigued_past_the_open_sea_line_and_nowhere_else`,
+`fatigue_drains_with_the_head_out_and_refills_only_inside_the_line`,
+`under_and_in_the_open_sea_drains_once`, `water_breathing_covers_air_and_not_fatigue`,
+`a_swimmer_in_the_open_sea_is_fatigued_and_drowns_until_it_turns_back`, and the walk soak, which keeps
 its own book of every body's air
 
 ### A9. What other players see a character doing is the server's, and it moves nothing

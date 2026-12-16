@@ -4,7 +4,8 @@ extends SceneTree
 # the drowning and runs every skill roll; the client draws what it is told:
 #   - the breath bar (scenes/hud_breath_bar.tscn) is hidden on a full breath,
 #     shown while the air is short, reads "Drowning!" at none, and hides again
-#     when the air is back;
+#     when the air is back; in the open sea it is the fatigue bar, shown even
+#     when full, and hides again back inside the line;
 #   - UtilitySkills mirrors the Swimming score from the server's snapshot and
 #     its advances, caps it by level, starts a Troll at 5 and a Kel`varath at
 #     25 (its cap reading no less), and gives the body its swim speed share
@@ -38,32 +39,46 @@ func _run() -> void:
 	var progress: ProgressBar = bar.get_node("Progress")
 
 	_check(not bar.visible, "the bar is hidden until the server speaks")
-	net.world_breath.emit(30.0, 30.0)
+	net.world_breath.emit(30.0, 30.0, false)
 	_check(not bar.visible, "a full breath shows nothing")
 
-	net.world_breath.emit(22.4, 30.0)
+	net.world_breath.emit(22.4, 30.0, false)
 	_check(bar.visible, "air short of full shows the bar")
 	_check(label.text == "Air  23 s", "it reads the seconds left, rounded up (\"%s\")" % label.text)
 	_check(absf(progress.value - 22.4 / 30.0) < 0.01,
 		"and starts at the share left (%.3f)" % progress.value)
 
 	# The next send, half a second on: the bar runs to it, it does not jump.
-	net.world_breath.emit(12.0, 30.0)
+	net.world_breath.emit(12.0, 30.0, false)
 	var just_after := progress.value
 	for _i in 60:
 		await process_frame
 	_check(just_after > 0.6 and absf(progress.value - 0.4) < 0.01,
 		"the bar runs towards the next number (%.3f, then %.3f)" % [just_after, progress.value])
 
-	net.world_breath.emit(0.0, 30.0)
+	net.world_breath.emit(0.0, 30.0, false)
 	_check(bar.visible and label.text == "Drowning!", "out of air it says so (\"%s\")" % label.text)
 
-	net.world_breath.emit(29.99, 30.0)
+	net.world_breath.emit(29.99, 30.0, false)
 	_check(not bar.visible, "and hides again once the breath is back")
 
 	# With more skill a full breath is longer; the bar is a share of it.
-	net.world_breath.emit(45.0, 90.0)
+	net.world_breath.emit(45.0, 90.0, false)
 	_check(bar.visible and label.text == "Air  45 s", "a ninety-second breath half used (\"%s\")" % label.text)
+
+	# The open sea: the same bar, its own label and colour, shown while the server
+	# says fatigue whether the bar is full or not.
+	net.world_breath.emit(90.0, 90.0, false)
+	_check(not bar.visible, "full again, out of the open sea: hidden")
+	net.world_breath.emit(90.0, 90.0, true)
+	_check(bar.visible and label.text == "Fatigue  90 s",
+		"in the open sea the full bar shows as fatigue (\"%s\")" % label.text)
+	net.world_breath.emit(41.2, 90.0, true)
+	_check(label.text == "Fatigue  42 s", "and runs down as fatigue (\"%s\")" % label.text)
+	net.world_breath.emit(0.0, 90.0, true)
+	_check(label.text == "Drowning!", "out of it, the drowning (\"%s\")" % label.text)
+	net.world_breath.emit(90.0, 90.0, false)
+	_check(not bar.visible, "back inside the line and full: hidden")
 	bar.queue_free()
 
 	# The Swimming skill, as the server holds it.
