@@ -3925,36 +3925,39 @@ CAST_NOD = 7.0                # and the head comes down to them
 # the spell kicks the forearms back as it leaves, the wrists flick and then go limp, and the
 # arms drop, swing a little past where they hang and settle, the right ahead of the left.
 # Then the user, the same day: "when the character throws the spell have the thumbs come
-# together and point the fingers in opposite directions", the fan: at the push both arms
-# reach in to meet in front of him, the wrists bent back and the hands turned over so the
-# palms face ahead, the thumbs together and each hand's fingers spread out to its own side,
-# the right a frame ahead of the left; then the kick back turns them home.
+# together and point the fingers in opposite directions", the fan; and on seeing it thrown in
+# front of his face, "lower his hands for the cast". A gnome's arms cannot bring his hands
+# together in front of his chest (the forearms would pass 6 cm through it; the thumbs meet clear
+# of him only from his mouth up), so the fan is thrown open at chest height: in front of his
+# chest he turns his palms out, then pushes his hands out a little wider than his shoulders, below
+# his chin, the palms ahead and each hand's fingers spread out to its own side, the elbows soft,
+# the shoulders a touch forward, the right a frame ahead of the left, the chest pushed back as the
+# spell goes.
 CAST_RELEASE_FRAMES = 24
 # The release: each table's rows after its first, which is where the cast's loop begins.
 CAST_RELEASE = {
-    # the spell going out pushes him back: the chest arches away from the hands (which also
-    # leaves the forearms room to meet in front of it)
-    "chest": [(2, 1.0), (3, -8.0), (4, -10.0), (8, -10.5), (10, -5.0), (13, 1.0), (16, 2.0), (24, 0.0)],
-    "twist": [(2, 0.5), (3, 0.0), (8, 0.0), (11, -3.0), (15, 2.0), (24, 0.0)],   # square on while the hands meet
+    # the spell going out pushes him back: the chest arches away from the hands, square on
+    "chest": [(2, 3.0), (4, -5.0), (7, -5.5), (10, -2.0), (13, 1.5), (16, 2.0), (24, 0.0)],
+    "twist": [(2, 1.0), (4, 0.0), (8, 0.0), (11, -3.0), (15, 2.0), (24, 0.0)],
     "look": [(3, 2.0), (8, -1.0), (14, 0.5), (24, 0.0)],
     "nod": [(2, 6.0), (5, -4.0), (10, 2.0), (15, -1.0), (24, 0.0)],
     "tilt": [(5, -2.0), (12, 1.0), (24, 0.0)],
-    ("R", "swing"): [(1, -50.0), (4, -100.0), (6, -102.0), (8, -90.0), (11, -56.0), (15, -14.0), (18, 7.0), (21, 2.0), (24, 0.0)],
-    ("R", "elbow"): [(1, 70.0), (4, 10.0), (6, 8.0), (8, 26.0), (10, 20.0), (14, 22.0), (19, 6.0), (24, 0.0)],
-    ("R", "arm_down"): [(4, -20.0), (8, -17.0), (13, -4.0), (17, 2.0), (24, 0.0)],
-    ("R", "arm_in"): [(2, 12.0), (3, 30.0), (4, 46.0), (6, 45.0), (7, 32.0), (9, 16.0), (11, 8.0), (16, -2.0), (24, 0.0)],
-    ("R", "arm_turn"): [(4, -20.0), (7, -18.0), (11, 0.0), (24, 0.0)],
-    ("R", "wrist"): [(2, -30.0), (4, -88.0), (7, -84.0), (9, -30.0), (13, 12.0), (17, -4.0), (24, 0.0)],
-    ("R", "hand_roll"): [(2, 25.0), (4, 72.0), (7, 68.0), (11, 12.0), (16, 0.0), (24, 0.0)],
-    ("R", "shoulder"): [(2, 8.0), (4, 22.0), (7, 21.0), (10, 6.0), (14, 0.0), (24, 0.0)],
-    ("L", "swing"): [(2, -60.0), (4, -99.0), (7, -101.0), (9, -88.0), (13, -42.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
-    ("L", "elbow"): [(2, 62.0), (4, 11.0), (7, 9.0), (9, 30.0), (12, 22.0), (16, 26.0), (21, 8.0), (24, 0.0)],
-    ("L", "arm_down"): [(4, -19.0), (9, -16.0), (14, -6.0), (19, 3.0), (24, 0.0)],
-    ("L", "arm_in"): [(2, 10.0), (3, 28.0), (4, 45.0), (7, 44.0), (8, 31.0), (10, 15.0), (12, 7.0), (18, -2.0), (24, 0.0)],
-    ("L", "arm_turn"): [(4, -21.0), (8, -19.0), (12, 0.0), (24, 0.0)],
-    ("L", "wrist"): [(2, -26.0), (4, -86.0), (8, -84.0), (10, -30.0), (15, 10.0), (19, -5.0), (24, 0.0)],
-    ("L", "hand_roll"): [(2, 22.0), (4, 70.0), (8, 68.0), (12, 12.0), (17, 0.0), (24, 0.0)],
-    ("L", "shoulder"): [(2, 7.0), (4, 21.0), (8, 20.0), (11, 5.0), (15, 0.0), (24, 0.0)],
+    ("R", "swing"): [(2, -18.0), (4, -71.5), (6, -73.0), (8, -64.0), (11, -44.0), (15, -12.0), (18, 7.0), (21, 2.0), (24, 0.0)],
+    ("R", "elbow"): [(2, 50.0), (4, 8.0), (6, 6.0), (8, 22.0), (10, 18.0), (14, 21.0), (19, 6.0), (24, 0.0)],
+    ("R", "arm_down"): [(2, -11.0), (4, -20.0), (8, -16.0), (13, -4.0), (17, 2.0), (24, 0.0)],
+    ("R", "arm_in"): [(2, 4.0), (4, 30.0), (7, 28.0), (10, 12.0), (16, -2.0), (24, 0.0)],
+    ("R", "arm_turn"): [(2, 15.0), (4, -46.0), (7, -43.0), (11, 0.0), (24, 0.0)],
+    ("R", "wrist"): [(2, -66.0), (4, -90.0), (7, -86.0), (9, -30.0), (13, 12.0), (17, -4.0), (24, 0.0)],
+    ("R", "hand_roll"): [(2, 40.0), (4, 31.0), (7, 29.0), (11, 8.0), (16, 0.0), (24, 0.0)],
+    ("R", "shoulder"): [(2, 1.5), (4, 3.0), (7, 2.5), (10, 1.0), (14, 0.0), (24, 0.0)],
+    ("L", "swing"): [(2, -15.0), (5, -66.0), (7, -68.0), (9, -58.0), (13, -36.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
+    ("L", "elbow"): [(2, 47.0), (5, 11.0), (7, 9.0), (9, 24.0), (12, 19.0), (16, 24.0), (21, 8.0), (24, 0.0)],
+    ("L", "arm_down"): [(2, -9.0), (5, -21.0), (9, -17.0), (14, -6.0), (19, 3.0), (24, 0.0)],
+    ("L", "arm_in"): [(2, 7.0), (5, 33.0), (8, 31.0), (11, 12.0), (18, -2.0), (24, 0.0)],
+    ("L", "arm_turn"): [(2, 11.0), (5, -42.0), (8, -40.0), (12, 0.0), (24, 0.0)],
+    ("L", "wrist"): [(2, -76.0), (5, -96.0), (8, -92.0), (10, -30.0), (15, 10.0), (19, -5.0), (24, 0.0)],
+    ("L", "hand_roll"): [(2, 48.0), (5, 24.0), (8, 22.0), (12, 8.0), (17, 0.0), (24, 0.0)],
+    ("L", "shoulder"): [(2, 1.5), (5, 3.5), (8, 3.0), (11, 1.0), (15, 0.0), (24, 0.0)],
 }
 
 
@@ -3989,8 +3992,8 @@ def key_cast(rig, rest, frame, t):
 
 def clear_arms(rig, rest, frame, pose):
     """Keep the arms out of the body: an arm that goes into it is drawn out (less `arm_in`)
-    only as far as that frame needs. The release's hands meet in front of his chest, where an
-    arm grazes it; this lets them come as close as the body allows. Found by stepping out,
+    only as far as that frame needs. The release's arms pass close in front of his chest, where
+    one can graze it; this lets them come as close as the body allows. Found by stepping out,
     then halving the step."""
     for side in ("L", "R"):
         f = dict(pose[side])
