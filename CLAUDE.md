@@ -5533,6 +5533,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (calm slicks, rougher patches) so no one pattern repeats. Drawn only, client only. Filed as item
   6 of Fable's slice 2 (`docs/design/handoff_coast_look_fable.md`); the shader is every water's, so
   the lakes and rivers change with it (their foam kept as approved).
+  **BUILT 2026-12-16 by Opus instead (user: "Let's go ahead and fix the water now with Opus."), on
+  `feat/water-ripples` (client `f9e6667`, worktree `F:\Projects\Project_Dawn-water`), local,
+  pending the user's look at the renders** (`F:\Projects\terrain_sample_renders\water_ripples\`,
+  before and after; session note `session_2026_12_16_water_ripples.md`). Eight ripple trains, 0.6
+  to 8.8 m, running with a wind (the longer ones within about 20 degrees of it); a gradient-noise
+  warp that bends their crests; each longer train strong in patches of its own and the short chop
+  in patches that drift with the wind; each train faded by how many radians of it one pixel spans,
+  the slope variance it loses kept as roughness, so far water is smooth with a soft glint. Found on
+  the way: value noise bending the crests left long straight seams along its grid lines (gradient
+  noise has none). The research the user asked for agrees: Unity's water sample fades ripples with
+  distance to hide tiling, GPU Gems chapter 1 spreads waves round a wind direction and filters out
+  what cannot be resolved, Quilez band-limits procedural cosines by their footprint, Toksvig turns
+  lost normal detail into roughness. Drawn only, client only; no server, wire or lockstep change.
+  On the user's word: merge, then a zip (no redeploy).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
