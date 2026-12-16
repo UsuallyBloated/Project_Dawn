@@ -163,6 +163,9 @@ const COLOR_BARROW_EARTH := Color(0.27, 0.25, 0.21)
 const COLOR_PLATEAU_STONE := Color(0.45, 0.43, 0.41)
 # The mountains outside the edge: bare rock from the foot up.
 const COLOR_MOUNTAIN_ROCK := Color(0.40, 0.39, 0.37)
+# The Sundered Bay's beach: dry sand, and the sand the water darkens at its edge.
+const COLOR_SAND := Color(0.74, 0.66, 0.48)
+const COLOR_WET_SAND := Color(0.50, 0.44, 0.32)
 
 # The farm strips west of the walls: Rect2(x, z, width, depth), furrows along x.
 const FIELDS := [
@@ -255,6 +258,25 @@ const BARROW_MOUTH := Vector2(-1612, -60)
 const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
+
+# What the sea left on the Sundered Bay's beach (docs/design/coast_and_ocean.md,
+# slice 4), every piece on dry sand above the waterline (zone_landmarks.gd
+# builds them; none stands in the water, where a top would be stood on by a
+# swimmer). A wreck on its side, its map facing; upturned boats, [where, map
+# facing]; driftwood along the line the tide leaves, [where, map facing,
+# length in metres].
+const BEACH_WRECK := Vector2(-1302, -729)
+const BEACH_WRECK_YAW := 0.35
+const BEACH_BOATS := [
+	[Vector2(-1095, -723), 1.75], [Vector2(-895, -772), 2.4], [Vector2(-1575, -706), 1.2]]
+const DRIFTWOOD := [
+	[Vector2(-1664.2, -660.7), 1.9, 3.4], [Vector2(-1608.4, -680.8), 2.2, 2.2],
+	[Vector2(-1541.4, -735.4), 1.4, 4.1], [Vector2(-1490.3, -744.1), 1.7, 2.6],
+	[Vector2(-1419.1, -739.9), 1.3, 3.0], [Vector2(-1368.2, -738.4), 2.0, 2.0],
+	[Vector2(-1250.6, -735.6), 1.5, 4.4], [Vector2(-1184.8, -715.9), 1.8, 2.4],
+	[Vector2(-1141.1, -721.4), 1.2, 3.2], [Vector2(-1041.6, -734.6), 2.1, 2.8],
+	[Vector2(-995.3, -745.4), 1.6, 3.6], [Vector2(-939.8, -769.4), 1.9, 2.3],
+	[Vector2(-846.8, -780.8), 2.3, 3.9], [Vector2(-792.2, -811.9), 2.0, 2.5]]
 # Standing on scenery (docs/design/standing_on_scenery.md): two stepped tors
 # in the open fields near the town, climbed by a jump, a step and a jump (a
 # lookout each: the Shepherd's Tor by the Sheepstones, the Old Men's Tor in
@@ -1461,6 +1483,34 @@ static func sea_at(p: Vector2) -> Dictionary:
 		if in_polygon(sea["outline"], p):
 			return sea
 	return {}
+
+
+# Whether a map point is on a sea's shore or in it: inside a sea's outline, wet
+# or dry. The outline reaches 45 m past the bay over the beach and the dunes, so
+# this is the sand: nothing is planted here (zone_flora.gd, zone_grass.gd) and
+# the terrain author paints it.
+static func on_shore(p: Vector2) -> bool:
+	for sea in SEAS:
+		var box := _outline_box(sea)
+		if box.has_point(p) and in_polygon(sea["outline"], p):
+			return true
+	return false
+
+
+# A sea outline's bounding box, kept once per outline: the shore test runs for
+# every tuft of grass near the camera, and most are nowhere near the sea.
+static var _boxes: Dictionary = {}
+
+
+static func _outline_box(sea: Dictionary) -> Rect2:
+	var key: String = sea["name"]
+	if not _boxes.has(key):
+		var pts: Array = sea["outline"]
+		var box := Rect2(pts[0], Vector2.ZERO)
+		for q in pts:
+			box = box.expand(q)
+		_boxes[key] = box.grow(0.01)
+	return _boxes[key]
 
 
 # Whether a map point is in a sea's open water: inside a sea's outline and its

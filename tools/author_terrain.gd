@@ -1851,6 +1851,7 @@ func _write_paint(terrain: Dictionary) -> int:
 		_paint_field(data, half, mpp, field)
 	for road in Layout.ROADS:
 		_paint_road(data, half, mpp, mottle, road)
+	_paint_coast(data, terrain, half, mpp, mottle)
 
 	# From the map to the world (north is -z), then the mountains' rock, which
 	# reads the world-indexed edge grid.
@@ -1865,6 +1866,62 @@ func _write_paint(terrain: Dictionary) -> int:
 		return 3
 	print("\nPainted %s (%d px a side, %.2f m a pixel)." % [PAINT_PATH, PAINT_SIZE, mpp])
 	return 0
+
+
+# A sea's shore is sand (docs/design/coast_and_ocean.md, decision 7): every
+# pixel inside a sea's outline (the bay and the 45 m of beach and dune round
+# it, where nothing is planted: ZoneLayout.on_shore) turns to sand over
+# SAND_FADE metres in from the outline, darker where the water wets it, and
+# none of it climbs past SAND_TOP (the headlands are the mountains' rock,
+# painted after this). In the map's pixels, before the flip to the world.
+const SAND_FADE := 20.0
+const SAND_TOP := Vector2(2.0, 5.0)
+const WET_SAND := Vector2(0.45, -0.3)
+const SAND_ALPHA := 0.9
+
+static func _paint_coast(data: PackedByteArray, terrain: Dictionary, half: float, mpp: float, mottle: FastNoiseLite) -> void:
+	var heights: PackedFloat32Array = terrain["heights"]
+	var gs: int = terrain["grid_size"]
+	var cell: float = terrain["cell_size"]
+	for sea in Layout.SEAS:
+		var outline: Array = sea["outline"]
+		var box := Rect2(outline[0], Vector2.ZERO)
+		for q in outline:
+			box = box.expand(q)
+		var xs := _pixel_span(box.position.x, box.end.x, half, mpp)
+		var zs := _pixel_span(box.position.y, box.end.y, half, mpp)
+		for py in range(zs.x, zs.y):
+			var z := -half + (py + 0.5) * mpp
+			for px in range(xs.x, xs.y):
+				var x := -half + (px + 0.5) * mpp
+				var p := Vector2(x, z)
+				if not Layout.in_polygon(outline, p):
+					continue
+				var h := _grid_height(heights, gs, cell, half, x, -z)
+				if h >= SAND_TOP.y:
+					continue
+				var edge := INF
+				for i in outline.size():
+					edge = minf(edge, Geometry2D.get_closest_point_to_segment(p, outline[i], outline[(i + 1) % outline.size()]).distance_to(p))
+				var a := SAND_ALPHA * smoothstep01(clampf(edge / SAND_FADE, 0.0, 1.0))
+				a *= 1.0 - smoothstep01(clampf((h - SAND_TOP.x) / (SAND_TOP.y - SAND_TOP.x), 0.0, 1.0))
+				a *= lerpf(0.82, 1.0, n01(mottle, x, z))
+				var wet := smoothstep01(clampf((WET_SAND.x - h) / (WET_SAND.x - WET_SAND.y), 0.0, 1.0))
+				_over(data, (py * PAINT_SIZE + px) * 4, Layout.COLOR_SAND.lerp(Layout.COLOR_WET_SAND, wet), a)
+
+
+# The ground's height at a world point from the grid's heights, bilinear (the
+# paint's resolution does not need the triangles).
+static func _grid_height(heights: PackedFloat32Array, gs: int, cell: float, half: float, wx: float, wz: float) -> float:
+	var row := gs + 1
+	var fx := clampf((wx + half) / cell, 0.0, gs - 0.001)
+	var fz := clampf((wz + half) / cell, 0.0, gs - 0.001)
+	var cx := int(fx)
+	var cz := int(fz)
+	var tx := fx - cx
+	var tz := fz - cz
+	var i := cz * row + cx
+	return lerpf(lerpf(heights[i], heights[i + 1], tx), lerpf(heights[i + row], heights[i + row + 1], tx), tz)
 
 
 # The mountains are painted rock: a pixel outside the edge turns to the

@@ -213,3 +213,83 @@ is the recommended answer below.
    flat sea to start.
 9. **Content now:** none beyond scenery, with crabs or gulls as wildlife later (recommended), or
    beach wildlife in slice 1.
+
+## 9. As built: slices 1, 3 and 4 (2026-12-15, on `feat/coast` in both repos, local)
+
+Built the night the decisions were taken, every one as recommended. Slice 2, the look of the
+horizon, the swell and the surf, is Fable's (`handoff_coast_look_fable.md`). Nothing is pushed,
+merged, exported or deployed.
+
+**The ground.** `data/terrain_features.toml` gains a `[[sea]]`: a `bay` polygon (map
+coordinates) the author shapes as sea (a shelving profile from the dunes at 1.2 m to 15 m, a bed
+noise, then a drop of 20 m over 300 m into the open sea; the deepest point short of the open sea
+line is 16.5 m, the deepest anywhere 36 m), and the land within 250 m of the bay eased down to
+the dune height (a scarp's or a butte's relief keeps its whole height, so the Anvil and the
+Barrow Scar stand as they did). The bay's north edge lies 40 m inside the basin's edge, so the
+beach is walkable ground. The headlands are the mountains coming down to the water. The
+ground's floor moves from 0 to -60 (the author's clamp, `world.tscn`'s Floor plane,
+`TerrainMesh.FLOOR_Y`, the server's `floor_y`, the terrain lockstep check holding them equal);
+land keeps its height: 23,295 heights moved, all but four of them in the bay, on the coast or in
+the new river's valley, and those four are mountain flank. With no zone entry the body now
+spawns at the town's height (it spawned at the origin, inside the town's rise, and fell to the
+floor once the floor was not at 0).
+
+**The water.** A sea is a level over an outline with an open sea polygon inside it, on both
+sides (`data/waters.toml` `[[sea]]`, the server's `Sea`; `ZoneLayout.SEAS`; the water lockstep
+check compares the outline, the level and the open sea). The water outline is the bay grown
+45 m outward, so the ground just outside it is always at or over the level and the water never
+ends in mid-air; `every_compiled_sea_is_deep_and_closed_inside_the_plate` holds it. The lookup
+order is rivers, lakes, then seas. The open sea line runs at map z -1550 (west of x -1020) and
+-1750 (east of it), at least 364 m from the beach. **The Mere Outflow**, a river from the Town
+Mere (level 4) down a shallow valley to the bay's level at its mouth, 0.5 to 0.6 m/s, routed
+round the Old Men spires; a river may end in a sea at the sea's level. `ZoneWater` draws the
+bay's surface and a plain horizon: flat strips at sea level from the plate's edges where the sea
+meets them out to 10 km (Fable dresses them).
+
+**The proofs.** `nobody_walks_out_of_the_zone` allows the plate's outer rows only in the open
+sea at swimming depth (165 cells; none on land); `a_way_round_the_western_headland_is_a_way_out`
+plants a 2 m shelf round the western headland and requires the proof to see it;
+`a_gap_in_the_mountains_is_a_way_out` carries the compiled waters; `nobody_swims_off_the_plate`
+swims more than 500 swimmers into the plate's edges through the real movement step (it fails
+with the swimming branch's plate hold removed). End to end on the compiled sea
+(`tests/world/sea.rs`): a walker wades in, floats, dives to the floor with its air running down,
+and dies afloat with the corpse on the floor no deeper than 20 m; a mob chasing a swimmer stops
+at the swimming depth line, evades and gives up. Both fail on a server with the sea switched
+off.
+
+**Fatigue (slice 3).** `tick/breath.rs`: a swimmer in a sea's open sea at swimming depth is
+fatigued, and its bar drains whether its head is under or not (once when both), refills only
+back inside the line, and runs into the same drowning; Enduring Breath covers air and not
+fatigue; GM flight is exempt; the air ledger (rule A8) is unchanged, so a relog keeps it.
+`BreathUpdate` gains a trailing `fatigue` flag, sent at once when it flips (`PD_W0034`; the
+vehicles branch took the same number, so whichever of the two merges second takes `PD_W0035`).
+The breath bar shows while fatigued even when full, labelled `Fatigue` in its own colour. Four
+unit tests (three planted faults each caught) and one end to end (a level 30 Warrior swims past
+the line, is told, drowns 10 then 20 with its head out, turns back and fills; fails with the
+drain removed). **Not done here, for the vehicles session:** a player's flight or a boat over
+the open sea is not fatigued by this code (only a swimmer is); WoW's rule says a flier is, and
+`vehicles.md` lives on the flying branch, so the note is here.
+
+**The dressing (slice 4).** The author paints the sand: every pixel inside the outline turns to
+sand over 20 m in from its edge, darker where the water wets it, none above 5 m (the mountains'
+rock paint is laid after it, so the headlands stay rock). Nothing is planted on the shore
+(`ZoneLayout.on_shore`: inside a sea's outline; the scatter and the grass both skip it). On the
+sand (`ZoneLayout.BEACH_WRECK`, `BEACH_BOATS`, `DRIFTWOOD`, built in `zone_landmarks.gd`): a
+hull on its side half sunk with its ribs standing and its mast broken beside it, three boats
+turned over with an oar each, and fourteen bleached logs along the line the tide leaves. Every
+piece on dry sand (a top in the water would be stood on by a swimmer, rule A11), every one a
+solid stood on; the standables, z-fighting and scenery checks pass. Obstacles 44,308 prisms,
+hash `d873ae0a3e32`. No wreck on the bay floor (the plan's idea): `check_standables` keeps every
+top dry, so the wreck is beached.
+
+**Renders:** `F:/Projects/terrain_sample_renders/coast_v2` (the beach, the wreck, the driftwood,
+the river mouth, the view from the barrow hills, the open sea, under the bay, the overview).
+`tools/shoot_zone.gd` measures a shot's height from a water's surface where there is one (a
+negative height is under it).
+
+**Flagged:** from high up (a GM's flight) the horizon is a flat plane with visible edges; slice
+2's horizon replaces it. The wreck is placeholder geometry like the rest of the dressing. The
+walk soak's grounds have lakes and rivers but no sea, so fatigue is held by its unit and end to
+end tests, not the soak. Before the ship: an hour of the `walk` and `mob_chase` fuzz targets,
+the minimum client raised to 0.7.0 with its test, the SQL look at saved positions inside the
+sea's outline, and the boot line's new hashes in the records.

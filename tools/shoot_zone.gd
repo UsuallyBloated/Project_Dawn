@@ -66,6 +66,8 @@ const SHOTS := [
 	["coast_overview", Vector3(-1250, 650, 150), Vector3(-1250, 0, 1500)],
 	["coast_open_sea", Vector3(-1300, 1.7, 1600), Vector3(-1300, 0, 3000)],
 	["coast_under_bay", Vector3(-1150, -4.0, 860), Vector3(-1150, -9, 960)],
+	["coast_wreck", Vector3(-1286, 2.2, 712), Vector3(-1304, 0.5, 731)],
+	["coast_driftwood", Vector3(-1060, 1.7, 722), Vector3(-990, 0.3, 748)],
 	# The whole plate.
 	["overview_from_south", Vector3(0, 900, 2600), Vector3(0, 0, -100)],
 	["overview_top", Vector3(0, 3600, 1), Vector3(0, 0, 0)],
