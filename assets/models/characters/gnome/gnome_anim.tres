@@ -16,7 +16,7 @@ metadata/over_bones = {
 metadata/leg_bones = {"L": {"thigh": "DEF-thigh.L", "shin": "DEF-shin.L", "foot": "DEF-foot.L", "tip": "DEF-toe_tip.L"}, "R": {"thigh": "DEF-thigh.R", "shin": "DEF-shin.R", "foot": "DEF-foot.R", "tip": "DEF-toe_tip.R"}}
 metadata/clips = {
 "cast": { "length": 1.2000, "loop": true, "over": "idle" },
-"cast_release": { "length": 0.8000, "loop": false, "over": "idle" },
+"cast_release": { "length": 1.2000, "loop": false, "over": "idle" },
 "cast_stance": { "length": 3.2000, "loop": true, "casting": true },
 "combat": { "length": 3.2000, "loop": true, "combat": true },
 "crouch": { "length": 3.2000, "loop": true, "crouched": true },

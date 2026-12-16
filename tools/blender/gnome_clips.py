@@ -3907,9 +3907,9 @@ def key_shoot_stance(rig, rest, frame, t):
 # hand goes round a small circle of its own, the left higher and further forward than the
 # right and the two going round opposite ways, the chest curled a little over them and the
 # head down to watch. A loop, one circle long. When the spell goes off (`cast_release`) the
-# hands are pushed out in front of him, the right leading and higher, and come home to his
-# sides. The release begins in the loop's first pose; the game crosses over to it from
-# wherever the loop has got to.
+# hands are gathered at his chest, pushed out in front of him, the right leading, and come
+# home to his sides. The release begins in the loop's first pose; the game crosses over to it
+# from wherever the loop has got to.
 CAST_FRAMES = 36              # one circle of the hands: 1.2 seconds
 CAST_ARMS = {                 # where each arm is held, added to the stand's
     "L": {"swing": -34.0, "elbow": 46.0, "arm_down": -19.0, "arm_in": 4.0, "arm_turn": 12.0, "wrist": 8.0},
@@ -3919,45 +3919,49 @@ CAST_ARMS = {                 # where each arm is held, added to the stand's
 CAST_CIRCLE = {"L": (14.0, 1.0, 0.0), "R": (13.0, -1.0, 2.4)}
 CAST_CHEST = 5.0              # degrees the chest curls in over the hands
 CAST_NOD = 7.0                # and the head comes down to them
-# The release, loosened on the user's "Casters hands when they shoot the spell look too rigid"
-# (2026-12-15; it was 15 frames, both elbows locking straight at the push and the arms coming
-# home together in one even sweep): the push as fast as before, but the elbows never quite lock,
-# the spell kicks the forearms back as it leaves, the wrists flick and then go limp, and the
-# arms drop, swing a little past where they hang and settle, the right ahead of the left.
-# Then the user, the same day: "when the character throws the spell have the thumbs come
-# together and point the fingers in opposite directions", the fan; and on seeing it thrown in
-# front of his face, "lower his hands for the cast". A gnome's arms cannot bring his hands
-# together in front of his chest (the forearms would pass 6 cm through it; the thumbs meet clear
-# of him only from his mouth up), so the fan is thrown open at chest height: in front of his
-# chest he turns his palms out, then pushes his hands out a little wider than his shoulders, below
-# his chin, the palms ahead and each hand's fingers spread out to its own side, the elbows soft,
-# the shoulders a touch forward, the right a frame ahead of the left, the chest pushed back as the
-# spell goes.
-CAST_RELEASE_FRAMES = 24
+# The release, from the user's notes. 2026-12-15, "Casters hands when they shoot the spell look
+# too rigid": the elbows never quite lock, and the arms come down, swing a little past where they
+# hang and settle, the right ahead of the left. The same day, "when the character throws the
+# spell have the thumbs come together and point the fingers in opposite directions": the fan,
+# the palms ahead and each hand's fingers spread out to its own side; then "lower his hands for
+# the cast": pushed at chest height, below his chin. A gnome's arms cannot bring his thumbs
+# together there (the forearms would pass 6 cm through his chest), so the hands stay apart.
+# 2026-12-16, "move the hands a little closer together, and slow down when the hands push
+# forward. make it look like a controlled push and not a spazz attack" (the push took 2 frames,
+# the palms flipping in them, and the spell kicked the forearms back and flicked the wrists): he
+# gathers his hands at his chest over 6 frames, palms turning out, then pushes them out over 10,
+# easing in and out, the fingers fanning out on the way and the shoulders rolling forward so the
+# wrists end about 15 cm either side of his middle (they were 18); holds the push a moment, the
+# hands still drifting on and the chest leaning back; and lowers his arms over 10 frames with no
+# kick or flick, the wrists letting go a little ahead of the arms. The rows between the poses
+# are eased (at 0.2, 0.5 and 0.8 of each move); in the push the elbow, the forearm's turn and
+# the arm's swing inward lead a little, so the fingers fan out early (the hands stay below his
+# nose) and the hands go out nearly straight. At the end each part of the arm turns back at its
+# own frame, so no piece of it stops still.
+CAST_RELEASE_FRAMES = 36
 # The release: each table's rows after its first, which is where the cast's loop begins.
 CAST_RELEASE = {
-    # the spell going out pushes him back: the chest arches away from the hands, square on
-    "chest": [(2, 3.0), (4, -5.0), (7, -5.5), (10, -2.0), (13, 1.5), (16, 2.0), (24, 0.0)],
-    "twist": [(2, 1.0), (4, 0.0), (8, 0.0), (11, -3.0), (15, 2.0), (24, 0.0)],
-    "look": [(3, 2.0), (8, -1.0), (14, 0.5), (24, 0.0)],
-    "nod": [(2, 6.0), (5, -4.0), (10, 2.0), (15, -1.0), (24, 0.0)],
-    "tilt": [(5, -2.0), (12, 1.0), (24, 0.0)],
-    ("R", "swing"): [(2, -18.0), (4, -71.5), (6, -73.0), (8, -64.0), (11, -44.0), (15, -12.0), (18, 7.0), (21, 2.0), (24, 0.0)],
-    ("R", "elbow"): [(2, 50.0), (4, 8.0), (6, 6.0), (8, 22.0), (10, 18.0), (14, 21.0), (19, 6.0), (24, 0.0)],
-    ("R", "arm_down"): [(2, -11.0), (4, -20.0), (8, -16.0), (13, -4.0), (17, 2.0), (24, 0.0)],
-    ("R", "arm_in"): [(2, 4.0), (4, 30.0), (7, 28.0), (10, 12.0), (16, -2.0), (24, 0.0)],
-    ("R", "arm_turn"): [(2, 15.0), (4, -46.0), (7, -43.0), (11, 0.0), (24, 0.0)],
-    ("R", "wrist"): [(2, -66.0), (4, -90.0), (7, -86.0), (9, -30.0), (13, 12.0), (17, -4.0), (24, 0.0)],
-    ("R", "hand_roll"): [(2, 40.0), (4, 31.0), (7, 29.0), (11, 8.0), (16, 0.0), (24, 0.0)],
-    ("R", "shoulder"): [(2, 1.5), (4, 3.0), (7, 2.5), (10, 1.0), (14, 0.0), (24, 0.0)],
-    ("L", "swing"): [(2, -15.0), (5, -66.0), (7, -68.0), (9, -58.0), (13, -36.0), (17, -6.0), (20, 9.0), (23, 2.0), (24, 0.0)],
-    ("L", "elbow"): [(2, 47.0), (5, 11.0), (7, 9.0), (9, 24.0), (12, 19.0), (16, 24.0), (21, 8.0), (24, 0.0)],
-    ("L", "arm_down"): [(2, -9.0), (5, -21.0), (9, -17.0), (14, -6.0), (19, 3.0), (24, 0.0)],
-    ("L", "arm_in"): [(2, 7.0), (5, 33.0), (8, 31.0), (11, 12.0), (18, -2.0), (24, 0.0)],
-    ("L", "arm_turn"): [(2, 11.0), (5, -42.0), (8, -40.0), (12, 0.0), (24, 0.0)],
-    ("L", "wrist"): [(2, -76.0), (5, -96.0), (8, -92.0), (10, -30.0), (15, 10.0), (19, -5.0), (24, 0.0)],
-    ("L", "hand_roll"): [(2, 48.0), (5, 24.0), (8, 22.0), (12, 8.0), (17, 0.0), (24, 0.0)],
-    ("L", "shoulder"): [(2, 1.5), (5, 3.5), (8, 3.0), (11, 1.0), (15, 0.0), (24, 0.0)],
+    "chest": [(6, 4.5), (11, 0.5), (16, -3.5), (22, -4.5), (28, 0.5), (36, 0.0)],
+    "twist": [(6, 1.5), (16, 1.0), (22, 0.5), (29, -1.0), (36, 0.0)],
+    "look": [(6, 0.3), (17, -0.6), (27, 0.4), (36, 0.0)],
+    "nod": [(6, 7.0), (11, 4.0), (16, 0.5), (22, -0.5), (29, 1.0), (36, 0.0)],
+    "tilt": [(7, -0.8), (18, -1.5), (28, 0.8), (36, 0.0)],
+    ("R", "swing"): [(3, -18.0), (6, -18.0), (8, -23.5), (11, -44.0), (14, -65.0), (16, -70.5), (18.25, -71.5), (20.5, -72.0), (22.5, -64.0), (25.5, -33.0), (28.5, -2.1), (30.5, 6.0), (36, 0.0)],
+    ("R", "elbow"): [(3, 50.5), (6, 50.0), (8, 40.5), (11, 21.0), (14, 9.6), (16, 7.5), (18.25, 5.8), (20.5, 4.5), (22.7, 13.0), (26, 19.0), (29.3, 13.0), (31.5, 5.0), (36, 0.0)],
+    ("R", "arm_down"): [(3, -19.0), (6, -11.0), (8, -12.0), (11, -15.5), (14, -19.0), (16, -20.0), (18.25, -20.5), (20.5, -20.5), (22.1, -18.0), (24.5, -8.8), (26.9, 0.6), (28.5, 3.0), (36, 0.0)],
+    ("R", "arm_in"): [(3, 3.0), (6, 4.0), (8, 10.0), (11, 23.0), (14, 30.5), (16, 32.0), (18.25, 31.5), (20.5, 31.0), (22.8, 27.5), (26.25, 14.0), (29.7, 0.5), (32, -3.0), (36, 0.0)],
+    ("R", "arm_turn"): [(3, 12.5), (6, 15.0), (8, 2.9), (11, -22.5), (14, -37.0), (16, -40.0), (18.25, -40.5), (20.5, -41.0), (22.5, -36.5), (25.5, -20.5), (28.5, -4.3), (30.5, 0.0), (36, 0.0)],
+    ("R", "wrist"): [(3, -42.0), (6, -66.0), (8, -70.5), (11, -86.5), (14, -102.5), (16, -107.0), (18.25, -106.5), (20.5, -106.0), (22.6, -84.5), (25.75, -39.0), (28.9, -6.6), (31, 2.0), (36, 0.0)],
+    ("R", "hand_roll"): [(3, 20.0), (6, 40.0), (8, 42.0), (11, 46.0), (14, 48.0), (16, 48.5), (18.25, 50.0), (20.5, 51.0), (22.5, 41.0), (25.5, 19.5), (28.5, 4.1), (30.5, 0.0), (36, 0.0)],
+    ("R", "shoulder"): [(3, 0.8), (6, 1.5), (8, 2.4), (11, 5.8), (14, 9.1), (16, 10.0), (18.25, 11.5), (20.5, 13.0), (22.5, 11.5), (25.5, 6.5), (28.5, 1.4), (30.5, 0.0), (36, 0.0)],
+    ("L", "swing"): [(3.5, -24.5), (7, -15.0), (9, -20.5), (12, -42.0), (15, -63.0), (17, -68.5), (19.5, -69.5), (22, -70.0), (24, -62.0), (27, -32.0), (30, -1.9), (32, 6.0), (36, 0.0)],
+    ("L", "elbow"): [(3.5, 51.0), (7, 47.0), (9, 39.0), (12, 22.0), (15, 12.5), (17, 10.5), (19.5, 8.8), (22, 7.5), (24.2, 15.5), (27.5, 21.0), (30.8, 14.5), (33, 6.0), (36, 0.0)],
+    ("L", "arm_down"): [(3.5, -7.0), (7, -9.0), (9, -10.0), (12, -14.5), (15, -19.0), (17, -20.0), (19.5, -20.5), (22, -20.5), (23.6, -18.0), (26, -8.8), (28.4, 0.6), (30, 3.0), (36, 0.0)],
+    ("L", "arm_in"): [(3.5, 5.5), (7, 7.0), (9, 12.5), (12, 24.5), (15, 31.5), (17, 33.0), (19.5, 32.5), (22, 32.0), (24.3, 28.5), (27.75, 14.5), (31.2, 0.6), (33.5, -3.0), (36, 0.0)],
+    ("L", "arm_turn"): [(3.5, 14.5), (7, 11.0), (9, -0.2), (12, -23.5), (15, -37.5), (17, -40.0), (19.5, -40.5), (22, -41.0), (24, -36.5), (27, -20.5), (30, -4.3), (32, 0.0), (36, 0.0)],
+    ("L", "wrist"): [(3.5, -27.5), (7, -76.0), (9, -79.0), (12, -91.5), (15, -104.0), (17, -107.0), (19.5, -106.5), (22, -106.0), (24.1, -84.0), (27.25, -38.5), (30.4, -5.7), (32.5, 3.0), (36, 0.0)],
+    ("L", "hand_roll"): [(3.5, 24.0), (7, 48.0), (9, 48.0), (12, 48.5), (15, 49.0), (17, 49.0), (19.5, 50.5), (22, 51.5), (24, 41.0), (27, 19.5), (30, 4.1), (32, 0.0), (36, 0.0)],
+    ("L", "shoulder"): [(3.5, 0.8), (7, 1.5), (9, 2.6), (12, 6.8), (15, 11.0), (17, 12.0), (19.5, 13.5), (22, 15.0), (24, 13.5), (27, 7.5), (30, 1.6), (32, 0.0), (36, 0.0)],
 }
 
 
