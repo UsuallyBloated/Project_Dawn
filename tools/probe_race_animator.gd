@@ -55,6 +55,12 @@ const SEAT_DRIFT := 0.010
 const SEAT_REACH := 0.14    # metres a foot may go from where it stood, sliding ahead over the ground
 const SEAT_LIFT := 0.03     # metres a foot's ankle may rise above where it stood (it turns out as it slides)
 const SEAT_HAND := 0.14     # metres above the ground the wrist of the hand he leans on may be, seated
+# Metres a hand may move in one tick (at 60 a second) as a cast's hands come up into place or the
+# spell's push takes over from them: about a metre a second. A snap into place was 56 mm.
+const CAST_STEP_MOST := 0.02
+# And the least a hand may move in a tick as the push takes over from the circling hands: they go
+# round at 3 to 4 mm a tick, and one held where it was when the spell went off stops dead.
+const CAST_CARRY_LEAST := 0.002
 
 var _fails: int = 0
 
@@ -223,13 +229,15 @@ func _watch_swing(body: Node3D, skel: Skeleton3D, hand: String, arm: String, hel
 # ("low", "mean"), the least and the most it was ahead of the chest ("near", "far"), the
 # furthest it was from its own shoulder ("reach": a straight arm's is its length) and how
 # far across the path it went round was, in the body's own frame ("span"); and for both
-# together the biggest step either took in one tick ("step"), how far either arm came off
-# its place by the chest ("loose": `held_l` and `held_r` are those distances standing) and
-# how far the ankles moved over the ground ("feet").
+# together the biggest step either took in one tick ("step"), the smallest ("slowest": a hand
+# that stops dead shows here), how far
+# either arm came off its place by the chest ("loose": `held_l` and `held_r` are those
+# distances standing) and how far the ankles moved over the ground ("feet"). `act`, if given,
+# is called at tick `act_at` (to watch from a moment before something is told to the model).
 func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
-		dir: Vector3, speed: float, seconds: float) -> Dictionary:
+		dir: Vector3, speed: float, seconds: float, act_at: int = -1, act: Callable = Callable()) -> Dictionary:
 	var dt: float = 1.0 / Engine.physics_ticks_per_second
-	var seen: Dictionary = {"step": 0.0, "loose": 0.0, "feet": 0.0}
+	var seen: Dictionary = {"step": 0.0, "slowest": INF, "loose": 0.0, "feet": 0.0}
 	var sides: Dictionary = {"_l": ["DEF-hand.L", "DEF-upper_arm.L", held_l], "_r": ["DEF-hand.R", "DEF-upper_arm.R", held_r]}
 	var last: Dictionary = {}
 	var least: Dictionary = {}
@@ -248,6 +256,8 @@ func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
 	var ankles: Array[Vector3] = [_bone(skel, "DEF-foot.L"), _bone(skel, "DEF-foot.R")]
 	var ticks: int = int(seconds / dt)
 	for i in ticks:
+		if i == act_at and act.is_valid():
+			act.call()
 		body.global_position += dir * speed * dt
 		await physics_frame
 		var chest: Vector3 = _bone(skel, CHEST)
@@ -262,6 +272,7 @@ func _watch_hands(body: Node3D, skel: Skeleton3D, held_l: float, held_r: float,
 			seen["on_chest" + side] += _basis(skel, CHEST).inverse() * (at - chest)
 			var in_body: Vector3 = body.global_transform.affine_inverse() * at
 			seen["step"] = maxf(seen["step"], in_body.distance_to(last[side]))
+			seen["slowest"] = minf(seen["slowest"], in_body.distance_to(last[side]))
 			last[side] = in_body
 			least[side] = (least[side] as Vector3).min(in_body)
 			most[side] = (most[side] as Vector3).max(in_body)
@@ -1474,7 +1485,10 @@ func _run() -> void:
 	_check(ca_stood == &"idle" and animator.laid_over() == &"cast" and animator.current_clip() == &"cast_stance" and animator.in_cast_stance(),
 		"told a cast has begun, the cast is laid over him and he takes up the casting stance (%s over %s, from %s)" % [
 			animator.laid_over(), animator.current_clip(), ca_stood])
-	await _move(body, own_way, 0.0, 0.3)
+	var ca_rise: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, RaceAnimator.CAST_RISE)
+	_check(ca_rise["step"] < CAST_STEP_MOST,
+		"the hands come up into place over a moment, not at once (a hand's biggest step %.0f mm a tick)" % (ca_rise["step"] * 1000.0))
+	await _move(body, own_way, 0.0, maxf(RaceAnimator.COMBAT_BLEND - RaceAnimator.CAST_RISE, 0.0))
 	var ca_hold: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, cast_length * 2.5)
 	_check(animator.laid_over() == &"cast" and animator.laid_over_weight() > 0.99,
 		"and it holds for as long as the bar runs (%s, all of it, two and a half loops on)" % animator.laid_over())
@@ -1521,11 +1535,24 @@ func _run() -> void:
 	_check(ca_alone["far_r"] > hung_r.dot(own_way) + 0.12 and ca_alone["far_l"] > hung_l.dot(own_way) + 0.12,
 		"an instant spell is the release alone: from his sides the hands are pushed out (%.2f and %.2f m ahead of where they hang)" % [
 			ca_alone["far_l"] - hung_l.dot(own_way), ca_alone["far_r"] - hung_r.dot(own_way)])
-	_check(ca_push["step"] < ca_alone["step"] * 1.6 + 0.01,
-		"and after a bar it takes over from the loop with no jump in the pose (a hand's biggest step %.0f mm, %.0f in a release alone)" % [
-			ca_push["step"] * 1000.0, ca_alone["step"] * 1000.0])
 	await _move(body, own_way, 0.0, 0.3)
 	_check(animator.laid_over() == &"", "and it is over when the hands are home (%s)" % animator.laid_over())
+	# The hands come up for an instant spell over a moment too, and a spell that goes off with the
+	# hands round the far side of their circle is taken over as the circle plays on: no snap.
+	animator.cast_released()
+	var ca_quick: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0, RaceAnimator.CAST_RISE + 0.1)
+	await _move(body, own_way, 0.0, release_length + RaceAnimator.CAST_HOLD)
+	animator.cast_begun()
+	var ca_before: int = 6
+	await _move(body, own_way, 0.0, 0.5 * cast_length - ca_before * dt)
+	var ca_handed: Dictionary = await _watch_hands(body, skel, held_l, held_r, own_way, 0.0,
+			(ca_before + 1) * dt + RaceAnimator.CAST_HANDOVER + 0.1, ca_before, animator.cast_released)
+	await _move(body, own_way, 0.0, release_length + RaceAnimator.CAST_HOLD)
+	_check(ca_quick["step"] < CAST_STEP_MOST and ca_handed["step"] < CAST_STEP_MOST and animator.laid_over() == &"",
+		"an instant spell's hands come up over a moment, and fired halfway round the circle the push takes over with no snap (a hand's biggest step %.0f and %.0f mm a tick)" % [
+			ca_quick["step"] * 1000.0, ca_handed["step"] * 1000.0])
+	_check(ca_handed["slowest"] > CAST_CARRY_LEAST,
+		"and the hands carry on round their circle into it, never stopping dead (the slowest a hand moved %.1f mm a tick)" % (ca_handed["slowest"] * 1000.0))
 	# A cast broken off (he moved, was hit, let it go): the hands fall, over a moment.
 	animator.cast_begun()
 	await _move(body, own_way, 0.0, 0.5)

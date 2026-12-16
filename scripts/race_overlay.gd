@@ -22,7 +22,10 @@ extends RefCounted
 #
 # The weight eases in, and out again as a one-shot ends (it ends in the pose it
 # is laid over, so there is nothing left to see by then). One overlay taking
-# over from another is cross-faded from the pose the first had reached.
+# over from another is cross-faded from the first, which plays on while it gives
+# way: a hand going round its circle carries on round it as the next clip takes
+# it, instead of stopping dead. (One that was itself still coming over from
+# another when it was taken over is held at the pose it had reached.)
 #
 # When: the AnimationPlayer writes the body's pose every frame it plays, and
 # says so (`mixer_applied`); the overlay goes on right after, from that pose.
@@ -30,7 +33,7 @@ extends RefCounted
 # overlay is laid, from the pose last captured, as the clock is moved on.
 
 # Seconds the weight takes to come in, to go out, and one overlay to give way
-# to the next.
+# to the next, unless the caller says otherwise.
 const BLEND_IN: float = 0.1
 const BLEND_OUT: float = 0.18
 const CROSS: float = 0.1
@@ -55,6 +58,12 @@ var _wanted: float = 0.0             # 1 while it plays, 0 once it is let go
 var _in: float = BLEND_IN
 var _out: float = BLEND_OUT
 var _cross: float = 1.0              # under 1, still coming over from the overlay before
+var _cross_for: float = CROSS        # seconds that takes
+# The overlay before, played on while it gives way: &"" when it is held at the
+# pose it had reached instead (`_from_*` then keep that pose).
+var _from_clip: StringName = &""
+var _from_anim: Animation
+var _from_time: float = 0.0
 
 # The body's own pose, as its AnimationPlayer last wrote it.
 var _have_base: bool = false
@@ -149,20 +158,29 @@ func has(clip: StringName) -> bool:
 
 
 # Lay `clip` over the body from its first frame: a loop until `stop`, a
-# one-shot once. Over another overlay it takes over from the pose that one has
-# reached.
-func play(clip: StringName, blend_in: float = BLEND_IN) -> void:
+# one-shot once. With nothing laid over yet it comes in over `blend_in` seconds;
+# over another overlay it takes over from that one over `cross` seconds, the one
+# before playing on as it gives way (held where it is if it was still coming
+# over from another).
+func play(clip: StringName, blend_in: float = BLEND_IN, cross: float = CROSS) -> void:
 	if not has(clip):
 		return
 	if is_active():
-		for i: int in _over_trunk.size():
-			_from_trunk[i] = _over_trunk[i]
-		for i: int in _over_on_chest.size():
-			_from_on_chest[i] = _over_on_chest[i]
-		for i: int in _over_limb.size():
-			_from_limb[i] = _over_limb[i]
+		if _cross >= 1.0:
+			_from_clip = _clip
+			_from_anim = _anim
+			_from_time = _time
+		else:
+			_from_clip = &""
+			for i: int in _over_trunk.size():
+				_from_trunk[i] = _over_trunk[i]
+			for i: int in _over_on_chest.size():
+				_from_on_chest[i] = _over_on_chest[i]
+			for i: int in _over_limb.size():
+				_from_limb[i] = _over_limb[i]
 		_cross = 0.0
 	else:
+		_from_clip = &""
 		_cross = 1.0
 		_weight = 0.0
 	_clip = clip
@@ -171,6 +189,7 @@ func play(clip: StringName, blend_in: float = BLEND_IN) -> void:
 	_wanted = 1.0
 	_in = maxf(blend_in, 0.001)
 	_out = BLEND_OUT
+	_cross_for = maxf(cross, 0.001)
 
 
 # Let the overlay go: the body's own pose comes back over `blend_out` seconds.
@@ -186,6 +205,7 @@ func drop() -> void:
 	if _have_base and not _player.is_playing():
 		_lay(0.0)
 	_clip = &""
+	_from_clip = &""
 	_weight = 0.0
 
 
@@ -226,7 +246,14 @@ func advance(delta: float) -> void:
 		_time = minf(_time, _anim.length)
 		if _time >= _anim.length - _out:
 			_wanted = 0.0
-	_cross = minf(_cross + delta / CROSS, 1.0)
+	_cross = minf(_cross + delta / _cross_for, 1.0)
+	if _from_clip != &"":
+		if _cross >= 1.0:
+			_from_clip = &""
+		elif _from_anim.loop_mode != Animation.LOOP_NONE:
+			_from_time = fposmod(_from_time + delta, _from_anim.length)
+		else:
+			_from_time = minf(_from_time + delta, _from_anim.length)
 	_weight = move_toward(_weight, _wanted, delta / (_in if _wanted > _weight else _out))
 	var done: bool = _wanted <= 0.0 and _weight <= 0.0
 	# A body holding a pose is not written again by its player: lay the overlay
@@ -235,6 +262,7 @@ func advance(delta: float) -> void:
 		_lay(0.0 if done else weight())
 	if done:
 		_clip = &""
+		_from_clip = &""
 
 
 # The player has just written the body's own pose.
@@ -280,20 +308,35 @@ func _lay(w: float) -> void:
 # What the clip has at its clock: `_over_*`, cross-faded from the overlay
 # before while that is still giving way.
 func _read_clip() -> void:
-	var tracks: Dictionary = _tracks[_clip]
-	var laid_over: Array[Quaternion] = _laid_over[_clip]
 	var coming: float = smoothstep(0.0, 1.0, _cross)
+	if coming < 1.0 and _from_clip != &"":
+		_sample(_from_clip, _from_anim, _from_time, _from_trunk, _from_on_chest, _from_limb)
+	_sample(_clip, _anim, _time, _over_trunk, _over_on_chest, _over_limb)
+	if coming >= 1.0:
+		return
+	for i: int in _trunk.size():
+		_over_trunk[i] = _from_trunk[i].slerp(_over_trunk[i], coming)
+	for i: int in range(_takes_from, _riders.size()):
+		_over_on_chest[i] = _from_on_chest[i].interpolate_with(_over_on_chest[i], coming)
+	for i: int in _limbs.size():
+		_over_limb[i] = _from_limb[i].slerp(_over_limb[i], coming)
+
+
+# What `clip` (`anim`) has at `time`, written into the three lists: what it adds
+# to each of the trunk, where it has each rider on its chest, how it turns each
+# limb.
+func _sample(clip: StringName, anim: Animation, time: float, trunk: Array[Quaternion],
+		on_chest: Array[Transform3D], limb: Array[Quaternion]) -> void:
+	var tracks: Dictionary = _tracks[clip]
+	var laid_over: Array[Quaternion] = _laid_over[clip]
 	for i: int in _trunk.size():
 		# the turn the clip has made from the pose it is laid over, as the bone's parent sees it
-		var added: Quaternion = _turn(_anim, tracks, _trunk[i], _time) * laid_over[i].inverse()
-		_over_trunk[i] = added if coming >= 1.0 else _from_trunk[i].slerp(added, coming)
-	var to_chest: Transform3D = _frame(_in_model(tracks, _chest)).affine_inverse()
+		trunk[i] = _turn(anim, tracks, _trunk[i], time) * laid_over[i].inverse()
+	var to_chest: Transform3D = _frame(_in_model(anim, tracks, _chest, time)).affine_inverse()
 	for i: int in range(_takes_from, _riders.size()):
-		var on_chest: Transform3D = to_chest * _frame(_in_model(tracks, _riders[i]))
-		_over_on_chest[i] = on_chest if coming >= 1.0 else _from_on_chest[i].interpolate_with(on_chest, coming)
+		on_chest[i] = to_chest * _frame(_in_model(anim, tracks, _riders[i], time))
 	for i: int in _limbs.size():
-		var turn: Quaternion = _turn(_anim, tracks, _limbs[i], _time)
-		_over_limb[i] = turn if coming >= 1.0 else _from_limb[i].slerp(turn, coming)
+		limb[i] = _turn(anim, tracks, _limbs[i], time)
 
 
 # A transform without its scale: the frame a bone gives what rides it.
@@ -332,19 +375,19 @@ func _turn(anim: Animation, tracks: Dictionary, bone: int, time: float) -> Quate
 	return anim.rotation_track_interpolate(at.y, time)
 
 
-# Where the overlay's clip has a bone at its clock, in the model's own space.
-func _in_model(tracks: Dictionary, bone: int) -> Transform3D:
-	var pose: Transform3D = _in_parent(tracks, bone)
+# Where `anim` has a bone at `time`, in the model's own space.
+func _in_model(anim: Animation, tracks: Dictionary, bone: int, time: float) -> Transform3D:
+	var pose: Transform3D = _in_parent(anim, tracks, bone, time)
 	var parent: int = _skel.get_bone_parent(bone)
 	while parent >= 0:
-		pose = _in_parent(tracks, parent) * pose
+		pose = _in_parent(anim, tracks, parent, time) * pose
 		parent = _skel.get_bone_parent(parent)
 	return pose
 
 
-func _in_parent(tracks: Dictionary, bone: int) -> Transform3D:
+func _in_parent(anim: Animation, tracks: Dictionary, bone: int, time: float) -> Transform3D:
 	var at: Vector3i = tracks.get(bone, Vector3i(-1, -1, -1))
 	var rest: Transform3D = _skel.get_bone_rest(bone)
-	var place: Vector3 = _anim.position_track_interpolate(at.x, _time) if at.x >= 0 else rest.origin
-	var size: Vector3 = _anim.scale_track_interpolate(at.z, _time) if at.z >= 0 else rest.basis.get_scale()
-	return Transform3D(Basis(_turn(_anim, tracks, bone, _time)) * Basis.from_scale(size), place)
+	var place: Vector3 = anim.position_track_interpolate(at.x, time) if at.x >= 0 else rest.origin
+	var size: Vector3 = anim.scale_track_interpolate(at.z, time) if at.z >= 0 else rest.basis.get_scale()
+	return Transform3D(Basis(_turn(anim, tracks, bone, time)) * Basis.from_scale(size), place)

@@ -193,6 +193,12 @@ const COMBAT_HOLD: float = 6.0
 # instant spell holds it for its push and CAST_HOLD more. It blends as the
 # combat stance does.
 const CAST_HOLD: float = 0.5
+# A cast's hands come up into place over CAST_RISE seconds, from wherever the
+# arms were (hanging, swinging on the run, coming home from the last spell), and
+# the spell's push takes over from the hands' circling over CAST_HANDOVER, the
+# circle carried on into it: no snap from wherever the bar left them.
+const CAST_RISE: float = 0.4
+const CAST_HANDOVER: float = 0.3
 # Dying blends in over DEATH_BLEND from whatever the model was doing, and a
 # body that lives again is blended back onto its feet in REVIVE_BLEND (a
 # respawn has moved it elsewhere by then; nobody watches it get up).
@@ -812,7 +818,7 @@ func cast_begun() -> void:
 	_casting = true
 	_take_stand()
 	_eyes_front()
-	_overlay.play(CLIP_CAST)
+	_overlay.play(CLIP_CAST, CAST_RISE, CAST_RISE)
 
 
 ## The spell goes off: the hands are pushed out and come home. After
@@ -825,7 +831,7 @@ func cast_released() -> void:
 	_cast_hold = _player.get_animation(CLIP_CAST_RELEASE).length + CAST_HOLD
 	_take_stand()
 	_eyes_front()
-	_overlay.play(CLIP_CAST_RELEASE)
+	_overlay.play(CLIP_CAST_RELEASE, CAST_RISE, CAST_HANDOVER)
 
 
 ## The cast was stopped before it went off (the caster moved, was hit, let it
