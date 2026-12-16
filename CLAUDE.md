@@ -6574,6 +6574,28 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   merged in (`ca67daf`); all 26 client checks and every probe pass on it (probe 577; the feet
   and pose-relay probes run without `--fixed-fps`, as `commands.md` says). **Films still
   unanswered:** strafe v1, walk-run-jump v2, death v1, swing v1, cast v1.
+  **Swings, casts and death worked over with the user, 2026-12-15 and 12-16 (branch tip
+  `6c102cd`, local, client only; recorded here from the branch's commits).** **Knees bent**
+  (user: "the stance look realy rigid"; `4dfd905`): a `cast_stance` loop (knees bent, right
+  foot back and turned out, leaning into the spell) from a cast's start until a moment after it
+  goes off or breaks, and a swing with auto-attack off takes up the combat stance for a moment,
+  as a bow shot does. **More bounce and a looser release** (`b4d4404`): the combat stance
+  bounces 12 mm (6), the cast stance 13; the release never locks the elbows and the arms drop
+  past their hang and settle. **The free hand keeps its guard** (user: "they always drop their
+  other hand, that is a lapse in guard"; `6a447ef`): in all four swings the arm that does not
+  strike stays at the stance's guard, dipping a little at the blow. **The limp collapse**
+  (user: "The fall is too stiff... he has control"; `6ebcfc3`, `79e2dda`, `961a95f`):
+  `death_fwd` for a death on his feet, the knees buckling, a pitch forward onto the chest with
+  nothing catching him, the arms falling after, a small bounce, the toes relaxed; the seated
+  death keeps `death`. Approved by the user on 12-16. **The cast's release, five passes**
+  (`961a95f`, `69ba46f`, `9868d04`, `6c102cd`): a fan, thumbs together and fingers pointing
+  out, thrown open at chest height (his arms cannot bring the thumbs together lower), pushed out
+  as a controlled push over about half a second, the hands about 10 cm either side of his
+  middle; the hands rise into place over 0.4 s (`RaceAnimator.CAST_RISE`; a tenth of a second
+  before) and the push takes over from the casting loop over 0.3 s (`CAST_HANDOVER`) with the
+  loop played on while it gives way, so nothing snaps; any overlay crosses over the same way.
+  `probe_race_animator`, `probe_feet_on_slopes` and `probe_pose_relay` pass. **Newest films:**
+  cast v7, strike v3, death v4.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
