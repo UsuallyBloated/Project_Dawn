@@ -8,12 +8,18 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **Mid-December 2026 build.** New this time: the town stands on a rise, and **the Coldrun**
+> **December 16, 2026 build.** New this time: **the coast**. About a kilometre south-west of
+> the town the land runs down to **the Sundered Bay** (`/loc` about -735, 1000): a sand beach
+> between rocky headlands, with a wreck, upturned boats and driftwood on it. **The Mere
+> Outflow** carries the Town Mere down to the bay. Swim far out and you reach **the open sea**,
+> where you tire: see "You can swim" below. The previous build is refused at login; this one
+> is needed.
+>
+> **Mid-December 2026 build.** New then: the town stands on a rise, and **the Coldrun**
 > runs the length of the zone, from the north door through the Greywood, down a **gorge**
 > beside the north road's pass, and past the town into the Town Mere. **Three bridges** cross
 > the rivers, and **the Great Tor**, south-east of the town, is a climb of more than a hundred
 > metres. Druids, Shamans, Enchanters, Rangers and Beast Masters get **Enduring Breath**.
-> The previous build is refused at login; this one is needed.
 >
 > **Early December 2026 build.** New then: **cliffs and big rocks** across the meadows,
 > **water you can swim in** (two lakes and a river with a current), a **bridge** and two
@@ -182,7 +188,13 @@ This is the single biggest thing to know before you play.
   past the town to the Town Mere (`/loc` -275, 110). A river's current carries a swimmer
   downstream (not someone wading), and you can always swim against it, slowly. **Enduring
   Breath** (Druid 6, Shaman and Enchanter 12, Ranger 20, Beast Master 25) lets you, or a friend
-  you cast it on, breathe under water for up to 27 minutes.
+  you cast it on, breathe under water for up to 27 minutes. **The Sundered Bay** is the sea: it
+  shelves gently from the beach to about 15 m deep. Far out (south of `/loc` north -1550, or north
+  -1750 toward the bay's eastern end) is **the open sea**, and there you tire: the bar reads
+  **Fatigue** and runs down even with your head above water, and when it is empty you drown just
+  as you would under water. Turn back and it fills again once you are inside the line. Enduring
+  Breath does not help with fatigue. A body that dies in the bay lies on the sea bed below it,
+  no deeper than you can dive to loot it; out in the open sea it can lie deeper.
 - **Other players are drawn as they are**: sitting, crouching, swimming, flying (a GM), or
   lying still when they feign death.
 
@@ -283,6 +295,8 @@ box per step.** The loose version, if you would rather roam:
 - **Climb a lookout tor to the top, swim the Coldrun upstream, stay under water until the air
   runs out** (then come up), and tell us where you got stuck, fell through something, or
   stood where you should not be able to.
+- **Walk the beach and swim out to sea until you tire**, then turn back, and tell us anywhere
+  the land and the water do not meet cleanly.
 
 Anything that vanishes, duplicates, or gives you something you should not have is the
 highest-value bug you can find.
