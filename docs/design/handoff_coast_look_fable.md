@@ -29,6 +29,20 @@ Your job is to make it look like the sea:
    the bay floor, near black past the drop-off; it should read where the bottom falls away.
 5. **At night** it follows the scene (dim, the moon's glint if there is one); under water the
    existing wash and the surface seen from below keep working.
+6. **The ripples from a distance** (added 2026-12-16; the user, in play: "The water pattern is
+   repetitive and looks tiled. please make this look better from a distance."; their screenshot
+   is `../terrain_sample_renders/user_notes/water_ripples_look_tiled_2026_12_16.png`). The cause,
+   read in the shader: `ripple_slope` is five fixed trains of sines (1.1 to 7.6 m long) at one
+   strength everywhere, so the same crossing pattern repeats over the whole sea and its horizon
+   plane; and nothing fades a train as it shrinks on screen, so from a few tens of metres out the
+   short ones are under a pixel and alias into the bands toward the horizon, made sharper by the
+   glossy surface (roughness 0.08). Two parts to the answer: fade each train by its size on screen
+   (the world position's change per pixel, from the screen derivatives, against the train's
+   length) and raise the roughness as the detail goes, so far water still glints, softly; and
+   vary the ripples' strength and heading over tens to hundreds of metres (calm slicks, rougher
+   patches) so no single pattern shows. Unlike items 1 to 5 this is every water's: the shader is
+   shared, so the lakes and rivers get it too, with the river foam kept as approved. Show the
+   user the far water from the shore, from a cliff and from the air.
 
 Stretch, only if the above is done and the user wants it: spray on the headlands, a wet sheen on
 the sand at the waterline (ground paint is the author's, `_write_paint`; a shader sheen is

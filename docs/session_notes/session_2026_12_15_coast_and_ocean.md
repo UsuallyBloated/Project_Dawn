@@ -155,7 +155,10 @@ The user, in the morning: "Push then ship."
 - The zip `25ada02` to every tester (`6d5fabb` is refused at login since the restart), then
   `coast_and_ocean_checklist.md`.
 - Slice 2 (Fable): the horizon's look (from high up the plain horizon shows its edges), the swell,
-  the surf, after the flying system.
+  the surf, after the flying system. Since 2026-12-16 also the user's note from play, "The water
+  pattern is repetitive and looks tiled. please make this look better from a distance." (item 6
+  of the handoff: the ripples are five fixed sine trains at one strength everywhere, never faded
+  with distance, so they repeat across the sea and alias into bands toward the horizon).
 - For the vehicles session: PD_W0035, and a boat or a flier over the open sea is not fatigued by
   this code (WoW says a flier is).
 - `feat/public-hosting` merges the deploy branch in again (its convention).

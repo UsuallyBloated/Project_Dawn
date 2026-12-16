@@ -5508,6 +5508,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   there read as a drowning, its corpse lay on those mountains about 380 m up, and a flier could
   not come down below them. Nothing refuses a new zip on an old server (the minimum client turns
   away only older zips). Session note `session_2026_12_15_coast_and_ocean.md`, "Deployed".
+  **User note 2026-12-16, in play, with a screenshot
+  (`F:\Projects\terrain_sample_renders\user_notes\water_ripples_look_tiled_2026_12_16.png`): "The
+  water pattern is repetitive and looks tiled. please make this look better from a distance."**
+  Read in `assets/materials/water.gdshader`, nothing changed yet: the ripples are five fixed trains
+  of sines (1.1 to 7.6 m long) at one strength on every water, the sea and its horizon plane
+  included, so one crossing pattern runs unbroken across the whole sea; and nothing fades a train
+  as it shrinks on screen, so from a few tens of metres out the short ones are under a pixel and
+  the per-pixel sample of them turns into the bands toward the horizon, made sharper by the glossy
+  surface (roughness 0.08). The shape of a fix: fade each train out as it nears a pixel and roughen
+  the surface in its place; vary the ripples' strength and heading over tens to hundreds of metres
+  (calm slicks, rougher patches) so no one pattern repeats. Drawn only, client only. Filed as item
+  6 of Fable's slice 2 (`docs/design/handoff_coast_look_fable.md`); the shader is every water's, so
+  the lakes and rivers change with it (their foam kept as approved).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
