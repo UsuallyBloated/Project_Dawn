@@ -253,13 +253,24 @@ def rolled(rig, bone, degrees):
     return Matrix.Rotation(math.radians(degrees), 3, along_it)
 
 
-def key_arm(rig, side, frame, down, carry, bend, wrist, roll=0.0):
+def tilted(rig, bone, degrees):
+    """A turn of `degrees` about the axis through the bone's flat side as it lies at rest (for a
+    hand, through the palm): the bone swings within that flat."""
+    if not degrees:
+        return IDENT
+    through_it = (rig.turn @ rig.bones[bone].bone.matrix_local.to_3x3().col[2]).normalized()
+    return Matrix.Rotation(math.radians(degrees), 3, through_it)
+
+
+def key_arm(rig, side, frame, down, carry, bend, wrist, roll=0.0, tilt=0.0):
     """Key one arm from an A-pose rest. Built in order: bring the arm down (`down`), bend the
     elbow, then `carry` the whole arm (the swing from the shoulder and its turns). `roll` turns
-    the hand about the forearm's length (the palm over), the forearm taking half of it."""
+    the hand about the forearm's length (the palm over), the forearm taking half of it; `tilt`
+    swings the hand sideways at the wrist, within the flat of the palm (turned first, so the
+    palm faces where it would without it)."""
     upper = carry @ down
     fore = carry @ rx(-bend) @ down @ rolled(rig, "forearm_fk." + side, 0.5 * roll)
-    hand = carry @ rx(-bend + wrist) @ down @ rolled(rig, "hand_fk." + side, roll)
+    hand = carry @ rx(-bend + wrist) @ down @ rolled(rig, "hand_fk." + side, roll) @ tilted(rig, "hand_fk." + side, tilt)
     rig.key_rot("upper_arm_fk." + side, frame, upper)
     rig.key_rot("forearm_fk." + side, frame, fore, upper)
     rig.key_rot("hand_fk." + side, frame, hand, fore)
@@ -1063,7 +1074,7 @@ def key_pose(rig, rest, frame, p):
         key_toes(rig, side, frame, foot, out @ rx(f["toes"]) @ bank, at_crease=True)
         carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
         key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"],
-                sign * f.get("hand_roll", 0.0))
+                sign * f.get("hand_roll", 0.0), sign * f.get("hand_tilt", 0.0))
         # the shoulder rolled forward (`shoulder`, degrees), carrying the arm with it; keyed in
         # every pose so none leaves it where another put it
         rig.key_rot("shoulder." + side, frame, rz(-sign * f.get("shoulder", 0.0)))
@@ -3383,7 +3394,7 @@ def key_one_arm(rig, frame, side, f):
     sign = 1.0 if side == "L" else -1.0
     carry = rz(-sign * f["arm_in"]) @ rx(f["swing"]) @ rz(-sign * f.get("arm_turn", 10.0))
     key_arm(rig, side, frame, ry(sign * f["arm_down"]), carry, f["elbow"], f["wrist"],
-            sign * f.get("hand_roll", 0.0))
+            sign * f.get("hand_roll", 0.0), sign * f.get("hand_tilt", 0.0))
 
 
 def ground_arms(rig, rest, frame, pose, least=None):
@@ -3661,7 +3672,8 @@ def over_pose(adds, base=None):
     pose = dict(stand, tilt=0.0)
     for side in ("L", "R"):
         pose[side] = dict(stand[side], arm_turn=stand[side].get("arm_turn", 10.0),
-                          hand_roll=stand[side].get("hand_roll", 0.0), shoulder=stand[side].get("shoulder", 0.0))
+                          hand_roll=stand[side].get("hand_roll", 0.0), hand_tilt=stand[side].get("hand_tilt", 0.0),
+                          shoulder=stand[side].get("shoulder", 0.0))
     for part, value in adds.items():
         if isinstance(part, tuple):
             pose[part[0]][part[1]] += value
@@ -3934,17 +3946,19 @@ CAST_NOD = 7.0                # and the head comes down to them
 # into position": he no longer gathers his hands at his chest first. The push starts at once
 # and takes 16 frames, easing in and out, the palms turning out and the fingers fanning as it
 # goes and the shoulders rolling forward, so the wrists end about 10 cm either side of his
-# middle (15 before, 18 before that); he holds the push a moment, the hands still drifting on
-# and the chest leaning back; and lowers his arms over 10 frames with no kick or flick, the
-# wrists letting go a little ahead of the arms. In the push each part runs on a clock of its
-# own, eased in and out (`smooth(u + warp * u * (1 - u))`, sampled every two frames): the
-# arm's swing inward, the shoulder's roll, the elbow and the forearm's turn run ahead, so the
-# hands come in without grazing his chest and the fingers turn out before they can point up
-# (the hands stay below his nose), and the wrist runs behind. On the way home the rows are
-# eased at 0.2, 0.5 and 0.8 of the move, and each part of the arm turns back at its own frame,
-# so no piece of it stops still. The game brings the hands up into a cast gradually and takes
-# the push over from the loop's circling as that plays on (RaceAnimator's CAST_RISE and
-# CAST_HANDOVER).
+# middle (15 before, 18 before that); each hand is swung 10 degrees within its palm as it goes
+# (`hand_tilt`), the fingers pointing that much more up with the palms still ahead ("rotate the
+# hands 10 degrees to make them point more up, and keep the palms facing forward"); he holds
+# the push a moment, the hands still drifting on and the chest leaning back; and lowers his
+# arms over 10 frames with no kick or flick, the wrists letting go a little ahead of the arms.
+# In the push each part runs on a clock of its own, eased in and out
+# (`smooth(u + warp * u * (1 - u))`, sampled every two frames): the arm's swing inward, the
+# shoulder's roll, the elbow and the forearm's turn run ahead, so the hands come in without
+# grazing his chest and the fingers turn out before they can point straight up (the hands stay
+# below his nose), and the wrist runs behind. On the way home the rows are eased at 0.2, 0.5 and
+# 0.8 of the move, and each part of the arm turns back at its own frame, so no piece of it stops
+# still. The game brings the hands up into a cast gradually and takes the push over from the
+# loop's circling as that plays on (RaceAnimator's CAST_RISE and CAST_HANDOVER).
 CAST_RELEASE_FRAMES = 37
 # The release: each table's rows after its first, which is where the cast's loop begins.
 CAST_RELEASE = {
@@ -3960,6 +3974,7 @@ CAST_RELEASE = {
     ("R", "arm_turn"): [(2, 5.5), (4, -3.8), (6, -14.0), (8, -23.5), (10, -31.0), (12, -36.5), (14, -39.5), (16, -41.0), (18.25, -41.5), (20.5, -42.0), (22.7, -37.5), (26, -21.0), (29.3, -4.4), (31.5, 0.0), (37, 0.0)],
     ("R", "wrist"): [(2, -20.5), (4, -26.0), (6, -36.0), (8, -50.0), (10, -66.0), (12, -83.5), (14, -99.0), (16, -109.0), (18.25, -108.5), (20.5, -108.0), (22.8, -86.0), (26.25, -40.0), (29.7, -6.8), (32, 2.0), (37, 0.0)],
     ("R", "hand_roll"): [(2, 3.8), (4, 12.0), (6, 21.5), (8, 30.5), (10, 37.0), (12, 41.5), (14, 44.5), (16, 46.0), (18.25, 47.0), (20.5, 48.0), (22.7, 38.5), (26, 18.0), (29.3, 3.8), (31.5, 0.0), (37, 0.0)],
+    ("R", "hand_tilt"): [(2, -0.6), (4, -2.0), (6, -3.7), (8, -5.6), (10, -7.2), (12, -8.5), (14, -9.5), (16, -10.0), (18.25, -10.0), (20.5, -10.0), (22.7, -8.0), (26, -3.8), (29.3, -0.8), (31.5, 0.0), (37, 0.0)],
     ("R", "shoulder"): [(2, 1.5), (4, 4.8), (6, 8.5), (8, 12.0), (10, 14.5), (12, 16.5), (14, 17.5), (16, 18.0), (19, 19.0), (22, 19.5), (23.9, 17.5), (26.75, 9.8), (29.6, 2.0), (31.5, 0.0), (37, 0.0)],
     ("L", "swing"): [(2.12, -35.0), (4.25, -38.5), (6.38, -43.0), (8.5, -48.0), (10.62, -53.5), (12.75, -59.0), (14.88, -63.0), (17, -65.5), (19, -66.0), (21, -66.5), (23.4, -59.0), (27, -30.0), (30.6, -1.5), (33, 6.0), (37, 0.0)],
     ("L", "elbow"): [(2.12, 52.5), (4.25, 46.5), (6.38, 39.0), (8.5, 32.0), (10.62, 25.5), (12.75, 21.0), (14.88, 18.0), (17, 16.5), (19.5, 15.0), (22, 14.0), (24.4, 21.5), (28, 24.0), (31.6, 15.0), (34, 6.0), (37, 0.0)],
@@ -3968,6 +3983,7 @@ CAST_RELEASE = {
     ("L", "arm_turn"): [(2.12, 13.0), (4.25, 2.3), (6.38, -10.0), (8.5, -21.0), (10.62, -30.0), (12.75, -36.0), (14.88, -39.5), (17, -41.5), (19.5, -42.0), (22, -42.5), (24.2, -38.0), (27.5, -21.0), (30.8, -4.4), (33, 0.0), (37, 0.0)],
     ("L", "wrist"): [(2.12, 18.0), (4.25, 9.5), (6.38, -4.9), (8.5, -24.5), (10.62, -48.0), (12.75, -73.0), (14.88, -95.5), (17, -110.0), (19.5, -109.5), (22, -109.0), (24.3, -86.5), (27.75, -39.5), (31.2, -6.0), (33.5, 3.0), (37, 0.0)],
     ("L", "hand_roll"): [(2.12, 3.7), (4.25, 12.0), (6.38, 21.0), (8.5, 29.5), (10.62, 36.0), (12.75, 40.5), (14.88, 43.0), (17, 44.5), (19.5, 45.5), (22, 46.5), (24.2, 37.0), (27.5, 17.5), (30.8, 3.7), (33, 0.0), (37, 0.0)],
+    ("L", "hand_tilt"): [(2.12, -0.6), (4.25, -2.0), (6.38, -3.7), (8.5, -5.6), (10.62, -7.2), (12.75, -8.5), (14.88, -9.5), (17, -10.0), (19.5, -10.0), (22, -10.0), (24.2, -8.0), (27.5, -3.8), (30.8, -0.8), (33, 0.0), (37, 0.0)],
     ("L", "shoulder"): [(2.12, 1.9), (4.25, 6.1), (6.38, 11.0), (8.5, 15.0), (10.62, 18.5), (12.75, 21.0), (14.88, 22.5), (17, 23.0), (20.25, 24.0), (23.5, 24.5), (25.4, 22.0), (28.25, 12.0), (31.1, 2.5), (33, 0.0), (37, 0.0)],
 }
 
@@ -3993,6 +4009,7 @@ def cast_adds(t):
         adds[(side, "arm_turn")] = arm["arm_turn"] + 0.5 * across * math.cos(at + 0.5)
         adds[(side, "wrist")] = arm["wrist"] + across * math.sin(at + 2.0)
         adds[(side, "hand_roll")] = 0.0
+        adds[(side, "hand_tilt")] = 0.0
         adds[(side, "shoulder")] = 0.0
     return adds
 
