@@ -47,14 +47,18 @@ func on_zone_ready() -> void:
 	_fade_to(0.0, func(): _transitioning = false)
 
 # Returns the position of the matching ZoneEntry in the current scene, falling
-# back to the world origin if none is found. Consumes the pending entry id.
+# back to the town square on its level if none is found. Consumes the pending entry id.
 func get_spawn_position() -> Vector3:
 	var id := _pending_entry_id
 	_pending_entry_id = "default"
 	for entry in get_tree().get_nodes_in_group("zone_entries"):
 		if entry.entry_id == id:
 			return entry.global_position
-	return Vector3.ZERO
+	# No entry: the town square, on the town's level (the server's
+	# STARTER_SPAWN), where the server's first Position puts the body anyway.
+	# At the origin the body stood inside the town's rise on the Floor plane,
+	# and with the floor under the sea it would fall until that Position came.
+	return Vector3(0.0, ZoneLayout.TOWN_LEVEL, 0.0)
 
 func _fade_to(target_alpha: float, on_done: Callable) -> void:
 	if _tween and _tween.is_running():

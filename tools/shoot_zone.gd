@@ -14,7 +14,9 @@ extends SceneTree
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
 # light). With no shot names every viewpoint in SHOTS is taken. A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
-# eye heights are metres above the ground there. race=<name> shows the night
+# eye heights are metres above what is on top there: a water's surface, or the
+# ground where there is none (a negative height is under the surface or the
+# ground: an underwater view). race=<name> shows the night
 # as that race sees it (Human: no night vision; Gnome: infravision; Troll:
 # ultravision); without it the picture has no night vision, a Human's.
 
@@ -55,6 +57,15 @@ const SHOTS := [
 	["mill", Vector3(-10, 2.0, 350), Vector3(60, 8, 420)],
 	["rotfang_den", Vector3(10, 2.0, 720), Vector3(52, 0, 820)],
 	["festering_mound", Vector3(570, 2.0, 560), Vector3(640, 2, 620)],
+	# The Sundered Bay (docs/design/coast_and_ocean.md).
+	["coast_beach", Vector3(-1000, 1.7, 735), Vector3(-1000, -2, 1400)],
+	["coast_beach_east", Vector3(-850, 2.0, 790), Vector3(-640, 10, 1120)],
+	["coast_from_barrow_hills", Vector3(-1450, 6.0, 420), Vector3(-1150, -10, 1300)],
+	["coast_river_mouth", Vector3(-640, 4.0, 760), Vector3(-760, 0, 915)],
+	["coast_river_valley", Vector3(-150, 4.0, 380), Vector3(-300, 0, 565)],
+	["coast_overview", Vector3(-1250, 650, 150), Vector3(-1250, 0, 1500)],
+	["coast_open_sea", Vector3(-1300, 1.7, 1600), Vector3(-1300, 0, 3000)],
+	["coast_under_bay", Vector3(-1150, -4.0, 860), Vector3(-1150, -9, 960)],
 	# The whole plate.
 	["overview_from_south", Vector3(0, 900, 2600), Vector3(0, 0, -100)],
 	["overview_top", Vector3(0, 3600, 1), Vector3(0, 0, 0)],
@@ -141,8 +152,8 @@ func _run() -> void:
 		var eye: Vector3 = shot[1]
 		var target: Vector3 = shot[2]
 		if terrain != null:
-			eye.y += terrain.height_at(eye.x, eye.z)
-			target.y += terrain.height_at(target.x, target.z)
+			eye.y += _top_at(terrain, eye)
+			target.y += _top_at(terrain, target)
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
@@ -155,3 +166,11 @@ func _run() -> void:
 		taken += 1
 	print("%d shot(s)." % taken)
 	quit(0 if taken > 0 else 1)
+
+
+# What a shot's height is measured from at a world point: a water's surface
+# where one lies over the ground, the ground elsewhere.
+func _top_at(terrain: Node, at: Vector3) -> float:
+	var ground: float = terrain.height_at(at.x, at.z)
+	var level := ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(at.x, at.z)), ground)
+	return maxf(ground, level)

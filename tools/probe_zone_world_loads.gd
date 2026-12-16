@@ -65,11 +65,11 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# In the town first: the ground is at 0 there, so where the body settles
-	# is how high its origin rides above its feet.
+	# In the town first: the ground is at ZoneLayout.TOWN_LEVEL there, so
+	# where the body settles is how high its origin rides above its feet.
 	await _wait_physics(90)
-	var ride := player.global_position.y
-	_check(player.is_on_floor(), "the player stands in the town (y = %.3f)" % ride)
+	var ride := player.global_position.y - ZoneLayout.TOWN_LEVEL
+	_check(player.is_on_floor(), "the player stands in the town (y = %.3f)" % player.global_position.y)
 	_check(absf(ride) < 1.5, "at the height of the town's ground")
 
 	for drop in DROPS:
