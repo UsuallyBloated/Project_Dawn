@@ -8,6 +8,17 @@
 // then started again, blended so neither one's restart shows. Still water
 // carries none, and its ripples are as they were.
 //
+// The ripples (ripple_slopes) are eight trains of small waves, 0.6 to 9 m
+// long, running with the wind: the longer ones within about 20 degrees of
+// it, the short chop more widely. A slow warp of the position bends their
+// crests; each longer train is strong in places of its own, so which of them
+// leads changes from one stretch to the next; and the chop gathers in patches
+// that drift with the wind, with calm water between; so no stretch of water
+// repeats another. A train too small on screen
+// to draw (a few pixels to a wave) fades out instead of breaking into bands,
+// and the tilt it would have given turns into roughness, so far water is
+// smooth with a soft glint.
+//
 // Foam where a river's water is broken (the foot of a chute, its mouth):
 // spots handed over by zone_water.gd, each fading from its centre, broken up
 // by a pattern of value noise on the world position (a hash, so every client
@@ -29,6 +40,29 @@ uniform float deep_at = 5.0;
 // Metres over which the water fades in at the shore.
 uniform float shore_fade = 0.35;
 uniform float ripple_height = 0.07;
+// How glossy the water is where every ripple is drawn; how many radians of a
+// wave per pixel start and finish its fade (at about pi a wave has two pixels
+// and can only draw as bands); how much of a faded wave's tilt is kept as
+// roughness (1: all of it).
+uniform float ripple_roughness = 0.08;
+uniform float ripple_fade_start = 0.6;
+uniform float ripple_fade_end = 1.9;
+uniform float lost_ripple_roughness = 1.0;
+// The way the wind blows (world x/z) and how fast the patches of short ripples
+// drift with it, m/s (the ripples run with the wind too, the longer ones
+// within about 20 degrees of it, the short chop more widely); the patches'
+// size, and the size of the places where each longer train is stronger or
+// weaker, metres; the short ripples' strength in the calmest patch and in the
+// roughest; how far the warp bends the crests at most, metres, and over what
+// distance.
+uniform vec2 wind = vec2(0.6, -0.8);
+uniform float gust_speed = 1.2;
+uniform float patch_size = 38.0;
+uniform float strength_size = 160.0;
+uniform float calm_strength = 0.2;
+uniform float rough_strength = 1.3;
+uniform float bend = 5.0;
+uniform float bend_size = 55.0;
 // From below: the sky's light through the surface, and the surface where it
 // mirrors the depths instead.
 uniform vec3 under_window_color : source_color = vec3(0.50, 0.80, 0.82);
@@ -65,17 +99,115 @@ void vertex() {
 	flow = UV2;
 }
 
-// The slope of the ripples at a point: two crossing trains of small waves.
-vec2 ripple_slope(vec2 p, float t) {
-	// Five trains of unlike length and heading: no two line up, so the
-	// highlights never fall into a grid.
-	vec2 s = vec2(0.0);
-	s += vec2(0.81, 0.59) * cos(dot(p, vec2(0.81, 0.59)) * 0.83 + t * 0.9);
-	s += vec2(-0.37, 0.93) * cos(dot(p, vec2(-0.37, 0.93)) * 1.37 + t * 1.3) * 0.7;
-	s += vec2(0.26, -0.97) * cos(dot(p, vec2(0.26, -0.97)) * 2.11 - t * 1.7) * 0.5;
-	s += vec2(-0.92, -0.39) * cos(dot(p, vec2(-0.92, -0.39)) * 3.47 + t * 2.3) * 0.3;
-	s += vec2(0.55, 0.83) * cos(dot(p, vec2(0.55, 0.83)) * 5.9 - t * 3.1) * 0.18;
-	return s;
+// Value noise: a hash on a grid, blended smoothly between its points. 0 to 1.
+// The ripples' patches and the foam's bubbles draw on it.
+float water_hash(vec2 c) {
+	return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+}
+float water_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(water_hash(i), water_hash(i + vec2(1.0, 0.0)), u.x),
+		mix(water_hash(i + vec2(0.0, 1.0)), water_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Gradient noise: a slope of random heading at each grid point, blended with
+// the quintic, so the noise's own slope changes with no crease at the grid's
+// lines. About -0.7 to 0.7. The warp that bends the crests draws on it: with
+// value noise there (blended with the cubic) a crest kinked wherever it
+// crossed a grid line, and the kinks lined up into visible seams.
+vec2 water_heading_at(vec2 c) {
+	float a = 6.2831853 * water_hash(c + vec2(19.0, 47.0));
+	return vec2(cos(a), sin(a));
+}
+float water_gradient_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = dot(water_heading_at(i), f);
+	float b = dot(water_heading_at(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+	float c = dot(water_heading_at(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+	float d = dot(water_heading_at(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// A pattern `size` metres across, where one pixel spans `px` metres, fades to
+// `mean` before it is small enough on screen to break into specks.
+float fade_to_mean(float v, float mean, float size, float px) {
+	return mix(v, mean, smoothstep(0.15, 0.5, px / size));
+}
+
+// How strong one of the longer trains is at p: a field of patches of its own,
+// `size` metres across, `seed` setting it apart from the others'. 0.4 to 1.4,
+// its average where the patches are too small on screen to draw.
+float long_strength(vec2 p, float size, vec2 seed, float px) {
+	float n = fade_to_mean(water_noise(p / size + seed), 0.5, size, px);
+	return mix(0.4, 1.4, smoothstep(0.2, 0.8, n));
+}
+
+// v turned by the angle whose cosine and sine are r.
+vec2 turn(vec2 v, vec2 r) {
+	return vec2(v.x * r.x - v.y * r.y, v.x * r.y + v.y * r.x);
+}
+
+// One train of ripples, added to the slopes at a river's two copies of the
+// position, pa and pb (still water's two are the same point): heading d, k
+// radians a metre, w radians a second, phi where it starts, a its slope. It
+// fades by how many radians of it one pixel spans (dpx, dpy: how far the
+// position moves to the next pixel across and down), and the share of its
+// tilt's variance the fading took goes into `lost`.
+void add_train(vec2 pa, vec2 pb, vec2 d, float k, float w, float phi, float a, float t,
+		vec2 dpx, vec2 dpy, inout vec2 sa, inout vec2 sb, inout float lost) {
+	float per_px = k * length(vec2(dot(dpx, d), dot(dpy, d)));
+	float keep = 1.0 - smoothstep(ripple_fade_start, ripple_fade_end, per_px);
+	sa += d * (a * keep * cos(k * dot(pa, d) + w * t + phi));
+	sb += d * (a * keep * cos(k * dot(pb, d) + w * t + phi));
+	lost += a * a * (1.0 - keep * keep);
+}
+
+// The ripples' slopes at a river's two copies of the position (pa, pb), and
+// the variance of the slope their fading took away (lost, before
+// ripple_height). `here` is the position itself, for what stays where it is
+// while a river's ripples drift through it: the bends and the patches.
+void ripple_slopes(vec2 pa, vec2 pb, vec2 here, float t, vec2 dpx, vec2 dpy,
+		out vec2 sa, out vec2 sb, out float lost) {
+	float px = max(length(dpx), length(dpy));
+	vec2 wd = normalize(wind);
+	vec2 drift = wd * gust_speed * t;
+	// The bend: a slow warp of the position, a few metres either way, so no
+	// crest runs straight for long.
+	vec2 warp = vec2(water_gradient_noise(here / bend_size),
+		water_gradient_noise(here / bend_size + vec2(23.0, 71.0))) * bend;
+	vec2 qa = pa + warp;
+	vec2 qb = pb + warp;
+	// Where the short ripples gather: patches drifting with the wind, with
+	// calm water between them.
+	float gust = fade_to_mean(water_noise((here - drift) / patch_size + vec2(57.0, 13.0)),
+		0.5, patch_size, px);
+	float chop = mix(calm_strength, rough_strength, smoothstep(0.25, 0.75, gust));
+	// Each longer train strong in places of its own, drifting slowly, so which
+	// of them leads changes from one stretch of water to the next.
+	vec2 slow = here - drift * 0.4;
+	float s1 = long_strength(slow, strength_size, vec2(91.0, 37.0), px);
+	float s2 = long_strength(slow, strength_size * 0.78, vec2(13.0, 59.0), px);
+	float s3 = long_strength(slow, strength_size * 1.27, vec2(71.0, 5.0), px);
+	// Eight trains, 8.8 m down to 0.6 m long (each about 1.47 times the next,
+	// so no two keep in step), each headed off the wind by its turn (the
+	// cosine and sine of the angle: the three longer ones within 22 degrees,
+	// the chop out to 85) and running at the speed of a wave its length in a
+	// slow world, downwind, all but the shortest.
+	sa = vec2(0.0);
+	sb = vec2(0.0);
+	lost = 0.0;
+	add_train(qa, qb, turn(wd, vec2(0.927, -0.375)), 0.71, -1.07, 0.0, 0.80 * s1, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.951, 0.309)), 1.04, -1.29, 1.7, 0.68 * s2, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.996, -0.087)), 1.53, -1.57, 4.2, 0.56 * s3, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.574, 0.819)), 2.25, -1.90, 2.9, 0.44 * chop, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.500, -0.866)), 3.31, -2.30, 5.5, 0.34 * chop, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.866, 0.500)), 4.87, -2.79, 0.8, 0.26 * chop, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.819, -0.574)), 7.15, -3.38, 3.6, 0.19 * chop, t, dpx, dpy, sa, sb, lost);
+	add_train(qa, qb, turn(wd, vec2(0.087, 0.996)), 10.5, 4.10, 2.2, 0.145 * chop, t, dpx, dpy, sa, sb, lost);
 }
 
 // How much foam a world x/z point has before the pattern breaks it up: the
@@ -95,35 +227,40 @@ float foam_weight(vec2 p) {
 	return best;
 }
 
-// Value noise: a hash on a grid, blended smoothly between its points. 0 to 1.
-float foam_hash(vec2 c) {
-	return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
-}
-float foam_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(foam_hash(i), foam_hash(i + vec2(1.0, 0.0)), u.x),
-		mix(foam_hash(i + vec2(0.0, 1.0)), foam_hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
 // The bubbles: two sizes of noise, churning slowly where they stand, their
 // patches drawn out along the current `dir` (a unit vector) into streaks.
 float foam_pattern(vec2 p, vec2 dir, float t) {
 	vec2 q = vec2(dot(p, dir) / foam_streak, dot(p, vec2(-dir.y, dir.x))) / foam_scale;
-	return 0.62 * foam_noise(q + vec2(t * 0.11, -t * 0.07))
-		+ 0.38 * foam_noise(q * 2.7 + vec2(31.0 - t * 0.19, 17.0 + t * 0.13));
+	return 0.62 * water_noise(q + vec2(t * 0.11, -t * 0.07))
+		+ 0.38 * water_noise(q * 2.7 + vec2(31.0 - t * 0.19, 17.0 + t * 0.13));
 }
 
 void fragment() {
 	vec3 view_dir = normalize(VERTEX);
 	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	// How far the world position moves from this pixel to the next one across
+	// and down: ripples too small on screen fade by it. Taken here, before any
+	// branch, as screen derivatives must be.
+	vec2 dpx = dFdx(world_pos.xz);
+	vec2 dpy = dFdy(world_pos.xz);
 	// The ripples carried down a river's current (none on still water).
 	float phase_a = fract(TIME / flow_period);
 	float phase_b = fract(TIME / flow_period + 0.5);
-	vec2 slope_a = ripple_slope(world_pos.xz - flow * phase_a * flow_period, TIME);
-	vec2 slope_b = ripple_slope(world_pos.xz - flow * phase_b * flow_period, TIME);
+	vec2 slope_a;
+	vec2 slope_b;
+	float lost;
+	ripple_slopes(world_pos.xz - flow * phase_a * flow_period,
+		world_pos.xz - flow * phase_b * flow_period, world_pos.xz, TIME, dpx, dpy,
+		slope_a, slope_b, lost);
 	float weight_a = 1.0 - abs(1.0 - 2.0 * phase_a);
 	vec2 slope = (slope_a * weight_a + slope_b * (1.0 - weight_a)) * ripple_height;
+	// The tilt the faded ripples would have given, kept as roughness (a GGX
+	// alpha squared is about the variance of the slopes it stands for): water
+	// too far off to draw its ripples still scatters the light they would.
+	float alpha = ripple_roughness * ripple_roughness;
+	float alpha_sq = alpha * alpha
+		+ lost_ripple_roughness * 0.5 * lost * ripple_height * ripple_height;
+	float surface_roughness = sqrt(sqrt(alpha_sq));
 
 	if (!FRONT_FACING) {
 		// Seen from under the water. How nearly straight up the eye looks at
@@ -159,7 +296,7 @@ void fragment() {
 
 		vec3 n_world = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
-		ROUGHNESS = 0.08;
+		ROUGHNESS = surface_roughness;
 		METALLIC = 0.0;
 		SPECULAR = 0.6;
 
