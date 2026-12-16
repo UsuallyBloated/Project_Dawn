@@ -6587,7 +6587,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and pose-relay probes run without `--fixed-fps`, as `commands.md` says). **Films still
   unanswered:** strafe v1, walk-run-jump v2, death v1, swing v1, cast v1.
   **Swings, casts and death worked over with the user, 2026-12-15 and 12-16 (branch tip
-  `6c102cd`, local, client only; recorded here from the branch's commits).** **Knees bent**
+  `b2580bc`, local, client only; session note
+  `session_2026_12_16_gnome_swing_cast_death.md`).** **Knees bent**
   (user: "the stance look realy rigid"; `4dfd905`): a `cast_stance` loop (knees bent, right
   foot back and turned out, leaning into the spell) from a cast's start until a moment after it
   goes off or breaks, and a swing with auto-attack off takes up the combat stance for a moment,
@@ -6600,14 +6601,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `death_fwd` for a death on his feet, the knees buckling, a pitch forward onto the chest with
   nothing catching him, the arms falling after, a small bounce, the toes relaxed; the seated
   death keeps `death`. Approved by the user on 12-16. **The cast's release, five passes**
-  (`961a95f`, `69ba46f`, `9868d04`, `6c102cd`): a fan, thumbs together and fingers pointing
-  out, thrown open at chest height (his arms cannot bring the thumbs together lower), pushed out
-  as a controlled push over about half a second, the hands about 10 cm either side of his
+  (`961a95f`, `69ba46f`, `9868d04`, `6c102cd`, `b2580bc`): a fan, thumbs together and fingers
+  pointing out, thrown open at chest height (his arms cannot bring the thumbs together lower),
+  pushed out as a controlled push over about half a second, the hands about 10 cm either side of his
   middle; the hands rise into place over 0.4 s (`RaceAnimator.CAST_RISE`; a tenth of a second
   before) and the push takes over from the casting loop over 0.3 s (`CAST_HANDOVER`) with the
-  loop played on while it gives way, so nothing snaps; any overlay crosses over the same way.
-  `probe_race_animator`, `probe_feet_on_slopes` and `probe_pose_relay` pass. **Newest films:**
-  cast v7, strike v3, death v4.
+  loop played on while it gives way, so nothing snaps; any overlay crosses over the same way;
+  then the hands turned 10 degrees within the palm (user: "rotate the hands 10 degrees to make
+  them point more up, and keep the palms facing forward"; `hand_tilt`), the fingers about 33
+  degrees above level (23), the palms still ahead. The user on v8: "Fine for now. Good work."
+  `probe_race_animator` (592 checks), `probe_feet_on_slopes` and `probe_pose_relay` pass at
+  `b2580bc`. **Newest films:** cast v8, strike v3, death v4.
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

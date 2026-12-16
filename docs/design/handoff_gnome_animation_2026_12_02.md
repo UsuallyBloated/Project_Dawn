@@ -11,7 +11,17 @@ numbers are not given because they drift.
 `session_2026_12_09_gnome_jump_looseness.md`; 12-10 (turning, sitting, dying, swinging,
 casting) in `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`; 12-11 to 12-14 (crouch,
 swimming, feet on slopes, the combat stance, blows, flinches, the bow, riding) in
-`session_2026_12_14_gnome_stance_hit_bow_ride.md`.)*
+`session_2026_12_14_gnome_stance_hit_bow_ride.md`; 12-15 and 12-16 (the stances' knees and
+bounce, the guard hand, the limp collapse, the cast's release) in
+`session_2026_12_16_gnome_swing_cast_death.md`.)*
+
+- **As of 2026-12-16 the tip is `b2580bc`** (no merge since `ca67daf`: the deploy branch has
+  since shipped the coast, client 0.7.0, so `check_all.ps1` against `F:\Projects\server` shows
+  that drift until it is merged in). Kept by the user on 12-15 and 12-16: the limp collapse
+  `death_fwd` ("death looks good. nice work") and the cast's release v8 ("Fine for now. Good
+  work."). The animation probe has 592 checks. A new arm part, `hand_tilt`, turns a hand within
+  its palm; any new arm part needs rows in `CAST_RELEASE` or the build stops at
+  `cast_release_tables()`'s check.
 
 - **As of 2026-12-14 the tip is `ca67daf`** (the deploy branch, client 0.6.0, merged in; all 26
   checks and every probe pass; the animation probe has 577 checks). Kept by the user since
@@ -459,9 +469,9 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
-0. **As of 2026-12-14:** the user's notes on the five unanswered films (strafe v1,
-   walk_run_jump v2, death v1, swing v1, cast v1; the swing film predates the strike steps,
-   so it may be moot). Then flying (a pose for the flight branch), and wiring
+0. **As of 2026-12-16:** the user's notes on the films still unanswered (strafe v1 and
+   walk_run_jump v2; strike v3, the guard hand, was not remarked on). Death, swing and cast v1
+   are superseded: death v4 and cast v8 were approved. Then flying (a pose for the flight branch), and wiring
    `RaceAnimator.set_riding` when `feat/player-flight` meets this branch. Gear-based swing
    sets are future work by the user's word. Run modes: the race animator probe needs
    `--fixed-fps 60`; `probe_feet_on_slopes` and `probe_pose_relay` must run without it.
