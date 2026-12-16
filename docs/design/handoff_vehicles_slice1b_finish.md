@@ -74,6 +74,23 @@ will wait for Fable's tokens on monday"). Everything below was true when the ses
 
 - **Bridges.** No boat passes any of the three (a Rowboat needs 2.10 m clear over the water;
   numbers in `docs/design/bridges.md`). Raise the bridges, lower the boat, or leave it.
+- **Direction on bridges and boats (user, 2026-12-16), noted, nothing built:** "if a boat is
+  small enough to fit, a boat shall go. Boats should have some sort of object outline that
+  can be used to measure if it impacts the bridge. However the boats we will be using arent
+  going to be little river boat bull shit. it will be larger vessels that wont fit on the
+  river. In the future there will be caves that are accessible by boat so all boats,
+  regardless of size should be able to pass under objects that are deemed to be passable."
+  My reading, to confirm before building: (1) the outline decides, which is the rule as
+  built (the hull's circles from its base to its top against every solid); no bridge passes
+  the Rowboat only because of the numbers. (2) The real boats are large vessels for open
+  water (the coast and ocean design), so the rivers and their bridges are not what the rule
+  is sized for, and the Rowboat is a test kind. (3) New: a solid or an opening can be marked
+  passable to boats, and then every boat goes through whatever its size (a cave mouth, a
+  chosen arch). That is authored data compiled into the server's obstacle file, like the
+  standable flag, never the client's word, and a passable thing must lead nowhere a body
+  could not otherwise be. Open when it is designed: what the mark attaches to (a flag on a
+  solid is my suggestion), and whether a hull gets a height for each part (a mast taller than
+  the deck) in place of one top for the whole of it.
 - Rapids stop boats; an empty boat does not drift; climbing out always goes into the water;
   the Rowboat is faster than a run. Each is listed in `vehicles.md` under slice 1b's flags.
 - Slice 1a's flags (a passenger cannot leave an air vehicle in the air but by `/camp`; the
