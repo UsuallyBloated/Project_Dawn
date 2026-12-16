@@ -5439,6 +5439,37 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   flying system. **ALL NINE DECIDED 2026-12-15 (user: "yes to all nine, go with your
   recommendations. Begin with the Opus work")**; the Opus build began that night on
   `feat/coast`.
+  **SLICES 1, 3 AND 4 BUILT 2026-12-15 (night, unattended) on `feat/coast` in both repos,
+  local, pending the user's word on the ship and the playtest** (server `a439e3a` to
+  `f69a48b`, client `4edc881` to `73d09da`; nothing pushed, merged, exported or deployed;
+  `coast_and_ocean_checklist.md`, 8 sections, on the client branch; session note
+  `session_2026_12_15_coast_and_ocean.md`; the design's section 9 is the as-built account).
+  **The Sundered Bay** in the south-west corner: a sand beach shelving to 15 m (16.5 m at most
+  short of the open sea line, 36 m at the deepest), the land within 250 m eased to dunes, rocky
+  headlands; the floor at -60 on both sides (no land height moved); a sea on both sides (a level
+  over an outline, the bay grown 45 m so the water never ends in mid-air; an open sea polygon at
+  map z -1550 / -1750, 364 m from the beach at its nearest); **the Mere Outflow** from the Town
+  Mere to the bay. **Fatigue:** past the open sea line a swimmer's bar drains with its head out,
+  refills only inside the line, and runs into the usual drowning; Enduring Breath does not cover
+  it; GM flight exempt; `BreathUpdate` gains a trailing `fatigue` flag (`PD_W0034`; the
+  vehicles branch took the same number, so whichever merges second takes `PD_W0035`); the bar
+  reads `Fatigue`. **The beach:** sand painted inside the outline, nothing planted on it, a
+  beached wreck, three upturned boats, fourteen driftwood logs. Terrain hash `df745666aac0`,
+  obstacles 44,308 prisms, hash `d873ae0a3e32`. **The proofs:** the walk-out proof allows the
+  plate's outer rows only in the open sea (165 cells, none on land), a planted way round the
+  western headland is caught, `nobody_swims_off_the_plate`, the sea's closure test, three
+  end-to-end tests on the compiled sea (a walker to the corpse on the floor; a mob held at the
+  waterline; a swimmer fatigued and turning back), each failing with its rule off. Server 586
+  unit and 226 world tests, fmt and clippy clean; all 26 client checks; rules A5, A7 and A8 on
+  the branch. **Found:** the client's ground lookup clamped at the old floor of 0 (fixed:
+  `TerrainMesh.FLOOR_Y`, held by the terrain lockstep check), and a body with no zone entry
+  spawned inside the town's rise (fixed). **Left, the user's word first:** the ship (the
+  minimum client to 0.7.0 on both sides with its test, both branches merged, the zip and the
+  redeploy together, no migration, a look at saved positions inside the sea's outline before
+  the stop; the door plan's freeze at `31b9238` is the user's to set aside, as for the
+  Coldrun); slice 2 (Fable: the horizon, which from high up shows its edges, the swell, the
+  surf); for the vehicles session, a boat or a flier over the open sea is not fatigued by this
+  code. Renders: `F:/Projects/terrain_sample_renders/coast_v2`.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
