@@ -1,7 +1,10 @@
 extends Node
 
-# The sky's clock: the sun and moon arcs, sky colours and fog all follow
-# `time_of_day`. Online the SERVER owns the hour (world/clock.rs in the server
+# The sky's clock: the sun, the moon, the planet, the stars, the sky's
+# colours and the fog all follow `time_of_day` (and the day number under it,
+# `days_total`). It places the bodies (data/sky_catalogue.gd has the orbits
+# and the named stars) and hands the sky shader (assets/materials/sky.gdshader)
+# its uniforms. Online the SERVER owns the hour (world/clock.rs in the server
 # repo). It sends the hour as we enter the world and about once a minute
 # after; this clock keeps running at the same rate in between and uses each
 # send only to stay in step, so every player sees the same sky. Until the
@@ -44,9 +47,45 @@ var _sync_error: float = 0.0
 
 var _sun: DirectionalLight3D = null
 var _moon: DirectionalLight3D = null
-var _sky_material: PhysicalSkyMaterial = null
+var _sky_material: ShaderMaterial = null
 var _environment: Environment = null
 var _last_hour: int = -1
+
+# The sky's uniforms are pushed at most SKY_PUSH_HZ times a second. Every
+# push makes Godot re-make the ambient light it takes from the sky, so doing
+# it every frame would cost that every frame; at a 20-minute day the sun
+# moves 0.03 degrees between pushes, which nobody can see.
+const SKY_PUSH_HZ := 10.0
+var _sky_push_left: float = 0.0
+
+# Tools only: a whole day number to show instead of the one the clock gives
+# (the moon's phase and the stars' season), and how far toward the
+# Architects' sky the stars stand (0 to 1, "the sky is wrong"). Online the
+# server will own both when they matter to play (the design doc).
+var day_override: float = -1.0
+var wrongness: float = 0.0
+# How cloudy the sky is, 0 clear to 1 overcast: the weather's to set.
+var cloud_cover: float = 0.45
+
+# The colour of the sky by the sun's height in degrees, as WoW's light tables
+# key theirs by time: [elevation, zenith, horizon, ground, glow, glow strength,
+# sky energy, sun colour, star visibility]. Between two rows it blends.
+const SKY_TABLE := [
+	[-18.0, Color(0.010, 0.014, 0.034), Color(0.026, 0.034, 0.070), Color(0.012, 0.012, 0.018), Color(0.20, 0.22, 0.40), 0.00, 1.00, Color(0.30, 0.30, 0.45), 1.00],
+	[-9.0,  Color(0.035, 0.045, 0.120), Color(0.140, 0.120, 0.220), Color(0.030, 0.028, 0.040), Color(0.55, 0.32, 0.40), 0.35, 1.00, Color(0.70, 0.40, 0.35), 0.75],
+	[-3.0,  Color(0.120, 0.160, 0.340), Color(0.720, 0.420, 0.320), Color(0.110, 0.090, 0.090), Color(1.00, 0.45, 0.25), 0.90, 1.00, Color(1.00, 0.50, 0.28), 0.15],
+	[3.0,   Color(0.170, 0.280, 0.600), Color(0.980, 0.740, 0.420), Color(0.300, 0.250, 0.200), Color(1.00, 0.58, 0.30), 0.85, 1.00, Color(1.00, 0.70, 0.45), 0.00],
+	[14.0,  Color(0.220, 0.390, 0.760), Color(0.800, 0.800, 0.760), Color(0.400, 0.360, 0.300), Color(1.00, 0.82, 0.60), 0.45, 1.00, Color(1.00, 0.90, 0.78), 0.00],
+	[45.0,  Color(0.220, 0.420, 0.800), Color(0.690, 0.790, 0.880), Color(0.420, 0.380, 0.320), Color(1.00, 0.92, 0.80), 0.30, 1.00, Color(1.00, 0.97, 0.92), 0.00],
+]
+
+# Directions toward each body, world space, from the last `_place_bodies`.
+var sun_dir := Vector3.UP
+var moon_dir := Vector3.DOWN
+var wanderer_dir := Vector3.DOWN
+# How much of the moon's face is lit, 0 new to 1 full.
+var moon_lit_fraction: float = 0.0
+var _star_basis := Basis.IDENTITY
 
 func _ready() -> void:
 	call_deferred("_find_world_nodes")
@@ -63,8 +102,10 @@ func _find_world_nodes() -> void:
 	if env_node:
 		_environment = env_node.environment
 		if _environment and _environment.sky:
-			_sky_material = _environment.sky.sky_material as PhysicalSkyMaterial
+			_sky_material = _environment.sky.sky_material as ShaderMaterial
 	_setup_moon()
+	_push_catalogue()
+	_sky_push_left = 0.0
 
 func _setup_moon() -> void:
 	_moon = get_tree().get_first_node_in_group("moon")
@@ -77,10 +118,28 @@ func _setup_moon() -> void:
 		return
 	_moon = DirectionalLight3D.new()
 	_moon.name = "Moon"
+	_moon.add_to_group("moon")
 	_moon.light_color = Color(0.65, 0.72, 1.0)
 	_moon.light_energy = 0.0
 	_moon.shadow_enabled = false
 	scene.add_child(_moon)
+
+# The named stars go to the shader once per scene; they never change.
+func _push_catalogue() -> void:
+	if _sky_material == null:
+		return
+	var dirs: Array[Vector4] = []
+	var cols: Array[Color] = []
+	for star in SkyCatalogue.STARS:
+		var d := SkyCatalogue.local_dir(star[2], star[3])
+		dirs.append(Vector4(d.x, d.y, d.z, star[4]))
+		cols.append(star[5])
+	while dirs.size() < 32:
+		dirs.append(Vector4.ZERO)
+		cols.append(Color.BLACK)
+	_sky_material.set_shader_parameter("named_stars", dirs)
+	_sky_material.set_shader_parameter("named_star_colors", cols)
+	_sky_material.set_shader_parameter("band_axis", SkyCatalogue.BAND_POLE.normalized())
 
 func _process(delta: float) -> void:
 	# A paused clock still paints, so the Test Panel's slider moves the sky
@@ -88,7 +147,10 @@ func _process(delta: float) -> void:
 	# where an unpaused clock rejoins the server at the next send).
 	if not paused:
 		time_of_day = fmod(time_of_day + _step_for(delta), 1.0)
-	_apply()
+	_sky_push_left -= delta
+	_apply(_sky_push_left <= 0.0)
+	if _sky_push_left <= 0.0:
+		_sky_push_left = 1.0 / SKY_PUSH_HZ
 	_emit_hour_if_changed()
 
 # How far the clock moves this frame: real time at the day's rate, plus or
@@ -139,38 +201,124 @@ func get_time_string() -> String:
 	var m := int(fmod(time_of_day * 24.0, 1.0) * 60.0)
 	return "%02d:%02d" % [h, m]
 
-func _apply() -> void:
-	var night_t   := night_factor()
-	var dawn_dusk := _dawn_dusk_factor()
+# Paints the world from the clock: the bodies' directions every call (the
+# lights move smoothly), the sky's uniforms only when `push_sky` is set.
+func _apply(push_sky: bool = true) -> void:
+	_place_bodies()
+	var elev := rad_to_deg(asin(clampf(sun_dir.y, -1.0, 1.0)))
+	var row := _sky_row(elev)
 
-	# Sun arc: rises at ~6 AM (x=0), peaks at noon (x=-90), sets at ~6 PM
-	var sun_angle := 90.0 - time_of_day * 360.0
 	if _sun != null:
-		_sun.rotation_degrees.x = sun_angle
-		_sun.light_energy = lerpf(1.2, 0.0, night_t)
-		_sun.light_color = Color(
-			1.0,
-			lerpf(0.85, 0.55, dawn_dusk),
-			lerpf(0.75, 0.30, dawn_dusk)
-		).lerp(Color(0.1, 0.08, 0.15), night_t)
+		_orient(_sun, sun_dir)
+		# The sun lights nothing once it is under the horizon: it fades out as
+		# it sets (an hour-keyed fade let it light the hills from below).
+		_sun.light_energy = 1.2 * smoothstep(-2.0, 6.0, elev)
+		_sun.light_color = row[7]
 
-	# Moon: opposite the sun, fades in at night
+	var moon_elev := rad_to_deg(asin(clampf(moon_dir.y, -1.0, 1.0)))
 	if _moon != null:
-		_moon.rotation_degrees.x = sun_angle + 180.0
-		_moon.light_energy = lerpf(0.0, 0.18, night_t)
+		_orient(_moon, moon_dir)
+		_moon.light_energy = 0.22 * moon_lit_fraction * smoothstep(-1.0, 8.0, moon_elev) * row[8]
 
-	if _sky_material == null:
-		return
-
-	_sky_material.rayleigh_color = _lerp_dn(Color(0.26, 0.41, 0.80), Color(0.02, 0.02, 0.10), night_t)
-	_sky_material.mie_color      = _lerp_dn(Color(0.90, 0.80, 0.65), Color(0.05, 0.05, 0.15), night_t)
-	_sky_material.ground_color   = _lerp_dn(Color(0.50, 0.45, 0.35), Color(0.04, 0.04, 0.06), night_t)
-	_sky_material.energy_multiplier = lerpf(1.0, 0.04, night_t)
-
+	# The haze takes the sky's horizon colour, so the far hills and the sky
+	# behind them always meet in one colour.
 	if _environment != null:
-		var day_fog   := Color(0.88, 0.76, 0.52)
-		var night_fog := Color(0.06, 0.06, 0.12)
-		_environment.fog_light_color = _lerp_dn(day_fog, night_fog, night_t)
+		_environment.fog_light_color = row[2]
+
+	if _sky_material == null or not push_sky:
+		return
+	var m := _sky_material
+	m.set_shader_parameter("zenith_color", row[1])
+	m.set_shader_parameter("horizon_color", row[2])
+	m.set_shader_parameter("ground_color", row[3])
+	m.set_shader_parameter("glow_color", row[4])
+	m.set_shader_parameter("glow_strength", row[5])
+	m.set_shader_parameter("sky_energy", row[6])
+	m.set_shader_parameter("sun_color", row[7])
+	m.set_shader_parameter("star_visibility", row[8])
+	m.set_shader_parameter("sun_dir", sun_dir)
+	m.set_shader_parameter("moon_dir", moon_dir)
+	m.set_shader_parameter("moon_brightness", moon_lit_fraction * smoothstep(-1.0, 8.0, moon_elev))
+	m.set_shader_parameter("wanderer_dir", wanderer_dir)
+	m.set_shader_parameter("star_basis", _star_basis.transposed())
+	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
+	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
+	m.set_shader_parameter("wrongness", wrongness)
+	m.set_shader_parameter("cloud_cover", cloud_cover)
+	# The clouds drift on the clock, so everyone's drift the same way.
+	var days := days_total()
+	m.set_shader_parameter("cloud_offset", Vector2(days * 6.0, days * 2.5))
+
+# Days since the clock's epoch, with the time of day as the fraction. The
+# server sends only the hour, but its hour comes from the wall clock
+# (world/clock.rs), so the whole day number is the one that puts this
+# machine's own wall clock nearest the server's hour: right for any clock
+# within ten real minutes of the server's.
+func days_total() -> float:
+	if day_override >= 0.0:
+		return floorf(day_override) + time_of_day
+	var by_wall := Time.get_unix_time_from_system() / DAY_DURATION
+	return roundf(by_wall - time_of_day) + time_of_day
+
+# Where the sun, the moon, the planet and the stars stand now.
+func _place_bodies() -> void:
+	var days := days_total()
+	var day_of_year := fposmod(days, SkyCatalogue.YEAR_DAYS)
+	# The sun's place on its yearly path: the winter solstice at 270 degrees.
+	var sun_lon := deg_to_rad(270.0 + 360.0 * (day_of_year - SkyCatalogue.WINTER_SOLSTICE_DAY) / SkyCatalogue.YEAR_DAYS)
+	var sun_local := SkyCatalogue.ecliptic_dir(sun_lon)
+	# The moon: new on the 1st of every month, full on the 15th.
+	var age := fposmod(days, SkyCatalogue.MOON_MONTH_DAYS) / SkyCatalogue.MOON_MONTH_DAYS
+	var moon_lon := sun_lon + TAU * age
+	var moon_lat := deg_to_rad(SkyCatalogue.MOON_TILT_DEG) * sin(moon_lon - days * TAU / (SkyCatalogue.YEAR_DAYS * 1.5))
+	var moon_local := SkyCatalogue.ecliptic_dir(moon_lon, moon_lat)
+	moon_lit_fraction = 0.5 * (1.0 - cos(TAU * age))
+	var wanderer_lon := TAU * days / (SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS) + 1.2
+	var wanderer_local := SkyCatalogue.ecliptic_dir(wanderer_lon, deg_to_rad(1.5))
+
+	# Turn the sky so the sun's hour angle is the clock's: noon at 0.5.
+	var hour_angle := TAU * (time_of_day - 0.5)
+	var sun_ra := atan2(sun_local.y, sun_local.x)
+	_star_basis = _sky_frame(hour_angle + sun_ra)
+	sun_dir = (_star_basis * sun_local).normalized()
+	moon_dir = (_star_basis * moon_local).normalized()
+	wanderer_dir = (_star_basis * wanderer_local).normalized()
+
+# The star frame in the world at sidereal angle `theta`: its columns are the
+# world directions of RA 0, RA 90 and the celestial pole, which stands over
+# the north horizon at the zone's latitude (north is -Z, east +X).
+func _sky_frame(theta: float) -> Basis:
+	var lat := deg_to_rad(SkyCatalogue.LATITUDE_DEG)
+	var east := Vector3.RIGHT
+	var pole := Vector3(0.0, sin(lat), -cos(lat))
+	var meridian := Vector3(0.0, cos(lat), sin(lat))  # the equator's highest point, over the south horizon
+	var x := cos(theta) * meridian - sin(theta) * east
+	var y := sin(theta) * meridian + cos(theta) * east
+	return Basis(x, y, pole)
+
+# Points a directional light so it shines from `toward` (a body's direction).
+func _orient(light: DirectionalLight3D, toward: Vector3) -> void:
+	var up := Vector3.UP if absf(toward.y) < 0.99 else Vector3.BACK
+	light.global_transform.basis = Basis.looking_at(-toward, up)
+
+# The sky table blended at `elev` degrees.
+func _sky_row(elev: float) -> Array:
+	var rows := SKY_TABLE
+	if elev <= rows[0][0]:
+		return rows[0]
+	for i in range(1, rows.size()):
+		if elev <= rows[i][0]:
+			var a: Array = rows[i - 1]
+			var b: Array = rows[i]
+			var t := smoothstep(a[0], b[0], elev)
+			var out := [elev]
+			for k in range(1, a.size()):
+				if a[k] is Color:
+					out.append((a[k] as Color).lerp(b[k], t))
+				else:
+					out.append(lerpf(a[k], b[k], t))
+			return out
+	return rows[rows.size() - 1]
 
 func night_factor() -> float:
 	var hour := time_of_day * 24.0
@@ -181,12 +329,3 @@ func night_factor() -> float:
 	if hour > NIGHT_START_HOUR - TWILIGHT_HOURS:
 		return smoothstep(NIGHT_START_HOUR - TWILIGHT_HOURS, NIGHT_START_HOUR, hour)
 	return 0.0
-
-func _dawn_dusk_factor() -> float:
-	var hour := time_of_day * 24.0
-	var dawn  := 1.0 - clampf(abs(hour - 6.5) / 1.5, 0.0, 1.0)
-	var dusk  := 1.0 - clampf(abs(hour - 19.5) / 1.5, 0.0, 1.0)
-	return maxf(dawn, dusk)
-
-func _lerp_dn(day_color: Color, night_color: Color, t: float) -> Color:
-	return day_color.lerp(night_color, t)

@@ -1,0 +1,267 @@
+shader_type sky;
+
+// The sky of Project Dawn: a gradient keyed to the sun's height, a sun disc,
+// one moon whose phase falls out of where it stands against the sun, a star
+// field that turns about the celestial pole, a few named stars, a band of
+// faint stars across the sky, a wandering planet and a layer of clouds.
+//
+// Nothing here reads TIME: autoloads/time_of_day.gd computes every direction
+// and colour from the server's clock and pushes them as uniforms at a few
+// hertz (see SKY_PUSH_HZ there), so every player sees the same sky and the
+// ambient light is not re-made every frame. Directions are world unit
+// vectors pointing FROM the viewer TOWARD the body (north is -Z, east +X).
+
+// Sky colours, chosen by the sun's height (time_of_day.gd's colour table).
+uniform vec3 zenith_color : source_color = vec3(0.24, 0.42, 0.78);
+uniform vec3 horizon_color : source_color = vec3(0.70, 0.78, 0.86);
+uniform vec3 ground_color : source_color = vec3(0.30, 0.27, 0.22);
+uniform vec3 glow_color : source_color = vec3(1.0, 0.75, 0.45);  // the light round the sun, strongest at dawn and dusk
+uniform float glow_strength = 0.4;
+uniform float sky_energy = 1.0;
+
+// The sun.
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.85);
+uniform float sun_size_deg = 1.6;     // angular radius of the disc
+
+// The moon.
+uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
+uniform float moon_size_deg = 2.4;    // stylised: about nine times the real moon
+uniform vec3 moon_color : source_color = vec3(0.92, 0.93, 1.0);
+uniform float moon_dark_side = 0.02;  // how much of the unlit side shows
+uniform float moon_brightness = 0.0;  // how much light the moon throws: its lit fraction, while it is up
+
+// The night sky. star_basis turns a world direction into the stars' own
+// frame (its transpose turns it back): the celestial sphere, turned about
+// the pole once a sidereal day.
+uniform mat3 star_basis = mat3(1.0);
+uniform float star_visibility = 0.0;  // 0 by day, 1 in full night
+uniform float star_density = 110.0;   // grid cells across a radian; more cells, more stars
+uniform vec4 named_stars[32];         // xyz: direction in the star frame; w: brightness (0 = unused)
+uniform vec4 named_star_colors[32] : source_color;
+uniform vec3 band_axis = vec3(0.35, 0.55, 0.76);  // pole of the faint band of stars, in the star frame
+uniform vec3 wanderer_dir = vec3(0.0, -1.0, 0.0);  // the planet, world space
+uniform vec3 wanderer_color : source_color = vec3(1.0, 0.72, 0.55);
+uniform float wanderer_brightness = 1.6;
+
+// Clouds.
+uniform float cloud_cover = 0.45;     // 0 clear to 1 overcast
+uniform vec2 cloud_offset = vec2(0.0);
+uniform vec3 cloud_lit_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 cloud_shade_color : source_color = vec3(0.62, 0.66, 0.74);
+
+// "The sky is wrong" (docs/design/sky_and_solar_system.md): 0 is the sky as
+// it is, 1 the sky as the Architects' notation charts it.
+uniform float wrongness = 0.0;
+uniform mat3 wrong_basis = mat3(1.0);
+
+float hash13(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+vec3 hash33(vec3 p) {
+	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+	return fract(sin(p) * 43758.5453123);
+}
+
+float vnoise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = hash13(vec3(i, 1.7));
+	float b = hash13(vec3(i + vec2(1.0, 0.0), 1.7));
+	float c = hash13(vec3(i + vec2(0.0, 1.0), 1.7));
+	float d = hash13(vec3(i + vec2(1.0, 1.0), 1.7));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float vnoise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	vec3 u = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(mix(hash13(i), hash13(i + vec3(1, 0, 0)), u.x), mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), u.x), u.y),
+		mix(mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), u.x), mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), u.x), u.y),
+		u.z);
+}
+
+float fbm2(vec2 p) {
+	float s = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		s += a * vnoise2(p);
+		p = p * 2.03 + vec2(17.1, 9.3);
+		a *= 0.5;
+	}
+	return s;
+}
+
+// The colour of one star: blue-white to orange, from a random number.
+vec3 star_tint(float r) {
+	return mix(vec3(0.70, 0.80, 1.0), vec3(1.0, 0.78, 0.55), r);
+}
+
+// The faint field: at most one star per cell of a grid round the sphere (a
+// cell is a cube of the 3D grid the unit sphere passes through, so cells are
+// evenly spread with no seam at any pole). A star is drawn a pixel or two
+// across whatever the field of view: `px` is the angle one pixel spans.
+vec3 star_field(vec3 d, float px) {
+	vec3 p = d * star_density;
+	vec3 base = floor(p - 0.5);
+	vec3 col = vec3(0.0);
+	for (int z = 0; z <= 1; z++) {
+		for (int y = 0; y <= 1; y++) {
+			for (int x = 0; x <= 1; x++) {
+				vec3 c = base + vec3(float(x), float(y), float(z));
+				vec3 rnd = hash33(c);
+				if (rnd.x < 0.93) {
+					continue;  // most cells hold no star
+				}
+				vec3 star = normalize(c + rnd.yzx);
+				float ang = acos(clamp(dot(star, d), -1.0, 1.0));
+				float mag = pow(fract(rnd.y * 7.31), 5.0);  // a few bright, many faint
+				float size = px * (0.6 + 1.3 * mag);
+				float core = smoothstep(size, 0.0, ang);
+				col += star_tint(rnd.z) * core * (0.25 + 2.2 * mag);
+			}
+		}
+	}
+	return col;
+}
+
+// The band of faint stars across the sky, a great circle about band_axis
+// broken up by noise so it reads as clouds of stars, not a stripe.
+vec3 star_band(vec3 d) {
+	float off = dot(d, normalize(band_axis));
+	float band = exp(-off * off / 0.018);
+	float n = vnoise3(d * 9.0) * 0.6 + vnoise3(d * 23.0) * 0.4;
+	float dust = smoothstep(0.35, 0.8, vnoise3(d * 15.0 + 3.0));  // dark lanes
+	return vec3(0.55, 0.58, 0.75) * band * (0.03 + 0.07 * n) * (1.0 - 0.6 * dust * band);
+}
+
+// The named stars: a short authored list, so a constellation is the same
+// shape for every player and can be moved by an event.
+vec3 named(vec3 d, float px_global) {
+	vec3 col = vec3(0.0);
+	for (int i = 0; i < 32; i++) {
+		float b = named_stars[i].w;
+		if (b <= 0.0) {
+			continue;
+		}
+		float ang = acos(clamp(dot(normalize(named_stars[i].xyz), d), -1.0, 1.0));
+		float r = max(0.0016 * (0.6 + 0.5 * b), px_global * 1.6);
+		float core = smoothstep(r, 0.0, ang);
+		float halo = exp(-ang / (r * 2.2)) * 0.25;
+		col += named_star_colors[i].rgb * (core * 2.2 + halo) * b;
+	}
+	return col;
+}
+
+// Moon surface pattern: dark seas on a pale ground, fixed to the moon so it
+// always shows the same face, as ours does.
+float moon_albedo(vec3 n) {
+	float seas = smoothstep(0.42, 0.6, vnoise3(n * 2.3 + vec3(4.0, 1.0, 7.0)));
+	float grain = vnoise3(n * 11.0) * 0.12;
+	return 1.0 - 0.45 * seas - grain;
+}
+
+void sky() {
+	vec3 d = normalize(EYEDIR);
+	float up = d.y;
+	vec3 sd = normalize(sun_dir);
+	float sun_up = sd.y;
+
+	// The gradient: horizon to zenith above, a fade to the ground below.
+	float t = pow(clamp(up, 0.0, 1.0), 0.32);
+	vec3 col = mix(horizon_color, zenith_color, t);
+	col = mix(col, ground_color, smoothstep(0.0, -0.08, up));
+
+	// The light round the sun, widest along the horizon when it is low.
+	float to_sun = max(dot(d, sd), 0.0);
+	float near_horizon = 1.0 - clamp(abs(up) * 3.0, 0.0, 1.0);
+	float glow = pow(to_sun, 6.0) * 0.6 + pow(to_sun, 48.0) * 0.8;
+	glow += near_horizon * pow(to_sun, 4.0) * 0.35;
+	col += glow_color * glow * glow_strength;
+	col *= sky_energy;
+
+	if (!AT_CUBEMAP_PASS) {
+		// Everything from here on is drawn only where it is seen, never into
+		// the ambient light the ground takes from the sky.
+		float above = smoothstep(-0.02, 0.06, up);
+		float px = max(length(fwidth(d)), 0.0002);
+		vec3 sd_local = star_basis * d;
+		vec3 wrong_local = wrong_basis * d;
+		vec3 night = vec3(0.0);
+		if (star_visibility > 0.001 && up > -0.05) {
+			vec3 now_sky = star_field(sd_local, px) + star_band(sd_local) + named(sd_local, px);
+			if (wrongness > 0.001) {
+				vec3 wrong_sky = star_field(wrong_local, px) + star_band(wrong_local) + named(wrong_local, px);
+				now_sky = mix(now_sky, wrong_sky * vec3(1.0, 0.85, 1.15), wrongness);
+			}
+			// Stars sink into the haze near the horizon.
+			night += now_sky * star_visibility * smoothstep(0.0, 0.25, up);
+		}
+
+		// The planet: a steady point, no twinkle, a little warmer than a star.
+		vec3 wd = normalize(wanderer_dir);
+		float wang = acos(clamp(dot(wd, d), -1.0, 1.0));
+		night += wanderer_color * smoothstep(0.0028, 0.0, wang) * wanderer_brightness * max(star_visibility, 0.15 * (1.0 - sky_energy));
+
+		// The moon: a sphere lit by the sun. The phase is not stored anywhere;
+		// it is how much of the lit half faces the viewer.
+		vec3 md = normalize(moon_dir);
+		float mr = radians(moon_size_deg);
+		float mang = acos(clamp(dot(md, d), -1.0, 1.0));
+		float moon_mask = 0.0;
+		vec3 moon_col = vec3(0.0);
+		if (mang < mr * 1.02) {
+			vec3 right = normalize(cross(md, vec3(0.0, 1.0, 0.0001)));
+			vec3 mup = cross(right, md);
+			vec2 q = vec2(dot(d, right), dot(d, mup)) / sin(mr);
+			float r2 = dot(q, q);
+			moon_mask = smoothstep(1.0, 0.94, sqrt(r2));
+			vec3 n = normalize(q.x * right + q.y * mup - sqrt(max(1.0 - r2, 0.0)) * md);
+			float lit = smoothstep(-0.06, 0.12, dot(n, sd));
+			// The face is fixed to the moon's own frame, not the screen.
+			vec3 face = vec3(dot(n, right), dot(n, mup), dot(n, -md));
+			float alb = moon_albedo(face);
+			moon_col = moon_color * alb * (lit * 1.05 + moon_dark_side);
+		}
+		// A soft halo when the moon is bright, mostly at night.
+		float moon_halo = exp(-mang / (mr * 1.6)) * 0.08 * star_visibility;
+
+		col = col + night * above * (1.0 - moon_mask);
+		col = mix(col, col * 0.1 + moon_col, moon_mask * above);
+		col += moon_color * moon_halo * above;
+
+		// The sun disc, under the clouds.
+		float sr = radians(sun_size_deg);
+		float sang = acos(clamp(dot(sd, d), -1.0, 1.0));
+		float disc = smoothstep(sr, sr * 0.82, sang) * smoothstep(-0.03, 0.01, up);
+		col += sun_color * disc * 6.0 * smoothstep(-0.12, 0.0, sun_up);
+
+		// Clouds: one layer on a flat ceiling, drawn over the stars and the
+		// moon and the sun, lit by the sun's colour by day and the sky's by night.
+		if (up > 0.0 && cloud_cover > 0.001) {
+			vec2 uv = d.xz / (up + 0.12) * 0.55 + cloud_offset;
+			float n = fbm2(uv * 1.6);
+			float c = smoothstep(1.0 - cloud_cover, 1.0 - cloud_cover + 0.28, n);
+			// Two bands of shade give the flat, painted look of the scenery.
+			float shade = smoothstep(0.0, 0.18, fbm2(uv * 1.6 + vec2(0.06, 0.04)) - n + 0.07);
+			// By day the sun lights them; by night only the sky and the moon do,
+			// so a cloud at night is a dark shape across the stars.
+			float day_light = smoothstep(-0.10, 0.12, sun_up);
+			vec3 day_col = mix(cloud_shade_color, cloud_lit_color, shade) * mix(vec3(1.0), sun_color, 0.5);
+			vec3 night_col = (zenith_color * 1.4 + horizon_color * 0.8) * mix(0.6, 1.0, shade)
+				+ moon_color * moon_brightness * 0.06 * mix(0.5, 1.0, shade);
+			vec3 lit_col = mix(night_col, day_col, day_light) * sky_energy;
+			lit_col += glow_color * pow(to_sun, 8.0) * 0.6 * glow_strength;
+			float fade = smoothstep(0.0, 0.18, up);
+			col = mix(col, lit_col, c * fade * 0.92);
+		}
+	}
+
+	COLOR = col;
+}

@@ -12,7 +12,10 @@ extends SceneTree
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome town_square
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
-# light). With no shot names every viewpoint in SHOTS is taken. A shot is
+# light). day=<n> shows the sky of day n (the moon's phase and the season;
+# day 14 is a full moon, day 0 a new one, day 314 the winter solstice),
+# wrong=<0..1> moves the stars toward the Architects' sky, fov=<deg> widens
+# the camera for sky shots, look=moon|sun|wanderer aims at that body. With no shot names every viewpoint in SHOTS is taken. A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
 # eye heights are metres above what is on top there: a water's surface, or the
 # ground where there is none (a negative height is under the surface or the
@@ -31,6 +34,10 @@ const SETTLE_FRAMES := 12
 # shot taken sooner is lit by the wrong sky: a night came out far too bright.
 const SKY_SETTLE_FRAMES := 48
 const RACE_ARG := "race="
+const DAY_ARG := "day="      # the day number the sky shows (the moon's phase, the season)
+const WRONG_ARG := "wrong="  # 0 to 1: how far toward the Architects' sky the stars stand
+const FOV_ARG := "fov="      # the camera's field of view in degrees (default 62)
+const LOOK_ARG := "look="    # moon, sun or planet: aim every shot at that body instead of its look-at
 
 const SHOTS := [
 	# The four composition sketches.
@@ -90,6 +97,10 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var hour := 17.0
 	var race := ""
+	var day := -1.0
+	var wrong := 0.0
+	var fov := 62.0
+	var look_body := ""
 	var wanted: Array[String] = []
 	var shots: Array = SHOTS.duplicate()
 	for i in range(1, args.size()):
@@ -97,6 +108,14 @@ func _run() -> void:
 			hour = float(args[i])
 		elif args[i].begins_with(RACE_ARG):
 			race = args[i].substr(RACE_ARG.length())
+		elif args[i].begins_with(DAY_ARG):
+			day = float(args[i].substr(DAY_ARG.length()))
+		elif args[i].begins_with(WRONG_ARG):
+			wrong = float(args[i].substr(WRONG_ARG.length()))
+		elif args[i].begins_with(LOOK_ARG):
+			look_body = args[i].substr(LOOK_ARG.length())
+		elif args[i].begins_with(FOV_ARG):
+			fov = float(args[i].substr(FOV_ARG.length()))
 		elif args[i].contains(":"):
 			# A viewpoint of the caller's own: "x,y,z:x,y,z" (eye, then look-at).
 			var ends: PackedStringArray = args[i].split(":")
@@ -124,7 +143,7 @@ func _run() -> void:
 	current_scene = world
 	var camera := Camera3D.new()
 	camera.far = 9000.0
-	camera.fov = 62.0
+	camera.fov = fov
 	root.add_child(camera)
 	camera.make_current()
 	await process_frame
@@ -134,6 +153,9 @@ func _run() -> void:
 	if clock != null:
 		clock.paused = true
 		clock.time_of_day = hour / 24.0
+		if "day_override" in clock:
+			clock.day_override = day
+			clock.wrongness = wrong
 		clock._find_world_nodes()
 		clock._apply()
 	# Night vision: the brightness and tint the game adds for the player's race.
@@ -156,6 +178,8 @@ func _run() -> void:
 		if terrain != null:
 			eye.y += _top_at(terrain, eye)
 			target.y += _top_at(terrain, target)
+		if look_body != "" and clock != null and (look_body + "_dir") in clock:
+			target = eye + (clock.get(look_body + "_dir") as Vector3) * 100.0
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)

@@ -16,16 +16,13 @@
 [ext_resource type="Script" path="res://scripts/zone/zone_grass.gd" id="16_grass"]
 [ext_resource type="Script" path="res://scripts/zone/zone_readables.gd" id="17_readables"]
 [ext_resource type="Script" path="res://scripts/zone/zone_water.gd" id="18_water"]
+[ext_resource type="Shader" path="res://assets/materials/sky.gdshader" id="19_sky"]
 
-[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_1"]
-rayleigh_color = Color(0.35, 0.48, 0.62, 1)
-mie_eccentricity = 0.9
-mie_color = Color(0.98, 0.82, 0.52, 1)
-turbidity = 3.5
-ground_color = Color(0.42, 0.34, 0.18, 1)
+[sub_resource type="ShaderMaterial" id="SkyShaderMaterial_1"]
+shader = ExtResource("19_sky")
 
 [sub_resource type="Sky" id="Sky_1"]
-sky_material = SubResource("PhysicalSkyMaterial_1")
+sky_material = SubResource("SkyShaderMaterial_1")
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 2
@@ -42,7 +39,7 @@ fog_light_color = Color(0.88, 0.76, 0.52, 1)
 fog_sun_scatter = 0.5
 fog_density = 0.0004
 fog_aerial_perspective = 0.7
-fog_sky_affect = 0.4
+fog_sky_affect = 0.1
 adjustment_enabled = true
 adjustment_contrast = 1.08
 adjustment_saturation = 0.95
