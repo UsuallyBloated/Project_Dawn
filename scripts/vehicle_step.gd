@@ -352,8 +352,9 @@ static func water_under(world: World, kind: Dictionary, pos: Vector3, yaw: float
 
 # Where a boat rides at `pos`'s place heading `yaw`, when it may be there:
 # [position], its base the kind's draft under the surface of the water its
-# hull lies on and no solid in it from its base to its top; an empty array
-# where no boat lies. The server's `afloat_at`.
+# hull lies on, no solid in it from its base to its top, and none in the way
+# of a swimmer at the surface there (a boat goes nowhere a swimmer could
+# not); an empty array where no boat lies. The server's `afloat_at`.
 static func afloat_at(world: World, kind: Dictionary, pos: Vector3, yaw: float) -> Array:
 	var level := water_under(world, kind, pos, yaw)
 	if level == -INF:
@@ -361,7 +362,24 @@ static func afloat_at(world: World, kind: Dictionary, pos: Vector3, yaw: float) 
 	var riding := Vector3(pos.x, level - float(kind["draft"]), pos.z)
 	if not hull_clear_of_solids(world, kind, riding, yaw):
 		return []
+	if not _clear_for_a_swimmer(world, kind, riding, yaw, level):
+		return []
 	return [riding]
+
+
+# Whether nothing a swimmer at the surface meets (its feet FLOAT_DRAFT under
+# `level`, in the air) stands in any of the hull's circles. The server's
+# `clear_for_a_swimmer`.
+static func _clear_for_a_swimmer(world: World, kind: Dictionary, pos: Vector3, yaw: float,
+		level: float) -> bool:
+	if world.obstacles == null:
+		return true
+	var feet := level - ZoneLayout.FLOAT_DRAFT
+	for c in kind["hull"]:
+		var at := VehicleDefinitions.to_world(pos, yaw, c[0], c[1])
+		if not world.obstacles.is_free_at(at, float(c[2]), Vector2(feet, 0.0)):
+			return false
+	return true
 
 
 # One candidate of a boat's step: the hull moved by (dx, dz) and turned by
