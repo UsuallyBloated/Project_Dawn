@@ -4347,6 +4347,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   first start `13d83f0` is refused at login); then `coldrun_town_checklist.md`. Also left: the
   planner regenerated and republished, and `feat/public-hosting` takes the deploy branch in again
   with its own minimum moved above 0.9.0.
+  **DEPLOYED 2026-12-17 22:52 UTC** (R720 boot line `build="9a5023a" min_client=0.9.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf
+  obstacles=48423 prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife
+  roamers=on slots=78 animals=96`, 4 corpses loaded, nobody online at the stop, `saved=0
+  unsaved=0`, `ledger check mismatches=0`). The zip to send is `00daaf6`; `13d83f0` is refused
+  at login from now on. `coldrun_town_checklist.md` is runnable.
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.

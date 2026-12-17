@@ -90,10 +90,15 @@ ready."
   prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife roamers=on slots=78
   animals=96`, `ledger check mismatches=0`.
 
+## Deployed
+
+2026-12-17 22:52 UTC, by the user. R720 boot line `build="9a5023a" min_client=0.9.0
+dev_cmds=false roamers=on`, terrain hash `842fd9fb6caf`, obstacles 48,423 prisms, hash
+`e0ef54aed177`, `wandering wildlife roamers=on slots=78 animals=96`, 4 corpses loaded, the stop
+clean (`saved=0 unsaved=0`), `ledger check mismatches=0`. The zip to send is `00daaf6`.
+
 ## Left
 
-The R720 redeploy and the zip to every tester in the same hour (from the new server's first
-start `13d83f0` is refused at login; until it, the new zip draws Coldrun where the old server has
-open shore). No migration and no SQL. Then `coldrun_town_checklist.md`. The planner regenerated
+The zip to every tester. Then `coldrun_town_checklist.md`. The planner regenerated
 and republished. `feat/public-hosting` takes the deploy branch in again and moves its own
 minimum above 0.9.0.
