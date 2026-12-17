@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beefcr5ykpgh1"
-path="res://.godot/imported/PD_Logo_discord_icon.png-c054d1da47232fa43c6266b0c627d958.ctex"
+path="res://.godot/imported/PD_Logo_discord_icon.png-3e7075986ca1f794489a2d7d4dcd0836.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/design/PD_Logo_discord_icon.png"
-dest_files=["res://.godot/imported/PD_Logo_discord_icon.png-c054d1da47232fa43c6266b0c627d958.ctex"]
+source_file="res://assets/ui/PD_Logo_discord_icon.png"
+dest_files=["res://.godot/imported/PD_Logo_discord_icon.png-3e7075986ca1f794489a2d7d4dcd0836.ctex"]
 
 [params]
 
