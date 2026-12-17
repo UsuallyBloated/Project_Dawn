@@ -5577,6 +5577,29 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
   mountains, buildings or rocks; the sun's disc, its glow or its light) is the first thing to
   find out, with a render from `tools/shoot_zone.gd` at a low sun.
+  **A likely cause, found 2026-12-16 by the sky work (not confirmed against the report):** the
+  sun's light fades by the HOUR (`night_factor`: full strength until 19:00 and from 05:00), while
+  the sun sets at 18:00, so from 18:00 to about 20:00 and 04:00 to 06:00 it lights the hills and
+  walls from under the ground. The sky prototype (entry below) fades it by its own height.
+- [ ] **A sky and a solar system** *(user, 2026-12-16: "Our game needs a solar system and a sky
+  box. I bet you could do it. Read this project lore as a point of reference!", "Maybe we can
+  find out how most games make them")*. **Researched, designed and PROTOTYPED 2026-12-16 (night,
+  unattended) on `feat/sky`, client only, local** (client `232236d`, worktree
+  `F:\Projects\Project_Dawn-sky`; nothing merged, pushed or exported; no server or wire change).
+  Design and research: `docs/design/sky_and_solar_system.md` (on the branch), ten decisions
+  waiting on the user (its section 7). Renders: `F:\Projects\terrain_sample_renders\sky_v4`
+  (seventeen shots) against today's sky in `sky_before`. How games do it: EverQuest's two panning
+  dome layers and compiled horizon/zenith gradients, WoW's time-keyed light tables, Morrowind's
+  layered domes; the prototype is the modern form of the same, one sky shader
+  (`assets/materials/sky.gdshader`) replacing `PhysicalSkyMaterial`: a gradient keyed to the
+  sun's height, the sun, one moon lit by the sun so its phases fall out of its orbit (full on the
+  15th of every month), a star field, 28 named stars in proposed constellations tied to the four
+  deities (`data/sky_catalogue.gd`), a band of stars, a wandering planet on a seven-year lap (the
+  Architect Alignment), clouds, and "the sky is wrong" (the stars where the Architects charted
+  them, by precession). The zone gains a latitude (40 degrees) and seasons; the sun's light fades
+  by its height. The day number comes from the wall clock aligned to the server's hour, no wire
+  change. Night costs about 0.17 ms a frame more on the dev machine, day a little less. All 26
+  client checks pass on the branch. Waits on the user's eye and calls.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
