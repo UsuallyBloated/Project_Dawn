@@ -366,7 +366,7 @@ id = "o6"
 week = "w1"
 lane = "operate"
 day = "any evening this week, the sooner the better"
-what = "The coast lands on the R720: stop, copy, start at server 30c4783, and the zip 25ada02 to every tester the same hour (the 6d5fabb zip is refused at login from the restart). No migration, no SQL."
+what = "The coast lands on the R720: stop, copy, start at server 30c4783, and the zip to every tester the same hour (the 6d5fabb zip is refused at login from the restart); since the ripples, the zip to send is 13d83f0. No migration, no SQL."
 who = "the user over SSH and for sending"
 hours = 0.75
 needs = ["everyone logged out", "the R720 over SSH"]
@@ -379,12 +379,14 @@ id = "v11"
 week = "w2"
 lane = "verify"
 day = "after the coast lands, beside part E"
-what = "The coast sheet: the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon; one seat for all but its two-seat section."
-who = "user at a desk"
-checklist = "coast_and_ocean_checklist.md"
+what = "Part E's coast section (E11; the coast sheet's rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet's one two-seat row is in F5."
+who = "user at a desk, a GM account"
+checklist = "door_master_checklist.md"
+sections = ["E11."]
 waits_on = ["o6"]
+milestone = "m3"
 todo = "A coastline and an ocean"
-done_when = "Every row of the coast sheet marked."
+done_when = "Every row of E11 marked."
 
 [[row]]
 id = "b2"

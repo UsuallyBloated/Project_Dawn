@@ -1,5 +1,7 @@
 # Coast and Ocean Playtest Checklist — 2026-12-15
 
+> **Triage 2026-12-16 (the door plan).** Two rows retired, both covered by part E of the master on this same build (the lakes and rivers in E4 and E10; the rest of the zone in E5 to E10). Every row still open is in `door_master_checklist.md` under the tag CO.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The zone's south-west corner is now a sea, the Sundered Bay (docs/design/coast_and_ocean.md):
 a sandy beach along the basin's southern edge with rocky headlands either side, a new river
 (the Mere Outflow) from the Town Mere down to the bay, deep water past an open sea line where a
@@ -87,12 +89,12 @@ bar change is the server's `BreathUpdate`.
   alone (no bar on your screen). notes:
 
 ## 8 — Regression
-- [ ] **The lakes, the Coldrun and the Eastrun** → swimming, air and the rivers' currents as
-  before. notes:
+- [-] **The lakes, the Coldrun and the Eastrun** → swimming, air and the rivers' currents as
+  before. notes: triage 2026-12-16: covered by part E of the master on this build (E4 and E10 for the waters, E5 to E10 for the zone).
 - [ ] **Falls into the bay** (GM fling over deep water) → a fall into 2 m or more of water costs
   nothing. notes:
-- [ ] **The rest of the zone** → the town, the camps, the Great Tor and the bridges unchanged.
-  notes:
+- [-] **The rest of the zone** → the town, the camps, the Great Tor and the bridges unchanged.
+  notes: triage 2026-12-16: covered by part E of the master on this build (E4 and E10 for the waters, E5 to E10 for the zone).
 
 ## 9. The water's ripples (added 2026-12-16)
 The ripples were rebuilt so they never repeat and fade cleanly with distance (client only, the

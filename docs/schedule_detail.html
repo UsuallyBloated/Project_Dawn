@@ -134,10 +134,10 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Wed Dec 16<span class="stat-sub">repo 13d83f0</span></div></div>
-<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">486 rows<span class="stat-sub">scheduled, in 4 checklist(s); 71 in two-seat sections</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Wed Dec 16<span class="stat-sub">repo 1be23eb</span></div></div>
+<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">479 rows<span class="stat-sub">scheduled, in 3 checklist(s); 70 in two-seat sections</span></div></div>
 <div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">10.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
-<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">64 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
+<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">63.5 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
 <div class="rule-note"><p><b>This page carries no status.</b> It says what happens, who does it, what it needs, how long it takes, what it waits on, and where the result gets written down. Whether a row passed lives in the checklist it names or in the To-Do entry it names, never here. The open-row counts are the size of the sitting still to run, read from the checklist files when this page was generated. They are not a verdict.</p></div>
 </header>
@@ -255,7 +255,7 @@
 <tr>
 <td class="id">o6</td>
 <td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening this week, the sooner the better</span>The coast lands on the R720: stop, copy, start at server 30c4783, and the zip 25ada02 to every tester the same hour (the 6d5fabb zip is refused at login from the restart). No migration, no SQL.</td>
+<td class="what"><span class="day">any evening this week, the sooner the better</span>The coast lands on the R720: stop, copy, start at server 30c4783, and the zip to every tester the same hour (the 6d5fabb zip is refused at login from the restart); since the ripples, the zip to send is 13d83f0. No migration, no SQL.</td>
 <td>the user over SSH and for sending</td>
 <td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
 <td class="time">0.75 h</td>
@@ -267,7 +267,7 @@
 <td><span class="chip verify">Verify</span><span class="chip ms">Town services and casters played</span></td>
 <td class="what"><span class="day">Tue Dec 15 to Wed Dec 16</span>Parts A and B of the master sheet: setup, then one seat in town: windows and chat, the bank and the vault, food and water.</td>
 <td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 59 rows to run</li></ul></td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 60 rows to run</li></ul></td>
 <td class="time">6 h</td>
 <td class="id">o1</td>
 <td class="done">Every row of parts A and B marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
@@ -287,7 +287,7 @@
 <section>
 <h2><span class="week-head"><span>Melee and the first half of the world</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
 <p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting.</p>
-<div class="week-meta"><span>the user's time: 16 h</span><span>Claude build days: 1.5</span></div>
+<div class="week-meta"><span>the user's time: 15.5 h</span><span>Claude build days: 1.5</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -352,20 +352,20 @@
 </tr>
 <tr>
 <td class="id">v11</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the coast lands, beside part E</span>The coast sheet: the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea&#x27;s fatigue and the way back, a creature held at the waterline, a death at sea, the horizon; one seat for all but its two-seat section.</td>
-<td>user at a desk</td>
-<td class="needs"><ul><li>checklist coast_and_ocean_checklist.md: 34 rows to run, 2 of them in a two-seat section</li></ul></td>
-<td class="time">3.5 h</td>
+<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
+<td class="what"><span class="day">after the coast lands, beside part E</span>Part E&#x27;s coast section (E11; the coast sheet&#x27;s rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea&#x27;s fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet&#x27;s one two-seat row is in F5.</td>
+<td>user at a desk, a GM account</td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 27 rows to run</li></ul></td>
+<td class="time">3 h</td>
 <td class="id">o6</td>
-<td class="done">Every row of the coast sheet marked.<span class="ref">checklist: <a href="playtest_notes/coast_and_ocean_checklist.md"><code>coast_and_ocean_checklist.md</code></a></span><span class="ref">To-Do entry: <code>A coastline and an ocean</code></span></td>
+<td class="done">Every row of E11 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span><span class="ref">To-Do entry: <code>A coastline and an ocean</code></span></td>
 </tr>
 </tbody></table></div>
 </section>
 <section>
 <h2><span class="week-head"><span>The town, the rest of the world and the record</span><span class="when">W3 &middot; December 28 to January 3</span></span></h2>
 <p class="lede">The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator&#x27;s checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; the Gnome animation and public hosting are merged onto the frozen build and checked together.</p>
-<div class="week-meta"><span>the user's time: 14.5 h</span><span>Claude build days: 3</span></div>
+<div class="week-meta"><span>the user's time: 14 h</span><span>Claude build days: 3</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -423,8 +423,8 @@
 <td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
 <td class="what"><span class="day">Mon Dec 28 to Wed Dec 30, after the town sheet</span>Part E, second half: standing on things and the server&#x27;s jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All, then the Coldrun, the town on its rise, the bridges and the Great Tor (E10).</td>
 <td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 96 rows to run</li></ul></td>
-<td class="time">10 h</td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 94 rows to run</li></ul></td>
+<td class="time">9.5 h</td>
 <td class="id">o5, v1</td>
 <td class="done">Every row of E5 to E10 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
 </tr>
@@ -443,7 +443,7 @@
 <section>
 <h2><span class="week-head"><span>The final zip and two seats</span><span class="when">W4 &middot; January 4 to 10</span></span></h2>
 <p class="lede">Cutover day on Monday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far, the Gnome animation and the secure login. The friends get the zip and an invite code that day and each logs in once during the week, so the network part is settled days before the evening. Part F, the two-seat sheet, and the public hosting sheet run on that zip.</p>
-<div class="week-meta"><span>the user's time: 14 h</span><span>Claude build days: 0.5</span></div>
+<div class="week-meta"><span>the user's time: 14.5 h</span><span>Claude build days: 0.5</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -471,8 +471,8 @@
 <td><span class="chip verify">Verify</span><span class="chip ms">The final zip in every friend&#x27;s hands</span></td>
 <td class="what"><span class="day">Tue Jan 6 to Sat Jan 10</span>Part F: two seats (two-boxing works): groups, tells and the chat line, PvP and binding others, fighting together, seeing each other (with the Gnome animation), the plain account. On the final zip, so what the friends will see is what was played.</td>
 <td>user at a desk, two seats, one on a plain (not GM) account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 65 rows to run, 65 of them in a two-seat section</li></ul></td>
-<td class="time">6.5 h</td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 66 rows to run, 66 of them in a two-seat section</li></ul></td>
+<td class="time">7 h</td>
 <td class="id">o3</td>
 <td class="done">Every row of part F marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
 </tr>
@@ -577,5 +577,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-16 at repo 13d83f0</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-16 at repo 1be23eb</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>
