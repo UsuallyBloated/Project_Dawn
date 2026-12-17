@@ -11,8 +11,8 @@ rough edges are real and the point of this build is to find them.
 > **December 16, 2026 build.** New this time: **the coast**. About a kilometre south-west of
 > the town the land runs down to **the Sundered Bay** (`/loc` about -735, 1000): a sand beach
 > between rocky headlands, with a wreck, upturned boats and driftwood on it. **The Mere
-> Outflow** carries the Town Mere down to the bay. Swim far out and you reach **the open sea**,
-> where you tire: see "You can swim" below. The previous build is refused at login; this one
+> Outflow** carries the Town Mere down to the bay. Swim far out and you reach **the open sea**:
+> see "You can swim" below. The previous build is refused at login; this one
 > is needed.
 >
 > **Mid-December 2026 build.** New then: the town stands on a rise, and **the Coldrun**
@@ -180,7 +180,8 @@ This is the single biggest thing to know before you play.
   Under water a bar shows your air (30 seconds at first; more as your Swimming skill grows,
   which it does by swimming). When the air is gone you drown, a little at first and then
   fast, so come up. Monsters do not follow you into deep water and cannot be hurt from it.
-  A fall into deep water costs nothing. You cannot sit, rest or `/camp` afloat. **The
+  A fall into deep water costs nothing. You can sit afloat or under water to rest (a caster
+  meditates there, and with Enduring Breath under it), and `/camp` there. **The
   Eastrun**, a river east of the town, runs into Coldrun Mere (`/loc` 732, -1160). **The
   Coldrun** runs the length of the zone: from the north door through the Greywood, down a
   gorge on the west side of the pass (the north road runs along its lip; a fall into the gorge
@@ -190,10 +191,8 @@ This is the single biggest thing to know before you play.
   Breath** (Druid 6, Shaman and Enchanter 12, Ranger 20, Beast Master 25) lets you, or a friend
   you cast it on, breathe under water for up to 27 minutes. **The Sundered Bay** is the sea: it
   shelves gently from the beach to about 15 m deep. Far out (south of `/loc` north -1550, or north
-  -1750 toward the bay's eastern end) is **the open sea**, and there you tire: the bar reads
-  **Fatigue** and runs down even with your head above water, and when it is empty you drown just
-  as you would under water. Turn back and it fills again once you are inside the line. Enduring
-  Breath does not help with fatigue. A body that dies in the bay lies on the sea bed below it,
+  -1750 toward the bay's eastern end) is **the open sea**: deep water, and swimming there never
+  tires you; the sea ends at the edge of the map. A body that dies in the bay lies on the sea bed below it,
   no deeper than you can dive to loot it; out in the open sea it can lie deeper.
 - **Other players are drawn as they are**: sitting, crouching, swimming, flying (a GM), or
   lying still when they feign death.

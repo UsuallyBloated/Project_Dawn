@@ -5013,6 +5013,39 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   lockstep check kept the quotes on a quoted key (`"Beast Master" = 25`); fixed. **Not
   built:** the Fish Scales reagent (no reagents exist), the line to bystanders, a worn item
   with the effect.
+  **The open sea tires nobody, a swimmer may sit, and the slowest swim is 40% of a run: BUILT
+  2026-12-17, local on `feat/swim-rules` in both repos, pending the ship and the playtest**
+  (user: "Swimmers don't exhaust in open water. See EQ swimming and monster and memories
+  swimming", then "Allow sitting while swimming. This will allow players to use enduring breath
+  for dungeons. SItting allows casters to regen mana. Follow the slowest swim speed also.";
+  worktrees `F:\Projects\server-swim` and `F:\Projects\Project_Dawn-swim`; session note
+  `session_2026_12_17_swim_rules.md`). Researched first: the EverQuest wikis (Allakhazam, EQ
+  Legends) give swimming a speed and a breath under water and nothing that tires a body at the
+  surface, and EQ's oceans ended at zone walls; the Monsters and Memories wiki and its official
+  patch notes (2 to 82) give speed, breath and currents, no fatigue, "Allow sitting while
+  swimming (and medding in Sunken Resort)" (patch notes 35) and "Raise minimum swimming speed to
+  40% of run speed" (patch notes 4). The coast's fatigue was World of Warcraft's rule. **Server:**
+  the breath bar runs down only with the head under, everywhere; the open sea's outline stays as
+  the far water's mark (corpse depth, where the sea meets the plate) and the plate's hold is the
+  edge; `BreathUpdate.fatigue` is always false and goes at the next protocol bump, so no wire
+  change; Sit is no longer refused in water (the seated body holds its depth, a current still
+  carries it, drowning stands it like any hit, so a camp under water without Enduring Breath
+  ends at the first drowning hit); `SWIM_SPEED_SHARE` 0.35 to 0.40 (70% at skill 200 stays).
+  **Client:** a swimmer sits and stays seated afloat or under (the swim step holds it, a current
+  carries it; any key, Space or Shift stands it); other players and a Gnome's own model see it
+  treading water (the Swimming pose, unchanged); the breath bar has no Fatigue label; the swim
+  share 0.40. **Tests:** server unit `the_open_sea_tires_nobody_with_its_head_out` (seated or
+  not, three breaths afloat, no hurt, a full bar; under water and Enduring Breath as anywhere),
+  the swim speed test pinned at 40, 55 and 70% of a run, `a_walker_swims_the_lake_and_dives_to_its_bed`
+  now sits on the bed and camps, and `a_swimmer_sits_afloat_in_the_open_sea_and_never_tires`
+  (35 s seated far out on the compiled sea, never a short bar or a drowning line, the camp
+  accepted) in place of the five fatigue tests; three planted faults (fatigue back, the sit
+  refused, 35%) each caught; `probe_swimming.gd` sits afloat and holds still,
+  `probe_breath_bar.gd` ignores the old flag. **Not changed:** the pose relay draws a seated
+  swimmer swimming, not sitting (a sit pose afloat would put the head under the surface; a
+  floating-seat clip is the animation work's if wanted). **For the vehicles merge:** the
+  open-sea question is closed: boats cross the open sea like swimmers, and the plate's hold is
+  the edge.
 - [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
@@ -5559,6 +5592,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `coast_and_ocean_checklist.md` section 9. Not timed: the new ripples do more work per pixel,
   so the sheet has a frame-rate row. The side branch and its worktree were removed the same
   evening (user: "yes, push it and remove the branch"), so the worktree path above is history.
+  **The open sea's fatigue REVERSED 2026-12-17 (user: "Swimmers don't exhaust in open water. See
+  EQ swimming and monster and memories swimming"), BUILT on `feat/swim-rules`, local:**
+  decisions 3 and 4 of `coast_and_ocean.md` were World of Warcraft's rule; neither EverQuest nor
+  Monsters and Memories tires a swimmer. The open sea now tires nobody and the plate's hold is
+  the edge (the Water and swimming entry above has the build).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every

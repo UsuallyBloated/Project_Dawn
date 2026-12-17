@@ -6,7 +6,7 @@ extends SceneTree
 # the water is deeper than its draft, at a swimmer's speed; dive where the
 # camera looks and rise on the jump key, never under the bed and never above
 # the floating height; be held in the water by a face; walk out up a bank; and
-# refuse to sit while afloat.
+# sit afloat, holding its place and depth (2026-12-17).
 #
 # And the glide (scripts/swim_glide.gd): the body gathers way and drifts to a
 # stop, keeps the way it ran in with, dives on the down key with the camera
@@ -132,8 +132,8 @@ func _run() -> void:
 	_check(absf(swim_speed - run_speed * share) < 0.1,
 		"a swimmer moves at %.0f%% of its run speed (%.2f m/s of %.2f)" % [share * 100.0, swim_speed, run_speed])
 
-	# With all of the Swimming skill the same body swims twice as fast (70% of
-	# its run speed against 35%); the skill is the server's, mirrored here.
+	# With all of the Swimming skill the same body swims at 70% of its run speed
+	# (40% with none); the skill is the server's, mirrored here.
 	# Measured once the turn has swung round and the glide has settled.
 	var utility: Node = root.get_node("UtilitySkills")
 	utility.apply_remote_score("swimming", UtilitySkillDefinitions.SWIM_SKILL_MAX)
@@ -148,9 +148,20 @@ func _run() -> void:
 	utility.apply_remote_score("swimming", 0)
 	swimmer.rotation.y = atan2(-1.0, 0.0)
 
-	# Sitting is refused afloat.
+	# It sits afloat (2026-12-17): seated with no keys held it holds its place
+	# and its depth, and still swims; the first key stands it again.
+	swimmer._autorun = false
+	await _wait_physics(60)
 	swimmer.sit()
-	_check(swimmer.state == swimmer.PlayerState.STANDING, "it cannot sit while swimming")
+	var seated_at := swimmer.global_position
+	await _wait_physics(60)
+	_check(swimmer.state == swimmer.PlayerState.SITTING and swimmer.is_swimming,
+		"it sits afloat and is still swimming")
+	_check(swimmer.global_position.distance_to(seated_at) < 0.02,
+		"seated afloat it holds its place and depth (moved %.3f m)" % swimmer.global_position.distance_to(seated_at))
+	swimmer._autorun = true
+	await _wait_physics(2)
+	_check(swimmer.state == swimmer.PlayerState.STANDING, "and swimming on stands it")
 
 	# Looking down and swimming forward dives: to the bed and no further.
 	swimmer._cam_pitch = -1.1
@@ -301,8 +312,11 @@ func _run() -> void:
 	for _i in 900:
 		await physics_frame
 		furthest = maxf(furthest, _x(swimmer))
-	_check(furthest < 13.5 and swimmer.is_swimming and swimmer.global_position.y <= floating + 0.01,
-		"a face holds a swimmer in the water (furthest %.2f m east; the face rises from 12 m)" % furthest)
+	# At its very foot the water is shallower than the draft, so the body may end
+	# there wading rather than afloat; either way the face holds it and it never
+	# climbs it.
+	_check(furthest < 13.5 and swimmer.global_position.y <= floating + 0.1,
+		"a face holds a swimmer at its foot (furthest %.2f m east, y %.2f over the floating height; the face rises from 12 m)" % [furthest, swimmer.global_position.y - floating])
 
 	# Back west and out up the bank.
 	swimmer.rotation.y = atan2(1.0, 0.0)

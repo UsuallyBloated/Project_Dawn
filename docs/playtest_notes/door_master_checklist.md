@@ -684,8 +684,9 @@ river. If a row sends you somewhere the river later moves, the row still holds; 
   depth. TS.55 TS.56 TS.57 notes:
 - [ ] **Swim to the Scar's foot; to the south shore and on** → the cliff not climbed from the water;
   you walk out and run at full speed. TS.58 TS.59 notes:
-- [ ] **Afloat: sit, `/camp`; cast on yourself, swing, open the inventory** → "You cannot sit while
-  swimming.", no camp; the rest works as on land. TS.60 TS.61 notes:
+- [ ] **Afloat: sit, `/camp`; cast on yourself, swing, open the inventory** → you sit and hold
+  still afloat, `/camp` counts down (a movement key stands you and ends it); the rest works as
+  on land (sitting in water allowed since 2026-12-17). TS.60 TS.61 notes:
 - [ ] **Walk off the Scar's lip over the deep tarn; Fling 20 m afloat in the middle; Fling 20 m in
   the shallows** → no damage, afloat with a full breath; back into the water unhurt; the landing
   costs 49 (shallow water catches nothing). TS.65 SA.105 TS.66 TS.67 notes:
@@ -1099,19 +1100,18 @@ source sheet's table; the journal anchor is `drowning`.
 - [ ] **Falls into the bay** (GM fling over deep water) → a fall into 2 m or more of water costs
   nothing. CO.94 notes:
 
-*The open sea and fatigue:*
+*The open sea (nothing tires a swimmer since 2026-12-17):*
 
-- [ ] **Swim south past the open sea line** → the breath bar appears even with your head out of
-  the water, labelled `Fatigue`, in its own colour, and runs down. CO.54 notes:
-- [ ] **Stay out** → when it is empty, "You are drowning! You take 10 damage.", then 20, 40...
-  with your head out of the water. CO.56 notes:
-- [ ] **Turn back inside the line** → the bar says `Air` again and fills quickly; no more damage.
+- [ ] **Swim south past the open sea line (`/loc` north -1550) with your head out of the water**
+  → no bar appears and nothing hurts you, however long you stay. CO.54 notes:
+- [ ] **Sit afloat out there for a minute** → you stay seated where you are, treading water;
+  no bar, no damage. CO.56 notes:
+- [ ] **Dive in the open sea** → the Air bar runs down as anywhere; come up and it fills.
   CO.58 notes:
-- [ ] **(A Druid 6+) Enduring Breath in the open sea** → it keeps you breathing under water but
-  does not stop fatigue. CO.60 notes:
-- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge (you will likely
-  be out of fatigue first); nobody swims off the map. CO.62 notes:
-- [ ] **Relog while fatigued** → you come back with the bar where it was, not full. CO.64 notes:
+- [ ] **(A Druid 6+) Enduring Breath in the open sea, under water** → you breathe there as
+  anywhere. CO.60 notes:
+- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge; nobody swims
+  off the map. CO.62 notes:
 
 *Death at sea:*
 
@@ -1313,8 +1313,8 @@ source sheet's table; the journal anchor is `drowning`.
   NP.24 NP.25 NP.26 notes:
 - [ ] **A mob, an NPC and a corpse behind walls; damage numbers in a fight** → hidden; hidden; the
   corpse label hidden; numbers still float over everything. NP.29 NP.30 NP.31 NP.32 notes:
-- [ ] **A swims out past the coast's open sea line while B watches from the beach** → B sees A
-  swimming; A's fatigue is A's alone (no bar on B's screen). CO.88 notes:
+- [ ] **A swims out past the coast's open sea line and sits there while B watches from the
+  beach** → B sees A swimming, then treading water; nobody has a bar. CO.88 notes:
 
 ### F6. The plain account (B never GM)
 

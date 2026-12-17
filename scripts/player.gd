@@ -323,19 +323,13 @@ func _enter_state(new_state: PlayerState) -> void:
 			camera_pivot.position.y = STAND_CAMERA_Y
 	state_changed.emit(state)
 
+# A swimmer sits too, afloat or at any depth (Monsters and Memories allows
+# it; the user, 2026-12-17): a caster meditates in the water, and with
+# Enduring Breath under it. The seated body holds its depth, a current still
+# carries it, and other players see it treading water (the Swimming pose).
 func sit() -> void:
-	if _refuse_sit_in_water():
-		return
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
-
-# Nobody sits in swimming-depth water (the server refuses it with the same
-# line; this is the courtesy that saves the round trip).
-func _refuse_sit_in_water() -> bool:
-	if not is_swimming:
-		return false
-	CombatLog.add_line("You cannot sit while swimming.", CombatLog.MsgType.INFO)
-	return true
 
 func stand() -> void:
 	if state != PlayerState.STANDING:
@@ -479,8 +473,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
 			if state == PlayerState.STANDING:
-				if not _refuse_sit_in_water():
-					_enter_state(PlayerState.SITTING)
+				_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_mouselook"):
@@ -573,10 +566,15 @@ func _physics_process(delta: float) -> void:
 			Input.is_action_pressed("move_left") or
 			Input.is_action_pressed("move_backward") or
 			Input.is_action_pressed("move_right") or
-			Input.is_action_pressed("jump")
+			Input.is_action_pressed("jump") or
+			(is_swimming and Input.is_action_pressed("fly_down"))
 		))
 		if moving:
 			_enter_state(PlayerState.STANDING)
+		elif is_swimming:
+			# Seated in the water: the swim branch below holds it at its depth
+			# with no keys held, and carries it on a current as the server does.
+			_cancel_jump_windup()
 		else:
 			_cancel_jump_windup()
 			velocity = Vector3.ZERO
