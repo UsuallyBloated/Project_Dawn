@@ -237,3 +237,56 @@ Fable allowance ran low; the user: hand off to Opus, or wait for Fable on Monday
    the fixtures and in the soak's 400 voyages; the fuzz hour on the fix; three planted faults
    in the client's helm; every probe; the session index row, the planner and Trello.
 8. **The 60,000-voyage soak on the fix (`3490a25`) ran clean** (ticks: 54000000), after the session's other records were committed.
+
+## Slice 1b: the review and the checks it left (2026-12-16, an Opus session)
+
+The user: "Do it all, thank yoU!", on the list of what was left of 1b that Opus could do (the
+review, the water wall in the fixtures and the soak, the helm's planted faults, every probe, a
+fuzz hour, the records; slice 1c left for Fable). Local on the same branches; nothing pushed,
+merged, exported or deployed. Server `e5247c8` and `fb678f1`; client `b3a487d`, `0d50282` and
+the records commit.
+
+1. **The review** (`/code-review`, high, both repos; each finding and its fix in the design's
+   "The review of slice 1b"). Server, seven: a boat rode over a sunken floor a swimmer at the
+   surface could not pass (now it goes nowhere a swimmer could not: rule A14); older than 1b, a
+   seat was reached through a floor or a roof straight over or under the body (rule A13); a
+   climb out with no room under the boat went to an earlier spot (refused now); the set-down
+   guard's medium; the wedge outside a bend in a rapid was flat (now as steep as its steeper
+   stretch); a diver was told to stand at the water's edge ("Come up to the surface first.");
+   the boats and the coast's open sea (below). Client, five: the helm's heading was corrected
+   back every few Moves under 20 frames a second (the server turns a Move on for every tick
+   until the next arrives, and the helm counted one); the survey's step test and its reasons;
+   three in headers and comments.
+2. **A session in the middle.** The review's first fixes were made and committed by a forked
+   reviewer (server `e5247c8`, client `b3a487d`: the swimmer rule, the boarding rule, the
+   climb-out guard, and the handoff's step 2 for the fixtures) while this session read the
+   same diffs; it stopped part way through the soak's half of step 2, which this session
+   finished. Nothing was lost or done twice; worth knowing that a fork's commits land on the
+   shared branch.
+3. **The water wall, held everywhere.** The fixtures: two shoals sunk in the still waters and
+   60 air cases flown level at a 0.6 m wall of water, of which the wall holds 14 (at least 6
+   asserted). The soak: an air helm's mission at the nearest wall of water within 80 m that it
+   cannot climb in a tick, and a scene (the slow barge summoned under its owner, flown over the
+   lower water, set down and pushed at the wall). The first form of the mission, a third of the
+   time for any air vehicle within 20 m of a step, met the wall too seldom: with the fault
+   planted the 400 voyages still passed, and instrumenting it showed 76 air missions drawn in
+   400 voyages, 11 of them near water with a step. With the scene they fail at voyage 135.
+4. **Planted faults, each caught.** Server: the bend's grade, the diver's line, the swimmer
+   check, the boarding check, the open floor (its unit test, the fixtures and the 400
+   voyages). Client: the ticks owed, the heading band, the current left out of the frame's
+   step and of the speed the bands are measured by, the turn from the heading drawn, the bend's
+   grade. Two of the client's first went uncaught: the probe's server ticked in step with the
+   frames and its river ran at 0.9 m/s, where neither band is needed. The probe now flies a
+   turn at 60, 15 and 10 frames a second against a server on its own clock (its ticks on the
+   frames' edges and half a tick off them) and drifts in the fastest current a river may have
+   (1.3 m/s): never corrected.
+5. **Verified.** Server (`fb678f1`): fmt, clippy, 619 unit and 231 world tests and the rest of
+   the workspace. The 400-voyage soak; the 60,000-voyage soak ran clean (54 million ticks, 3,987 of them a hull pushed at a wall of water it cannot climb; 210 s). Client: all 28
+   checks against the server worktree; every probe once, all 42 passed. Fuzzing, an hour in
+   WSL on `fb678f1`, clean: `vehicle_voyage` 429,838 runs (it stopped at 40,020 on the
+   wall of water the last time), `walk` 2,284,241, `mob_chase` 698,762; no crash, out-of-memory
+   or timeout.
+6. **For the merge** (the handoff's "When it ships"): the coast took `PD_W0034` on the deploy
+   branch, so this branch takes `PD_W0035`; the minimum client goes above 0.7.0, and the
+   hosting branch holds 0.8.0 for itself; **the open sea is the user's call**: nothing here
+   knows the coast's fatigue line, so a merged boat would cross it freely.

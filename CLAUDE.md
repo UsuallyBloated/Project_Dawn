@@ -5405,18 +5405,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   minimum client (rule L4), the protocol line, `feat/public-hosting`'s `intent_class`
   (`Board`, `Disembark` in place of `Dismount`), the deploy branch merged in, the planner
   and the Trello board.
-  **Slice 1b (boats) BUILT 2026-12-15, local on `feat/player-flight` in both repos, unshipped,
-  not yet code-reviewed** (server `05a4647` and `3490a25`, client in the commit that carries
-  this line; no wire change; `vehicles_slice1b_boats_checklist.md`, unrun; the design's "As
-  built: slice 1b"; rule A14). A six-seat Rowboat (deed the Rowboat Oar, 600 c, Elara) that
+  **Slice 1b (boats) BUILT 2026-12-15 and REVIEWED 2026-12-16, local on `feat/player-flight`
+  in both repos, unshipped** (server `05a4647`, `3490a25`, `e5247c8`, `fb678f1`; client
+  `0868555`, `b3a487d`, `0d50282` and the records commit; no wire change;
+  `vehicles_slice1b_boats_checklist.md`, unrun; the design's "As built: slice 1b"; rule A14). A six-seat Rowboat (deed the Rowboat Oar, 600 c, Elara) that
   lies only where all of its hull floats, is carried by the river, is launched at the water's
   edge or from the water and left into the water. Two rule holes found and closed before any
   play (a small fast hull hopping a wall of water on the slant; an air hull lifted over a wall
   of water in one tick, old since 1a, found by the long soak and the fuzzer). **For the user:
   no boat passes any of the three bridges** (a Rowboat needs 2.10 m clear, they give 1.32 to
-  2.07 m), rapids stop boats, an empty boat does not drift. **What is left of 1b, in order:
-  `docs/design/handoff_vehicles_slice1b_finish.md`** (the review, the water-wall rule in the
-  fixtures and the soak, a fuzz hour on the fix), then slice 1c.
+  2.07 m), rapids stop boats, an empty boat does not drift. **The review (2026-12-16, an Opus
+  session; the user: "Do it all"; the design's "The review of slice 1b"):** a boat no longer
+  rides over a sunken wall a swimmer cannot pass (rule A14), a seat is no longer reached
+  through a floor or a roof (rule A13, older than 1b), the helm's heading holds below 20
+  frames a second, a bend in a rapid is as steep as its steeper stretch, a diver is told to
+  come up; the water wall is held by the fixtures and now by the 400-voyage soak (it fails at
+  voyage 135 with the fault planted). 619 unit and 231 world tests, the 60,000-voyage soak,
+  all 28 client checks and 42 probes; eleven faults planted one at a time, each caught; the
+  fuzz hour in the session note. **Left:** slice 1c (Fable); at the merge, the handoff's
+  "When it ships" (the coast took `PD_W0034` on the deploy branch, so this takes `PD_W0035`;
+  the minimum client above 0.7.0, the hosting branch holding 0.8.0); and **the user's call on
+  the coast's open sea: a merged boat would cross its fatigue line freely**.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

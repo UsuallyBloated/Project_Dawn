@@ -9,7 +9,7 @@ is slice 1c and, at the merge, the items under "When it ships".*
 ## Done on 2026-12-16
 
 - **1. Reviewed** (`/code-review`, high, both repos): server `e5247c8` and `fb678f1`, client
-  `b3a487d` and the records commit. Each finding and its fix: `docs/design/vehicles.md`, "The
+  `b3a487d` and `0d50282`, then a records commit. Each finding and its fix: `docs/design/vehicles.md`, "The
   review of slice 1b". Two were real rule holes (a boat over a sunken wall a swimmer cannot
   pass; a seat reached through a floor or a roof, older than 1b), one a real client fault (the
   helm's heading corrected back at low frame rates); the rest smaller.
@@ -21,8 +21,8 @@ is slice 1c and, at the merge, the items under "When it ships".*
 - **3. The fuzz hour on the final commit**: see the session note's section for its numbers.
 - **4. The client's helm**: the three faults written for it, and three more (the ticks owed,
   the heading band, the bend's grade), each fail `probe_vehicles.gd` or `check_vehicle_step.gd`.
-  Two of the three first went uncaught (the current left out of the speed the bands are
-  measured by; the heading band), so the probe gained a server on its own clock and the
+  Two of the six first went uncaught (the current left out of the speed the bands are
+  measured by, and the heading band), so the probe gained a server on its own clock and the
   fastest river at 15 and 10 frames a second, where both bite.
 - **5. Every probe and every check**: see the session note's section.
 - **6. Records**: the session note's section, its index row, the design, the rules (A12 to
