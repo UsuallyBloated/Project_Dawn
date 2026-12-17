@@ -136,7 +136,14 @@ The user, on the renders: "yes, merge it and export the zip".
   `F:\Projects\Project_Dawn-water` were removed the same evening, fully merged (user: "yes, push
   it and remove the branch"), so the worktree path above is history.
 - `feat/public-hosting` merges the deploy branch in again (its convention).
-- Seen at the export, older than this work: Godot imports the planner visualizer's two PNGs
-  (`docs/schedule_visualizer/gnome/gnome_sprites.png`, `map/relief.png`, about 750 KB) and packs
-  them into every build (the coast's `25ada02` carries them too). A `.gdignore` in `docs/` would
-  keep them out. The two `.import` files the export left were deleted; not changed otherwise.
+- Done the same night (user: "add a .gdignore to docs so the images stay out", then "yes, move
+  the logo and add the gdignore"): every build had packed about 0.7 MB from `docs/` (the planner
+  visualizer's two PNGs and its three JSON files, `schedule.json` with the whole plan among
+  them), the coast's `25ada02` and `13d83f0` included. `docs/.gdignore` (empty, as in
+  `tools/art_board/`) now keeps Godot from importing or packing anything there. The exe's icon
+  was the one game file in `docs/`: the export preset names it by id (`uid://beefcr5ykpgh1`),
+  so `PD_Logo_discord_icon.png` moved to `assets/ui/` with its `.import` file and was reimported
+  under the same id. A throwaway export: nothing from `docs/` in the pack, 715,584 bytes smaller,
+  and the `.rsrc` sections (icon and version info) of both exes byte-identical to the `13d83f0`
+  build's. `tools/check_invariants.gd` still reads `docs/reference/invariants.md` (a plain file
+  read, which the `.gdignore` does not stop).

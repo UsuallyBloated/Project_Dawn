@@ -273,7 +273,9 @@ Keep the main model for design, code, and any exploit or verification work.
 - `data/` — game data as GDScript consts (`spell_definitions.gd`, `loot_tables.gd`, etc.)
 - `assets/` — game-ready art/audio imported by Godot (`models/ textures/ materials/ sprites/ fonts/ audio/`)
 - `addons/`, `tools/`, `builds/`
-- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`
+- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`. Its `.gdignore` keeps
+  Godot from importing or packing anything in it (since 2026-12-16), so an image or data file a
+  build needs lives in `assets/` or `data/` (the exe's icon is `assets/ui/PD_Logo_discord_icon.png`).
 - `../Project_Dawn_Source/` — raw source (`.blend`, `.psd`, `.kra`); kept outside the
   project to keep Godot's import DB lean. Export game-ready files into `assets/`.
 
