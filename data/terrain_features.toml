@@ -45,7 +45,7 @@ town_level = 10.0
 
 # --- The town's rise ------------------------------------------------------------
 
-# The town stands on a low rise, town_level over the floor, so the Coldrun can
+# The town stands on a low rise, town_level over sea level, so the Coldrun can
 # run past its west wall lower down and into the Town Mere south-west of it
 # (the town was the lowest ground in the zone, at the floor, where nothing can
 # be dug lower; 2026-12-14). Level out to flat_radius, easing to nothing by
@@ -450,6 +450,43 @@ blend = 30.0
 wobble = 0.15
 keep_above = 8.0
 
+# --- The sea ----------------------------------------------------------------------
+
+# A sea (docs/design/coast_and_ocean.md) is still water over an outline instead
+# of a circle. "bay" is the ground the author shapes as the sea's (flat, x then
+# z of each corner, map coordinates): inside it the ground is the beach and the
+# bed, by its distance from the nearest basin land along the profile
+# ("profile_d" metres from the land, "profile_h" the height there, eased
+# between; the waterline wobbled by shore_wobble over shore_wavelength); past
+# bed_from metres the bed carries bed_noise of noise; inside the open sea
+# (data/zone_layout.gd SEAS "open_sea") it falls open_drop metres deeper over
+# open_run. The land within coast_run metres of the bay is eased down to the
+# dune height at the shore, its scarps and buttes keeping their whole height.
+# The bay counts as inside the walkable edge: the mountains rise from it where
+# the basin does not meet it, the headlands' faces into the water. The water
+# itself is data/zone_layout.gd SEAS (its outline is this bay grown 45 m out)
+# and the server's data/waters.toml.
+
+# The Sundered Bay, in the zone's south-west corner where the mountains stood:
+# a beach along the basin's southern edge, the headlands by the war camp's vale
+# and under the barrow hills, the bay floor about 15 m down, the open sea
+# falling to about 35 m toward the plate's south and west edges.
+[[sea]]
+name = "the Sundered Bay"
+bay = [-540.0, -975.0, -790.0, -790.0, -1120.0, -700.0, -1320.0, -718.0, -1500.0, -730.0, -1690.0, -625.0, -1760.0, -760.0, -1790.0, -1000.0, -1810.0, -1250.0, -1830.0, -1500.0, -1880.0, -1600.0, -2200.0, -1650.0, -2200.0, -2200.0, -700.0, -2200.0, -720.0, -1900.0, -700.0, -1600.0, -690.0, -1300.0, -660.0, -1100.0]
+profile_d = [10.0, 32.0, 55.0, 100.0, 380.0]
+profile_h = [1.2, 0.0, -1.6, -4.5, -15.0]
+shore_wobble = 18.0
+shore_wavelength = 170.0
+bed_from = 100.0
+bed_noise = 2.0
+bed_wavelength = 110.0
+open_drop = 20.0
+open_run = 300.0
+max_depth = 20.0
+coast_run = 250.0
+dune = 1.2
+
 # --- Rivers ------------------------------------------------------------------------
 #
 # A river (docs/design/rivers_and_currents.md) runs along a line of points from
@@ -530,6 +567,20 @@ speeds = [0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 
 depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 1.0, 1.0, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4]
 blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
 
+# The Mere Outflow: out of the Town Mere south-west through a valley in the
+# rise south of the town (blend 45: slopes, not walls) and down the coast to
+# the Sundered Bay, where the Coldrun's water reaches the sea.
+[[river]]
+name = "the Mere Outflow"
+width = 20.0
+freeboard = 0.6
+blend = 20.0
+points = [-110.0, -275.0, -140.0, -335.0, -170.0, -395.0, -195.0, -460.0, -240.0, -515.0, -300.0, -565.0, -365.0, -615.0, -430.0, -665.0, -500.0, -715.0, -565.0, -765.0, -630.0, -815.0, -695.0, -865.0, -760.0, -915.0]
+levels = [4.0, 3.8, 3.6, 3.4, 3.1, 2.8, 2.5, 2.1, 1.7, 1.2, 0.7, 0.3, 0.0]
+speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.6, 0.5, 0.5]
+depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0]
+blends = [20.0, 20.0, 20.0, 30.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 30.0, 20.0, 20.0]
+
 # --- The mountains ------------------------------------------------------------------
 
 # Everything outside the walkable edge (data/zone_layout.gd BASINS, with the
@@ -606,8 +657,12 @@ name = "the mountains north-east of the Greywood"
 point = [1500.0, 1600.0]
 
 [[unreachable]]
-name = "the mountains south-west of the barrow hills"
-point = [-1400.0, -1300.0]
+name = "the western headland's mountains, between the barrow hills and the plate's edge"
+point = [-1920.0, -1000.0]
+
+[[unreachable]]
+name = "the eastern headland's mountains, between the Sundered Bay and the war camp's vale"
+point = [-540.0, -1350.0]
 
 [[unreachable]]
 name = "the mountains behind the north door"

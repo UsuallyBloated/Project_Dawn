@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Water lockstep check: compares the client's still water and rivers
-# (data/zone_layout.gd WATERS and RIVERS, map coordinates) with the server's
+# Water lockstep check: compares the client's still water, rivers and seas
+# (data/zone_layout.gd WATERS, RIVERS and SEAS, map coordinates) with the server's
 # data/waters.toml (world coordinates, north is -z) and prints where they
 # disagree. The server carries
 # every swimmer and keeps land creatures to the shore by its own waters, and
@@ -17,7 +17,8 @@ extends SceneTree
 #   SERVER-ONLY   a water in waters.toml the client does not draw.
 #   DRIFT         a water both have whose centre, level or radius differ, or a
 #                 river both have whose width or any point (where, its level,
-#                 its current) differs.
+#                 its current) differs, or a sea both have whose level or any
+#                 point of its outline or its open sea's differs.
 #
 # Exit code 1 on any of them, 2 when the server's file cannot be read, 0 when
 # the two agree. Read-only. (The numbers both sides share, the draft and the
@@ -40,7 +41,9 @@ func _initialize() -> void:
 		printerr("No waters.toml at %s (wrong path, or a server from before water)." % path)
 		quit(2)
 		return
-	var text := FileAccess.get_file_as_string(path)
+	# A Windows checkout holds the file with CRLF line ends; the sea parser looks
+	# for a bare newline after an outline's closing bracket.
+	var text := FileAccess.get_file_as_string(path).replace("\r\n", "\n")
 	var server := _parse(text)
 	var server_rivers := _parse_rivers(text)
 
@@ -94,8 +97,35 @@ func _initialize() -> void:
 		if not seen_rivers.has(river_name):
 			problems.append("SERVER-ONLY  %s is in waters.toml and not in ZoneLayout.RIVERS" % river_name)
 
+	var server_seas := _parse_seas(text)
+	var seen_seas := {}
+	for sea in Layout.SEAS:
+		var sea_name: String = sea["name"]
+		seen_seas[sea_name] = true
+		if not server_seas.has(sea_name):
+			problems.append("CLIENT-ONLY  %s is in ZoneLayout.SEAS and not in waters.toml" % sea_name)
+			continue
+		var theirs: Dictionary = server_seas[sea_name]
+		if absf(float(sea["level"]) - float(theirs["level"])) > TOLERANCE:
+			problems.append("DRIFT        %s: level %.3f here, %.3f on the server" % [sea_name, float(sea["level"]), float(theirs["level"])])
+		for key in ["outline", "open_sea"]:
+			var ours: Array = sea[key]
+			var their_points: Array = theirs[key]
+			if ours.size() != their_points.size():
+				problems.append("DRIFT        %s: %d %s points here, %d on the server" % [sea_name, ours.size(), key, their_points.size()])
+				continue
+			for i in ours.size():
+				var w := Layout.to_world_xz(ours[i])
+				var t: Vector2 = their_points[i]
+				if absf(w.x - t.x) > TOLERANCE or absf(w.y - t.y) > TOLERANCE:
+					problems.append("DRIFT        %s: %s point %d is (%.3f, %.3f) here, (%.3f, %.3f) on the server (world x, z)" % [
+						sea_name, key, i, w.x, w.y, t.x, t.y])
+	for sea_name in server_seas:
+		if not seen_seas.has(sea_name):
+			problems.append("SERVER-ONLY  %s is in waters.toml and not in ZoneLayout.SEAS" % sea_name)
+
 	if problems.is_empty():
-		print("Waters in lockstep: %d waters and %d rivers on each side." % [Layout.WATERS.size(), Layout.RIVERS.size()])
+		print("Waters in lockstep: %d waters, %d rivers and %d seas on each side." % [Layout.WATERS.size(), Layout.RIVERS.size(), Layout.SEAS.size()])
 		quit(0)
 		return
 	for line in problems:
@@ -144,6 +174,30 @@ static func _parse_rivers(text: String) -> Dictionary:
 				"level": float(m.get_string(3)), "speed": float(m.get_string(4)),
 			})
 		out[nm.get_string(1)] = {"width": float(wm.get_string(1)), "points": points}
+	return out
+
+
+# The [[sea]] tables of the server's file, by name: level, and the outline's
+# and the open sea's points (world x, z), in order.
+static func _parse_seas(text: String) -> Dictionary:
+	var out := {}
+	var name_re := RegEx.create_from_string("(?m)^name\\s*=\\s*\"([^\"]*)\"")
+	var level_re := RegEx.create_from_string("(?m)^level\\s*=\\s*(-?[\\d.]+)")
+	var point_re := RegEx.create_from_string("\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]")
+	for block in _blocks(text, "[[sea]]"):
+		var nm := name_re.search(block)
+		var lm := level_re.search(block)
+		if nm == null or lm == null:
+			continue
+		var lists := {"outline": [], "open_sea": []}
+		for key in lists:
+			var at := block.find("\n" + key)
+			if at < 0:
+				continue
+			var close := block.find("]\n", block.find("=", at) + 1)
+			for m in point_re.search_all(block.substr(at, close + 1 - at)):
+				lists[key].append(Vector2(float(m.get_string(1)), float(m.get_string(2))))
+		out[nm.get_string(1)] = {"level": float(lm.get_string(1)), "outline": lists["outline"], "open_sea": lists["open_sea"]}
 	return out
 
 

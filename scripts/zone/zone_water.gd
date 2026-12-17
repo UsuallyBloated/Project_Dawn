@@ -2,8 +2,11 @@ class_name ZoneWater
 extends Node3D
 
 # The zone's water: one surface per entry of ZoneLayout.WATERS (a lake the
-# terrain author dug, data/terrain_features.toml [[lake]]) and one per entry of
-# ZoneLayout.RIVERS (a river, [[river]]). A surface is laid over every grid
+# terrain author dug, data/terrain_features.toml [[lake]]), one per entry of
+# ZoneLayout.RIVERS (a river, [[river]]) and, for each of ZoneLayout.SEAS, one
+# over the bay and a plain flat horizon from the plate's edge out past the
+# camera's far plane (docs/design/coast_and_ocean.md; its look is a later
+# pass). A surface is laid over every grid
 # cell near the water that has a corner below its level, so it follows the
 # shore the ground makes (cliffs, the outline's lobes, a river's banks) with no
 # outline of its own to keep in step; where a cell is only partly under, the
@@ -33,6 +36,9 @@ const UNDER_ALPHA := Vector2(0.38, 0.72)
 const UNDER_FULL_AT := 6.0
 # How bright the surface is from below in the dark of night, against 1 by day.
 const UNDER_NIGHT_LIGHT := 0.12
+# How far from the plate's middle a sea's horizon runs, metres: past the
+# camera's far plane (7000 m, scenes/player.tscn) from anywhere on the plate.
+const HORIZON_REACH := 10000.0
 
 # Foam where a river's water is broken: at the foot of a steep reach (a chute
 # into a pool) and at the mouth where it runs into still water. Derived from
@@ -128,6 +134,9 @@ func build() -> void:
 		_add_surface(water["name"], _surface(terrain, water))
 	for river in ZoneLayout.RIVERS:
 		_add_surface(river["name"], _river_surface(terrain, river))
+	for sea in ZoneLayout.SEAS:
+		_add_surface(sea["name"], _sea_surface(terrain, sea))
+		_add_surface(sea["name"] + " horizon", _horizon_surface(terrain, sea))
 
 
 func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
@@ -265,6 +274,136 @@ func _surface(terrain: TerrainMesh, water: Dictionary) -> ArrayMesh:
 				uvs.append(Vector2(v.x, v.z))
 	if verts.is_empty():
 		return null
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# A sea's surface over the plate: the square of every terrain cell whose centre
+# is inside the sea's outline and that has a corner below its level, as a
+# lake's (_surface), but for the outline in place of a circle. World space.
+func _sea_surface(terrain: TerrainMesh, sea: Dictionary) -> ArrayMesh:
+	var level: float = sea["level"]
+	var cell := terrain.cell_size
+	var gs := terrain.grid_size
+	var half := gs * cell * 0.5
+	var origin := terrain.global_position
+	var row := gs + 1
+	# The outline's box in world x/z, clipped to the plate.
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p: Vector2 in sea["outline"]:
+		var w := ZoneLayout.to_world_xz(p)
+		lo = lo.min(w)
+		hi = hi.max(w)
+	var x0 := clampi(int(floor((lo.x - origin.x + half) / cell)), 0, gs - 1)
+	var x1 := clampi(int(floor((hi.x - origin.x + half) / cell)), 0, gs - 1)
+	var z0 := clampi(int(floor((lo.y - origin.z + half) / cell)), 0, gs - 1)
+	var z1 := clampi(int(floor((hi.y - origin.z + half) / cell)), 0, gs - 1)
+	var verts := PackedVector3Array()
+	for cz in range(z0, z1 + 1):
+		for cx in range(x0, x1 + 1):
+			var wx := origin.x - half + cx * cell
+			var wz := origin.z - half + cz * cell
+			var centre := ZoneLayout.to_map_xz(Vector2(wx + cell * 0.5, wz + cell * 0.5))
+			if not ZoneLayout.in_polygon(sea["outline"], centre) or ZoneLayout.in_river_reach(centre):
+				continue
+			var i := cz * row + cx
+			var lowest := minf(minf(terrain.heights[i], terrain.heights[i + 1]),
+				minf(terrain.heights[i + row], terrain.heights[i + row + 1]))
+			if lowest >= level:
+				continue
+			_quad(verts, Vector3(wx, level, wz), Vector3(wx + cell, level, wz + cell))
+	return _flat_mesh(verts)
+
+
+# A sea's horizon: flat at its level from the plate's edge out to HORIZON_REACH,
+# beside every stretch of the edge the sea reaches (found by walking each edge
+# a cell inside it), and across a corner a north or south stretch reaches.
+# Plain: the deep colour of the water shader, nothing under it.
+func _horizon_surface(terrain: TerrainMesh, sea: Dictionary) -> ArrayMesh:
+	var level: float = sea["level"]
+	var cell := terrain.cell_size
+	var half := terrain.grid_size * cell * 0.5
+	var o := Vector2(terrain.global_position.x, terrain.global_position.z)
+	var far := HORIZON_REACH
+	var verts := PackedVector3Array()
+	# Each edge: its middle, the way along it and the way out (world x/z).
+	for e in [[Vector2(0, half), Vector2(1, 0), Vector2(0, 1)], [Vector2(0, -half), Vector2(1, 0), Vector2(0, -1)],
+			[Vector2(half, 0), Vector2(0, 1), Vector2(1, 0)], [Vector2(-half, 0), Vector2(0, 1), Vector2(-1, 0)]]:
+		var mid: Vector2 = o + e[0]
+		var along: Vector2 = e[1]
+		var out: Vector2 = e[2]
+		var run_from := NAN
+		var t := -half
+		while t < half - 0.001:
+			# The cell's middle along the edge, half a cell inside it.
+			var probe := mid + along * (t + cell * 0.5) - out * cell * 0.5
+			var wet := ZoneLayout.in_polygon(sea["outline"], ZoneLayout.to_map_xz(probe))
+			if wet and is_nan(run_from):
+				run_from = t
+			var last := t + cell >= half - 0.001
+			if not is_nan(run_from) and (not wet or last):
+				var run_to := t + cell if wet else t
+				# A run along a north or south edge that reaches a corner goes on
+				# out to the horizon there, covering the corner's square; an east
+				# or west edge's run stops at the corner, so the two never lie
+				# over each other (no two faces in one plane: the z-fighting rule).
+				var runs_past := along.x != 0.0
+				var from_t := -far if runs_past and run_from <= -half + 0.001 else run_from
+				var to_t := far if runs_past and run_to >= half - 0.001 else run_to
+				var p0 := mid + along * from_t
+				var p1 := mid + along * to_t
+				_quad_any(verts, p0, p1, p1 + out * (far - half), p0 + out * (far - half), level)
+				run_from = NAN
+			t += cell
+	return _flat_mesh(verts)
+
+
+# Two triangles over the axis-aligned square from `a` to `b` (world, a lower
+# in x and z), front faces up.
+static func _quad(verts: PackedVector3Array, a: Vector3, b: Vector3) -> void:
+	var p00 := Vector3(a.x, a.y, a.z)
+	var p10 := Vector3(b.x, a.y, a.z)
+	var p01 := Vector3(a.x, a.y, b.z)
+	var p11 := Vector3(b.x, a.y, b.z)
+	for v in [p00, p10, p01, p10, p11, p01]:
+		verts.append(v)
+
+
+# Two triangles over the quad p0 p1 p2 p3 (world x/z, in order round it) at
+# height y, wound so the front faces up whichever way round they come.
+static func _quad_any(verts: PackedVector3Array, p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, y: float) -> void:
+	var corners := [p0, p1, p2, p3]
+	var area := 0.0
+	for i in 4:
+		var u: Vector2 = corners[i]
+		var w: Vector2 = corners[(i + 1) % 4]
+		area += u.x * w.y - w.x * u.y
+	if area < 0.0:
+		corners.reverse()
+	# Godot's front is clockwise seen from above (from +y looking down, x right
+	# and z down the screen, a positive x/z area is clockwise).
+	for i in [0, 1, 2, 0, 2, 3]:
+		var c: Vector2 = corners[i]
+		verts.append(Vector3(c.x, y, c.y))
+
+
+# A flat mesh (normals up, UVs the world x/z) from triangles, or null for none.
+static func _flat_mesh(verts: PackedVector3Array) -> ArrayMesh:
+	if verts.is_empty():
+		return null
+	var uvs := PackedVector2Array()
+	for v in verts:
+		uvs.append(Vector2(v.x, v.z))
 	var normals := PackedVector3Array()
 	normals.resize(verts.size())
 	normals.fill(Vector3.UP)

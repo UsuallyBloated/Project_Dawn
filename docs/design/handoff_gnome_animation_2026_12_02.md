@@ -9,7 +9,26 @@ numbers are not given because they drift.
 *(Rewritten 2026-12-08. What happened between 12-04 and 12-08 is in
 `docs/session_notes/session_2026_12_08_gnome_walk_toes_two_gaits.md`; 12-09 in
 `session_2026_12_09_gnome_jump_looseness.md`; 12-10 (turning, sitting, dying, swinging,
-casting) in `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`.)*
+casting) in `session_2026_12_10_gnome_turn_sit_death_swing_cast.md`; 12-11 to 12-14 (crouch,
+swimming, feet on slopes, the combat stance, blows, flinches, the bow, riding) in
+`session_2026_12_14_gnome_stance_hit_bow_ride.md`; 12-15 and 12-16 (the stances' knees and
+bounce, the guard hand, the limp collapse, the cast's release) in
+`session_2026_12_16_gnome_swing_cast_death.md`.)*
+
+- **As of 2026-12-16 the tip is `b2580bc`** (no merge since `ca67daf`: the deploy branch has
+  since shipped the coast, client 0.7.0, so `check_all.ps1` against `F:\Projects\server` shows
+  that drift until it is merged in). Kept by the user on 12-15 and 12-16: the limp collapse
+  `death_fwd` ("death looks good. nice work") and the cast's release v8 ("Fine for now. Good
+  work."). The animation probe has 592 checks. A new arm part, `hand_tilt`, turns a hand within
+  its palm; any new arm part needs rows in `CAST_RELEASE` or the build stops at
+  `cast_release_tables()`'s check.
+
+- **As of 2026-12-14 the tip is `ca67daf`** (the deploy branch, client 0.6.0, merged in; all 26
+  checks and every probe pass; the animation probe has 577 checks). Kept by the user since
+  12-10: the sit (smoothed), the crouch (the first crouch kept as the sneak), the swim strokes,
+  feet on slopes, the combat stance, the step into a blow with five swings, the hit flinches
+  and guards, the bow shot v5, the riding pose. The bullets below describe the state at 12-10
+  and stand where not superseded; the 12-14 session note has the rest.
 
 - The Gnome is rigged and animated in game on `feat/gnome-animation` (client worktree
   `F:\Projects\Project_Dawn-anim`), tip `8937b45`. Everything is local: nothing pushed,
@@ -391,6 +410,21 @@ with the user's words. The shape:
   nothing below the chest moves and the arms clear the body; the no-freeze rule is held for
   the arms only (`NOT_LAID`; my call), right round the loop for `cast`.
 
+- **Since 12-10 (the 12-14 session note has each):** `crouch` / `crouch_run` and the kept
+  `sneak` / `sneak_run`; `swim`, `swim_tread`, `swim_back` (the pose taken from the pose
+  relay); `sit_look_round` / `sit_look_up` in the seat; `combat` (a stand loop); the swings
+  `swing_r`, `swing_r_hack`, `swing_r_over`, `swing_l`, `swing_l_hook`, each with its own step
+  (`step_r`, `step_r_hack`, `step_r_over`, `step_l`, `step_l_hook`), picked by share; `hit`,
+  `hit_b`, `hit_hard`, `hit_guard`, `hit_guard_b`, `hit_guard_hard` (over clips); `shoot`
+  (over) with `shoot_stance` (a body clip played under it when standing, `step_for` "shoot");
+  `ride` and `ride_move` (kind `ride`; `check_ride` holds the seat within 2 cm of `RIDE_SEAT`
+  and the knees round the mount). 58 clips in all.
+- **Two rig facts the bow taught.** An arm's carry is Euler Z-X-Z (`rz(arm_in) rx(swing)
+  rz(arm_turn)` over `ry(arm_down)`): at swing 0 arm_in and arm_turn cancel, so seed a solve at
+  -90 / +90 and solve each frame from the previous pose, or the solutions jump between families
+  and the interpolation swings the arm through the body. `key_over(..., exact=("R",))` keys an
+  arm with no follow-through (the follow swung the string forearm into the head).
+
 ## 6. The game side
 
 - The build writes `gnome_anim.tres`, a plain `Resource` whose `clips` metadata gives each
@@ -435,6 +469,12 @@ with the user's words. The shape:
 
 ## 7. What is next, in order
 
+0. **As of 2026-12-16:** the user's notes on the films still unanswered (strafe v1 and
+   walk_run_jump v2; strike v3, the guard hand, was not remarked on). Death, swing and cast v1
+   are superseded: death v4 and cast v8 were approved. Then flying (a pose for the flight branch), and wiring
+   `RaceAnimator.set_riding` when `feat/player-flight` meets this branch. Gear-based swing
+   sets are future work by the user's word. Run modes: the race animator probe needs
+   `--fixed-fps 60`; `probe_feet_on_slopes` and `probe_pose_relay` must run without it.
 1. **Whatever the user asks for next.** The running jump was liked as sent
    (`gnome_run_jump_v1.mp4` in `F:\Projects\gnome_animation_test\`: "looking pretty cool!");
    they have not answered the film of walk, run and jump together, refilmed with the leap as

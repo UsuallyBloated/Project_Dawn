@@ -59,6 +59,7 @@ func _build() -> void:
 	ZoneBridges.new(self).build_all()
 	_build_lookout_tors()
 	_build_great_tor()
+	_build_beach()
 
 
 func _site(site_name: String) -> Vector2:
@@ -284,6 +285,64 @@ func _build_crypt() -> void:
 	_slab(b, high, Vector2(4.0, 3.0), 0.0, high_top, MOSSY_STONE.lightened(0.03))
 	b.standable = false
 	add_piece(b, "BrokenCrypt", 1800.0)
+
+
+# --- The beach -----------------------------------------------------------
+
+const DRIFTWOOD := Color(0.62, 0.58, 0.51)
+const DRIFTWOOD_DARK := Color(0.47, 0.43, 0.37)
+const HULL_TAR := Color(0.24, 0.20, 0.17)
+
+# What the sea left on the Sundered Bay's sand (docs/design/coast_and_ocean.md,
+# slice 4): a ship's hull on its side, half sunk, its ribs standing out of it
+# and its mast broken off beside it; small boats turned over above the tide
+# line; driftwood along it. Every piece on dry sand (ZoneLayout.BEACH_WRECK,
+# BEACH_BOATS, DRIFTWOOD), every one a solid stood on like any other.
+func _build_beach() -> void:
+	var b := LowPoly.new(171)
+	var rng := _rng(171)
+	# The hull lies on its side, its deck to the sea: the planked side it lies
+	# on a long low block sunk in the sand, the keel along its top edge, the
+	# ribs that are left standing up out of the open side.
+	var at: Vector2 = ZoneLayout.BEACH_WRECK
+	var hull := stand(at, ZoneLayout.BEACH_WRECK_YAW, -0.45)
+	b.box(hull, Vector3(3.1, 1.25, 9.6), HULL_TAR)
+	b.box(hull.translated_local(Vector3(-1.2, 1.1, 0.25)), Vector3(0.42, 0.37, 10.3), ZoneProps.TIMBER)
+	for i in 6:
+		var z := -3.9 + i * 1.55
+		var lean := rng.randf_range(-0.22, 0.12)
+		var tall := rng.randf_range(1.5, 2.6) * (0.55 if i == 0 or i == 5 else 1.0)
+		b.column(hull.translated_local(Vector3(0.95, 0.9, z)) * Transform3D(Basis(Vector3(0, 0, 1), -0.35 + lean), Vector3.ZERO),
+			0.13, 0.09, tall, 5, ZoneProps.TIMBER_PALE)
+	# The mast, snapped off and lying in the sand towards the water.
+	var mast_at: Vector2 = at + Vector2(-5.5, -3.0)
+	b.column(stand(mast_at, ZoneLayout.BEACH_WRECK_YAW + 1.1, 0.12) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -3.6)),
+		0.24, 0.18, 7.2, 6, ZoneProps.TIMBER)
+	add_piece(b, "BeachWreck", 900.0)
+
+	# The boats, turned over: a hull keel up is a long low ridge.
+	var boats := LowPoly.new(172)
+	for entry in ZoneLayout.BEACH_BOATS:
+		var p: Vector2 = entry[0]
+		var yaw: float = entry[1]
+		var boat := stand(p, yaw, -0.08)
+		boats.gable(boat, Vector3(1.5, 0.72, 3.7), HULL_TAR, ZoneProps.TIMBER)
+		# An oar beside it.
+		boats.box(stand(p + Vector2(cos(yaw), -sin(yaw)) * 1.35, yaw + 0.15, -0.02), Vector3(0.12, 0.07, 2.4), ZoneProps.TIMBER_PALE)
+	add_piece(boats, "BeachBoats", 700.0)
+
+	# Driftwood: bleached logs on their sides, a stub of root at one end.
+	var drift := LowPoly.new(173)
+	for entry in ZoneLayout.DRIFTWOOD:
+		var p: Vector2 = entry[0]
+		var yaw: float = entry[1]
+		var length: float = entry[2]
+		var r := rng.randf_range(0.16, 0.27)
+		var log_xf := stand(p, yaw, r * 0.55) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -length * 0.5))
+		drift.column(log_xf, r, r * 0.7, length, 6, DRIFTWOOD if rng.randf() < 0.6 else DRIFTWOOD_DARK)
+		drift.blob(stand(p, yaw, r * 0.9) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -length * 0.5 - r * 0.6)),
+			Vector3(r * 1.7, r * 1.4, r * 1.5), 0.3, DRIFTWOOD_DARK)
+	add_piece(drift, "Driftwood", 500.0)
 
 
 # --- The gnolls ----------------------------------------------------------

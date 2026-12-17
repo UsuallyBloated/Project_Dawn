@@ -29,7 +29,10 @@ extends RefCounted
 # 0.6.0 with the Coldrun across the zone, the town on its 10 m rise and the
 # Great Tor (2026-12-14): a 0.5.1 build draws the town under the server's and
 # no river, gorge, pools or Great Tor.
-const CLIENT_VERSION := "0.6.0"
+# 0.7.0 with the coast and the open sea, and PD_W0034 (2026-12-16): a 0.6.0
+# build draws mountains where the server holds the Sundered Bay, no floor below
+# 0 and no Mere Outflow, and is never told it is tiring in the open sea.
+const CLIENT_VERSION := "0.7.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 
