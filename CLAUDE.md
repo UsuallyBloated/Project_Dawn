@@ -5046,7 +5046,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   floating-seat clip is the animation work's if wanted). **For the vehicles merge:** the
   open-sea question is closed: boats cross the open sea like swimmers, and the plate's hold is
   the edge.
-- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
+  **MERGED AND PUSHED 2026-12-17 (user: "merge and push both branches"), pending the R720
+  redeploy and the next zip:** both deploy branches fast-forwarded (server `0e352fa`, client
+  `186aa2a`); on the deploy checkouts all 26 client checks and the 584 server unit tests green.
+  No wire change and no migration: an ordinary redeploy (boot line `build="0e352fa"`, the same
+  hashes); the zip `13d83f0` keeps working (it draws no Fatigue bar once the server stops
+  sending one, but refuses a sit in water until the next zip).- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
   z = 70 and lifts it, so the face there is under the 60° rule and can be walked up: content, a
