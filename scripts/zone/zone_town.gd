@@ -27,6 +27,9 @@ extends ZoneDressing
 const MANIFEST_PATH := "res://assets/models/town/coldrun.json"
 const MODEL_DIR := "res://assets/models/town"
 const TEXTURE_DIR := "res://assets/textures/town"
+# The streets: stones laid in world space so the pattern never repeats (the
+# painted cobble texture stays on the edges of a paved slab).
+const COBBLE_SHADER := "res://assets/materials/town_cobble.gdshader"
 # How brightly the windows glow (the glass's emission) by day and by night.
 const GLASS_DAY := 0.0
 const GLASS_NIGHT := 2.4
@@ -171,10 +174,17 @@ func _add_solids(path: String) -> void:
 
 # One material per texture of the town's kit, shared by every part, so the
 # whole town is drawn in a few dozen batches. The glass glows at night (its
-# lit panes are the texture's mask); fire is unlit and brighter than white.
+# lit panes are the texture's mask); fire is unlit and brighter than white;
+# the cobbles are the street shader.
 static func _material_for(texture_name: String) -> Material:
 	if _materials.has(texture_name):
 		return _materials[texture_name]
+	if texture_name == "cobble":
+		var sm := ShaderMaterial.new()
+		sm.shader = load(COBBLE_SHADER)
+		sm.set_shader_parameter("albedo_tex", load("%s/cobble.png" % TEXTURE_DIR))
+		_materials[texture_name] = sm
+		return sm
 	var m := StandardMaterial3D.new()
 	if texture_name.begins_with("glow"):
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

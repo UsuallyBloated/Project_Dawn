@@ -102,3 +102,52 @@ clean (`saved=0 unsaved=0`), `ledger check mismatches=0`. The zip to send is `00
 The zip to every tester. Then `coldrun_town_checklist.md`. The planner regenerated
 and republished. `feat/public-hosting` takes the deploy branch in again and moves its own
 minimum above 0.9.0.
+
+## After the first look: flush faces, stacked cargo, the streets
+
+The user, on the deployed build, with two screenshots (crates and barrels sunk into each other;
+flicker at the corner of a half-timbered house): "look for instances of stacked polygons and
+geometry ... the ground tiling is extremely repetitive. If you are designing this yourself, can
+you just design a code that designs a pattern that doesnt repeat as often? There is also
+Z-fighting at the corners of the houses". Built on `feat/coldrun-town`, local, not shipped.
+
+- **A check in the build** (`tools/blender/zfight.py`, called by `build_coldrun.py` before it
+  exports, the rules of `check_zone_zfight.gd`): FLUSH (two faces of different pieces in one
+  plane, overlapping where they are seen), GROUND (a face lying in the ground), STACKED (a loose
+  object, marked by the kit's `Builder.loose()`, more than 3 cm inside another solid, by
+  separating axes over both pieces' faces). Any hit and nothing is exported. Its first run found
+  **5,172 flush faces**; it reads 0, and 0 stacked. With the cargo spacing removed it finds 139
+  stacked, so it catches the screenshot's case.
+- **What the flush faces were:** the half-timber frame's end studs, plates and rail flush with
+  the wall's ends, top and each other (the corner flicker); the gable starting 1 cm inside the
+  storey wall; window and door surrounds, plinths, string courses and voussoirs sunk into the
+  wall where they shared its planes; jetty beams and joists; the counting house's ceiling and
+  pilasters; quay and keep steps built as one stack; the crane's treads; pier piles; ship ribs;
+  the Stilts' plank walk. Each piece now stands proud of the wall it sits on, or ends short.
+- **Found on the way:** the shop and inn signs and the wall lanterns were built inside their
+  buildings (the kit took a side frame's outward axis as -y; it is +y).
+- **Cargo:** `cargo()` placed crates and barrels at random with no test; it now places them by
+  footprint with a 4 cm gap, and stacks a smaller crate on a crate about a third of the time. A
+  barrel by the smithy sat in a coil of rope; moved.
+- **The streets** (`assets/materials/town_cobble.gdshader`, put on the "cobble" surfaces by
+  `ZoneTown._material_for`): the stones are laid in world space, a jittered Voronoi grid of
+  0.21 m stones with rounded corners, each stone's colour, shade and grain from a hash of its
+  cell, over broad noise for damp, dirt and wear and a slow warp that bends the rows, so no
+  stretch of street matches another. The joints are filtered by `fwidth` of the joint distance
+  (no shimmer or rings), the stones fade into their average only where one is smaller than a
+  pixel, and the normal comes from the stone's shape (no screen derivatives). The painted
+  cobble texture stays on a slab's edges. Three faults found by looking: colours written as
+  linear (the street came out white); a blur by the pixel's size (rings round the viewer); and
+  a stone size that varied with position (the whole kilometre-sized coordinate scaled with it,
+  so the pattern spiralled round the world's origin).
+  `probe_town.gd`'s PAINT row now also holds the streets to the shader.
+- **Not changed:** the quay's "dressed" flagstone apron and the terrain's own paint keep their
+  tiling textures.
+
+Rebuilt (byte-identical across two runs; 219,244 triangles, 4,837 solids), imported, obstacles
+re-exported to both worktrees: **48,389 prisms (33,649 walk, 36,008 sight), hash
+`3b903a5d6776`** (was `e0ef54aed177`), so this needs a server redeploy with the zip; no wire
+change, no migration, the minimum client unchanged. All 27 client checks against
+`server-harbour`, `probe_town` and `probe_zone_world_loads`; server 586 unit and 226 world tests
+on the new obstacle file. Renders: `F:\Projects\terrain_sample_renders\coldrun_fixes_v7\`.
+Checklist section 5b (7 rows).

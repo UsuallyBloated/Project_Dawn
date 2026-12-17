@@ -65,6 +65,15 @@ the new terrain and obstacle hashes, and `wandering wildlife ... animals=82` by 
 - [ ] **The newbie camps** (the Rat Warrens' Plague Rats in the sawmill's log yard east of town, wolves on the slopes north of the harbour road, the Bonepile on the dunes, Rotfang half a mile east past the sawmill) → each where the quest texts say. notes:
 - [ ] **Stand in the market for five minutes** → no wild animal walks in (wildlife keeps 150 m from the middle of the town). notes:
 
+## 5b — Flush faces, stacked cargo and the streets (fixes of 2026-12-17, after the first look)
+- [ ] **Walk round three townhouses, close to their corners, and move the camera** → no flickering stripes where the timber frame, the plinth, the jetty beams or the gable meet the wall. notes:
+- [ ] **Look at the window and door surrounds, the chapel's arches and the counting house's pilasters up close** → no flicker. notes:
+- [ ] **Every heap of crates and barrels on the quay and in the market** → no crate or barrel sunk inside another; a small crate may sit on a big one. notes:
+- [ ] **The shop and inn signs, and the wall lanterns** → hang on the street side of the wall, not inside the building. notes:
+- [ ] **Walk the market and the quay and look along the street, near and far** → the cobbles do not repeat; no ring round you where the stones stop; no shimmer or swirl as you move. notes:
+- [ ] **Look straight down at the cobbles** → round-cornered stones of different colours and sizes, mortar between, no stretched or streaked stones. notes:
+- [ ] **Frame rate in the market at noon** → about what it was before this build. notes:
+
 ## 6 — Regression
 - [ ] **Swim the bay, take a fall, ride the current of a river** → as before. notes:
 - [ ] **Trade, group, quest turn-in** → as before. notes:

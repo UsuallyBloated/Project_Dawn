@@ -42,7 +42,7 @@ def fire(b, m, local, r, h):
     with b.deco():
         p = m @ Matrix.Translation(local)
         b.cylinder(p, r, 0.0, 0.0, h, 7, "glow_fire")
-        b.cylinder(p @ Matrix.Rotation(0.5, 4, "Z"), r * 0.7, 0.0, 0.0, h * 1.3, 5, "glow_fire")
+        b.cylinder(p @ Matrix.Rotation(0.5, 4, "Z"), r * 0.7, 0.0, 0.012, h * 1.3, 5, "glow_fire")
 
 
 # --- Ground works -----------------------------------------------------------------
@@ -108,11 +108,13 @@ def quay(b, m, length, depth, z_top, bed, steps_at=()):
             x = 1.5 + i * 3.0
             b.box(m, x - 0.15, x + 0.15, -0.12, 0.05, bed + 0.5, z_top - 0.35, "timber")  # fenders
     for sx in steps_at:
-        # Steps cut along the face, going down westward.
+        # Steps cut along the face, going down eastward: each its own block,
+        # side by side (nested, their faces would share one plane).
         n = 6
         for i in range(n):
             top = z_top - (i + 1) * (z_top - 0.35) / n
-            b.box(m, sx + i * 0.6, sx + 4.0, -1.4, 0.0, bed - 0.4, top, "ashlar")
+            b.box(m, sx + i * 0.6, sx + 4.0 if i == n - 1 else sx + (i + 1) * 0.6, -1.4, 0.0, bed - 0.4, top,
+                  "ashlar")
 
 
 def mole(b, pts, width, z_top, bed, mat="rubble"):
@@ -236,7 +238,7 @@ def lamp_post(b, m, h=3.4):
     """An iron lamp post with a lantern: lit from dusk."""
     with b.deco():
         b.cylinder(m, 0.16, 0.16, -0.1, 0.4, 6, "dressed")
-        b.cylinder(m, 0.07, 0.05, 0.4, h, 6, "iron")
+        b.cylinder(m, 0.07, 0.05, 0.4, h - 0.05, 6, "iron")
         b.box(m, -0.05, 0.05, -0.05, 0.55, h - 0.1, h, "iron")
         lm = m @ Matrix.Translation((0, 0.5, h - 0.75))
         b.cylinder(lm, 0.18, 0.2, 0.0, 0.45, 6, "glass")
@@ -245,13 +247,14 @@ def lamp_post(b, m, h=3.4):
 
 
 def wall_lantern(b, m, z):
-    """A lantern on a bracket off a wall's face (side frame: out is -y)."""
+    """A lantern on a bracket off a wall's face (a side frame: the wall's
+    face at y = 0, out is +y)."""
     with b.deco():
-        b.box(m, -0.04, 0.04, -0.6, 0.0, z + 0.55, z + 0.62, "iron")
-        lm = m @ Matrix.Translation((0, -0.55, z))
+        b.box(m, -0.04, 0.04, 0.0, 0.6, z + 0.55, z + 0.62, "iron")
+        lm = m @ Matrix.Translation((0, 0.55, z))
         b.cylinder(lm, 0.15, 0.17, 0.0, 0.4, 6, "glass")
         b.cylinder(lm, 0.21, 0.0, 0.4, 0.62, 6, "iron")
-    light(m, (0, -0.55, z + 0.25), LAMP_COLOR, 1.6, 11.0)
+    light(m, (0, 0.55, z + 0.25), LAMP_COLOR, 1.6, 11.0)
 
 
 def banner_pole(b, m, h=6.5, cloth="paint_green"):
@@ -261,20 +264,43 @@ def banner_pole(b, m, h=6.5, cloth="paint_green"):
 
 
 def sign(b, m, z, w=1.2, h=0.8, mat="paint_red"):
-    """A hanging sign on an iron bracket off a wall (side frame, out = -y)."""
+    """A hanging sign on an iron bracket off a wall (a side frame: the
+    wall's face at y = 0, out is +y)."""
     with b.deco():
-        b.box(m, -0.04, 0.04, -1.3, 0.0, z + h + 0.1, z + h + 0.18, "iron")
-        b.box(m, -0.04, 0.04, -1.2 - w / 2, -1.2 + w / 2, z, z + h, mat)
+        b.box(m, -0.04, 0.04, 0.0, 1.3, z + h + 0.1, z + h + 0.18, "iron")
+        b.box(m, -0.04, 0.04, 1.2 - w / 2, 1.2 + w / 2, z, z + h, mat)
 
 
 def cargo(b, m, rng, n=6, spread=2.0):
-    """A heap of crates and barrels (solid: stood on)."""
+    """A heap of crates and barrels (solid: stood on). Each stands on the
+    ground clear of the others (its footprint a circle round it, kept 4 cm
+    from the next), or a crate sits square on a crate already placed: never
+    one inside another. Up to `n` of them; a spot that will not come clear
+    in a few tries is given up."""
+    placed = []  # [x, y, radius, kind, scale, height of its top, stacked on]
     for i in range(n):
-        x, y = rng.uniform(-spread, spread), rng.uniform(-spread * 0.6, spread * 0.6)
-        if rng.random() < 0.5:
-            k.crate(b, m @ at(x, y, 0, rng.uniform(-20, 20)), rng.uniform(0.85, 1.1))
+        crate = rng.random() < 0.5
+        s = rng.uniform(0.85, 1.1) if crate else rng.uniform(0.9, 1.05)
+        yaw = rng.uniform(-20, 20)
+        bases = [p for p in placed if p[3] == "crate" and p[6] is None and p[4] >= s]
+        if crate and bases and rng.random() < 0.3:
+            base = rng.choice(bases)
+            base[6] = "stacked"
+            k.crate(b, m @ at(base[0], base[1], base[5], yaw), s * 0.8)
+            continue
+        r = (0.68 if crate else 0.41) * s
+        for _try in range(12):
+            x, y = rng.uniform(-spread, spread), rng.uniform(-spread * 0.6, spread * 0.6)
+            if all(math.hypot(x - p[0], y - p[1]) >= r + p[2] + 0.04 for p in placed):
+                break
         else:
-            k.barrel(b, m @ at(x, y, 0), rng.uniform(0.9, 1.05))
+            continue
+        if crate:
+            k.crate(b, m @ at(x, y, 0, yaw), s)
+            placed.append([x, y, r, "crate", s, 0.86 * s, None])
+        else:
+            k.barrel(b, m @ at(x, y, 0), s)
+            placed.append([x, y, r, "barrel", s, 0.9 * s, None])
 
 
 def net_frame(b, m, w=4.0):
@@ -343,9 +369,9 @@ def smithy(b, m, w=16.0, d=11.0):
         for i in range(3):
             b.cylinder(m @ Matrix.Translation((w + 1.0 + i * 1.1, 0.4, 0)), 0.45, 0.45, 0.0, 0.35, 9,
                        "timber_new")  # coils of rope
-    k.barrel(b, m @ at(w + 3.6, 0.2, 0))
-    sign(b, m @ frame((w * 0.5, -0.4, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.0, 0.7, "paint_red")
-    wall_lantern(b, m @ frame((w * 0.5, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0)
+    k.barrel(b, m @ at(w + 4.3, 0.2, 0))  # clear of the last coil (w + 3.65)
+    sign(b, m @ frame((w * 0.5, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.0, 0.7, "paint_red")
+    wall_lantern(b, m @ frame((w * 0.5 + 1.6, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0)
     return ridge
 
 
@@ -439,7 +465,7 @@ def inn(b, m, w=15.0, d=12.0, name_mat="paint_green", wing=True):
     smoke(m, (thick + 0.45, d * 0.5, ridge + 1.8))
     # The wing behind: the kitchen.
     if not wing:
-        sign(b, m @ frame((w * 0.5 - 1.6, -0.5, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.3, 0.9, "paint_compact")
+        sign(b, m @ frame((w * 0.5 - 1.6, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.3, 0.9, "paint_compact")
         wall_lantern(b, m @ frame((w * 0.5 + 1.4, 0, 0), (1, 0, 0), (0, -1, 0)), 2.6)
         return ridge
     wm = m @ Matrix.Translation((w * 0.15, d, 0))
@@ -451,7 +477,7 @@ def inn(b, m, w=15.0, d=12.0, name_mat="paint_green", wing=True):
                 0.45, overhang=0.35)
     k.chimney(b, wm, w * 0.42, 4.6, 2.5, 6.6, w=0.8)
     # The sign: a ship and a lantern (the Compact's colour).
-    sign(b, m @ frame((w * 0.5 - 1.6, -0.5, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.3, 0.9, "paint_compact")
+    sign(b, m @ frame((w * 0.5 - 1.6, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.3, 0.9, "paint_compact")
     wall_lantern(b, m @ frame((w * 0.5 + 1.4, 0, 0), (1, 0, 0), (0, -1, 0)), 2.6)
     return ridge
 
@@ -484,7 +510,7 @@ def chapel(b, m, w=9.0, d=17.0):
         b.cylinder(gm, 0.82, 0.82, 0.04, 0.1, 14, "glass")
     # The bell-cote over the front gable.
     bm = m @ Matrix.Translation((w / 2, 0.5, 0))
-    b.cbox(bm, 0, 0, ridge - 1.4, 2.4, 1.0, 1.6, "ashlar")
+    b.cbox(bm, 0, -0.02, ridge - 1.4, 2.4, 1.0, 1.6, "ashlar")  # 2 cm proud of the gable's face
     b.cbox(bm, -0.95, 0, ridge + 0.2, 0.5, 1.0, 2.0, "ashlar")
     b.cbox(bm, 0.95, 0, ridge + 0.2, 0.5, 1.0, 2.0, "ashlar")
     with b.deco():
@@ -576,9 +602,12 @@ def keep(b, m, s=14.0, h=19.0):
         dm = m @ frame((-1.0, -half - 0.03, 0), (1, 0, 0), (0, -1, 0))
         b.quad([dm @ Vector((0, 0, 3.0)), dm @ Vector((2.0, 0, 3.0)), dm @ Vector((2.0, 0, 6.0)),
                 dm @ Vector((0, 0, 6.0))], "door", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    # Each step its own block, side by side (nested, their faces would share
+    # planes).
     for i in range(7):
         top = (i + 1) * 3.0 / 7
-        b.box(m, -1.6, 1.6, -half - 4.0 + i * 0.55, -half - 0.05, -0.6, top, "ashlar")
+        b.box(m, -1.6, 1.6, -half - 4.0 + i * 0.55, -half - 0.05 if i == 6 else -half - 4.0 + (i + 1) * 0.55,
+              -0.6, top, "ashlar")
     # The beacon basket on the roof.
     with b.deco():
         b.cylinder(m, 1.5, 1.9, h + 0.2, h + 1.4, 8, "iron")
@@ -616,7 +645,11 @@ def ship_on_stocks(b, m, length=22.0, beam=6.0):
                     u = j / 5
                     p = Vector((sx * wid * math.sin(u * math.pi / 2), y, 1.4 + (top - 1.4) * (1 - math.cos(
                         u * math.pi / 2)) * 0.25 + (top - 1.4) * u * 0.75))
-                    b.beam(m, prev, p, 0.16, 0.2)
+                    # Alternate segments a shade thinner (and the two sides'
+                    # first ones, which meet at the keel), so no two meeting
+                    # at a joint share the planes of their sides.
+                    thin = (j + (sx > 0)) % 2 == 0
+                    b.beam(m, prev, p, 0.14 if thin else 0.16, 0.18 if thin else 0.2)
                     prev = p
         # The lower strakes, planked on both sides.
         for sx in (-1, 1):

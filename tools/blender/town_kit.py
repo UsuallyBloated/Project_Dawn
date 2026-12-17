@@ -20,6 +20,7 @@ import contextlib
 import math
 import os
 import random
+import sys
 
 import bmesh
 import bpy
@@ -117,6 +118,20 @@ def at(x, y, z=0.0, yaw_deg=0.0):
     return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw_deg), 4, "Z")
 
 
+# The Builder's own primitives: _maker() looks past them for the kit function
+# (and its line) that asked for a piece, so a flush-face hit names its source.
+_PRIMITIVES = {"hull", "quad", "box", "cbox", "beam", "prism", "cylinder", "_maker"}
+
+
+def _maker():
+    f = sys._getframe(1)
+    while f is not None and f.f_code.co_name in _PRIMITIVES:
+        f = f.f_back
+    if f is None:
+        return "?"
+    return "%s:%d" % (f.f_code.co_name, f.f_lineno)
+
+
 class Builder:
     """Accumulates solids into one mesh. `m` is the transform every piece is
     built through; `rng` makes the hand-made wobble, the same every run."""
@@ -137,9 +152,17 @@ class Builder:
         # `camera` a piece the chase camera stops at whatever its size (the
         # thin walls and roofs of a building a body walks into).
         self.solids = []
+        # Every piece's faces, [(points, normal, material)], and whether it
+        # is a closed convex hull, for the flush-face check (zfight.py).
+        self.pieces = []
         self.solid = True
         self.standable = False
         self.camera = False
+        # The loose object (a crate, a barrel) the pieces being built make up,
+        # or None: the stacked-object check (zfight.py) keeps each one out of
+        # every other solid.
+        self.loose_id = None
+        self._loose_count = 0
 
     @contextlib.contextmanager
     def flags(self, solid=None, standable=None, camera=None):
@@ -156,6 +179,17 @@ class Builder:
             yield self
         finally:
             self.solid, self.standable, self.camera = old
+
+    @contextlib.contextmanager
+    def loose(self):
+        """The pieces inside the `with` make one loose object."""
+        old = self.loose_id
+        self._loose_count += 1
+        self.loose_id = self._loose_count
+        try:
+            yield self
+        finally:
+            self.loose_id = old
 
     def deco(self):
         """Pieces that stop nothing: `with b.deco(): ...`."""
@@ -196,6 +230,7 @@ class Builder:
             ext = hi - lo
             axis = max(range(3), key=lambda i: ext[i])
             grain = Vector([1.0 if i == axis else 0.0 for i in range(3)])
+        faces = []
         for f in tmp.faces:
             n = f.normal.copy()
             if (f.calc_center_median() - center).dot(n) < 0:
@@ -204,11 +239,13 @@ class Builder:
             name = mat(n) if callable(mat) else mat
             if roof is not None and n.z > 0.25:
                 name = roof
+            faces.append(([v.co.copy() for v in f.verts], n.normalized(), name))
             newf = self.bm.faces.new([self.bm.verts.new(v.co) for v in f.verts])
             newf.material_index = self._mat_index(name)
             newf.normal_update()
             self._project(newf, name, grain, sx, sy)
             self.triangles += len(f.verts) - 2
+        self.pieces.append((faces, len(faces) >= 4, _maker(), self.loose_id))
         tmp.free()
 
     def _project(self, face, name, grain, sx, sy):
@@ -235,6 +272,8 @@ class Builder:
         f = self.bm.faces.new([self.bm.verts.new(Vector(c)) for c in corners])
         f.material_index = self._mat_index(mat)
         f.normal_update()
+        self.pieces.append(([([Vector(c) for c in corners], f.normal.copy().normalized(), mat)], False, _maker(),
+                            self.loose_id))
         if uvs:
             for loop, uv in zip(f.loops, uvs):
                 loop[self.uv].uv = uv
@@ -354,7 +393,7 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
                 ua, va = math.hypot(ux, uz), math.hypot(vx, vz)
                 with b.deco():
                     b.prism(m, [(ax, az), (bx, bz), (bx + vx / va * depth, bz + vz / va * depth),
-                                (ax + ux / ua * depth, az + uz / ua * depth)], -0.08, 0.09, "dressed")
+                                (ax + ux / ua * depth, az + uz / ua * depth)], 0.0, 0.09, "dressed")
         elif top < z1 - 1e-3:
             b.box(m, a, c, -thick, 0, top, z1, mat)
         x = c
@@ -364,15 +403,16 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
     if plinth:
         x = 0.0
         for o in ops + [None]:
-            end = (o.at - o.width / 2) if (o is not None and o.kind == "door") else (length if o is None else None)
+            # At a door the plinth stops short of the door's surround.
+            end = (o.at - o.width / 2 - 0.13) if (o is not None and o.kind == "door") else (length if o is None else None)
             if end is None:
                 continue
             if end > x + 0.05:
                 with b.deco():
-                    b.box(m, x, end, -0.05, 0.07, z0 - 0.2, z0 + plinth,
+                    b.box(m, x, end, 0.0, 0.07, z0 - 0.2, z0 + plinth,
                           "ashlar_old" if mat != "ashlar_old" else "ashlar")
             if o is not None:
-                x = o.at + o.width / 2
+                x = o.at + o.width / 2 + 0.13
     return ops
 
 
@@ -382,13 +422,13 @@ def _dress_opening(b, m, o, z0, thick, fm, trim):
     if o.kind == "door" and o.closed:
         # The leaf that stops a body, behind the painted door. Under a round
         # head it stops at the arch's springing, where the spandrels begin:
-        # taller, its top would lie inside them. In a thick wall it fills the
+        # taller, its top would lie inside them. In a wall deeper than the leaf it fills the
         # wall's depth behind the paint (its back a centimetre short of the
         # inner face), so the stone over the door rests on it as the bake
         # reads it: the leaf is that stone's floor, and the stone a wall.
         a, c = o.at - o.width / 2, o.at + o.width / 2
         top = z0 + o.head - (o.width / 2 if o.arch else 0.0)
-        back = -thick + 0.01 if thick > 0.35 else -0.3
+        back = -thick + 0.01 if thick > 0.19 else -0.3
         b.box(m, a - 0.02, c + 0.02, back, -0.17, z0 + o.sill, top, "timber")
 
 
@@ -409,11 +449,13 @@ def _dress_opening_pieces(b, m, o, z0, thick, fm, trim):
                 m @ Vector((a, -recess, zh))], "glass")
         if o.width > 0.9:
             b.box(m, o.at - 0.04, o.at + 0.04, -recess - 0.02, -recess + 0.05, zs, zh, trim)
-        b.box(m, a - 0.08, c + 0.08, -0.06, 0.14, zs - 0.1, zs, fm)  # the sill
+        b.box(m, a - 0.08, c + 0.08, 0.0, 0.14, zs - 0.1, zs, fm)  # the sill
+    # The surround stands on the wall's face, not sunk into it: sunk, its
+    # faces would share the planes of the wall's cut round the opening.
     if o.kind != "arch" and not o.arch:
-        b.box(m, a - 0.12, a, -0.05, 0.06, zs, zh, fm)
-        b.box(m, c, c + 0.12, -0.05, 0.06, zs, zh, fm)
-        b.box(m, a - 0.16, c + 0.16, -0.05, 0.09, zh, zh + 0.16, fm)  # the lintel
+        b.box(m, a - 0.12, a, 0.0, 0.06, zs, zh, fm)
+        b.box(m, c, c + 0.12, 0.0, 0.06, zs, zh, fm)
+        b.box(m, a - 0.16, c + 0.16, 0.0, 0.09, zh, zh + 0.16, fm)  # the lintel
     if o.shutters and o.kind == "window":
         half = o.width / 2
         for side, hinge in ((-1, a - 0.12), (1, c + 0.12)):
@@ -454,8 +496,11 @@ def half_timber(b, m, length, z0, z1, openings, mat="timber", braces=True, studs
 
 def _half_timber(b, m, length, z0, z1, openings, mat, braces, studs):
     w, out, back = 0.2, 0.045, -0.06
-    b.box(m, -0.02, length + 0.02, back, out, z0, z0 + w, mat)
-    b.box(m, -0.02, length + 0.02, back, out, z1 - w, z1, mat)
+    # The plates stop a centimetre inside the wall's top and foot, whose
+    # faces would otherwise share their planes (zfight.py).
+    inset = 0.012
+    b.box(m, -0.02, length + 0.02, back, out, z0 + inset, z0 + w, mat)
+    b.box(m, -0.02, length + 0.02, back, out, z1 - w, z1 - inset, mat)
     mid = z0 + (z1 - z0) * 0.42
     count = max(2, int(length / studs))
     xs = [length * i / count for i in range(count + 1)]
@@ -466,14 +511,16 @@ def _half_timber(b, m, length, z0, z1, openings, mat, braces, studs):
 
     for x in xs:
         if clear(x) or x < 0.01 or x > length - 0.01:
-            xx = min(max(x, w / 2), length - w / 2)
+            # The end studs stop a centimetre short of the wall's ends.
+            xx = min(max(x, w / 2 + 0.01), length - w / 2 - 0.01)
             b.box(m, xx - w / 2, xx + w / 2, back, out + 0.005, z0 + w, z1 - w, mat)
-    # The mid rail, broken at the openings.
-    cuts = [0.0]
+    # The mid rail, broken at the openings, runs between the end studs (its
+    # end in a stud's side would share that face's plane).
+    cuts = [w]
     for lo, hi, o in spans:
         if o.sill + z0 < mid < o.head + z0:
             cuts += [lo, hi]
-    cuts.append(length)
+    cuts.append(length - w)
     for i in range(0, len(cuts), 2):
         if cuts[i + 1] - cuts[i] > 0.15:
             b.box(m, cuts[i], cuts[i + 1], back, out - 0.005, mid, mid + w * 0.8, mat)
@@ -491,11 +538,16 @@ def jetty_beam(b, m, length, z, depth_out, mat="timber"):
 
 
 def _jetty_beam(b, m, length, z, depth_out, mat):
-    b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.05, z - 0.28, z, mat)
+    # Its top stands 1.2 cm into the floor above: at z it would share the
+    # plane of the top of the wall below.
+    b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.075, z - 0.28, z + 0.012, mat)
     n = max(2, int(length / 0.55))
     for i in range(n + 1):
         x = length * i / n
-        b.box(m, x - 0.08, x + 0.08, -0.05, depth_out, z - 0.46, z - 0.28, mat)
+        # The joist ends stand clear of whatever frame is on the wall below
+        # (its studs stand 5 cm proud): a joist's side would otherwise now
+        # and then lie in a stud's.
+        b.box(m, x - 0.08, x + 0.08, 0.06, depth_out, z - 0.46, z - 0.28, mat)
     for x in (0.12, length - 0.12):
         b.beam(m, (x, 0.02, z - 1.25), (x, depth_out - 0.05, z - 0.3), 0.18, 0.18, mat)
 
@@ -553,7 +605,9 @@ def gable_end(b, m, x0, x1, y0, y1, eave, pitch, mat, thick, overhang=0.45):
     for x in (x0, x1 - thick):
         pts = []
         for xx in (x, x + thick):
-            pts += [m @ Vector((xx, y0, eave - 0.01)), m @ Vector((xx, y1, eave - 0.01)),
+            # From the eave exactly: overlapping the wall below, its face
+            # would share that wall's plane in a flickering strip.
+            pts += [m @ Vector((xx, y0, eave)), m @ Vector((xx, y1, eave)),
                     m @ Vector((xx, cy, roof_underside(cy, y0, y1, eave, pitch, overhang) + 0.05))]
         b.hull(pts, mat)
 
@@ -664,13 +718,13 @@ def counting_house(b, m, w=18.0, d=10.0):
     wall(b, m @ back, w - 1.0, 0.0, 4.4, 0.3, "plaster_ochre",
          [Opening((w - 1.0) * (i + 0.5) / arches, 1.1, 0.0 if i % 2 == 0 else 1.0, 2.5,
                   "door" if i % 2 == 0 else "window") for i in range(arches)], "timber")
-    b.box(m, 0.1, w - 0.1, 0.1, 2.6, 4.0, 4.4, "deck")  # the arcade's ceiling
+    b.box(m, 0.1, w - 0.1, 0.1, 2.6, 4.0, 4.388, "deck")  # the arcade's ceiling, just under the wall's top
     with b.deco():
         # The string course, and pilasters between the arches.
         b.box(m, -0.12, w + 0.12, -0.12, 0.1, 4.25, 4.55, "dressed")
         for i in range(arches + 1):
             x = min(max(span * i, 0.3), w - 0.3)
-            b.box(m, x - 0.3, x + 0.3, -0.12, 0.05, 0.0, 4.25, "ashlar")
+            b.box(m, x - 0.3, x + 0.3, -0.08, 0.0, 0.0, 4.25, "ashlar")  # on the front's face (out is -y)
     # The upper floor, jettied 0.6 m over the quay.
     z0, z1 = 4.55, 7.6
     jetty_beam(b, m @ frame((-0.15, 0, 0), (1, 0, 0), (0, -1, 0)), w + 0.3, z0 + 0.02, 0.6)
@@ -732,8 +786,9 @@ def fisher_cottage(b, m, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5):
     # The rail at the deck's front, and the ladder down to the water.
     fr = frame((-1.45, -2.25, 0), (1, 0, 0), (0, -1, 0))
     for x in [0.0, 2.0, 4.2, 6.4, w + 2.9]:
-        b.box(m @ fr, x, x + 0.1, -0.1, 0.0, deck_z, deck_z + 1.0, "timber")
-    b.box(m @ fr, 0.0, w + 3.0, -0.12, 0.0, deck_z + 0.9, deck_z + 1.0, "timber")
+        b.box(m @ fr, x, x + 0.1, -0.1, 0.0, deck_z, deck_z + 0.97, "timber")
+    # The rail stands a centimetre proud of the posts, its top over theirs.
+    b.box(m @ fr, -0.012, w + 3.012, -0.12, 0.012, deck_z + 0.9, deck_z + 1.0, "timber")
     lx = w * 0.55
     with b.deco():
         for s in (0, 0.55):
@@ -794,21 +849,21 @@ def round_tower(b, m, r, height, roof_h=0.0, mat="ashlar_old", sides=14, batter=
 
 
 def curtain_wall(b, m, length, height, thick=2.2, mat="ashlar_old", hoarding=None):
-    """A stretch of town wall along x (a side frame, out = -y... the outer
-    face at y = 0, the wall behind it): a battered foot, a walk behind a
+    """A stretch of town wall along x (a side frame: the outer face at
+    y = 0, out is +y, the wall behind it at -y): a battered foot, a walk behind a
     parapet of merlons, and optionally a timber hoarding over the field side
     from x = hoarding[0] to hoarding[1]."""
     b.hull([m @ Vector((x, y, z)) for x in (0, length) for (y, z) in
             ((0.9, -1.0), (0.0, 2.6), (-thick, 2.6), (-thick, -1.0))], mat)
     b.box(m, 0, length, -thick, 0.0, 2.6, height, mat)
     with b.deco():
-        b.box(m, 0, length, -0.06, 0.12, height - 0.35, height, "dressed")
+        b.box(m, 0, length, 0.0, 0.12, height - 0.35, height - 0.012, "dressed")
     n = max(2, int(length / 2.4))
     for i in range(n):
         x = (i + 0.5) * length / n
         b.box(m, x - 0.7, x + 0.7, -0.55, 0.0, height, height + 1.15, mat, jitter=0.03)
     # The rear parapet, low.
-    b.box(m, 0, length, -thick, -thick + 0.35, height, height + 0.5, mat)
+    b.box(m, 0, length, -thick, -thick + 0.35, height, height + 0.488, mat)
     if hoarding:
         with b.deco():
             _hoarding(b, m, height, hoarding)
@@ -878,7 +933,8 @@ def pier(b, m, length, width=4.0, deck_z=2.3, bed=-3.5, spacing=3.0):
         y = -i * spacing
         with b.deco():
             for x in (-width / 2 + 0.25, width / 2 - 0.25):
-                b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.2, 0.18, bed, deck_z - 0.2, 7, "timber", phase=y)
+                # The pile ends inside the beam, its top not in the beam's.
+                b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.2, 0.18, bed, deck_z - 0.22, 7, "timber", phase=y)
             b.box(m, -width / 2 - 0.2, width / 2 + 0.2, y - 0.15, y + 0.15, deck_z - 0.45, deck_z - 0.2,
                   "timber")
         if i % 2 == 0 and i > 0:
@@ -901,7 +957,9 @@ def treadwheel_crane(b, m, wheel_r=2.4):
 def _crane(b, m, wheel_r):
     for sx in (-1.1, 1.1):
         b.beam(m, (sx, 2.6, 0.0), (sx, 0.0, 5.4), 0.32, 0.32)
-        b.beam(m, (sx, -2.0, 0.0), (sx, 0.0, 5.4), 0.32, 0.32)
+        # A shade narrower, so the two legs' sides never share a plane where
+        # they meet.
+        b.beam(m, (sx, -2.0, 0.0), (sx, 0.0, 5.4), 0.29, 0.29)
     b.beam(m, (-1.3, 0.0, 5.4), (1.3, 0.0, 5.4), 0.3, 0.3)
     # The wheel: two rings of segments and the treads between.
     seg = 14
@@ -915,8 +973,11 @@ def _crane(b, m, wheel_r):
                 b.beam(m, (side, 0, 2.9), p0, 0.1, 0.12)
     for i in range(seg):
         a = 2 * math.pi * (i + 0.5) / seg
-        y, z = math.cos(a) * (wheel_r - 0.05), 2.9 + math.sin(a) * (wheel_r - 0.05)
-        b.beam(m, (-0.85, y, z), (0.85, y, z), 0.12, 0.12)
+        # On the ring segments' centre line, so a tread's faces keep 1.25 cm
+        # from theirs where a segment lies level.
+        tr = wheel_r * math.cos(math.pi / seg)
+        y, z = math.cos(a) * tr, 2.9 + math.sin(a) * tr
+        b.beam(m, (-0.85, y, z), (0.85, y, z), 0.115, 0.115)
     b.cylinder(m @ Matrix.Rotation(math.radians(90), 4, "Y"), 0.2, 0.2, -1.4, 1.4, 8, "iron",
                cx=-2.9, cy=0.0)
     # The jib.
@@ -927,20 +988,23 @@ def _crane(b, m, wheel_r):
 
 
 def bollard(b, m):
-    b.cylinder(m, 0.24, 0.22, 0.0, 0.55, 8, "iron")
-    b.cylinder(m, 0.3, 0.3, 0.55, 0.68, 8, "iron")
+    with b.loose():
+        b.cylinder(m, 0.24, 0.22, 0.0, 0.55, 8, "iron")
+        b.cylinder(m, 0.3, 0.3, 0.55, 0.68, 8, "iron")
 
 
 def barrel(b, m, s=1.0):
-    b.cylinder(m, 0.34 * s, 0.4 * s, 0.0, 0.45 * s, 8, "timber")
-    b.cylinder(m, 0.4 * s, 0.34 * s, 0.45 * s, 0.9 * s, 8, "timber")
-    for z in (0.12, 0.78):
-        b.cylinder(m, 0.38 * s + 0.01, 0.38 * s + 0.01, z * s, (z + 0.05) * s, 8, "iron")
+    with b.loose():
+        b.cylinder(m, 0.34 * s, 0.4 * s, 0.0, 0.45 * s, 8, "timber")
+        b.cylinder(m, 0.4 * s, 0.34 * s, 0.45 * s, 0.9 * s, 8, "timber")
+        for z in (0.12, 0.78):
+            b.cylinder(m, 0.38 * s + 0.01, 0.38 * s + 0.01, z * s, (z + 0.05) * s, 8, "iron")
 
 
 def crate(b, m, s=1.0):
-    b.cbox(m, 0, 0, 0, 0.9 * s, 0.9 * s, 0.8 * s, "timber_new", jitter=0.01)
-    b.cbox(m, 0, 0, 0.8 * s, 0.95 * s, 0.95 * s, 0.06 * s, "timber")
+    with b.loose():
+        b.cbox(m, 0, 0, 0, 0.9 * s, 0.9 * s, 0.8 * s, "timber_new", jitter=0.01)
+        b.cbox(m, 0, 0, 0.8 * s, 0.95 * s, 0.95 * s, 0.06 * s, "timber")
 
 
 def rowboat(b, m, length=5.0, beam=1.5, z=0.0):

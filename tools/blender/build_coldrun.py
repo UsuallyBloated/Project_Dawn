@@ -6,6 +6,13 @@
 #
 #   blender --background --factory-startup --python tools/blender/build_coldrun.py -- [--blend <file>]
 #   blender --background --factory-startup --python tools/blender/build_coldrun.py -- --render <out_dir> [shots]
+#   blender --background --factory-startup --python tools/blender/build_coldrun.py -- --zfight-only [--all]
+#
+# Before exporting, every face is checked for flush faces (zfight.py: two
+# faces of different pieces in one plane, facing the same way and
+# overlapping, or a face laid exactly on the ground). A hit fails the build
+# and nothing is written; --zfight-only reports and writes nothing (--all
+# prints every hit).
 #
 # The town is built in map coordinates (x east, y north: the map's z; z up),
 # which the glTF exporter turns into the game's world (x, up, -north): the
@@ -31,6 +38,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import town_kit as k  # noqa: E402
 import harbour_kit as h  # noqa: E402
+import zfight  # noqa: E402
 from town_kit import Builder, Opening, at, frame  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -354,8 +362,11 @@ def build_stilts():
         k.fisher_cottage(b, at(x, y, 0.0, yaw), 6.0 + (i % 2) * 0.6, 4.8, 2.4, 0.0, bed)
     walk = [(-738.0, -810.5), (-744.0, -822.0), (-743.0, -834.0), (-746.0, -846.0), (-741.0, -857.0)]
     with b.flags(standable=True):
-        for (ax, ay), (cx, cy) in zip(walk, walk[1:]):
-            a, c = Vector((ax, ay, 2.3)), Vector((cx, cy, 2.3))
+        for i, ((ax, ay), (cx, cy)) in enumerate(zip(walk, walk[1:])):
+            # Each plank a hair higher than the last, so where they overlap at
+            # a joint no two tops share a plane.
+            zt = 2.3 + 0.012 * (i % 2)
+            a, c = Vector((ax, ay, zt)), Vector((cx, cy, zt))
             d = (c - a).normalized()
             n = Vector((-d.y, d.x, 0)) * 0.75
             b.hull([a + n, a - n, c + n, c - n, a + n - Vector((0, 0, 0.12)), a - n - Vector((0, 0, 0.12)),
@@ -480,6 +491,24 @@ def main():
     GROUND = Ground(SCENE)
     k.glow_material("fire", (1.0, 0.5, 0.15), 30.0)
     build()
+    checker = zfight.Checker(ground=g)
+    for name, b in PARTS.items():
+        for faces, convex, maker, loose in b.pieces:
+            checker.add("%s %s" % (name, maker), faces, convex, (name, loose) if loose is not None else None)
+    hits = checker.run()
+    stacked = checker.stacked()
+    print("Stacked objects: %d" % len(stacked))
+    for c, depth, pa, pb in stacked[:100000 if "--all" in ARGS else 40]:
+        print("  STACKED %s piece %d inside %s piece %d by %.2f m at map (%.2f, %.2f, %.2f)" % (
+            pa.part, pa.index, pb.part, pb.index, depth, c.x, c.y, c.z))
+    print("Flush faces: %d faces of %d pieces checked, %d hit(s)" % (len(checker.faces), len(checker.pieces),
+                                                                      len(hits)))
+    zfight.report(hits, 100000 if "--all" in ARGS else 40, "--verbose" in ARGS)
+    if "--zfight-only" in ARGS:
+        return
+    if hits or stacked:
+        print("Flush faces or stacked objects found: nothing exported (zfight.py).")
+        sys.exit(1)
     export()
     if "--blend" in ARGS:
         bpy.ops.wm.save_as_mainfile(filepath=ARGS[ARGS.index("--blend") + 1])

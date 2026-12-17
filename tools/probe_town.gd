@@ -21,6 +21,7 @@ extends SceneTree
 #   PAINT     every surface of Coldrun's models wears its painted texture
 #             (the material name the .glb carries picks it), or glows: a
 #             model exported without its material names comes out grey.
+#             The streets are the street shader (town_cobble.gdshader).
 #   NIGHT     Coldrun's windows and lamps are lit by night and dark by day,
 #             its fires burn through both, and the Old Watch's lanterns and
 #             windows follow the same clock.
@@ -117,6 +118,7 @@ func _check_paint(world: Node) -> void:
 		_check(false, "PAINT world.tscn has a Town node")
 		return
 	var surfaces := 0
+	var cobbled := 0
 	var bare: Array[String] = []
 	for part in town.get_children():
 		if not (part is MeshInstance3D and String(part.name).begins_with("Coldrun_")):
@@ -124,11 +126,21 @@ func _check_paint(world: Node) -> void:
 		var mi := part as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			surfaces += 1
-			var mat := mi.get_surface_override_material(s) as StandardMaterial3D
+			var any_mat := mi.get_surface_override_material(s)
+			if any_mat is ShaderMaterial:
+				# The street shader: its painted texture for a slab's edges.
+				var sm := any_mat as ShaderMaterial
+				if sm.shader == null or sm.get_shader_parameter("albedo_tex") == null:
+					bare.append("%s surface %d" % [mi.name, s])
+				else:
+					cobbled += 1
+				continue
+			var mat := any_mat as StandardMaterial3D
 			var glows := mat != null and mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
 			if mat == null or (mat.albedo_texture == null and not glows):
 				bare.append("%s surface %d" % [mi.name, s])
 	_check(surfaces > 0 and bare.is_empty(), "PAINT every one of Coldrun's %d surfaces wears its texture (bare: %s)" % [surfaces, ", ".join(bare.slice(0, 6)) if not bare.is_empty() else "none"])
+	_check(cobbled > 0, "PAINT Coldrun's streets are laid by the street shader (%d surfaces), not the repeating texture" % cobbled)
 
 
 # --- PEOPLE ----------------------------------------------------------------
