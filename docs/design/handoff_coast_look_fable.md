@@ -43,6 +43,12 @@ Your job is to make it look like the sea:
    patches) so no single pattern shows. Unlike items 1 to 5 this is every water's: the shader is
    shared, so the lakes and rivers get it too, with the river foam kept as approved. Show the
    user the far water from the shore, from a cliff and from the air.
+   **Not yours any more: built by Opus on 2026-12-16** (the user: "Let's go ahead and fix the
+   water now with Opus."; branch `feat/water-ripples`, session note
+   `session_2026_12_16_water_ripples.md`). Check whether it is merged before you branch. Its
+   `ripple_slopes`, distance fade and roughness are what the swell, the horizon and the surf draw
+   on: keep the fade working (a new pattern that shrinks on screen needs one too) and keep the
+   seams away (bend things with gradient noise, not cubic value noise).
 
 Stretch, only if the above is done and the user wants it: spray on the headlands, a wet sheen on
 the sand at the waterline (ground paint is the author's, `_write_paint`; a shader sheen is
