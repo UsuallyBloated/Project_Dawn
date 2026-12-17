@@ -62,10 +62,34 @@ const BAND_POLE := Vector3(0.38, -0.46, 0.80)
 # The sky's numbers. All are proposals for the user (the design doc).
 const LATITUDE_DEG := 40.0       # where the zone sits; 0 puts the sun straight overhead at noon every day
 const AXIAL_TILT_DEG := 23.44    # how far the sun's path swings north and south over the year
-const MOON_MONTH_DAYS := 30.0    # new moon to new moon: one calendar month, full on the 15th
-const MOON_TILT_DEG := 5.0       # the moon's path, tilted from the sun's
+# New moon to new moon: Earth's own month, about half a day short of a
+# calendar month. A whole number of days would bring every new moon at the same
+# hour (at 30 days, always midnight, so no sun eclipse could ever be seen);
+# this one walks the phases through the hours and the calendar.
+const MOON_MONTH_DAYS := 29.53
+const MOON_EPOCH_DAYS := 0.0     # a new moon falls on this day number
+# The moon's path, tilted from the sun's. Our moon and sun are drawn far
+# larger than real ones, so Earth's 5 degrees would bring an eclipse at most
+# new moons; at 12 a sun eclipse is seen from the zone about once a game year
+# and a total one about once in four (the design doc has the table).
+const MOON_TILT_DEG := 12.0
+# Where the moon's path crosses the sun's (its nodes) turns once in this many
+# days, so the eclipse seasons move round the calendar.
+const MOON_NODE_DAYS := 540.0
+# Sizes in the sky, as angular radii. Drawn large on purpose (the real sun and
+# moon are about 0.27 degrees). The moon is larger than the sun, so it can
+# cover it whole: a total eclipse. The world's dark shadow at the moon's
+# distance (the umbra) is larger than the moon, so it can swallow it whole: a
+# total blood moon.
+const SUN_RADIUS_DEG := 1.6
+const MOON_RADIUS_DEG := 2.4
+const UMBRA_RADIUS_DEG := 3.4
 const WANDERER_YEARS := 7.0      # the planet's one lap of the sky: the Architect Alignment's seven years
 const YEAR_DAYS := 360.0
+const MONTH_DAYS := 30.0
+# The months, from docs/concepts/world/world_calendar.md (canon).
+const MONTH_NAMES := ["Firstthaw", "Seedmonth", "Greenrise", "Brightmonth", "Highsun", "Goldmonth",
+	"Harvestmonth", "Turnmonth", "Ashmonth", "Deepcold", "Ironmonth", "Stillmonth"]
 # The winter solstice, Ironmonth 15 (world_calendar.md: Solrath's Vigil, "the
 # longest night"), as a day of the year counted from 0 (Firstthaw 1).
 const WINTER_SOLSTICE_DAY := 314.0

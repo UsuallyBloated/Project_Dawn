@@ -75,9 +75,11 @@ What is in the sky:
 3. **One moon.** A disc about nine times the real moon's size (stylised, EQ-sized), with seas on
    its face. **Its phase is not stored anywhere**: the shader lights the moon as a sphere from
    the sun's direction, so the phase is wherever the moon stands against the sun (BeamNG's
-   method). It goes round once a calendar month: new on the 1st, full on the 15th, rising about
-   48 minutes of game time later each day. Its light on the ground follows how much of it is
-   lit and how high it stands.
+   method). It goes round in 29.53 days, Earth's own month (first built at exactly 30 days, full
+   on every 15th; changed for the eclipses, section 3b), so its phases walk slowly through the
+   calendar. Its path is tilted 12 degrees from the sun's, and the two cross at points (nodes)
+   that turn once in 540 days. Its light on the ground follows how much of it is lit, how high
+   it stands, and the world's shadow.
 4. **Stars.** A faint field from a hash (about half the cells of a grid round the sphere hold a
    star, a few bright and many faint, blue-white to orange); a band of faint stars across the
    sky broken by dark lanes; and **28 named stars from an authored list**, so a constellation is
@@ -103,6 +105,41 @@ puts its own wall clock nearest the server's hour. Two players' moons agree when
 clocks are within ten real minutes of the server's. Day 0 of the calendar is the Unix epoch's
 first game day; nothing else reads it yet.
 
+## 3b. Eclipses (added 2026-12-17)
+
+Nothing is scripted: an eclipse happens wherever the orbits put the moon in front of the sun or
+into the world's shadow. `scripts/sky_ephemeris.gd` works out where everything stands at any
+moment (the clock paints from it), and searches it for eclipses.
+
+- **A sun eclipse.** The moon covers part of the sun's disc. The light on the ground falls with
+  the uncovered share, so a real eclipse's look holds: little changes until the last sliver. Past
+  82% covered the sky darkens fast; at totality (the moon is drawn larger than the sun, so it can
+  cover it whole) it is deep blue with a ring of sunset colour on every horizon, the brightest
+  stars and the planet come out, the clouds go dark, and the sun's corona shows: pale streamers,
+  uneven round the rim, with a thin pink fringe. A "diamond ring" (the last bead of sun at the
+  moon's edge) falls out of the geometry. A dark new moon by day no longer shows as a black disc
+  beside the sun: the sky in front of it hides it, as ours does, except where it crosses the sun.
+- **A blood moon.** The world's shadow at the moon's distance is drawn per pixel: a half shadow
+  (6.6 degrees) that dims the moon a little, and a dark shadow (3.4 degrees, larger than the moon,
+  so it can swallow it whole) in which the moon turns copper red, brightest near the shadow's
+  edge. The edge crosses the face as a curve. Moonlight on the ground dims and reddens with it.
+- **How often, from the zone** (the tilt was raised from 5 to 12 degrees so they stay events;
+  with our big moon and sun, 5 put an eclipse at most new moons). At one game year to five real
+  days: a sun eclipse seen about every four real days, a total one about every two to three
+  weeks; a blood moon about every three days, a total one every two to three weeks. A partial
+  sun eclipse lasts about 13 real minutes, totality about 2 to 3; a blood moon about 18, its
+  totality about 3.
+- **Why the month changed.** At exactly 30 days every new moon fell at midnight, so no sun eclipse
+  could ever be seen from the zone (a simulation over 30 game years found none), and every blood
+  moon fell at midnight. At 29.53 days they walk through the hours.
+- **The almanac**, `tools/sky_almanac.gd`: every eclipse to come, in the game's calendar and on
+  your own wall clock (the sky runs on the wall clock, so an eclipse has a real date and time
+  anyone can log in for), with its depth, length, and the body's height over the zone. Two
+  seconds for a month. For 2026-12-17 it listed 39 eclipses in the next 30 real days, 20 of them
+  seen from the zone.
+
+Renders and time-lapses: `F:\Projects\terrain_sample_renders\sky_eclipse`.
+
 ## 4. The lore, and what the sky does with it
 
 What the lore already says, and how the prototype answers it. **Every name below is a proposal;
@@ -110,8 +147,8 @@ none is canon until the user says so.**
 
 | The lore | Where | The sky's answer |
 |---|---|---|
-| One moon: "a night with no moon", "full moon nights", the Ashfang arena "open every Heartmonth at full moon" | `blighted_wood.md`, `transformations/lycanthrope.md`, `maps/09b_ashfang_hold.md` | One moon, full on the 15th of every month. (Heartmonth is not in the calendar's twelve months: a drift to fix in one or the other.) |
-| A 360-day year of twelve 30-day months; Solrath's Vigil on Ironmonth 15, "the solstice, the longest night"; Highsun "longest days"; Firstthaw "the light comes back" | `world_calendar.md` | The moon month is the calendar month, so every 15th is a full moon: Solrath's Vigil is the longest night under a full moon, Firstthaw's festival on the 15th too. The seasons tilt the sun's path to match. |
+| One moon: "a night with no moon", "full moon nights", the Ashfang arena "open every Heartmonth at full moon" | `blighted_wood.md`, `transformations/lycanthrope.md`, `maps/09b_ashfang_hold.md` | One moon on a 29.53-day month, so every calendar month has a full moon, on a different day each month. (Heartmonth is not in the calendar's twelve months: a drift to fix in one or the other.) |
+| A 360-day year of twelve 30-day months; Solrath's Vigil on Ironmonth 15, "the solstice, the longest night"; Highsun "longest days"; Firstthaw "the light comes back" | `world_calendar.md` | The seasons tilt the sun's path to match. (The first build put the full moon on every 15th, so the Vigil always had one; the eclipses needed a month that is not a whole number of days, so a full moon on the Vigil is now a sometimes thing, about every third year: decision 3.) |
 | The Architects' notation: "astronomical alignment instructions ... calibrated to star positions that predate current star charts by an estimated three to five thousand years"; a scholar's "star maps that don't match any known constellation" | `six_fingered_builders.md`, `lore/characters.md` | Real skies do this: the pole wobbles round a 26,000-year circle (precession), so a chart four thousand years old shows a different pole star and constellations in different places. The Watchlight is today's pole star; in the Architects' sky it was not. |
 | "The sky was wrong": an astronomical anomaly visible to anyone, eighteen months long, during the Calibration State; matching entries in Dominion War records and the Kethara Hold Observatory's Year 407 CR log | `aelindra_sealed_archive.md`, `architects_master.md` | `wrongness`: during a Calibration State the stars stand where the Architects charted them. The pole star is wrong, the constellations shifted, the band of stars somewhere else; the sun and moon as usual. Anyone who knows the sky sees it at once; anyone who does not, does not. |
 | The Architect Alignment, Greenrise every seven years | `world_calendar.md` | The wanderer: a planet whose lap of the sky is seven years. The Alignment is the Greenrise it stands at a fixed point among the named stars. (Proposal: inside the Antlers, Erindra's spring constellation.) |
@@ -152,8 +189,12 @@ uniform push and the ambient light's re-make land together (the average includes
    else.
 2. **A latitude and seasons for the sun** (40 degrees; noon shadows fall north; days longer in
    summer). Or back to the sun straight overhead at noon every day (`LATITUDE_DEG = 0`, no tilt).
-3. **The moon:** one, full on the 15th of every month; nine times the real moon's size. Its name,
-   if any.
+3. **The moon:** one, on a 29.53-day month with its path tilted 12 degrees (eclipses, section 3b),
+   nine times the real moon's size. Its name, if any. Or back to a 30-day month, full on every
+   15th (Solrath's Vigil always under a full moon), which means no sun eclipse is ever seen.
+3b. **Eclipses:** keep them, and how often (the tilt is the dial). Whether they mean anything:
+   EverQuest had nothing like this; a blood moon is an obvious hook for the lycanthropes and the
+   undead, a total eclipse for the Architects. Any rule that reads one is the server's (section 5).
 4. **The stars:** the proposed constellations and names, or others; how many named stars (the
    shader takes 32).
 5. **The wanderer and the seven-year Alignment.**
@@ -185,3 +226,10 @@ uniform push and the ambient light's re-make land together (the average includes
   the sky and turned every sunset pink and hazy). Far hills now fade into a blue-grey by day, not
   amber.
 - The Test Panel has no controls for the day, the clouds or `wrongness`.
+- An in-game almanac (a `/almanac` command listing the next eclipses seen from the zone): the
+  search is ready to call; the command is not written.
+- **Found and fixed on the way (2026-12-17):** on the real clock the day number is about a
+  million and a half, past what the shader's 32-bit floats hold, and the cloud drift turned the
+  clouds into hard-edged blocks (the prototype's renders used small test day numbers, so none
+  showed it). The drift now wraps every 1,000 game days, so the clouds jump once about every two
+  real weeks.

@@ -66,6 +66,7 @@ var day_override: float = -1.0
 var wrongness: float = 0.0
 # How cloudy the sky is, 0 clear to 1 overcast: the weather's to set.
 var cloud_cover: float = 0.45
+const CLOUD_WRAP_DAYS := 1000.0
 
 # The colour of the sky by the sun's height in degrees, as WoW's light tables
 # key theirs by time: [elevation, zenith, horizon, ground, glow, glow strength,
@@ -85,6 +86,11 @@ var moon_dir := Vector3.DOWN
 var wanderer_dir := Vector3.DOWN
 # How much of the moon's face is lit, 0 new to 1 full.
 var moon_lit_fraction: float = 0.0
+# Eclipses, from the orbits (scripts/sky_ephemeris.gd): the share of the sun
+# behind the moon, and of the moon inside the world's dark and half shadow.
+var sun_cover: float = 0.0
+var moon_umbra: float = 0.0
+var moon_penumbra: float = 0.0
 var _star_basis := Basis.IDENTITY
 
 func _ready() -> void:
@@ -140,6 +146,10 @@ func _push_catalogue() -> void:
 	_sky_material.set_shader_parameter("named_stars", dirs)
 	_sky_material.set_shader_parameter("named_star_colors", cols)
 	_sky_material.set_shader_parameter("band_axis", SkyCatalogue.BAND_POLE.normalized())
+	_sky_material.set_shader_parameter("sun_size_deg", SkyCatalogue.SUN_RADIUS_DEG)
+	_sky_material.set_shader_parameter("moon_size_deg", SkyCatalogue.MOON_RADIUS_DEG)
+	_sky_material.set_shader_parameter("umbra_size_deg", SkyCatalogue.UMBRA_RADIUS_DEG)
+	_sky_material.set_shader_parameter("penumbra_size_deg", SkyEphemeris.penumbra_radius_deg())
 
 func _process(delta: float) -> void:
 	# A paused clock still paints, so the Test Panel's slider moves the sky
@@ -206,19 +216,27 @@ func get_time_string() -> String:
 func _apply(push_sky: bool = true) -> void:
 	_place_bodies()
 	var elev := rad_to_deg(asin(clampf(sun_dir.y, -1.0, 1.0)))
-	var row := _sky_row(elev)
+	var row := _eclipse_row(_sky_row(elev))
+	# The light that still gets past the moon. A real eclipse hardly dims the
+	# day until the last sliver: the light falls with the uncovered area.
+	var sun_left := 1.0 - sun_cover
 
 	if _sun != null:
 		_orient(_sun, sun_dir)
 		# The sun lights nothing once it is under the horizon: it fades out as
 		# it sets (an hour-keyed fade let it light the hills from below).
-		_sun.light_energy = 1.2 * smoothstep(-2.0, 6.0, elev)
+		_sun.light_energy = 1.2 * smoothstep(-2.0, 6.0, elev) * sun_left
 		_sun.light_color = row[7]
 
 	var moon_elev := rad_to_deg(asin(clampf(moon_dir.y, -1.0, 1.0)))
+	# A moon in the world's shadow throws little light: the half shadow takes
+	# some, the dark shadow nearly all (what it keeps is the red light bent
+	# round the world's edge).
+	var moon_light := moon_lit_fraction * smoothstep(-1.0, 8.0, moon_elev) * _moon_shadow_left()
 	if _moon != null:
 		_orient(_moon, moon_dir)
-		_moon.light_energy = 0.22 * moon_lit_fraction * smoothstep(-1.0, 8.0, moon_elev) * row[8]
+		_moon.light_energy = 0.22 * moon_light * row[8]
+		_moon.light_color = Color(0.65, 0.72, 1.0).lerp(Color(0.85, 0.42, 0.30), moon_umbra)
 
 	# The haze takes the sky's horizon colour, so the far hills and the sky
 	# behind them always meet in one colour.
@@ -238,16 +256,22 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("star_visibility", row[8])
 	m.set_shader_parameter("sun_dir", sun_dir)
 	m.set_shader_parameter("moon_dir", moon_dir)
-	m.set_shader_parameter("moon_brightness", moon_lit_fraction * smoothstep(-1.0, 8.0, moon_elev))
+	m.set_shader_parameter("moon_brightness", moon_light)
+	m.set_shader_parameter("eclipse_totality", smoothstep(0.9, 1.0, sun_cover))
+	m.set_shader_parameter("eclipse_dark", _eclipse_dark())
 	m.set_shader_parameter("wanderer_dir", wanderer_dir)
 	m.set_shader_parameter("star_basis", _star_basis.transposed())
 	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
 	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
 	m.set_shader_parameter("wrongness", wrongness)
 	m.set_shader_parameter("cloud_cover", cloud_cover)
-	# The clouds drift on the clock, so everyone's drift the same way.
-	var days := days_total()
-	m.set_shader_parameter("cloud_offset", Vector2(days * 6.0, days * 2.5))
+	# The clouds drift on the clock, so everyone's drift the same way. The day
+	# number is about a million and a half on the real clock, far past what
+	# the shader's 32-bit floats hold exactly (the clouds turned to hard-edged
+	# blocks), so the drift wraps every CLOUD_WRAP_DAYS game days: the cloud
+	# pattern jumps once then, about every two real weeks.
+	var drift := fposmod(days_total(), CLOUD_WRAP_DAYS)
+	m.set_shader_parameter("cloud_offset", Vector2(drift * 6.0, drift * 2.5))
 
 # Days since the clock's epoch, with the time of day as the fraction. The
 # server sends only the hour, but its hour comes from the wall clock
@@ -260,41 +284,46 @@ func days_total() -> float:
 	var by_wall := Time.get_unix_time_from_system() / DAY_DURATION
 	return roundf(by_wall - time_of_day) + time_of_day
 
-# Where the sun, the moon, the planet and the stars stand now.
+# Where the sun, the moon, the planet and the stars stand now, and how far an
+# eclipse has gone (scripts/sky_ephemeris.gd does the sums).
 func _place_bodies() -> void:
-	var days := days_total()
-	var day_of_year := fposmod(days, SkyCatalogue.YEAR_DAYS)
-	# The sun's place on its yearly path: the winter solstice at 270 degrees.
-	var sun_lon := deg_to_rad(270.0 + 360.0 * (day_of_year - SkyCatalogue.WINTER_SOLSTICE_DAY) / SkyCatalogue.YEAR_DAYS)
-	var sun_local := SkyCatalogue.ecliptic_dir(sun_lon)
-	# The moon: new on the 1st of every month, full on the 15th.
-	var age := fposmod(days, SkyCatalogue.MOON_MONTH_DAYS) / SkyCatalogue.MOON_MONTH_DAYS
-	var moon_lon := sun_lon + TAU * age
-	var moon_lat := deg_to_rad(SkyCatalogue.MOON_TILT_DEG) * sin(moon_lon - days * TAU / (SkyCatalogue.YEAR_DAYS * 1.5))
-	var moon_local := SkyCatalogue.ecliptic_dir(moon_lon, moon_lat)
-	moon_lit_fraction = 0.5 * (1.0 - cos(TAU * age))
-	var wanderer_lon := TAU * days / (SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS) + 1.2
-	var wanderer_local := SkyCatalogue.ecliptic_dir(wanderer_lon, deg_to_rad(1.5))
+	var sky := SkyEphemeris.at(days_total())
+	_star_basis = sky.star_basis
+	sun_dir = sky.sun_dir
+	moon_dir = sky.moon_dir
+	wanderer_dir = sky.wanderer_dir
+	moon_lit_fraction = sky.moon_lit_fraction
+	sun_cover = sky.sun_cover
+	moon_umbra = sky.moon_umbra
+	moon_penumbra = sky.moon_penumbra
 
-	# Turn the sky so the sun's hour angle is the clock's: noon at 0.5.
-	var hour_angle := TAU * (time_of_day - 0.5)
-	var sun_ra := atan2(sun_local.y, sun_local.x)
-	_star_basis = _sky_frame(hour_angle + sun_ra)
-	sun_dir = (_star_basis * sun_local).normalized()
-	moon_dir = (_star_basis * moon_local).normalized()
-	wanderer_dir = (_star_basis * wanderer_local).normalized()
+# The share of the moon's light left by the world's shadow.
+func _moon_shadow_left() -> float:
+	return (1.0 - 0.35 * moon_penumbra) * (1.0 - 0.85 * moon_umbra)
 
-# The star frame in the world at sidereal angle `theta`: its columns are the
-# world directions of RA 0, RA 90 and the celestial pole, which stands over
-# the north horizon at the zone's latitude (north is -Z, east +X).
-func _sky_frame(theta: float) -> Basis:
-	var lat := deg_to_rad(SkyCatalogue.LATITUDE_DEG)
-	var east := Vector3.RIGHT
-	var pole := Vector3(0.0, sin(lat), -cos(lat))
-	var meridian := Vector3(0.0, cos(lat), sin(lat))  # the equator's highest point, over the south horizon
-	var x := cos(theta) * meridian - sin(theta) * east
-	var y := sin(theta) * meridian + cos(theta) * east
-	return Basis(x, y, pole)
+# How far a sun eclipse has darkened the day: nothing until the sun is
+# nearly covered, then quickly to full.
+func _eclipse_dark() -> float:
+	return smoothstep(0.82, 1.0, sun_cover)
+
+# A sky row darkened by a sun eclipse. Nothing shows until the sun is nearly
+# covered; then the sky falls to a deep blue with stars, and the horizon keeps
+# a band of sunset colour all round (the light from beyond the moon's shadow).
+func _eclipse_row(row: Array) -> Array:
+	var dark := _eclipse_dark()
+	if dark <= 0.0:
+		return row
+	var night: Array = SKY_TABLE[1]
+	var out := row.duplicate()
+	out[1] = (row[1] as Color).lerp(Color(0.05, 0.07, 0.17), dark)
+	out[2] = (row[2] as Color).lerp(Color(0.46, 0.33, 0.32), dark * 0.85)
+	out[3] = (row[3] as Color).lerp(night[3], dark * 0.9)
+	out[5] = lerpf(row[5], 0.0, dark)
+	out[6] = lerpf(row[6], 0.45, dark)
+	# Only the brightest stars and the planet come out: the sky is still lit
+	# from beyond the moon's shadow.
+	out[8] = maxf(row[8], dark * 0.4)
+	return out
 
 # Points a directional light so it shines from `toward` (a body's direction).
 func _orient(light: DirectionalLight3D, toward: Vector3) -> void:

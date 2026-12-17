@@ -15,7 +15,13 @@ extends SceneTree
 # light). day=<n> shows the sky of day n (the moon's phase and the season;
 # day 14 is a full moon, day 0 a new one, day 314 the winter solstice),
 # wrong=<0..1> moves the stars toward the Architects' sky, fov=<deg> widens
-# the camera for sky shots, look=moon|sun|wanderer aims at that body. With no shot names every viewpoint in SHOTS is taken. A shot is
+# the camera for sky shots, look=moon|sun|wanderer aims at that body.
+# lower=<deg> aims that far below the body, to get the ground into the picture.
+# sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
+# to <to hour> (past 24 runs into the next day), saving <name>_000.png on, for
+# tools/blender/frames_to_mp4.py or ffmpeg; with look= the camera follows the
+# body (hold=1 aims at it once, at the middle of the sweep, and holds there),
+# otherwise it holds still on the shot's own look-at. With no shot names every viewpoint in SHOTS is taken. A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
 # eye heights are metres above what is on top there: a water's surface, or the
 # ground where there is none (a negative height is under the surface or the
@@ -38,6 +44,12 @@ const DAY_ARG := "day="      # the day number the sky shows (the moon's phase, t
 const WRONG_ARG := "wrong="  # 0 to 1: how far toward the Architects' sky the stars stand
 const FOV_ARG := "fov="      # the camera's field of view in degrees (default 62)
 const LOOK_ARG := "look="    # moon, sun or planet: aim every shot at that body instead of its look-at
+const SWEEP_ARG := "sweep="  # <to hour>/<frames>: a time-lapse from the hour given
+const LOWER_ARG := "lower="  # degrees to aim below the body named by look=
+const HOLD_ARG := "hold="    # 1: a time-lapse aims at the body once and holds still
+# Frames between time-lapse pictures: the sky moves a little each step, so the
+# light it gives the ground needs less time to catch up than a first shot.
+const SWEEP_SETTLE_FRAMES := 20
 
 const SHOTS := [
 	# The four composition sketches.
@@ -101,6 +113,10 @@ func _run() -> void:
 	var wrong := 0.0
 	var fov := 62.0
 	var look_body := ""
+	var sweep_to := -1.0
+	var lower := 0.0
+	var hold := false
+	var sweep_frames := 0
 	var wanted: Array[String] = []
 	var shots: Array = SHOTS.duplicate()
 	for i in range(1, args.size()):
@@ -114,6 +130,14 @@ func _run() -> void:
 			wrong = float(args[i].substr(WRONG_ARG.length()))
 		elif args[i].begins_with(LOOK_ARG):
 			look_body = args[i].substr(LOOK_ARG.length())
+		elif args[i].begins_with(HOLD_ARG):
+			hold = args[i].substr(HOLD_ARG.length()) == "1"
+		elif args[i].begins_with(LOWER_ARG):
+			lower = float(args[i].substr(LOWER_ARG.length()))
+		elif args[i].begins_with(SWEEP_ARG):
+			var parts: PackedStringArray = args[i].substr(SWEEP_ARG.length()).split("/")
+			sweep_to = float(parts[0])
+			sweep_frames = int(parts[1]) if parts.size() > 1 else 60
 		elif args[i].begins_with(FOV_ARG):
 			fov = float(args[i].substr(FOV_ARG.length()))
 		elif args[i].contains(":"):
@@ -178,8 +202,30 @@ func _run() -> void:
 		if terrain != null:
 			eye.y += _top_at(terrain, eye)
 			target.y += _top_at(terrain, target)
+		if sweep_frames > 0 and clock != null:
+			# A time-lapse: the clock runs while the camera follows the body
+			# named by look=, or holds still on the shot's own look-at.
+			camera.global_position = eye
+			var follow := look_body != "" and (look_body + "_dir") in clock
+			if follow and hold:
+				_set_clock(clock, day, lerpf(hour, sweep_to, 0.5))
+				target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
+				follow = false
+			for k in sweep_frames:
+				var h := lerpf(hour, sweep_to, float(k) / maxf(float(sweep_frames - 1), 1.0))
+				_set_clock(clock, day, h)
+				if follow:
+					target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
+				camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
+				for i in (SKY_SETTLE_FRAMES if k == 0 else SWEEP_SETTLE_FRAMES):
+					await process_frame
+				var frame := root.get_texture().get_image()
+				frame.save_png(out_dir.path_join("%s_%03d.png" % [shot_name, k]))
+			print("time-lapse %s: %d frames" % [shot_name, sweep_frames])
+			taken += 1
+			continue
 		if look_body != "" and clock != null and (look_body + "_dir") in clock:
-			target = eye + (clock.get(look_body + "_dir") as Vector3) * 100.0
+			target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
@@ -192,6 +238,25 @@ func _run() -> void:
 		taken += 1
 	print("%d shot(s)." % taken)
 	quit(0 if taken > 0 else 1)
+
+
+# A body's direction, tipped `lower` degrees down toward the horizon.
+func _aim(dir: Vector3, lower: float) -> Vector3:
+	if is_zero_approx(lower):
+		return dir
+	var side := dir.cross(Vector3.UP)
+	if side.length_squared() < 1e-6:
+		return dir
+	return dir.rotated(side.normalized(), deg_to_rad(-lower)).normalized()
+
+
+# Sets the game clock to `hour` of day number `day` (past 24 runs into the
+# next day) and paints the sky from it.
+func _set_clock(clock: Node, day: float, hour: float) -> void:
+	clock.time_of_day = fposmod(hour, 24.0) / 24.0
+	if "day_override" in clock and day >= 0.0:
+		clock.day_override = day + floorf(hour / 24.0)
+	clock._apply()
 
 
 # What a shot's height is measured from at a world point: a water's surface

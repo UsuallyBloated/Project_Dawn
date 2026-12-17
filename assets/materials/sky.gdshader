@@ -30,6 +30,12 @@ uniform float moon_size_deg = 2.4;    // stylised: about nine times the real moo
 uniform vec3 moon_color : source_color = vec3(0.92, 0.93, 1.0);
 uniform float moon_dark_side = 0.02;  // how much of the unlit side shows
 uniform float moon_brightness = 0.0;  // how much light the moon throws: its lit fraction, while it is up
+// Eclipses (scripts/sky_ephemeris.gd): the world's shadow at the moon's
+// distance, as angular radii, and how near a sun eclipse is to total.
+uniform float umbra_size_deg = 3.4;     // the dark shadow: inside it the moon turns red
+uniform float penumbra_size_deg = 6.6;  // the half shadow round it: the moon dims a little
+uniform float eclipse_totality = 0.0;   // 0, to 1 with the sun wholly behind the moon: the corona
+uniform float eclipse_dark = 0.0;       // how far a sun eclipse has darkened the day, 0 to 1
 
 // The night sky. star_basis turns a world direction into the stars' own
 // frame (its transpose turns it back): the celestial sphere, turned about
@@ -167,6 +173,23 @@ float moon_albedo(vec3 n) {
 	return 1.0 - 0.45 * seas - grain;
 }
 
+// The corona round a moon that covers the sun: pale streamers that fade over a
+// few moon widths, uneven round the rim, and a thin pink fringe at the edge.
+// `q` is the point in moon radii from the moon's centre.
+vec3 corona(vec2 q) {
+	float r = length(q);
+	if (r < 1.0) {
+		return vec3(0.0);
+	}
+	float a = atan(q.y, q.x);
+	float streak = vnoise3(vec3(cos(a) * 3.0, sin(a) * 3.0, 1.7)) * 0.7
+		+ vnoise3(vec3(cos(a) * 9.0, sin(a) * 9.0, 4.2)) * 0.5;
+	float reach = 0.16 + 0.5 * streak;
+	float halo = exp(-(r - 1.0) / reach) * (0.45 + 0.5 * streak);
+	float fringe = exp(-(r - 1.0) * 45.0) * smoothstep(0.45, 0.75, vnoise3(vec3(cos(a) * 14.0, sin(a) * 14.0, 9.0)));
+	return vec3(0.92, 0.95, 1.0) * halo * 1.1 + vec3(1.0, 0.35, 0.45) * fringe * 1.2;
+}
+
 void sky() {
 	vec3 d = normalize(EYEDIR);
 	float up = d.y;
@@ -216,10 +239,10 @@ void sky() {
 		float mang = acos(clamp(dot(md, d), -1.0, 1.0));
 		float moon_mask = 0.0;
 		vec3 moon_col = vec3(0.0);
+		vec3 right = normalize(cross(md, vec3(0.0, 1.0, 0.0001)));
+		vec3 mup = cross(right, md);
+		vec2 q = vec2(dot(d, right), dot(d, mup)) / sin(mr);
 		if (mang < mr * 1.02) {
-			vec3 right = normalize(cross(md, vec3(0.0, 1.0, 0.0001)));
-			vec3 mup = cross(right, md);
-			vec2 q = vec2(dot(d, right), dot(d, mup)) / sin(mr);
 			float r2 = dot(q, q);
 			moon_mask = smoothstep(1.0, 0.94, sqrt(r2));
 			vec3 n = normalize(q.x * right + q.y * mup - sqrt(max(1.0 - r2, 0.0)) * md);
@@ -228,19 +251,39 @@ void sky() {
 			vec3 face = vec3(dot(n, right), dot(n, mup), dot(n, -md));
 			float alb = moon_albedo(face);
 			moon_col = moon_color * alb * (lit * 1.05 + moon_dark_side);
+			// The world's shadow, opposite the sun: a moon in the half shadow
+			// dims; in the dark shadow it turns the red of every sunset on the
+			// world's rim at once, brightest near the shadow's edge. The edge
+			// is drawn where it falls, so it crosses the face as a curve.
+			float sh = acos(clamp(dot(d, -sd), -1.0, 1.0));
+			float ur = radians(umbra_size_deg);
+			float umbra = smoothstep(ur * 1.03, ur * 0.97, sh);
+			float pen = smoothstep(radians(penumbra_size_deg), ur, sh);
+			vec3 blood = vec3(0.62, 0.21, 0.09) * alb * lit * mix(0.28, 0.55, smoothstep(0.0, ur, sh));
+			moon_col = mix(moon_col * (1.0 - 0.55 * pen), blood, umbra);
 		}
 		// A soft halo when the moon is bright, mostly at night.
 		float moon_halo = exp(-mang / (mr * 1.6)) * 0.08 * star_visibility;
 
+		// The moon hides what is behind it (the stars, the sun) but not the
+		// air in front of it, so a dark new moon by day is lost in the blue,
+		// as ours is. Near the sun the air in front is let go, so a moon
+		// crossing the sun reads as a dark bite out of it.
+		float sr = radians(sun_size_deg);
+		float near_sun = acos(clamp(dot(md, sd), -1.0, 1.0));
+		float silhouette = smoothstep(sr + mr + radians(2.0), sr + mr, near_sun);
 		col = col + night * above * (1.0 - moon_mask);
-		col = mix(col, col * 0.1 + moon_col, moon_mask * above);
+		col = mix(col, col * mix(1.0, 0.08, silhouette) + moon_col, moon_mask * above);
 		col += moon_color * moon_halo * above;
 
-		// The sun disc, under the clouds.
-		float sr = radians(sun_size_deg);
+		// The sun disc, under the clouds and behind the moon.
 		float sang = acos(clamp(dot(sd, d), -1.0, 1.0));
 		float disc = smoothstep(sr, sr * 0.82, sang) * smoothstep(-0.03, 0.01, up);
-		col += sun_color * disc * 6.0 * smoothstep(-0.12, 0.0, sun_up);
+		col += sun_color * disc * 6.0 * smoothstep(-0.12, 0.0, sun_up) * (1.0 - moon_mask);
+		// A sun wholly behind the moon shows its corona.
+		if (eclipse_totality > 0.001) {
+			col += corona(q) * eclipse_totality * above * (1.0 - moon_mask);
+		}
 
 		// Clouds: one layer on a flat ceiling, drawn over the stars and the
 		// moon and the sun, lit by the sun's colour by day and the sky's by night.
@@ -252,7 +295,7 @@ void sky() {
 			float shade = smoothstep(0.0, 0.18, fbm2(uv * 1.6 + vec2(0.06, 0.04)) - n + 0.07);
 			// By day the sun lights them; by night only the sky and the moon do,
 			// so a cloud at night is a dark shape across the stars.
-			float day_light = smoothstep(-0.10, 0.12, sun_up);
+			float day_light = smoothstep(-0.10, 0.12, sun_up) * (1.0 - eclipse_dark);
 			vec3 day_col = mix(cloud_shade_color, cloud_lit_color, shade) * mix(vec3(1.0), sun_color, 0.5);
 			vec3 night_col = (zenith_color * 1.4 + horizon_color * 0.8) * mix(0.6, 1.0, shade)
 				+ moon_color * moon_brightness * 0.06 * mix(0.5, 1.0, shade);
