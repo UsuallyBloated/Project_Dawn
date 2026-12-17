@@ -127,7 +127,12 @@ is slice 1c and, at the merge, the items under "When it ships".*
   (`Waters::in_open_sea`). Nothing on this branch knows the line, so once merged a boat would
   cross it freely: the one way to go where a swimmer tires. Either a boat stops at the line
   (`navigable` refuses open sea) or boats may cross it (the user's "larger vessels" direction
-  reads as boats at sea, and fatigue is a swimmer's rule); a test either way.
+  reads as boats at sea, and fatigue is a swimmer's rule); a test either way. **CLOSED
+  2026-12-17:** the user removed the open sea's fatigue ("Swimmers don't exhaust in open water.
+  See EQ swimming and monster and memories swimming"; `feat/swim-rules`, both repos), so a boat
+  crosses the open sea like a swimmer and the plate's hold is its edge. At the merge: a test
+  that a boat sailed at the plate's edge over the sea is held there, and `BreathUpdate`'s
+  always-false `fatigue` flag dropped with the bump to PD_W0035.
 - When it ships, once, with their word (the merge items changed on 2026-12-16, read them
   again then):
   - **The wire id.** The coast shipped as `PD_W0034` on the deploy branch, the id this branch

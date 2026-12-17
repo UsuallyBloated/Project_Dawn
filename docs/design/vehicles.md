@@ -806,7 +806,8 @@ and the commit that carries this section.
 - **Not changed, recorded:** an end seat may be drawn a hand under the water over a step
   (cosmetic). **For the merge, a user call:** the deploy branch's coast (since 2026-12-16)
   tires a swimmer past its open sea line; nothing here knows that line, so once merged a boat
-  would cross it freely, the one way to go where a swimmer tires.
+  would cross it freely, the one way to go where a swimmer tires. *(Closed 2026-12-17: the
+  open sea tires nobody now, so boats cross it like swimmers; the plate's hold is the edge.)*
 - **Planted faults, one at a time, each caught:** server, the swimmer check, the boarding
   check, the bend's grade, the diver's line and the open floor (by its unit test, the fixtures
   and now the 400 voyages); client, six in the helm and the water (the ticks owed, the heading
