@@ -24,7 +24,8 @@ from A on is played on the coast build and part 0 is runnable now. From here not
 but fixes these rows find, so no row is played twice. Two pieces land on purpose with the final
 zip on January 5, before part F (the user, 2026-12-12): public hosting (login over TLS with
 invite codes, no Tailscale) and the Gnome animation, so part F's "seeing each other" rows are
-played with it.
+played with it. The Gnome animation was merged early, on December 16 (the user: "merge it into
+the deploy branch"; client only), so any zip exported from then on carries it.
 
 | Code | Sheet | Code | Sheet |
 |---|---|---|---|

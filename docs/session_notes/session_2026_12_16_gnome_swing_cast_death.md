@@ -126,12 +126,29 @@ Made this session: cast v2 to v8, swing v2, strike v2 and v3, death v2 to v4.
 - **Still unanswered from before:** `gnome_strafe_v1.mp4`, `gnome_walk_run_jump_v2.mp4`. Death,
   swing and cast v1 have been superseded.
 
+## Merged into the deploy branch (the evening of 12-16)
+
+Asked when the animations could be in the game and told the plan had them in the January 5
+zip, the user said: "merge it into the deploy branch".
+
+- The deploy branch was merged into `feat/gnome-animation` first (`9b66d03`): the coast and
+  its sea, the new water ripples, and records, 32 commits. There were no conflicts, and nothing
+  it brought touches the five game files the animation changes.
+- The worktree took the deploy branch's wire DLL (`76602e72`, PD_W0034), was imported, and
+  passed all 26 client checks against the deploy server (`30c4783`) and all 44 probes.
+- The client deploy branch was fast-forwarded to it (client `74e1930`), imported and checked again
+  in the main checkout, then pushed.
+- Client only: nothing on the wire and no minimum client raise, so the zips in the field still
+  log in and draw a Gnome unanimated. Not exported: any zip exported from now carries it.
+- What a player notices beyond the look: a Gnome standing still leaves the ground 0.2 s after
+  the jump key (the wind-up), and a Gnome's arrow is drawn flying from the bow's release, 0.4 s
+  after the shot goes to the server.
+
 ## Not done
 
-- Nothing is ticked. `gnome_animation_checklist.md` (on the branch, with its cast rows
-  rewritten) has not been run.
-- The deploy branch has moved on to the coast build (client 0.7.0, `PD_W0034`) and has not
-  been merged into this branch since `ca67daf`. Until it is, `check_all.ps1` run against
-  `F:\Projects\server` will report that drift. It last ran on the branch at `4dfd905`, against
-  the Coldrun server: 26 passed.
-- The planner and Trello are unchanged, since no To-Do status moved.
+- Nothing is ticked. `gnome_animation_checklist.md` (159 open rows, on the deploy branch since
+  the merge) has not been run and is not yet in the plan; the master sheet's F5 rows play with
+  the animation.
+- The planner's lines about the Gnome merge were moved to December 16 and the pages
+  regenerated; the published page was not republished (it needs the live page read in full
+  first; left for the user's word).

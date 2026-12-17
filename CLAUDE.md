@@ -6661,6 +6661,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   degrees above level (23), the palms still ahead. The user on v8: "Fine for now. Good work."
   `probe_race_animator` (592 checks), `probe_feet_on_slopes` and `probe_pose_relay` pass at
   `b2580bc`. **Newest films:** cast v8, strike v3, death v4.
+  **MERGED INTO THE CLIENT DEPLOY BRANCH 2026-12-16 (user, told the plan had it in the January 5
+  zip: "merge it into the deploy branch"), pushed, not exported; pending the next zip and the
+  playtest.** The deploy branch was merged into `feat/gnome-animation` first (`9b66d03`: the
+  coast, the new water ripples, records; no conflicts, and nothing it brought touches the five
+  game files the animation changes), then the client deploy branch fast-forwarded to it (client
+  `74e1930`). Client only: no server change, nothing on the wire, no minimum client raise, so the
+  `13d83f0` and `25ada02` zips still log in and draw a Gnome unanimated. On the merged pair,
+  in the worktree and again in the main checkout: all 26 client checks against the deploy server
+  (`30c4783`) and all 44 probes (the animation probe's 592 checks at `--fixed-fps 60`). Any zip
+  exported from now carries it. What a player notices beyond the look: a Gnome standing still
+  leaves the ground 0.2 s after the jump key (the wind-up; on the move it jumps at once), and a
+  Gnome's arrow is drawn flying from the bow's release, 0.4 s after the shot goes to the server.
+  `gnome_animation_checklist.md` (159 open rows) is on the deploy branch now, unrun and not yet
+  in the plan; the master sheet's F5 rows play with it. Not in it: every other race is still a
+  capsule; the riding pose waits on `feat/player-flight` (`RaceAnimator.set_riding`); flying
+  has no clip; three films wait on notes (strafe v1, walk-run-jump v2, strike v3).
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works
