@@ -132,8 +132,9 @@ The user, on the renders: "yes, merge it and export the zip".
   is this work.
 - Not done: the motion has not been filmed (the drift of the patches and the ripples is only seen
   in game or in a film).
-- The side branch `feat/water-ripples` and its worktree `F:\Projects\Project_Dawn-water` are
-  fully merged; they can be removed on the user's word.
+- Done: the side branch `feat/water-ripples` (never pushed) and its worktree
+  `F:\Projects\Project_Dawn-water` were removed the same evening, fully merged (user: "yes, push
+  it and remove the branch"), so the worktree path above is history.
 - `feat/public-hosting` merges the deploy branch in again (its convention).
 - Seen at the export, older than this work: Godot imports the planner visualizer's two PNGs
   (`docs/schedule_visualizer/gnome/gnome_sprites.png`, `map/relief.png`, about 750 KB) and packs

@@ -5555,7 +5555,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `probe_sea` and `probe_river_foam` from inside it. Client only: no redeploy and the minimum
   client unchanged (0.7.0), so `25ada02` still logs in and draws the old ripples. The rows are
   `coast_and_ocean_checklist.md` section 9. Not timed: the new ripples do more work per pixel,
-  so the sheet has a frame-rate row.
+  so the sheet has a frame-rate row. The side branch and its worktree were removed the same
+  evening (user: "yes, push it and remove the branch"), so the worktree path above is history.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
