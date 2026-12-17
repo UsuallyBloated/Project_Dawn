@@ -49,6 +49,7 @@ $serverPaths = @{
     "check_skill_table_lockstep.gd"  = "$serverSrc/world/skills.rs"
     "check_spell_lockstep.gd"        = "$serverData/spells.toml"
     "check_terrain_lockstep.gd"      = $serverData
+    "check_town_lockstep.gd"         = $serverSrc
     "check_vendor_lockstep.gd"       = "$serverData/npcs.toml"
     "check_water_lockstep.gd"        = $serverData
 }

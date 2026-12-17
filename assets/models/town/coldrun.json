@@ -1,0 +1,654 @@
+{
+ "name": "Coldrun",
+ "parts": [
+  {
+   "name": "walls",
+   "range": 2200.0,
+   "triangles": 12532,
+   "solids": 513
+  },
+  {
+   "name": "paving",
+   "range": 260.0,
+   "triangles": 24,
+   "solids": 0
+  },
+  {
+   "name": "waterfront",
+   "range": 1600.0,
+   "triangles": 49982,
+   "solids": 1023
+  },
+  {
+   "name": "props",
+   "range": 220.0,
+   "triangles": 4704,
+   "solids": 138
+  },
+  {
+   "name": "harbour",
+   "range": 1600.0,
+   "triangles": 5880,
+   "solids": 61
+  },
+  {
+   "name": "market",
+   "range": 1600.0,
+   "triangles": 69716,
+   "solids": 1399
+  },
+  {
+   "name": "upper",
+   "range": 1600.0,
+   "triangles": 67734,
+   "solids": 1493
+  },
+  {
+   "name": "keep",
+   "range": 2600.0,
+   "triangles": 1706,
+   "solids": 69
+  },
+  {
+   "name": "stilts",
+   "range": 900.0,
+   "triangles": 4184,
+   "solids": 122
+  },
+  {
+   "name": "shipyard",
+   "range": 900.0,
+   "triangles": 2226,
+   "solids": 23
+  },
+  {
+   "name": "sawmill",
+   "range": 900.0,
+   "triangles": 1436,
+   "solids": 32
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -896.18,
+    4.1,
+    763.25
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.22
+   ],
+   "energy": 2.5,
+   "reach": 9.0,
+   "flicker": true,
+   "night": false
+  },
+  {
+   "pos": [
+    -892.5,
+    5.75,
+    771.25
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -892.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -874.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -856.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -838.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -820.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -802.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -784.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -766.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -748.0,
+    5.4,
+    797.0
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -850.0,
+    12.4,
+    889.5
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.22
+   ],
+   "energy": 6.0,
+   "reach": 40.0,
+   "flicker": true,
+   "night": false
+  },
+  {
+   "pos": [
+    -898.5,
+    9.6,
+    718.0
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.22
+   ],
+   "energy": 2.0,
+   "reach": 9.0,
+   "flicker": true,
+   "night": false
+  },
+  {
+   "pos": [
+    -891.1,
+    10.85,
+    723.45
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -838.0,
+    10.9,
+    744.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -806.0,
+    10.9,
+    744.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -872.0,
+    10.9,
+    737.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -772.0,
+    10.9,
+    737.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -820.2,
+    17.65,
+    689.45
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -755.0,
+    17.95,
+    689.45
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -850.0,
+    17.9,
+    702.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -794.0,
+    17.9,
+    702.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -760.0,
+    17.9,
+    675.5
+   ],
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 2.2,
+   "reach": 14.0,
+   "flicker": false,
+   "night": true
+  },
+  {
+   "pos": [
+    -830.0,
+    82.76,
+    520.0
+   ],
+   "color": [
+    1.0,
+    0.55,
+    0.22
+   ],
+   "energy": 9.0,
+   "reach": 60.0,
+   "flicker": true,
+   "night": false
+  }
+ ],
+ "smoke": [
+  {
+   "pos": [
+    -896.18,
+    17.5744,
+    762.15
+   ],
+   "size": 1.8
+  },
+  {
+   "pos": [
+    -899.05,
+    26.9664,
+    718.0
+   ],
+   "size": 1.4
+  },
+  {
+   "pos": [
+    -830.0,
+    84.76,
+    520.0
+   ],
+   "size": 2.6
+  }
+ ],
+ "arrival": [
+  -822.0,
+  8.0,
+  739.0
+ ],
+ "service": {
+  "Thalia Mourne": {
+   "pos": [
+    -849.0,
+    2.5,
+    769.0
+   ],
+   "facing": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Hadrik": {
+   "pos": [
+    -892.5,
+    2.5,
+    769.5
+   ],
+   "facing": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Brom": {
+   "pos": [
+    -835.0,
+    8.0,
+    722.2
+   ],
+   "facing": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Elara": {
+   "pos": [
+    -844.0,
+    8.0,
+    734.6
+   ],
+   "facing": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Sister Maelis": {
+   "pos": [
+    -815.5,
+    15.0,
+    695.0
+   ],
+   "facing": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "Aldric the Guard": {
+   "pos": [
+    -744.5,
+    15.0,
+    683.0
+   ],
+   "facing": [
+    1.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "gates": {
+  "the Shore Gate": [
+   -905.0,
+   2.5,
+   782.0
+  ],
+  "the Water Gate": [
+   -735.0,
+   2.5,
+   782.0
+  ],
+  "the Charter Gate": [
+   -735.0,
+   15.0,
+   676.0
+  ],
+  "the Keep postern": [
+   -884.0,
+   15.0,
+   650.0
+  ]
+ },
+ "walls": {
+  "west": -905.0,
+  "east": -735.0,
+  "north": 650.0,
+  "quay_face": 811.0
+ },
+ "levels": {
+  "quay": 2.5,
+  "market": 8.0,
+  "upper": 15.0,
+  "basin": -4.0
+ },
+ "trees": [
+  {
+   "model": "broadleaf",
+   "pos": [
+    -896.0,
+    15.0,
+    684.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -887.5,
+    15.0,
+    686.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -882.0,
+    15.0,
+    688.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -873.5,
+    15.0,
+    684.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -802.0,
+    15.0,
+    684.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -831.0,
+    15.0,
+    694.0
+   ]
+  },
+  {
+   "model": "broadleaf",
+   "pos": [
+    -760.0,
+    8.0,
+    742.0
+   ]
+  }
+ ]
+}

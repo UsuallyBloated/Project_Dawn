@@ -8,12 +8,21 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **December 16, 2026 build.** New this time: **the coast**. About a kilometre south-west of
+> **Coldrun build (late December 2026).** New this time: **the town has moved to the coast.**
+> New characters arrive in **Coldrun**, a walled harbour town on the Sundered Bay under the
+> Anvil (`/loc` about -735, 820): a market on a terrace, the upper town and a chapel above
+> it, a quay and a harbour below, fisher cottages on stilts, a shipyard outside the Shore
+> Gate. Everyone who serves you lives there now. The old crossroads town is **the Old
+> Watch** (`/loc` 0, 0), a tower and waystation on the roads; a character made before this
+> build is still bound there until it binds again in Coldrun. The harbour road joins the
+> two. The newbie camps moved with the town. The previous build is refused at login; this
+> one is needed.
+>
+> **December 16, 2026 build.** New then: **the coast**. About a kilometre south-west of
 > the town the land runs down to **the Sundered Bay** (`/loc` about -735, 1000): a sand beach
 > between rocky headlands, with a wreck, upturned boats and driftwood on it. **The Mere
 > Outflow** carries the Town Mere down to the bay. Swim far out and you reach **the open sea**:
-> see "You can swim" below. The previous build is refused at login; this one
-> is needed.
+> see "You can swim" below.
 >
 > **Mid-December 2026 build.** New then: the town stands on a rise, and **the Coldrun**
 > runs the length of the zone, from the north door through the Greywood, down a **gorge**
@@ -139,18 +148,22 @@ This is the single biggest thing to know before you play.
   more the higher it is: about 10 from 10 m, 50 from 20 m, 120 from 30 m. So a tough
   character walks away from a drop that kills a new one (a level 1 dies from about 16 m).
   The corpse lies where you landed. Cliffs of 18 to 30 m stand in the meadows now, the
-  nearest some 450 m out of town, and the Wraith Gate's is 60 m. Deep water breaks a fall.
+  nearest some 450 m from the Old Watch, and the Wraith Gate's is 60 m. Deep water breaks a fall.
 - **The world is big now.** The nearest monsters are under a minute's run from the town
   gates, the furthest five or six minutes, and a road leaves each gate. Bind your soul with Sister
   Maelis before you go far: a death far out is a long walk back to your corpse.
-- **The town is small, and everyone you need is on its square.** You arrive in the middle
-  of it. Thalia's bank is on the east side, Sister Maelis' shrine garden and Hadrik's forge
-  on the north, Elara's stall on the west, Brom's shop and the inn on the south, and Aldric
-  the Guard stands by the street to the east gate. **You can walk into the bank, the forge,
-  the shop and the inn**: they have doorways and rooms (no upstairs). **Right-click the
-  notice board** on the square to read who is paying for what and where it is, and the
-  **signpost outside each gate** for what lies down that road. Lamps and windows light at
-  dusk and go dark at dawn.
+- **Coldrun is built on three levels, and everyone you need is in it.** You arrive in the
+  market by its cross. Elara's stall and Brom's shop are on the market. Down the stairs to
+  the south is the quay: Thalia keeps the counting house there and Hadrik's forge is at its
+  west end. Up the stairs to the north is the upper town: Sister Maelis serves Vethis in the
+  chapel, and Aldric the Guard stands by the Charter Gate, where the harbour road leaves for
+  the Old Watch. Four gates: the Charter Gate (north-east), the Water Gate (east, onto the
+  shore), the Shore Gate (west, to the shipyard and the dunes) and a postern behind the keep.
+  **Right-click the notice board** in the market to read who is paying for what and where
+  it is, and the **signposts** outside the Charter Gate and round the Old Watch for what lies
+  down each road.
+  Lamps and windows light at dusk and go dark at dawn. A plank walk runs out over the harbour
+  to the fisher cottages on stilts.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
   the town's gates and a building's doorways. They also block spells and arrows: a cast at something behind a tree or
   a house says `You cannot see your target.` and costs nothing, so step to one side. **Anything

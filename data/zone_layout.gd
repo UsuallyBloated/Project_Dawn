@@ -55,22 +55,44 @@ static func yaw_to_world(yaw: float) -> float:
 	return PI - yaw
 
 
-# The town wall's line: a square this far from the origin on each side (100 m
-# wall to wall since 2026-11-30; it was 180). LOCKSTEP by hand with the
-# server's gate test (`world/obstacles_content.rs`, the wall it walks) and its
-# safe area (`data/safe_areas.toml`, which stays inside the walls).
+# The Old Watch: the crossroads at the origin, where the first settlers camped
+# round the Coalition's old square tower, and where the town stood until it
+# moved down to the harbour (2026-12-17, docs/design/harbour_town_plan.md).
+# The four roads still meet there. Its palisade is a ring this far from the
+# middle on each road (TOWN_HALF), and its ground stands at TOWN_LEVEL.
 const TOWN_HALF := 50.0
-# How high the town's ground stands (sea level is 0): it is built on a low rise so
-# the Coldrun can run past it lower down (data/terrain_features.toml
+# How high the crossroads' ground stands (sea level is 0): it is built on a low
+# rise so the Coldrun can run past it lower down (data/terrain_features.toml
 # `town_level`, which the terrain author holds equal to this). LOCKSTEP with the
 # server's `world::TOWN_LEVEL` (tools/check_constant_lockstep.gd).
 const TOWN_LEVEL := 10.0
-# Where the four streets meet the square: each road is painted from here out
-# through its gate, so the street and the road are one line.
+# Where the four roads meet: each is painted from here out past the palisade.
 const SQUARE_EDGE := 10.0
-# Just outside a gate: a road keeps to its gate's line this far out before it
-# bends, so the rounding of the first bend does not pull it across a pier.
+# Each road keeps to its line this far out before it bends.
 const GATE_RUNOUT := TOWN_HALF + 14.0
+
+# --- Coldrun ------------------------------------------------------------------
+
+# Coldrun, the harbour town under the Anvil on the Sundered Bay: built in
+# Blender (tools/blender/build_coldrun.py, which writes the models and the
+# manifest scripts/zone/zone_town.gd draws them from). These are its places on
+# the map, LOCKSTEP by hand with build_coldrun.py's numbers (the manifest
+# repeats them; tools/check_town_lockstep.gd compares).
+# Where a new character arrives: the market, at the market's level. LOCKSTEP
+# with the server's world::STARTER_SPAWN (tools/check_constant_lockstep.gd).
+const COLDRUN_ARRIVAL := Vector2(-822, -739)
+const COLDRUN_ARRIVAL_LEVEL := 8.0
+const COLDRUN_CHARTER_GATE := Vector2(-735, -676)
+const COLDRUN_SHORE_GATE := Vector2(-905, -782)
+const COLDRUN_WATER_GATE := Vector2(-735, -782)
+# The walls, the quay, the mole, the stilts and the basin: nothing is scattered
+# or stood by hand here (ZoneFlora, the terrain author's rock report).
+const COLDRUN_GROUND := Rect2(-925, -900, 215, 265)
+
+
+# Whether a map point is in Coldrun's ground (see COLDRUN_GROUND).
+static func in_coldrun(p: Vector2) -> bool:
+	return COLDRUN_GROUND.has_point(p)
 
 # --- The edge ------------------------------------------------------------------
 
@@ -144,6 +166,16 @@ const ROADS := [
 		Vector2(0, -SQUARE_EDGE), Vector2(0, -TOWN_HALF), Vector2(0, -GATE_RUNOUT), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
 		Vector2(-170, -880), Vector2(-40, -1050), Vector2(150, -1180), Vector2(310, -1320), Vector2(370, -1500),
 		Vector2(310, -1650), Vector2(190, -1740), Vector2(115, -1800), SOUTH_DOOR]},
+	{"name": "the harbour road", "width": 6.0, "points": [
+		# Off the barrow track past the Barrow Bridge, down the long slope
+		# south-west between the boar thicket and the Mere Outflow, to Coldrun's
+		# Charter Gate.
+		Vector2(-170, -38), Vector2(-195, -125), Vector2(-250, -220), Vector2(-320, -350), Vector2(-405, -470),
+		Vector2(-500, -560), Vector2(-600, -625), Vector2(-680, -662), Vector2(-718, -676), COLDRUN_CHARTER_GATE]},
+	{"name": "the shore track", "width": 3.5, "points": [
+		COLDRUN_SHORE_GATE, Vector2(-918, -782), Vector2(-935, -788), Vector2(-948, -796)]},
+	{"name": "the mill track", "width": 3.5, "points": [
+		COLDRUN_WATER_GATE, Vector2(-722, -782), Vector2(-690, -778), Vector2(-662, -785)]},
 ]
 
 # --- Ground colours (the paint texture) -------------------------------------------
@@ -200,10 +232,13 @@ const GROUND_PATCHES := [
 		"feather": 60.0, "strength": 0.85, "mottle": 0.4},
 	{"name": "the plateau", "rect": Rect2(1450, -450, 480, 800), "color": COLOR_PLATEAU_STONE,
 		"feather": 30.0, "strength": 0.7, "mottle": 0.5},
-	{"name": "the town", "center": Vector2(0, 0), "radius": 76.0, "color": COLOR_TOWN_GROUND,
-		"feather": 22.0, "strength": 0.9, "mottle": 0.2},
-	{"name": "the square", "center": Vector2(0, 0), "radius": 14.0, "color": COLOR_COBBLE,
-		"feather": 3.0, "strength": 0.9, "mottle": 0.5},
+	{"name": "the Old Watch", "center": Vector2(0, 0), "radius": 44.0, "color": COLOR_TOWN_GROUND,
+		"feather": 16.0, "strength": 0.85, "mottle": 0.3},
+	{"name": "the Old Watch's yard", "center": Vector2(0, 0), "radius": 12.0, "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.7, "mottle": 0.6},
+	# Coldrun's paving, seen from further off than its own paved surface is drawn.
+	{"name": "Coldrun", "rect": Rect2(-905, -811, 170, 161), "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.92, "mottle": 0.3},
 ]
 
 # --- Sites -------------------------------------------------------------------------
@@ -212,10 +247,10 @@ const GROUND_PATCHES := [
 # server camps' `desc` lines in zone_camps.toml; the author's report measures
 # each against its camp's spawns.
 const SITES := {
-	"Bonepile": Vector2(-220, 120),
-	"Wolf Run": Vector2(280, -200),
-	"Rat Warrens": Vector2(150, 120),
-	"Shallow Graves": Vector2(400, 330),
+	"Bonepile": Vector2(-1000, -700),
+	"Wolf Run": Vector2(-700, -430),
+	"Rat Warrens": Vector2(-615, -730),
+	"Shallow Graves": Vector2(-560, -470),
 	"Gnoll Raider Camp": Vector2(560, 70),
 	"Boar Thicket": Vector2(-420, -340),
 	"Bat Hollow": Vector2(-130, 540),
@@ -412,10 +447,11 @@ const EXTRA_CLEARINGS := [
 	[EASTRUN_BRIDGE, 26.0], [TARN_BRIDGE, 32.0], [BARROW_BRIDGE, 26.0],
 	[LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
 	[GREAT_TOR, GREAT_TOR_CLEARING],
+	# Coldrun's outliers: the shipyard, the sawmill, the keep on the Anvil.
+	[Vector2(-952, -800), 32.0], [Vector2(-646, -793), 24.0], [Vector2(-830, -520), 26.0],
 ]
-# Nor inside the town's walls, nor on the open ground just outside them (the
-# wall's corners are 71 m from the middle).
-const TOWN_CLEARING := 110.0
+# Nor in the Old Watch's yard and the open ground round its palisade.
+const TOWN_CLEARING := 80.0
 
 # --- Large rocks -------------------------------------------------------------------
 
@@ -1442,7 +1478,7 @@ const RIVER_REACH := 2.25
 const SEAS := [
 	{"name": "the Sundered Bay", "level": 0.0,
 		"outline": [
-			Vector2(-472, -969), Vector2(-770, -749), Vector2(-1116, -654), Vector2(-1324, -673), Vector2(-1490, -684),
+			Vector2(-472, -969), Vector2(-695, -790), Vector2(-722, -764), Vector2(-770, -749), Vector2(-1116, -654), Vector2(-1324, -673), Vector2(-1490, -684),
 			Vector2(-1709, -563), Vector2(-1804, -746), Vector2(-1835, -995), Vector2(-1855, -1246), Vector2(-1874, -1488),
 			Vector2(-1910, -1559), Vector2(-2245, -1611), Vector2(-2245, -2245), Vector2(-652, -2245), Vector2(-675, -1900),
 			Vector2(-655, -1602), Vector2(-645, -1304), Vector2(-618, -1121)],
@@ -1614,23 +1650,30 @@ static func float_height_over(p: Vector2, ground: float) -> float:
 
 # --- Things to read -------------------------------------------------------------
 
-# The notice board in the square and the signpost outside each gate: each is
-# drawn by zone_town.gd and made readable by zone_readables.gd (a right-click
-# opens its text, a dialogue tree in data/dialogue_definitions.gd under the
-# same name). "at" is a map point, "yaw" the way its face looks (a map yaw),
-# "size" the box a click lands on (wide, tall, deep), "label" how high its name
-# floats.
-const NOTICE_BOARD := Vector2(-6.6, 6.4)
+# The notice board in Coldrun's market, the signpost outside the Charter Gate,
+# and the signposts at the Old Watch: each is drawn by zone_town.gd and made
+# readable by zone_readables.gd (a right-click opens its text, a dialogue tree
+# in data/dialogue_definitions.gd under the same name). "at" is a map point,
+# "yaw" the way its face looks (a map yaw), "size" the box a click lands on
+# (wide, tall, deep), "label" how high its name floats. A signpost's boards
+# point along its road, towards the map point "toward".
+const NOTICE_BOARD := Vector2(-831, -745)
 # A signpost's click box. Its boards reach 1.2 m from the post (ZoneProps.signpost)
 # and each post is turned its own way, so the box is square and covers a board
 # at any turn.
 const SIGNPOST_BOX := Vector3(2.6, 2.7, 2.6)
 const READABLES := [
-	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
-	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": 0.0, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
+	{"name": "Harbour Road Signpost", "at": Vector2(-716, -668), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-600, -625)},
+	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(200, 14)},
+	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(14, 200)},
+	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-200, -12)},
+	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-14, -200)},
 ]
 
 # How many times a basin's corners are cut into a curve.

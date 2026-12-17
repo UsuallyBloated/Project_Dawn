@@ -31,12 +31,12 @@ const ALL: Dictionary = {
 	"wolf_threat": {
 		"id": "wolf_threat",
 		"name": "The Wolf Threat",
-		"description": "Wolves have been attacking travelers on the roads near Valdis. The garrison needs someone to thin their numbers before more people get hurt.",
-		"zone": "Valdis Wilds",
+		"description": "Wolves have been attacking travelers on the roads near Coldrun. The garrison needs someone to thin their numbers before more people get hurt.",
+		"zone": "Coldrun Wilds",
 		"level_req": 1,
 		"reward_tier": "standard",
 		"objectives": [
-			{"text": "Kill wolves near Valdis", "type": "kill", "target": "Wolf", "count_needed": 5}
+			{"text": "Kill wolves near Coldrun", "type": "kill", "target": "Wolf", "count_needed": 5}
 		],
 		"item_rewards": [
 			{
@@ -56,7 +56,7 @@ const ALL: Dictionary = {
 		"id": "rat_infestation",
 		"name": "Rat Infestation",
 		"description": "Rats have gotten into the provisioner's storage cellar and spoiled half the supplies. Clear them out before the problem spreads.",
-		"zone": "Valdis",
+		"zone": "Coldrun",
 		"level_req": 1,
 		"reward_tier": "trivial",
 		"objectives": [
@@ -70,7 +70,7 @@ const ALL: Dictionary = {
 	"gnoll_raiders": {
 		"id": "gnoll_raiders",
 		"name": "Drive Back the Raiders",
-		"description": "Gnoll war parties have been raiding supply routes east of town. Brom needs someone to hit them hard enough to buy the caravans some breathing room.",
+		"description": "Gnoll war parties have been raiding supply routes east of the Old Watch. Brom needs someone to hit them hard enough to buy the caravans some breathing room.",
 		"zone": "Gnoll Flats",
 		"level_req": 3,
 		"reward_tier": "standard",
@@ -96,7 +96,7 @@ const ALL: Dictionary = {
 		"id": "rotfang_hunt",
 		"name": "Hunt the Beast",
 		"description": "Rotfang the Feared has killed three hunters this month. The garrison will pay well for proof of its death. Bring back Rotfang's Fang.",
-		"zone": "Valdis Wilds",
+		"zone": "Coldrun Wilds",
 		"level_req": 5,
 		"reward_tier": "named",
 		"objectives": [
@@ -105,7 +105,7 @@ const ALL: Dictionary = {
 		"item_rewards": [
 			{
 				"name": "Hunter's Medal",
-				"desc": "Awarded by the Valdis garrison for outstanding service. Worn with pride.",
+				"desc": "Awarded by the Coldrun garrison for outstanding service. Worn with pride.",
 				"type": "NECK",
 				"rarity": "UNCOMMON",
 				"vendor_price": 100,
@@ -127,12 +127,12 @@ const ALL: Dictionary = {
 	"restless_bones": {
 		"id": "restless_bones",
 		"name": "Restless Bones",
-		"description": "The dead around Valdis will not stay buried. Aldric wants the walking bones broken before some traveler's night goes badly wrong.",
-		"zone": "Valdis Wilds",
+		"description": "The dead around Coldrun will not stay buried. Aldric wants the walking bones broken before some traveler's night goes badly wrong.",
+		"zone": "Coldrun Wilds",
 		"level_req": 2,
 		"reward_tier": "standard",
 		"objectives": [
-			{"text": "Destroy skeletons around Valdis", "type": "kill", "target": "Skeleton", "count_needed": 8}
+			{"text": "Destroy skeletons around Coldrun", "type": "kill", "target": "Skeleton", "count_needed": 8}
 		],
 		"item_rewards": [
 			{
@@ -152,7 +152,7 @@ const ALL: Dictionary = {
 		"id": "road_toll",
 		"name": "Road Toll",
 		"description": "Bandits in the northwest hills have started taxing everything that moves. Brom wants the road toll collected back, in kind.",
-		"zone": "Valdis Wilds",
+		"zone": "Coldrun Wilds",
 		"level_req": 5,
 		"reward_tier": "standard",
 		"objectives": [
@@ -177,7 +177,7 @@ const ALL: Dictionary = {
 		"id": "silk_harvest",
 		"name": "The Silk Harvest",
 		"description": "Giant spiders have webbed through the eastern trees, and their silk is worth more than the risk — to someone else. Brom pays for dead spiders.",
-		"zone": "Valdis Wilds",
+		"zone": "Coldrun Wilds",
 		"level_req": 7,
 		"reward_tier": "hard",
 		"objectives": [
@@ -201,7 +201,7 @@ const ALL: Dictionary = {
 	"champions_crypt": {
 		"id": "champions_crypt",
 		"name": "Champion's Crypt",
-		"description": "Armoured dead patrol the broken crypt north of town — soldiers of some war nobody remembers. Aldric wants to know they can be put down.",
+		"description": "Armoured dead patrol the broken crypt beyond the ridge — soldiers of some war nobody remembers. Aldric wants to know they can be put down.",
 		"zone": "The Broken Crypt",
 		"level_req": 9,
 		"reward_tier": "hard",

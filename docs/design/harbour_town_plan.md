@@ -272,3 +272,61 @@ waits on the user's word.
 8. **Sister Maelis' god:** Vethis, who keeps the ledger of the dead and suits a soul binder in
    a town that loses men to the sea (recommended), or Solrath.
 9. **Start phase 1 now** on a side branch, nothing in the game changed.
+
+**ALL NINE DECIDED 2026-12-17 (user):** (1) moved to the coast under the Anvil; (2) the old
+crossroads becomes the Old Watch, a tower and waystation; (3) the town is named **Coldrun**,
+after the river (the Coldmouth suggestion set aside); (4) the story ties as recommended (the
+Greyveil charter, the Compact's money, Thalia there in person); (5) the newbie camps move; (6)
+the service NPCs spread through the town, and the server's 15 m test changes with them; (7)
+"3d models with textures on them?": yes, textured 3D models, built as below (one shared,
+painted, tiling texture per surface kind rather than one baked atlas); (8) Sister Maelis serves
+Vethis; (9) "Build directly into the game. Go nuts."
+
+## 10. As built (2026-12-17, `feat/coldrun-town` in both repos, local)
+
+**The ground.** Four `[[terrace]]` features in `data/terrain_features.toml` (the waterfront at
+2.5 m, the market at 8 m, the upper town at 15 m, the harbour basin at -4 m) and a fifth for the
+shipyard's hard outside the Shore Gate (0.8 m); `tools/author_terrain.gd` sets the ground to a
+terrace's level inside its rect and eases it back over its blend, after the sea and before the
+rolling ground is read. The bay's outline gained points so the basin is sea. The author's NPC
+rule now accepts any terrace level above the sea as well as the Old Watch's.
+
+**The town.** `tools/blender/build_coldrun.py` builds the town on the zone's own heights from
+two kits (`town_kit.py`, `harbour_kit.py`) and writes eleven parts to `assets/models/town/`
+(220,124 triangles, 4,873 solids, 24 lights): the walls and four gates, the keep on the Anvil,
+the waterfront (the counting house, the smithy, the fish hall), the harbour (the quay, the mole,
+the light, three piers, the crane), the market (the cross, the well, Elara's stall, Brom's
+shop, the inn, townhouses), the upper town (the chapel, the watch house, townhouses, gardens),
+the paving, the props, the Stilts and their plank walk, the shipyard, the sawmill. Each part is
+a `.glb` (material names only; the game puts its own painted texture from
+`assets/textures/town/` on each surface by that name), a `.solids.json` and `coldrun.json` (the
+lights, the smoke, the trees, the six people's spots and facings, the arrival point).
+`scripts/zone/zone_town.gd` draws it and hands the solids to the obstacle bake, and builds the
+Old Watch (a tower, a palisade, a yard, lanterns). The six people stand where the manifest
+says: Elara and Brom in the market, Thalia and Hadrik on the quay, Sister Maelis and Aldric in
+the upper town. A new character arrives by the market cross (the server's `STARTER_SPAWN`,
+map (-822, -739), 8 m up).
+
+**The server.** `npcs.toml` with the new spots; two safe areas (Coldrun, 118 m; the Old Watch,
+30 m); the camps moved; wildlife keeps 150 m from either settlement (`roam::SETTLEMENTS`) and
+the roam map floods from both; `terrain.toml` and `obstacles.bin` re-exported. The 15 m
+"every NPC within reach of the spawn" test became "every NPC inside Coldrun's safe area", and
+a new test walks a body from the arrival point to each of the six and back with the real step
+(`every_one_of_the_towns_people_is_walked_to_from_the_arrival_point_and_back`); Coldrun's four
+gates are held open and its walls shut everywhere else. The minimum client is 0.9.0 (0.8.0 is
+the hosting branch's), so an older zip, which would draw the old town where the server has
+the shore, is refused at login.
+
+**Checks.** `tools/check_town_lockstep.gd` holds the manifest, the scene's NPC nodes,
+`ZoneLayout.COLDRUN_ARRIVAL` and the server's `STARTER_SPAWN` together; `tools/probe_town.gd`
+is rewritten for Coldrun (PEOPLE, PAINT, CAMERA, READ, TRADE, NIGHT).
+
+**Calls made in the build, the user's to overrule:**
+- The stair steps are not obstacles: each step pokes about 0.2 m above the 35 degree bank under
+  it, so the bake leaves them out and a body walks the bank, which reads as climbing the stairs.
+- The scenery check's budgets went up for the town: 40 lights (28 before) and 320,000 set-piece
+  triangles (200,000).
+- A closed door's leaf fills a thick wall's depth up to the arch's springing, so the stone over
+  it rests on it as the bake reads it.
+- Characters made before this build keep their saved spot and their bind at the Old Watch (no
+  database change; the standing rule for older characters).

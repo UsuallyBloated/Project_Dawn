@@ -4303,6 +4303,39 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   corpses loaded, `ledger check mismatches=0`; the host's `.env` still asks for 0.1.0 and is
   overruled with the warning, so that line can come out). The zip to send is `fb88546`;
   `05ccfdd` is refused at login from now on. `town_rebuild_checklist.md` is runnable now.
+- [ ] **Coldrun: the town moved to the coast, the old crossroads made the Old Watch** *(user,
+  2026-12-17, after "The buildings in our world are nondescript boxes", "Please use Blender
+  Give it some style ... Perhaps the whole town needs to be moved closer to the ocean and have
+  docks. Plan first. Try to impress me!"; plan `docs/design/harbour_town_plan.md`; all nine
+  decisions the same day, the last "Build directly into the game. Go nuts.")*. **BUILT
+  2026-12-17 on `feat/coldrun-town` in BOTH repos, local, pending the user's word on the ship
+  and `coldrun_town_checklist.md`** (server `9a5023a` in `F:\Projects\server-harbour`, client
+  in `F:\Projects\Project_Dawn-harbour`; nothing pushed, merged, exported or deployed; session
+  note `session_2026_12_17_coldrun_town.md`; the plan's section 10 is the as-built account).
+  **Coldrun**, a walled harbour town on the Sundered Bay under the Anvil, built in Blender
+  (`tools/blender/build_coldrun.py`, kits `town_kit.py` and `harbour_kit.py`) on terraces the
+  terrain author sets (the quay 2.5 m, the market 8 m, the upper town 15 m, the basin -4 m, the
+  shipyard's hard 0.8 m): eleven textured parts (220,124 triangles, 4,873 solids, 24 lights,
+  24 painted tiling textures in `assets/textures/town/`), the walls and four gates, the keep,
+  the counting house, the smithy, the fish hall, the inn, the chapel, the watch house,
+  townhouses, the quay, the mole and its light, piers and a crane, the Stilts, the shipyard,
+  the sawmill. The six NPCs spread through it (Elara and Brom in the market, Thalia and Hadrik
+  on the quay, Sister Maelis, who serves Vethis, and Aldric in the upper town); a new character
+  arrives by the market cross. The old town is **the Old Watch** (a tower, a palisade, a yard).
+  The newbie camps, quest and dialogue texts, the notice board and signposts moved with the
+  town. Server: `STARTER_SPAWN` and `ARRIVAL_LEVEL`, `npcs.toml`, two safe areas, the camps,
+  wildlife clear of both settlements, the 15 m test replaced, a walk test to every NPC and
+  back, the gates held open and the walls shut; minimum client **0.9.0** on both sides. Terrain
+  hash `842fd9fb6caf`, obstacles 48,423 prisms, hash `e0ef54aed177`. Checks: all 27 client
+  checks, `tools/check_town_lockstep.gd` new, `probe_town.gd` rewritten (57 checks, PAINT among
+  them, which caught the models exported with no material names, every surface grey); server
+  fmt, clippy, 586 unit and 226 world tests. **Calls made in the build, the user's to
+  overrule:** the stair steps are not obstacles (each pokes 0.2 m above the bank under it, so a
+  body walks the bank); the scenery check's budgets went to 40 lights and 320,000 set-piece
+  triangles; characters made earlier keep their saved spot and their bind at the Old Watch.
+  **To ship:** both branches merged, a zip and the redeploy in the same hour (the previous zip is
+  refused at login), no migration, the planner regenerated and republished, and
+  `feat/public-hosting` merges the deploy branch in again (its minimum moves above 0.9.0).
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.

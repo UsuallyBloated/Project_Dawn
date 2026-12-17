@@ -450,6 +450,51 @@ blend = 30.0
 wobble = 0.15
 keep_above = 8.0
 
+# --- Coldrun, the harbour town under the Anvil ------------------------------------
+#
+# The town stands on three terraces stepping down the slope under the Anvil to
+# the quay (docs/design/harbour_town_plan.md), with a basin dredged in front of
+# the quay. A [[terrace]] sets the ground outright to its level inside its rect
+# ([x0, z0, x1, z1], map coordinates, edges included) and eases it back into
+# the ground round it over `blend` metres (tools/author_terrain.gd
+# terrace_height). The rects meet along grid rows, so each step between two
+# terraces is one row of triangles (a bank the town covers with a retaining
+# wall: tools/blender/build_coldrun.py); their levels are the town's levels
+# there, LOCKSTEP by hand with build_coldrun.py (QUAY_Z, MARKET_Z, UPPER_Z,
+# BASIN_Z) and its manifest.
+[[terrace]]
+name = "the waterfront"
+rect = [-912.0, -800.0, -728.0, -760.0]
+level = 2.5
+blend = 25.0
+
+[[terrace]]
+name = "the market"
+rect = [-912.0, -750.0, -728.0, -710.0]
+level = 8.0
+blend = 25.0
+
+[[terrace]]
+name = "the upper town"
+rect = [-912.0, -700.0, -728.0, -650.0]
+level = 15.0
+blend = 30.0
+
+# The shipyard's hard outside the Shore Gate: a shelf of beach raised out of
+# the sea for the shed and the timber stacks (build_coldrun.py
+# build_shipyard); the slipway runs off it into the water.
+[[terrace]]
+name = "the shipyard hard"
+rect = [-972.0, -792.0, -932.0, -776.0]
+level = 0.8
+blend = 10.0
+
+[[terrace]]
+name = "the harbour basin"
+rect = [-900.0, -878.0, -745.0, -810.0]
+level = -4.0
+blend = 20.0
+
 # --- The sea ----------------------------------------------------------------------
 
 # A sea (docs/design/coast_and_ocean.md) is still water over an outline instead
@@ -473,7 +518,7 @@ keep_above = 8.0
 # falling to about 35 m toward the plate's south and west edges.
 [[sea]]
 name = "the Sundered Bay"
-bay = [-540.0, -975.0, -790.0, -790.0, -1120.0, -700.0, -1320.0, -718.0, -1500.0, -730.0, -1690.0, -625.0, -1760.0, -760.0, -1790.0, -1000.0, -1810.0, -1250.0, -1830.0, -1500.0, -1880.0, -1600.0, -2200.0, -1650.0, -2200.0, -2200.0, -700.0, -2200.0, -720.0, -1900.0, -700.0, -1600.0, -690.0, -1300.0, -660.0, -1100.0]
+bay = [-540.0, -975.0, -728.0, -818.0, -740.0, -805.0, -790.0, -790.0, -1120.0, -700.0, -1320.0, -718.0, -1500.0, -730.0, -1690.0, -625.0, -1760.0, -760.0, -1790.0, -1000.0, -1810.0, -1250.0, -1830.0, -1500.0, -1880.0, -1600.0, -2200.0, -1650.0, -2200.0, -2200.0, -700.0, -2200.0, -720.0, -1900.0, -700.0, -1600.0, -690.0, -1300.0, -660.0, -1100.0]
 profile_d = [10.0, 32.0, 55.0, 100.0, 380.0]
 profile_h = [1.2, 0.0, -1.6, -4.5, -15.0]
 shore_wobble = 18.0

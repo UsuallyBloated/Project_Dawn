@@ -124,10 +124,10 @@ static func read_scene(scene_path: String) -> Dictionary:
 				plane = (shape as WorldBoundaryShape3D).plane
 		if props.has("npc_name") or props.has("banker_name") or props.has("vendor_name"):
 			var npc_name: String = props.get("npc_name", props.get("banker_name", props.get("vendor_name", "")))
-			var pos := Vector3.ZERO
+			var xf := Transform3D.IDENTITY
 			if props.has("transform"):
-				pos = (props["transform"] as Transform3D).origin
-			out["npcs"].append({"name": npc_name, "pos": pos})
+				xf = props["transform"]
+			out["npcs"].append({"name": npc_name, "pos": xf.origin, "transform": xf})
 	if not found_terrain:
 		return {"error": "no %s node" % TERRAIN_NODE}
 	if not found_floor:

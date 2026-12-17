@@ -32,7 +32,11 @@ extends RefCounted
 # 0.7.0 with the coast and the open sea, and PD_W0034 (2026-12-16): a 0.6.0
 # build draws mountains where the server holds the Sundered Bay, no floor below
 # 0 and no Mere Outflow, and is never told it is tiring in the open sea.
-const CLIENT_VERSION := "0.7.0"
+# 0.9.0 with Coldrun, the harbour town under the Anvil (2026-12-17; 0.8.0 is
+# the hosting branch's, for TLS and invites): a 0.7.0 build draws the town at
+# the crossroads and an open shore where the server stands Coldrun's walls and
+# quay, every NPC and the spawn.
+const CLIENT_VERSION := "0.9.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

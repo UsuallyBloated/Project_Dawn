@@ -16,6 +16,7 @@
 # Z-fighting: pieces that sit on a face stand proud of it by a few centimetres
 # or are sunk into it; no two visible faces are built in one plane.
 
+import contextlib
 import math
 import os
 import random
@@ -128,6 +129,37 @@ class Builder:
         self.rng = random.Random(seed)
         self.uv_shift = (self.rng.random() * 7.0, self.rng.random() * 7.0)
         self.triangles = 0
+        # The solids the game's obstacle data is made from: [corners,
+        # standable, camera] for every hull built while `solid` is on. Trim,
+        # glass, frames and the like are built with it off (`deco`): they lie
+        # on or in a solid and stop nothing of their own. `standable` marks a
+        # deck or a step made to be stood on (the bake's built floors), and
+        # `camera` a piece the chase camera stops at whatever its size (the
+        # thin walls and roofs of a building a body walks into).
+        self.solids = []
+        self.solid = True
+        self.standable = False
+        self.camera = False
+
+    @contextlib.contextmanager
+    def flags(self, solid=None, standable=None, camera=None):
+        """Builds the pieces inside the `with` with these flags, then puts
+        the old ones back."""
+        old = (self.solid, self.standable, self.camera)
+        if solid is not None:
+            self.solid = solid
+        if standable is not None:
+            self.standable = standable
+        if camera is not None:
+            self.camera = camera
+        try:
+            yield self
+        finally:
+            self.solid, self.standable, self.camera = old
+
+    def deco(self):
+        """Pieces that stop nothing: `with b.deco(): ...`."""
+        return self.flags(solid=False)
 
     def _mat_index(self, name):
         if name not in self.mats:
@@ -153,6 +185,8 @@ class Builder:
                 tmp.verts.remove(v)
         bmesh.ops.dissolve_limit(tmp, angle_limit=math.radians(0.5), verts=tmp.verts[:], edges=tmp.edges[:])
         tmp.normal_update()
+        if self.solid and tmp.verts:
+            self.solids.append(([v.co.copy() for v in tmp.verts], self.standable, self.camera))
         center = sum((v.co for v in tmp.verts), Vector()) / max(1, len(tmp.verts))
         sx, sy = shift if shift is not None else (self.rng.random() * 9.0, self.rng.random() * 9.0)
         if grain is None and (mat in GRAINED if isinstance(mat, str) else False):
@@ -273,9 +307,12 @@ class Opening:
     """A window or a door in a wall: its middle along the wall, its width, its
     sill and head heights over the wall's foot."""
 
-    def __init__(self, at, width, sill, head, kind="window", shutters=None, arch=False):
+    def __init__(self, at, width, sill, head, kind="window", shutters=None, arch=False, closed=True):
         self.at, self.width, self.sill, self.head = at, width, sill, head
         self.kind, self.shutters, self.arch = kind, shutters, arch
+        # A door shut (a solid leaf stops a body: a house nobody walks into)
+        # or standing open (the way into a building that is walked into).
+        self.closed = closed
 
 
 def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=None, frame_mat=None):
@@ -315,8 +352,9 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
                 # Each stone's sides run out from the arch's middle.
                 (ux, uz), (vx, vz) = (ax - o.at, az - spring), (bx - o.at, bz - spring)
                 ua, va = math.hypot(ux, uz), math.hypot(vx, vz)
-                b.prism(m, [(ax, az), (bx, bz), (bx + vx / va * depth, bz + vz / va * depth),
-                            (ax + ux / ua * depth, az + uz / ua * depth)], -0.08, 0.09, "dressed")
+                with b.deco():
+                    b.prism(m, [(ax, az), (bx, bz), (bx + vx / va * depth, bz + vz / va * depth),
+                                (ax + ux / ua * depth, az + uz / ua * depth)], -0.08, 0.09, "dressed")
         elif top < z1 - 1e-3:
             b.box(m, a, c, -thick, 0, top, z1, mat)
         x = c
@@ -330,20 +368,40 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
             if end is None:
                 continue
             if end > x + 0.05:
-                b.box(m, x, end, -0.05, 0.07, z0 - 0.2, z0 + plinth, "ashlar_old" if mat != "ashlar_old" else "ashlar")
+                with b.deco():
+                    b.box(m, x, end, -0.05, 0.07, z0 - 0.2, z0 + plinth,
+                          "ashlar_old" if mat != "ashlar_old" else "ashlar")
             if o is not None:
                 x = o.at + o.width / 2
     return ops
 
 
 def _dress_opening(b, m, o, z0, thick, fm, trim):
+    with b.deco():
+        _dress_opening_pieces(b, m, o, z0, thick, fm, trim)
+    if o.kind == "door" and o.closed:
+        # The leaf that stops a body, behind the painted door. Under a round
+        # head it stops at the arch's springing, where the spandrels begin:
+        # taller, its top would lie inside them. In a thick wall it fills the
+        # wall's depth behind the paint (its back a centimetre short of the
+        # inner face), so the stone over the door rests on it as the bake
+        # reads it: the leaf is that stone's floor, and the stone a wall.
+        a, c = o.at - o.width / 2, o.at + o.width / 2
+        top = z0 + o.head - (o.width / 2 if o.arch else 0.0)
+        back = -thick + 0.01 if thick > 0.35 else -0.3
+        b.box(m, a - 0.02, c + 0.02, back, -0.17, z0 + o.sill, top, "timber")
+
+
+def _dress_opening_pieces(b, m, o, z0, thick, fm, trim):
     a, c = o.at - o.width / 2, o.at + o.width / 2
     zs, zh = z0 + o.sill, z0 + o.head
     recess = 0.14
-    if o.kind == "door":
+    if o.kind == "door" and o.closed:
         b.quad([m @ Vector((a, -recess, zs)), m @ Vector((c, -recess, zs)), m @ Vector((c, -recess, zh)),
                 m @ Vector((a, -recess, zh))], "door", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         b.box(m, a - 0.25, c + 0.25, -0.05, 0.55, z0 - 0.3, z0 + 0.04, "dressed")  # the step
+    elif o.kind == "door":
+        b.box(m, a - 0.25, c + 0.25, -0.05, 0.55, z0 - 0.3, z0 + 0.04, "dressed")  # an open door's step
     elif o.kind == "arch":
         pass  # an open arch: nothing in it
     else:
@@ -388,7 +446,13 @@ def storey(b, m, x0, y0, x1, y1, z0, z1, thick, mat, openings, trim="timber", pl
 def half_timber(b, m, length, z0, z1, openings, mat="timber", braces=True, studs=1.3):
     """A timber frame on a plaster wall (a side frame): sole and head plates,
     a mid rail, studs, and braces in the end panels, each standing 4 cm proud
-    and sunk 6 cm into the wall. Studs keep clear of the openings."""
+    and sunk 6 cm into the wall. Studs keep clear of the openings. Trim: it
+    stops nothing."""
+    with b.deco():
+        _half_timber(b, m, length, z0, z1, openings, mat, braces, studs)
+
+
+def _half_timber(b, m, length, z0, z1, openings, mat, braces, studs):
     w, out, back = 0.2, 0.045, -0.06
     b.box(m, -0.02, length + 0.02, back, out, z0, z0 + w, mat)
     b.box(m, -0.02, length + 0.02, back, out, z1 - w, z1, mat)
@@ -421,7 +485,12 @@ def half_timber(b, m, length, z0, z1, openings, mat="timber", braces=True, studs
 
 def jetty_beam(b, m, length, z, depth_out, mat="timber"):
     """The bressumer a jettied floor stands on, with joist ends under it and
-    a carved bracket at each end (a side frame)."""
+    a carved bracket at each end (a side frame). Trim."""
+    with b.deco():
+        _jetty_beam(b, m, length, z, depth_out, mat)
+
+
+def _jetty_beam(b, m, length, z, depth_out, mat):
     b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.05, z - 0.28, z, mat)
     n = max(2, int(length / 0.55))
     for i in range(n + 1):
@@ -462,8 +531,9 @@ def gable_roof(b, m, x0, x1, y0, y1, eave, pitch, mat, trim="timber", overhang=0
         slab([(xa, yf, et), (xa, yb, et), (xa + inset, cy, ridge_z)])
         slab([(xb, yf, et), (xb, yb, et), (xb - inset, cy, ridge_z)])
     if ridge_cap and xb - inset - (xa + inset) > 0.3:
-        b.beam(m, (xa + inset - 0.05, cy, ridge_z + 0.02), (xb - inset + 0.05, cy, ridge_z + 0.02), 0.26, 0.2,
-               "dressed" if mat.startswith("slate") else "timber")
+        with b.deco():
+            b.beam(m, (xa + inset - 0.05, cy, ridge_z + 0.02), (xb - inset + 0.05, cy, ridge_z + 0.02), 0.26, 0.2,
+                   "dressed" if mat.startswith("slate") else "timber")
     return ridge_z
 
 
@@ -490,14 +560,21 @@ def gable_end(b, m, x0, x1, y0, y1, eave, pitch, mat, thick, overhang=0.45):
 
 def chimney(b, m, x, y, z0, z1, w=0.9, mat="ashlar"):
     b.cbox(m, x, y, z0, w, w, z1 - z0, mat, jitter=0.01)
-    b.cbox(m, x, y, z1, w + 0.18, w + 0.18, 0.2, "dressed")
-    b.cylinder(m @ Matrix.Translation((x + w * 0.15, y, 0)), 0.14, 0.12, z1 + 0.2, z1 + 0.62, 6, "tile_red")
+    with b.deco():
+        b.cbox(m, x, y, z1, w + 0.18, w + 0.18, 0.2, "dressed")
+        b.cylinder(m @ Matrix.Translation((x + w * 0.15, y, 0)), 0.14, 0.12, z1 + 0.2, z1 + 0.62, 6, "tile_red")
 
 
 def dormer(b, m, x, y_face, z, w, h, depth, roof, wall_mat="plaster", trim="timber"):
     """A dormer window standing out of a roof whose front slope falls toward
     -y: a front wall with its window, two cheeks behind it, a small gable
-    roof running back into the main one."""
+    roof running back into the main one. It stands on the roof's own solid,
+    so it stops nothing of its own."""
+    with b.deco():
+        _dormer(b, m, x, y_face, z, w, h, depth, roof, wall_mat, trim)
+
+
+def _dormer(b, m, x, y_face, z, w, h, depth, roof, wall_mat, trim):
     dm = m @ Matrix.Translation((x - w / 2, y_face, 0))
     wall(b, dm @ frame((0, 0, 0), (1, 0, 0), (0, -1, 0)), w, z, z + h, 0.12, wall_mat,
          [Opening(w / 2, w * 0.5, 0.3, h - 0.25)], trim)
@@ -588,12 +665,12 @@ def counting_house(b, m, w=18.0, d=10.0):
          [Opening((w - 1.0) * (i + 0.5) / arches, 1.1, 0.0 if i % 2 == 0 else 1.0, 2.5,
                   "door" if i % 2 == 0 else "window") for i in range(arches)], "timber")
     b.box(m, 0.1, w - 0.1, 0.1, 2.6, 4.0, 4.4, "deck")  # the arcade's ceiling
-    b.box(m, 0.1, w - 0.1, 0.1, 2.6, -0.05, 0.02, "cobble")
-    # The string course, and pilasters between the arches.
-    b.box(m, -0.12, w + 0.12, -0.12, 0.1, 4.25, 4.55, "dressed")
-    for i in range(arches + 1):
-        x = min(max(span * i, 0.3), w - 0.3)
-        b.box(m, x - 0.3, x + 0.3, -0.12, 0.05, 0.0, 4.25, "ashlar")
+    with b.deco():
+        # The string course, and pilasters between the arches.
+        b.box(m, -0.12, w + 0.12, -0.12, 0.1, 4.25, 4.55, "dressed")
+        for i in range(arches + 1):
+            x = min(max(span * i, 0.3), w - 0.3)
+            b.box(m, x - 0.3, x + 0.3, -0.12, 0.05, 0.0, 4.25, "ashlar")
     # The upper floor, jettied 0.6 m over the quay.
     z0, z1 = 4.55, 7.6
     jetty_beam(b, m @ frame((-0.15, 0, 0), (1, 0, 0), (0, -1, 0)), w + 0.3, z0 + 0.02, 0.6)
@@ -609,6 +686,15 @@ def counting_house(b, m, w=18.0, d=10.0):
     for x in (w * 0.3, w * 0.7):
         dormer(b, m, x, -0.6, z1, 1.7, 1.9, 2.6, "slate")
     lm = m @ Matrix.Translation((w / 2, (d - 0.6) / 2, 0))
+    with b.deco():
+        _counting_house_crown(b, m, lm, w, z0, ridge)
+    for x in (2.0, w - 2.0):
+        chimney(b, m, x, d - 1.3, z1 - 0.5, ridge + 0.8)
+    return ridge
+
+
+def _counting_house_crown(b, m, lm, w, z0, ridge):
+    """The lantern, the vane and the seal: trim."""
     b.cylinder(lm, 1.0, 1.0, ridge - 0.6, ridge + 1.6, 8, "paint_compact", phase=math.pi / 8)
     b.cylinder(lm, 1.35, 0.0, ridge + 1.6, ridge + 3.4, 8, "slate", phase=math.pi / 8)
     b.cylinder(lm, 0.05, 0.05, ridge + 3.2, ridge + 4.6, 4, "iron")
@@ -626,9 +712,6 @@ def counting_house(b, m, w=18.0, d=10.0):
         a = 2 * math.pi * i / 7 + math.pi / 2
         b.cylinder(seal @ Matrix.Translation((math.cos(a) * 0.45, math.sin(a) * 0.45, 0)), 0.07, 0.07, 0.1,
                    0.18, 6, "iron")
-    for x in (2.0, w - 2.0):
-        chimney(b, m, x, d - 1.3, z1 - 0.5, ridge + 0.8)
-    return ridge
 
 
 def fisher_cottage(b, m, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5):
@@ -638,23 +721,26 @@ def fisher_cottage(b, m, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5):
     # The piles and the deck.
     px = [-1.2, w * 0.33, w * 0.66, w + 1.2]
     py = [-2.0, d * 0.5, d + 0.6]
-    for x in px:
-        for y in py:
-            b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.17, 0.15, bed, deck_z - 0.25, 6, "timber",
-                       phase=x * 3.1)
-    b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.25, deck_z - 0.08, "timber")
-    b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.08, deck_z, "deck")
+    with b.deco():
+        for x in px:
+            for y in py:
+                b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.17, 0.15, bed, deck_z - 0.25, 6, "timber",
+                           phase=x * 3.1)
+        b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.25, deck_z - 0.08, "timber")
+    with b.flags(standable=True):
+        b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.08, deck_z, "deck")
     # The rail at the deck's front, and the ladder down to the water.
     fr = frame((-1.45, -2.25, 0), (1, 0, 0), (0, -1, 0))
     for x in [0.0, 2.0, 4.2, 6.4, w + 2.9]:
         b.box(m @ fr, x, x + 0.1, -0.1, 0.0, deck_z, deck_z + 1.0, "timber")
     b.box(m @ fr, 0.0, w + 3.0, -0.12, 0.0, deck_z + 0.9, deck_z + 1.0, "timber")
     lx = w * 0.55
-    for s in (0, 0.55):
-        b.beam(m, (lx + s, -2.45, water - 0.5), (lx + s, -2.32, deck_z + 0.9), 0.08, 0.08)
-    for k in range(7):
-        z = water + 0.1 + k * (deck_z - water) / 6.5
-        b.box(m, lx, lx + 0.55, -2.44, -2.38, z, z + 0.05, "timber")
+    with b.deco():
+        for s in (0, 0.55):
+            b.beam(m, (lx + s, -2.45, water - 0.5), (lx + s, -2.32, deck_z + 0.9), 0.08, 0.08)
+        for k in range(7):
+            z = water + 0.1 + k * (deck_z - water) / 6.5
+            b.box(m, lx, lx + 0.55, -2.44, -2.38, z, z + 0.05, "timber")
     # The cottage.
     z0, z1 = deck_z, deck_z + 2.6
     storey(b, m, 0, 0, w, d, z0, z1, 0.15, "boards_tarred",
@@ -667,11 +753,13 @@ def fisher_cottage(b, m, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5):
     b.hull([m @ Vector((w - 0.1, y, z)) for y in (0.3, d - 0.1) for z in (z0 + 2.4, z0 + 2.55)]
            + [m @ Vector((w + 2.1, y, z)) for y in (0.3, d - 0.1) for z in (z0 + 1.75, z0 + 1.9)], "timber",
            roof="shingle")
-    # The stove pipe.
-    b.cylinder(m @ Matrix.Translation((w * 0.75, d * 0.7, 0)), 0.16, 0.16, ridge - 1.2, ridge + 0.9, 6, "iron")
-    # A net drying on two poles.
-    for x in (-1.2, 1.4):
-        b.cylinder(m @ Matrix.Translation((x, -1.9, 0)), 0.06, 0.05, deck_z, deck_z + 2.4, 5, "timber")
+    with b.deco():
+        # The stove pipe.
+        b.cylinder(m @ Matrix.Translation((w * 0.75, d * 0.7, 0)), 0.16, 0.16, ridge - 1.2, ridge + 0.9, 6,
+                   "iron")
+        # A net drying on two poles.
+        for x in (-1.2, 1.4):
+            b.cylinder(m @ Matrix.Translation((x, -1.9, 0)), 0.06, 0.05, deck_z, deck_z + 2.4, 5, "timber")
     return ridge
 
 
@@ -680,7 +768,8 @@ def round_tower(b, m, r, height, roof_h=0.0, mat="ashlar_old", sides=14, batter=
     and a conical roof (roof_h > 0) or an open top."""
     b.cylinder(m, r + batter, r, -1.0, 2.2, sides, mat)
     b.cylinder(m, r, r, 2.2, height, sides, mat)
-    b.cylinder(m, r + 0.22, r + 0.22, height, height + 0.35, sides, "dressed")
+    with b.deco():
+        b.cylinder(m, r + 0.22, r + 0.22, height, height + 0.35, sides, "dressed")
     if merlons:
         n = sides
         for i in range(n):
@@ -693,13 +782,15 @@ def round_tower(b, m, r, height, roof_h=0.0, mat="ashlar_old", sides=14, batter=
     if roof_h > 0:
         b.cylinder(m, r - 0.3, r - 0.3, height + 0.35, height + 0.8, sides, mat)
         b.cylinder(m, r + 0.25, 0.0, height + 0.8, height + 0.8 + roof_h, sides, "slate")
-        b.cylinder(m, 0.05, 0.05, height + 0.8 + roof_h - 0.2, height + 0.8 + roof_h + 1.4, 4, "iron")
+        with b.deco():
+            b.cylinder(m, 0.05, 0.05, height + 0.8 + roof_h - 0.2, height + 0.8 + roof_h + 1.4, 4, "iron")
     # Arrow slits.
-    for k in range(4):
-        a = 2 * math.pi * (k + 0.3) / 4
-        sm = m @ Matrix.Translation((math.cos(a) * (r + 0.01), math.sin(a) * (r + 0.01), 0)) @ \
-            Matrix.Rotation(a, 4, "Z")
-        b.cbox(sm, 0, 0, height * 0.55, 0.1, 0.22, 1.4, "iron")
+    with b.deco():
+        for k in range(4):
+            a = 2 * math.pi * (k + 0.3) / 4
+            sm = m @ Matrix.Translation((math.cos(a) * (r + 0.01), math.sin(a) * (r + 0.01), 0)) @ \
+                Matrix.Rotation(a, 4, "Z")
+            b.cbox(sm, 0, 0, height * 0.55, 0.1, 0.22, 1.4, "iron")
 
 
 def curtain_wall(b, m, length, height, thick=2.2, mat="ashlar_old", hoarding=None):
@@ -710,7 +801,8 @@ def curtain_wall(b, m, length, height, thick=2.2, mat="ashlar_old", hoarding=Non
     b.hull([m @ Vector((x, y, z)) for x in (0, length) for (y, z) in
             ((0.9, -1.0), (0.0, 2.6), (-thick, 2.6), (-thick, -1.0))], mat)
     b.box(m, 0, length, -thick, 0.0, 2.6, height, mat)
-    b.box(m, 0, length, -0.06, 0.12, height - 0.35, height, "dressed")
+    with b.deco():
+        b.box(m, 0, length, -0.06, 0.12, height - 0.35, height, "dressed")
     n = max(2, int(length / 2.4))
     for i in range(n):
         x = (i + 0.5) * length / n
@@ -718,6 +810,12 @@ def curtain_wall(b, m, length, height, thick=2.2, mat="ashlar_old", hoarding=Non
     # The rear parapet, low.
     b.box(m, 0, length, -thick, -thick + 0.35, height, height + 0.5, mat)
     if hoarding:
+        with b.deco():
+            _hoarding(b, m, height, hoarding)
+
+
+def _hoarding(b, m, height, hoarding):
+    if True:
         h0, h1 = hoarding
         z = height + 0.1
         for x in [h0 + (h1 - h0) * i / 6 for i in range(7)]:
@@ -746,6 +844,11 @@ def gatehouse(b, m, opening=4.2, clear=4.6, depth=7.0, height=10.5):
          [Opening(opening / 2, opening, 0.0, clear + opening / 2, "arch", arch=True)], frame_mat="dressed")
     # The portcullis, half raised into the arch.
     pm = m @ Matrix.Translation((0, -depth / 2 + 0.3, 0))
+    with b.deco():
+        _gate_trim(b, m, pm, opening, clear, depth, height)
+
+
+def _gate_trim(b, m, pm, opening, clear, depth, height):
     for i in range(7):
         x = -opening / 2 + 0.3 + i * (opening - 0.6) / 6
         b.box(pm, x - 0.06, x + 0.06, -0.06, 0.06, clear * 0.62, clear + opening / 2 - 0.2, "iron")
@@ -760,7 +863,8 @@ def gatehouse(b, m, opening=4.2, clear=4.6, depth=7.0, height=10.5):
     b.box(fm, -0.1, opening + 0.7, 0.0, 0.85, height - 0.3, height + 0.3, "dressed")
     for i in range(4):
         x = 0.35 + i * opening / 3
-        b.box(fm, x - 0.45, x + 0.45, 0.3, 0.85, height + 0.3, height + 1.3, "ashlar_old", jitter=0.02)
+        with b.flags(solid=True):
+            b.box(fm, x - 0.45, x + 0.45, 0.3, 0.85, height + 0.3, height + 1.3, "ashlar_old", jitter=0.02)
     # The banner from the parapet.
     bm = m @ Matrix.Translation((0, -depth / 2 + 0.2, 0))
     b.box(bm, -0.9, 0.9, -0.08, 0.06, height - 3.2, height - 0.3, "paint_green")
@@ -772,23 +876,32 @@ def pier(b, m, length, width=4.0, deck_z=2.3, bed=-3.5, spacing=3.0):
     n = int(length / spacing)
     for i in range(n + 1):
         y = -i * spacing
-        for x in (-width / 2 + 0.25, width / 2 - 0.25):
-            b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.2, 0.18, bed, deck_z - 0.2, 7, "timber", phase=y)
-        b.box(m, -width / 2 - 0.2, width / 2 + 0.2, y - 0.15, y + 0.15, deck_z - 0.45, deck_z - 0.2, "timber")
+        with b.deco():
+            for x in (-width / 2 + 0.25, width / 2 - 0.25):
+                b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.2, 0.18, bed, deck_z - 0.2, 7, "timber", phase=y)
+            b.box(m, -width / 2 - 0.2, width / 2 + 0.2, y - 0.15, y + 0.15, deck_z - 0.45, deck_z - 0.2,
+                  "timber")
         if i % 2 == 0 and i > 0:
             for x in (-width / 2 + 0.15, width / 2 - 0.15):
                 b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.22, 0.2, deck_z, deck_z + 0.7, 8, "timber")
-    b.box(m, -width / 2, width / 2, -length, 0.3, deck_z - 0.2, deck_z, "deck")
+    with b.flags(standable=True):
+        b.box(m, -width / 2, width / 2, -length, 0.3, deck_z - 0.2, deck_z, "deck")
 
 
 def treadwheel_crane(b, m, wheel_r=2.4):
     """A treadwheel crane on the quay's edge: a wheel men walk in, an
     A-frame carrying it, the jib reaching out over the water with its rope
-    and hook. Its jib points along -y."""
+    and hook. Its jib points along -y. Only its two sills stop a body."""
+    with b.deco():
+        _crane(b, m, wheel_r)
+    for sx in (-1.1, 1.1):
+        b.box(m, sx - 0.2, sx + 0.2, -2.3, 2.9, 0.0, 0.35, "timber")
+
+
+def _crane(b, m, wheel_r):
     for sx in (-1.1, 1.1):
         b.beam(m, (sx, 2.6, 0.0), (sx, 0.0, 5.4), 0.32, 0.32)
         b.beam(m, (sx, -2.0, 0.0), (sx, 0.0, 5.4), 0.32, 0.32)
-        b.box(m, sx - 0.2, sx + 0.2, -2.3, 2.9, 0.0, 0.35, "timber")
     b.beam(m, (-1.3, 0.0, 5.4), (1.3, 0.0, 5.4), 0.3, 0.3)
     # The wheel: two rings of segments and the treads between.
     seg = 14
@@ -831,7 +944,13 @@ def crate(b, m, s=1.0):
 
 
 def rowboat(b, m, length=5.0, beam=1.5, z=0.0):
-    """A small clinker boat afloat: a hull as two halves, thwarts across it."""
+    """A small clinker boat afloat: a hull as two halves, thwarts across it.
+    Scenery a swimmer passes through."""
+    with b.deco():
+        _rowboat(b, m, length, beam, z)
+
+
+def _rowboat(b, m, length, beam, z):
     pts = []
     for t, wid, keel in ((0.0, 0.05, 0.75), (0.15, 0.55, 0.25), (0.5, 1.0, 0.0), (0.85, 0.6, 0.2), (1.0, 0.15, 0.65)):
         y = -length / 2 + t * length

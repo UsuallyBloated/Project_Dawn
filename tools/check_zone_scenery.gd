@@ -32,9 +32,10 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
+# The Old Watch's pieces, the signs, the farms and the mill; Coldrun's parts
+# (one "Coldrun_<part>" each) are read from its manifest.
 const TOWN_PIECES := [
-	"Walls", "Signposts", "Houses", "Square", "Services", "ServicesFit", "Inn", "InnFit", "InnGarden",
-	"Yards", "LampPosts", "Windows", "Lanterns", "Fires", "Farms", "Barn", "Mill", "MillSails",
+	"OldWatch", "OldWatchYard", "OldWatchLamps", "Signposts", "Windows", "Lanterns", "Farms", "Barn", "Mill", "MillSails",
 ]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
@@ -44,10 +45,13 @@ const LANDMARK_PIECES := [
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
 # (28 since the town's walk-in buildings: a room under a roof needs a light of
-# its own. A light is dropped past 190 m, so no view holds them all.)
-const MAX_LIGHTS := 28
+# its own; 40 since Coldrun, the harbour town, whose lamps, windows and fires
+# are 24 of them. A light is dropped past 190 m, so no view holds them all.)
+const MAX_LIGHTS := 40
 const MAX_SMOKE := 16
-const MAX_SET_PIECE_TRIANGLES := 200000
+# (320,000 since Coldrun's Blender parts, 220,000 of it, each dropped past its
+# own view range.)
+const MAX_SET_PIECE_TRIANGLES := 320000
 const MAX_FLORA_BATCHES := 3500
 # A planted thing may sit this far under the ground (its sink) or over it.
 const GROUND_SLACK := 1.5
@@ -149,11 +153,16 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	for rock in ZoneLayout.ROCKS:
 		var w := ZoneLayout.to_world_xz(rock["at"])
 		rock_depth[Vector2i(roundi(w.x * 10.0), roundi(w.y * 10.0))] = 			crag_sink * float(rock.get("scale", 1.0)) + float(rock.get("sink", 0.0))
+	# Coldrun's own garden trees (its manifest) are planted in the town on
+	# purpose.
+	var town_trees := {}
+	for tree in ZoneTown.manifest().get("trees", []):
+		town_trees[Vector2i(roundi(float(tree["pos"][0])), roundi(float(tree["pos"][2])))] = true
 	var kinds := flora.placed_kinds()
 	for i in first.size():
 		var p := first[i]
 		var flat := ZoneLayout.to_map(p)
-		if flat.length() < ZoneLayout.TOWN_CLEARING:
+		if (flat.length() < ZoneLayout.TOWN_CLEARING or ZoneLayout.in_coldrun(flat)) and not town_trees.has(Vector2i(roundi(p.x), roundi(p.z))):
 			in_town += 1
 		if not ZoneLayout.inside(flat):
 			on_rim += 1
@@ -285,10 +294,14 @@ func _check_pieces(world: Node) -> void:
 		if node == null:
 			continue
 		var missing: Array[String] = []
-		for piece in pair[1]:
+		var pieces: Array = (pair[1] as Array).duplicate()
+		if pair[0] == "Town":
+			for part in ZoneTown.manifest().get("parts", []):
+				pieces.append("Coldrun_" + str(part["name"]))
+		for piece in pieces:
 			if node.get_node_or_null(piece) == null:
 				missing.append(piece)
-		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], (pair[1] as Array).size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
+		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], pieces.size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
 	for site_name in ZoneLayout.SITES:
 		var at: Vector2 = ZoneLayout.SITES[site_name]
 		if not ZoneLayout.inside(at):

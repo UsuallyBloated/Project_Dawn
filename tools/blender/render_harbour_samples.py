@@ -528,4 +528,5 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 
 
-main()
+if __name__ == "__main__":
+    main()

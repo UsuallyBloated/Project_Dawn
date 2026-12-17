@@ -335,6 +335,8 @@ func _pick_variant() -> int:
 func _foot_clear(at: Vector2, radius: float) -> bool:
 	if not Layout.inside(at) or at.length() < Layout.TOWN_CLEARING + radius:
 		return false
+	if Layout.COLDRUN_GROUND.grow(radius).has_point(at):
+		return false
 	for curve in _curves:
 		var pts: PackedVector2Array = curve["points"]
 		for i in pts.size() - 1:

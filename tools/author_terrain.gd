@@ -307,6 +307,10 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 						h += talus_inside(f, noises, p, depth[i])
 				if not sea_bay.is_empty() and not seas.is_empty():
 					h = coast_lower(seas[0], features, noises, p, h, sea_bay[i])
+			# The harbour town's terraces and basin are set after the sea and
+			# the mountains have shaped the ground: they are levelled ground
+			# the town is built on, whatever was there.
+			h = terrace_height(features, p, h)
 			# A river's channel is cut last, through whatever the ground is by
 			# then (scree, swells, a hump in its way), and never outside the
 			# walkable edge: the face at the foot keeps its height.
@@ -315,6 +319,38 @@ static func compose(features: Dictionary, terrain: Dictionary) -> PackedFloat32A
 					h = _river_height(f, features, p, h)
 			heights[i] = snappedf(maxf(h, floor_y), HEIGHT_STEP)
 	return heights
+
+
+# The ground at p under the [[terrace]] features: inside a terrace's rect
+# ([x0, z0, x1, z1], map coordinates, edges included) the ground is its level
+# outright (the first terrace that holds p wins); outside every rect, ground
+# within the nearest terrace's `blend` metres eases from its level back to
+# `ground`. A terrace that meets another along an edge leaves one row of
+# triangles between them as a bank: the town covers it with a retaining wall.
+static func terrace_height(features: Dictionary, p: Vector2, ground: float) -> float:
+	var terraces: Array = features.get("terrace", [])
+	if terraces.is_empty():
+		return ground
+	var nearest: Dictionary = {}
+	var nearest_d := INF
+	for f in terraces:
+		var d := rect_distance(f["rect"], p)
+		if d <= 0.0:
+			return float(f["level"])
+		if d < nearest_d:
+			nearest_d = d
+			nearest = f
+	var blend: float = nearest.get("blend", 30.0)
+	if nearest_d >= blend:
+		return ground
+	return lerpf(float(nearest["level"]), ground, smoothstep01(nearest_d / blend))
+
+
+# How far p is outside a rect [x0, z0, x1, z1] (0 on it or inside).
+static func rect_distance(r: Array, p: Vector2) -> float:
+	var dx := maxf(maxf(float(r[0]) - p.x, p.x - float(r[2])), 0.0)
+	var dz := maxf(maxf(float(r[1]) - p.y, p.y - float(r[3])), 0.0)
+	return Vector2(dx, dz).length()
 
 
 # A [[river]]'s line as points: its "points" array is flat, x then z for each
@@ -1019,14 +1055,21 @@ static func report(terrain: Dictionary, features: Dictionary, camps: Array, npcs
 		print("  %-4s %-28s (%7.1f, %7.1f)  ground %6.1f m, steepest %4.1f deg" % [
 			"FAIL" if bad else "ok", c["name"], p.x, p.y, Exporter.ground_at(terrain, p.x, p.y), steep])
 
-	# Every NPC stands in the town, on its level.
+	# Every NPC stands on level ground at one of the town's levels: the Old
+	# Watch's, or a Coldrun terrace above the sea (the basin is water).
 	print("\nNPCs:")
+	var levels: Array = [float(features.get("town_level", 0.0))]
+	for f in features.get("terrace", []):
+		if float(f["level"]) > 0.0:
+			levels.append(float(f["level"]))
 	for n in npcs:
 		var p: Vector2 = n["pos"]
 		var steep := Exporter.slope_deg_at(terrain, p.x, p.y)
 		var h := Exporter.ground_at(terrain, p.x, p.y)
-		var on_level := float(features.get("town_level", 0.0))
-		var bad := steep > FLOOR_MAX_ANGLE_DEG or absf(h - on_level) > FLAT_EPSILON
+		var on_level := false
+		for level in levels:
+			on_level = on_level or absf(h - float(level)) <= FLAT_EPSILON
+		var bad := steep > FLOOR_MAX_ANGLE_DEG or not on_level
 		if bad:
 			fails += 1
 		print("  %-4s %-28s (%7.1f, %7.1f)  ground %6.1f m, steepest %4.1f deg" % ["FAIL" if bad else "ok", n["name"], p.x, p.y, h, steep])
@@ -1581,7 +1624,9 @@ Large rocks (%d in data/zone_layout.gd ROCKS):" % Layout.ROCKS.size())
 		if not Layout.inside(at):
 			faults.append("outside the edge")
 		if at.length() < Layout.TOWN_CLEARING + radius:
-			faults.append("in the town's clearing")
+			faults.append("in the Old Watch's clearing")
+		if Layout.COLDRUN_GROUND.grow(radius).has_point(at):
+			faults.append("in Coldrun")
 		var on_road := false
 		for curve in curves:
 			var pts: PackedVector2Array = curve["points"]
