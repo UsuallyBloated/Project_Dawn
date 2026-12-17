@@ -16,17 +16,27 @@ extends RefCounted
 #   - each VehiclePosition says which Move it took (`driver_ack`), and the
 #     difference from the pose remembered for that Move is the real error: a
 #     tick's jitter is ignored, a large one applied whole, the rest blended
-#     out. The heading is held the same way with a band of its own, and its
-#     prediction is kept a tick at a time, as the server turns: the heading
-#     drawn turns every rendered frame and so runs up to a tick's turn ahead
-#     of the server's while it is on its way round, which is no error.
+#     out. The heading is held the same way with a band of its own (a tick's
+#     turn and a quarter: which of its ticks the server gives a Move is its
+#     clock's, not ours), and its prediction is kept as the server turns: the
+#     heading drawn turns every rendered frame and so runs up to a tick's turn
+#     ahead of the server's while it is on its way round, which is no error;
+#     and the server takes the last Move on every tick until the next arrives
+#     (or it is STALE_MOVE_SECS old), so frames longer than a tick (under 20
+#     a second, a Move a frame) turn it on with the last Move for the ticks
+#     between.
 #
 # Nothing here decides anything: a vehicle is where the server has it.
 # Pure (no nodes, no autoloads), so tools/probe_vehicles.gd can fly it against
 # a model of the server.
 
-# A heading error this small is the tick's own jitter: ignored.
+# A heading error this small is the tick's own jitter: ignored. The band is
+# the larger of this and YAW_DEAD_TICKS of the kind's turn in a tick.
 const YAW_DEAD_BAND := 0.03
+const YAW_DEAD_TICKS := 1.25
+# A Move this old steers nothing on the server (its STALE_MOVE_THRESHOLD):
+# the most ticks one Move is ever given.
+const STALE_MOVE_SECS := 0.5
 # Past this the heading is put where the server has it.
 const YAW_SNAP_BAND := 1.0
 # How fast a blended heading correction closes, per second.
@@ -51,6 +61,11 @@ var _yaw_pending := 0.0
 # The heading the server should have after the last Move sent: each Move's
 # prediction turns one tick on from this, not from the heading drawn.
 var _yaw_sent := 0.0
+# The facing the last Move carried, the frame time since it went, and the
+# server ticks still to be counted to it (whole ticks, the rest carried).
+var _facing_sent := 0.0
+var _since_sent := 0.0
+var _ticks_owed := 0.0
 
 
 func _init(vehicle_kind: Dictionary, at: Vector3, heading: float) -> void:
@@ -58,6 +73,7 @@ func _init(vehicle_kind: Dictionary, at: Vector3, heading: float) -> void:
 	pos = at
 	yaw = heading
 	_yaw_sent = heading
+	_facing_sent = heading
 
 
 func speed() -> float:
@@ -82,6 +98,7 @@ func _asked(wish: Vector3) -> Vector3:
 # the world (no longer than 1, the vertical included); `facing` is the
 # driver's facing, which the heading follows at the kind's turn rate.
 func advance(world: VehicleStep.World, wish: Vector3, facing: float, delta: float) -> void:
+	_since_sent += delta
 	var flown := FlyGlide.advance(vel, _asked(wish) * speed(), delta)
 	var disp: Vector3 = flown[0]
 	vel = flown[1]
@@ -137,6 +154,15 @@ func plan(wish: Vector3) -> Vector3:
 # rowed, and the bands the position is held within are measured by how fast
 # it really goes.
 func record(world: VehicleStep.World, seq: int, dir_sent: Vector3, facing: float) -> void:
+	# The ticks the server gave the last Move past the one counted when it
+	# went: none while frames are shorter than a tick, more as they run over.
+	_ticks_owed = maxf(_ticks_owed + _since_sent / VehicleStep.TICK_SECS - 1.0, -1.0)
+	_since_sent = 0.0
+	var more := clampi(int(floor(_ticks_owed + 0.5)), 0, int(round(STALE_MOVE_SECS / VehicleStep.TICK_SECS)) - 1)
+	_ticks_owed = clampf(_ticks_owed - more, -1.0, 1.0)
+	if more > 0:
+		_yaw_sent = VehicleStep.wrap_angle(_yaw_sent
+			+ VehicleStep.turn_toward(kind, _yaw_sent, _facing_sent, more * VehicleStep.TICK_SECS))
 	var got := VehicleStep.step_tick(world, kind, pos, _yaw_sent, dir_sent, facing, VehicleStep.TICK_SECS)
 	var going := maxf(vel.length(), dir_sent.length() * speed())
 	if is_boat():
@@ -144,6 +170,7 @@ func record(world: VehicleStep.World, seq: int, dir_sent: Vector3, facing: float
 	_recon.record(seq, got[0], going)
 	_yaw_predicted[seq] = got[1]
 	_yaw_sent = got[1]
+	_facing_sent = facing
 	if _yaw_predicted.size() > RING_SIZE:
 		var oldest := seq
 		for k in _yaw_predicted.keys():
@@ -162,7 +189,7 @@ func observe(ack: int, server_pos: Vector3, server_yaw: float) -> void:
 	for k in _yaw_predicted.keys():
 		if k <= ack:
 			_yaw_predicted.erase(k)
-	if absf(error) <= YAW_DEAD_BAND:
+	if absf(error) <= maxf(YAW_DEAD_BAND, YAW_DEAD_TICKS * float(kind["turn_rate"]) * VehicleStep.TICK_SECS):
 		_yaw_pending = 0.0
 	elif absf(error) > YAW_SNAP_BAND:
 		_yaw_pending = 0.0

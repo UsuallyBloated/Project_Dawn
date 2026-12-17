@@ -1,6 +1,6 @@
 extends SceneTree
-# Headless probe for the client half of vehicles (docs/design/vehicles.md,
-# slices 1a and 1b): things with seats that carry players. It plays the
+# Headless probe for the client half of vehicles (docs/design/vehicles.md):
+# things with seats that carry players, in the air and on the water. It plays the
 # server's messages into the client and looks at what the client makes of
 # them:
 #
@@ -710,6 +710,60 @@ func _run() -> void:
 	net.world_entity_despawn.emit(rid)
 	await _frames(2)
 
+	# ── The heading at any frame rate ───────────────────────────────────────
+	# A turn held at the helm, against a server ticking on its own clock that
+	# takes the last Move on every tick: at 60 frames a second a Move a tick,
+	# at 15 and 10 a Move a frame, which the server turns on with for the
+	# ticks between (which ticks those are is its clock's: its ticks fall on
+	# the frames' edges or half a tick off them). Never corrected, and both
+	# end on the facing.
+	var rates := [[60.0, 0.0], [15.0, 0.0], [15.0, 0.5], [10.0, 0.0], [10.0, 0.5]]
+	for n in rates.size():
+		var fps: float = rates[n][0]
+		var phase: float = rates[n][1]
+		var tid := base + 20 + n
+		net.world_vehicle_spawn.emit(tid, "rowboat", ME, Vector3(110.0, waterline, 0.0), 0.0)
+		net.world_player_aboard.emit(ME, tid, 0)
+		player.rotation.y = 0.0
+		await _frames(2)
+		player._vehicle_world = lake
+		var turning := [Vector3(110.0, waterline, 0.0), 0.0, 0]
+		player.rotation.y = 2.5
+		_turn_with_a_ticking_server(player, net, lake, rowboat, tid, turning, 1.0 / fps, phase, 2.0)
+		_check(player._driver.yaw_corrections == 0 and absf(wrapf(player._driver.yaw - 2.5, -PI, PI)) < 0.001
+				and absf(wrapf(float(turning[1]) - 2.5, -PI, PI)) < 0.001,
+			"at %d frames a second (the server's ticks %.1f of a tick off the frames') a held turn is never corrected (%d corrections; the helm at %.3f, the server at %.3f)"
+				% [int(fps), phase, player._driver.yaw_corrections, player._driver.yaw, float(turning[1])])
+		net.world_entity_despawn.emit(tid)
+		await _frames(2)
+
+	# Carried by the fastest current a river may have (world/water.rs
+	# MAX_CURRENT) with nobody rowing, at 15 and 10 frames a second: the
+	# helm's bands are measured by how fast it really goes, the current
+	# with the rest, so the two drift on together, never corrected.
+	var swift_flow := 1.3
+	var swift_stream := func(_x: float, z: float) -> Vector2:
+		return Vector2(0.0, swift_flow) if z >= 40.0 and z < 80.0 else Vector2.ZERO
+	var swift := VehicleStep.World.new(bed, surface, null, swift_stream, fall)
+	var drift_rates := [15.0, 10.0]
+	for n in drift_rates.size():
+		var fps: float = drift_rates[n]
+		var did := base + 30 + n
+		net.world_vehicle_spawn.emit(did, "rowboat", ME, Vector3(110.0, waterline, 45.0), 0.0)
+		net.world_player_aboard.emit(ME, did, 0)
+		player.rotation.y = 0.0
+		await _frames(2)
+		player._vehicle_world = swift
+		var drifting := [Vector3(110.0, waterline, 45.0), 0.0, 0]
+		_turn_with_a_ticking_server(player, net, swift, rowboat, did, drifting, 1.0 / fps, 0.0, 1.5)
+		var apart: float = (drifting[0] as Vector3).distance_to(player._driver.pos)
+		_check(player._driver.corrections() == 0 and player._driver.snaps() == 0 and apart < 0.1
+				and player._driver.pos.z > 46.5,
+			"at %d frames a second the fastest river carries helm and server on together (%d corrections, %d snaps; %.3f m apart, %.2f m carried)"
+				% [int(fps), player._driver.corrections(), player._driver.snaps(), apart, player._driver.pos.z - 45.0])
+		net.world_entity_despawn.emit(did)
+		await _frames(2)
+
 	# ── A kind this build does not know ─────────────────────────────────────
 	var zid := base + 3
 	net.world_vehicle_spawn.emit(zid, "zeppelin", OWNER, Vector3(40.0, 0.0, 40.0), 0.0)
@@ -772,6 +826,40 @@ func _row_with_server(player: Node, net: Node, world: VehicleStep.World, kind: D
 		server[2] += 1
 		net.world_vehicle_position.emit(vid, server[0], server[1], server[2], net._move_sequence)
 	return sent
+
+# The helm for `secs` of frames `frame` long against a server on its own
+# clock, its ticks `phase` of a tick off the frames': every tick it takes the
+# last Move the body sent, a tick along it from where it has the vehicle (as
+# it steps a vehicle with no Move yet: nowhere but where a river carries it),
+# and tells that position back at once under the Move's sequence (0 before
+# the first). A tick inside a frame takes the Move from before the frame; one
+# at its very end, the Move the frame sent. `server` is [position, heading,
+# sequence].
+func _turn_with_a_ticking_server(player: Node, net: Node, world: VehicleStep.World, kind: Dictionary,
+		vid: int, server: Array, frame: float, phase: float, secs: float) -> void:
+	var clock := 0.0
+	var next_tick := VehicleStep.TICK_SECS * (1.0 + phase)
+	# Changed in place: a lambda holds the array it was made with.
+	var last := [Vector3.ZERO, float(server[1]), 0]
+	var tick := func() -> void:
+		var got := VehicleStep.step_tick(world, kind, server[0], server[1], last[0], last[1],
+			VehicleStep.TICK_SECS)
+		server[0] = got[0]
+		server[1] = got[1]
+		server[2] += 1
+		net.world_vehicle_position.emit(vid, server[0], server[1], server[2], last[2])
+	while clock < secs:
+		var before: int = net._move_sequence
+		player._aboard_tick(frame, false)
+		clock += frame
+		while next_tick < clock - 0.000001:
+			tick.call()
+			next_tick += VehicleStep.TICK_SECS
+		if net._move_sequence != before:
+			last.assign([player._move_dir, player.rotation.y, net._move_sequence])
+		while next_tick <= clock + 0.000001:
+			tick.call()
+			next_tick += VehicleStep.TICK_SECS
 
 # Hold `action` while the game's own loop runs for at least `secs` of frame
 # time (probe_flight_toggle.gd's helper): the frame time the body was given.

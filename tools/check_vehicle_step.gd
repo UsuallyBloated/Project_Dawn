@@ -8,8 +8,8 @@ extends SceneTree
 # two languages drift unless something holds them: the server's tests keep
 # `data/vehicle_step_fixtures.txt` (a small scenery of its own: a ground with
 # a steep bank, a trench with a river running down it into a lake, a ramp and
-# a plateau with a cliff on each side, some ninety solids, eight hulls; and
-# what the step answered for 800 ticks in the air and 300 on the water, the
+# a plateau with a cliff on each side, some ninety solids, its own hulls; and
+# what the step answered for its ticks in the air and on the water, the
 # floor under 150 hulls, and where a boat rides or does not at 120 places),
 # and this check builds the same scenery here, asks the GDScript step the
 # same questions, and fails on any answer that differs. The water is asked

@@ -1,6 +1,6 @@
 class_name VehicleDefinitions
 
-# The vehicle kinds (docs/design/vehicles.md, slices 1a and 1b), mirrored from the
+# The vehicle kinds (docs/design/vehicles.md), mirrored from the
 # server's data/vehicles.toml and held to it number for number by
 # tools/check_vehicle_lockstep.gd. A vehicle is the server's: these numbers
 # let the client draw one, place the bodies aboard it and predict the step

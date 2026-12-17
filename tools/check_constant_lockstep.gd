@@ -88,6 +88,7 @@ const PAIRS := [
 	# Vehicles: the step the helm predicts (scripts/vehicle_step.gd mirrors
 	# world/vehicles.rs `step_air`), and the ids and seats both sides name.
 	["world/mod.rs",        "TICK_DT",                 "res://scripts/vehicle_step.gd",    "TICK_SECS",              "eq"],
+	["world/mod.rs",        "STALE_MOVE_THRESHOLD",    "res://scripts/vehicle_driver.gd",  "STALE_MOVE_SECS",        "eq"],
 	["world/mod.rs",        "VEHICLE_MAX_HEIGHT",      "res://scripts/vehicle_step.gd",    "MAX_HEIGHT",             "eq"],
 	["world/mod.rs",        "VEHICLE_LAND_HEIGHT",     "res://scripts/vehicle_step.gd",    "LAND_HEIGHT",            "eq"],
 	["world/mod.rs",        "FLY_CEILING",             "res://scripts/vehicle_step.gd",    "FLY_CEILING",            "eq"],

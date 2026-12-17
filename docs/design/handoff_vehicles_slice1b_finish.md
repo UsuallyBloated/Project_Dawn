@@ -2,7 +2,32 @@
 
 *Written 2026-12-15 by the session that built it, when the weekly Fable allowance ran low
 (the user: "get this to a good place that can hand off to Opus, and if Opus cant handle it we
-will wait for Fable's tokens on monday"). Everything below was true when the session ended.*
+will wait for Fable's tokens on monday"). **Steps 1 to 6 below were done by an Opus session on
+2026-12-16** (the user: "Do it all"); "Done on 2026-12-16" says what each came to. What is left
+is slice 1c and, at the merge, the items under "When it ships".*
+
+## Done on 2026-12-16
+
+- **1. Reviewed** (`/code-review`, high, both repos): server `e5247c8` and `fb678f1`, client
+  `b3a487d` and the records commit. Each finding and its fix: `docs/design/vehicles.md`, "The
+  review of slice 1b". Two were real rule holes (a boat over a sunken wall a swimmer cannot
+  pass; a seat reached through a floor or a roof, older than 1b), one a real client fault (the
+  helm's heading corrected back at low frame rates); the rest smaller.
+- **2. The water wall is held everywhere:** the fixtures (60 air cases at a 0.6 m wall, the
+  wall holding 14, and two shoals) and the soak (the slow barge's scene and an air helm's
+  mission at walls of water it cannot climb in a tick). With the open floor read as the ground
+  alone the 400 voyages fail at voyage 135, the fixtures test and its unit test fail, and the
+  client's step differs.
+- **3. The fuzz hour on the final commit**: see the session note's section for its numbers.
+- **4. The client's helm**: the three faults written for it, and three more (the ticks owed,
+  the heading band, the bend's grade), each fail `probe_vehicles.gd` or `check_vehicle_step.gd`.
+  Two of the three first went uncaught (the current left out of the speed the bands are
+  measured by; the heading band), so the probe gained a server on its own clock and the
+  fastest river at 15 and 10 frames a second, where both bite.
+- **5. Every probe and every check**: see the session note's section.
+- **6. Records**: the session note's section, its index row, the design, the rules (A12 to
+  A14), the To-Do entry, this file. The planner and the Trello board wait for the merge (the
+  branch is not on the deploy branch, so nothing a planner reads has moved).
 
 ## Where it stands
 
@@ -97,10 +122,29 @@ will wait for Fable's tokens on monday"). Everything below was true when the ses
   boarding filter is not built) still stand.
 - The user was offered parallel agents for this work ("swarm it") and did not take it up: do
   not fan the work out to agents unless they say so.
-- When it ships, once, with their word: the minimum client raised above 0.6.0 (rule L4),
-  CLAUDE.md's protocol line to `PD_W0034`, `Board` and `Disembark` placed in
-  `feat/public-hosting`'s `intent_class`, the DLL rebuilt from the merged server, the zip and
-  the redeploy together.
+- **The open sea (new, from the review; the user's call before the merge).** The deploy
+  branch's coast (shipped 2026-12-16) tires a swimmer past its open sea line
+  (`Waters::in_open_sea`). Nothing on this branch knows the line, so once merged a boat would
+  cross it freely: the one way to go where a swimmer tires. Either a boat stops at the line
+  (`navigable` refuses open sea) or boats may cross it (the user's "larger vessels" direction
+  reads as boats at sea, and fatigue is a swimmer's rule); a test either way.
+- When it ships, once, with their word (the merge items changed on 2026-12-16, read them
+  again then):
+  - **The wire id.** The coast shipped as `PD_W0034` on the deploy branch, the id this branch
+    took for vehicles. At the merge this branch takes `PD_W0035` (the protocol crate's id, the
+    DLL rebuilt, CLAUDE.md's protocol line), or the two builds would name different enums the
+    same.
+  - **The minimum client.** The deploy branch holds 0.7.0 (the coast); `feat/public-hosting`
+    holds 0.8.0 for itself. The merge raises the deploy branch's minimum above 0.7.0 (rule L4),
+    and whichever of this and the hosting branch ships second moves above the other, as the
+    hosting branch did on 2026-12-16.
+  - `Board` and `Disembark` placed in `feat/public-hosting`'s `intent_class`; the DLL rebuilt
+    from the merged server; the zip and the redeploy together.
+  - **The coast on this branch.** The merge brings the sea (a `[[sea]]` water over an
+    outline, the floor at -60, the bay's obstacles). A boat reads water through
+    `water_level`, so the bay floats boats once merged; regenerate the step fixtures if the
+    merge moves any shared rule, read the survey on the merged zone, and add the bay to the
+    sheet.
 
 ## Traps met in this slice
 

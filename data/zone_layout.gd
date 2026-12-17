@@ -1468,14 +1468,17 @@ static func in_river_reach(p: Vector2) -> bool:
 # Where a map point lies against a river's line: the level and the current
 # mid-stream at the nearest point of the line, the way the line runs there (a
 # unit map vector, source to mouth), how steeply the surface falls there
-# (metres down for each metre along; nothing where the nearest point is an end
-# of a stretch, since the level is one height all round it), how far the point
+# (metres down for each metre along; where the nearest point is a point of the
+# line, the wedge outside a bend, as steeply as the steeper of the stretches
+# that meet there, so a bend in a rapid is part of the rapid), how far the point
 # is from the line, and half the river's width. Empty past its reach. The
 # server's `River::at`.
 static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
 	var half := float(river["width"]) * 0.5
 	var points: Array = river["points"]
 	var best := {}
+	var best_i := -1
+	var best_t := 0.0
 	for i in points.size() - 1:
 		var a: Dictionary = points[i]
 		var b: Dictionary = points[i + 1]
@@ -1488,11 +1491,31 @@ static func river_at(river: Dictionary, p: Vector2) -> Dictionary:
 				"level": lerpf(float(a["level"]), float(b["level"]), t),
 				"speed": lerpf(float(a["speed"]), float(b["speed"]), t),
 				"along": ab.normalized(),
-				"grade": (float(a["level"]) - float(b["level"])) / ab.length() if t > 0.0 and t < 1.0 else 0.0,
+				"grade": _grade_of(points, i),
 				"off": off,
 				"half": half,
 			}
+			best_i = i
+			best_t = t
+	# At a point of the line the stretch on its other side meets it too (none
+	# past the source or the mouth).
+	if not best.is_empty():
+		var other := -1
+		if best_t <= 0.0:
+			other = best_i - 1
+		elif best_t >= 1.0 and best_i + 2 < points.size():
+			other = best_i + 1
+		if other >= 0:
+			best["grade"] = maxf(float(best["grade"]), _grade_of(points, other))
 	return best
+
+
+# How steeply stretch `i` of a river's points (point `i` to point `i + 1`)
+# falls, metres down for each metre along. The server's `River::grade_of`.
+static func _grade_of(points: Array, i: int) -> float:
+	var a: Dictionary = points[i]
+	var b: Dictionary = points[i + 1]
+	return (float(a["level"]) - float(b["level"])) / ((b["at"] as Vector2) - (a["at"] as Vector2)).length()
 
 
 # The river over a map point whose ground is `ground`: the nearest within reach

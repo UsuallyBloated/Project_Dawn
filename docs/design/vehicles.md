@@ -612,9 +612,9 @@ Boats, on `feat/player-flight` in both repos, local: nothing pushed, merged, exp
 deployed. No wire change over slice 1a (`PD_W0034` as it stood; the DLL built for 1a still
 fits) and no migration. Rule A14 is new and A10, A12 and A13 are amended in
 `docs/reference/invariants.md`; the sheet is
-`docs/playtest_notes/vehicles_slice1b_boats_checklist.md` (two seats). **Not yet
-code-reviewed; what is left before the slice is closed is in
-`docs/design/handoff_vehicles_slice1b_finish.md`.**
+`docs/playtest_notes/vehicles_slice1b_boats_checklist.md` (two seats). Reviewed on
+2026-12-16 ("The review of slice 1b", below); what is left before it ships is in
+`docs/design/handoff_vehicles_slice1b_finish.md`.
 
 What section 3.4 and the handoff did not say, or said differently:
 
@@ -715,9 +715,8 @@ What section 3.4 and the handoff did not say, or said differently:
   boat steps (100 for each boat kind) and 120 berths, beside the 800 air steps and 150 floors.
   Made by scenario: into the shallows, along a bank, at the head of a rapid, across a step
   between two waters, straight at a thin wall, slantwise at the wall of a pot of lower water.
-  `tools/check_vehicle_step.gd` replays them through the client's copy: none differ. **Not
-  held by them yet:** an air hull at a wall of water (the regenerated file did not change with
-  that fix; the handoff has the scenario to add).
+  `tools/check_vehicle_step.gd` replays them through the client's copy: none differ. Since
+  the review they hold an air hull at a wall of water too, and two shoals (below).
 - **The soak** learned water: lake country with a tarn of lower water in it, river country,
   thin posts and walls standing in the water, a fourth soak kind (a skiff of radius 0.4 m at
   40 m/s, the fast thin hull the rules must hold), ports into the water, boats launched, rowed
@@ -746,11 +745,74 @@ What section 3.4 and the handoff did not say, or said differently:
 - The Rowboat is faster than a run, and the current adds to it (up to 7.3 m/s): a kind's
   speed is its own (decision 9).
 - A river's level steps across the inside of a sharp bend on a steep reach (the nearest point
-  of its line jumps there), so the level rule may hold a boat off the inner bank; and the
-  outside of a bend between two rapids is a flat patch a boat can be launched on and cannot
-  leave. Neither is a way past a rapid. The survey reads the centre line only.
+  of its line jumps there), so the level rule may hold a boat off the inner bank. It is no way
+  past a rapid. (The flat patch outside a bend in a rapid, flagged here first, is gone since
+  the review: a bend is as steep as its steeper stretch.) The survey reads the centre line
+  only.
 
 **Not in 1b:** walking on decks (1c) and the cost measurements of section 4.
+
+### The review of slice 1b (2026-12-16)
+
+`/code-review` at high on both repos (the server from `31d8ec6`, the client from `ee70d72`),
+read with A12 to A14's exploit lens. Server commits `e5247c8` and `fb678f1`, client `b3a487d`
+and the commit that carries this section.
+
+- **A boat rode over a sunken floor a swimmer at the surface cannot pass** (a solid whose top
+  lies between a swimmer's feet, `FLOAT_DRAFT` under the surface, and the hull's base): a
+  road no swimmer has, and nobody aboard could climb out over the thing it crossed.
+  `afloat_at` now also asks each hull circle clear for a swimmer at the surface
+  (`clear_for_a_swimmer`): a boat goes nowhere a swimmer could not. The client's copy the
+  same. Test `a_boat_is_held_by_a_sunken_wall_a_swimmer_cannot_pass`. Rule A14.
+- **Older than 1b: a seat was reached through a floor or a roof.** The boarding reach read a
+  run along the ground only, so a hull straight over or under a body was reached through
+  whatever lay between: a gyrocopter over a room's roof boarded from inside the room, a boat
+  summoned under a pier boarded from its deck. Now no floor or roof may stand between the body
+  and the hull at the hull's point nearest the body (`nothing_between`). Test
+  `a_hull_is_not_boarded_through_a_floor_or_a_roof`. Rule A13.
+- **A climb out with no room under the boat** sent the body to the boat's last set-down spot,
+  however far back; it is refused now ("There is no room to climb out here."). A guard: with
+  the swimmer rule a boat afloat always has room under its middle. The set-down guard checks
+  the vehicle's own medium where it is known.
+- **The wedge outside a bend was flat.** A river's grade at a point of its line (where the
+  nearest point of the line is a corner of it) was 0, so a boat could lie in the patch outside
+  a bend in a rapid. It is the steeper of the stretches that meet there now, and past the
+  source and the mouth that stretch's own. Test `a_bend_falls_as_steeply_as_its_steeper_stretch`;
+  the client's `ZoneLayout.river_at` the same.
+- **A diver was told to stand at the water's edge.** A swimmer down on the bed, too deep for
+  a hull at the surface to be in reach, is told "Come up to the surface first." (the boat
+  world test dives for it).
+- **The helm's heading at low frame rates** (the client's important finding). Under 20 frames
+  a second the body sends a Move a frame, and the server takes the last Move on every tick
+  until the next arrives: it turned a Move on for two ticks where the helm counted one, and
+  the heading was corrected back every few Moves (a swing of the bow). The helm now counts the
+  ticks its last Move had (the frame time since it went, at most the server's
+  `STALE_MOVE_THRESHOLD`, a new lockstep pair), and the heading's band is a tick's turn and a
+  quarter of the kind (which of its ticks the server gives a Move is its clock's, not ours).
+  `probe_vehicles.gd` turns and drifts in the fastest river a zone may have at 60, 15 and 10
+  frames a second against a server on its own clock, its ticks on the frames' edges or half a
+  tick off them: never corrected.
+- **The water wall held everywhere it should be** (the handoff's step 2). The fixtures: two
+  shoals sunk in the still waters, and 60 air cases flown level at a 0.6 m wall of water, of
+  which the wall must hold at least 6 (it holds 14); 860 air steps in all. The soak: the slow
+  barge's scene at a wall of water it cannot climb in a tick (summoned under its owner, flown
+  over the lower water, set down on it and pushed at the wall) and an air helm's mission at the
+  nearest such wall within 80 m; with the open floor read as the ground alone the 400 voyages
+  now fail at voyage 135, the long soak's find, which the 400 had never met.
+- Smaller: the survey's step test is the rule's own and it names a sunken solid; comments on
+  what a boat does with a quiet helm and on a camp from a boat (allowed: a seat counts as
+  sitting, and the camp saves the body in the water where the boat lies, as quitting there
+  does).
+- **Not changed, recorded:** an end seat may be drawn a hand under the water over a step
+  (cosmetic). **For the merge, a user call:** the deploy branch's coast (since 2026-12-16)
+  tires a swimmer past its open sea line; nothing here knows that line, so once merged a boat
+  would cross it freely, the one way to go where a swimmer tires.
+- **Planted faults, one at a time, each caught:** server, the swimmer check, the boarding
+  check, the bend's grade, the diver's line and the open floor (by its unit test, the fixtures
+  and now the 400 voyages); client, six in the helm and the water (the ticks owed, the heading
+  band, the current left out of the frame's step and of the speed the bands are measured by,
+  the turn from the heading drawn, the bend's grade), each failing `probe_vehicles.gd` or
+  `check_vehicle_step.gd`.
 
 ## The review of 2026-12-13
 

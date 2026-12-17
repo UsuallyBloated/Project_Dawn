@@ -1,5 +1,5 @@
 extends SceneTree
-# Where a boat can go (docs/design/vehicles.md, slice 1b): a survey of the
+# Where a boat can go (docs/design/vehicles.md): a survey of the
 # zone's waters for one boat kind, read through the client's own copy of the
 # rule a boat floats by (scripts/vehicle_step.gd, `afloat_at`), over the
 # scene's ground, the layout's waters and rivers and the shipped obstacle file.
@@ -149,7 +149,8 @@ func _why_not(kind: Dictionary, pos: Vector3, yaw: float) -> String:
 					worst = "its hull over a shoal (%.2f m of water)" % (here - _world.ground(s.x, s.y))
 				elif _world.water_grade(s.x, s.y) > VehicleStep.BOAT_MAX_GRADE and worst == "":
 					worst = "its hull on a rapid (the surface falls %.2f)" % _world.water_grade(s.x, s.y)
-				elif absf(here - level) > VehicleStep.WATER_LEVEL_TOLERANCE and worst == "":
+				elif absf(here - level) > VehicleStep.WATER_LEVEL_TOLERANCE \
+						+ VehicleStep.BOAT_MAX_GRADE * s.distance_to(Vector2(pos.x, pos.z)) and worst == "":
 					worst = "its hull across a step in the water (%.2f m)" % absf(here - level)
 		return worst if worst != "" else "its hull not on one stretch of water"
 	return _what_is_in_it(kind, Vector3(pos.x, level - draft, pos.z), yaw, level)
@@ -170,6 +171,23 @@ func _what_is_in_it(kind: Dictionary, pos: Vector3, yaw: float, level: float) ->
 				if _solids._blocks(i, at, r - ZoneObstacles.FREE_SLACK):
 					found[i] = true
 	if found.is_empty():
+		# Nothing in the hull: then a solid under the water that a swimmer at
+		# the surface could not pass over (a boat goes nowhere a swimmer
+		# could not).
+		var sunken := {}
+		var feet := level - ZoneLayout.FLOAT_DRAFT
+		for c in kind["hull"]:
+			var at := VehicleDefinitions.to_world(pos, yaw, c[0], c[1])
+			var r := float(c[2])
+			for i in _solids.walk_near_span(at, r, Vector2(feet, 0.0)):
+				if _solids._blocks(i, at, r - ZoneObstacles.FREE_SLACK):
+					sunken[i] = true
+		if not sunken.is_empty():
+			var highest := -INF
+			for i in sunken:
+				highest = maxf(highest, _solids.top_of(i))
+			return "%d solid(s) under the water a swimmer could not pass over, the highest %.2f m under the surface" \
+				% [sunken.size(), level - highest]
 		return "a solid in its hull"
 	var standing := 0
 	var lowest_over := INF
