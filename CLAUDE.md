@@ -4308,9 +4308,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Give it some style ... Perhaps the whole town needs to be moved closer to the ocean and have
   docks. Plan first. Try to impress me!"; plan `docs/design/harbour_town_plan.md`; all nine
   decisions the same day, the last "Build directly into the game. Go nuts.")*. **BUILT
-  2026-12-17 on `feat/coldrun-town` in BOTH repos, local, pending the user's word on the ship
-  and `coldrun_town_checklist.md`** (server `9a5023a` in `F:\Projects\server-harbour`, client
-  in `F:\Projects\Project_Dawn-harbour`; nothing pushed, merged, exported or deployed; session
+  2026-12-17 on `feat/coldrun-town` in BOTH repos** (server `9a5023a`, client `ff5145b`; session
   note `session_2026_12_17_coldrun_town.md`; the plan's section 10 is the as-built account).
   **Coldrun**, a walled harbour town on the Sundered Bay under the Anvil, built in Blender
   (`tools/blender/build_coldrun.py`, kits `town_kit.py` and `harbour_kit.py`) on terraces the
@@ -4333,9 +4331,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   overrule:** the stair steps are not obstacles (each pokes 0.2 m above the bank under it, so a
   body walks the bank); the scenery check's budgets went to 40 lights and 320,000 set-piece
   triangles; characters made earlier keep their saved spot and their bind at the Old Watch.
-  **To ship:** both branches merged, a zip and the redeploy in the same hour (the previous zip is
-  refused at login), no migration, the planner regenerated and republished, and
-  `feat/public-hosting` merges the deploy branch in again (its minimum moves above 0.9.0).
+  **MERGED, PUSHED AND EXPORTED 2026-12-17 (user: "Go ahead!"), pending the R720 redeploy and
+  the playtest.** Both deploy branches fast-forwarded to `feat/coldrun-town` and pushed by name:
+  server `9a5023a`, client `ff5145b`, then the testers' sheet rewritten for Coldrun (rows 3 to 6,
+  17, 19, 20, 24, 28g, and new 4b, 28k, 28l; client `00daaf6`). On the deploy checkouts: fmt and
+  clippy clean, 586 unit and 226 world tests, all 27 client checks. The zip
+  `builds/ProjectDawn-alpha-00daaf6.zip` (51,893,059 bytes; stamped `00daaf6`, a release export,
+  the DLL unchanged) replaces `13d83f0`; unpacked, it boots clean headless and passes
+  `check_wire_layer`, `probe_town`, `probe_zone_world_loads` and `check_zone_scenery` from inside
+  it. Rehearsed on a copy of the dev database: `build="9a5023a" min_client=0.9.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf`, `obstacles=48423
+  prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife ... slots=78
+  animals=96`, `ledger check mismatches=0`. No migration, no SQL. **Left, the user's:** the
+  redeploy (stop, backup, copy, start) and the zip to every tester in the same hour (from the
+  first start `13d83f0` is refused at login); then `coldrun_town_checklist.md`. Also left: the
+  planner regenerated and republished, and `feat/public-hosting` takes the deploy branch in again
+  with its own minimum moved above 0.9.0.
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.

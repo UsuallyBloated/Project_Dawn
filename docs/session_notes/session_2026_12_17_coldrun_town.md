@@ -68,10 +68,32 @@ The plan's section 10 is the full as-built account. In short:
 - Server: fmt, clippy, 586 unit and 226 world tests on the final obstacle file.
 - Renders: `F:\Projects\harbour_town_renders\coldrun_v2\` (noon, late afternoon, night).
 
+## Shipped (2026-12-17, evening)
+
+The user: "Go ahead! Give me the redeploy command (as you always do) when you're all done and
+ready."
+
+- **Merged and pushed:** neither deploy branch had moved, so both fast-forwarded to
+  `feat/coldrun-town` and were pushed by name: server `9a5023a`, client `ff5145b`. Then the
+  testers' sheet was rewritten for Coldrun (rows 3 to 6, 17, 19, 20, 24, 28g; new 4b, 28k and
+  28l): client `00daaf6`, pushed.
+- **Verified on the deploy checkouts:** fmt and clippy clean; 586 unit and 226 world tests; all
+  27 client checks (after a `--import`, which the fast-forward's new models needed).
+- **The export** from the main checkout (clean and pushed), `--export-release`, `[BuildStamp]
+  stamped 00daaf6 (2026-12-17T22:21:56)`, no error. The DLL is unchanged (no wire change).
+- **The zip** `builds/ProjectDawn-alpha-00daaf6.zip` (51,893,059 bytes: the exe, the console exe,
+  the DLL, the README and the checklist). Unpacked, a 300-frame headless boot exits clean, and
+  `check_wire_layer`, `probe_town`, `probe_zone_world_loads` and `check_zone_scenery` pass from
+  inside it.
+- **Rehearsed** on a copy of the dev database: `build="9a5023a" min_client=0.9.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf`, `obstacles=48423
+  prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife roamers=on slots=78
+  animals=96`, `ledger check mismatches=0`.
+
 ## Left
 
-The ship, on the user's word: merge both branches, the zip and the redeploy in the same hour
-(boot line `min_client=0.9.0`, terrain hash `842fd9fb6caf`, obstacles 48,423 prisms, hash
-`e0ef54aed177`, no migration); the planner regenerated and republished; then
-`coldrun_town_checklist.md`. `feat/public-hosting` takes the deploy branch in again and moves its
-own minimum above 0.9.0.
+The R720 redeploy and the zip to every tester in the same hour (from the new server's first
+start `13d83f0` is refused at login; until it, the new zip draws Coldrun where the old server has
+open shore). No migration and no SQL. Then `coldrun_town_checklist.md`. The planner regenerated
+and republished. `feat/public-hosting` takes the deploy branch in again and moves its own
+minimum above 0.9.0.
