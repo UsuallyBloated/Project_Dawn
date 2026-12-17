@@ -8,7 +8,8 @@ water now with Opus", and, mid-build, "maybe research how artists online have so
 in the past."
 
 Built on `feat/water-ripples` (client worktree `F:\Projects\Project_Dawn-water`, from the deploy
-tip `e224154`), client `f9e6667`, local, not pushed, nothing merged or exported. One file:
+tip `e224154`), client `f9e6667`; merged, pushed and exported the same evening (client
+`13d83f0`, the zip `13d83f0`; "Shipped" below). One file:
 `assets/materials/water.gdshader`. Drawn only: nothing on the server, the wire or any lockstep
 constant.
 
@@ -98,12 +99,43 @@ On the branch, against the deploy server checkout: all 26 client checks pass
 check can see a shader's look (the headless renderer draws nothing), so the renders are the
 evidence: both sets ran with no shader error in their logs.
 
+## Shipped (2026-12-16, evening)
+
+The user, on the renders: "yes, merge it and export the zip".
+
+- **The deploy branch's records merged into `feat/water-ripples`** (`b305dce`, a clean merge:
+  the side branch differs from the deploy branch in the shader alone), then the testers' row 28j
+  (`13d83f0`), then the deploy branch fast-forwarded to it and pushed by name: client `13d83f0`.
+  The push carried the Gnome session's records (`2527f15`) and this session's (`1106d04`) with it.
+- **Verified on the deploy checkout:** all 26 client checks against `F:\Projects\server`.
+- **The export** from the main checkout (clean and pushed), `--export-release`, `[BuildStamp]
+  stamped 13d83f0 (2026-12-17T03:57:54)`, no error or warning in the log. The `debug.log` header
+  reads `Build 13d83f0 | branch fix/xp-leveling-overflow | exported 2026-12-17T03:57:54 UTC |
+  gdext 76602e72 (4557312 bytes)`. The DLL is unchanged.
+- **The zip** `builds/ProjectDawn-alpha-13d83f0.zip` (43,161,760 bytes: the exe, the console
+  exe, the DLL, the README and the checklist), built with Python's zipfile. Unpacked, a 300-frame
+  headless boot exits 0 with no error, and `check_wire_layer`, `check_water_lockstep`,
+  `probe_sea` and `probe_river_foam` pass from inside it.
+- **Client only:** no redeploy, and the minimum client stays 0.7.0, so the `25ada02` zip still
+  logs in (with the old ripples).
+- **The rows:** the testers' checklist row 28j, and `coast_and_ocean_checklist.md` section 9
+  (the far water, the water up close, the lakes and rivers, the surface from below, the frame
+  rate).
+
 ## Left
 
-- The user's look at the renders. On their word: merge into the deploy branch, a zip (client
-  only, no redeploy; the minimum client need not move, since an older zip draws the old ripples
-  and nothing else differs).
+- The playtest: `coast_and_ocean_checklist.md` section 9, and the testers' row 28j.
+- Not timed: the new ripples do more work per pixel than the old (eight trains in place of five,
+  plus the noise for the warp and the patches); no frame time was measured, so the sheet asks
+  for one by eye.
 - Fable's sea-look slice (the horizon, the swell, the surf) starts from this shader; its item 6
   is this work.
 - Not done: the motion has not been filmed (the drift of the patches and the ripples is only seen
   in game or in a film).
+- The side branch `feat/water-ripples` and its worktree `F:\Projects\Project_Dawn-water` are
+  fully merged; they can be removed on the user's word.
+- `feat/public-hosting` merges the deploy branch in again (its convention).
+- Seen at the export, older than this work: Godot imports the planner visualizer's two PNGs
+  (`docs/schedule_visualizer/gnome/gnome_sprites.png`, `map/relief.png`, about 750 KB) and packs
+  them into every build (the coast's `25ada02` carries them too). A `.gdignore` in `docs/` would
+  keep them out. The two `.import` files the export left were deleted; not changed otherwise.

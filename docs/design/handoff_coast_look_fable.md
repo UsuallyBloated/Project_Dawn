@@ -45,7 +45,8 @@ Your job is to make it look like the sea:
    user the far water from the shore, from a cliff and from the air.
    **Not yours any more: built by Opus on 2026-12-16** (the user: "Let's go ahead and fix the
    water now with Opus."; branch `feat/water-ripples`, session note
-   `session_2026_12_16_water_ripples.md`). Check whether it is merged before you branch. Its
+   `session_2026_12_16_water_ripples.md`), merged into the deploy branch and shipped in the zip
+   `13d83f0` the same evening, so branch from the deploy tip. Its
    `ripple_slopes`, distance fade and roughness are what the swell, the horizon and the surf draw
    on: keep the fade working (a new pattern that shrinks on screen needs one too) and keep the
    seams away (bend things with gradient noise, not cubic value noise).

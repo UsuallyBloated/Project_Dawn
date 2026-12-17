@@ -94,5 +94,23 @@ bar change is the server's `BreathUpdate`.
 - [ ] **The rest of the zone** → the town, the camps, the Great Tor and the bridges unchanged.
   notes:
 
+## 9. The water's ripples (added 2026-12-16)
+The ripples were rebuilt so they never repeat and fade cleanly with distance (client only, the
+zip `builds/ProjectDawn-alpha-13d83f0.zip`; `docs/session_notes/session_2026_12_16_water_ripples.md`).
+Every water draws them, the lakes and rivers too. Before-and-after pictures:
+`F:\Projects\terrain_sample_renders\water_ripples\compare\`.
+- [ ] **From the high ground behind the beach (or GM flight about 30 m up), look out over the
+  bay** → no grid of crossing lines and no stripes toward the horizon; the far water is smooth
+  with a soft shine. notes:
+- [ ] **Stand at the water's edge for a minute** → the ripples run mostly one way, calmer and
+  rougher patches drift slowly across, and nothing repeats; no straight lines or seams across the
+  water. notes:
+- [ ] **The lakes and the rivers** → the same ripples; the rivers' foam (the Eastrun's drop, the
+  river mouths) as before. notes:
+- [ ] **Swim under the surface and look up** → the surface from below as before (a bright window
+  overhead). notes:
+- [ ] **Your frame rate looking out over the open sea** → no drop you can feel against the
+  previous zip (the new ripples do more work per pixel and have not been timed). notes:
+
 ## Notes / observations
 -

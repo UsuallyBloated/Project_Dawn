@@ -5546,7 +5546,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   distance to hide tiling, GPU Gems chapter 1 spreads waves round a wind direction and filters out
   what cannot be resolved, Quilez band-limits procedural cosines by their footprint, Toksvig turns
   lost normal detail into roughness. Drawn only, client only; no server, wire or lockstep change.
-  On the user's word: merge, then a zip (no redeploy).
+  **MERGED, PUSHED AND EXPORTED 2026-12-16 (user: "yes, merge it and export the zip"), pending
+  the playtest.** The deploy branch's records merged into `feat/water-ripples`, then the deploy
+  branch fast-forwarded to it and pushed by name (client `13d83f0`, with the testers' row 28j);
+  all 26 checks green on the deploy checkout. The zip `builds/ProjectDawn-alpha-13d83f0.zip`
+  (stamped `13d83f0`, a release export, the DLL `76602e72` unchanged) replaces `25ada02`;
+  unpacked, it boots clean headless and passes `check_wire_layer`, `check_water_lockstep`,
+  `probe_sea` and `probe_river_foam` from inside it. Client only: no redeploy and the minimum
+  client unchanged (0.7.0), so `25ada02` still logs in and draws the old ripples. The rows are
+  `coast_and_ocean_checklist.md` section 9. Not timed: the new ripples do more work per pixel,
+  so the sheet has a frame-rate row.
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
