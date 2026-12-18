@@ -68,6 +68,20 @@ var wrongness: float = 0.0
 var cloud_cover: float = 0.45
 const CLOUD_WRAP_DAYS := 1000.0
 
+# The Ashen Marches' night sky (the design doc, section 3d). How much of it
+# this zone has, 0 to 1: 0 everywhere but the Marches, which are not built, so
+# only tools/shoot_zone.gd sets it today. A zone will set both as it loads.
+var marches_sky: float = 0.0
+var marches_focus := Vector3(0.0, 0.87, 0.5)  # toward the sky over the Convergence Point
+# The hours the calendar gives the Marches' night patrols (world_calendar.md:
+# out at 19, back at 5), and how long the sky takes to turn inside them.
+const MARCHES_FROM_HOUR := 19.0
+const MARCHES_TO_HOUR := 5.0
+const MARCHES_TURN_HOURS := 1.5
+# Its strength out of Ashmonth; the Convergence Tide, when the ash is thickest,
+# brings it to full.
+const MARCHES_ORDINARY := 0.8
+
 # The colour of the sky by the sun's height in degrees, as WoW's light tables
 # key theirs by time: [elevation, zenith, horizon, ground, glow, glow strength,
 # sky energy, sun colour, star visibility]. Between two rows it blends.
@@ -221,7 +235,8 @@ func get_time_string() -> String:
 func _apply(push_sky: bool = true) -> void:
 	_place_bodies()
 	var elev := rad_to_deg(asin(clampf(sun_dir.y, -1.0, 1.0)))
-	var row := _eclipse_row(_ash_row(_sky_row(elev), elev))
+	var marches := marches_now()
+	var row := _marches_row(_eclipse_row(_ash_row(_sky_row(elev), elev)), marches)
 	# The light that still gets past the moon. A real eclipse hardly dims the
 	# day until the last sliver: the light falls with the uncovered area.
 	var sun_left := 1.0 - sun_cover
@@ -241,7 +256,8 @@ func _apply(push_sky: bool = true) -> void:
 	if _moon != null:
 		_orient(_moon, moon_dir)
 		_moon.light_energy = 0.22 * moon_light * row[8]
-		_moon.light_color = Color(0.65, 0.72, 1.0).lerp(Color(0.85, 0.42, 0.30), moon_umbra)
+		_moon.light_color = Color(0.65, 0.72, 1.0).lerp(Color(0.85, 0.42, 0.30), moon_umbra) \
+				.lerp(Color(0.72, 0.80, 0.42), marches * 0.7)
 
 	# The haze takes the sky's horizon colour, so the far hills and the sky
 	# behind them always meet in one colour.
@@ -268,6 +284,8 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("wanderer_brightness", 1.8 * wanderer_brightness * (1.0 + 0.8 * alignment))
 	m.set_shader_parameter("alignment", alignment)
 	m.set_shader_parameter("ash", ash)
+	m.set_shader_parameter("marches", marches)
+	m.set_shader_parameter("marches_focus", marches_focus)
 	m.set_shader_parameter("star_basis", _star_basis.transposed())
 	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
 	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
@@ -280,6 +298,7 @@ func _apply(push_sky: bool = true) -> void:
 	# pattern jumps once then, about every two real weeks.
 	var drift := fposmod(days_total(), CLOUD_WRAP_DAYS)
 	m.set_shader_parameter("cloud_offset", Vector2(drift * 6.0, drift * 2.5))
+	m.set_shader_parameter("marches_time", drift * 24.0)
 
 # Days since the clock's epoch, with the time of day as the fraction. The
 # server sends only the hour, but its hour comes from the wall clock
@@ -330,6 +349,30 @@ func _ash_row(row: Array, elev: float) -> Array:
 	out[5] = row[5] * (1.0 + 0.4 * a)
 	out[7] = (row[7] as Color).lerp(Color(1.0, 0.62, 0.38), ash * 0.6)
 	out[8] = row[8] * (1.0 - 0.45 * ash)
+	return out
+
+# How much of the Marches' night sky shows now: none by day, up from 19:00,
+# gone by 05:00, and strongest in Ashmonth.
+func marches_now() -> float:
+	if marches_sky <= 0.0:
+		return 0.0
+	var hour := time_of_day * 24.0
+	var night := 0.0
+	if hour >= MARCHES_FROM_HOUR:
+		night = smoothstep(MARCHES_FROM_HOUR, MARCHES_FROM_HOUR + MARCHES_TURN_HOURS, hour)
+	elif hour <= MARCHES_TO_HOUR:
+		night = smoothstep(MARCHES_TO_HOUR, MARCHES_TO_HOUR - MARCHES_TURN_HOURS, hour)
+	return marches_sky * night * lerpf(MARCHES_ORDINARY, 1.0, ash)
+
+# A sky row under the Marches' night: the whole sky goes a dark, sour green,
+# and the haze with it, so the ground and the far hills take the colour too.
+func _marches_row(row: Array, strength: float) -> Array:
+	if strength <= 0.001:
+		return row
+	var out := row.duplicate()
+	out[1] = (row[1] as Color).lerp(Color(0.040, 0.050, 0.022), strength * 0.8)
+	out[2] = (row[2] as Color).lerp(Color(0.125, 0.135, 0.050), strength * 0.8)
+	out[3] = (row[3] as Color).lerp(Color(0.028, 0.030, 0.016), strength * 0.8)
 	return out
 
 # How far a sun eclipse has darkened the day: nothing until the sun is

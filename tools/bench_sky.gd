@@ -6,7 +6,7 @@ extends SceneTree
 # compare an old sky with a new one. It opens a window, since the headless
 # renderer draws nothing.
 #
-#   godot --path . -s tools/bench_sky.gd -- <hour> [day] [x,y,z:x,y,z]
+#   godot --path . -s tools/bench_sky.gd -- <hour> [day] [x,y,z:x,y,z] [the Marches' sky, 0 to 1]
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SIZE := Vector2i(1600, 900)
@@ -53,6 +53,8 @@ func _run() -> void:
 		clock.time_of_day = hour / 24.0
 		if "day_override" in clock:
 			clock.day_override = day
+		if args.size() >= 4:
+			clock.marches_sky = float(args[3])
 		clock._find_world_nodes()
 		clock._apply()
 	var vp := root.get_viewport_rid()

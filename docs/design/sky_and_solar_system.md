@@ -173,7 +173,8 @@ years). Ashmonth 15 comes round every five real days, next about 05:40 on 2026-1
 **Left for the user, found in the same sweep:**
 
 - `revenant_territory.md`: at night the sky over the Marches "takes on a color that nearby zone
-  residents have learned to avoid looking at". The colour is never named. It wants per-zone skies.
+  residents have learned to avoid looking at". The colour is never named. (Built the same day:
+  section 3d.)
 - `fae_mere.md`'s map: the mere's "reflection shows wrong sky". With `wrongness` built, the water
   could reflect the Architects' stars under an ordinary sky.
 - "The sky was wrong" is never described on purpose; precession (section 4) is one answer.
@@ -183,6 +184,42 @@ years). Ashmonth 15 comes round every five real days, next about 05:40 on 2026-1
 
 Renders: `F:\Projects\terrain_sample_renders\sky_lore`. The GPU cost was not measured again after
 this pass; it adds a few lines per pixel and no new noise.
+
+## 3d. The night sky over the Ashen Marches (added 2026-12-18)
+
+The lore says the sky there "takes on a color that nearby zone residents have learned to avoid
+looking at for too long" and never says which. **The colour and the shapes below are proposals.**
+
+- **The colour: old brass gone sour**, a dark yellow-green nothing else in this sky uses (the ash is
+  orange, the blood moon red, twilight pink). The whole sky, the haze and the moonlight on the ground
+  take a little of it.
+- **The three battle lines, drawn across the sky.** They meet over the Convergence Point and run
+  out the way the armies stand on the zone's map: the Dominion's from the east, the Coalition's from
+  the west, both the same green, standing in ranks of thin light. Through the night they bend and
+  push at each other and neither gains.
+- **The third army's line gives no light.** It runs to the south, over the Final Encampment, as a
+  band where the stars are missing, with a thin violet edge. Nobody knows whose army it was, and
+  its line is the one that can only be seen by what it hides.
+- **The meeting point** is a small, exactly round hole with a hair of light round it, the one clean
+  edge in that sky: what the Commander's orders call "the survey point", older than the war. No cloud
+  crosses it.
+- **The hours** are the calendar's for the Marches' night patrols: it begins at 19:00, is full by
+  20:30, and is gone by 05:00. By day the sky is an ordinary one. It is strongest in Ashmonth, the month of
+  the Convergence Tide, and at 80% the rest of the year (`MARCHES_ORDINARY`).
+
+How: `marches_sky` (0 to 1) and `marches_focus` on `TimeOfDay`, `marches_now` and `_marches_row`
+there, `battle_line` and `marches_sky()` in the shader. `marches_sky` is 0 and only the render tools
+set it: **the Marches zone is not built**, so no player sees this today, and the pictures show it over the
+starting zone (`tools/shoot_zone.gd ... marches=1`). When the zone exists it sets both as it
+loads, and `marches_focus` should follow where the player stands, so the hole hangs over the
+Convergence Point from anywhere in the zone and is straight overhead at the site.
+
+**Exploit lens:** drawn only. The lore also has the third army appear and the patrols widen at
+night; those are the server's, from its own clock, never from this.
+
+Cost, as in section 6 (1600x900, looking up, two runs each): 0.72 ms a frame with it off, 0.86 ms
+on. Off, the shader skips it. Renders and a time-lapse of one night:
+`F:\Projects\terrain_sample_renders\sky_marches`.
 
 ## 4. The lore, and what the sky does with it
 
@@ -251,6 +288,7 @@ uniform push and the ambient light's re-make land together (the average includes
 5. **The wanderer and the seven-year Alignment** (section 3c): the Keystone's name, the ring, and
    the date (Greenrise 15, in every seventh year counted from the clock's own epoch).
 5b. **Ashmonth's ash** (section 3c): keep it, and how strong.
+5c. **The Marches' night** (section 3d): the colour, the three lines, the dark third one, the hole.
 6. **"The sky is wrong" as precession** (the stars where the Architects charted them).
 7. **The calendar's epoch.** Which real moment is Firstthaw 1, Year 847. The server has no date
    yet (the weather design's decision 5 asks the same); with 20-minute days a year is five real
@@ -272,7 +310,8 @@ uniform push and the ambient light's re-make land together (the average includes
 - The server side of anything (section 5): nothing reads the sky yet.
 - The calendar's stale time scale in `world_calendar.md` ("24x real time"; the game runs 72x).
 - A second cloud layer, weather (rain, overcast), lightning, shooting stars, an aurora.
-- Per-zone skies (EverQuest's variants): one sky for now, the one zone.
+- Per-zone skies (EverQuest's variants), beyond the Marches' night (section 3d), which waits for its
+  zone.
 - **Changed on the way, the user's to keep or undo:** the fog now takes the sky table's horizon
   colour (it blended an amber day colour into a blue night one by the hour), and
   `fog_sky_affect` in `world.tscn` is 0.1 (was 0.4: at 0.4 the amber fog was mixed into 40% of
