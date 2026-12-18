@@ -210,8 +210,8 @@ signal world_hunger(hunger_secs: float, thirst_secs: float, cap_secs: float, dra
 # gives it, in seconds: on entering the world, about twice a second while it
 # is not full, and when it fills or runs out. The server keeps the air and
 # deals the drowning; the breath bar (scripts/hud_breath_bar.gd) only draws it.
-# PD_W0034: `fatigue` is true in the open sea (docs/design/coast_and_ocean.md),
-# where the same bar drains whatever the head does and reads Fatigue.
+# PD_W0034: `fatigue`, once true in the open sea, is always false since
+# 2026-12-17 (nothing tires a swimmer); it goes at the next protocol bump.
 signal world_breath(air_secs: float, full_secs: float, fatigue: bool)
 # PD_W0033 — the utility skills' scores (Swimming), parallel arrays, right
 # after the skill snapshot on entering the world. UtilitySkills listens.

@@ -75,7 +75,7 @@ text = "The user has about twelve to fifteen hours a week for sittings over the 
 source = "The user, 2026-12-12 (\"ok\" to the twelve to fifteen asked)."
 
 [[assumption]]
-text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting and the Gnome animation, which land together with the final zip on January 5, before the two-seat part. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
+text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting, which lands with the final zip on January 5, before the two-seat part. The Gnome animation, the third, was merged early, on December 16 (the user: \"merge it into the deploy branch\"; client only, nothing on the wire), so it rides the next zip. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
 source = "The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice."
 
 [[assumption]]
@@ -188,7 +188,7 @@ summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) 
 id = "w3"
 starts = 2026-12-28
 title = "The town, the rest of the world and the record"
-summary = "The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; the Gnome animation and public hosting are merged onto the frozen build and checked together."
+summary = "The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; public hosting is merged onto the frozen build and checked (the Gnome animation went in on December 16)."
 
 [[week]]
 id = "w4"
@@ -210,7 +210,7 @@ id = "d1"
 week = "w1"
 lane = "decide"
 by = 2026-12-14
-what = "The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting and the Gnome animation with the final zip (January 5). Every other feature waits on its side branch."
+what = "The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting with the final zip (January 5); the Gnome animation, planned for that zip too, was merged early, on December 16, on the user's word. Every other feature waits on its side branch."
 who = "the user"
 blocks = "Every sitting from part D on. Without it, a later merge means playing its rows again."
 done_when = "The user's yes, recorded in the session note of the day."
@@ -503,10 +503,10 @@ done_when = "Both branches pushed, 0 behind the deploy branches; the rehearsal b
 
 [[row]]
 id = "b8"
-week = "w3"
+week = "w1"
 lane = "build"
-day = "by Sat Jan 2"
-what = "The Gnome animation made ready to merge (the user, 2026-12-12: in the door zip): feat/gnome-animation's open films answered, the branch merged forward onto the frozen deploy tip (the known conflicts in player.gd and remote_player.gd with the pose relay resolved so a race's clips take over the capsule poses), every client check and the animation probe green. Client only; nothing on the wire."
+day = "Wed Dec 16"
+what = "The Gnome animation merged into the client deploy branch (the user, 2026-12-12: in the door zip; then 2026-12-16: \"merge it into the deploy branch\", early): the deploy branch merged forward onto feat/gnome-animation, every client check and all 44 probes green, the client deploy branch fast-forwarded to it and pushed. Client only; nothing on the wire; it rides the next zip."
 who = "the Gnome animation session (Claude), the user for the last notes"
 model = "Claude Opus 5.5"
 days = 1
@@ -689,7 +689,7 @@ text = "The native client crash when moving items in the inventory, once someone
 text = "Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo's speed log read. Opus 5.5."
 
 [[after]]
-text = "The Gnome animation's remaining clips (feet on slopes, flying) and the other races' models, in its own session as now."
+text = "The Gnome animation's remaining clips (flying, and the riding pose wired when the flight branch merges) and the other races' models, in its own session as now."
 
 [[risk]]
 risk = "Cutover day is the biggest single change before the door"

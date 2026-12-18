@@ -212,6 +212,12 @@ var _pre_death_zoom: float = 0.0
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var visual: MeshInstance3D = $Visual
+# The race model's animator (scripts/race_animator.gd), told when the body
+# jumps and lands; null for a race that keeps the capsule.
+var _race_anim: RaceAnimator
+# Seconds before a standing jump leaves the ground: a model with a wind-up
+# bends its knees first (RaceAnimator.wind_up). Under 0 when none is running.
+var _jump_windup := -1.0
 # The pose drawn on the visual (`_draw_own_pose`) and the visual's standing
 # height, the capsule's centre above the feet.
 var _own_pose_drawn := "standing"
@@ -220,7 +226,7 @@ var _visual_base_y := 1.0
 func _ready() -> void:
 	# Swap the capsule for the local player's race model (no-op for races
 	# without a custom model). Remote peers do the same from their own race.
-	RaceModel.apply(visual, PlayerStats.race)
+	_race_anim = RaceModel.apply(visual, PlayerStats.race)
 	_visual_base_y = visual.position.y
 	process_priority = FRAME_STEP_PRIORITY
 	_obstacles = ZoneObstacles.shared()
@@ -258,14 +264,53 @@ func _ready() -> void:
 	# a resurrection summon, a fling all arrive as a Teleport; a death as HP 0).
 	Net.world_teleport.connect(_on_world_teleport)
 	PlayerDeath.player_died.connect(_on_died_in_flight)
+	PlayerDeath.player_died.connect(_on_died_model)
+	PlayerDeath.player_respawned.connect(_on_respawned_model)
+	Combat.player_swung.connect(_on_swung_model)
+	Combat.player_shot.connect(_on_shot_model)
+	Combat.auto_attack_toggled.connect(_on_auto_attack_model)
+	Skills.skill_used.connect(_on_skill_used_model)
+	Spells.casting_started.connect(_on_cast_begun_model)
+	Spells.casting_cancelled.connect(_on_cast_broken_model)
+	Spells.spell_cast.connect(_on_cast_released_model)
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
 	Regen.unregister_player()
 	Targeting.unregister_player()
 
+# The body leaves the ground in a jump (a wind-up, if there was one, is done).
+func _leave_ground(delta: float) -> void:
+	_jump_windup = -1.0
+	# Half a frame of gravity off the jump's speed, so every frame from here
+	# moves the body at its average speed over that frame and the arc is the
+	# exact parabola the server's jump takes (1.225 m at the top). At full
+	# speed on this frame and the frame's end speed after, the body rose an
+	# extra half frame of gravity every frame: 1.283 m at 60 Hz, a top in
+	# between landed on here and refused there.
+	velocity.y = JUMP_VELOCITY + GRAVITY * delta * 0.5
+	# The server is told now, not at the press: it jumps the body on the Move
+	# that carries the flag, so the two rise together after the wind-up.
+	_jump_pending = true
+	_on_deck = false
+	if _race_anim:
+		_race_anim.jumped()
+
+
+# A jump still winding up is called off (death, sitting down, the ground gone).
+func _cancel_jump_windup() -> void:
+	if _jump_windup < 0.0:
+		return
+	_jump_windup = -1.0
+	if _race_anim:
+		_race_anim.stop_actions()
+
+
 func _enter_state(new_state: PlayerState) -> void:
 	state = new_state
+	if _race_anim:
+		_race_anim.set_crouched(state == PlayerState.CROUCHING)
+		_race_anim.set_seated(state == PlayerState.SITTING)
 	var shape := collision_shape.shape as CapsuleShape3D
 	match state:
 		PlayerState.CROUCHING:
@@ -278,19 +323,13 @@ func _enter_state(new_state: PlayerState) -> void:
 			camera_pivot.position.y = STAND_CAMERA_Y
 	state_changed.emit(state)
 
+# A swimmer sits too, afloat or at any depth (Monsters and Memories allows
+# it; the user, 2026-12-17): a caster meditates in the water, and with
+# Enduring Breath under it. The seated body holds its depth, a current still
+# carries it, and other players see it treading water (the Swimming pose).
 func sit() -> void:
-	if _refuse_sit_in_water():
-		return
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
-
-# Nobody sits in swimming-depth water (the server refuses it with the same
-# line; this is the courtesy that saves the round trip).
-func _refuse_sit_in_water() -> bool:
-	if not is_swimming:
-		return false
-	CombatLog.add_line("You cannot sit while swimming.", CombatLog.MsgType.INFO)
-	return true
 
 func stand() -> void:
 	if state != PlayerState.STANDING:
@@ -434,8 +473,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
 			if state == PlayerState.STANDING:
-				if not _refuse_sit_in_water():
-					_enter_state(PlayerState.SITTING)
+				_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_mouselook"):
@@ -495,6 +533,7 @@ func _physics_process(delta: float) -> void:
 	# twitching corpse (playtest 2026-08-12). Stop predicting and stop sending;
 	# the camera stays live so you can look around while awaiting respawn.
 	if PlayerDeath.is_dead:
+		_cancel_jump_windup()
 		velocity = Vector3.ZERO
 		_swim_vel = Vector3.ZERO
 		move_and_slide()
@@ -527,11 +566,17 @@ func _physics_process(delta: float) -> void:
 			Input.is_action_pressed("move_left") or
 			Input.is_action_pressed("move_backward") or
 			Input.is_action_pressed("move_right") or
-			Input.is_action_pressed("jump")
+			Input.is_action_pressed("jump") or
+			(is_swimming and Input.is_action_pressed("fly_down"))
 		))
 		if moving:
 			_enter_state(PlayerState.STANDING)
+		elif is_swimming:
+			# Seated in the water: the swim branch below holds it at its depth
+			# with no keys held, and carries it on a current as the server does.
+			_cancel_jump_windup()
 		else:
+			_cancel_jump_windup()
 			velocity = Vector3.ZERO
 			move_and_slide()
 			return
@@ -544,6 +589,8 @@ func _physics_process(delta: float) -> void:
 	if swimming != is_swimming:
 		is_swimming = swimming
 		swimming_changed.emit(swimming)
+		if _race_anim:
+			_race_anim.set_swimming(swimming)
 		if swimming:
 			# Walking down a bank or dropping in from above, the body comes to
 			# rest at the floating height, as the server puts it there. The way
@@ -564,26 +611,24 @@ func _physics_process(delta: float) -> void:
 	# whole velocity is the glide's, set in the swim branch below.
 	# The jump is the server's (it takes one only from a body standing on its
 	# footing, the ground or a top); this body jumps with it, from the ground
-	# or a deck, so the picture rises when the server's body does.
+	# or a deck, so the picture rises when the server's body does. Standing, a
+	# model with a wind-up bends its knees first, and the jump, with the word of
+	# it to the server, leaves as that ends (`_leave_ground`).
 	var grounded := is_on_floor() or _on_deck
 	if swimming:
 		_on_deck = false
 	elif grounded:
-		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
-			# Half a frame of gravity off the jump's speed, so every frame from
-			# here moves the body at its average speed over that frame and the
-			# arc is the exact parabola the server's jump takes (1.225 m at the
-			# top). At full speed on this frame and the frame's end speed after,
-			# the body rose an extra half frame of gravity every frame: 1.283 m
-			# at 60 Hz, a top in between landed on here and refused there.
-			velocity.y = JUMP_VELOCITY + GRAVITY * delta * 0.5
-			_jump_pending = true
-			_on_deck = false
+		if _jump_windup < 0.0 and not chat_focused and Input.is_action_pressed("jump") \
+				and state != PlayerState.SITTING:
+			_jump_windup = _race_anim.wind_up() if _race_anim else 0.0
+			if _jump_windup <= 0.0:
+				_leave_ground(delta)
 		elif _on_deck:
 			velocity.y = 0.0
 		else:
 			velocity.y = maxf(velocity.y, 0.0)
 	else:
+		_cancel_jump_windup()   # off an edge while winding up: a fall, not a jump
 		velocity.y += GRAVITY * delta
 
 	var direction := Vector3.ZERO
@@ -601,6 +646,16 @@ func _physics_process(delta: float) -> void:
 	# states / explicit gestures, not keys that could leak from typing.
 	if mouse_run or _autorun:
 		direction -= transform.basis.z
+
+	# A wind-up runs out its time on the spot; stepping off during it jumps at once
+	# (a body that slips into the water meanwhile does not: the server takes no
+	# jump from a swimmer).
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if swimming:
+			_cancel_jump_windup()
+		elif _jump_windup <= 0.0 or direction != Vector3.ZERO:
+			_leave_ground(delta)
 
 	var base_speed := CROUCH_SPEED if state == PlayerState.CROUCHING else SPEED
 	# The local prediction of the server's speed: run speed, the speed buff,
@@ -694,6 +749,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_deck_step(terrain, feet_before, grounded)
 		_hold_head_under(frame_start, feet_before, grounded)
+	# Down again after a jump (the animator ignores this on any other frame).
+	if _race_anim and (is_on_floor() or _on_deck):
+		_race_anim.landed()
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -828,6 +886,10 @@ func own_pose() -> String:
 
 func _draw_own_pose() -> void:
 	var now_pose := own_pose()
+	# A pose the race model has clips for is its animator's (it is told the
+	# seat and the crouch in `_enter_state`): the visual stays as it stands.
+	if _race_anim and _race_anim.draws_pose(now_pose):
+		now_pose = "standing"
 	if now_pose == _own_pose_drawn:
 		return
 	_own_pose_drawn = now_pose
@@ -870,6 +932,9 @@ func start_flight(speed: float) -> void:
 	_fly_vel = Vector3.ZERO
 	_swim_vel = Vector3.ZERO
 	_jump_pending = false
+	_jump_windup = -1.0
+	if _race_anim:
+		_race_anim.stop_actions()   # a jump taken to the air ends here
 	_autorun = false
 	if state != PlayerState.STANDING:
 		_enter_state(PlayerState.STANDING)
@@ -1167,6 +1232,74 @@ func _on_death_camera() -> void:
 	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(spring_arm, "spring_length", DEATH_CAM_DISTANCE, DEATH_CAM_TWEEN_SECS)
 	tw.parallel().tween_property(camera_pivot, "rotation:x", DEATH_CAM_PITCH, DEATH_CAM_TWEEN_SECS)
+
+
+# The race model falls and lies where it died, and is on its feet again at the
+# respawn. A model with no death of its own stays as it stood.
+func _on_died_model() -> void:
+	if _race_anim:
+		_race_anim.died()
+
+
+func _on_respawned_model() -> void:
+	if _race_anim:
+		_race_anim.revived()
+
+
+# The race model swings with the hand the swing went out for. A skill that
+# strikes (Backstab, Kick) is a swing of the main hand; with a bow it is a shot.
+# Auto-attack on: the model takes its combat stance when it stands.
+func _on_auto_attack_model(on: bool) -> void:
+	if _race_anim:
+		_race_anim.set_combat(on)
+
+
+# The race model draws and looses a bow shot as it goes out; the arrow is drawn
+# flying from the moment it lets go (Combat asks `shot_release`).
+func _on_shot_model() -> void:
+	if _race_anim:
+		_race_anim.shoot()
+
+
+func shot_release() -> float:
+	return _race_anim.shot_release() if _race_anim else 0.0
+
+
+# The race model flinches at a hit the server says landed on us
+# (RemotePlayerManager), hard for a big bite of our hit points.
+func show_hit(amount: int) -> void:
+	if _race_anim and amount > 0:
+		_race_anim.hit_taken(RaceAnimator.is_hard_hit(amount, PlayerStats.max_hp))
+
+
+func _on_swung_model(is_offhand: bool) -> void:
+	if _race_anim:
+		_race_anim.swing(is_offhand)
+
+
+func _on_skill_used_model(skill: SkillData) -> void:
+	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY and skill.damage_multiplier > 0.0:
+		if Combat.wields_ranged_weapon():
+			_race_anim.shoot()
+		else:
+			_race_anim.swing()
+
+
+# The race model's hands work while a spell's bar runs, push out as it goes off
+# (an instant spell is that push alone) and fall when the cast is stopped.
+func _on_cast_begun_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_begun()
+
+
+func _on_cast_broken_model() -> void:
+	if _race_anim:
+		_race_anim.cast_broken()
+
+
+func _on_cast_released_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_released()
 
 
 func _on_respawn_camera() -> void:

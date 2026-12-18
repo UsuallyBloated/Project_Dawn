@@ -132,6 +132,7 @@ func build() -> void:
 	for region in ZoneLayout.SCATTER:
 		planted += _scatter(region, terrain, clump, buckets)
 	planted += _stand_rocks(terrain, buckets)
+	planted += _stand_town_trees(terrain, buckets)
 	for key in buckets:
 		_emit(key, buckets[key], terrain)
 	# The log autoload is looked up, never named: this script is also compiled
@@ -190,6 +191,8 @@ func _note_block(lo: Vector2, hi: Vector2, entry: Array) -> void:
 # stood by hand. The grass (zone_grass.gd) keeps to the same ground.
 func is_blocked(p: Vector2) -> bool:
 	if p.length_squared() < ZoneLayout.TOWN_CLEARING * ZoneLayout.TOWN_CLEARING:
+		return true
+	if ZoneLayout.in_coldrun(p):
 		return true
 	# Nothing grows on the mountains: the wood and the plain stop at the edge.
 	if not ZoneLayout.inside(p):
@@ -332,6 +335,40 @@ func _stand_rocks(terrain: TerrainMesh, buckets: Dictionary) -> int:
 		var tint := CRAG_TINT.x + float(posmod(spot_hash(w), 1000)) / 1000.0 * (CRAG_TINT.y - CRAG_TINT.x)
 		by_variant[variant]["xf"].append(Transform3D(basis, Vector3(w.x, ground, w.y)))
 		by_variant[variant]["tint"].append(Color(tint + 0.01, tint, tint - 0.015))
+		stood += 1
+	return stood
+
+
+# The trees of Coldrun's gardens (ZoneTown.manifest()'s "trees", which
+# tools/blender/build_coldrun.py writes): each the kind it names at a world
+# point, its variant, turn and size from a hash of the spot, in the same
+# batches as everything planted, so the obstacle bake reads them as it reads
+# any tree.
+func _stand_town_trees(terrain: TerrainMesh, buckets: Dictionary) -> int:
+	var stood := 0
+	for tree in ZoneTown.manifest().get("trees", []):
+		var kind: String = tree["model"]
+		if not KINDS.has(kind):
+			push_error("ZoneFlora: Coldrun plants an unknown kind %s" % kind)
+			continue
+		var info: Dictionary = KINDS[kind]
+		var pos: Array = tree["pos"]
+		var w := Vector2(pos[0], pos[2])
+		var h := spot_hash(w)
+		var variants: Array = info["variants"]
+		var variant: int = variants[posmod(h, mini(variants.size(), 3))]
+		var s := lerpf(0.85, 1.05, float(posmod(h / 7, 1000)) / 1000.0)
+		var basis := Basis(Vector3.UP, float(posmod(h / 13, 628)) / 100.0).scaled(Vector3(s, s, s))
+		var ground := terrain.height_at(w.x, w.y) - float(info["sink"]) * s
+		var cell := Vector2i(int(floor(w.x / CELL)), int(floor(w.y / CELL)))
+		var key := "%d,%d,%s" % [cell.x, cell.y, kind]
+		if not buckets.has(key):
+			buckets[key] = {"cell": cell, "kind": kind, "variants": {}}
+		var by_variant: Dictionary = buckets[key]["variants"]
+		if not by_variant.has(variant):
+			by_variant[variant] = {"xf": [], "tint": PackedColorArray()}
+		by_variant[variant]["xf"].append(Transform3D(basis, Vector3(w.x, ground, w.y)))
+		by_variant[variant]["tint"].append(Color(1, 1, 1))
 		stood += 1
 	return stood
 

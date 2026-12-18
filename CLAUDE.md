@@ -273,7 +273,9 @@ Keep the main model for design, code, and any exploit or verification work.
 - `data/` — game data as GDScript consts (`spell_definitions.gd`, `loot_tables.gd`, etc.)
 - `assets/` — game-ready art/audio imported by Godot (`models/ textures/ materials/ sprites/ fonts/ audio/`)
 - `addons/`, `tools/`, `builds/`
-- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`
+- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`. Its `.gdignore` keeps
+  Godot from importing or packing anything in it (since 2026-12-16), so an image or data file a
+  build needs lives in `assets/` or `data/` (the exe's icon is `assets/ui/PD_Logo_discord_icon.png`).
 - `../Project_Dawn_Source/` — raw source (`.blend`, `.psd`, `.kra`); kept outside the
   project to keep Godot's import DB lean. Export game-ready files into `assets/`.
 
@@ -428,6 +430,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   door, and the road before the plan from the session index and the To-Do's deploy lines. Its
   data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
   `schedule_detail.py` run.
+- **Rules for the art agent** (Codex / Astra, visuals only, since 2026-12-18) → `AGENTS.md`. It writes only in
+  `F:\Projects\Project_Dawn_Source\astra\`; Claude brings an approved piece into the game from
+  its `HANDOFF.md` and runs the checks. Keep the file under 32 KB. Start Codex only through
+  `tools/codex_live/codex_live.py run`, so the user's live page shows it (`docs/reference/commands.md`).
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
@@ -1144,6 +1150,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
+  Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
+  bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
+  only a modified client could, and it lost its own items (the books then mismatch); never a
+  dupe. **BUILT 2026-12-18, pending the redeploy**: a bag with something in it is refused ("That
+  stack won't split like that."); test `splitting_a_bag_never_loses_what_it_holds`, rule I7.
+  Server only, no wire change, no migration. Ticks on the test once it is live, since an honest
+  client cannot reach it.
 - [ ] **Housekeeping audit 2026-10-23: the hotfix (Phase 0) and the later phases** *(the
   user asked for the code to be compared with the kodr-skills standards; findings and every
   id: `docs/security/housekeeping_audit_2026_10_23.md`)*. **Phase 0 DONE + playtested
@@ -4301,6 +4315,70 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   corpses loaded, `ledger check mismatches=0`; the host's `.env` still asks for 0.1.0 and is
   overruled with the warning, so that line can come out). The zip to send is `fb88546`;
   `05ccfdd` is refused at login from now on. `town_rebuild_checklist.md` is runnable now.
+- [ ] **Coldrun: the town moved to the coast, the old crossroads made the Old Watch** *(user,
+  2026-12-17, after "The buildings in our world are nondescript boxes", "Please use Blender
+  Give it some style ... Perhaps the whole town needs to be moved closer to the ocean and have
+  docks. Plan first. Try to impress me!"; plan `docs/design/harbour_town_plan.md`; all nine
+  decisions the same day, the last "Build directly into the game. Go nuts.")*. **BUILT
+  2026-12-17 on `feat/coldrun-town` in BOTH repos** (server `9a5023a`, client `ff5145b`; session
+  note `session_2026_12_17_coldrun_town.md`; the plan's section 10 is the as-built account).
+  **Coldrun**, a walled harbour town on the Sundered Bay under the Anvil, built in Blender
+  (`tools/blender/build_coldrun.py`, kits `town_kit.py` and `harbour_kit.py`) on terraces the
+  terrain author sets (the quay 2.5 m, the market 8 m, the upper town 15 m, the basin -4 m, the
+  shipyard's hard 0.8 m): eleven textured parts (220,124 triangles, 4,873 solids, 24 lights,
+  24 painted tiling textures in `assets/textures/town/`), the walls and four gates, the keep,
+  the counting house, the smithy, the fish hall, the inn, the chapel, the watch house,
+  townhouses, the quay, the mole and its light, piers and a crane, the Stilts, the shipyard,
+  the sawmill. The six NPCs spread through it (Elara and Brom in the market, Thalia and Hadrik
+  on the quay, Sister Maelis, who serves Vethis, and Aldric in the upper town); a new character
+  arrives by the market cross. The old town is **the Old Watch** (a tower, a palisade, a yard).
+  The newbie camps, quest and dialogue texts, the notice board and signposts moved with the
+  town. Server: `STARTER_SPAWN` and `ARRIVAL_LEVEL`, `npcs.toml`, two safe areas, the camps,
+  wildlife clear of both settlements, the 15 m test replaced, a walk test to every NPC and
+  back, the gates held open and the walls shut; minimum client **0.9.0** on both sides. Terrain
+  hash `842fd9fb6caf`, obstacles 48,423 prisms, hash `e0ef54aed177`. Checks: all 27 client
+  checks, `tools/check_town_lockstep.gd` new, `probe_town.gd` rewritten (57 checks, PAINT among
+  them, which caught the models exported with no material names, every surface grey); server
+  fmt, clippy, 586 unit and 226 world tests. **Calls made in the build, the user's to
+  overrule:** the stair steps are not obstacles (each pokes 0.2 m above the bank under it, so a
+  body walks the bank); the scenery check's budgets went to 40 lights and 320,000 set-piece
+  triangles; characters made earlier keep their saved spot and their bind at the Old Watch.
+  **MERGED, PUSHED AND EXPORTED 2026-12-17 (user: "Go ahead!"), pending the R720 redeploy and
+  the playtest.** Both deploy branches fast-forwarded to `feat/coldrun-town` and pushed by name:
+  server `9a5023a`, client `ff5145b`, then the testers' sheet rewritten for Coldrun (rows 3 to 6,
+  17, 19, 20, 24, 28g, and new 4b, 28k, 28l; client `00daaf6`). On the deploy checkouts: fmt and
+  clippy clean, 586 unit and 226 world tests, all 27 client checks. The zip
+  `builds/ProjectDawn-alpha-00daaf6.zip` (51,893,059 bytes; stamped `00daaf6`, a release export,
+  the DLL unchanged) replaces `13d83f0`; unpacked, it boots clean headless and passes
+  `check_wire_layer`, `probe_town`, `probe_zone_world_loads` and `check_zone_scenery` from inside
+  it. Rehearsed on a copy of the dev database: `build="9a5023a" min_client=0.9.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf`, `obstacles=48423
+  prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife ... slots=78
+  animals=96`, `ledger check mismatches=0`. No migration, no SQL. **Left, the user's:** the
+  redeploy (stop, backup, copy, start) and the zip to every tester in the same hour (from the
+  first start `13d83f0` is refused at login); then `coldrun_town_checklist.md`. Also left: the
+  planner regenerated and republished, and `feat/public-hosting` takes the deploy branch in again
+  with its own minimum moved above 0.9.0.
+  **DEPLOYED 2026-12-17 22:52 UTC** (R720 boot line `build="9a5023a" min_client=0.9.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf
+  obstacles=48423 prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife
+  roamers=on slots=78 animals=96`, 4 corpses loaded, nobody online at the stop, `saved=0
+  unsaved=0`, `ledger check mismatches=0`). The zip to send is `00daaf6`; `13d83f0` is refused
+  at login from now on. `coldrun_town_checklist.md` is runnable.
+  **Fixes after the first look, SHIPPED 2026-12-18 (user: "go ahead"), pending the R720 redeploy**
+  (user, on the deployed build: crates sunk into each other, flicker at the house corners, "the
+  ground tiling is extremely repetitive"). The Blender build checks every piece before it exports
+  (`tools/blender/zfight.py`: faces flush in one plane, faces in the ground, a crate or barrel
+  sunk into another solid; 5,172 flush faces found, all fixed; signs and wall lanterns had been
+  built inside their buildings); cargo placed by footprint; the streets a world-space cobble
+  shader (`assets/materials/town_cobble.gdshader`) that never repeats. Minimum client **0.9.1** on
+  both sides (a 0.9.0 build draws the crates where the server no longer stands them). Server
+  `d8456b8`, client `7f5e7d3`, both pushed; obstacles 48,389 prisms, hash `3b903a5d6776`; the zip
+  `builds/ProjectDawn-alpha-7f5e7d3.zip` replaces `00daaf6`. Server 587 unit and 226 world
+  tests, all 27 client checks; the unpacked zip boots clean and passes `check_wire_layer`,
+  `probe_town` and `check_zone_scenery`; the rehearsal boot read `build="d8456b8"
+  min_client=0.9.1 dev_cmds=false`, `ledger check mismatches=0`. No migration, no SQL, no wire
+  change. Checklist section 5b (7 rows); testers' row 28m.
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.
@@ -5011,7 +5089,45 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   lockstep check kept the quotes on a quoted key (`"Beast Master" = 25`); fixed. **Not
   built:** the Fish Scales reagent (no reagents exist), the line to bystanders, a worn item
   with the effect.
-- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
+  **The open sea tires nobody, a swimmer may sit, and the slowest swim is 40% of a run: BUILT
+  2026-12-17, local on `feat/swim-rules` in both repos, pending the ship and the playtest**
+  (user: "Swimmers don't exhaust in open water. See EQ swimming and monster and memories
+  swimming", then "Allow sitting while swimming. This will allow players to use enduring breath
+  for dungeons. SItting allows casters to regen mana. Follow the slowest swim speed also.";
+  worktrees `F:\Projects\server-swim` and `F:\Projects\Project_Dawn-swim`; session note
+  `session_2026_12_17_swim_rules.md`). Researched first: the EverQuest wikis (Allakhazam, EQ
+  Legends) give swimming a speed and a breath under water and nothing that tires a body at the
+  surface, and EQ's oceans ended at zone walls; the Monsters and Memories wiki and its official
+  patch notes (2 to 82) give speed, breath and currents, no fatigue, "Allow sitting while
+  swimming (and medding in Sunken Resort)" (patch notes 35) and "Raise minimum swimming speed to
+  40% of run speed" (patch notes 4). The coast's fatigue was World of Warcraft's rule. **Server:**
+  the breath bar runs down only with the head under, everywhere; the open sea's outline stays as
+  the far water's mark (corpse depth, where the sea meets the plate) and the plate's hold is the
+  edge; `BreathUpdate.fatigue` is always false and goes at the next protocol bump, so no wire
+  change; Sit is no longer refused in water (the seated body holds its depth, a current still
+  carries it, drowning stands it like any hit, so a camp under water without Enduring Breath
+  ends at the first drowning hit); `SWIM_SPEED_SHARE` 0.35 to 0.40 (70% at skill 200 stays).
+  **Client:** a swimmer sits and stays seated afloat or under (the swim step holds it, a current
+  carries it; any key, Space or Shift stands it); other players and a Gnome's own model see it
+  treading water (the Swimming pose, unchanged); the breath bar has no Fatigue label; the swim
+  share 0.40. **Tests:** server unit `the_open_sea_tires_nobody_with_its_head_out` (seated or
+  not, three breaths afloat, no hurt, a full bar; under water and Enduring Breath as anywhere),
+  the swim speed test pinned at 40, 55 and 70% of a run, `a_walker_swims_the_lake_and_dives_to_its_bed`
+  now sits on the bed and camps, and `a_swimmer_sits_afloat_in_the_open_sea_and_never_tires`
+  (35 s seated far out on the compiled sea, never a short bar or a drowning line, the camp
+  accepted) in place of the five fatigue tests; three planted faults (fatigue back, the sit
+  refused, 35%) each caught; `probe_swimming.gd` sits afloat and holds still,
+  `probe_breath_bar.gd` ignores the old flag. **Not changed:** the pose relay draws a seated
+  swimmer swimming, not sitting (a sit pose afloat would put the head under the surface; a
+  floating-seat clip is the animation work's if wanted). **For the vehicles merge:** the
+  open-sea question is closed: boats cross the open sea like swimmers, and the plate's hold is
+  the edge.
+  **MERGED AND PUSHED 2026-12-17 (user: "merge and push both branches"), pending the R720
+  redeploy and the next zip:** both deploy branches fast-forwarded (server `0e352fa`, client
+  `186aa2a`); on the deploy checkouts all 26 client checks and the 584 server unit tests green.
+  No wire change and no migration: an ordinary redeploy (boot line `build="0e352fa"`, the same
+  hashes); the zip `13d83f0` keeps working (it draws no Fatigue bar once the server stops
+  sending one, but refuses a sit in water until the next zip).- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
   z = 70 and lifts it, so the face there is under the 60° rule and can be walked up: content, a
@@ -5557,6 +5673,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `coast_and_ocean_checklist.md` section 9. Not timed: the new ripples do more work per pixel,
   so the sheet has a frame-rate row. The side branch and its worktree were removed the same
   evening (user: "yes, push it and remove the branch"), so the worktree path above is history.
+  **The open sea's fatigue REVERSED 2026-12-17 (user: "Swimmers don't exhaust in open water. See
+  EQ swimming and monster and memories swimming"), BUILT on `feat/swim-rules`, local:**
+  decisions 3 and 4 of `coast_and_ocean.md` were World of Warcraft's rule; neither EverQuest nor
+  Monsters and Memories tires a swimmer. The open sea now tires nobody and the plate's hold is
+  the edge (the Water and swimming entry above has the build).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
   entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
@@ -5575,6 +5696,29 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
   mountains, buildings or rocks; the sun's disc, its glow or its light) is the first thing to
   find out, with a render from `tools/shoot_zone.gd` at a low sun.
+  **A likely cause, found 2026-12-16 by the sky work (not confirmed against the report):** the
+  sun's light fades by the HOUR (`night_factor`: full strength until 19:00 and from 05:00), while
+  the sun sets at 18:00, so from 18:00 to about 20:00 and 04:00 to 06:00 it lights the hills and
+  walls from under the ground. The sky prototype (entry below) fades it by its own height.
+- [ ] **A sky and a solar system** *(user, 2026-12-16: "Our game needs a solar system and a sky
+  box. I bet you could do it. Read this project lore as a point of reference!", "Maybe we can
+  find out how most games make them")*. **Researched, designed and PROTOTYPED 2026-12-16 (night,
+  unattended) on `feat/sky`, client only, local** (client `232236d`, worktree
+  `F:\Projects\Project_Dawn-sky`; nothing merged, pushed or exported; no server or wire change).
+  Design and research: `docs/design/sky_and_solar_system.md` (on the branch), ten decisions
+  waiting on the user (its section 7). Renders: `F:\Projects\terrain_sample_renders\sky_v4`
+  (seventeen shots) against today's sky in `sky_before`. How games do it: EverQuest's two panning
+  dome layers and compiled horizon/zenith gradients, WoW's time-keyed light tables, Morrowind's
+  layered domes; the prototype is the modern form of the same, one sky shader
+  (`assets/materials/sky.gdshader`) replacing `PhysicalSkyMaterial`: a gradient keyed to the
+  sun's height, the sun, one moon lit by the sun so its phases fall out of its orbit (full on the
+  15th of every month), a star field, 28 named stars in proposed constellations tied to the four
+  deities (`data/sky_catalogue.gd`), a band of stars, a wandering planet on a seven-year lap (the
+  Architect Alignment), clouds, and "the sky is wrong" (the stars where the Architects charted
+  them, by precession). The zone gains a latitude (40 degrees) and seasons; the sun's light fades
+  by its height. The day number comes from the wall clock aligned to the server's hour, no wire
+  change. Night costs about 0.17 ms a frame more on the dev machine, day a little less. All 26
+  client checks pass on the branch. Waits on the user's eye and calls.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
@@ -6255,6 +6399,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checkbox list, `docs/design/art_assets_checklist.md` (the one deliberate exception to
   "one checkbox list", since it is an asset manifest, not a task queue); "future zone themes"
   are deferred there per the atlas. Nothing in it is on any schedule.
+- [ ] **Astra makes the visuals** *(user, 2026-12-18: "I want art, assets, models, animations
+  handled by Astra")*. Codex (the ChatGPT extension) with GPT-6.3-Astra, under `AGENTS.md` and a
+  sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. Nothing made
+  yet. **Waits on the user:** the ChatGPT training setting checked; whether to lock the panel's
+  permission menu machine-wide; the first piece. Session note
+  `session_2026_12_18_astra_art_agent.md`.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
@@ -6636,6 +6786,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   degrees above level (23), the palms still ahead. The user on v8: "Fine for now. Good work."
   `probe_race_animator` (592 checks), `probe_feet_on_slopes` and `probe_pose_relay` pass at
   `b2580bc`. **Newest films:** cast v8, strike v3, death v4.
+  **MERGED INTO THE CLIENT DEPLOY BRANCH 2026-12-16 (user, told the plan had it in the January 5
+  zip: "merge it into the deploy branch"), pushed, not exported; pending the next zip and the
+  playtest.** The deploy branch was merged into `feat/gnome-animation` first (`9b66d03`: the
+  coast, the new water ripples, records; no conflicts, and nothing it brought touches the five
+  game files the animation changes), then the client deploy branch fast-forwarded to it (client
+  `74e1930`). Client only: no server change, nothing on the wire, no minimum client raise, so the
+  `13d83f0` and `25ada02` zips still log in and draw a Gnome unanimated. On the merged pair,
+  in the worktree and again in the main checkout: all 26 client checks against the deploy server
+  (`30c4783`) and all 44 probes (the animation probe's 592 checks at `--fixed-fps 60`). Any zip
+  exported from now carries it. What a player notices beyond the look: a Gnome standing still
+  leaves the ground 0.2 s after the jump key (the wind-up; on the move it jumps at once), and a
+  Gnome's arrow is drawn flying from the bow's release, 0.4 s after the shot goes to the server.
+  `gnome_animation_checklist.md` (159 open rows) is on the deploy branch now, unrun and not yet
+  in the plan; the master sheet's F5 rows play with it. Not in it: every other race is still a
+  capsule; the riding pose waits on `feat/player-flight` (`RaceAnimator.set_riding`); flying
+  has no clip; three films wait on notes (strafe v1, walk-run-jump v2, strike v3).
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

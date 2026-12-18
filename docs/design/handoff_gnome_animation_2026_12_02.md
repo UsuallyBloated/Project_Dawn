@@ -15,9 +15,12 @@ swimming, feet on slopes, the combat stance, blows, flinches, the bow, riding) i
 bounce, the guard hand, the limp collapse, the cast's release) in
 `session_2026_12_16_gnome_swing_cast_death.md`.)*
 
-- **As of 2026-12-16 the tip is `b2580bc`** (no merge since `ca67daf`: the deploy branch has
-  since shipped the coast, client 0.7.0, so `check_all.ps1` against `F:\Projects\server` shows
-  that drift until it is merged in). Kept by the user on 12-15 and 12-16: the limp collapse
+- **Merged into the client deploy branch on 2026-12-16** (client `74e1930`, pushed, not exported;
+  the user: "merge it into the deploy branch"). The deploy branch was merged into the branch
+  first (`9b66d03`); all 26 checks and all 44 probes pass on the pair. Carry on on the branch for
+  new clips, merging the deploy branch into it before each piece of work, and bring each piece
+  back the same way when the user says so. The worktree now holds the deploy branch's wire DLL
+  (`76602e72`, PD_W0034; it had `7852c56e`, the Coldrun build's). Kept by the user on 12-15 and 12-16: the limp collapse
   `death_fwd` ("death looks good. nice work") and the cast's release v8 ("Fine for now. Good
   work."). The animation probe has 592 checks. A new arm part, `hand_tilt`, turns a hand within
   its palm; any new arm part needs rows in `CAST_RELEASE` or the build stops at

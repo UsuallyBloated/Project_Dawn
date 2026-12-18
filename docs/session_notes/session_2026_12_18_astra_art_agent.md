@@ -1,0 +1,71 @@
+# 2026-12-18: Astra as the art agent, and a split that emptied a bag
+
+User: "I want you to use the ChatGPT astra tool to work on our project", then "I would like
+Astra to work on visuals ... I want art, assets, models, animations handled by Astra."
+
+## What Astra is
+
+GPT-6.3-Astra is the model; Codex (the ChatGPT extension in VS Code, CLI 0.179.0-alpha.5.1) is
+the program that runs it. Claude can run the same program from a shell with `codex exec`. The
+user is on ChatGPT Plus; OpenAI's pricing page gives about 18 to 150 Astra messages per five
+hours there, and a turn that makes a picture uses 3 to 5 times a plain one.
+
+## Tests, on copies in a temp folder
+
+- **Review:** given `inventory.rs` and `corpses.rs` from just before the death-dupe fix of
+  2026-08-28 and no hint, it named that dupe first with the same one-line fix. The excerpt of the
+  death step it was also given was empty (a path mistake of Claude's). Of its other four
+  findings one was live (below), one was fixed on 2026-09-27, and two need an item with no entry
+  in `items.toml`.
+- **Port:** the fizzle and interrupt rules from Rust to GDScript, the same to the bit on 80,000
+  random cases.
+- **Sandbox:** Codex's default reads every file on the machine, and `meshy_spend_gate.py` guards
+  Claude only. The `elevated` sandbox refuses a profile that denies the whole disk; MXC takes it.
+
+## The sandbox (`C:\Users\tyler\.codex\config.toml`; the old file is kept beside it)
+
+A profile named `art`: the whole disk denied, read access to this repo (not `.claude`, `.git` or
+`docs/deployment`), to the art folders of `Project_Dawn_Source`, to `ref_art`, and to Blender's and
+Godot's own folders; write access to `F:\Projects\Project_Dawn_Source\astra\` alone; no network;
+apps, browser, computer use and plugins off; commands get the basic Windows variables only; a
+blocked command fails and is not offered for approval. Twelve checks on the real folders passed,
+and Blender, Godot (its version only) and `measure_glb.py` run inside it.
+
+**The gap:** the panel's permission menu can still pick wider access. `Custom (config.toml)` is
+the `art` profile; the other choices are not. Passing `--sandbox`, or a `sandbox_mode` line in the
+config, also turns the profile off. A machine-wide `requirements.toml` can forbid the other
+choices: the user's call, not written.
+
+## AGENTS.md
+
+The rules Codex reads, for an art worker: safety, the look (from the approved style bible), model
+and animation rules, the tools, where work goes, and a hand-off note per approved piece. Claude
+puts approved pieces in the game. Codex reads 32 KB of instructions at most, and `CLAUDE.md` is
+634 KB, so it is not pointed at it. Astra was asked how to make its own setup safer (a general
+description, no project files); its one-writable-folder idea, its Blender flags and its git rule
+are in.
+
+## Server: splitting a bag destroyed its contents
+
+`PlayerInventory::split_base` let a bag (a stack of one) be split whole into an empty slot, and
+the contents were dropped. Nothing in the client sends a `SplitStack`, so only a modified client
+could do it, to its own items: a loss that breaks the ledger's books, never a dupe. A bag with
+something in it is refused now, as a destroy is; `splitting_a_bag_never_loses_what_it_holds`
+fails without the check. Rule I7. Server only, no wire change, no migration.
+
+## Codex Live (`tools/codex_live/`)
+
+User: "I want a live visualizer of when you're using Codex ... Make it sexy and cool, but
+informative at a glance." Claude wrote the recorder and the local server (`codex_live.py`); Astra
+designed and wrote the page (`index.html`) in one run of 3 min 10 s, about 2% of the five-hour
+allowance: a brass astrolabe whose motion follows the kind of step. Used as it came. Checked in
+six demo states and from 360 to 2560 px wide: no errors, no sideways scroll, no text under 13 px, all
+data written as text; about 0.5% of a processor while working, 0.03% idle (headless Edge). The
+server answers only to this computer's own address and serves pictures by id, never by path.
+The four tests before it had used about a third of the five-hour allowance.
+
+## Open
+
+- The user checks the ChatGPT training setting before project files go to Astra.
+- Whether to write the machine-wide rule that locks the panel's menu.
+- The first piece.

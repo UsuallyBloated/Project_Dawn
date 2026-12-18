@@ -9,7 +9,7 @@ extends SceneTree
 # Run from the client repo root (no --headless):
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> [hour] [shot name ...]
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 12 "0,400,600:0,0,1200"
-#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome town_square
+#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome old_watch
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
 # light). day=<n> shows the sky of day n (the moon's phase and the season;
@@ -62,9 +62,17 @@ const SHOTS := [
 	["b_the_pass", Vector3(8, 2.0, -640), Vector3(0, 30, -900)],
 	["c_sunken_barrow", Vector3(-1300, 3.0, 40), Vector3(-1600, 0, 60)],
 	["d_wraith_gate", Vector3(1300, 2.0, 150), Vector3(1506, 76, 40)],
-	# The town.
-	["town_square", Vector3(0, 1.7, 0), Vector3(0, 2.2, -12)],
-	["town_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
+	# The Old Watch, the crossroads waystation where the town used to stand.
+	["old_watch", Vector3(30, 1.7, 34), Vector3(0, 9, 0)],
+	["old_watch_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
+	# Coldrun, the harbour town under the Anvil (docs/design/harbour_town_plan.md).
+	["coldrun_market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
+	["coldrun_from_bay", Vector3(-800, 6.0, 930), Vector3(-820, 12, 740)],
+	["coldrun_quay", Vector3(-760, 1.7, 788), Vector3(-900, 4, 780)],
+	["coldrun_from_above", Vector3(-640, 140, 930), Vector3(-820, 0, 735)],
+	["coldrun_harbour_road", Vector3(-640, 1.8, 672), Vector3(-735, 18, 676)],
+	["coldrun_upper_town", Vector3(-760, 1.7, 690), Vector3(-880, 18, 670)],
+	["coldrun_stilts", Vector3(-760, 3.0, 860), Vector3(-740, 3, 830)],
 	["town_west_farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
 	# Camps and set pieces.
 	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],

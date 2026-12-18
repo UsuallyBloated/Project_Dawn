@@ -5,7 +5,7 @@
 The zone's south-west corner is now a sea, the Sundered Bay (docs/design/coast_and_ocean.md):
 a sandy beach along the basin's southern edge with rocky headlands either side, a new river
 (the Mere Outflow) from the Town Mere down to the bay, deep water past an open sea line where a
-swimmer tires (fatigue), and a horizon. A wreck, upturned boats and driftwood lie on the sand.
+swimmer tired (fatigue, reversed 2026-12-17: nothing tires a swimmer now), and a horizon. A wreck, upturned boats and driftwood lie on the sand.
 
 **Build prerequisite:** the server and the client move together (new ground, new water, a wire
 change). The redeploy and the new zip go out in the same hour, and the previous zip is refused
@@ -18,7 +18,7 @@ client 0.7.0 (so the `6d5fabb` zip is refused).
 | The beach, middle | about -735, 1000 | sand from the dunes down to the water |
 | The wreck | about -729, 1302 | a hull on its side, ribs standing up, a broken mast |
 | The river mouth | about -915, 760 | the Mere Outflow running into the bay |
-| The open sea line | north -1550 (west 1020 to 2200), north -1750 (west 600 to 1020) | past it, fatigue |
+| The open sea line | north -1550 (west 1020 to 2200), north -1750 (west 600 to 1020) | past it, the deep water (no fatigue since 2026-12-17) |
 
 Tip: `server.log` anchors are `drowning` (with `step` and `hp`) and the boot line's `water`
 line, which must list the Sundered Bay and the Mere Outflow. In the in-game console, a breath
@@ -50,18 +50,16 @@ bar change is the server's `BreathUpdate`.
   water. notes:
 - [ ] **Swim back and walk out up the beach** → you stand and walk on the sand. notes:
 
-## 3 — The open sea and fatigue
-- [ ] **Swim south past the open sea line** → the breath bar appears even with your head out of
-  the water, labelled `Fatigue`, in its own colour, and runs down. notes:
-- [ ] **Stay out** → when it is empty, "You are drowning! You take 10 damage.", then 20, 40...
-  with your head out of the water. notes:
-- [ ] **Turn back inside the line** → the bar says `Air` again and fills quickly; no more
-  damage. notes:
-- [ ] **(If you have it) Enduring Breath in the open sea** → it keeps you breathing under water
-  but does not stop fatigue. notes:
-- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge (you will
-  likely be out of fatigue first); nobody swims off the map. notes:
-- [ ] **Relog while fatigued** → you come back with the bar where it was, not full. notes:
+## 3 — The open sea (nothing tires a swimmer since 2026-12-17)
+- [ ] **Swim south past the open sea line with your head out of the water** → no bar appears and
+  nothing hurts you, however long you stay. notes:
+- [ ] **Sit afloat out there for a minute** → you stay seated where you are, treading water; no
+  bar, no damage. notes:
+- [ ] **Dive in the open sea** → the Air bar runs down as anywhere; come up and it fills. notes:
+- [ ] **(If you have it) Enduring Breath in the open sea, under water** → you breathe there as
+  anywhere. notes:
+- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge; nobody swims
+  off the map. notes:
 
 ## 4 — Death at sea
 - [ ] **Drown (or die) in the bay** → your corpse lies on the sea bed under you, within a dive
@@ -85,8 +83,8 @@ bar change is the server's `BreathUpdate`.
 ## 7 — Creatures and other players (two seats)
 - [ ] **Pull a creature to the beach and swim out** → it follows to the water's edge, stops
   where it would have to swim, and gives up; while it stands there it cannot be hurt. notes:
-- [ ] **Watch another player swim** → they are drawn swimming, and their fatigue is theirs
-  alone (no bar on your screen). notes:
+- [ ] **Watch another player swim, then sit afloat** → they are drawn swimming, then treading
+  water; no bar on your screen. notes:
 
 ## 8 — Regression
 - [-] **The lakes, the Coldrun and the Eastrun** → swimming, air and the rivers' currents as

@@ -1,7 +1,7 @@
 extends SceneTree
 # Headless probe for the 4 km zone as the game loads it: scenes/world.tscn
 # with its own script, HUD and player, no server. The world must come up, the
-# player must stand in the town, and the player's own body must stand on the
+# player must stand in Coldrun's market, and the player's own body must stand on the
 # ground the TerrainMesh builds wherever it is put: in a chunk's middle, on the
 # seam where four chunks meet, on the Wraith Gate plateau, on the western
 # hills' crest and on the Sunken Barrow's floor. A body that falls through a
@@ -14,7 +14,7 @@ const WORLD_SCENE := "res://scenes/world.tscn"
 const STAND_TOLERANCE := 0.08
 # Where the body is dropped (map points, east and north), and what the place is.
 const DROPS := [
-	[Vector2(60, 60), "a chunk's middle, in the town"],
+	[Vector2(60, 60), "a chunk's middle, by the Old Watch"],
 	[Vector2(-400, 400), "the seam where four chunks meet"],
 	[Vector2(-400, 0), "a seam on the west road"],
 	[Vector2(1700, 0), "the Wraith Gate plateau"],
@@ -65,12 +65,13 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# In the town first: the ground is at ZoneLayout.TOWN_LEVEL there, so
-	# where the body settles is how high its origin rides above its feet.
+	# In Coldrun's market first, where a new character arrives: the ground is
+	# at ZoneLayout.COLDRUN_ARRIVAL_LEVEL there, so where the body settles is
+	# how high its origin rides above its feet.
 	await _wait_physics(90)
-	var ride := player.global_position.y - ZoneLayout.TOWN_LEVEL
-	_check(player.is_on_floor(), "the player stands in the town (y = %.3f)" % player.global_position.y)
-	_check(absf(ride) < 1.5, "at the height of the town's ground")
+	var ride := player.global_position.y - ZoneLayout.COLDRUN_ARRIVAL_LEVEL
+	_check(player.is_on_floor(), "the player stands in Coldrun's market (y = %.3f)" % player.global_position.y)
+	_check(absf(ride) < 1.5, "at the height of the market's ground")
 
 	for drop in DROPS:
 		var at := ZoneLayout.to_world_xz(drop[0])

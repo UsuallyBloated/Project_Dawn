@@ -57,7 +57,7 @@ nothing; "it did not work" is best reported with `/loc` and what you saw.
 - [ ] **Look level and swim forward under water** → it stays at its depth. notes:
 - [ ] **Swim to the foot of the Scar where it meets the water** → the cliff cannot be climbed from the water. notes:
 - [ ] **Swim to the south shore and keep going** → the body walks out up the bank and runs at full speed again. notes:
-- [ ] **Try to sit while afloat (the sit key), and `/camp`** → "You cannot sit while swimming."; no camp begins. notes:
+- [ ] **Sit while afloat (the sit key), wait, then `/camp`** → you sit and stay where you are, afloat (others see you treading water); `/camp` begins its countdown; a movement key stands you and ends it (sitting in water allowed since 2026-12-17). notes:
 - [ ] **Cast a spell on yourself while afloat and still; swing at nothing; open the inventory** → all work as on land. notes:
 
 ## 3 — Falls and water
