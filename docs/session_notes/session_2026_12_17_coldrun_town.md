@@ -153,3 +153,14 @@ draws the crates where the server no longer stands them), test
 `server-harbour`, `probe_town` and `probe_zone_world_loads`; server 586 unit and 226 world tests
 on the new obstacle file. Renders: `F:\Projects\terrain_sample_renders\coldrun_fixes_v7\`.
 Checklist section 5b (7 rows).
+
+### Shipped (2026-12-18)
+
+The user: "go ahead". The minimum client went to 0.9.1 first (rule L4). Both deploy branches
+fast-forwarded and pushed: server `d8456b8`, client `59cc762`, then the testers' row 28m
+(`7f5e7d3`). All 27 checks on the main checkout after a `--import`; the export stamped `7f5e7d3`,
+release; the zip `builds/ProjectDawn-alpha-7f5e7d3.zip` (52,069,602 bytes, forward-slash paths),
+unpacked: a clean headless boot, `check_wire_layer`, `probe_town` and `check_zone_scenery` pass.
+Rehearsal on a copy of the dev database: `build="d8456b8" min_client=0.9.1 dev_cmds=false`,
+`wandering wildlife roamers=on slots=78 animals=96`, `ledger check mismatches=0`. Left: the
+redeploy and the zip to every tester in the same hour (from the first start `00daaf6` is refused).

@@ -4353,6 +4353,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   roamers=on slots=78 animals=96`, 4 corpses loaded, nobody online at the stop, `saved=0
   unsaved=0`, `ledger check mismatches=0`). The zip to send is `00daaf6`; `13d83f0` is refused
   at login from now on. `coldrun_town_checklist.md` is runnable.
+  **Fixes after the first look, SHIPPED 2026-12-18 (user: "go ahead"), pending the R720 redeploy**
+  (user, on the deployed build: crates sunk into each other, flicker at the house corners, "the
+  ground tiling is extremely repetitive"). The Blender build checks every piece before it exports
+  (`tools/blender/zfight.py`: faces flush in one plane, faces in the ground, a crate or barrel
+  sunk into another solid; 5,172 flush faces found, all fixed; signs and wall lanterns had been
+  built inside their buildings); cargo placed by footprint; the streets a world-space cobble
+  shader (`assets/materials/town_cobble.gdshader`) that never repeats. Minimum client **0.9.1** on
+  both sides (a 0.9.0 build draws the crates where the server no longer stands them). Server
+  `d8456b8`, client `7f5e7d3`, both pushed; obstacles 48,389 prisms, hash `3b903a5d6776`; the zip
+  `builds/ProjectDawn-alpha-7f5e7d3.zip` replaces `00daaf6`. Server 587 unit and 226 world
+  tests, all 27 client checks; the unpacked zip boots clean and passes `check_wire_layer`,
+  `probe_town` and `check_zone_scenery`; the rehearsal boot read `build="d8456b8"
+  min_client=0.9.1 dev_cmds=false`, `ledger check mismatches=0`. No migration, no SQL, no wire
+  change. Checklist section 5b (7 rows); testers' row 28m.
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.
