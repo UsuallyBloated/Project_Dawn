@@ -53,6 +53,17 @@ could do it, to its own items: a loss that breaks the ledger's books, never a du
 something in it is refused now, as a destroy is; `splitting_a_bag_never_loses_what_it_holds`
 fails without the check. Rule I7. Server only, no wire change, no migration.
 
+## Codex Live (`tools/codex_live/`)
+
+User: "I want a live visualizer of when you're using Codex ... Make it sexy and cool, but
+informative at a glance." Claude wrote the recorder and the local server (`codex_live.py`); Astra
+designed and wrote the page (`index.html`) in one run of 3 min 10 s, about 2% of the five-hour
+allowance: a brass astrolabe whose motion follows the kind of step. Used as it came. Checked in
+six demo states and from 360 to 2560 px wide: no errors, no sideways scroll, no text under 13 px, all
+data written as text; about 0.5% of a processor while working, 0.03% idle (headless Edge). The
+server answers only to this computer's own address and serves pictures by id, never by path.
+The four tests before it had used about a third of the five-hour allowance.
+
 ## Open
 
 - The user checks the ChatGPT training setting before project files go to Astra.

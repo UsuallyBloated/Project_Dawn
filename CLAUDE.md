@@ -432,7 +432,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `schedule_detail.py` run.
 - **Rules for the art agent** (Codex / Astra, visuals only, since 2026-12-18) → `AGENTS.md`. It writes only in
   `F:\Projects\Project_Dawn_Source\astra\`; Claude brings an approved piece into the game from
-  its `HANDOFF.md` and runs the checks. Keep the file under 32 KB.
+  its `HANDOFF.md` and runs the checks. Keep the file under 32 KB. Start Codex only through
+  `tools/codex_live/codex_live.py run`, so the user's live page shows it (`docs/reference/commands.md`).
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
