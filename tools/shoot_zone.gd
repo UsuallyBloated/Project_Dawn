@@ -17,7 +17,8 @@ extends SceneTree
 # wrong=<0..1> moves the stars toward the Architects' sky, fov=<deg> widens
 # the camera for sky shots, look=moon|sun|wanderer aims at that body.
 # marches=<0..1> gives this zone the Ashen Marches' night sky (19:00 to 05:00);
-# design=<0..2> picks which: the battle lines, the marching stars, the ash eye.
+# the season picks which, or design=<0..2> does: the battle lines, the marching
+# stars, the ash eye.
 # lower=<deg> aims that far below the body, to get the ground into the picture.
 # sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
 # to <to hour> (past 24 runs into the next day), saving <name>_000.png on, for
@@ -116,7 +117,7 @@ func _run() -> void:
 	var day := -1.0
 	var wrong := 0.0
 	var marches := 0.0
-	var design := 0
+	var design := -1  # the season's
 	var fov := 62.0
 	var look_body := ""
 	var sweep_to := -1.0
@@ -137,7 +138,7 @@ func _run() -> void:
 		elif args[i].begins_with(MARCHES_ARG):
 			marches = float(args[i].substr(MARCHES_ARG.length()))
 		elif args[i].begins_with(DESIGN_ARG):
-			design = clampi(int(args[i].substr(DESIGN_ARG.length())), 0, 2)
+			design = clampi(int(args[i].substr(DESIGN_ARG.length())), -1, 2)
 		elif args[i].begins_with(LOOK_ARG):
 			look_body = args[i].substr(LOOK_ARG.length())
 		elif args[i].begins_with(HOLD_ARG):

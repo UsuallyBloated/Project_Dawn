@@ -71,8 +71,8 @@ uniform mat3 wrong_basis = mat3(1.0);
 uniform float marches = 0.0;
 uniform vec3 marches_focus = vec3(0.0, 0.87, 0.5);  // toward the sky over the Convergence Point
 uniform float marches_time = 0.0;                   // game hours, wrapped: the lines creep on it
-// Which of the three proposed designs: 0 the battle lines, 1 the marching
-// stars, 2 the ash eye. The two not chosen come out when the user picks.
+// 1 the marching stars, 2 the ash eye in Ashmonth; 0 is the battle lines, the
+// first design, which only the render tools show.
 uniform int marches_design = 0;
 
 float hash13(vec3 p) {

@@ -73,10 +73,15 @@ const CLOUD_WRAP_DAYS := 1000.0
 # only tools/shoot_zone.gd sets it today. A zone will set both as it loads.
 var marches_sky: float = 0.0
 var marches_focus := Vector3(0.0, 0.87, 0.5)  # toward the sky over the Convergence Point
-# Which of three proposed designs (the design doc, section 3d): 0 the battle
-# lines, 1 the marching stars, 2 the ash eye. And what each does to the whole
-# sky's zenith, horizon and ground and to the moonlight.
-var marches_design: int = 0
+# Which sky it is (the design doc, section 3d): the season's, or for the render
+# tools one of 0 the battle lines (the spare), 1 the marching stars, 2 the ash
+# eye. And what each does to the whole sky's zenith, horizon and ground and to
+# the moonlight.
+const MARCHES_BY_SEASON := -1
+var marches_design: int = MARCHES_BY_SEASON
+# The nights with at least this much of Ashmonth's ash in the air are the ash
+# eye's; every other night is the marching stars'.
+const MARCHES_ASH_EYE_FROM := 0.5
 const MARCHES_TINTS := [
 	[Color(0.040, 0.050, 0.022), Color(0.125, 0.135, 0.050), Color(0.028, 0.030, 0.016), Color(0.72, 0.80, 0.42)],
 	[Color(0.050, 0.014, 0.022), Color(0.150, 0.045, 0.045), Color(0.030, 0.014, 0.014), Color(0.85, 0.55, 0.50)],
@@ -245,6 +250,7 @@ func _apply(push_sky: bool = true) -> void:
 	_place_bodies()
 	var elev := rad_to_deg(asin(clampf(sun_dir.y, -1.0, 1.0)))
 	var marches := marches_now()
+	var design := marches_design_now()
 	var row := _marches_row(_eclipse_row(_ash_row(_sky_row(elev), elev)), marches)
 	# The light that still gets past the moon. A real eclipse hardly dims the
 	# day until the last sliver: the light falls with the uncovered area.
@@ -266,7 +272,7 @@ func _apply(push_sky: bool = true) -> void:
 		_orient(_moon, moon_dir)
 		_moon.light_energy = 0.22 * moon_light * row[8]
 		_moon.light_color = Color(0.65, 0.72, 1.0).lerp(Color(0.85, 0.42, 0.30), moon_umbra) \
-				.lerp(MARCHES_TINTS[marches_design][3], marches * 0.7)
+				.lerp(MARCHES_TINTS[design][3], marches * 0.7)
 
 	# The haze takes the sky's horizon colour, so the far hills and the sky
 	# behind them always meet in one colour.
@@ -295,7 +301,7 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("ash", ash)
 	m.set_shader_parameter("marches", marches)
 	m.set_shader_parameter("marches_focus", marches_focus)
-	m.set_shader_parameter("marches_design", marches_design)
+	m.set_shader_parameter("marches_design", design)
 	m.set_shader_parameter("star_basis", _star_basis.transposed())
 	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
 	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
@@ -374,15 +380,24 @@ func marches_now() -> float:
 		night = smoothstep(MARCHES_TO_HOUR, MARCHES_TO_HOUR - MARCHES_TURN_HOURS, hour)
 	return marches_sky * night * lerpf(MARCHES_ORDINARY, 1.0, ash)
 
+# Which Marches' sky tonight is. Read from the ash at the noon before, so it
+# can only change by day, while none of it shows.
+func marches_design_now() -> int:
+	if marches_design != MARCHES_BY_SEASON:
+		return marches_design
+	var noon := floorf(days_total() - 0.5) + 0.5
+	return 2 if SkyEphemeris.ash_at(noon) >= MARCHES_ASH_EYE_FROM else 1
+
 # A sky row under the Marches' night: the whole sky goes the design's colour,
 # and the haze with it, so the ground and the far hills take it too.
 func _marches_row(row: Array, strength: float) -> Array:
 	if strength <= 0.001:
 		return row
+	var tint: Array = MARCHES_TINTS[marches_design_now()]
 	var out := row.duplicate()
-	out[1] = (row[1] as Color).lerp(MARCHES_TINTS[marches_design][0], strength * 0.8)
-	out[2] = (row[2] as Color).lerp(MARCHES_TINTS[marches_design][1], strength * 0.8)
-	out[3] = (row[3] as Color).lerp(MARCHES_TINTS[marches_design][2], strength * 0.8)
+	out[1] = (row[1] as Color).lerp(tint[0], strength * 0.8)
+	out[2] = (row[2] as Color).lerp(tint[1], strength * 0.8)
+	out[3] = (row[3] as Color).lerp(tint[2], strength * 0.8)
 	return out
 
 # How far a sun eclipse has darkened the day: nothing until the sun is

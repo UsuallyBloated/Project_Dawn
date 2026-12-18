@@ -189,9 +189,11 @@ this pass; it adds a few lines per pixel and no new noise.
 
 The lore says the sky there "takes on a color that nearby zone residents have learned to avoid
 looking at for too long" and never says which. **The colour and the shapes below are proposals.**
-Three designs stand side by side for the user to pick from (`TimeOfDay.marches_design`, and
-`design=0..2` in `tools/shoot_zone.gd`); the two not picked come out of the shader. All three keep
-the same hours, and all are strongest in Ashmonth.
+The user liked both later designs (2026-12-18: "Both good. lets move forward"), so both are used, by season
+(my reading, to overrule): **the marching stars on ordinary nights, the ash eye on the nights when
+Ashmonth's ash is thick** (`MARCHES_ASH_EYE_FROM`, half its peak). It changes over at noon, when
+neither shows. The battle lines stay as a spare that only the render tools show (`design=0` in
+`tools/shoot_zone.gd`; 1 and 2 force the others). All keep the same hours.
 
 ### Design 0: the battle lines
 
@@ -322,8 +324,8 @@ uniform push and the ambient light's re-make land together (the average includes
 5. **The wanderer and the seven-year Alignment** (section 3c): the Keystone's name, the ring, and
    the date (Greenrise 15, in every seventh year counted from the clock's own epoch).
 5b. **Ashmonth's ash** (section 3c): keep it, and how strong.
-5c. **The Marches' night** (section 3d): which of the three designs, or parts of them (the ash eye
-   with design 0's starless third line, for one).
+5c. **The Marches' night** (section 3d): both later designs, by season, as built; whether the
+   battle lines come out.
 6. **"The sky is wrong" as precession** (the stars where the Architects charted them).
 7. **The calendar's epoch.** Which real moment is Firstthaw 1, Year 847. The server has no date
    yet (the weather design's decision 5 asks the same); with 20-minute days a year is five real
