@@ -430,6 +430,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   door, and the road before the plan from the session index and the To-Do's deploy lines. Its
   data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
   `schedule_detail.py` run.
+- **Rules for the art agent** (Codex / Astra, visuals only, since 2026-12-18) → `AGENTS.md`. It writes only in
+  `F:\Projects\Project_Dawn_Source\astra\`; Claude brings an approved piece into the game from
+  its `HANDOFF.md` and runs the checks. Keep the file under 32 KB.
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
@@ -1146,6 +1149,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
+  Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
+  bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
+  only a modified client could, and it lost its own items (the books then mismatch); never a
+  dupe. **BUILT 2026-12-18, pending the redeploy**: a bag with something in it is refused ("That
+  stack won't split like that."); test `splitting_a_bag_never_loses_what_it_holds`, rule I7.
+  Server only, no wire change, no migration. Ticks on the test once it is live, since an honest
+  client cannot reach it.
 - [ ] **Housekeeping audit 2026-10-23: the hotfix (Phase 0) and the later phases** *(the
   user asked for the code to be compared with the kodr-skills standards; findings and every
   id: `docs/security/housekeeping_audit_2026_10_23.md`)*. **Phase 0 DONE + playtested
@@ -6387,6 +6398,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checkbox list, `docs/design/art_assets_checklist.md` (the one deliberate exception to
   "one checkbox list", since it is an asset manifest, not a task queue); "future zone themes"
   are deferred there per the atlas. Nothing in it is on any schedule.
+- [ ] **Astra makes the visuals** *(user, 2026-12-18: "I want art, assets, models, animations
+  handled by Astra")*. Codex (the ChatGPT extension) with GPT-6.3-Astra, under `AGENTS.md` and a
+  sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. Nothing made
+  yet. **Waits on the user:** the ChatGPT training setting checked; whether to lock the panel's
+  permission menu machine-wide; the first piece. Session note
+  `session_2026_12_18_astra_art_agent.md`.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

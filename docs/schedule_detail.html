@@ -134,8 +134,8 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Wed Dec 16<span class="stat-sub">repo c6fa810</span></div></div>
-<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">479 rows<span class="stat-sub">scheduled, in 3 checklist(s); 70 in two-seat sections</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Fri Dec 18<span class="stat-sub">repo aa46bd4</span></div></div>
+<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">478 rows<span class="stat-sub">scheduled, in 3 checklist(s); 70 in two-seat sections</span></div></div>
 <div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">10.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
 <div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">63.5 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
@@ -365,7 +365,7 @@
 <td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
 <td class="what"><span class="day">after the coast lands, beside part E</span>Part E&#x27;s coast section (E11; the coast sheet&#x27;s rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea&#x27;s fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet&#x27;s one two-seat row is in F5.</td>
 <td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 27 rows to run</li></ul></td>
+<td class="needs"><ul><li>checklist door_master_checklist.md: 26 rows to run</li></ul></td>
 <td class="time">3 h</td>
 <td class="id">o6</td>
 <td class="done">Every row of E11 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span><span class="ref">To-Do entry: <code>A coastline and an ocean</code></span></td>
@@ -545,6 +545,7 @@
 <section><h2>Open rows this plan does not schedule</h2>
 <p class="lede">Read from the checklist folder when this page was generated. A recent one (touched in the last 30 days) needs a row above or a reason. An older one is a candidate for the next triage, which decides whether it is retired, superseded, or worth a re-run.</p>
 <div class="scroll"><table><thead><tr><th>Last touched</th><th>Open</th><th>Passed</th><th>Skipped</th><th>Checklist</th></tr></thead><tbody>
+<tr><td class="time">2026-12-17 <span class="chip tent">recent</span></td><td class="time">40</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/coldrun_town_checklist.md"><code>coldrun_town_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-16 <span class="chip tent">recent</span></td><td class="time">159</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/gnome_animation_checklist.md"><code>gnome_animation_checklist.md</code></a></td></tr>
 </tbody></table></div></section>
 <section><h2>After the door opens</h2>
@@ -578,5 +579,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-16 at repo c6fa810</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-18 at repo aa46bd4</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>

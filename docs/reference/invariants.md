@@ -101,7 +101,8 @@ Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its
 `a_bag_never_goes_inside_a_banked_bag`,
 `the_quick_withdraw_never_takes_a_bag`,
 `a_bag_lifted_out_of_the_vault_dies_with_its_holder`,
-`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`
+`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`,
+`splitting_a_bag_never_loses_what_it_holds`
 
 ## Saving and leaving
 
