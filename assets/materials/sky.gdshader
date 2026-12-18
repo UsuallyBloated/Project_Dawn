@@ -104,47 +104,129 @@ float fbm2(vec2 p) {
 	return s;
 }
 
-// The colour of one star: blue-white to orange, from a random number.
-vec3 star_tint(float r) {
-	return mix(vec3(0.70, 0.80, 1.0), vec3(1.0, 0.78, 0.55), r);
+float fbm3(vec3 p) {
+	float s = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		s += a * vnoise3(p);
+		p = p * 2.07 + vec3(5.3, 1.9, 7.7);
+		a *= 0.5;
+	}
+	return s;
 }
 
-// The faint field: at most one star per cell of a grid round the sphere (a
-// cell is a cube of the 3D grid the unit sphere passes through, so cells are
-// evenly spread with no seam at any pole). A star is drawn a pixel or two
-// across whatever the field of view: `px` is the angle one pixel spans.
-vec3 star_field(vec3 d, float px) {
-	vec3 p = d * star_density;
+// The colour of one star from a random number: most are white to pale
+// yellow, some blue, some orange, a few deep red, as a real sky's are.
+vec3 star_tint(float r) {
+	if (r < 0.18) {
+		return mix(vec3(0.62, 0.74, 1.0), vec3(0.80, 0.86, 1.0), r / 0.18);
+	}
+	if (r < 0.70) {
+		return mix(vec3(0.95, 0.96, 1.0), vec3(1.0, 0.93, 0.78), (r - 0.18) / 0.52);
+	}
+	if (r < 0.95) {
+		return mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.70, 0.45), (r - 0.70) / 0.25);
+	}
+	return vec3(1.0, 0.52, 0.38);
+}
+
+// The band of the galaxy: where it lies across the sky, as (latitude off its
+// midline in radians, longitude round it in radians, how near its bright core
+// 0 to 1). The core is one side of the band, as ours lies toward one
+// constellation.
+vec3 band_coords(vec3 d) {
+	vec3 axis = normalize(band_axis);
+	vec3 ref = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
+	vec3 ref2 = cross(axis, ref);
+	float b = asin(clamp(dot(d, axis), -1.0, 1.0));
+	float l = atan(dot(d, ref2), dot(d, ref));
+	float core = exp(-l * l / 0.9);
+	return vec3(b, l, core);
+}
+
+// One layer of stars: at most one star per cell of a grid round the sphere (a
+// cell is a cube of the 3D grid the unit sphere passes through, so the cells
+// are evenly spread with no seam at any pole). `keep` is the share of cells
+// that hold a star. A star is never drawn smaller than about a pixel
+// (`px` is the angle one pixel spans); a fainter star is a dimmer pixel,
+// not a smaller one, so the field does not shimmer as the view turns.
+vec3 star_layer(vec3 d, float density, float keep, float bright, float px) {
+	vec3 p = d * density;
 	vec3 base = floor(p - 0.5);
 	vec3 col = vec3(0.0);
+	float r_px = px * 0.7;
 	for (int z = 0; z <= 1; z++) {
 		for (int y = 0; y <= 1; y++) {
 			for (int x = 0; x <= 1; x++) {
 				vec3 c = base + vec3(float(x), float(y), float(z));
 				vec3 rnd = hash33(c);
-				if (rnd.x < 0.93) {
-					continue;  // most cells hold no star
+				if (rnd.x > keep) {
+					continue;
 				}
 				vec3 star = normalize(c + rnd.yzx);
-				float ang = acos(clamp(dot(star, d), -1.0, 1.0));
-				float mag = pow(fract(rnd.y * 7.31), 5.0);  // a few bright, many faint
-				float size = px * (0.6 + 1.3 * mag);
-				float core = smoothstep(size, 0.0, ang);
-				col += star_tint(rnd.z) * core * (0.25 + 2.2 * mag);
+				float ang = length(star - d);
+				float mag = pow(fract(rnd.y * 7.31), 4.0);  // a few bright, many faint
+				float radius = r_px * (1.0 + 1.4 * mag * bright);
+				float core = smoothstep(radius, radius * 0.25, ang);
+				col += star_tint(fract(rnd.z * 3.17)) * core * (0.04 + 1.2 * mag) * bright;
 			}
 		}
 	}
 	return col;
 }
 
-// The band of faint stars across the sky, a great circle about band_axis
-// broken up by noise so it reads as clouds of stars, not a stripe.
-vec3 star_band(vec3 d) {
-	float off = dot(d, normalize(band_axis));
-	float band = exp(-off * off / 0.018);
-	float n = vnoise3(d * 9.0) * 0.6 + vnoise3(d * 23.0) * 0.4;
-	float dust = smoothstep(0.35, 0.8, vnoise3(d * 15.0 + 3.0));  // dark lanes
-	return vec3(0.55, 0.58, 0.75) * band * (0.03 + 0.07 * n) * (1.0 - 0.6 * dust * band);
+// Every star: a sparse bright layer, a middle layer, and a dense field of
+// faint ones that crowds toward the galaxy's band. `band` is the band at this
+// point (band_at): its light crowds the faint stars in, its dust hides them.
+vec3 star_field(vec3 d, float px, vec3 band) {
+	float crowd = clamp(band.x * 5.0, 0.0, 1.0);
+	vec3 col = star_layer(d, star_density * 0.6, 0.03, 1.5, px);
+	col += star_layer(d, star_density * 1.5, 0.022, 0.45, px) * (1.0 - 0.5 * band.y);
+	col += star_layer(d, star_density * 3.2, 0.03 + 0.22 * crowd, 0.26, px) * (1.0 - 0.8 * band.y);
+	return col;
+}
+
+// The galaxy's band at `d`: x its light (0 to about 0.4) with the dust taken
+// out, y the dust (0 to 0.85), z how near the bright core (0 to 1). Clumpy
+// star clouds and fine wisps along it, wider and brighter at the core; lanes
+// of dust that wander along it, thickest at its middle, and a dark rift down
+// the middle near the core.
+vec3 band_at(vec3 d) {
+	vec3 bc = band_coords(d);
+	float b = bc.x;
+	float core = bc.z;
+	float width = 0.085 + 0.12 * core;
+	float off = b / width;
+	if (abs(off) > 3.2) {
+		return vec3(0.0, 0.0, core);
+	}
+	// The light of the unseen stars: a ridge broken into clouds and wisps.
+	float clouds = fbm3(d * 7.0 + 11.0);
+	float wisps = vnoise3(d * 41.0 + 5.0) * 0.6 + vnoise3(d * 90.0) * 0.4;
+	float lumps = smoothstep(0.32, 0.82, clouds);
+	float glow = exp(-off * off) * (0.12 + 0.88 * lumps * lumps) * (0.75 + 0.5 * wisps);
+	glow += exp(-off * off * 0.3) * 0.10;  // a faint wide skirt
+	glow *= 0.22 + 0.78 * core;
+	// The dust.
+	vec3 warp = vec3(vnoise3(d * 4.0 + 2.0), vnoise3(d * 4.0 + 9.0), vnoise3(d * 4.0 + 17.0)) - 0.5;
+	float lanes = smoothstep(0.50, 0.76, fbm3(d * 22.0 + warp * 2.5));
+	float rift_line = b - 0.025 * sin(bc.y * 5.0) - 0.012 * (vnoise3(d * 9.0) - 0.5);
+	float rift = exp(-rift_line * rift_line / (0.0004 + 0.0014 * core)) * (0.3 + 0.7 * core);
+	float dust = clamp(lanes * exp(-off * off * 1.4) * 0.8 + rift * 0.75, 0.0, 0.85);
+	return vec3(glow * (1.0 - dust) * (0.30 + 0.14 * core), dust, core);
+}
+
+// The band's colour: a warm gold core, a paler, cooler far side; the edges
+// of the dust redden what light gets through, as dust does.
+vec3 band_color(vec3 band) {
+	vec3 col = mix(vec3(0.80, 0.77, 0.80), vec3(1.0, 0.80, 0.58), band.z);
+	return mix(col, col * vec3(1.0, 0.82, 0.68), band.y);
+}
+
+// The whole star sky at a direction in the star frame: the band and its stars.
+vec3 star_sky(vec3 d, float px) {
+	vec3 band = band_at(d);
+	return band_color(band) * band.x + star_field(d, px, band);
 }
 
 // The named stars: a short authored list, so a constellation is the same
@@ -218,9 +300,9 @@ void sky() {
 		vec3 wrong_local = wrong_basis * d;
 		vec3 night = vec3(0.0);
 		if (star_visibility > 0.001 && up > -0.05) {
-			vec3 now_sky = star_field(sd_local, px) + star_band(sd_local) + named(sd_local, px);
+			vec3 now_sky = star_sky(sd_local, px) + named(sd_local, px);
 			if (wrongness > 0.001) {
-				vec3 wrong_sky = star_field(wrong_local, px) + star_band(wrong_local) + named(wrong_local, px);
+				vec3 wrong_sky = star_sky(wrong_local, px) + named(wrong_local, px);
 				now_sky = mix(now_sky, wrong_sky * vec3(1.0, 0.85, 1.15), wrongness);
 			}
 			// Stars sink into the haze near the horizon.

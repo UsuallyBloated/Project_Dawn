@@ -80,9 +80,14 @@ What is in the sky:
    calendar. Its path is tilted 12 degrees from the sun's, and the two cross at points (nodes)
    that turn once in 540 days. Its light on the ground follows how much of it is lit, how high
    it stands, and the world's shadow.
-4. **Stars.** A faint field from a hash (about half the cells of a grid round the sphere hold a
-   star, a few bright and many faint, blue-white to orange); a band of faint stars across the
-   sky broken by dark lanes; and **28 named stars from an authored list**, so a constellation is
+4. **Stars.** Three layers from a hash (2026-12-17, after the user showed Monsters & Memories'
+   night sky): a sparse bright layer, a middle one, and a dense field of faint stars that crowds
+   toward the galaxy's band; most white to pale yellow, some blue, some orange, a few red. No
+   star is drawn under a pixel, so the field does not shimmer as the view turns. **The galaxy's
+   band:** a ridge of light along a great circle, clumped into star clouds and fine wisps,
+   wider, brighter and gold toward its core on one side of the sky, pale and cool on the far
+   side; wandering lanes of dust that hide the stars behind them, and a dark rift down the
+   middle near the core. All of it is noise in the shader, no texture. And **28 named stars from an authored list**, so a constellation is
    the same shape for every player and can be pointed at. The whole sky turns about a pole star
    that stands 40 degrees up over the north horizon, once a day, and slips a little each day
    against the sun, so the evening constellations change with the seasons.
@@ -179,7 +184,13 @@ runs each (the runs agreed to 0.01 ms):
 | 23:00, full moon | 0.52 ms | 0.69 ms |
 
 The night sky costs about 0.17 ms more (the star field: eight cells a pixel); the day sky is a
-little cheaper than Preetham. Not measured: a low-end machine, and a frame where the sky's
+little cheaper than Preetham.
+
+**The richer star sky (2026-12-17)**, measured the same way with the camera on the galaxy's core
+at 03:30 (the worst view: band and stars over the whole screen): 0.575 ms before, 0.96 ms as
+first built, 0.75 ms after cutting the band's noise (single octaves where one is enough). So
+about 0.17 ms more than the eclipse build on a full screen of night sky, at 1600x900; about
+0.45 ms at 2560x1440. The day sky does not pay it (the stars are skipped by day). Not measured: a low-end machine, and a frame where the sky's
 uniform push and the ambient light's re-make land together (the average includes them).
 
 ## 7. Decisions for the user
