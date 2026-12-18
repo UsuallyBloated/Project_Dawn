@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 5 of 67 made
+## Progress: 6 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -39,7 +39,7 @@ The order is the working order: roughest first, weighted by how early a new play
 | 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [ ] | [ ] |
 | 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [ ] | [ ] |
 | 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [ ] | [ ] |
-| 6 | Lamp posts, wall lanterns and banner poles | Textured | [ ] | [ ] | [ ] |
+| 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [ ] | [ ] |
 | 7 | Rowboats and the upturned beach boats | Textured / Rough | [ ] | [ ] | [ ] |
 | 8 | Signposts, the notice board and milestones | Rough | [ ] | [ ] | [ ] |
 | 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [ ] | [ ] | [ ] |
@@ -157,3 +157,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **3.** **Skeleton**, 2026-12-18, two versions. One rig (27 bones), three dressings: Decrepit 3,608 triangles, claws; Rotting 4,600, short sword; Champion 4,464, armour and longsword (budget 4,800). Seven clips: idle, walk (1.8 m/s), run (2.5 m/s), claw, sword chop, hit, death. Checked: a planted foot does not slide, nothing under the ground, loops close, seen in the engine; that the blade clears the body is Astra's measurement, not repeated. Version 1's goggle eye sockets, red flesh pads, wooden-looking sword and bright cloth were sent back and fixed. Could still be better: the rotting shirt hangs a little stiffly. Files: `Project_Dawn_Source/astra/skeleton/export_v2`; pictures: its `renders_v2`.
 - **4.** **Rat**, 2026-12-18, two versions. Field Rat 2,040 triangles and Plague Rat 2,142 (budget 2,200), 34 bones, 0.25 m high, six clips: idle, walk (1.6 m/s), run (4.2 m/s, 3.3 bounds a second), attack, hit, death. Checked: a planted foot does not slide in the walk or the run, nothing under the ground, loops close, seen in the engine. Version 1's yellow block teeth, bead eyes, pink sores and floating boil were sent back and fixed; the Plague Rat's ribs now show. Could still be better: its boils read as dark spots more than swellings. Files: `Project_Dawn_Source/astra/rat/export_v2`; pictures: its `renders_v2`.
 - **5.** **Harbour and street props**, 2026-12-18, two versions. 24 pieces, 5,470 triangles in all, one 2048 atlas: four crates, four barrels, four bollards, the net frame (the game's present sizes, so they can stand in the old ones' places), and eleven pieces of trim (sacks, rope, baskets, lobster pots, a hand cart, canvas, boat hook and oars). Checked: every size, no open edges, seen in the engine. Version 2 fixed the net (it read as camouflage cloth), the teal barrel water, the blocky hawser and the slab herring. The Compact's mark on one crate (an anchor in a ring of seven marks) is Astra's proposal and waits for the owner's word. Files: `Project_Dawn_Source/astra/harbour_props/export_v2`; pictures: its `renders_v2`.
+- **6.** **Lamp posts, wall lanterns, banner poles**, 2026-12-18, first version. Seven pieces, 200 to 418 triangles: two lamp posts (wrought iron, and a tarred quay timber), two wall lanterns, two banners on 7 m poles (the Dockmasters' Compact, two of its seven marks outlines for its two empty seats; the Watch's tower) and a wall banner. Checked: no open edges, sizes, each light point inside its glass, the lit glass seen in the engine at night. The two emblems are proposals and wait for the owner's word. Files: `Project_Dawn_Source/astra/lamps_and_banners/export`; pictures: its `renders`.
