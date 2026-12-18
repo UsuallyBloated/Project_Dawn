@@ -1,0 +1,155 @@
+# The world's art: what is there, and Astra's work through it
+
+Started 2026-12-18 on the owner's word: one list of all the art standing in the world today, with
+Astra remaking it one piece at a time and each piece checked off as it is done.
+
+**Who does what.** Astra makes the visuals: models, textures, animations, pictures. It writes
+no game code and cannot touch the game (it can save only in
+`F:\Projects\Project_Dawn_Source\astra\`). Claude writes each brief, checks each piece, ticks
+this list and, once the owner says yes, puts the piece in the game.
+
+**The three boxes**
+
+| Box | Means | Ticked by |
+|---|---|---|
+| **Made** | Astra has finished it and Claude has measured it and looked at it, in the game's engine where it can be | Claude |
+| **Liked** | The owner has seen it and said yes | The owner's word |
+| **In game** | It is in a build and the server knows its shape | Claude |
+
+A piece with notes goes back to Astra and keeps its place. Nothing waits for a Liked to go on to
+the next piece. Pieces go into the game in batches, because a changed shape needs a new zip and a
+server redeploy together.
+
+**What is there now**
+
+- **Stand-in**: a plain capsule or ball. Nothing has been made yet.
+- **Rough**: simple untextured shapes built by the game's own code.
+- **Textured**: a model with painted textures. It works, and can be made better.
+
+The order is the working order: roughest first, weighted by how early a new player meets it.
+
+## Progress: 1 of 67 made
+
+### First sight: the harbour and the first camps
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [ ] | [ ] |
+| 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [ ] | [ ] | [ ] |
+| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [ ] | [ ] | [ ] |
+| 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [ ] | [ ] | [ ] |
+| 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [ ] | [ ] | [ ] |
+| 6 | Lamp posts, wall lanterns and banner poles | Textured | [ ] | [ ] | [ ] |
+| 7 | Rowboats and the upturned beach boats | Textured / Rough | [ ] | [ ] | [ ] |
+| 8 | Signposts, the notice board and milestones | Rough | [ ] | [ ] | [ ] |
+| 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [ ] | [ ] | [ ] |
+
+### The creatures
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 10 | **Boar**: Wild Boar | Stand-in | [ ] | [ ] | [ ] |
+| 11 | **Bat**: Cave Bat, Bat | Stand-in | [ ] | [ ] | [ ] |
+| 12 | **Gnoll**: Raider and Brute | Stand-in | [ ] | [ ] | [ ] |
+| 13 | **Spider**: Giant Spider | Stand-in | [ ] | [ ] | [ ] |
+| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [ ] | [ ] | [ ] |
+| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [ ] | [ ] | [ ] |
+| 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [ ] | [ ] | [ ] |
+| 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [ ] | [ ] | [ ] |
+| 18 | **Bone Colossus** | Stand-in | [ ] | [ ] | [ ] |
+| 19 | **Rotfang**, the great wolf | Stand-in | [ ] | [ ] | [ ] |
+| 20 | **Sable the Dark**, the shadow bat | Stand-in | [ ] | [ ] | [ ] |
+| 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [ ] | [ ] | [ ] |
+| 22 | **The Ancient Crawler**, the old spider | Stand-in | [ ] | [ ] | [ ] |
+| 23 | **The Undying** | Stand-in | [ ] | [ ] | [ ] |
+
+### The people
+
+The owner's own Blender bodies decide the shapes, so each race is started with the owner.
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 24 | Thalia Mourne, the banker | Stand-in | [ ] | [ ] | [ ] |
+| 25 | Aldric the Guard | Stand-in | [ ] | [ ] | [ ] |
+| 26 | Hadrik, the smith | Stand-in | [ ] | [ ] | [ ] |
+| 27 | Sister Maelis | Stand-in | [ ] | [ ] | [ ] |
+| 28 | Brom, the shopkeeper | Stand-in | [ ] | [ ] | [ ] |
+| 29 | Elara, the stallkeeper | Stand-in | [ ] | [ ] | [ ] |
+| 30 | Bandit Scout | Stand-in | [ ] | [ ] | [ ] |
+| 31 | The Gnome: skin and face textures (its body and animations exist) | Untextured model | [ ] | [ ] | [ ] |
+| 32 | The other 15 playable races, one at a time | Stand-in | [ ] | [ ] | [ ] |
+
+### The camps
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 33 | The Bonepile | Rough | [ ] | [ ] | [ ] |
+| 34 | The Shallow Graves: markers, broken wall, lych gate | Rough | [ ] | [ ] | [ ] |
+| 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [ ] | [ ] | [ ] |
+| 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [ ] | [ ] | [ ] |
+| 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [ ] | [ ] | [ ] |
+| 38 | The Festering Mound | Rough | [ ] | [ ] | [ ] |
+| 39 | The Spider Copse: webs, cocoons, the Crawler's burrow | Rough | [ ] | [ ] | [ ] |
+| 40 | The gnoll war camp and Greth's tent | Rough | [ ] | [ ] | [ ] |
+
+### The landmarks
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 41 | The Broken Crypt | Rough | [ ] | [ ] | [ ] |
+| 42 | The Sunken Barrow: ward stones and the glowing door | Rough | [ ] | [ ] | [ ] |
+| 43 | The Ossuary | Rough | [ ] | [ ] | [ ] |
+| 44 | The Wraith Gate | Rough | [ ] | [ ] | [ ] |
+| 45 | The Greywood pass: old stones and braziers | Rough | [ ] | [ ] | [ ] |
+| 46 | The overlook's waystones | Rough | [ ] | [ ] | [ ] |
+| 47 | The three closed roads: rockslide, fallen trees, gnoll barricade | Rough | [ ] | [ ] | [ ] |
+| 48 | The beach: the wreck and the driftwood | Rough | [ ] | [ ] | [ ] |
+| 49 | The lookout tors and the Great Tor: stone textures (the climb stays as it is) | Rough | [ ] | [ ] | [ ] |
+| 50 | The Tarn Bridge and the Eastrun Bridge, in stone | Rough | [ ] | [ ] | [ ] |
+| 51 | The Barrow Bridge, covered timber | Rough | [ ] | [ ] | [ ] |
+
+### The Old Watch and the farms
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 52 | The Old Watch: tower, palisade, yard | Rough | [ ] | [ ] | [ ] |
+| 53 | The farms: barn, shed, fences, sheaves, scarecrow | Rough | [ ] | [ ] | [ ] |
+| 54 | The windmill | Rough | [ ] | [ ] | [ ] |
+
+### Coldrun
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 55 | The quay, the mole and the harbour light, the piers, the treadwheel crane | Textured | [ ] | [ ] | [ ] |
+| 56 | The counting house | Textured | [ ] | [ ] | [ ] |
+| 57 | The smithy and the fish hall | Textured | [ ] | [ ] | [ ] |
+| 58 | The market: cross, well, stalls, and the inn | Textured | [ ] | [ ] | [ ] |
+| 59 | The townhouses | Textured | [ ] | [ ] | [ ] |
+| 60 | The chapel and its yard, the watch house | Textured | [ ] | [ ] | [ ] |
+| 61 | The keep, the walls and the gates | Textured | [ ] | [ ] | [ ] |
+| 62 | The Stilts, the shipyard and its hull, the sawmill | Textured | [ ] | [ ] | [ ] |
+
+### Nature
+
+| # | Piece | Now | Made | Liked | In game |
+|---|---|---|---|---|---|
+| 63 | Trees: pine, broadleaf, dark and dead (24 models) | Model, plain colours | [ ] | [ ] | [ ] |
+| 64 | Boulders and crags (18 models) | Model, plain colours | [ ] | [ ] | [ ] |
+| 65 | Bushes, scrub and grass (25 models) | Model, plain colours | [ ] | [ ] | [ ] |
+| 66 | Bones and skeletons lying in the world (22 models) | Model, plain colours | [ ] | [ ] | [ ] |
+| 67 | Ground textures: grass, dry grass, forest floor, road, sand, rock, snow | Colours from a shader | [ ] | [ ] | [ ] |
+
+## Not on this list
+
+- **The sky and the water's surface** are drawn by shader code, which is Claude's work. The new
+  sky is waiting on the owner (`sky_and_solar_system.md`).
+- **Icons, window art, portraits, worn armour and held weapons** are not standing in the world. They are in
+  `art_assets_checklist.md`.
+- **The mining veins and crafting stations** were taken out of the world in September and come back
+  with online tradeskills.
+
+## The log
+
+One line a piece, newest last: what was made, what the check found, where the pictures are.
+- **1.** **The Abstention**, 2026-12-18, two versions. 32 m, mast 27 m, 21,962 triangles with the gangplank and mooring lines (budget 22,000), no holes. Checked: a simulated body walks from the pier to all three decks (version 1's gangplank was a 0.53 m step and could not be climbed); stood in Coldrun in the engine. Open for the build: the windows must follow the town's lamps (the file has them always lit), one rowboat at the middle pier must move, swimming under the keel is untried. Files: `Project_Dawn_Source/astra/merchant_ship/export_v2`; pictures: its `renders_v2` and `F:/Projects/terrain_sample_renders/merchant_ship_v2`.
+- **2, first version.** **Wolf**, 2026-12-18. 2,928 triangles, 35 bones, seven clips, six coats, 0.95 m at the shoulder. Motion checked and kept: planted feet slip 0.0 cm a frame in the walk and 2.1 cm at worst in the run, loops close, nothing under the ground. Not ticked: one eye's paint is torn, the fur tufts read as thorns, the nose is too big, the front legs are plain, some coats too bright. Version 2 is for the look only. Files: `Project_Dawn_Source/astra/wolf`.
