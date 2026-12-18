@@ -344,6 +344,10 @@ uniform push and the ambient light's re-make land together (the average includes
 
 ## 8. Not built
 
+- **Seen over Coldrun (2026-12-18, the deploy branch merged into this one):** renders before and after in
+  `F:\Projects\terrain_sample_renders\sky_coldrun`. Two faults there are older than this sky and not
+  fixed here: the town's lit windows are blown out to pure white at night, and a faint straight line
+  crosses the sea off the quay. On an almost moonless night the roofs are darker than before.
 - The server side of anything (section 5): nothing reads the sky yet.
 - The calendar's stale time scale in `world_calendar.md` ("24x real time"; the game runs 72x).
 - A second cloud layer, weather (rain, overcast), lightning, shooting stars, an aurora.
