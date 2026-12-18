@@ -53,6 +53,13 @@ const STARS := [
 	["the Ember", "", 95.0, -8.0, 0.9, Color(1.0, 0.6, 0.4)],
 	["the Lamp", "", 255.0, 12.0, 0.85, Color(0.85, 0.9, 1.0)],
 	["the Lonely", "", 340.0, 55.0, 0.7, Color(0.9, 0.95, 1.0)],
+
+	# The Keystone: the star the Wanderer stands beside at the Architect
+	# Alignment (world_calendar.md: Greenrise, every seven years, when every
+	# Architect site's calibration points to one configuration). It lies on
+	# the Wanderer's path, opposite the mid-Greenrise sun (ecliptic longitude
+	# ALIGNMENT_LON_DEG, 0.7 degrees south of it). Name and role: proposals.
+	["the Keystone", "", 207.66, -12.13, 0.8, Color(0.95, 0.88, 1.0)],
 ]
 
 # The band of faint stars across the sky (the "Iron Road", after Durrath's
@@ -85,6 +92,20 @@ const SUN_RADIUS_DEG := 1.6
 const MOON_RADIUS_DEG := 2.4
 const UMBRA_RADIUS_DEG := 3.4
 const WANDERER_YEARS := 7.0      # the planet's one lap of the sky: the Architect Alignment's seven years
+# The Architect Alignment: every seventh year (a year whose number is a
+# multiple of 7, counted from the clock's epoch until the epoch is decided)
+# at ALIGNMENT_DAY_OF_YEAR (Greenrise 15, midnight), the Wanderer stands
+# opposite the sun, at its brightest and highest at midnight, beside the
+# Keystone. ALIGNMENT_LON_DEG is the sun's opposite point that night.
+const ALIGNMENT_DAY_OF_YEAR := 74.0
+const ALIGNMENT_LON_DEG := 210.0
+# Ashmonth (world_calendar.md: "named for the ash-fall in agricultural
+# zones"; the same month as the Convergence Tide, when the Ashen Marches
+# intensify): ash in the air dulls the day and reddens the sun, the sunsets
+# and the moon, most at mid-month and fading over about three weeks either
+# side.
+const ASH_PEAK_DAY_OF_YEAR := 254.5  # Ashmonth 15
+const ASH_SPREAD_DAYS := 13.0
 const YEAR_DAYS := 360.0
 const MONTH_DAYS := 30.0
 # The months, from docs/concepts/world/world_calendar.md (canon).

@@ -4,7 +4,8 @@ extends SceneTree
 # (scripts/sky_ephemeris.gd), with when each falls in the game's calendar and
 # on your own wall clock (the sky runs on the wall clock, one game day to 20
 # real minutes, so an eclipse has a real date and time anyone can log in for),
-# how deep and how long it is, and whether it can be seen from the zone.
+# how deep and how long it is, and whether it can be seen from the zone; and
+# the Architect Alignment, when it falls in the span.
 #
 #   godot --headless --path . -s tools/sky_almanac.gd -- [real days ahead] [all]
 #
@@ -55,6 +56,16 @@ func _init() -> void:
 			else "below the horizon"
 		print("%-20s  %s   real %s   %s; %s; %s   (day=%d hour %.2f)" % [what, SkyEphemeris.game_date(e.peak), real,
 			depth, lasts, where, int(floorf(e.peak)), fposmod(e.peak, 1.0) * 24.0])
+	print("")
+	# The Architect Alignment, every seven game years (35 real days).
+	var align := SkyEphemeris.next_alignment(from)
+	while align < to:
+		var real_a := Time.get_datetime_string_from_unix_time(int(align * DAY_SECS) + bias_secs, true)
+		var up := SkyEphemeris.elevation_deg(SkyEphemeris.at(align).wanderer_dir)
+		print("%-20s  %s   real %s   the Wanderer beside the Keystone, %d degrees up   (day=%d hour %.2f)" % [
+			"Architect Alignment", SkyEphemeris.game_date(align), real_a, roundi(up),
+			int(floorf(align)), fposmod(align, 1.0) * 24.0])
+		align += SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS
 	print("")
 	print("%d eclipses in all; seen from the zone: %d of the sun (%d total), %d of the moon (%d total)." % [
 		all.size(), seen.sun, seen.sun_total, seen.moon, seen.moon_total])

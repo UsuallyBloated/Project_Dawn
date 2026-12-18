@@ -91,6 +91,11 @@ var moon_lit_fraction: float = 0.0
 var sun_cover: float = 0.0
 var moon_umbra: float = 0.0
 var moon_penumbra: float = 0.0
+# The Wanderer's brightness (a share of its brightest), the Architect
+# Alignment (0 to 1) and Ashmonth's ash in the air (0 to 1), from the clock.
+var wanderer_brightness: float = 1.0
+var alignment: float = 0.0
+var ash: float = 0.0
 var _star_basis := Basis.IDENTITY
 
 func _ready() -> void:
@@ -216,7 +221,7 @@ func get_time_string() -> String:
 func _apply(push_sky: bool = true) -> void:
 	_place_bodies()
 	var elev := rad_to_deg(asin(clampf(sun_dir.y, -1.0, 1.0)))
-	var row := _eclipse_row(_sky_row(elev))
+	var row := _eclipse_row(_ash_row(_sky_row(elev), elev))
 	# The light that still gets past the moon. A real eclipse hardly dims the
 	# day until the last sliver: the light falls with the uncovered area.
 	var sun_left := 1.0 - sun_cover
@@ -260,6 +265,9 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("eclipse_totality", smoothstep(0.9, 1.0, sun_cover))
 	m.set_shader_parameter("eclipse_dark", _eclipse_dark())
 	m.set_shader_parameter("wanderer_dir", wanderer_dir)
+	m.set_shader_parameter("wanderer_brightness", 1.8 * wanderer_brightness * (1.0 + 0.8 * alignment))
+	m.set_shader_parameter("alignment", alignment)
+	m.set_shader_parameter("ash", ash)
 	m.set_shader_parameter("star_basis", _star_basis.transposed())
 	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
 	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
@@ -296,10 +304,33 @@ func _place_bodies() -> void:
 	sun_cover = sky.sun_cover
 	moon_umbra = sky.moon_umbra
 	moon_penumbra = sky.moon_penumbra
+	wanderer_brightness = sky.wanderer_brightness
+	alignment = sky.alignment
+	ash = sky.ash
 
 # The share of the moon's light left by the world's shadow.
 func _moon_shadow_left() -> float:
 	return (1.0 - 0.35 * moon_penumbra) * (1.0 - 0.85 * moon_umbra)
+
+# A sky row under Ashmonth's ash: by day a dull ochre sky and a redder sun,
+# at sunset deeper reds; at night the haze is dark, so the ash shows only in
+# the moon's colour and the stars it hides.
+func _ash_row(row: Array, elev: float) -> Array:
+	if ash <= 0.001:
+		return row
+	var out := row.duplicate()
+	var lit := smoothstep(-10.0, 2.0, elev)       # 0 at night: the haze is not lit
+	var low := 1.0 - smoothstep(2.0, 18.0, elev)  # the sun near the horizon
+	var a := ash * lit
+	out[1] = (row[1] as Color).lerp(Color(0.52, 0.47, 0.38), a * 0.55)
+	var haze := Color(0.84, 0.66, 0.42).lerp(Color(0.78, 0.32, 0.18), low)
+	out[2] = (row[2] as Color).lerp(haze, a * 0.65)
+	out[3] = (row[3] as Color).lerp(Color(0.40, 0.34, 0.26), a * 0.4)
+	out[4] = (row[4] as Color).lerp(Color(1.0, 0.78, 0.46).lerp(Color(1.0, 0.34, 0.14), low), a * 0.7)
+	out[5] = row[5] * (1.0 + 0.4 * a)
+	out[7] = (row[7] as Color).lerp(Color(1.0, 0.62, 0.38), ash * 0.6)
+	out[8] = row[8] * (1.0 - 0.45 * ash)
+	return out
 
 # How far a sun eclipse has darkened the day: nothing until the sun is
 # nearly covered, then quickly to full.

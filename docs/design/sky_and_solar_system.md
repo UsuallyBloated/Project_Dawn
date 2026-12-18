@@ -87,7 +87,7 @@ What is in the sky:
    band:** a ridge of light along a great circle, clumped into star clouds and fine wisps,
    wider, brighter and gold toward its core on one side of the sky, pale and cool on the far
    side; wandering lanes of dust that hide the stars behind them, and a dark rift down the
-   middle near the core. All of it is noise in the shader, no texture. And **28 named stars from an authored list**, so a constellation is
+   middle near the core. All of it is noise in the shader, no texture. And **29 named stars from an authored list**, so a constellation is
    the same shape for every player and can be pointed at. The whole sky turns about a pole star
    that stands 40 degrees up over the north horizon, once a day, and slips a little each day
    against the sun, so the evening constellations change with the seasons.
@@ -145,6 +145,45 @@ moment (the clock paints from it), and searches it for eclipses.
 
 Renders and time-lapses: `F:\Projects\terrain_sample_renders\sky_eclipse`.
 
+## 3c. From the lore: Ashmonth, the Alignment, and the twilight band (added 2026-12-18)
+
+A sweep of the docs for anything that touches the sky gave two things worth drawing; the third is
+ordinary twilight, done properly.
+
+- **Ashmonth's ash.** The calendar names month 9 "for the ash-fall in agricultural zones". The ash
+  builds over the weeks before Ashmonth 15 and clears over the weeks after (a bell curve). By day the sky is a dull ochre and the light dusty;
+  the sunset goes deep orange; the moon is orange and dim with a warm halo; about half the faint
+  starlight is lost. (`ash_at` in `scripts/sky_ephemeris.gd`, `_ash_row` in `time_of_day.gd`, the
+  `ash` uniform.) The month is also the Convergence Tide's.
+- **The Architect Alignment.** The calendar has it every seventh Greenrise: "The Architect sites'
+  astronomical calibrations all point to the same configuration", and a way into the Vault opens
+  for 24 game hours (20 real minutes). The Wanderer's seven-year lap is now timed to it. At
+  midnight on Greenrise 15 the planet stands beside a new named star, **the Keystone**, at its
+  brightest, with a soft glow and a faint pale ring round the pair, 40 degrees up and next to the
+  galaxy's core. It builds and fades over a few game nights. (`alignment_at`, `next_alignment`.)
+  **Mine, not the lore's:** the Keystone, the ring, the 15th, and which year it falls in.
+- **The twilight band.** Opposite the sun just after sunset and before dawn, a band of pink with
+  the world's own shadow, blue-grey, rising under it (the Belt of Venus). In the starting zone the
+  mountains hide most of the shadow; it shows in the gaps and would show over open sea.
+
+`tools/sky_almanac.gd` lists the next Alignment with its real date. On the wall clock the next is
+Thursday 2027-01-07 at 17:40 local (day 1499474), and then one every 35 real days (seven five-day
+years). Ashmonth 15 comes round every five real days, next about 05:40 on 2026-12-21.
+
+**Left for the user, found in the same sweep:**
+
+- `revenant_territory.md`: at night the sky over the Marches "takes on a color that nearby zone
+  residents have learned to avoid looking at". The colour is never named. It wants per-zone skies.
+- `fae_mere.md`'s map: the mere's "reflection shows wrong sky". With `wrongness` built, the water
+  could reflect the Architects' stars under an ordinary sky.
+- "The sky was wrong" is never described on purpose; precession (section 4) is one answer.
+- Two facts that disagree: the Bonecourt map's (`09c_bonecourt.md`) "Stillmonth solstice" against the calendar's
+  Ironmonth solstice; and the Alignment (every seven years) against the Calibration State
+  (irregular, last about 400 years ago), which read as two different events and may be meant so.
+
+Renders: `F:\Projects\terrain_sample_renders\sky_lore`. The GPU cost was not measured again after
+this pass; it adds a few lines per pixel and no new noise.
+
 ## 4. The lore, and what the sky does with it
 
 What the lore already says, and how the prototype answers it. **Every name below is a proposal;
@@ -156,7 +195,8 @@ none is canon until the user says so.**
 | A 360-day year of twelve 30-day months; Solrath's Vigil on Ironmonth 15, "the solstice, the longest night"; Highsun "longest days"; Firstthaw "the light comes back" | `world_calendar.md` | The seasons tilt the sun's path to match. (The first build put the full moon on every 15th, so the Vigil always had one; the eclipses needed a month that is not a whole number of days, so a full moon on the Vigil is now a sometimes thing, about every third year: decision 3.) |
 | The Architects' notation: "astronomical alignment instructions ... calibrated to star positions that predate current star charts by an estimated three to five thousand years"; a scholar's "star maps that don't match any known constellation" | `six_fingered_builders.md`, `lore/characters.md` | Real skies do this: the pole wobbles round a 26,000-year circle (precession), so a chart four thousand years old shows a different pole star and constellations in different places. The Watchlight is today's pole star; in the Architects' sky it was not. |
 | "The sky was wrong": an astronomical anomaly visible to anyone, eighteen months long, during the Calibration State; matching entries in Dominion War records and the Kethara Hold Observatory's Year 407 CR log | `aelindra_sealed_archive.md`, `architects_master.md` | `wrongness`: during a Calibration State the stars stand where the Architects charted them. The pole star is wrong, the constellations shifted, the band of stars somewhere else; the sun and moon as usual. Anyone who knows the sky sees it at once; anyone who does not, does not. |
-| The Architect Alignment, Greenrise every seven years | `world_calendar.md` | The wanderer: a planet whose lap of the sky is seven years. The Alignment is the Greenrise it stands at a fixed point among the named stars. (Proposal: inside the Antlers, Erindra's spring constellation.) |
+| The Architect Alignment, Greenrise every seven years | `world_calendar.md` | The wanderer: a planet whose lap of the sky is seven years. The Alignment is the Greenrise midnight it stands beside a named star, the Keystone (section 3c; both are proposals). |
+| Ashmonth, "named for the ash-fall in agricultural zones", and the Convergence Tide of the same month | `world_calendar.md` | Ash in the air for about a month: ochre days, red sunsets, an orange moon, dimmer stars (section 3c). |
 | Observatories: the Starwatch Platform (Aelindra), the Crown of Stars, the Kethara Hold Observatory | `aelindra.md`, `maps/02_western_heartlands.md`, `maps/05_northern_industrial_belt.md` | With named stars, an observatory has something to point at. |
 | The four deities | the deity files | Proposed constellations: **the Wolf** (Solrath is "the sword that kills the wolf"), **the Spinner** (Aracheth, with two red eyes), **the Ledger** (Vethis, an open book), **the Antlers** (Erindra), and the band of stars as **the Iron Road** (Durrath's symbol, "a bare iron road receding to a horizon"). Bright stars: the Watchlight (the pole star), Fang, Heartroot, the Ember, the Lamp, the Lonely. |
 
@@ -208,7 +248,9 @@ uniform push and the ambient light's re-make land together (the average includes
    undead, a total eclipse for the Architects. Any rule that reads one is the server's (section 5).
 4. **The stars:** the proposed constellations and names, or others; how many named stars (the
    shader takes 32).
-5. **The wanderer and the seven-year Alignment.**
+5. **The wanderer and the seven-year Alignment** (section 3c): the Keystone's name, the ring, and
+   the date (Greenrise 15, in every seventh year counted from the clock's own epoch).
+5b. **Ashmonth's ash** (section 3c): keep it, and how strong.
 6. **"The sky is wrong" as precession** (the stars where the Architects charted them).
 7. **The calendar's epoch.** Which real moment is Firstthaw 1, Year 847. The server has no date
    yet (the weather design's decision 5 asks the same); with 20-minute days a year is five real

@@ -49,6 +49,10 @@ uniform vec3 band_axis = vec3(0.35, 0.55, 0.76);  // pole of the faint band of s
 uniform vec3 wanderer_dir = vec3(0.0, -1.0, 0.0);  // the planet, world space
 uniform vec3 wanderer_color : source_color = vec3(1.0, 0.72, 0.55);
 uniform float wanderer_brightness = 1.6;
+uniform float alignment = 0.0;          // the Architect Alignment, 0 to 1 (its midnight)
+// Ashmonth's ash in the air, 0 to 1: the colours it brings to the day come
+// from the clock's sky table; here it tints the moon.
+uniform float ash = 0.0;
 
 // Clouds.
 uniform float cloud_cover = 0.45;     // 0 clear to 1 overcast
@@ -289,6 +293,23 @@ void sky() {
 	float glow = pow(to_sun, 6.0) * 0.6 + pow(to_sun, 48.0) * 0.8;
 	glow += near_horizon * pow(to_sun, 4.0) * 0.35;
 	col += glow_color * glow * glow_strength;
+
+	// Twilight opposite the sun: the world's own shadow rising from the
+	// horizon as a blue-grey band, and above it a band of pink (on Earth,
+	// the Belt of Venus), there from just before sunset until the sky is
+	// dark, and the same at dawn.
+	float twilight = smoothstep(0.07, 0.0, sun_up) * smoothstep(-0.22, -0.07, sun_up);
+	if (twilight > 0.001 && up > -0.02 && up < 0.5) {
+		vec2 flat_d = normalize(d.xz + vec2(0.0001));
+		vec2 flat_s = normalize(sd.xz + vec2(0.0001));
+		float away = pow(max(-dot(flat_d, flat_s), 0.0), 1.2);
+		float shadow_top = 0.025 + clamp(-sun_up, 0.0, 0.2) * 1.0;
+		float in_shadow = smoothstep(shadow_top + 0.02, shadow_top - 0.01, up);
+		float belt = exp(-pow((up - shadow_top - 0.06) / 0.06, 2.0));
+		float k = twilight * away;
+		col = mix(col, col * 0.45 + vec3(0.12, 0.15, 0.27), in_shadow * k * 0.85);
+		col += vec3(0.90, 0.45, 0.55) * belt * k * 0.26 * (1.0 - in_shadow);
+	}
 	col *= sky_energy;
 
 	if (!AT_CUBEMAP_PASS) {
@@ -312,7 +333,16 @@ void sky() {
 		// The planet: a steady point, no twinkle, a little warmer than a star.
 		vec3 wd = normalize(wanderer_dir);
 		float wang = acos(clamp(dot(wd, d), -1.0, 1.0));
-		night += wanderer_color * smoothstep(0.0028, 0.0, wang) * wanderer_brightness * max(star_visibility, 0.15 * (1.0 - sky_energy));
+		float wvis = max(star_visibility, 0.15 * (1.0 - sky_energy));
+		night += wanderer_color * smoothstep(0.0028, 0.0, wang) * wanderer_brightness * wvis;
+		// At the Architect Alignment the Wanderer, beside the Keystone, burns
+		// with a soft glow, and a faint pale ring stands round the pair: the
+		// point every Architect site was built to look at.
+		if (alignment > 0.001) {
+			float halo = exp(-wang / 0.012) * 0.35;
+			float ring = exp(-pow((wang - 0.085) / 0.016, 2.0)) * 0.035;
+			night += vec3(0.85, 0.80, 1.0) * (halo + ring) * alignment * wvis;
+		}
 
 		// The moon: a sphere lit by the sun. The phase is not stored anywhere;
 		// it is how much of the lit half faces the viewer.
@@ -343,6 +373,8 @@ void sky() {
 			float pen = smoothstep(radians(penumbra_size_deg), ur, sh);
 			vec3 blood = vec3(0.62, 0.21, 0.09) * alb * lit * mix(0.28, 0.55, smoothstep(0.0, ur, sh));
 			moon_col = mix(moon_col * (1.0 - 0.55 * pen), blood, umbra);
+			// Ashmonth's ash dims the moon and turns it orange, most when it is low.
+			moon_col *= mix(vec3(1.0), vec3(0.50, 0.19, 0.05), ash * mix(0.93, 1.0, 1.0 - clamp(md.y * 3.0, 0.0, 1.0)));
 		}
 		// A soft halo when the moon is bright, mostly at night.
 		float moon_halo = exp(-mang / (mr * 1.6)) * 0.08 * star_visibility;
@@ -356,7 +388,7 @@ void sky() {
 		float silhouette = smoothstep(sr + mr + radians(2.0), sr + mr, near_sun);
 		col = col + night * above * (1.0 - moon_mask);
 		col = mix(col, col * mix(1.0, 0.08, silhouette) + moon_col, moon_mask * above);
-		col += moon_color * moon_halo * above;
+		col += moon_color * mix(vec3(1.0), vec3(0.75, 0.38, 0.16), ash) * moon_halo * above;
 
 		// The sun disc, under the clouds and behind the moon.
 		float sang = acos(clamp(dot(sd, d), -1.0, 1.0));

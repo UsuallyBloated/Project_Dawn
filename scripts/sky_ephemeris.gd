@@ -23,6 +23,14 @@ class Moment:
 	var wanderer_dir := Vector3.DOWN
 	# How much of the moon's face is lit, 0 new to 1 full.
 	var moon_lit_fraction := 0.0
+	# How bright the Wanderer is, as a share of its brightest: a planet
+	# shines most when it stands opposite the sun (nearest us, fully lit).
+	var wanderer_brightness := 1.0
+	# The Architect Alignment: 1 at its midnight, fading over a few days
+	# either side, 0 the rest of the seven years.
+	var alignment := 0.0
+	# Ashmonth's ash in the air, 0 to 1.
+	var ash := 0.0
 	# A sun eclipse: the share of the sun's disc behind the moon, 0 to 1.
 	var sun_cover := 0.0
 	# A moon eclipse: the share of the moon's disc inside the world's dark
@@ -38,8 +46,11 @@ static func at(days: float) -> Moment:
 	var s := Moment.new()
 	s.sun_local = _sun_local(days)
 	s.moon_local = _moon_local(days)
-	var wanderer_lon := TAU * days / (SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS) + 1.2
-	s.wanderer_local = SkyCatalogue.ecliptic_dir(wanderer_lon, deg_to_rad(1.5))
+	s.wanderer_local = _wanderer_local(days)
+	var opposition := 0.5 * (1.0 - s.sun_local.dot(s.wanderer_local))
+	s.wanderer_brightness = 0.35 + 0.65 * opposition * opposition
+	s.alignment = alignment_at(days)
+	s.ash = ash_at(days)
 
 	# The lit share of the moon from where it really stands against the sun.
 	s.moon_lit_fraction = 0.5 * (1.0 - s.sun_local.dot(s.moon_local))
@@ -75,6 +86,31 @@ static func _moon_local(days: float) -> Vector3:
 	var node := TAU * days / SkyCatalogue.MOON_NODE_DAYS
 	var moon_lat := deg_to_rad(SkyCatalogue.MOON_TILT_DEG) * sin(moon_lon - node)
 	return SkyCatalogue.ecliptic_dir(moon_lon, moon_lat)
+
+# The Wanderer: once round the sun's path in WANDERER_YEARS, timed so it
+# stands at ALIGNMENT_LON_DEG at every Architect Alignment, 1.5 degrees north
+# of the sun's path (0.8 degrees from the Keystone).
+static func _wanderer_local(days: float) -> Vector3:
+	var lap := SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS
+	var lon := deg_to_rad(SkyCatalogue.ALIGNMENT_LON_DEG) + TAU * (days - SkyCatalogue.ALIGNMENT_DAY_OF_YEAR) / lap
+	return SkyCatalogue.ecliptic_dir(lon, deg_to_rad(1.5))
+
+# The day number of the next Architect Alignment's midnight at or after `days`.
+static func next_alignment(days: float) -> float:
+	var lap := SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS
+	var k := ceilf((days - SkyCatalogue.ALIGNMENT_DAY_OF_YEAR) / lap)
+	return SkyCatalogue.ALIGNMENT_DAY_OF_YEAR + k * lap
+
+# 1 at an Alignment's midnight, fading over about three days either side.
+static func alignment_at(days: float) -> float:
+	var lap := SkyCatalogue.WANDERER_YEARS * SkyCatalogue.YEAR_DAYS
+	var off := fposmod(days - SkyCatalogue.ALIGNMENT_DAY_OF_YEAR + 0.5 * lap, lap) - 0.5 * lap
+	return exp(-off * off / 4.5)
+
+# Ashmonth's ash in the air at `days`, 0 to 1.
+static func ash_at(days: float) -> float:
+	var off := fposmod(days - SkyCatalogue.ASH_PEAK_DAY_OF_YEAR + 0.5 * SkyCatalogue.YEAR_DAYS, SkyCatalogue.YEAR_DAYS) - 0.5 * SkyCatalogue.YEAR_DAYS
+	return exp(-off * off / (2.0 * SkyCatalogue.ASH_SPREAD_DAYS * SkyCatalogue.ASH_SPREAD_DAYS))
 
 # The world's half shadow reaches past its dark shadow by the sun's width.
 static func penumbra_radius_deg() -> float:
