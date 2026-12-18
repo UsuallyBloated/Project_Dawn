@@ -147,7 +147,9 @@ Z-fighting at the corners of the houses". Built on `feat/coldrun-town`, local, n
 Rebuilt (byte-identical across two runs; 219,244 triangles, 4,837 solids), imported, obstacles
 re-exported to both worktrees: **48,389 prisms (33,649 walk, 36,008 sight), hash
 `3b903a5d6776`** (was `e0ef54aed177`), so this needs a server redeploy with the zip; no wire
-change, no migration, the minimum client unchanged. All 27 client checks against
+change, no migration. **The minimum client is 0.9.1 on both sides** (rule L4: a 0.9.0 build
+draws the crates where the server no longer stands them), test
+`the_compiled_minimum_is_above_the_first_coldrun_build`, the login test turning 0.9.0 away. All 27 client checks against
 `server-harbour`, `probe_town` and `probe_zone_world_loads`; server 586 unit and 226 world tests
 on the new obstacle file. Renders: `F:\Projects\terrain_sample_renders\coldrun_fixes_v7\`.
 Checklist section 5b (7 rows).

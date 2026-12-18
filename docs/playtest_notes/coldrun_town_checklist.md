@@ -8,7 +8,7 @@ town is **the Old Watch**, a tower and waystation. The newbie camps moved to Col
 hinterland. Wildlife keeps clear of both settlements.
 
 **Build prerequisite:** the server and the client move **together**. The minimum client is
-0.9.0, so the previous zip is refused at login, and a new zip on an old server would draw the
+0.9.1 (since the fixes of section 5b), so the previous zip is refused at login, and a new zip on an old server would draw the
 town where the server has open shore. Redeploy (with the `world.db` backup first) and send the
 zip in the same hour. No migration.
 
@@ -19,13 +19,13 @@ zip in the same hour. No migration.
 | Upper town | about -695, 745 to 900 | 15 m | Sister Maelis (chapel), Aldric (by the Charter Gate) |
 | The Old Watch | 0, 0 | 10 m | nobody serves here |
 
-Diagnostics: the boot line must read `build="<new sha>" min_client=0.9.0 dev_cmds=false` with
-the new terrain and obstacle hashes, and `wandering wildlife ... animals=82` by day.
+Diagnostics: the boot line must read `build="<new sha>" min_client=0.9.1 dev_cmds=false` with
+the new terrain hash and obstacles hash `3b903a5d6776`, and `wandering wildlife ... animals=82` by day.
 `/loc` and `/loc raw` for positions. The in-game console (backtick) for client errors.
 
 ## Setup
 - [ ] Redeploy the server (backup first) and send the new zip. notes:
-- [ ] Boot line read: build, `min_client=0.9.0`, `dev_cmds=false`, terrain and obstacle hashes, no migration error, `ledger check mismatches=0`. notes:
+- [ ] Boot line read: build, `min_client=0.9.1`, `dev_cmds=false`, terrain and obstacle hashes, no migration error, `ledger check mismatches=0`. notes:
 - [ ] **The previous zip tries to log in** → refused with the out-of-date line. notes:
 
 ## 1 — Arriving

@@ -36,7 +36,9 @@ extends RefCounted
 # the hosting branch's, for TLS and invites): a 0.7.0 build draws the town at
 # the crossroads and an open shore where the server stands Coldrun's walls and
 # quay, every NPC and the spawn.
-const CLIENT_VERSION := "0.9.0"
+# 0.9.1 with Coldrun's fixes (2026-12-17): a 0.9.0 build draws the crates and
+# barrels where the server no longer stands them.
+const CLIENT_VERSION := "0.9.1"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 
