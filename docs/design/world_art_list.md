@@ -34,7 +34,7 @@ The order is the working order: roughest first, weighted by how early a new play
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [ ] | [ ] |
+| 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [x] | [ ] |
 | 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [ ] | [ ] | [ ] |
 | 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [ ] | [ ] | [ ] |
 | 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [ ] | [ ] | [ ] |
@@ -151,5 +151,5 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 ## The log
 
 One line a piece, newest last: what was made, what the check found, where the pictures are.
-- **1.** **The Abstention**, 2026-12-18, two versions. 32 m, mast 27 m, 21,962 triangles with the gangplank and mooring lines (budget 22,000), no holes. Checked: a simulated body walks from the pier to all three decks (version 1's gangplank was a 0.53 m step and could not be climbed); stood in Coldrun in the engine. Open for the build: the windows must follow the town's lamps (the file has them always lit), one rowboat at the middle pier must move, swimming under the keel is untried. Files: `Project_Dawn_Source/astra/merchant_ship/export_v2`; pictures: its `renders_v2` and `F:/Projects/terrain_sample_renders/merchant_ship_v2`.
+- **1.** **The Abstention**, 2026-12-18, two versions. 32 m, mast 27 m, 21,962 triangles with the gangplank and mooring lines (budget 22,000), no holes. Checked: a simulated body walks from the pier to all three decks (version 1's gangplank was a 0.53 m step and could not be climbed); stood in Coldrun in the engine. Open for the build: the windows must follow the town's lamps (the file has them always lit), one rowboat at the middle pier must move, swimming under the keel is untried. Files: `Project_Dawn_Source/astra/merchant_ship/export_v2`; pictures: its `renders_v2` and `F:/Projects/terrain_sample_renders/merchant_ship_v2`. Liked by the owner the same day (the name and the gold "both great").
 - **2, first version.** **Wolf**, 2026-12-18. 2,928 triangles, 35 bones, seven clips, six coats, 0.95 m at the shoulder. Motion checked and kept: planted feet slip 0.0 cm a frame in the walk and 2.1 cm at worst in the run, loops close, nothing under the ground. Not ticked: one eye's paint is torn, the fur tufts read as thorns, the nose is too big, the front legs are plain, some coats too bright. Version 2 is for the look only. Files: `Project_Dawn_Source/astra/wolf`.
