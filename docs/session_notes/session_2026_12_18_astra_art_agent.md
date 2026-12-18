@@ -89,3 +89,13 @@ on this, one item at a time, checking them off as it goes." The list is
   and off again, and passes a diver under her keel. The walk search used to end over any deep water;
   it now ends only in it, so a pier is walked. No wire change, no migration.
   Obstacles 48,614 prisms, hash `46988ea7fbea`.
+- **Numbers 2 to 9, the same afternoon** (the list's log has each piece's counts, checks and files):
+  the wolf, the skeletons, the rats, the harbour props, the lamps and banners, the small boats, the
+  signs and the notice board, the loot bags and the fallen traveller. All measured by Claude and seen in the
+  engine; all made in `Project_Dawn_Source/astra/`, none in the game yet, none but the ship marked
+  Liked. Two emblems wait for the owner's word: the Compact's anchor in a ring of seven marks (two
+  of them outlines on the banners, for its two empty seats) and the Watch's tower.
+- **What a piece costs** at medium effort, of the five-hour allowance: an animated creature about 10%
+  and 4 to 6% for a second version; a set of props 4 to 7% and 1 to 5% for fixes. Thrifty briefs
+  (no frame sequences, few renders) cut the wolf's 31% to this.
+- Next: 10, the boar, once the allowance is back.
