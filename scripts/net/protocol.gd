@@ -38,7 +38,9 @@ extends RefCounted
 # quay, every NPC and the spawn.
 # 0.9.1 with Coldrun's fixes (2026-12-17): a 0.9.0 build draws the crates and
 # barrels where the server no longer stands them.
-const CLIENT_VERSION := "0.9.1"
+# 0.9.2 with The Abstention (2026-12-18): a 0.9.1 build draws open water where
+# the server stands her hull and decks.
+const CLIENT_VERSION := "0.9.2"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

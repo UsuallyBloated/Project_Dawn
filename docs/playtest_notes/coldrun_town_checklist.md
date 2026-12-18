@@ -74,6 +74,17 @@ the new terrain hash and obstacles hash `3b903a5d6776`, and `wandering wildlife 
 - [ ] **Look straight down at the cobbles** → round-cornered stones of different colours and sizes, mortar between, no stretched or streaked stones. notes:
 - [ ] **Frame rate in the market at noon** → about what it was before this build. notes:
 
+## 5c — The Abstention (the ship at the middle pier, 2026-12-18; needs client 0.9.2 and its server)
+- [ ] **Walk from the quay along the middle pier and up the gangplank, holding only forward** → aboard without a jump, no catch at the pier's edge or the rail. notes:
+- [ ] **Climb both stairs at the stern and the one at the bow, walk round each raised deck and come back down** → no wedge behind a stair, a mast or the cargo; nobody falls through. notes:
+- [ ] **Walk into the rails, the masts, the capstan, the cargo hatch and the small boat** → rails and masts stop you; the hatch is stepped onto. notes:
+- [ ] **Jump the rail into the basin, swim round her and dive under her keel** → her side stops you at the surface; along the bottom you pass under. No air pocket you cannot leave. notes:
+- [ ] **Swim between her and the pier, and between her stern and the quay** → room to pass, a way out at both ends. notes:
+- [ ] **Two seats: one aboard, one on the quay** → each sees the other standing at the right height on deck. notes:
+- [ ] **Look at her stern from the quay** → her name reads ABSTENTION, seven windows, two of them boarded. notes:
+- [ ] **At dusk and at dawn** → her windows and the two stern lanterns light and go dark with the town's. notes:
+- [ ] **Frame rate on the quay looking at her** → about what it was. notes:
+
 ## 6 — Regression
 - [ ] **Swim the bay, take a fall, ride the current of a river** → as before. notes:
 - [ ] **Trade, group, quest turn-in** → as before. notes:

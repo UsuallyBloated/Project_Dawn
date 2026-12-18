@@ -69,3 +69,23 @@ The four tests before it had used about a third of the five-hour allowance.
 - The user checks the ChatGPT training setting before project files go to Astra.
 - Whether to write the machine-wide rule that locks the panel's menu.
 - The first piece.
+
+## The world's art, piece by piece, and The Abstention
+
+The user: "Build a design dock that includes all the art currently in the world. Have astra work
+on this, one item at a time, checking them off as it goes." The list is
+`docs/design/world_art_list.md` (67 pieces, three boxes each: Made, Liked, In game).
+
+- **1, The Abstention**, a 32 m merchant ship of the Dockmasters' Compact, named by Claude from the
+  lore (the two empty seats whose votes count as abstentions). Version 1's gangplank could not
+  be walked up: the game takes a solid as a flat-topped column at its highest corner, so a sloped plank
+  was a 0.53 m step. Astra's own check missed it; `AGENTS.md` now has the rule. Version 2 liked.
+- **2, the wolf**, first version: the motion is kept, the look goes round again. The run used the last
+  of the five-hour allowance.
+- **The ship in the game** (`feat/abstention` in both repos, worktrees `Project_Dawn-ship` and
+  `server-ship`): `place_abstention.py` writes her as one more part of Coldrun; one rowboat moved
+  out of her berth; minimum client 0.9.2 on both sides; the server test
+  `the_abstention_is_boarded_from_the_quay_and_left_again` walks a body aboard, to both raised decks
+  and off again, and passes a diver under her keel. The walk search used to end over any deep water;
+  it now ends only in it, so a pier is walked. No wire change, no migration.
+  Obstacles 48,614 prisms, hash `46988ea7fbea`.

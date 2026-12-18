@@ -25,6 +25,10 @@ extends ZoneDressing
 # zone_readables.gd, both from ZoneLayout.READABLES.
 
 const MANIFEST_PATH := "res://assets/models/town/coldrun.json"
+# The Abstention, the merchant ship moored at the middle pier: one more part and
+# its stern lanterns, written by tools/blender/place_abstention.py from the art
+# agent's model.
+const SHIP_PATH := "res://assets/models/town/ship.json"
 const MODEL_DIR := "res://assets/models/town"
 const TEXTURE_DIR := "res://assets/textures/town"
 # The streets: stones laid in world space so the pattern never repeats (the
@@ -90,12 +94,18 @@ func _apply_night(night: float) -> void:
 # --- Coldrun ------------------------------------------------------------------
 
 # The manifest build_coldrun.py writes: the parts, the lights, the smoke, where
-# the town's people stand. Read once.
+# the town's people stand; the ship's part and lights are added to it. Read once.
 static func manifest() -> Dictionary:
 	if _manifest.is_empty():
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+		var ship: Variant = JSON.parse_string(FileAccess.get_file_as_string(SHIP_PATH))
 		if data is Dictionary:
 			_manifest = data
+			if ship is Dictionary:
+				(_manifest["parts"] as Array).append_array(ship["parts"])
+				(_manifest["lights"] as Array).append_array(ship["lights"])
+			else:
+				push_error("ZoneTown: cannot read %s" % SHIP_PATH)
 		else:
 			push_error("ZoneTown: cannot read %s" % MANIFEST_PATH)
 	return _manifest

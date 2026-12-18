@@ -278,8 +278,9 @@ def build_harbour():
     for (x, length, wid) in ((-872.0, 34.0, 4.2), (-830.0, 42.0, 5.0), (-790.0, 32.0, 4.2)):
         k.pier(b, at(x, QUAY_FACE), length, wid, QUAY_Z - 0.2, BASIN_Z)
     k.treadwheel_crane(b, at(-830.0, QUAY_FACE + 5.0, QUAY_Z))
+    # The middle pier's east side is The Abstention's berth (place_abstention.py).
     rng = random.Random(23)
-    for (x, y, yaw) in ((-866.5, -822, 2), (-866.3, -835, -4), (-836.5, -828, 3), (-823.6, -842, -2),
+    for (x, y, yaw) in ((-866.5, -822, 2), (-866.3, -835, -4), (-836.5, -828, 3), (-836.4, -843, -2),
                         (-784.5, -826, 6), (-795.4, -838, -5), (-850.0, -818, 85)):
         k.rowboat(b, at(x, y, 0.0, yaw), 5.4, 1.7, -0.12)
     h.cargo(b, at(-829.0, -830.0, QUAY_Z - 0.2), rng, 5, 1.2)
