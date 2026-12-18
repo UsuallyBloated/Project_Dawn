@@ -73,6 +73,15 @@ const CLOUD_WRAP_DAYS := 1000.0
 # only tools/shoot_zone.gd sets it today. A zone will set both as it loads.
 var marches_sky: float = 0.0
 var marches_focus := Vector3(0.0, 0.87, 0.5)  # toward the sky over the Convergence Point
+# Which of three proposed designs (the design doc, section 3d): 0 the battle
+# lines, 1 the marching stars, 2 the ash eye. And what each does to the whole
+# sky's zenith, horizon and ground and to the moonlight.
+var marches_design: int = 0
+const MARCHES_TINTS := [
+	[Color(0.040, 0.050, 0.022), Color(0.125, 0.135, 0.050), Color(0.028, 0.030, 0.016), Color(0.72, 0.80, 0.42)],
+	[Color(0.050, 0.014, 0.022), Color(0.150, 0.045, 0.045), Color(0.030, 0.014, 0.014), Color(0.85, 0.55, 0.50)],
+	[Color(0.040, 0.018, 0.044), Color(0.130, 0.075, 0.095), Color(0.028, 0.018, 0.026), Color(0.80, 0.62, 0.66)],
+]
 # The hours the calendar gives the Marches' night patrols (world_calendar.md:
 # out at 19, back at 5), and how long the sky takes to turn inside them.
 const MARCHES_FROM_HOUR := 19.0
@@ -257,7 +266,7 @@ func _apply(push_sky: bool = true) -> void:
 		_orient(_moon, moon_dir)
 		_moon.light_energy = 0.22 * moon_light * row[8]
 		_moon.light_color = Color(0.65, 0.72, 1.0).lerp(Color(0.85, 0.42, 0.30), moon_umbra) \
-				.lerp(Color(0.72, 0.80, 0.42), marches * 0.7)
+				.lerp(MARCHES_TINTS[marches_design][3], marches * 0.7)
 
 	# The haze takes the sky's horizon colour, so the far hills and the sky
 	# behind them always meet in one colour.
@@ -286,6 +295,7 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("ash", ash)
 	m.set_shader_parameter("marches", marches)
 	m.set_shader_parameter("marches_focus", marches_focus)
+	m.set_shader_parameter("marches_design", marches_design)
 	m.set_shader_parameter("star_basis", _star_basis.transposed())
 	var wrong := Basis(SkyCatalogue.ecliptic_pole(), deg_to_rad(-SkyCatalogue.ARCHITECT_PRECESSION_DEG))
 	m.set_shader_parameter("wrong_basis", wrong * _star_basis.transposed())
@@ -364,15 +374,15 @@ func marches_now() -> float:
 		night = smoothstep(MARCHES_TO_HOUR, MARCHES_TO_HOUR - MARCHES_TURN_HOURS, hour)
 	return marches_sky * night * lerpf(MARCHES_ORDINARY, 1.0, ash)
 
-# A sky row under the Marches' night: the whole sky goes a dark, sour green,
-# and the haze with it, so the ground and the far hills take the colour too.
+# A sky row under the Marches' night: the whole sky goes the design's colour,
+# and the haze with it, so the ground and the far hills take it too.
 func _marches_row(row: Array, strength: float) -> Array:
 	if strength <= 0.001:
 		return row
 	var out := row.duplicate()
-	out[1] = (row[1] as Color).lerp(Color(0.040, 0.050, 0.022), strength * 0.8)
-	out[2] = (row[2] as Color).lerp(Color(0.125, 0.135, 0.050), strength * 0.8)
-	out[3] = (row[3] as Color).lerp(Color(0.028, 0.030, 0.016), strength * 0.8)
+	out[1] = (row[1] as Color).lerp(MARCHES_TINTS[marches_design][0], strength * 0.8)
+	out[2] = (row[2] as Color).lerp(MARCHES_TINTS[marches_design][1], strength * 0.8)
+	out[3] = (row[3] as Color).lerp(MARCHES_TINTS[marches_design][2], strength * 0.8)
 	return out
 
 # How far a sun eclipse has darkened the day: nothing until the sun is

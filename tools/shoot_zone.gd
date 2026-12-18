@@ -16,7 +16,8 @@ extends SceneTree
 # day 14 is a full moon, day 0 a new one, day 314 the winter solstice),
 # wrong=<0..1> moves the stars toward the Architects' sky, fov=<deg> widens
 # the camera for sky shots, look=moon|sun|wanderer aims at that body.
-# marches=<0..1> gives this zone the Ashen Marches' night sky (19:00 to 05:00).
+# marches=<0..1> gives this zone the Ashen Marches' night sky (19:00 to 05:00);
+# design=<0..2> picks which: the battle lines, the marching stars, the ash eye.
 # lower=<deg> aims that far below the body, to get the ground into the picture.
 # sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
 # to <to hour> (past 24 runs into the next day), saving <name>_000.png on, for
@@ -44,6 +45,7 @@ const RACE_ARG := "race="
 const DAY_ARG := "day="      # the day number the sky shows (the moon's phase, the season)
 const WRONG_ARG := "wrong="  # 0 to 1: how far toward the Architects' sky the stars stand
 const MARCHES_ARG := "marches="  # 0 to 1: the Ashen Marches' night sky over this zone
+const DESIGN_ARG := "design="    # which of the Marches' three proposed skies
 const FOV_ARG := "fov="      # the camera's field of view in degrees (default 62)
 const LOOK_ARG := "look="    # moon, sun or planet: aim every shot at that body instead of its look-at
 const SWEEP_ARG := "sweep="  # <to hour>/<frames>: a time-lapse from the hour given
@@ -114,6 +116,7 @@ func _run() -> void:
 	var day := -1.0
 	var wrong := 0.0
 	var marches := 0.0
+	var design := 0
 	var fov := 62.0
 	var look_body := ""
 	var sweep_to := -1.0
@@ -133,6 +136,8 @@ func _run() -> void:
 			wrong = float(args[i].substr(WRONG_ARG.length()))
 		elif args[i].begins_with(MARCHES_ARG):
 			marches = float(args[i].substr(MARCHES_ARG.length()))
+		elif args[i].begins_with(DESIGN_ARG):
+			design = clampi(int(args[i].substr(DESIGN_ARG.length())), 0, 2)
 		elif args[i].begins_with(LOOK_ARG):
 			look_body = args[i].substr(LOOK_ARG.length())
 		elif args[i].begins_with(HOLD_ARG):
@@ -186,6 +191,7 @@ func _run() -> void:
 			clock.day_override = day
 			clock.wrongness = wrong
 			clock.marches_sky = marches
+			clock.marches_design = design
 		clock._find_world_nodes()
 		clock._apply()
 	# Night vision: the brightness and tint the game adds for the player's race.

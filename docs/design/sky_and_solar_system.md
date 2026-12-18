@@ -189,6 +189,11 @@ this pass; it adds a few lines per pixel and no new noise.
 
 The lore says the sky there "takes on a color that nearby zone residents have learned to avoid
 looking at for too long" and never says which. **The colour and the shapes below are proposals.**
+Three designs stand side by side for the user to pick from (`TimeOfDay.marches_design`, and
+`design=0..2` in `tools/shoot_zone.gd`); the two not picked come out of the shader. All three keep
+the same hours, and all are strongest in Ashmonth.
+
+### Design 0: the battle lines
 
 - **The colour: old brass gone sour**, a dark yellow-green nothing else in this sky uses (the ash is
   orange, the blood moon red, twilight pink). The whole sky, the haze and the moonlight on the ground
@@ -207,8 +212,36 @@ looking at for too long" and never says which. **The colour and the shapes below
   20:30, and is gone by 05:00. By day the sky is an ordinary one. It is strongest in Ashmonth, the month of
   the Convergence Tide, and at 80% the rest of the year (`MARCHES_ORDINARY`).
 
+### Design 1: the marching stars
+
+- **The colour: wine dark**, almost black, with a dull red smoke where the armies meet.
+- **The ordinary stars are gone.** In their place are ranks of lights, in regiments, each with a
+  brighter one before it for its standard. The Dominion's are ember orange and come from the east; the
+  Coalition's are cold blue and come from the west. They walk at each other all night and never arrive.
+- **Near the meeting point the ranks come apart**: they thin, and single lights flare and go out.
+- **The third army is not there at dusk.** Its lights come up in the south between 21:30 and 22:30:
+  colourless, in perfect ranks with nobody missing and no standard (the lore: no flags, no
+  insignia). They never move. They fade from 04:00.
+- **Every night is the same night.** The march starts over each noon, so the same regiments lose the
+  same lights at the same hour, as they have for three hundred years. Someone who watches twice
+  could notice.
+
+### Design 2: the ash eye
+
+- **The colour: an old bruise**, plum in the folds and a dull yellow on the ridges.
+- **Ashmonth's ash, drawn up into a storm** that covers the sky and turns slowly about the meeting
+  point on three arms, one for each army. Ordinary stars show in the rifts; the moon shows through it
+  and lights the ash round itself.
+- **Guns with no sound:** now and then the ash lights from inside for a moment, somewhere else each
+  time.
+- **The eye is clear, and the sky in it is the wrong one**: the stars stand where the Architects
+  charted them (section 4, `wrongness`), clean and blue and older than the war. It ties the survey
+  point to the Architects without a word of text.
+
+### All three
+
 How: `marches_sky` (0 to 1) and `marches_focus` on `TimeOfDay`, `marches_now` and `_marches_row`
-there, `battle_line` and `marches_sky()` in the shader. `marches_sky` is 0 and only the render tools
+there; `marches_sky()`, `marching_stars()` and `ash_eye()` in the shader. `marches_sky` is 0 and only the render tools
 set it: **the Marches zone is not built**, so no player sees this today, and the pictures show it over the
 starting zone (`tools/shoot_zone.gd ... marches=1`). When the zone exists it sets both as it
 loads, and `marches_focus` should follow where the player stands, so the hole hangs over the
@@ -217,9 +250,10 @@ Convergence Point from anywhere in the zone and is straight overhead at the site
 **Exploit lens:** drawn only. The lore also has the third army appear and the patrols widen at
 night; those are the server's, from its own clock, never from this.
 
-Cost, as in section 6 (1600x900, looking up, two runs each): 0.72 ms a frame with it off, 0.86 ms
-on. Off, the shader skips it. Renders and a time-lapse of one night:
-`F:\Projects\terrain_sample_renders\sky_marches`.
+Cost, as in section 6 (1600x900, looking up, two runs each on a quiet machine; one outlier of
+1.23 ms for the battle lines left out): 0.74 ms a frame with it off, 0.82 for the battle lines, 0.78 for
+the marching stars, 0.91 for the ash eye. Off, the shader skips it. Renders and a time-lapse of one
+night of each: `F:\Projects\terrain_sample_renders\sky_marches`.
 
 ## 4. The lore, and what the sky does with it
 
@@ -288,7 +322,8 @@ uniform push and the ambient light's re-make land together (the average includes
 5. **The wanderer and the seven-year Alignment** (section 3c): the Keystone's name, the ring, and
    the date (Greenrise 15, in every seventh year counted from the clock's own epoch).
 5b. **Ashmonth's ash** (section 3c): keep it, and how strong.
-5c. **The Marches' night** (section 3d): the colour, the three lines, the dark third one, the hole.
+5c. **The Marches' night** (section 3d): which of the three designs, or parts of them (the ash eye
+   with design 0's starless third line, for one).
 6. **"The sky is wrong" as precession** (the stars where the Architects charted them).
 7. **The calendar's epoch.** Which real moment is Firstthaw 1, Year 847. The server has no date
    yet (the weather design's decision 5 asks the same); with 20-minute days a year is five real

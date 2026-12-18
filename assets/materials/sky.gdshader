@@ -71,6 +71,9 @@ uniform mat3 wrong_basis = mat3(1.0);
 uniform float marches = 0.0;
 uniform vec3 marches_focus = vec3(0.0, 0.87, 0.5);  // toward the sky over the Convergence Point
 uniform float marches_time = 0.0;                   // game hours, wrapped: the lines creep on it
+// Which of the three proposed designs: 0 the battle lines, 1 the marching
+// stars, 2 the ash eye. The two not chosen come out when the user picks.
+uniform int marches_design = 0;
 
 float hash13(vec3 p) {
 	p = fract(p * 0.1031);
@@ -304,6 +307,134 @@ vec2 battle_line(vec2 p, vec2 dir, float seed, float push) {
 	return vec2(smoothstep(-0.02, 0.14, along) * front, stands);
 }
 
+// The sky flattened round the meeting point: x east, y south, in radians from it.
+vec2 marches_flat(vec3 d) {
+	vec3 f = normalize(marches_focus);
+	vec3 east = normalize(vec3(1.0, 0.0, 0.0) - f * f.x);
+	vec3 south = normalize(vec3(0.0, 0.0, 1.0) - f * f.z - east * east.z);
+	vec2 flat_p = vec2(dot(d, east), dot(d, south));
+	return flat_p / max(length(flat_p), 0.0001) * acos(clamp(dot(d, f), -1.0, 1.0));
+}
+
+// Game hours since noon. The battle starts over every day, so each night is
+// the same night, as it has been for three hundred years.
+float marches_night_hours() {
+	return mod(marches_time - 12.0, 24.0);
+}
+
+// Design 1, one army of stars: regiments in blocks, each a lattice of lights
+// with one brighter at its front, `advance` radians nearer the meeting point.
+// `order` is how well it keeps its ranks: 1 is perfect and loses nobody.
+// `spread` is how wide the army stands for its distance.
+vec3 star_army(vec2 p, vec2 dir, vec3 tint, float advance, float order, float spread, float seed, float px) {
+	float along = dot(p, dir);
+	if (along < -0.1) {
+		return vec3(0.0);
+	}
+	vec2 q = vec2(along + advance, dot(p, vec2(-dir.y, dir.x)));
+	const vec2 BLOCK = vec2(0.128, 0.186);   // a regiment and the gap round it
+	const vec2 FILE = vec2(0.0120, 0.0100);  // between ranks, between files
+	// Every other row of regiments stands half a block over, as they deployed.
+	float row = floor(q.x / BLOCK.x);
+	float shift = (mod(row, 2.0) - 0.5) * BLOCK.y * 0.5;
+	vec2 block = vec2(row, floor((q.y + shift) / BLOCK.y));
+	vec3 b = hash33(vec3(block, seed));
+	// A regiment stands where its middle stands, so none is cut in half.
+	vec2 middle = (block + 0.5) * BLOCK - vec2(advance, shift);
+	float clash = 1.0 - smoothstep(0.12, 0.50, middle.x);
+	if (middle.x < 0.06 || abs(middle.y) > middle.x * spread + 0.05 || b.x > mix(0.88, 1.0, order)) {
+		return vec3(0.0);
+	}
+	float rough = 1.0 - order;
+	vec2 in_block = vec2(q.x, q.y + shift) - (block + 0.5) * BLOCK - (b.yz - 0.5) * 0.014 * rough;
+	// The living armies' ranks stand a little askew, and bow.
+	float tilt = (b.y - 0.5) * 0.5 * rough;
+	in_block = mat2(vec2(cos(tilt), sin(tilt)), vec2(-sin(tilt), cos(tilt))) * in_block;
+	in_block.x -= in_block.y * in_block.y * (b.z - 0.5) * 8.0 * rough;
+	vec2 cell = floor(in_block / FILE);
+	vec2 half_size = vec2(2.0 + floor(b.z * 1.99 * rough + order), 4.0 + floor(b.y * 2.99 * rough + order));
+	float inside = step(abs(cell.x + 0.5), half_size.x) * step(abs(cell.y + 0.5), half_size.y);
+	// Near the meeting point the ranks come apart and the lights go out.
+	float loose = (0.32 + clash * 0.23) * rough;  // no further, or a light is cut by its cell's edge
+	vec3 id = vec3(cell + block * 31.0, seed + 5.0);
+	vec3 h = hash33(id);
+	float alive = step(h.z, mix(0.86 - 0.50 * clash, 1.0, order));
+	vec2 spot = (cell + 0.5 + (h.xy - 0.5) * loose) * FILE;
+	float size = max(0.0020, px * 1.1);
+	// Uneven as stars are; the third army's are all alike.
+	float bright = mix(0.35 + 2.2 * h.x * h.x * h.x, 0.62, order);
+	float light = smoothstep(size, size * 0.2, length(in_block - spot)) * bright * alive;
+	// Lights that flare once and are gone, in the clash only.
+	float beat = marches_night_hours() * 28.0 + h.y * 9.0;
+	float flare = step(0.97, hash13(vec3(id.xy, floor(beat)))) * sin(fract(beat) * PI) * clash * rough;
+	float from_middle = length(in_block - (cell + 0.5) * FILE);
+	light += flare * 3.0 * exp(-from_middle / 0.0016) * smoothstep(0.0049, 0.0020, from_middle);
+	// The standard: one brighter light before the front rank. The third has none:
+	// no flags, no insignia.
+	float banner = length(in_block + vec2((half_size.x + 1.2) * FILE.x, 0.0));
+	float standard = exp(-banner / 0.0020) * smoothstep(0.007, 0.002, banner) * 2.2 * rough * (1.0 - 0.7 * clash);
+	// The faintest haze round a regiment, so it reads as one body.
+	float glow = exp(-dot(in_block / vec2(0.026, 0.042), in_block / vec2(0.026, 0.042))) * mix(0.009, 0.003, order);
+	return tint * (light * inside + standard + glow);
+}
+
+// Design 1: the stars over the Marches have fallen in. xyz light, w how much
+// of the ordinary sky is gone.
+vec4 marching_stars(vec3 d, float px) {
+	vec2 p = marches_flat(d);
+	float away = length(p);
+	float hours = marches_night_hours();
+	// Both armies come on at a walk all night and never arrive.
+	float walk = hours * 0.055;
+	vec3 light = star_army(p, normalize(vec2(1.0, -0.12)), vec3(1.0, 0.24, 0.07), walk, 0.0, 0.95, 3.0, px);
+	light += star_army(p, normalize(vec2(-1.0, -0.12)), vec3(0.28, 0.50, 1.0), walk * 0.94, 0.0, 0.95, 19.0, px);
+	// The third is simply there after ten: it does not move, nobody in it is
+	// missing, and its lights have no colour.
+	float arrived = smoothstep(9.6, 10.6, hours) * smoothstep(17.0, 16.0, hours);
+	light += star_army(p, vec2(0.0, 1.0), vec3(0.80, 0.80, 0.76), 0.0, 1.0, 0.36, 41.0, px) * arrived;
+	// The smoke of it, where they meet.
+	float smoke = vnoise3(vec3(p * 7.0, hours * 0.5)) * 0.6 + vnoise3(vec3(p * 19.0, hours)) * 0.4;
+	light += vec3(0.075, 0.014, 0.014) * exp(-away * 4.5) * (0.3 + smoke);
+	return vec4(light, 1.0);
+}
+
+// Design 2: Ashmonth's ash, drawn up into a storm that turns about the meeting
+// point on three arms. xyz its colour, w how much it covers; nothing covers
+// the eye, and what shows through the eye is the Architects' sky.
+vec4 ash_eye(vec3 d) {
+	vec2 p = marches_flat(d);
+	float r = max(length(p), 0.0001);
+	float hours = marches_night_hours();
+	float lr = log(r + 0.05);
+	float turn = 2.3 * lr + hours * 0.22;
+	vec2 u = p / r;
+	vec2 a = vec2(u.x * cos(turn) - u.y * sin(turn), u.x * sin(turn) + u.y * cos(turn));
+	// Noise in the storm's own frame, so every streak lies along an arm.
+	float big = fbm3(vec3(a * 1.5, lr * 2.6 + 4.0));
+	float fine = fbm3(vec3(a * 4.5, lr * 11.0 - hours * 0.15));
+	float arms = 0.5 + 0.5 * (4.0 * a.x * a.x * a.x - 3.0 * a.x);  // cos of three times the angle
+	float body = big * 0.85 + fine * 0.45 + arms * 0.30;
+	float eye_edge = 0.20 + 0.05 * (fine - 0.5);
+	float wall = smoothstep(eye_edge, eye_edge + 0.05, r);
+	float cover = wall * smoothstep(0.42, 0.78, body + 0.35 * exp(-r * 2.0));
+	// Plum in the folds, the yellow of an old bruise on the ridges and round the eye.
+	float ridge = smoothstep(0.62, 1.10, body);
+	vec3 c = mix(vec3(0.005, 0.002, 0.007), vec3(0.034, 0.009, 0.036), smoothstep(0.35, 0.80, body));
+	c = mix(c, vec3(0.088, 0.054, 0.018), ridge * (0.35 + 0.65 * exp(-r * 1.3)));
+	c += vec3(0.17, 0.125, 0.06) * exp(-(r - eye_edge) / 0.035) * wall * (0.2 + 1.2 * fine * fine);
+	// Guns with no sound: the ash lit from inside, a moment at a time.
+	float beat = hours * 34.0;
+	vec2 at = floor(p * 2.2);
+	vec3 h = hash33(vec3(at, floor(beat)));
+	vec2 spot = (at + 0.25 + 0.5 * h.xy) / 2.2;
+	// Each stays inside its own square of sky, faded out before the edge.
+	vec2 edge = 0.5 - abs(fract(p * 2.2) - 0.5);
+	float gun = step(0.90, h.z) * exp(-fract(beat) * 4.0) * exp(-length(p - spot) / 0.09)
+		* smoothstep(0.0, 0.22, edge.x) * smoothstep(0.0, 0.22, edge.y);
+	c += vec3(0.30, 0.17, 0.20) * gun * smoothstep(0.3, 0.9, body);
+	return vec4(c, cover);
+}
+
 // The sky over the Marches. xyz is the light it adds; w is how much of the
 // sky behind it is gone. The Dominion's line (from the east) and the
 // Coalition's (from the west) are the same old-brass green. The third army's,
@@ -311,12 +442,8 @@ vec2 battle_line(vec2 p, vec2 dir, float seed, float push) {
 // only by a thin edge of violet.
 vec4 marches_sky(vec3 d) {
 	vec3 f = normalize(marches_focus);
-	// East and south as they lie on the sky at the meeting point.
-	vec3 east = normalize(vec3(1.0, 0.0, 0.0) - f * f.x);
-	vec3 south = normalize(vec3(0.0, 0.0, 1.0) - f * f.z - east * east.z);
-	float away = acos(clamp(dot(d, f), -1.0, 1.0));
-	vec2 flat_p = vec2(dot(d, east), dot(d, south));
-	vec2 p = flat_p / max(length(flat_p), 0.0001) * away;
+	vec2 p = marches_flat(d);
+	float away = length(p);
 
 	// The two lines push at each other through the night and neither gains.
 	// The west line is mirrored, so both keep their front to the south.
@@ -420,11 +547,24 @@ void sky() {
 		// The Marches' night: the battle lines, over the stars and the planet
 		// and under the moon, sinking into the haze at the horizon.
 		if (marches > 0.001 && up > -0.02) {
-			vec4 line_sky = marches_sky(d);
+			vec4 line_sky = vec4(0.0);
+			if (marches_design == 0) {
+				line_sky = marches_sky(d);
+			} else if (marches_design == 1) {
+				line_sky = marching_stars(d, px);
+			} else {
+				// Through the eye of the storm stands the Architects' sky.
+				float in_eye = smoothstep(0.30, 0.22, length(marches_flat(d)));
+				if (in_eye > 0.0) {
+					line_sky.rgb = (star_sky(wrong_local, px) * 1.5 + named(wrong_local, px)) * vec3(0.86, 0.95, 1.2) * in_eye;
+					line_sky.rgb += vec3(0.002, 0.006, 0.016) * in_eye;
+					line_sky.w = in_eye;
+				}
+			}
 			float shown = marches * smoothstep(-0.02, 0.16, up);
 			float taken = line_sky.w * min(shown * 1.25, 1.0);
 			night = night * (1.0 - taken) + line_sky.rgb * shown;
-			col *= 1.0 - 0.9 * taken;
+			col *= 1.0 - (marches_design == 1 ? 0.35 : 0.9) * taken;
 		}
 
 		// The moon: a sphere lit by the sun. The phase is not stored anywhere;
@@ -502,7 +642,16 @@ void sky() {
 			// No cloud crosses the Marches' meeting point.
 			float from_focus = length(d - normalize(marches_focus));
 			fade *= 1.0 - marches * smoothstep(0.30, 0.06, from_focus);
+			// Under the ash eye, and among the marching stars, there are none.
+			fade *= marches_design == 0 ? 1.0 : 1.0 - marches;
 			col = mix(col, lit_col, c * fade * 0.92);
+		}
+		// The ash storm is nearer than everything: it goes over the moon, which
+		// shows through the thin places and lights the ash round itself.
+		if (marches > 0.001 && marches_design == 2 && up > -0.02) {
+			vec4 storm = ash_eye(d);
+			vec3 ash_col = storm.rgb + vec3(0.15, 0.070, 0.032) * moon_brightness * exp(-mang / 0.17);
+			col = mix(col, ash_col, storm.w * min(marches * 1.25, 1.0) * smoothstep(-0.02, 0.10, up) * mix(1.0, 0.50, moon_mask));
 		}
 	}
 
