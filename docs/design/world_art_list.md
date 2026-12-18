@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 2 of 67 made
+## Progress: 3 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -36,7 +36,7 @@ The order is the working order: roughest first, weighted by how early a new play
 |---|---|---|---|---|---|
 | 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [x] | [ ] |
 | 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [ ] | [ ] |
-| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [ ] | [ ] | [ ] |
+| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [ ] | [ ] |
 | 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [ ] | [ ] | [ ] |
 | 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [ ] | [ ] | [ ] |
 | 6 | Lamp posts, wall lanterns and banner poles | Textured | [ ] | [ ] | [ ] |
@@ -154,3 +154,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **1.** **The Abstention**, 2026-12-18, two versions. 32 m, mast 27 m, 21,962 triangles with the gangplank and mooring lines (budget 22,000), no holes. Checked: a simulated body walks from the pier to all three decks (version 1's gangplank was a 0.53 m step and could not be climbed); stood in Coldrun in the engine. Open for the build: the windows must follow the town's lamps (the file has them always lit), one rowboat at the middle pier must move, swimming under the keel is untried. Files: `Project_Dawn_Source/astra/merchant_ship/export_v2`; pictures: its `renders_v2` and `F:/Projects/terrain_sample_renders/merchant_ship_v2`. Liked by the owner the same day (the name and the gold "both great"). Built into the game the same day on `feat/abstention` in both repos (`tools/blender/place_abstention.py`: moored at the middle pier, 236 solids, windows and stern lanterns on the town's clock, client 0.9.2); In game is ticked when a build carrying her is out.
 - **2, first version.** **Wolf**, 2026-12-18. 2,928 triangles, 35 bones, seven clips, six coats, 0.95 m at the shoulder. Motion checked and kept: planted feet slip 0.0 cm a frame in the walk and 2.1 cm at worst in the run, loops close, nothing under the ground. Not ticked: one eye's paint is torn, the fur tufts read as thorns, the nose is too big, the front legs are plain, some coats too bright. Version 2 is for the look only. Files: `Project_Dawn_Source/astra/wolf`.
 - **2.** **Wolf, second version**, 2026-12-18. The look reworked, the motion unchanged: both eyes whole, the thorns gone, a smaller nose, a straight mouth, shaped legs, duller coats. 3,100 triangles (budget 3,200), 35 bones, seven clips. Checked: nothing under the ground, no slip in the walk, 2.1 cm at worst in the run (one hind foot, one frame), loops close, seen in the engine. Could still be better: the ruff is modest and the eyes are round and staring. Files: `Project_Dawn_Source/astra/wolf/export_v2`; pictures: its `renders_v2`.
+- **3.** **Skeleton**, 2026-12-18, two versions. One rig (27 bones), three dressings: Decrepit 3,608 triangles, claws; Rotting 4,600, short sword; Champion 4,464, armour and longsword (budget 4,800). Seven clips: idle, walk (1.8 m/s), run (2.5 m/s), claw, sword chop, hit, death. Checked: a planted foot does not slide, nothing under the ground, loops close, seen in the engine; that the blade clears the body is Astra's measurement, not repeated. Version 1's goggle eye sockets, red flesh pads, wooden-looking sword and bright cloth were sent back and fixed. Could still be better: the rotting shirt hangs a little stiffly. Files: `Project_Dawn_Source/astra/skeleton/export_v2`; pictures: its `renders_v2`.
