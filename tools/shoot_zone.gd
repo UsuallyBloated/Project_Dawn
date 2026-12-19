@@ -169,6 +169,10 @@ func _run() -> void:
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
 		for i in SETTLE_FRAMES:
 			await process_frame
+		# The undergrowth round the camera grows a slice a frame.
+		var grass := world.get_node_or_null("Grass") as ZoneGrass
+		while grass != null and not grass.settled():
+			await process_frame
 		var image := root.get_texture().get_image()
 		var path := out_dir.path_join(shot_name + ".png")
 		image.save_png(path)

@@ -7,13 +7,37 @@ extends RefCounted
 # draws the meshes; the obstacle bake reads the solids. Each is loaded once and
 # kept.
 #
-# A model's mesh is drawn with LowPoly's shared material (set on the drawing
-# node), so its vertex colours read as the placeholder palette and a planted
-# thing's tint still applies.
+# Two makes of model. A painted one (Astra's, tools/install_scenery_models.py)
+# holds a mesh per level of detail, named near, mid and far, and each surface
+# is dressed here by its material's name: bark, leaves, far or rock. One of the
+# older make holds a single mesh and is drawn with LowPoly's shared material
+# (set on the drawing node), its vertex colours being its colours.
 
 const ROOT := "res://assets/models/scenery"
 
+const PICTURES := "res://assets/textures/scenery"
+const FOLIAGE := preload("res://assets/materials/foliage.gdshader")
+const BARK := preload("res://assets/materials/bark.gdshader")
+const ROCK := preload("res://assets/materials/rock.gdshader")
+
+# The picture each part of a model wears, and foliage.gdshader's knobs for its
+# leaves: how far they move in a gust (metres), how bright they are drawn.
+const SHEETS := {
+	"pine": {"bark": "pine_bark", "leaves": "pine_leaves", "far": "trees_far", "wind": {"lean": 0.16, "flutter": 0.035}},
+	"broadleaf": {"bark": "broadleaf_bark", "leaves": "broadleaf_leaves", "far": "trees_far", "wind": {"lean": 0.22, "flutter": 0.06}},
+	"dark_tree": {"bark": "dark_tree_bark", "leaves": "dark_tree_leaves", "far": "old_trees_far", "wind": {"lean": 0.14, "flutter": 0.04}},
+	"dead_tree": {"bark": "dead_tree_bark", "leaves": "dark_tree_leaves", "far": "old_trees_far", "wind": {"lean": 0.1, "flutter": 0.02}},
+	"boulder": {"rock": "rock_color"},
+	"crag": {"rock": "rock_color"},
+	"bush": {"leaves": "undergrowth", "wind": {"lean": 0.08, "flutter": 0.03}},
+	"scrub": {"leaves": "undergrowth", "wind": {"lean": 0.04, "flutter": 0.015}},
+	"fern": {"leaves": "undergrowth", "wind": {"lean": 0.08, "flutter": 0.03}},
+	"mushrooms": {"leaves": "undergrowth", "wind": {"lean": 0.0, "flutter": 0.0}},
+	"grass": {"leaves": "undergrowth", "wind": {"lean": 0.14, "flutter": 0.03, "brightness": 1.2, "foot": 0.22}},
+}
+
 static var _meshes: Dictionary = {}
+static var _materials: Dictionary = {}
 static var _volumes: Dictionary = {}
 static var _bounds: Dictionary = {}
 
@@ -22,31 +46,102 @@ static func path(model: String, variant: int, extension: String) -> String:
 	return "%s/%s/%s_%d%s" % [ROOT, model, model, variant, extension]
 
 
-# The variant's mesh, or null (with an error) when its .glb is missing.
-static func mesh(model: String, variant: int) -> Mesh:
+# The variant's mesh at a level of detail, or null when its .glb is missing
+# (with an error) or has no such level. A model of the older make answers with
+# its one mesh whatever the level asked for, and `painted` says which it is.
+static func mesh(model: String, variant: int, level := "near") -> Mesh:
+	return _levels(model, variant).get(level if painted(model, variant) else "", null)
+
+
+# Whether a variant is of the painted make: its surfaces carry their own
+# materials and its vertex colours are not its colours.
+static func painted(model: String, variant: int) -> bool:
+	return _levels(model, variant).has("near")
+
+
+static func has_level(model: String, variant: int, level: String) -> bool:
+	return _levels(model, variant).has(level)
+
+
+# The variant's meshes by level ("" for the one mesh of an older model).
+static func _levels(model: String, variant: int) -> Dictionary:
 	var key := "%s_%d" % [model, variant]
 	if not _meshes.has(key):
-		_meshes[key] = _load_mesh(path(model, variant, ".glb"))
+		_meshes[key] = _load_levels(path(model, variant, ".glb"))
 	return _meshes[key]
 
 
-static func _load_mesh(glb: String) -> Mesh:
+static func _load_levels(glb: String) -> Dictionary:
 	var packed := load(glb) as PackedScene
 	if packed == null:
 		push_error("SceneryModels: cannot load %s" % glb)
-		return null
+		return {}
 	var root := packed.instantiate()
-	var found: Mesh = null
+	var found := {}
 	var stack: Array[Node] = [root]
-	while not stack.is_empty() and found == null:
+	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		if n is MeshInstance3D:
-			found = (n as MeshInstance3D).mesh
+			var level := String(n.name)
+			if level in ["near", "mid", "far"]:
+				found[level] = (n as MeshInstance3D).mesh
+			elif not found.has(""):
+				found[""] = (n as MeshInstance3D).mesh
 		stack.append_array(n.get_children())
 	root.free()
-	if found == null:
+	if found.is_empty():
 		push_error("SceneryModels: %s holds no mesh" % glb)
 	return found
+
+
+# A painted variant's level ready to draw over a stretch of distance (metres
+# from the camera): its mesh with every surface dressed. Kept, so every square
+# of the zone shares it. `shadow` is the stretch over which it throws one.
+static func dressed(model: String, variant: int, level: String, from: float, to: float, shadow: Vector2) -> Mesh:
+	var key := "%s_%d:%s:%d:%d" % [model, variant, level, int(from), int(to)]
+	if not _meshes.has(key):
+		var bare := mesh(model, variant, level)
+		var out := bare.duplicate() as ArrayMesh
+		for s in out.get_surface_count():
+			var bare_material := bare.surface_get_material(s)
+			var part := bare_material.resource_name if bare_material != null else ""
+			out.surface_set_material(s, _material(model, part, from, to, shadow))
+		_meshes[key] = out
+	return _meshes[key]
+
+
+# The material a model's part wears. Which sheet a model's leaves are on, and
+# how it moves in the wind, are SHEETS'.
+static func _material(model: String, part: String, from: float, to: float, shadow: Vector2) -> ShaderMaterial:
+	var sheet: Dictionary = SHEETS.get(model, {})
+	var picture: String = sheet.get(part, "")
+	var key := "%s:%s:%d:%d" % [picture, part, int(from), int(to)]
+	if _materials.has(key):
+		return _materials[key]
+	var m := ShaderMaterial.new()
+	match part:
+		"bark":
+			m.shader = BARK
+		"rock":
+			m.shader = ROCK
+		_:
+			m.shader = FOLIAGE
+	if picture == "":
+		push_error("SceneryModels: %s has a part called '%s' with no picture" % [model, part])
+	else:
+		m.set_shader_parameter("picture", load("%s/%s.png" % [PICTURES, picture]))
+		var bumps := "%s/%s_normal.png" % [PICTURES, picture.trim_suffix("_color")]
+		if part in ["bark", "rock"] and ResourceLoader.exists(bumps):
+			m.set_shader_parameter("bumps", load(bumps))
+	for knob in sheet.get("wind", {}):
+		if part in ["leaves", "far"]:
+			m.set_shader_parameter(knob, sheet["wind"][knob])
+	m.set_shader_parameter("lod_from", from)
+	m.set_shader_parameter("lod_to", to)
+	m.set_shader_parameter("shadow_from", shadow.x)
+	m.set_shader_parameter("shadow_to", shadow.y)
+	_materials[key] = m
+	return m
 
 
 # The variant's solids as LowPoly.volumes() gives them: one entry per piece,
