@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 24 of 67 made
+## Progress: 27 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -59,9 +59,9 @@ The order is the working order: roughest first, weighted by how early a new play
 | 18 | **Bone Colossus** | Stand-in | [x] | [x] | [ ] |
 | 19 | **Rotfang**, the great wolf | Stand-in | [x] | [x] | [ ] |
 | 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [x] | [ ] |
-| 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [ ] | [ ] | [ ] |
-| 22 | **The Ancient Crawler**, the old spider | Stand-in | [ ] | [ ] | [ ] |
-| 23 | **The Undying** | Stand-in | [ ] | [ ] | [ ] |
+| 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [x] | [ ] | [ ] |
+| 22 | **The Ancient Crawler**, the old spider | Stand-in | [x] | [ ] | [ ] |
+| 23 | **The Undying** | Stand-in | [x] | [ ] | [ ] |
 
 ### The people
 

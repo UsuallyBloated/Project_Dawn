@@ -6403,7 +6403,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   handled by Astra")*. Codex (the ChatGPT extension) with GPT-6.3-Astra, under `AGENTS.md` and a
   sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. The pieces
   are worked through and ticked in `docs/design/world_art_list.md` (67; **1 to 20 made and liked by
-  2026-12-19**). Session notes `session_2026_12_18_astra_art_agent.md` and
+  2026-12-19, 21 to 23 made that day**). Session notes `session_2026_12_18_astra_art_agent.md` and
   `session_2026_12_19_landscape.md`. **Open (user):** whether to lock the panel's permission menu
   machine-wide.
   **The Abstention and the bag fix PUSHED AND EXPORTED 2026-12-19 (user: "Please push then
@@ -6446,8 +6446,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   is drawn as Astra's model instead of the capsule (`data/creature_models.gd`), walking and running by
   its body's speed, biting, flinching and dying on the server's own messages; the body to loot is the
   creature as it fell; a click anywhere on a creature picks it; the target ring, under the ground
-  since it was made, shows; thin bodies cast whole shadows. Three borrow a model until their own is
-  made (the Ancient Crawler, The Undying, Greth). No server, wire or minimum client change. Forty in
+  since it was made, shows; thin bodies cast whole shadows. Astra made the last three the same day:
+  Greth Bonecrusher, the Ancient Crawler and The Undying, each its own model. No server, wire or minimum client change. Forty in
   view cost about 1 ms a frame. Closes "per-creature models" for mobs; a player's corpse is still a
   capsule.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial

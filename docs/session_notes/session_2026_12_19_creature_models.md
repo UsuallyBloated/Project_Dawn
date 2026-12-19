@@ -9,9 +9,8 @@ Pictures: `F:\Projects\terrain_sample_renders\creatures\` (`zone\` is them in pl
 ## What exists
 
 - **Every mob, named mob and pet the server sends wears Astra's model** in place of the capsule,
-  except the Bandit Scout (one of the people, not made yet). 23 models, 28 pictures, 41 names:
-  `data/creature_models.gd` says which model, picture, size and tint each name wears. Three borrow
-  until their own are made: the Ancient Crawler (spider), The Undying (barrow zombie), Greth (brute).
+  except the Bandit Scout (one of the people, not made yet). 26 models, 31 pictures, 41 names:
+  `data/creature_models.gd` says which model, picture, size and tint each name wears.
 - **`scripts/creature_model.gd`** plays the clips. Standing, walking and running come from how fast
   the body moves over the ground; a blow given, a blow taken and a death come from the server's own
   hit, miss, evade and death messages. Nothing new is sent and nothing here moves a body.
@@ -23,6 +22,15 @@ Pictures: `F:\Projects\terrain_sample_renders\creatures\` (`zone\` is them in pl
   dots; the sun's width for shadows went from 0.5 to 0.05 degrees and the drawn sun is the same size.
 - **Tools**: `install_creature_models.py`, `shot_creatures.gd`, `probe_creature_models.gd` (35 checks;
   it fails when the server gains a mob with no model).
+
+## The last three creatures
+
+Astra, two rounds each, about 7% of the week's allowance in all (72 to about 79%):
+- **Greth Bonecrusher** (`astra/greth/export_v2`): 2.45 m, an old scarred chief with his two-handed war axe.
+- **The Ancient Crawler** (`astra/crawler/export_v2`): 3.8 m across, a cracked shell like bark, one leg a
+  healed stump, onto its back in death.
+- **The Undying** (`astra/undying/export_v2`): the barrow "was dug to HOLD something" (Aldric), so a huge
+  thing healed wrong, with the iron collar, ward spikes and broken chain still on it, and the Cursed Femur.
 
 ## Cost and checks
 
