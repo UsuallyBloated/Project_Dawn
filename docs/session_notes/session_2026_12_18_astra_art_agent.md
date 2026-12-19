@@ -99,3 +99,18 @@ on this, one item at a time, checking them off as it goes." The list is
   and 4 to 6% for a second version; a set of props 4 to 7% and 1 to 5% for fixes. Thrifty briefs
   (no frame sequences, few renders) cut the wolf's 31% to this.
 - Next: 10, the boar, once the allowance is back.
+
+## The evening: pieces 10 to 14
+
+Made and ticked: the boar (10), the bat (11), the gnolls (12) and the giant spider (13). Each was measured here from its
+export (triangles, bones, planted feet, the lowest point and the seam of every clip, and how far any skin stretches) and
+looked at in Godot. What went back once: the boar's legs (painted like a leopard), the bat's shoulders (ending beside the
+body), the gnolls' death (folded into a ball, neck wrung). The spider passed as first made.
+
+**The zombies (14) are not ticked.** Version 2 of the barrow warrior is right. The plagued one needs his skin repainted
+(white as china) and both need their hands redone; the brief is written and runs when the allowance window resets. The
+first version's faces were masks; building both heads on the skeleton's skull fixed that, so later people and undead
+start from a skull too.
+
+Allowance at 21:40: 78% of the five-hour window, 49% of the week (it resets on the 24th). Some of the week is kept for
+the zone rework the user wants next week.
