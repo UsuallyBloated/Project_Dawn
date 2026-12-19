@@ -175,20 +175,43 @@ static func stall(b: LowPoly, xf: Transform3D, w: float, d: float, awning: Color
 
 # --- Small things --------------------------------------------------------
 
+# The models' own sizes against the solids they stand in for (a barrel 1.0 m
+# tall and 0.88 across, a crate 0.8 tall), so a body stands on what is drawn.
+const BARREL_FIT := Vector3(1.1, 1.11, 1.1)
+const CRATE_FIT := Vector3(1.0, 0.93, 1.0)
+const BARRELS := ["barrel_grey", "barrel_water", "barrel_ale"]
+const CRATES := ["crate_plain", "crate_strapped", "crate_plain", "crate_broken"]
+
+
+# One of `names`, the same one at the same spot on every client.
+static func _one_of(names: Array, xf: Transform3D) -> String:
+	return names[posmod(roundi(xf.origin.x * 7.0) * 31 + roundi(xf.origin.z * 7.0) * 17, names.size())]
+
+
 static func barrel(b: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+	b.stand_in(_one_of(BARRELS, xf), xf.scaled_local(BARREL_FIT * s))
 	b.column(xf, 0.38 * s, 0.44 * s, 0.5 * s, 7, TIMBER_PALE)
 	b.column(_up(xf, 0.5 * s), 0.44 * s, 0.36 * s, 0.5 * s, 7, TIMBER_PALE, TIMBER)
+	b.stand_in_end()
 
 
 static func crate(b: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+	b.stand_in(_one_of(CRATES, xf), xf.scaled_local(CRATE_FIT * s))
 	b.box(xf, Vector3(0.9, 0.8, 0.9) * s, TIMBER_PALE)
+	b.stand_in_end()
 
 
-# A signpost: a post and two boards pointing different ways.
-static func signpost(b: LowPoly, xf: Transform3D) -> void:
+# A signpost: a post and two boards pointing different ways, the long one along
+# +x and the short one along +z. What is painted on them is the model's:
+# signpost_town an anchor and a tower, signpost_weathered a pine and a skull,
+# signpost_wild mountains and a barred gate. `turn` turns the model on the post,
+# to point the right picture down the road.
+static func signpost(b: LowPoly, xf: Transform3D, model: String = "signpost_weathered", turn: float = 0.0) -> void:
+	b.stand_in(model, xf.rotated_local(Vector3.UP, turn))
 	b.box(xf, Vector3(0.18, 2.6, 0.18), TIMBER)
 	b.box(_off(xf, Vector3(0.55, 2.0, 0), 0.0), Vector3(1.3, 0.34, 0.08), TIMBER_PALE)
 	b.box(_off(xf, Vector3(-0.2, 1.5, 0.5), PI * 0.5), Vector3(1.2, 0.3, 0.08), TIMBER_PALE)
+	b.stand_in_end()
 
 
 # A standing stone `w` wide and `h` tall, leaning `lean` radians.
@@ -318,23 +341,25 @@ static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, col
 # --- The town's furniture --------------------------------------------------
 
 # A lamp post `height` tall: a post, an arm along +x and a lantern under its
-# end. The lantern's glass goes into `lamp` (a glow builder, lit at night).
-# Returns where the lantern hangs, for a light.
-static func lamp_post(b: LowPoly, lamp: LowPoly, xf: Transform3D, height: float = 3.4) -> Vector3:
+# end, whose panes are the town's lit glass. Returns where the light is.
+# The model's arm reaches along -z; this lamp's reaches along +x.
+static func lamp_post(b: LowPoly, xf: Transform3D, height: float = 3.4) -> Vector3:
+	b.stand_in("lamp_post_iron", xf.rotated_local(Vector3.UP, -PI * 0.5).scaled_local(Vector3.ONE * height / 3.4))
 	b.box(xf, Vector3(0.16, height, 0.16), TIMBER)
 	b.box(_off(xf, Vector3(0.38, height - 0.32, 0)), Vector3(0.9, 0.1, 0.1), TIMBER)
 	var hang := Vector3(0.72, height - 0.78, 0)
-	lamp.box(_off(xf, hang), Vector3(0.24, 0.36, 0.24), FLAME_CORE)
 	# A cap over the glass and a plate under it, both wider than it is.
 	b.column(_off(xf, hang + Vector3(0, 0.36, 0), PI * 0.25), 0.2, 0.04, 0.16, 4, IRON)
 	b.box(_off(xf, hang + Vector3(0, -0.06, 0)), Vector3(0.3, 0.06, 0.3), IRON)
-	return xf * (hang + Vector3(0, 0.18, 0))
+	b.stand_in_end()
+	return xf * (Vector3(0.5, 2.9, 0) * height / 3.4)
 
 
 # A notice board facing -z: two posts, a board between them under a little
 # roof, and the notices pinned to it (each sunk a little into the board and
 # standing proud of it, none over another).
 static func notice_board(b: LowPoly, xf: Transform3D) -> void:
+	b.stand_in("notice_board", xf)
 	for sx in [-1.0, 1.0]:
 		b.box(_off(xf, Vector3(sx * 1.05, 0, 0)), Vector3(0.16, 2.3, 0.16), TIMBER)
 	b.box(_off(xf, Vector3(0, 0.85, 0)), Vector3(1.94, 1.25, 0.08), TIMBER_PALE)
@@ -347,6 +372,7 @@ static func notice_board(b: LowPoly, xf: Transform3D) -> void:
 		b.box(_off(xf, Vector3(n[0], n[1], -0.048)), Vector3(n[2], n[3], 0.03), n[4])
 	# A red seal on the Watch's bill.
 	b.box(_off(xf, Vector3(-0.62, 1.48, -0.062)), Vector3(0.1, 0.1, 0.02), BANNER_RED)
+	b.stand_in_end()
 
 
 # The well: a stone ring, two posts and a small roof over the winch.

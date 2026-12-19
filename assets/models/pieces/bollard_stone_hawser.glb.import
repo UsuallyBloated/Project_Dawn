@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://fddhy0je4irc"
-path="res://.godot/imported/props.glb-2c5f263cd1d233ebf4f5e3e6fd6b0391.scn"
+uid="uid://cc42w3shum8c"
+path="res://.godot/imported/bollard_stone_hawser.glb-c0a9c17ae7c2c5be178edd8860664c96.scn"
 
 [deps]
 
-source_file="res://assets/models/town/props.glb"
-dest_files=["res://.godot/imported/props.glb-2c5f263cd1d233ebf4f5e3e6fd6b0391.scn"]
+source_file="res://assets/models/pieces/bollard_stone_hawser.glb"
+dest_files=["res://.godot/imported/bollard_stone_hawser.glb-c0a9c17ae7c2c5be178edd8860664c96.scn"]
 
 [params]
 

@@ -87,6 +87,8 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 - [ ] **28q. While you are in the thick of the forest, turn slowly all the way round** → the game stays smooth. If it stutters, write down your graphics card. notes:
 - [ ] **28r. Look at the animals and monsters you meet** → each is itself now, not a red capsule, and walks, runs and stands like one. Only the Bandit Scouts are still red. notes:
 - [ ] **28s. Fight one, then loot it** → it bites or swings as it hits you, flinches when hurt, falls, and lies there to be looted. Clicking any part of it targets it. notes:
+- [ ] **28t. Walk along the quay in Coldrun, then come back after dark** → real crates, barrels, lamps, nets and boats; at night the windows and lanterns glow warm yellow. notes:
+- [ ] **28u. Drop an item on the ground** → a small tied bundle lies there, glowing faintly; a left-click picks it up. notes:
 - [ ] **29. In town, jump onto a barrel, a crate and a low wall, then climb something taller one thing at a time; outside, jump onto a rock** → you land on top of each and can walk along a wall; you stand level with a rock's top; tree tops never stop you. notes:
 - [ ] **29b. Outside town, with a creature chasing you, jump up onto a rock or a stack it cannot climb and stay there** → it stops below; within about 8 seconds it gives up and walks home, and while it is stuck below you your hits and spells on it are "evaded". notes:
 

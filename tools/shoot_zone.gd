@@ -53,7 +53,8 @@ const SHOTS := [
 	# Camps and set pieces.
 	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],
 	["east_road_and_flats", Vector3(420, 14.0, 90), Vector3(900, 0, 120)],
-	["bonepile", Vector3(-180, 2.0, -90), Vector3(-222, 1, -128)],
+	["bonepile", Vector3(-985, 2.2, 716), Vector3(-1003, 0.8, 697)],
+	["shallow_graves", Vector3(-572, 2.2, 520), Vector3(-560, 1, 470)],
 	["bandit_outpost", Vector3(-520, 2.0, -560), Vector3(-600, 8, -640)],
 	["bat_hollow", Vector3(-60, 3.0, -470), Vector3(-140, -2, -560)],
 	["spider_copse", Vector3(1010, 2.0, 0), Vector3(1140, 8, -50)],

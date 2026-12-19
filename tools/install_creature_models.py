@@ -94,6 +94,23 @@ def strip(doc, blob):
     return glb, pictures
 
 
+def mend_imports(folder):
+    """The IMPORT settings on every picture in `folder`; how many were wrong."""
+    fixed = 0
+    for name in os.listdir(folder):
+        if not name.endswith(".import"):
+            continue
+        path = os.path.join(folder, name)
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        new = [("%s=%s" % (l.split("=")[0], IMPORT[l.split("=")[0]]) if l.split("=")[0] in IMPORT else l) for l in lines]
+        if new != lines:
+            fixed += 1
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(new))
+    return fixed
+
+
 def clips_of(doc, notes):
     """Each clip's length, its gait's ground speed, and when its blow lands."""
     said = {c["name"]: c for c in notes["clips"]}
@@ -149,18 +166,7 @@ def main():
         for name in sorted(table):
             f.write("\t%s: %s,\n" % (json.dumps(name), json.dumps(table[name], sort_keys=True)))
         f.write("}\n")
-    fixed = 0
-    for name in os.listdir(PICTURES):
-        if not name.endswith(".import"):
-            continue
-        path = os.path.join(PICTURES, name)
-        with open(path, encoding="utf-8") as f:
-            lines = f.read().split("\n")
-        new = [("%s=%s" % (l.split("=")[0], IMPORT[l.split("=")[0]]) if l.split("=")[0] in IMPORT else l) for l in lines]
-        if new != lines:
-            fixed += 1
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.write("\n".join(new))
+    fixed = mend_imports(PICTURES)
     print("%d models; %d import settings mended (run this again after a first --import)" % (len(table), fixed))
 
 

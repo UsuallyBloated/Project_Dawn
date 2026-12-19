@@ -39,9 +39,7 @@ extends SceneTree
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const DIALOGUE_WINDOW := "res://scenes/dialogue_window.tscn"
-# The piece of the town the signs are drawn in, and how far from a sign's
-# foot its own shape can reach.
-const SIGN_PIECE := "Signposts"
+# How far from a sign's foot its own shape can reach.
 const SIGN_REACH := 2.5
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 # Coldrun's terraces (data/terrain_features.toml): the quay, the market, the
@@ -216,11 +214,11 @@ func _check_sign_box(world: Node, sign_node: ReadableSign, entry: Dictionary) ->
 	var into_box := sign_node.global_transform.affine_inverse() * town.global_transform
 	var drawn := 0
 	var outside := 0
-	for f in town.faces():
-		if f[0] != SIGN_PIECE:
+	for piece in town.models():
+		if not (str(piece[0]).begins_with("signpost") or piece[0] == "notice_board"):
 			continue
-		for corner in (f[1] as PackedVector3Array):
-			var q: Vector3 = into_box * corner
+		for corner in PieceModels.mesh(piece[0]).get_faces():
+			var q: Vector3 = into_box * (piece[1] as Transform3D) * corner
 			if Vector2(q.x, q.z).length() > SIGN_REACH:
 				continue
 			drawn += 1
@@ -285,26 +283,29 @@ func _check_night(world: Node) -> void:
 	if town == null:
 		_check(false, "NIGHT world.tscn has a Town node")
 		return
-	var lanterns := town.get_node_or_null("Lanterns") as MeshInstance3D
 	var windows := town.get_node_or_null("Windows") as MeshInstance3D
-	if lanterns == null or windows == null:
-		_check(false, "NIGHT the Old Watch built its lanterns and windows")
+	if windows == null:
+		_check(false, "NIGHT the Old Watch built its windows")
 		return
 	var glass := ZoneTown._material_for("glass") as StandardMaterial3D
 	town._apply_night(1.0)
 	var lit_night := _lit(town)
 	var glass_night := glass.emission_energy_multiplier
-	var lantern_night: float = (lanterns.material_override as ShaderMaterial).get_shader_parameter("energy")
 	var window_night: float = (windows.material_override as ShaderMaterial).get_shader_parameter("energy")
 	town._apply_night(0.0)
 	var lit_day := _lit(town)
 	var glass_day := glass.emission_energy_multiplier
-	var lantern_day: float = (lanterns.material_override as ShaderMaterial).get_shader_parameter("energy")
 	var window_day: float = (windows.material_override as ShaderMaterial).get_shader_parameter("energy")
 	_check(lit_night - lit_day >= 8, "NIGHT the lamps' lights are lit at night and out by day (%d lights at night, %d by day)" % [lit_night, lit_day])
 	_check(lit_day >= 3, "NIGHT the fires burn by day (%d lights)" % lit_day)
 	_check(glass_night > 1.0 and glass_day < 0.3, "NIGHT Coldrun's windows are lit at night (%.1f) and dark glass by day (%.1f)" % [glass_night, glass_day])
-	_check(lantern_night > 2.0 and lantern_day < 0.5, "NIGHT the Old Watch's lanterns glow at night (%.1f) and are dull by day (%.1f)" % [lantern_night, lantern_day])
+	var panes := 0
+	for lamp in ["lamp_post_iron", "lamp_post_quay", "wall_lantern_iron", "wall_lantern_ship"]:
+		var mesh := PieceModels.mesh(lamp)
+		for s in mesh.get_surface_count():
+			if mesh.surface_get_material(s) == glass:
+				panes += 1
+	_check(panes == 4, "NIGHT all four lamps' panes are that same glass (%d)" % panes)
 	_check(window_night > 1.0 and window_day < 0.3, "NIGHT the Old Watch's windows are lit at night (%.1f) and dark by day (%.1f)" % [window_night, window_day])
 
 

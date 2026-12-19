@@ -62,21 +62,18 @@ static var _manifest: Dictionary = {}
 
 var _mill_blades: Node3D
 var _glass: StandardMaterial3D
-# Window panes and lantern glass of the Old Watch (lit at night).
+# Window panes of the Old Watch (lit at night).
 var _panes: LowPoly
-var _lanterns: LowPoly
 
 
 func _build() -> void:
 	_panes = LowPoly.new(23)
-	_lanterns = LowPoly.new(24)
 	_build_coldrun()
 	_build_old_watch()
 	_build_signs()
 	_build_farms()
 	_build_mill()
 	add_night_glow(_panes, "Windows", 0.1, 1.3, 700.0)
-	add_night_glow(_lanterns, "Lanterns", 0.3, 3.2, 700.0)
 
 
 func _process(delta: float) -> void:
@@ -115,6 +112,10 @@ func _build_coldrun() -> void:
 	var m := manifest()
 	for p in m.get("parts", []):
 		var part_name: String = p["name"]
+		_add_solids("%s/%s.solids.json" % [MODEL_DIR, part_name])
+		# A part of nothing but pieces with models of their own draws no mesh.
+		if int(p["triangles"]) == 0:
+			continue
 		var mesh := _load_mesh("%s/%s.glb" % [MODEL_DIR, part_name])
 		if mesh == null:
 			continue
@@ -128,7 +129,11 @@ func _build_coldrun() -> void:
 		if NO_SHADOW_PARTS.has(part_name):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-		_add_solids("%s/%s.solids.json" % [MODEL_DIR, part_name])
+	# The small pieces with models of their own: [piece, three axes and a place].
+	for p in m.get("pieces", []):
+		var t: Array = p[1]
+		_models.append([p[0], Transform3D(Vector3(t[0], t[1], t[2]), Vector3(t[3], t[4], t[5]),
+			Vector3(t[6], t[7], t[8]), Vector3(t[9], t[10], t[11]))])
 	for l in m.get("lights", []):
 		var c: Array = l["color"]
 		var pos := _vec3(l["pos"])
@@ -189,6 +194,8 @@ func _add_solids(path: String) -> void:
 static func _material_for(texture_name: String) -> Material:
 	if _materials.has(texture_name):
 		return _materials[texture_name]
+	if texture_name == "glass":
+		return PieceModels.glass()
 	if texture_name == "cobble":
 		var sm := ShaderMaterial.new()
 		sm.shader = load(COBBLE_SHADER)
@@ -212,13 +219,6 @@ static func _material_for(texture_name: String) -> Material:
 		if texture_name == "iron":
 			m.metallic = 0.45
 			m.roughness = 0.55
-		elif texture_name == "glass":
-			m.roughness = 0.25
-			m.metallic_specular = 0.6
-			m.emission_enabled = true
-			m.emission = Color(1.0, 0.62, 0.28)
-			m.emission_texture = load("%s/glass_emit.png" % TEXTURE_DIR)
-			m.emission_energy_multiplier = GLASS_DAY
 	_materials[texture_name] = m
 	return m
 
@@ -263,14 +263,15 @@ func _build_old_watch() -> void:
 
 	var lamps := LowPoly.new(13)
 	for at in [Vector2(9, 9), Vector2(-9, -9)]:
-		var lantern := ZoneProps.lamp_post(lamps, _lanterns, stand(at, at.angle()))
+		var lantern := ZoneProps.lamp_post(lamps, stand(at, at.angle()))
 		add_night_light(lantern, LAMP_COLOR, 1.7, 11.0)
 	add_piece(lamps, "OldWatchLamps", 420.0)
 
 
 # The signposts and the notice board stand where ZoneLayout.READABLES says
 # (zone_readables.gd makes the same places readable). Each sign's long board
-# (its own +x) points along its road, towards the entry's "toward".
+# (its own +x) points along its road, towards the entry's "toward"; the model's
+# own turn puts the picture that belongs to the road there.
 func _build_signs() -> void:
 	var signs := LowPoly.new(14)
 	for entry in ZoneLayout.READABLES:
@@ -279,7 +280,7 @@ func _build_signs() -> void:
 			ZoneProps.notice_board(signs, stand(at, entry["yaw"]))
 		else:
 			var toward: Vector2 = entry["toward"]
-			ZoneProps.signpost(signs, stand(at, PI - (toward - at).angle()))
+			ZoneProps.signpost(signs, stand(at, PI - (toward - at).angle()), entry["model"], entry["turn"])
 	add_piece(signs, "Signposts", 400.0)
 
 

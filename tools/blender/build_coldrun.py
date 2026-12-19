@@ -264,7 +264,7 @@ def build_waterfront():
     rng = random.Random(11)
     pr = part("props")
     for x in range(-896, -740, 18):
-        h.lamp_post(pr, at(x + 4.0, -797.5, QUAY_Z))
+        h.lamp_post(pr, at(x + 4.0, -797.5, QUAY_Z), piece="lamp_post_quay")
     for (x, y) in ((-880, -792), (-812, -790), (-770, -793), (-748, -788)):
         h.cargo(pr, at(x, y, QUAY_Z), rng, 6, 1.6)
     for x in range(-900, -738, 7):
@@ -436,6 +436,19 @@ def world_point(v):
     return [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
 
 
+def world_axes(m):
+    """A placement as the game reads it (zone_town.gd): its three axes and its
+    place. A side frame's axes may be left-handed, which would draw a model
+    inside out: its x is turned round."""
+    if m.determinant() < 0:
+        m = m @ Matrix.Diagonal((-1.0, 1.0, 1.0, 1.0))
+    r = m.to_3x3()
+    out = []
+    for v in (r.col[0], r.col[2], -r.col[1], m.translation):
+        out += world_point(v)
+    return out
+
+
 def export():
     os.makedirs(OUT_DIR, exist_ok=True)
     parts = []
@@ -443,19 +456,22 @@ def export():
         solids = [{"corners": [world_point(c) for c in corners], "standable": standable, "camera": camera}
                   for (corners, standable, camera) in b.solids]
         triangles = b.triangles
-        ob = b.object()
-        bpy.ops.object.select_all(action="DESELECT")
-        ob.select_set(True)
-        bpy.context.view_layer.objects.active = ob
-        glb = os.path.join(OUT_DIR, name + ".glb")
-        # The materials go out by name only (no pictures): the game puts its
-        # own painted texture on each surface by that name (zone_town.gd
-        # _material_for). "PLACEHOLDER" writes no materials, names included.
-        bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
-                                  export_materials="EXPORT", export_image_format="NONE",
-                                  export_texcoords=True, export_normals=True,
-                                  export_apply=False, export_yup=True, export_extras=False,
-                                  export_animations=False)
+        # A part all of whose pieces have models of their own (drawn_as) is
+        # solids alone: no mesh to write.
+        if triangles:
+            ob = b.object()
+            bpy.ops.object.select_all(action="DESELECT")
+            ob.select_set(True)
+            bpy.context.view_layer.objects.active = ob
+            glb = os.path.join(OUT_DIR, name + ".glb")
+            # The materials go out by name only (no pictures): the game puts its
+            # own painted texture on each surface by that name (zone_town.gd
+            # _material_for). "PLACEHOLDER" writes no materials, names included.
+            bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
+                                      export_materials="EXPORT", export_image_format="NONE",
+                                      export_texcoords=True, export_normals=True,
+                                      export_apply=False, export_yup=True, export_extras=False,
+                                      export_animations=False)
         with open(os.path.join(OUT_DIR, name + ".solids.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump({"part": name, "solids": solids}, f, separators=(",", ":"))
         parts.append({"name": name, "range": RANGES.get(name, 1200.0), "triangles": triangles,
@@ -476,6 +492,7 @@ def export():
         "gates": {n: [p[0], p[2], -p[1]] for n, p in GATES.items()},
         "walls": {"west": WEST_X, "east": EAST_X, "north": -NORTH_Y, "quay_face": -QUAY_FACE},
         "levels": {"quay": QUAY_Z, "market": MARKET_Z, "upper": UPPER_Z, "basin": BASIN_Z},
+        "pieces": [[piece, world_axes(m)] for b in PARTS.values() for (piece, m) in b.models],
         "trees": [{"model": t[0], "pos": [t[1], t[3], -t[2]]} for t in TREES],
     }
     with open(os.path.join(OUT_DIR, "coldrun.json"), "w", encoding="utf-8", newline="\n") as f:

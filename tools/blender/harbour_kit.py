@@ -230,13 +230,16 @@ def stall(b, m, w=4.0, d=2.4, cloth="paint_red"):
         b.hull([m @ Vector((x, y, z)) for x in (-0.3, w + 0.3) for (y, z) in ((-0.6, 2.05), (d + 0.2, 2.7))]
                + [m @ Vector((x, y, z + 0.06)) for x in (-0.3, w + 0.3) for (y, z) in ((-0.6, 2.05),
                                                                                         (d + 0.2, 2.7))], cloth)
-        for i in range(5):
-            k.crate(b, m @ Matrix.Translation((0.5 + i * 0.75, 0.4, 1.02)) @ Matrix.Scale(0.45, 4))
+        # The goods on the counter, the tall ones at its ends.
+        for i, (piece, s) in enumerate((("sack_grain", 0.8), ("basket_herring", 0.85), ("crate_plain", 0.45),
+                                        ("basket_empty", 0.85), ("sack_open", 0.85))):
+            if 0.5 + i * 0.75 < w - 0.3:
+                b.models.append((piece, m @ Matrix.Translation((0.5 + i * 0.75, 0.4, 1.02)) @ Matrix.Scale(s, 4)))
 
 
-def lamp_post(b, m, h=3.4):
-    """An iron lamp post with a lantern: lit from dusk."""
-    with b.deco():
+def lamp_post(b, m, h=3.4, piece="lamp_post_iron"):
+    """A lamp post with a lantern: lit from dusk."""
+    with b.deco(), b.drawn_as(piece, k.scaled(m, h / 3.4, h / 3.4, h / 3.4)):
         b.cylinder(m, 0.16, 0.16, -0.1, 0.4, 6, "dressed")
         b.cylinder(m, 0.07, 0.05, 0.4, h - 0.05, 6, "iron")
         b.box(m, -0.05, 0.05, -0.05, 0.55, h - 0.1, h, "iron")
@@ -246,10 +249,10 @@ def lamp_post(b, m, h=3.4):
     light(m, (0, 0.5, h - 0.5), LAMP_COLOR, 2.2, 14.0)
 
 
-def wall_lantern(b, m, z):
+def wall_lantern(b, m, z, piece="wall_lantern_iron"):
     """A lantern on a bracket off a wall's face (a side frame: the wall's
     face at y = 0, out is +y)."""
-    with b.deco():
+    with b.deco(), b.drawn_as(piece, m @ Matrix.Translation((0, 0, z))):
         b.box(m, -0.04, 0.04, 0.0, 0.6, z + 0.55, z + 0.62, "iron")
         lm = m @ Matrix.Translation((0, 0.55, z))
         b.cylinder(lm, 0.15, 0.17, 0.0, 0.4, 6, "glass")
@@ -257,8 +260,9 @@ def wall_lantern(b, m, z):
     light(m, (0, 0.55, z + 0.25), LAMP_COLOR, 1.6, 11.0)
 
 
-def banner_pole(b, m, h=6.5, cloth="paint_green"):
-    with b.deco():
+def banner_pole(b, m, h=6.5, piece="banner_compact"):
+    cloth = "paint_green"
+    with b.deco(), b.drawn_as(piece, k.scaled(m, h / 7.0, h / 7.0, h / 7.0)):
         b.cylinder(m, 0.09, 0.07, 0.0, h, 6, "timber")
         b.box(m, 0.05, 1.3, -0.03, 0.03, h - 2.6, h - 0.2, cloth)
 
@@ -305,7 +309,7 @@ def cargo(b, m, rng, n=6, spread=2.0):
 
 def net_frame(b, m, w=4.0):
     """Nets drying on a frame of poles: trim."""
-    with b.deco():
+    with b.deco(), b.drawn_as("net_frame", k.scaled(m @ Matrix.Translation((w / 2, 0, 0)), w / 4.0, 1.0, 1.0)):
         for x in (0.0, w):
             b.cylinder(m @ Matrix.Translation((x, 0, 0)), 0.07, 0.06, 0.0, 2.3, 5, "timber")
         b.box(m, 0.0, w, -0.04, 0.04, 2.15, 2.25, "timber")
@@ -367,11 +371,16 @@ def smithy(b, m, w=16.0, d=11.0):
                + [m @ Vector((x, y, z + 0.15)) for (x, z) in ((w - 0.1, 4.0), (w + 4.6, 2.5))
                   for y in (0.6, d - 0.1)], "timber", roof="shingle")
         for i in range(3):
-            b.cylinder(m @ Matrix.Translation((w + 1.0 + i * 1.1, 0.4, 0)), 0.45, 0.45, 0.0, 0.35, 9,
-                       "timber_new")  # coils of rope
+            # Coils of rope, three or four deep.
+            lying = [m @ at(w + 1.0 + i * 1.1, 0.4, 0.075 * j, 40 * j + 25 * i) @ Matrix.Scale(1.3 - 0.06 * j, 4)
+                     for j in range(3 + i % 2)]
+            b.models += [("coil_round", c) for c in lying[1:]]
+            with b.drawn_as("coil_round", lying[0]):
+                b.cylinder(m @ Matrix.Translation((w + 1.0 + i * 1.1, 0.4, 0)), 0.45, 0.45, 0.0, 0.35, 9,
+                           "timber_new")
     k.barrel(b, m @ at(w + 4.3, 0.2, 0))  # clear of the last coil (w + 3.65)
     sign(b, m @ frame((w * 0.5, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0, 1.0, 0.7, "paint_red")
-    wall_lantern(b, m @ frame((w * 0.5 + 1.6, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0)
+    wall_lantern(b, m @ frame((w * 0.5 + 1.6, 0, 0), (1, 0, 0), (0, -1, 0)), 3.0, "wall_lantern_ship")
     return ridge
 
 
@@ -404,7 +413,7 @@ def fish_hall(b, m, w=18.0, d=10.0):
               "timber_new")
     rng = b.rng
     for i in range(6):
-        k.barrel(b, m @ at(1.2 + i * 2.6, d - 1.0, 0), 0.95)
+        k.barrel(b, m @ at(1.2 + i * 2.6, d - 1.0, 0), 0.95, "barrel_fish")
     return ridge
 
 
@@ -440,7 +449,7 @@ def inn(b, m, w=15.0, d=12.0, name_mat="paint_green", wing=True):
             for s in (-0.85, 0.85):
                 b.cbox(m, tx, ty + s, 0.0, 1.5, 0.32, 0.45, "timber")
     for i in range(3):
-        k.barrel(b, m @ at(w - thick - 0.9 - i * 0.9, d - thick - 0.6, 0))
+        k.barrel(b, m @ at(w - thick - 0.9 - i * 0.9, d - thick - 0.6, 0), piece="barrel_ale")
     # Two jettied floors above.
     off = 0.0
     z = 3.65
@@ -563,7 +572,7 @@ def watch_house(b, m, w=10.0, d=8.0):
         y1 = d * 0.5 + 0.6 + (8 - i) * 0.5
         b.box(m, w + 0.05, w + 1.35, y1 - 0.5, y1, -0.4, top, "ashlar")
     b.box(m, w + 0.05, w + 1.35, d * 0.5 - 0.7, d * 0.5 + 0.6, -0.4, 3.6, "ashlar")
-    banner_pole(b, m @ Matrix.Translation((-0.6, -0.8, 0)), 7.0)
+    banner_pole(b, m @ Matrix.Translation((-0.6, -0.8, 0)), 7.0, "banner_watch")
     with b.deco():
         for i in range(5):
             b.cylinder(m @ Matrix.Translation((w * 0.55 + i * 0.3, -0.35, 0)), 0.03, 0.03, 0.0, 2.6, 4, "timber")

@@ -163,6 +163,9 @@ class Builder:
         # every other solid.
         self.loose_id = None
         self._loose_count = 0
+        # Off inside `drawn_as`; and what is drawn instead: [piece, placement].
+        self.drawn = True
+        self.models = []
 
     @contextlib.contextmanager
     def flags(self, solid=None, standable=None, camera=None):
@@ -190,6 +193,18 @@ class Builder:
             yield self
         finally:
             self.loose_id = old
+
+    @contextlib.contextmanager
+    def drawn_as(self, piece, m):
+        """The pieces inside the `with` stop a body and are checked as ever
+        but are not drawn: the game draws the art agent's model `piece`
+        (scripts/piece_models.gd) standing at `m` in their place."""
+        self.models.append((piece, m.copy()))
+        old, self.drawn = self.drawn, False
+        try:
+            yield self
+        finally:
+            self.drawn = old
 
     def deco(self):
         """Pieces that stop nothing: `with b.deco(): ...`."""
@@ -240,6 +255,8 @@ class Builder:
             if roof is not None and n.z > 0.25:
                 name = roof
             faces.append(([v.co.copy() for v in f.verts], n.normalized(), name))
+            if not self.drawn:
+                continue
             newf = self.bm.faces.new([self.bm.verts.new(v.co) for v in f.verts])
             newf.material_index = self._mat_index(name)
             newf.normal_update()
@@ -725,6 +742,9 @@ def counting_house(b, m, w=18.0, d=10.0):
         for i in range(arches + 1):
             x = min(max(span * i, 0.3), w - 0.3)
             b.box(m, x - 0.3, x + 0.3, -0.08, 0.0, 0.0, 4.25, "ashlar")  # on the front's face (out is -y)
+        # The Compact's banner on the pilasters either side of the middle arches.
+        for i in (1, arches - 1):
+            b.models.append(("wall_banner", m @ frame((span * i, -0.08, 1.95), (1, 0, 0), (0, -1, 0))))
     # The upper floor, jettied 0.6 m over the quay.
     z0, z1 = 4.55, 7.6
     jetty_beam(b, m @ frame((-0.15, 0, 0), (1, 0, 0), (0, -1, 0)), w + 0.3, z0 + 0.02, 0.6)
@@ -987,22 +1007,36 @@ def _crane(b, m, wheel_r):
     b.box(m, -0.15, 0.15, -6.6, -6.2, 2.9, 3.3, "iron")
 
 
+def one_of(names, m):
+    """One of `names`, the same one at the same spot on every build."""
+    t = m.translation
+    return random.Random("%.1f %.1f" % (t.x, t.y)).choice(names)
+
+
+def scaled(m, x, y, z):
+    return m @ Matrix.Diagonal((x, y, z, 1.0))
+
+
 def bollard(b, m):
-    with b.loose():
+    # The model is 0.8 m tall and slim: squat enough that a body stands on it.
+    piece = one_of(["bollard_oak", "bollard_stone", "bollard_oak_hawser", "bollard_stone_hawser"], m)
+    with b.loose(), b.drawn_as(piece, scaled(m, 1.15, 1.15, 0.86)):
         b.cylinder(m, 0.24, 0.22, 0.0, 0.55, 8, "iron")
         b.cylinder(m, 0.3, 0.3, 0.55, 0.68, 8, "iron")
 
 
-def barrel(b, m, s=1.0):
-    with b.loose():
+def barrel(b, m, s=1.0, piece=None):
+    piece = piece or one_of(["barrel_water", "barrel_grey", "barrel_ale"], m)
+    with b.loose(), b.drawn_as(piece, scaled(m, s, s, s)):
         b.cylinder(m, 0.34 * s, 0.4 * s, 0.0, 0.45 * s, 8, "timber")
         b.cylinder(m, 0.4 * s, 0.34 * s, 0.45 * s, 0.9 * s, 8, "timber")
         for z in (0.12, 0.78):
             b.cylinder(m, 0.38 * s + 0.01, 0.38 * s + 0.01, z * s, (z + 0.05) * s, 8, "iron")
 
 
-def crate(b, m, s=1.0):
-    with b.loose():
+def crate(b, m, s=1.0, piece=None):
+    piece = piece or one_of(["crate_plain", "crate_strapped", "crate_compact"], m)
+    with b.loose(), b.drawn_as(piece, scaled(m, s, s, s)):
         b.cbox(m, 0, 0, 0, 0.9 * s, 0.9 * s, 0.8 * s, "timber_new", jitter=0.01)
         b.cbox(m, 0, 0, 0.8 * s, 0.95 * s, 0.95 * s, 0.06 * s, "timber")
 
@@ -1010,7 +1044,8 @@ def crate(b, m, s=1.0):
 def rowboat(b, m, length=5.0, beam=1.5, z=0.0):
     """A small clinker boat afloat: a hull as two halves, thwarts across it.
     Scenery a swimmer passes through."""
-    with b.deco():
+    piece = one_of(["rowboat_moored_blue", "rowboat_moored_black"], m)
+    with b.deco(), b.drawn_as(piece, scaled(m, beam / 1.7, length / 5.4, 1.0)):
         _rowboat(b, m, length, beam, z)
 
 

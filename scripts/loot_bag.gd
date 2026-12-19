@@ -27,13 +27,16 @@ var bag_id: int = -1
 # PD_W0021 — the dead creature's name, set by RemoteLootBagManager before
 # add_child. Non-empty means this drop came from a kill: render a body with a
 # "<creature>'s corpse" nameplate. Empty means a player-dropped public bag (no
-# creature died): keep the legacy golden sack.
+# creature died): a sack on the ground.
 var creature_name: String = ""
 
 # The slain creature's own model, or null (a capsule, or a sack).
 var _body: CreatureModel = null
 const FALL_WAIT := 0.25
 const FALLEN_WITHIN := 2.0
+# A dropped sack is drawn a little over life size and glows up to this much.
+const SACK_SCALE := 1.25
+const SACK_GLOW := 0.22
 
 # Emitted whenever `items` is reassigned from outside (server re-snap-
 # shot after a LootItem / LootAll). LootWindow subscribes to refresh
@@ -89,31 +92,35 @@ func _lie_where_it_fell() -> void:
 	_body.rotation.y = fposmod(bag_id * 2.399, TAU)
 	_body.show()
 
-# A player-dropped public bag — the legacy bobbing golden sphere.
+# What a player dropped: a pilgrim's sack, the fat one when there is coin in it,
+# a tied bundle for a single thing. It breathes a little gold light, so it can be
+# found in the grass and at night.
 func _build_sack() -> void:
-	var mesh_inst := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.25
-	sphere.height = 0.5
-	mesh_inst.mesh = sphere
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.7, 0.55, 0.1)
-	mat.emission_enabled = true
-	mat.emission = Color(0.8, 0.5, 0.0)
-	mat.emission_energy_multiplier = 0.6
-	mesh_inst.set_surface_override_material(0, mat)
-	add_child(mesh_inst)
+	var piece := "loot_bag"
+	if has_coins():
+		piece = "loot_bag_rich"
+	elif items.size() == 1:
+		piece = "loot_bundle"
+	var sack := PieceModels.instance(piece)
+	if sack != null:
+		sack.rotation.y = fposmod(bag_id * 2.399, TAU)
+		sack.scale = Vector3.ONE * SACK_SCALE
+		add_child(sack)
+		var worn := sack.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		worn.emission_enabled = true
+		worn.emission = Color(1.0, 0.62, 0.15)
+		worn.emission_energy_multiplier = 0.0
+		sack.set_surface_override_material(0, worn)
+		var glow := create_tween().set_loops()
+		glow.tween_property(worn, "emission_energy_multiplier", SACK_GLOW, 1.1).set_trans(Tween.TRANS_SINE)
+		glow.tween_property(worn, "emission_energy_multiplier", 0.02, 1.1).set_trans(Tween.TRANS_SINE)
 
 	var col := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
 	shape.radius = 0.45
 	col.shape = shape
+	col.position.y = 0.25
 	add_child(col)
-
-	var tween := create_tween().set_loops()
-	tween.tween_property(mesh_inst, "position:y", 0.2, 0.9).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(mesh_inst, "position:y", -0.05, 0.9).set_trans(Tween.TRANS_SINE)
 
 const LOOT_RANGE := 6.0
 

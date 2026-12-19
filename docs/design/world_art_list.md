@@ -37,13 +37,13 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 
 | Step | What | Pieces | Who | Needs |
 |---|---|---|---|---|
-| A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | No art to make. They are solid, so a zip and a server redeploy together |
-| B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | What is left of this week's allowance |
+| A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **Built 2026-12-19 on `feat/harbour-pieces`.** Client only: each is drawn where its old box still stops a body |
+| B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra, under way | Made to the old shapes, so client only too (the week's allowance was reset early, on 12-19) |
 | C | **The first people**: the Bandit Scout, then Aldric the Guard | 30, 25 | Astra, started with the owner | The owner's choice of body (their Blender bodies decide the shapes) |
 | D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | The new week's allowance (Thursday 2026-12-24) |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
 
-A, B and D change what is solid, so they ship in as few builds as possible. After this group: the
+Only new solids need a server redeploy; a piece made to the size of what it replaces does not. After this group: the
 landmarks (41 to 51), then the farms, then Coldrun's buildings.
 
 ### First sight: the harbour and the first camps

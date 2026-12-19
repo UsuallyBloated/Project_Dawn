@@ -22,7 +22,8 @@ extends SceneTree
 #              than GRASS_PER_M2, thinner under the Greywood than on the plain.
 #   PICTURES   every picture the scenery is painted with is imported with its
 #              mipmaps: without them a wood is a shimmer of single leaves.
-#   PIECES     every set piece the layout names was built.
+#   PIECES     every set piece the layout names was built, and every crate, lamp
+#              or sign with a model of its own is drawn (piece_models.gd).
 #   BUDGET     lights, smoke columns, triangles and draw batches stay inside
 #              what a modest machine draws.
 #
@@ -37,7 +38,7 @@ const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
 # The Old Watch's pieces, the signs, the farms and the mill; Coldrun's parts
 # (one "Coldrun_<part>" each) are read from its manifest.
 const TOWN_PIECES := [
-	"OldWatch", "OldWatchYard", "OldWatchLamps", "Signposts", "Windows", "Lanterns", "Farms", "Barn", "Mill", "MillSails",
+	"OldWatch", "OldWatchYard", "Windows", "Farms", "Barn", "Mill", "MillSails",
 ]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
@@ -235,7 +236,7 @@ func _check_pictures() -> void:
 		return
 	var bare: Array[String] = []
 	var pictures := 0
-	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground", "res://assets/textures/creatures"]:
+	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground", "res://assets/textures/creatures", "res://assets/textures/pieces"]:
 		for file in DirAccess.get_files_at(folder):
 			if not file.ends_with(".import"):
 				continue
@@ -327,11 +328,18 @@ func _check_pieces(world: Node) -> void:
 		var pieces: Array = (pair[1] as Array).duplicate()
 		if pair[0] == "Town":
 			for part in ZoneTown.manifest().get("parts", []):
-				pieces.append("Coldrun_" + str(part["name"]))
+				if int(part["triangles"]) > 0:
+					pieces.append("Coldrun_" + str(part["name"]))
 		for piece in pieces:
 			if node.get_node_or_null(piece) == null:
 				missing.append(piece)
 		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], pieces.size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
+		var wanted := (node as ZoneDressing).models().size()
+		var drawn := 0
+		for n in node.get_children():
+			if n is MultiMeshInstance3D and n.name.begins_with("Pieces_"):
+				drawn += (n as MultiMeshInstance3D).multimesh.instance_count
+		_check(wanted > 0 and drawn == wanted, "PIECES %s draws all %d of its models (%d)" % [pair[0], wanted, drawn])
 	for site_name in ZoneLayout.SITES:
 		var at: Vector2 = ZoneLayout.SITES[site_name]
 		if not ZoneLayout.inside(at):

@@ -1663,7 +1663,11 @@ static func float_height_over(p: Vector2, ground: float) -> float:
 # in data/dialogue_definitions.gd under the same name). "at" is a map point,
 # "yaw" the way its face looks (a map yaw), "size" the box a click lands on
 # (wide, tall, deep), "label" how high its name floats. A signpost's boards
-# point along its road, towards the map point "toward".
+# point along its road, towards the map point "toward"; "model" is the post drawn
+# and "turn" how it is turned so the right picture points that way (ZoneProps
+# .signpost): mountains west to the barrow's hills, a pine north to the wood, a
+# barred gate east to the Wraith Gate, a skull south to the gnolls, and at
+# Coldrun's gate the anchor back into the town.
 const NOTICE_BOARD := Vector2(-831, -745)
 # A signpost's click box. Its boards reach 1.2 m from the post (ZoneProps.signpost)
 # and each post is turned its own way, so the box is square and covers a board
@@ -1672,15 +1676,15 @@ const SIGNPOST_BOX := Vector3(2.6, 2.7, 2.6)
 const READABLES := [
 	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": 0.0, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
 	{"name": "Harbour Road Signpost", "at": Vector2(-716, -668), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
-		"toward": Vector2(-600, -625)},
+		"toward": Vector2(-600, -625), "model": "signpost_town", "turn": PI},
 	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
-		"toward": Vector2(200, 14)},
+		"toward": Vector2(200, 14), "model": "signpost_wild", "turn": PI * 0.5},
 	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
-		"toward": Vector2(14, 200)},
+		"toward": Vector2(14, 200), "model": "signpost_weathered", "turn": 0.0},
 	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
-		"toward": Vector2(-200, -12)},
+		"toward": Vector2(-200, -12), "model": "signpost_wild", "turn": 0.0},
 	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
-		"toward": Vector2(-14, -200)},
+		"toward": Vector2(-14, -200), "model": "signpost_weathered", "turn": PI * 0.5},
 ]
 
 # How many times a basin's corners are cut into a curve.

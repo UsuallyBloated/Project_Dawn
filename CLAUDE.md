@@ -6456,6 +6456,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the redeploy of server `405c2bc`). All 27 client checks on the merged checkout; the unpacked zip
   boots clean and passes the creature, town and world-loads probes and the wire-layer check. Testers'
   rows 28r and 28s. The next group of art, in order, is at the top of `docs/design/world_art_list.md`.
+- [ ] **The harbour pieces in the game** *(the next group of art, step A; user, 2026-12-19: "good
+  work")*. **BUILT 2026-12-19 on `feat/harbour-pieces`** (client only, worktree
+  `F:\Projects\Project_Dawn-pieces`, local: not merged, pushed or exported), **pending the user's word,
+  then the next zip and the playtest** (`harbour_pieces_checklist.md`, 14 rows; session note
+  `session_2026_12_19_harbour_pieces.md`; pictures in
+  `F:\Projects\terrain_sample_renders\harbour_pieces\`). Astra's crates, barrels, bollards, lamps,
+  banners, nets, boats, signs and sacks are drawn where the plain boxes stood, and the boxes still do the
+  stopping (`drawn_as` in `town_kit.py`, `stand_in` in `low_poly.gd`, `scripts/piece_models.gd`): the
+  obstacle file is the same bytes, so no redeploy and no minimum client raise. A dropped item is a
+  bundle or a sack, a fallen player lies under a cloak, and the lit windows glow warm instead of plain
+  white. All 27 client checks and 45 probes green. **For the next build with a server file:** a beach
+  boat stands in Coldrun's smithy doorway and two driftwood logs in the harbour (`BEACH_BOATS[1]`, two
+  `DRIFTWOOD` entries); the hand cart, lobster pots, ground sacks, boat ribs and milestones wait for it too.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

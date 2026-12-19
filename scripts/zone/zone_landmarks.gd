@@ -322,13 +322,18 @@ func _build_beach() -> void:
 
 	# The boats, turned over: a hull keel up is a long low ridge.
 	var boats := LowPoly.new(172)
-	for entry in ZoneLayout.BEACH_BOATS:
+	for i in ZoneLayout.BEACH_BOATS.size():
+		var entry: Array = ZoneLayout.BEACH_BOATS[i]
 		var p: Vector2 = entry[0]
 		var yaw: float = entry[1]
 		var boat := stand(p, yaw, -0.08)
+		boats.stand_in("boat_upturned_ash" if i % 2 == 1 else "boat_upturned_tar", boat.translated_local(Vector3(0, 0.04, 0)))
 		boats.gable(boat, Vector3(1.5, 0.72, 3.7), HULL_TAR, ZoneProps.TIMBER)
 		# An oar beside it.
-		boats.box(stand(p + Vector2(cos(yaw), -sin(yaw)) * 1.35, yaw + 0.15, -0.02), Vector3(0.12, 0.07, 2.4), ZoneProps.TIMBER_PALE)
+		var oar := stand(p + Vector2(cos(yaw), -sin(yaw)) * 1.35, yaw + 0.15, -0.02)
+		boats.stand_in("boat_oar", oar.scaled_local(Vector3(1.0, 1.0, 1.2)))
+		boats.box(oar, Vector3(0.12, 0.07, 2.4), ZoneProps.TIMBER_PALE)
+		boats.stand_in_end()
 	add_piece(boats, "BeachBoats", 700.0)
 
 	# Driftwood: bleached logs on their sides, a stub of root at one end.
@@ -611,7 +616,7 @@ func _build_doors() -> void:
 		var s := rng.randf_range(1.6, 4.6)
 		b.blob(stand(p, rng.randf() * TAU, s * 0.5), Vector3(1.2, 0.9, 1.1) * s, 0.3, ZoneProps.STONE_DARK.lightened(0.06))
 	b.box(stand(east + Vector2(-15, -2), 0.5) * Transform3D(Basis(Vector3(0, 0, 1), 0.25), Vector3(0, 0.3, 0)), Vector3(1.9, 0.8, 3.6), ZoneProps.TIMBER_PALE)
-	ZoneProps.signpost(b, stand(east + Vector2(-22, 5), 2.2))
+	ZoneProps.signpost(b, stand(east + Vector2(-22, 5), 2.2), "signpost_wild")
 	var north := ZoneLayout.NORTH_DOOR
 	for i in 4:
 		var p := north + Vector2(rng.randf_range(-9, 9), rng.randf_range(-8, 1))
@@ -647,7 +652,7 @@ func _build_overlook() -> void:
 		var p := at + Vector2.from_angle(angle) * rng.randf_range(6.5, 8.0)
 		ZoneProps.standing_stone(b, stand(p, rng.randf() * TAU), rng.randf_range(0.7, 1.1), rng.randf_range(1.1, 1.9), rng.randf_range(-0.12, 0.12), ZoneProps.STONE_PALE.darkened(0.12))
 	ZoneProps.standing_stone(b, stand(at + Vector2(-3.0, -1.5), 0.6), 1.3, 4.6, 0.06)
-	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6))
+	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6), "signpost_wild")
 	add_piece(b, "Overlook", 900.0)
 
 

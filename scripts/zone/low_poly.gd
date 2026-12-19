@@ -31,6 +31,11 @@ extends RefCounted
 # tools) keeps every primitive's triangles for tools/check_zone_zfight.gd,
 # which looks for two faces drawn in one plane.
 #
+# A piece drawn by a model of its own (a crate, a signpost: piece_models.gd) is
+# still built here, between `stand_in(model, where)` and `stand_in_end()`: its
+# plain solids are recorded and stop a body as ever, the model is drawn in their
+# place. So a better-looking crate changes nothing the server holds.
+#
 # Z-fighting: two faces in the same plane that overlap flicker, because the
 # depth buffer cannot order them. Nothing here may be built flush with another
 # face it can be seen beside: lift, sink or stand one proud by a few
@@ -119,6 +124,9 @@ var _camera_volumes: Array = []
 var _faces: Array = []
 var _capture := PackedVector3Array()
 var _capturing := false
+# Off between stand_in and stand_in_end; and what stands in: [piece, transform].
+var _drawn := true
+var _models: Array = []
 
 
 func _init(seed_value: int = 1) -> void:
@@ -238,6 +246,22 @@ func faces() -> Array:
 	return _faces
 
 
+# The solids from here to stand_in_end are recorded and not drawn: `piece`
+# (piece_models.gd) is drawn at `xf` in their place.
+func stand_in(piece: String, xf: Transform3D) -> void:
+	_models.append([piece, xf])
+	_drawn = false
+
+
+func stand_in_end() -> void:
+	_drawn = true
+
+
+# Every piece standing in (see `_models`).
+func models() -> Array:
+	return _models
+
+
 func _begin_volume() -> void:
 	_capturing = true
 	_capture = PackedVector3Array()
@@ -249,7 +273,7 @@ func _end_volume(sight_scale: float) -> void:
 			_volumes.append([_capture, sight_scale, standable])
 		if blocks_camera:
 			_camera_volumes.append(_capture)
-		if record_faces:
+		if record_faces and _drawn:
 			_faces.append([_capture, true])
 	_capturing = false
 
@@ -259,8 +283,10 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 		_capture.append(a)
 		_capture.append(b)
 		_capture.append(c)
-	elif record_faces:
+	elif record_faces and _drawn:
 		_faces.append([PackedVector3Array([a, b, c]), false])
+	if not _drawn:
+		return
 	# The picture's up, laid on this face; a face square to it takes the solid's
 	# side instead (the end of a log, the top of a wall).
 	var n := (b - a).cross(c - a).normalized()
