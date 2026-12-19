@@ -8,12 +8,21 @@ uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 moss : source_color = vec3(0.27, 0.31, 0.15);
 
+const float FOOT_DEPTH = 0.9;
+// No trunk's lowest ring reaches higher than this, and its next one is above.
+const float FOOT_RING = 0.24;
+
 varying float height_up;
 
 void vertex() {
-	lod_share = level_share(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	lod_share = level_share(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, PROJECTION_MATRIX[3][3] > 0.5);
 	instance_tint = INSTANCE_CUSTOM.rgb;
 	height_up = VERTEX.y;
+	// The foot's lowest ring is drawn on down into the ground, so a trunk on a
+	// slope shows no gap under its downhill side.
+	if (VERTEX.y < FOOT_RING) {
+		VERTEX.y -= FOOT_DEPTH;
+	}
 	if (lod_share == 0.0) {
 		VERTEX = vec3(0.0);
 	}

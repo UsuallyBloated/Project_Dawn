@@ -15,12 +15,23 @@ const float LOD_FADE = 0.12;
 
 // 0 where the level is not drawn, 1 where it is drawn whole; negative while it
 // fades in (it then takes the pixels the level before it gives up).
+// Where the level throws a shadow (metres from the camera), which is not where
+// it is seen: a crown is all cut out cards, the dearest thing there is to draw
+// into a shadow map, so a tree's middle level shades for the near one close by
+// and its crossed cards shade for both further off (ZoneFlora.LEVELS).
+uniform float shadow_from = 0.0;
+uniform float shadow_to = 0.0;
+
 varying flat float lod_share;
 varying flat vec3 instance_tint;
 
 // The share this level has of an instance at `origin`.
-float level_share(vec3 origin, vec3 eye) {
+// `in_shadow`: the sun's shadow pass, whose projection is parallel.
+float level_share(vec3 origin, vec3 eye, bool in_shadow) {
 	float d = distance(origin, eye);
+	if (in_shadow) {
+		return d >= shadow_from && d < shadow_to ? 1.0 : 0.0;
+	}
 	float lead = lod_from * (1.0 - LOD_FADE);
 	if (d < lead || d > lod_to) {
 		return 0.0;

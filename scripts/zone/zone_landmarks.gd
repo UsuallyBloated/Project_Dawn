@@ -30,11 +30,11 @@ const STEP_RISE := 0.45
 # How far the Ossuary's dais is set down into its hillside.
 const DAIS_SUNK := 5.0
 
-const MOSSY_STONE := Color(0.40, 0.43, 0.37)
-const BONE_STONE := Color(0.80, 0.77, 0.67)
-const DIRT := Color(0.36, 0.29, 0.20)
+const MOSSY_STONE := Color(0.40, 0.43, 0.37, LowPoly.PAINT_SLAB)
+const BONE_STONE := Color(0.80, 0.77, 0.67, LowPoly.PAINT_MASONRY)
+const DIRT := Color(0.36, 0.29, 0.20, LowPoly.PAINT_EARTH)
 const SICK := Color(0.62, 0.66, 0.26)
-const WEB := Color(0.66, 0.68, 0.67)
+const WEB := Color(0.66, 0.68, 0.67, LowPoly.PAINT_SILK)
 const WRAITH_LIGHT := Color(0.45, 0.92, 1.0)
 const BARROW_LIGHT := Color(0.62, 1.0, 0.38)
 
@@ -151,7 +151,7 @@ func _build_barrow() -> void:
 	door.box(xf.translated_local(Vector3(0, 0, 3.0)), Vector3(10.0, 12.8, 2.0), ZoneProps.SHADOW)
 	for i in 9:
 		door.blob(xf.translated_local(Vector3(rng.randf_range(-13, 13), rng.randf_range(4, 14), rng.randf_range(6, 16))),
-			Vector3(rng.randf_range(5, 9), rng.randf_range(3, 6), rng.randf_range(5, 9)), 0.25, ZoneLayout.COLOR_BARROW_EARTH.lightened(0.1))
+			Vector3(rng.randf_range(5, 9), rng.randf_range(3, 6), rng.randf_range(5, 9)), 0.25, Color(ZoneLayout.COLOR_BARROW_EARTH.lightened(0.1), LowPoly.PAINT_EARTH))
 	glow.sheet(xf * Vector3(-4.6, 0.3, 1.8), xf * Vector3(4.6, 0.3, 1.8), xf * Vector3(4.6, 12.2, 1.8), xf * Vector3(-4.6, 12.2, 1.8), BARROW_LIGHT)
 	add_light(xf * Vector3(0, 6.0, -6.0), BARROW_LIGHT, 6.0, 60.0)
 	for i in 9:
@@ -289,9 +289,9 @@ func _build_crypt() -> void:
 
 # --- The beach -----------------------------------------------------------
 
-const DRIFTWOOD := Color(0.62, 0.58, 0.51)
-const DRIFTWOOD_DARK := Color(0.47, 0.43, 0.37)
-const HULL_TAR := Color(0.24, 0.20, 0.17)
+const DRIFTWOOD := Color(0.62, 0.58, 0.51, LowPoly.PAINT_LOG)
+const DRIFTWOOD_DARK := Color(0.47, 0.43, 0.37, LowPoly.PAINT_LOG)
+const HULL_TAR := Color(0.24, 0.20, 0.17, LowPoly.PAINT_HULL)
 
 # What the sea left on the Sundered Bay's sand (docs/design/coast_and_ocean.md,
 # slice 4): a ship's hull on its side, half sunk, its ribs standing out of it
@@ -558,7 +558,7 @@ func _build_festering_mound() -> void:
 	for i in 18:
 		var p := _around(at, rng.randf_range(2, 34), rng.randf() * TAU)
 		var s := rng.randf_range(0.6, 2.0)
-		b.blob(stand(p, rng.randf() * TAU, 0.35 * s), Vector3(1.0, 0.8, 1.0) * s, 0.2, SICK.lerp(ZoneLayout.COLOR_SICK_GROUND, rng.randf() * 0.5))
+		b.blob(stand(p, rng.randf() * TAU, 0.35 * s), Vector3(1.0, 0.8, 1.0) * s, 0.2, Color(SICK.lerp(ZoneLayout.COLOR_SICK_GROUND, rng.randf() * 0.5), LowPoly.PAINT_EARTH))
 	for i in 5:
 		var p := _around(at, rng.randf_range(8, 30), rng.randf() * TAU)
 		b.column(stand(p, rng.randf() * TAU) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), Vector3.ZERO), 0.4, 0.22, rng.randf_range(1.5, 3.2), 5, ZoneProps.TIMBER.darkened(0.35))
@@ -582,14 +582,14 @@ func _build_spider_copse() -> void:
 		for k in 3:
 			var a0 := turn + k * TAU / 3.0
 			var a1 := turn + (k + 1) * TAU / 3.0
-			b.sheet(top, on_ground(_around(p, 3.2, a0)), on_ground(_around(p, 3.2, (a0 + a1) * 0.5), 0.5), on_ground(_around(p, 3.2, a1)), WEB.darkened(0.05 * k))
+			b.sheet(top, on_ground(_around(p, 3.2, a0)), on_ground(_around(p, 3.2, (a0 + a1) * 0.5), 0.5), on_ground(_around(p, 3.2, a1)), LowPoly.as_web(WEB.darkened(0.05 * k)))
 	var burrow := _site("The Crawler's burrow")
 	b.column(stand(burrow, 0.0, 0.05), 5.0, 5.0, 0.12, 9, ZoneProps.SHADOW, ZoneProps.SHADOW)
 	for i in 9:
 		var p := _around(burrow, 5.6, i * TAU / 9.0)
 		b.blob(stand(p, rng.randf() * TAU, 0.5), Vector3(1.6, 1.1, 1.4) * rng.randf_range(0.8, 1.3), 0.25, ZoneProps.STONE_DARK)
 		if i % 2 == 0:
-			b.sheet(on_ground(p, 1.2), on_ground(_around(burrow, 5.6, (i + 1) * TAU / 9.0), 1.2), on_ground(burrow, 0.3), on_ground(burrow, 0.3), WEB)
+			b.sheet(on_ground(p, 1.2), on_ground(_around(burrow, 5.6, (i + 1) * TAU / 9.0), 1.2), on_ground(burrow, 0.3), on_ground(burrow, 0.3), LowPoly.as_web(WEB))
 	for i in 6:
 		var p := _around(burrow, rng.randf_range(6.5, 10), rng.randf() * TAU)
 		b.blob(stand(p, 0.0, 0.5), Vector3(0.7, 0.8, 0.7) * rng.randf_range(0.8, 1.3), 0.1, WEB.lightened(0.05))
@@ -679,7 +679,7 @@ const TOR_LEDGE := 0.12
 # How far a tier's outline can reach from its middle, as a share of its radius
 # (`_rock_outline`: 1.08 at most, stretched 1.3 at most).
 const TOR_REACH := 1.41
-const TOR_STONE := Color(0.50, 0.49, 0.45)
+const TOR_STONE := Color(0.50, 0.49, 0.45, LowPoly.PAINT_ROCK)
 # The spires (`_tor_spires`): the first tier that carries one (counted from 0,
 # so the third), how often a tier carries two, and how deep a spire is rooted
 # under its tier's top.

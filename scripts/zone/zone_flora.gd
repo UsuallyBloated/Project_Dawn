@@ -45,30 +45,29 @@ const COLOSSAL_FROM := 0.975
 const COLOSSAL_SCALE := Vector2(1.5, 2.0)
 
 # How a painted model is drawn, near to far: [the level, out to how many metres,
-# the side of the squares it is batched in]. A model without one of the levels
-# skips it, and its last level runs on to the end.
+# the side of the squares it is batched in, the stretch over which it throws a
+# shadow (from, to: scenery.gdshaderinc says why that is not where it is seen;
+# the sun's shadows end at 320 m)]. A model without one of the levels skips it,
+# and its last level runs on to the end.
 const LEVELS := {
-	"tree": [["near", 75.0, 100.0], ["mid", 300.0, 200.0], ["far", 2200.0, 400.0]],
-	"bush": [["near", 70.0, 100.0], ["far", 420.0, 200.0]],
-	"boulder": [["near", 130.0, 200.0], ["far", 1000.0, 400.0]],
-	"crag": [["near", 320.0, 400.0], ["far", 2600.0, 400.0]],
+	"tree": [["near", 50.0, 100.0, Vector2.ZERO], ["mid", 260.0, 200.0, Vector2(0, 40)], ["far", 2200.0, 400.0, Vector2(40, 220)]],
+	# The plain's trees stand alone, so the fine one can be seen further off.
+	"lone tree": [["near", 110.0, 200.0, Vector2.ZERO], ["mid", 340.0, 200.0, Vector2(0, 110)], ["far", 2200.0, 400.0, Vector2(110, 320)]],
+	"bush": [["near", 70.0, 200.0, Vector2(0, 70)], ["far", 420.0, 400.0, Vector2(70, 140)]],
+	"boulder": [["near", 130.0, 400.0, Vector2(0, 60)], ["far", 1000.0, 400.0, Vector2(60, 260)]],
+	"crag": [["near", 320.0, 400.0, Vector2(0, 320)], ["far", 2600.0, 400.0, Vector2.ZERO]],
 }
 # A level starts fading in this share of its distance early
 # (scenery.gdshaderinc's LOD_FADE).
 const LEVEL_LEAD := 0.12
-# A level that reaches past this throws no shadow (the sun's shadows end at
-# 320 m, scenes/world.tscn).
-const SHADOW_LEVEL_TO := 330.0
 
 # The far stand-ins' colours (the near models carry their own).
 const PINE_GREEN := Color(0.14, 0.27, 0.17)
 const LEAF_GREEN := Color(0.28, 0.40, 0.17)
 const DARK_LEAF := Color(0.14, 0.20, 0.15)
 const BONE := Color(0.84, 0.81, 0.70)
-# How dark a crag is drawn, lowest to highest: the models carry the boulders'
-# pale stone, and a crag stands against the ground's own rock (the cliffs'
-# darker grey, assets/materials/terrain.gdshader), so it is brought down to it.
-const CRAG_TINT := Vector2(0.70, 0.84)
+# How bright a crag is drawn, lowest to highest, so two side by side differ.
+const CRAG_TINT := Vector2(0.98, 1.16)
 
 # What grows. `model` is the folder its variants are in and `variants` which of
 # them it draws; `scale` is the range of sizes; `near` is how far the model is
@@ -83,7 +82,7 @@ const KINDS := {
 		"near": 450.0, "far": "pine_far", "far_fit": "cone", "end": 2000.0, "sink": 0.2, "bake": "trunk"},
 	"tall_pine": {"model": "pine", "variants": [4, 5, 6], "scale": Vector2(0.85, 1.15), "colossal": true,
 		"near": 450.0, "far": "tall_pine_far", "far_fit": "cone", "end": 2000.0, "sink": 0.2, "bake": "trunk"},
-	"broadleaf": {"model": "broadleaf", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15), "colossal": true,
+	"broadleaf": {"model": "broadleaf", "levels": "lone tree", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15), "colossal": true,
 		"near": 450.0, "far": "crown_far", "far_fit": "blob", "end": 1600.0, "sink": 0.2, "bake": "trunk"},
 	"dark_tree": {"model": "dark_tree", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15), "colossal": true,
 		"near": 450.0, "far": "dark_crown_far", "far_fit": "blob", "end": 1400.0, "sink": 0.2, "bake": "trunk"},
@@ -504,7 +503,8 @@ func _emit(key: String, bucket: Dictionary, terrain: TerrainMesh) -> void:
 			far_xf.append(xf * fit)
 			far_tint.append(tints[i])
 		var mmi := _instance("%s_%d" % [key.replace(",", "_"), variant], mm, origin)
-		mmi.material_override = LowPoly.solid_material()
+		# What is not a painted model yet is bone: the bone piles and skeletons.
+		mmi.material_override = LowPoly.material_of(LowPoly.PAINT_BONE)
 		mmi.visibility_range_end = near
 		add_child(mmi)
 	if not far_xf.is_empty() and info.has("far"):
@@ -541,7 +541,12 @@ func _emit_levels(info: Dictionary, variant: int, placements: Array, tints: Pack
 			if not squares.has(s):
 				squares[s] = PackedInt32Array()
 			squares[s].append(i)
-		var level_mesh := SceneryModels.dressed(model, variant, level, from, to)
+		var shadow: Vector2 = levels[l][3]
+		var level_mesh := SceneryModels.dressed(model, variant, level, from, to, shadow)
+		# Drawn from here on: where it is first seen, or first throws a shadow.
+		var starts := from * (1.0 - LEVEL_LEAD)
+		if shadow.y > 0.0:
+			starts = minf(starts, shadow.x)
 		for s in squares:
 			var picked: PackedInt32Array = squares[s]
 			var mid := Vector2((s.x + 0.5) * square, (s.y + 0.5) * square)
@@ -559,9 +564,9 @@ func _emit_levels(info: Dictionary, variant: int, placements: Array, tints: Pack
 			var mmi := _instance("%s_%d_%s_%d_%d" % [model, variant, level, s.x, s.y], mm, origin)
 			# A thing can stand this far from its square's middle.
 			var slack := square * 0.75
-			mmi.visibility_range_begin = maxf(from * (1.0 - LEVEL_LEAD) - slack, 0.0)
+			mmi.visibility_range_begin = maxf(starts - slack, 0.0)
 			mmi.visibility_range_end = to + slack
-			if to > SHADOW_LEVEL_TO:
+			if shadow.y <= 0.0:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)
 

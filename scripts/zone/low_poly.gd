@@ -2,7 +2,7 @@
 class_name LowPoly
 extends RefCounted
 
-# A builder for the zone's placeholder scenery: flat-shaded, vertex-coloured
+# A builder for the zone's built scenery: flat-shaded, coloured and painted
 # meshes made of a few plain solids (boxes, gabled roofs, tapered columns,
 # lumpy spheres). The low-poly look with no art files: each solid is added
 # through a Transform3D, so a wall, a tent or a tree is a dozen calls, and one
@@ -38,15 +38,60 @@ extends RefCounted
 # than its frame). The material is two-sided, so the rule holds for faces that
 # look opposite ways too, unless a solid's own body hides the join.
 #
+# What a solid is made of goes in its colour's alpha, one of the PAINT_ numbers
+# below (`const TIMBER := Color(0.34, 0.24, 0.16, LowPoly.PAINT_LOG)`), and
+# darkened() and lightened() carry it along; the palette's constants have theirs
+# already. The shared material lays that stuff's picture over the colour, by the
+# metre: courses and tiles level, the grain of wood and bone along the solid's
+# longest side. A colour with no paint (alpha 1) is drawn plain.
+#
 # Usage: var b := LowPoly.new(); b.box(...); b.cone(...); var mesh := b.mesh()
 
 const GLOW_SHADER := preload("res://assets/materials/glow.gdshader")
 
-static var _solid_material: StandardMaterial3D
+const SOLID_SHADER := preload("res://assets/materials/built.gdshader")
+const PAINTS := preload("res://assets/textures/built/paint_color.png")
+const PAINT_BUMPS := preload("res://assets/textures/built/paint_normal.png")
+const WEB_PICTURE := preload("res://assets/textures/built/web.png")
+
+# The paints, in the order of the blocks in PAINTS (built.gdshader reads them
+# back). In the middle of its step each, so eight bits a vertex hold them.
+const PAINT_STEPS := 32.0
+const PAINT_MASONRY := 0.5 / PAINT_STEPS
+const PAINT_RUBBLE := 1.5 / PAINT_STEPS
+const PAINT_ROCK := 2.5 / PAINT_STEPS
+const PAINT_SLAB := 3.5 / PAINT_STEPS
+const PAINT_LOG := 4.5 / PAINT_STEPS
+const PAINT_PLANK := 5.5 / PAINT_STEPS
+const PAINT_HULL := 6.5 / PAINT_STEPS
+const PAINT_SLATE := 7.5 / PAINT_STEPS
+const PAINT_THATCH := 8.5 / PAINT_STEPS
+const PAINT_TILE := 9.5 / PAINT_STEPS
+const PAINT_HIDE := 10.5 / PAINT_STEPS
+const PAINT_CLOTH := 11.5 / PAINT_STEPS
+const PAINT_BONE := 12.5 / PAINT_STEPS
+const PAINT_EARTH := 13.5 / PAINT_STEPS
+const PAINT_PLASTER := 14.5 / PAINT_STEPS
+const PAINT_SILK := 15.5 / PAINT_STEPS
+# A spider's sheet web: only its threads are drawn.
+const PAINT_WEB := 16.5 / PAINT_STEPS
+# Stuffs with a grain, which runs along a solid's longest side.
+const GRAINED := [PAINT_LOG, PAINT_PLANK, PAINT_HULL, PAINT_BONE]
+# Built stone, which a lump of rock is never made of.
+const BUILT_STONE := [PAINT_MASONRY, PAINT_RUBBLE, PAINT_SLAB]
+
+static var _solid_material: ShaderMaterial
+static var _stuff_materials: Dictionary = {}
 static var _glow_materials: Dictionary = {}
 
 var _st := SurfaceTool.new()
 var _count := 0
+# The solid being added: where its picture starts and which ways its up, its
+# side and its longest side point. A loose sheet's is the builder's own space.
+var _paint_at := Vector3.ZERO
+var _paint_up := Vector3.UP
+var _paint_side := Vector3.RIGHT
+var _paint_long := Vector3.UP
 # Each solid's colour is nudged by up to this much, so a wall of boxes is not
 # one flat tone. Seeded, so the scenery is the same on every client.
 var _rng := RandomNumberGenerator.new()
@@ -59,6 +104,9 @@ var blocks_camera := false
 var standable := false
 # Tools only: keep every primitive's triangles (see the header).
 static var record_faces := false
+# Whether the grain of a box's wood runs up it whatever its shape: a palisade is
+# a long box of upright timbers.
+var upright := false
 # One entry per recorded solid: [its corners (PackedVector3Array), how much of
 # its outline blocks a line of sight (1 for a box, less for a shape that
 # tapers: a cone is half as wide on average as its foot), whether its top is a
@@ -104,19 +152,24 @@ func instance(node_name: String, range_end: float = 0.0, glow_energy: float = 0.
 	return mi
 
 
-static func solid_material() -> StandardMaterial3D:
+static func solid_material() -> ShaderMaterial:
 	if _solid_material == null:
-		_solid_material = StandardMaterial3D.new()
-		_solid_material.vertex_color_use_as_albedo = true
-		# The colours in the scripts are the colours on screen (sRGB), not
-		# linear light: without this every solid comes out pale.
-		_solid_material.vertex_color_is_srgb = true
-		_solid_material.roughness = 0.92
-		_solid_material.metallic_specular = 0.15
-		# Two-sided: a tent flap or a banner is one sheet, and no solid here
-		# depends on which way its triangles were wound.
-		_solid_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_solid_material = ShaderMaterial.new()
+		_solid_material.shader = SOLID_SHADER
+		_solid_material.set_shader_parameter("paints", PAINTS)
+		_solid_material.set_shader_parameter("bumps", PAINT_BUMPS)
+		_solid_material.set_shader_parameter("web", WEB_PICTURE)
 	return _solid_material
+
+
+# The shared material for models that carry no paints of their own and are one
+# stuff all over: `paint` is one of the PAINT_ numbers.
+static func material_of(paint: float) -> ShaderMaterial:
+	if not _stuff_materials.has(paint):
+		var m := solid_material().duplicate() as ShaderMaterial
+		m.set_shader_parameter("all_of", int(paint * PAINT_STEPS))
+		_stuff_materials[paint] = m
+	return _stuff_materials[paint]
 
 
 # An unlit material whose vertex colours are multiplied past white, so the
@@ -129,6 +182,38 @@ static func glow_material(energy: float) -> ShaderMaterial:
 		m.set_shader_parameter("energy", key)
 		_glow_materials[key] = m
 	return _glow_materials[key]
+
+
+# A colour's rock: built stone's hue, painted as living rock.
+static func as_rock(color: Color) -> Color:
+	for stone in BUILT_STONE:
+		if is_equal_approx(color.a, stone):
+			return Color(color.r, color.g, color.b, PAINT_ROCK)
+	return color
+
+
+# A colour as a sheet of web: its threads alone are drawn.
+static func as_web(color: Color) -> Color:
+	return Color(color.r, color.g, color.b, PAINT_WEB)
+
+
+# How the picture lies on the solid standing on `xf` whose longest side is
+# `long` (in its own space).
+func _lay_paint(xf: Transform3D, long: Vector3) -> void:
+	_paint_at = xf.origin
+	_paint_up = (xf.basis * Vector3.UP).normalized()
+	_paint_side = (xf.basis * Vector3.RIGHT).normalized()
+	_paint_long = (xf.basis * long).normalized()
+
+
+func _lay_loose() -> void:
+	_lay_paint(Transform3D.IDENTITY, Vector3.UP)
+
+
+# Where `p` is on its solid's picture, in metres, across and down.
+func _uv(p: Vector3, across: Vector3, up: Vector3, shift: float) -> Vector2:
+	var from := p - _paint_at
+	return Vector2(from.dot(across) + shift, -from.dot(up))
 
 
 func _shade(color: Color) -> Color:
@@ -176,12 +261,27 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 		_capture.append(c)
 	elif record_faces:
 		_faces.append([PackedVector3Array([a, b, c]), false])
-	_st.set_color(color)
-	_st.add_vertex(a)
-	_st.set_color(color)
-	_st.add_vertex(b)
-	_st.set_color(color)
-	_st.add_vertex(c)
+	# The picture's up, laid on this face; a face square to it takes the solid's
+	# side instead (the end of a log, the top of a wall).
+	var n := (b - a).cross(c - a).normalized()
+	var up := _paint_up
+	for grain in GRAINED:
+		if absf(color.a - grain) < 0.01:
+			up = _paint_long
+	var lie := up - n * up.dot(n)
+	if lie.length_squared() < 0.05:
+		lie = _paint_side - n * _paint_side.dot(n)
+	if lie.length_squared() < 0.05:
+		lie = _paint_up.cross(_paint_side) - n * _paint_up.cross(_paint_side).dot(n)
+	lie = lie.normalized()
+	var across := n.cross(lie)
+	# Each solid starts its picture elsewhere along, so a row of posts is not
+	# one post over and over. From its place, not the dice: the dice shape it.
+	var shift := fposmod(_paint_at.x * 0.731 + _paint_at.z * 0.517 + _paint_at.y * 0.39, 1.0) * 8.0
+	for p in [a, b, c]:
+		_st.set_color(color)
+		_st.set_uv(_uv(p, across, lie, shift))
+		_st.add_vertex(p)
 	_count += 1
 
 
@@ -194,6 +294,7 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 # every triangle between them is one solid, as a box's are.
 func solid_begin() -> void:
 	_begin_volume()
+	_lay_loose()
 
 
 func solid_end(sight_scale: float = 1.0) -> void:
@@ -219,6 +320,14 @@ func outward_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector
 # ground, `size.y` tall. `top` colours its lid (a wall's walk, a table's top).
 func box(xf: Transform3D, size: Vector3, color: Color, top: Variant = null) -> void:
 	_begin_volume()
+	var long := Vector3.UP
+	if upright:
+		pass
+	elif size.x > size.y and size.x >= size.z:
+		long = Vector3.RIGHT
+	elif size.z > size.y:
+		long = Vector3.BACK
+	_lay_paint(xf, long)
 	var c := _shade(color)
 	var hx := size.x * 0.5
 	var hz := size.z * 0.5
@@ -239,6 +348,7 @@ func box(xf: Transform3D, size: Vector3, color: Color, top: Variant = null) -> v
 # ridge along z and `size.y` above the eaves.
 func gable(xf: Transform3D, size: Vector3, color: Color, end_color: Variant = null) -> void:
 	_begin_volume()
+	_lay_paint(xf, Vector3.UP)
 	var c := _shade(color)
 	var hx := size.x * 0.5
 	var hz := size.z * 0.5
@@ -260,6 +370,7 @@ func gable(xf: Transform3D, size: Vector3, color: Color, end_color: Variant = nu
 # at its foot and `top` wide at its head (radii; 0 at the head makes a cone).
 func column(xf: Transform3D, bottom: float, top: float, height: float, sides: int, color: Color, cap: Variant = null) -> void:
 	_begin_volume()
+	_lay_paint(xf, Vector3.UP)
 	var c := _shade(color)
 	for i in sides:
 		var a0 := TAU * i / sides
@@ -288,7 +399,8 @@ func cone(xf: Transform3D, radius: float, height: float, sides: int, color: Colo
 # A boulder, a bush, a tree's crown.
 func blob(xf: Transform3D, radius: Vector3, lump: float, color: Color, shade_by_height: float = 0.18) -> void:
 	_begin_volume()
-	var c := _shade(color)
+	_lay_paint(xf, Vector3.UP)
+	var c := _shade(as_rock(color))
 	var t := (1.0 + sqrt(5.0)) * 0.5
 	var raw: Array[Vector3] = [
 		Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
@@ -317,6 +429,7 @@ func blob(xf: Transform3D, radius: Vector3, lump: float, color: Color, shade_by_
 
 # A flat sheet between four corners (a banner, a tent flap, a web).
 func sheet(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_lay_loose()
 	quad(a, b, c, d, _shade(color))
 
 

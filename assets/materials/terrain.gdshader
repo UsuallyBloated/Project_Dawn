@@ -43,6 +43,8 @@ uniform sampler2D detail_noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray ground_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray ground_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float normal_strength = 1.0;
+// The whole ground's brightness under the zone's sun.
+uniform float brightness = 0.80;
 // How sharply two surfaces meet (smaller is sharper).
 uniform float blend_depth = 0.22;
 
@@ -200,9 +202,12 @@ void fragment() {
 			// Stains that run down the face, and beds of darker and paler stone
 			// that run along it, each tens of metres across.
 			float along = abs(flat_n.x) > abs(flat_n.z) ? world_pos.z : world_pos.x;
-			float stain = texture(detail_noise, vec2(along * 0.0061, world_pos.y * 0.0009)).r;
-			float bed = texture(detail_noise, vec2(along * 0.0004, world_pos.y * 0.0085 + coarse * 0.06)).r;
-			c.rgb *= mix(0.62, 1.28, smoothstep(0.28, 0.72, stain)) * mix(0.74, 1.20, smoothstep(0.3, 0.7, bed));
+			// Both wander, or the two together are a chequered cloth.
+			float wander = texture(detail_noise, vec2(along * 0.0027, world_pos.y * 0.0034) + vec2(0.31, 0.77)).r - 0.5;
+			float stain = texture(detail_noise, vec2(along * 0.0053 + wander * 0.42, world_pos.y * 0.0026)).r;
+			float bed = texture(detail_noise, vec2(along * 0.0013, world_pos.y * 0.0075 + wander * 0.30)).r;
+			float worn = texture(detail_noise, vec2(along * 0.0016, world_pos.y * 0.0021) + vec2(0.63, 0.18)).r;
+			c.rgb *= mix(1.0, mix(0.66, 1.22, smoothstep(0.28, 0.72, stain)), smoothstep(0.30, 0.62, worn)) * mix(0.80, 1.16, smoothstep(0.3, 0.7, bed));
 			c.rgb = mix(c.rgb, c.rgb * vec3(1.10, 0.98, 0.84), smoothstep(0.5, 0.75, bed));
 		} else if (i != SNOW) {
 			c.rgb = mix(c.rgb, detail * high_color, i == SAND ? 0.0 : high * 0.45);
@@ -235,6 +240,7 @@ void fragment() {
 
 	// Broad variation: no two meadows quite the same green.
 	albedo *= mix(0.84, 1.14, broad) * mix(0.90, 1.10, coarse);
+	albedo *= brightness;
 	albedo *= mix(vec3(1.04, 1.0, 0.92), vec3(0.95, 1.01, 1.02), smoothstep(0.3, 0.7, broad));
 
 	// A face keeps some of its facets; the ground rolls.

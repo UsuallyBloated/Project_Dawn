@@ -4,7 +4,7 @@ extends SceneTree
 # places, averaged over FRAMES frames each, with the draw calls and triangles.
 # Opens a window (the headless renderer draws nothing). Close other programs.
 #
-#   godot --path . -s tools/bench_zone.gd
+#   godot --path . -s tools/bench_zone.gd [-- hide=near|mid|far|shadows ...] [places=<how many>]
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
@@ -51,16 +51,28 @@ func _run() -> void:
 		clock.paused = true
 		clock.time_of_day = 10.0 / 24.0
 		clock._find_world_nodes()
+	var places := PLACES.size()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("places="):
+			places = int(arg.substr(7))
+		elif arg == "hide=shadows":
+			(world.get_node("Sun") as DirectionalLight3D).shadow_enabled = false
+		elif arg.begins_with("hide="):
+			for node in world.get_node("Flora").get_children():
+				if String(node.name).contains("_%s_" % arg.substr(5)):
+					node.visible = false
 	var terrain: TerrainMesh = world.get_node("TerrainMesh")
 	var viewport := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
-	for place in PLACES:
+	for place in PLACES.slice(0, places):
 		var eye: Vector3 = place[1]
 		var at: Vector3 = place[2]
 		eye.y += terrain.height_at(eye.x, eye.z)
 		at.y += terrain.height_at(at.x, at.z)
 		camera.look_at_from_position(eye, at)
 		for i in SETTLE:
+			await process_frame
+		while not (world.get_node("Grass") as ZoneGrass).settled():
 			await process_frame
 		var gpu := 0.0
 		var cpu := 0.0

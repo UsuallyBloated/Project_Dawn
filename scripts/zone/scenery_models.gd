@@ -20,8 +20,8 @@ const FOLIAGE := preload("res://assets/materials/foliage.gdshader")
 const BARK := preload("res://assets/materials/bark.gdshader")
 const ROCK := preload("res://assets/materials/rock.gdshader")
 
-# The picture each part of a model wears, and how far its leaves move in a gust
-# (metres; foliage.gdshader).
+# The picture each part of a model wears, and foliage.gdshader's knobs for its
+# leaves: how far they move in a gust (metres), how bright they are drawn.
 const SHEETS := {
 	"pine": {"bark": "pine_bark", "leaves": "pine_leaves", "far": "trees_far", "wind": {"lean": 0.16, "flutter": 0.035}},
 	"broadleaf": {"bark": "broadleaf_bark", "leaves": "broadleaf_leaves", "far": "trees_far", "wind": {"lean": 0.22, "flutter": 0.06}},
@@ -33,7 +33,7 @@ const SHEETS := {
 	"scrub": {"leaves": "undergrowth", "wind": {"lean": 0.04, "flutter": 0.015}},
 	"fern": {"leaves": "undergrowth", "wind": {"lean": 0.08, "flutter": 0.03}},
 	"mushrooms": {"leaves": "undergrowth", "wind": {"lean": 0.0, "flutter": 0.0}},
-	"grass": {"leaves": "undergrowth", "wind": {"lean": 0.14, "flutter": 0.03}},
+	"grass": {"leaves": "undergrowth", "wind": {"lean": 0.14, "flutter": 0.03, "brightness": 1.2, "foot": 0.22}},
 }
 
 static var _meshes: Dictionary = {}
@@ -96,8 +96,8 @@ static func _load_levels(glb: String) -> Dictionary:
 
 # A painted variant's level ready to draw over a stretch of distance (metres
 # from the camera): its mesh with every surface dressed. Kept, so every square
-# of the zone shares it.
-static func dressed(model: String, variant: int, level: String, from: float, to: float) -> Mesh:
+# of the zone shares it. `shadow` is the stretch over which it throws one.
+static func dressed(model: String, variant: int, level: String, from: float, to: float, shadow: Vector2) -> Mesh:
 	var key := "%s_%d:%s:%d:%d" % [model, variant, level, int(from), int(to)]
 	if not _meshes.has(key):
 		var bare := mesh(model, variant, level)
@@ -105,14 +105,14 @@ static func dressed(model: String, variant: int, level: String, from: float, to:
 		for s in out.get_surface_count():
 			var bare_material := bare.surface_get_material(s)
 			var part := bare_material.resource_name if bare_material != null else ""
-			out.surface_set_material(s, _material(model, part, from, to))
+			out.surface_set_material(s, _material(model, part, from, to, shadow))
 		_meshes[key] = out
 	return _meshes[key]
 
 
 # The material a model's part wears. Which sheet a model's leaves are on, and
 # how it moves in the wind, are SHEETS'.
-static func _material(model: String, part: String, from: float, to: float) -> ShaderMaterial:
+static func _material(model: String, part: String, from: float, to: float, shadow: Vector2) -> ShaderMaterial:
 	var sheet: Dictionary = SHEETS.get(model, {})
 	var picture: String = sheet.get(part, "")
 	var key := "%s:%s:%d:%d" % [picture, part, int(from), int(to)]
@@ -138,6 +138,8 @@ static func _material(model: String, part: String, from: float, to: float) -> Sh
 			m.set_shader_parameter(knob, sheet["wind"][knob])
 	m.set_shader_parameter("lod_from", from)
 	m.set_shader_parameter("lod_to", to)
+	m.set_shader_parameter("shadow_from", shadow.x)
+	m.set_shader_parameter("shadow_to", shadow.y)
 	_materials[key] = m
 	return m
 

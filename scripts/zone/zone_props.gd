@@ -9,28 +9,28 @@ extends RefCounted
 # function at a time: the sizes and colours follow the concept sheets in
 # Project_Dawn_Source/concept_art/starting_area.
 
-const STONE_WALL := Color(0.63, 0.58, 0.48)
-const STONE_DARK := Color(0.44, 0.42, 0.39)
-const STONE_PALE := Color(0.70, 0.68, 0.63)
-const TIMBER := Color(0.34, 0.24, 0.16)
-const TIMBER_PALE := Color(0.52, 0.40, 0.27)
-const PLASTER := Color(0.76, 0.70, 0.56)
-const ROOF_SLATE := Color(0.32, 0.33, 0.37)
-const ROOF_THATCH := Color(0.62, 0.51, 0.30)
-const ROOF_TILE := Color(0.50, 0.28, 0.20)
-const HIDE := Color(0.56, 0.43, 0.29)
-const HIDE_DARK := Color(0.38, 0.28, 0.19)
-const BONE := Color(0.86, 0.83, 0.72)
+const STONE_WALL := Color(0.63, 0.58, 0.48, LowPoly.PAINT_MASONRY)
+const STONE_DARK := Color(0.44, 0.42, 0.39, LowPoly.PAINT_RUBBLE)
+const STONE_PALE := Color(0.70, 0.68, 0.63, LowPoly.PAINT_MASONRY)
+const TIMBER := Color(0.34, 0.24, 0.16, LowPoly.PAINT_LOG)
+const TIMBER_PALE := Color(0.52, 0.40, 0.27, LowPoly.PAINT_PLANK)
+const PLASTER := Color(0.76, 0.70, 0.56, LowPoly.PAINT_PLASTER)
+const ROOF_SLATE := Color(0.32, 0.33, 0.37, LowPoly.PAINT_SLATE)
+const ROOF_THATCH := Color(0.62, 0.51, 0.30, LowPoly.PAINT_THATCH)
+const ROOF_TILE := Color(0.50, 0.28, 0.20, LowPoly.PAINT_TILE)
+const HIDE := Color(0.56, 0.43, 0.29, LowPoly.PAINT_HIDE)
+const HIDE_DARK := Color(0.38, 0.28, 0.19, LowPoly.PAINT_HIDE)
+const BONE := Color(0.86, 0.83, 0.72, LowPoly.PAINT_BONE)
 const SHADOW := Color(0.08, 0.07, 0.06)
-const BANNER_GREEN := Color(0.18, 0.47, 0.23)
-const BANNER_RED := Color(0.56, 0.13, 0.11)
-const CANVAS := Color(0.80, 0.74, 0.60)
+const BANNER_GREEN := Color(0.18, 0.47, 0.23, LowPoly.PAINT_CLOTH)
+const BANNER_RED := Color(0.56, 0.13, 0.11, LowPoly.PAINT_CLOTH)
+const CANVAS := Color(0.80, 0.74, 0.60, LowPoly.PAINT_CLOTH)
 const FLAME := Color(1.0, 0.62, 0.18)
 const FLAME_CORE := Color(1.0, 0.86, 0.45)
 const WINDOW_LIT := Color(1.0, 0.74, 0.36)
 const IRON := Color(0.2, 0.2, 0.22)
 const WATER := Color(0.22, 0.34, 0.42)
-const EARTH := Color(0.30, 0.23, 0.16)
+const EARTH := Color(0.30, 0.23, 0.16, LowPoly.PAINT_EARTH)
 const LEAF := Color(0.26, 0.42, 0.18)
 
 const ROOFS := [ROOF_SLATE, ROOF_THATCH, ROOF_TILE, ROOF_SLATE]
@@ -80,11 +80,15 @@ static func wall(b: LowPoly, a: Vector3, c: Vector3, height: float, thick: float
 		return
 	var yaw := atan2(-along.z, along.x)
 	var xf := LowPoly.at((a + c) * 0.5, yaw)
+	b.upright = true
+	if is_equal_approx(color.a, LowPoly.PAINT_LOG):
+		color.a = LowPoly.PAINT_PLANK
 	b.box(xf, Vector3(length, height, thick), color, color.lightened(0.1))
 	var merlons := maxi(1, int(length / 3.2))
 	for i in merlons:
 		var x := -length * 0.5 + (i + 0.5) * length / merlons
 		b.box(_off(xf, Vector3(x, height, -thick * 0.32)), Vector3(1.5, 0.95, thick * 0.36), color.darkened(0.04))
+	b.upright = false
 
 
 # A square tower `w` wide: a shaft, a wider belt at its head, battlements, and
@@ -189,7 +193,7 @@ static func signpost(b: LowPoly, xf: Transform3D) -> void:
 
 # A standing stone `w` wide and `h` tall, leaning `lean` radians.
 static func standing_stone(b: LowPoly, xf: Transform3D, w: float, h: float, lean: float = 0.0, color: Color = STONE_DARK) -> void:
-	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), w * 0.62, w * 0.36, h, 5, color)
+	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), w * 0.62, w * 0.36, h, 5, LowPoly.as_rock(color))
 
 
 # A grave marker, leaning a little.
@@ -303,6 +307,7 @@ static func arch(b: LowPoly, xf: Transform3D, span: float, pier_h: float, thick:
 
 # A tall thin spire, snapped off at a slant if `broken`.
 static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, color: Color, broken: bool = false) -> void:
+	color = LowPoly.as_rock(color)
 	if broken:
 		b.column(xf, radius, radius * 0.55, height, 6, color, color.darkened(0.25))
 	else:

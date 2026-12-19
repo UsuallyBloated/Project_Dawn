@@ -408,7 +408,14 @@ const SCATTER := [
 # the roads, the fields, the town or the mountains) and on no ground steeper
 # than the flora's. (0.6 until 2026-11-30, when the user asked for far less;
 # the tufts left are a sixth of those there before, in the same places.)
-const GRASS_PER_M2 := 0.1
+#
+# Since the painted undergrowth (2026-12-19) it grows in drifts with open turf
+# between: GRASS_PER_M2 is a drift's middle, GRASS_DRIFT the share of open
+# ground that has any (by a noise GRASS_DRIFT_WAVE metres a wave), so the
+# meadow as a whole keeps about a quarter of a tuft a square metre.
+const GRASS_PER_M2 := 1.2
+const GRASS_DRIFT := 0.42
+const GRASS_DRIFT_WAVE := 34.0
 const GRASS_PATCHES := {
 	"the Greywood": [0.2, false],
 	"the wood's edge": [0.6, false],

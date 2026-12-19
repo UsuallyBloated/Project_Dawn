@@ -20,6 +20,8 @@ extends SceneTree
 #   GRASS      a square of grass (zone_grass.gd) grows the same tufts every
 #              time, on the ground, off the roads and the town, no thicker
 #              than GRASS_PER_M2, thinner under the Greywood than on the plain.
+#   PICTURES   every picture the scenery is painted with is imported with its
+#              mipmaps: without them a wood is a shimmer of single leaves.
 #   PIECES     every set piece the layout names was built.
 #   BUDGET     lights, smoke columns, triangles and draw batches stay inside
 #              what a modest machine draws.
@@ -52,7 +54,9 @@ const MAX_SMOKE := 16
 # (320,000 since Coldrun's Blender parts, 220,000 of it, each dropped past its
 # own view range.)
 const MAX_SET_PIECE_TRIANGLES := 320000
-const MAX_FLORA_BATCHES := 3500
+# (5,500 since the painted models: up to three levels of detail each, of which a
+# view draws a few hundred; tools/bench_zone.gd counts them.)
+const MAX_FLORA_BATCHES := 5500
 # A planted thing may sit this far under the ground (its sink) or over it.
 const GROUND_SLACK := 1.5
 
@@ -96,6 +100,7 @@ func _run() -> void:
 	_check_collides(world)
 	_check_scatter(world, terrain)
 	_check_variants(world)
+	_check_pictures()
 	_check_grass(world, terrain)
 	_check_pieces(world)
 	_check_budget(world)
@@ -222,6 +227,21 @@ func _check_variants(world: Node) -> void:
 	_check(missing.is_empty(), "VARIANTS every variant grows somewhere%s" % ("" if missing.is_empty() else "; none of " + ", ".join(missing)))
 
 
+# Godot imports a picture without mipmaps until it has seen it in a 3D scene in
+# the editor, which nothing built by code ever is.
+func _check_pictures() -> void:
+	var bare: Array[String] = []
+	var pictures := 0
+	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground"]:
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".import"):
+				continue
+			pictures += 1
+			if not FileAccess.get_file_as_string(folder.path_join(file)).contains("mipmaps/generate=true"):
+				bare.append(file)
+	_check(pictures > 0 and bare.is_empty(), "PICTURES all %d have their mipmaps%s" % [pictures, "" if bare.is_empty() else "; not " + ", ".join(bare)])
+
+
 # Squares of grass on open plain, in the Greywood, and under every road's
 # middle: grown twice and held to the rules.
 func _check_grass(world: Node, terrain: TerrainMesh) -> void:
@@ -243,6 +263,7 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 	var blocked := 0
 	var bodies := 0
 	var batches := 0
+	var undrawn := 0
 	var counts: Array[int] = []
 	for spot in spots:
 		var w := ZoneLayout.to_world_xz(spot)
@@ -262,6 +283,11 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 			if flora.is_blocked(ZoneLayout.to_map(t)):
 				blocked += 1
 		batches = maxi(batches, first.get_child_count())
+		var drawn := 0
+		for batch in first.get_children():
+			drawn += (batch as MultiMeshInstance3D).multimesh.instance_count
+		if drawn != a.size():
+			undrawn += 1
 		for n in _descendants(first):
 			if n is CollisionObject3D or n is CollisionShape3D:
 				bodies += 1
@@ -274,6 +300,7 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 		wood_total += counts[plain.size() + i]
 	_check(differ == 0, "GRASS a square grows the same tufts every time (%d differ)" % differ)
 	_check(plain_total > 0 and wood_total < plain_total, "GRASS the plain grows grass, the Greywood less (%d against %d tufts)" % [plain_total, wood_total])
+	_check(undrawn == 0, "GRASS every tuft a square planned is in one of its batches (%d squares fall short)" % undrawn)
 	_check(too_thick == 0, "GRASS no square holds more than %d tufts (%d do)" % [per_square, too_thick])
 	_check(off_ground == 0, "GRASS every tuft stands on the ground (%d do not)" % off_ground)
 	_check(blocked == 0, "GRASS no tuft grows where the flora may not: a road, the town, a field (%d do)" % blocked)

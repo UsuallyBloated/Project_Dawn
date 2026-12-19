@@ -20,6 +20,20 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 
 
+LEVELS = ("near", "mid", "far")
+
+
+def name_levels(doc):
+    """Each mesh node called by its level alone; a model's only mesh is near."""
+    nodes = [n for n in doc["nodes"] if "mesh" in n]
+    for node in nodes:
+        level = node.get("name", "").rsplit("_", 1)[-1]
+        node["name"] = level if level in LEVELS else "near"
+    names = [n["name"] for n in nodes]
+    if len(set(names)) != len(names):
+        raise SystemExit("two meshes at one level: %s" % names)
+
+
 def strip_pictures(data):
     """The .glb with no image, texture or sampler in it, its materials bare."""
     length = struct.unpack("<I", data[12:16])[0]
@@ -30,6 +44,7 @@ def strip_pictures(data):
         name = material["name"]
         material.clear()
         material["name"] = name
+    name_levels(doc)
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
     rest = data[20 + length:]

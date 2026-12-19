@@ -11,7 +11,7 @@ uniform vec3 moss : source_color = vec3(0.30, 0.34, 0.16);
 uniform float moss_most = 0.8;
 
 void vertex() {
-	lod_share = level_share(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	lod_share = level_share(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, PROJECTION_MATRIX[3][3] > 0.5);
 	instance_tint = INSTANCE_CUSTOM.rgb;
 	if (lod_share == 0.0) {
 		VERTEX = vec3(0.0);
