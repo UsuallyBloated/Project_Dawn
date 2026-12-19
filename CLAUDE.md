@@ -6401,10 +6401,35 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   are deferred there per the atlas. Nothing in it is on any schedule.
 - [ ] **Astra makes the visuals** *(user, 2026-12-18: "I want art, assets, models, animations
   handled by Astra")*. Codex (the ChatGPT extension) with GPT-6.3-Astra, under `AGENTS.md` and a
-  sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. Nothing made
-  yet. **Waits on the user:** the ChatGPT training setting checked; whether to lock the panel's
-  permission menu machine-wide; the first piece. Session note
-  `session_2026_12_18_astra_art_agent.md`.
+  sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. The pieces
+  are worked through and ticked in `docs/design/world_art_list.md` (67; **1 to 20 made and liked by
+  2026-12-19**). Session notes `session_2026_12_18_astra_art_agent.md` and
+  `session_2026_12_19_landscape.md`. **Open (user):** whether to lock the panel's permission menu
+  machine-wide.
+  **The Abstention and the bag fix PUSHED AND EXPORTED 2026-12-19 (user: "Please push then
+  proceed"), pending the R720 redeploy:** the merchant ship at Coldrun's middle pier (solid, boarded
+  by her gangplank), minimum client **0.9.2**; server `405c2bc`, client `6b6c56d`; the zip
+  `builds/ProjectDawn-alpha-6b6c56d.zip` (stamped `6b6c56d`, a release export, the DLL unchanged)
+  replaces `7f5e7d3`. The server suite and all 27 client checks green; unpacked, the zip boots clean
+  and passes `check_wire_layer`, `probe_town`, `check_zone_scenery` and `probe_zone_world_loads`; on a
+  copy of the dev database the boot read `build="405c2bc" min_client=0.9.2 dev_cmds=false roamers=on
+  terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf obstacles=48614 prisms (33863 walk,
+  36114 sight), hash 46988ea7fbea`, `ledger check mismatches=0`. No migration, no SQL, no wire
+  change. **Left, the user's:** the redeploy and the zip to every tester in the same hour (0.9.1 and
+  older are refused at login from then).
+- [ ] **The landscape repainted with Astra** *(user, 2026-12-19: "you can begin working on the
+  landscape with Astra ... I cant wait to be impressed by the landscape you two create!")*. **BUILT
+  2026-12-19 on `feat/landscape`** (client only, worktree `F:\Projects\Project_Dawn-landscape`, tip
+  `96038d8`, local: not merged, pushed or exported), **pending the user's eye and word**. Pictures,
+  before and after: `F:\Projects\terrain_sample_renders\landscape_2026_12_19\`; session note
+  `session_2026_12_19_landscape.md`. Eight painted grounds blended by slope, height and surface maps;
+  every tree, rock, bush and grass model repainted with three levels of detail and wind; grass,
+  flowers, straw, ferns and mushrooms in drifts by kind of ground; everything `LowPoly` builds
+  (ruins, tents, palisades, bridges, webs, bones) painted with what it is made of, named in its
+  colour's alpha; cooler haze and light in the shade. **Nothing solid changed** (the obstacle and
+  terrain files are the same bytes), so no redeploy and no minimum client raise. **The user's calls:**
+  the grass amount (about two and a half times the tufts of 11-30, when the old spiky grass was cut on
+  their word: `ZoneLayout.GRASS_PER_M2`, one number); merging it, which would ride the next zip.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
