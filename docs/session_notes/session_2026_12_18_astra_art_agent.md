@@ -114,3 +114,17 @@ start from a skull too.
 
 Allowance at 21:40: 78% of the five-hour window, 49% of the week (it resets on the 24th). Some of the week is kept for
 the zone rework the user wants next week.
+
+## The night of 2026-12-19: pieces 14 to 19
+
+Made and ticked: the zombies (14, third version), the snakes (15, first version), the bears (16, second), the shades and
+the wraith (17, second) and the Bone Colossus (18, first version, the best piece so far). **Rotfang (19) is not
+ticked**: shape, limp and death are right; the collar, feet, scars, fang, eyes and mane go back once (the brief is
+written). Sable (20) has her brief written too.
+
+What went back, as a lesson for later briefs: saying "muted" is not enough for cloth and undead, the first shades came
+out as purple and green comic villains; name the colours. Say how things hang, join and end (shoulders, collars, dead
+legs), since those are what a first version gets wrong most often.
+
+Allowance at 02:45: 80% of the window (resets 06:52), 62% of the week. The night stops at 65% of the week, to keep the
+rest for the zone rework.
