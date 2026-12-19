@@ -34,10 +34,10 @@ The order is the working order: roughest first, weighted by how early a new play
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [x] | [ ] |
-| 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [x] | [ ] |
-| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [x] | [ ] |
-| 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [x] | [ ] |
+| 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [x] | [x] |
+| 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [x] | [x] |
+| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [x] | [x] |
+| 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [x] | [x] |
 | 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [x] | [ ] |
 | 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [x] | [ ] |
 | 7 | Rowboats and the upturned beach boats | Textured / Rough | [x] | [x] | [ ] |
@@ -48,20 +48,20 @@ The order is the working order: roughest first, weighted by how early a new play
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 10 | **Boar**: Wild Boar | Stand-in | [x] | [x] | [ ] |
-| 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [x] | [ ] |
-| 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [x] | [ ] |
-| 13 | **Spider**: Giant Spider | Stand-in | [x] | [x] | [ ] |
-| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [x] | [x] | [ ] |
-| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [x] | [x] | [ ] |
-| 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [x] | [x] | [ ] |
-| 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [x] | [x] | [ ] |
-| 18 | **Bone Colossus** | Stand-in | [x] | [x] | [ ] |
-| 19 | **Rotfang**, the great wolf | Stand-in | [x] | [x] | [ ] |
-| 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [x] | [ ] |
-| 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [x] | [ ] | [ ] |
-| 22 | **The Ancient Crawler**, the old spider | Stand-in | [x] | [ ] | [ ] |
-| 23 | **The Undying** | Stand-in | [x] | [ ] | [ ] |
+| 10 | **Boar**: Wild Boar | Stand-in | [x] | [x] | [x] |
+| 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [x] | [x] |
+| 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [x] | [x] |
+| 13 | **Spider**: Giant Spider | Stand-in | [x] | [x] | [x] |
+| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [x] | [x] | [x] |
+| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [x] | [x] | [x] |
+| 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [x] | [x] | [x] |
+| 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [x] | [x] | [x] |
+| 18 | **Bone Colossus** | Stand-in | [x] | [x] | [x] |
+| 19 | **Rotfang**, the great wolf | Stand-in | [x] | [x] | [x] |
+| 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [x] | [x] |
+| 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [x] | [x] | [x] |
+| 22 | **The Ancient Crawler**, the old spider | Stand-in | [x] | [x] | [x] |
+| 23 | **The Undying** | Stand-in | [x] | [x] | [x] |
 
 ### The people
 
