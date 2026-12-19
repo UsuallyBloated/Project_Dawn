@@ -30,6 +30,22 @@ The order is the working order: roughest first, weighted by how early a new play
 
 ## Progress: 27 of 67 made
 
+## The next group (set 2026-12-19, in this order)
+
+The first group, the creatures, is done and in the game. This one is everything a new player walks
+through in the first evening. Boxes stay in the tables below; this is only the order.
+
+| Step | What | Pieces | Who | Needs |
+|---|---|---|---|---|
+| A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | No art to make. They are solid, so a zip and a server redeploy together |
+| B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | What is left of this week's allowance |
+| C | **The first people**: the Bandit Scout, then Aldric the Guard | 30, 25 | Astra, started with the owner | The owner's choice of body (their Blender bodies decide the shapes) |
+| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | The new week's allowance (Thursday 2026-12-24) |
+| E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
+
+A, B and D change what is solid, so they ship in as few builds as possible. After this group: the
+landmarks (41 to 51), then the farms, then Coldrun's buildings.
+
 ### First sight: the harbour and the first camps
 
 | # | Piece | Now | Made | Liked | In game |
@@ -174,3 +190,7 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **19.** Rotfang, two versions (the second gave him a whole collar, real feet, quieter scars, an ivory fang gone to rot, and a mane; clips unchanged). On the wolf's rig: 4,266 triangles, 35 bones, six clips, a limp in the walk; 1.40 m at the shoulder, 2.30 m long; planted feet do not slide, loops close, nothing under the ground, seen in the engine.
 - **20.** Sable the Dark, first version. On the bat's rig: 2,788 triangles, 36 bones, six clips; 3.0 m across the wings, real holes in them; loops close, no wing touches the ground but in death, seen in the engine. Her ears and nose are more purple than the brief asked: a repaint if the owner wants her blacker.
 - **10 to 20 liked** by the owner, 2026-12-19 ("everything is looking good").
+- **21.** **Greth Bonecrusher**, 2026-12-19, two versions. 2.45 m, 4,786 triangles, the two-handed war axe in both hands; the second fixed the death pose, the panda face and the saw-tooth mane. `astra/greth/renders_v2`.
+- **22.** **The Ancient Crawler**, 2026-12-19, two versions. 3.81 m across, 4,760 triangles, one leg a healed stump; the second made the shell old bark and sank the eyes. `astra/crawler/renders_v2`.
+- **23.** **The Undying**, 2026-12-19, two versions. 2.45 m, chain with bones of its own, the Cursed Femur; the second remade the head, skin, spikes and feet. `astra/undying/renders_v2`.
+- **2 to 4 and 10 to 23 in the game**, 2026-12-19 (client `b33607c`): `docs/session_notes/session_2026_12_19_creature_models.md`.

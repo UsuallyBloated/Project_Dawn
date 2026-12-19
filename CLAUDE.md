@@ -6450,6 +6450,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Greth Bonecrusher, the Ancient Crawler and The Undying, each its own model. No server, wire or minimum client change. Forty in
   view cost about 1 ms a frame. Closes "per-creature models" for mobs; a player's corpse is still a
   capsule.
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Nice work! merge away!"), pending the
+  playtest** (client `4bc952e`; the zip `builds/ProjectDawn-alpha-4bc952e.zip`, 102 MB against 84,
+  stamped `4bc952e`, a release export, the DLL unchanged, replaces `cadd28a` as the one to send with
+  the redeploy of server `405c2bc`). All 27 client checks on the merged checkout; the unpacked zip
+  boots clean and passes the creature, town and world-loads probes and the wire-layer check. Testers'
+  rows 28r and 28s. The next group of art, in order, is at the top of `docs/design/world_art_list.md`.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

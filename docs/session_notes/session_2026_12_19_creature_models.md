@@ -39,7 +39,15 @@ creature's first appearance loads in 7 ms at most. All 27 client checks and all 
 before the last two edits (the sun's width, the message test); the six that touch those passed again
 after. Not tried against a running server, and not on a weaker card. The zip will grow by up to 55 MB.
 
+## Merged and exported the same day
+
+User: "Nice work! merge away! Then build a list for the next group of work." Merged and pushed (client
+`4bc952e`); the zip `ProjectDawn-alpha-4bc952e.zip` (102 MB) replaces `cadd28a`, with the same redeploy of
+server `405c2bc`. The next group of art work is at the top of `docs/design/world_art_list.md`.
+`check_tor_climb.gd` needs about 40 s a tor with another game running beside it, so a 100 s limit
+read as a failure once; it passes with time.
+
 ## Open
 
-The user's eye; the merge; the playtest. Some stiffness to expect: no creature turns its feet on the
+The playtest. Some stiffness to expect: no creature turns its feet on the
 spot, and the gait follows speed alone, so a mob pushed sideways walks forward.
