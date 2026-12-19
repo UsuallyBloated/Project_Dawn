@@ -48,17 +48,17 @@ The order is the working order: roughest first, weighted by how early a new play
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 10 | **Boar**: Wild Boar | Stand-in | [x] | [ ] | [ ] |
-| 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [ ] | [ ] |
-| 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [ ] | [ ] |
-| 13 | **Spider**: Giant Spider | Stand-in | [x] | [ ] | [ ] |
-| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [x] | [ ] | [ ] |
-| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [x] | [ ] | [ ] |
-| 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [x] | [ ] | [ ] |
-| 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [x] | [ ] | [ ] |
-| 18 | **Bone Colossus** | Stand-in | [x] | [ ] | [ ] |
-| 19 | **Rotfang**, the great wolf | Stand-in | [x] | [ ] | [ ] |
-| 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [ ] | [ ] |
+| 10 | **Boar**: Wild Boar | Stand-in | [x] | [x] | [ ] |
+| 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [x] | [ ] |
+| 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [x] | [ ] |
+| 13 | **Spider**: Giant Spider | Stand-in | [x] | [x] | [ ] |
+| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [x] | [x] | [ ] |
+| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [x] | [x] | [ ] |
+| 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [x] | [x] | [ ] |
+| 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [x] | [x] | [ ] |
+| 18 | **Bone Colossus** | Stand-in | [x] | [x] | [ ] |
+| 19 | **Rotfang**, the great wolf | Stand-in | [x] | [x] | [ ] |
+| 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [x] | [ ] |
 | 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [ ] | [ ] | [ ] |
 | 22 | **The Ancient Crawler**, the old spider | Stand-in | [ ] | [ ] | [ ] |
 | 23 | **The Undying** | Stand-in | [ ] | [ ] | [ ] |
@@ -173,3 +173,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **18.** Bone Colossus, first version. 5,974 triangles, 176 pieces on 24 bones, six clips; 3.0 m high standing, 3.6 m when it rears; planted feet do not slide, loops close, nothing under the ground, seen in the engine. The height is Claude's: `creature_heights.md` has none.
 - **19.** Rotfang, two versions (the second gave him a whole collar, real feet, quieter scars, an ivory fang gone to rot, and a mane; clips unchanged). On the wolf's rig: 4,266 triangles, 35 bones, six clips, a limp in the walk; 1.40 m at the shoulder, 2.30 m long; planted feet do not slide, loops close, nothing under the ground, seen in the engine.
 - **20.** Sable the Dark, first version. On the bat's rig: 2,788 triangles, 36 bones, six clips; 3.0 m across the wings, real holes in them; loops close, no wing touches the ground but in death, seen in the engine. Her ears and nose are more purple than the brief asked: a repaint if the owner wants her blacker.
+- **10 to 20 liked** by the owner, 2026-12-19 ("everything is looking good").
