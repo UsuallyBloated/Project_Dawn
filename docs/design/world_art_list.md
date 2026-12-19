@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 13 of 67 made
+## Progress: 15 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -52,8 +52,8 @@ The order is the working order: roughest first, weighted by how early a new play
 | 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [ ] | [ ] |
 | 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [ ] | [ ] |
 | 13 | **Spider**: Giant Spider | Stand-in | [x] | [ ] | [ ] |
-| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [ ] | [ ] | [ ] |
-| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [ ] | [ ] | [ ] |
+| 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [x] | [ ] | [ ] |
+| 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [x] | [ ] | [ ] |
 | 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [ ] | [ ] | [ ] |
 | 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [ ] | [ ] | [ ] |
 | 18 | **Bone Colossus** | Stand-in | [ ] | [ ] | [ ] |
@@ -166,3 +166,5 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **11.** Bat, two versions (the second joined the shoulders to the body, closed the gap at the flank, and redid the brows and teeth; clips unchanged). One body, two coats (cave, night); 1,798 triangles, 36 bones, six clips; 1.70 m wingspan, hovers at about 1.3 m, loops close, the dead bat lies on the ground, seen in the engine.
 - **12.** Gnoll, two versions (the second made the death again, sank the eyes, redid the lips and mane and dulled the colours). One rig of 36 bones, two bodies: Raider with a hatchet (3,742 triangles), Brute a third broader with a two-handed maul (4,114); six clips each; planted feet do not slide, loops close, nothing under the ground, seen in the engine. 1.70 m. Greth (21) goes on the same rig. The Brute's grip with both hands was looked at only from the side.
 - **13.** Giant Spider, first version. One body, two coats (young, old); 3,196 triangles, 39 bones, six clips; 1.50 m across the legs, 0.60 m high; planted feet do not slide, loops close, seen in the engine. Two legs pass within 2 mm of each other in the run (Astra's measurement). The Ancient Crawler (22) goes on the same rig.
+- **14.** Zombies, three versions (the second built both heads on the skeleton's skull and dried the barrow warrior out; the third repainted the plagued skin and remade the hands). One rig of 34 bones, two bodies: Plagued (3,784 triangles), Barrow with sword and cloak (4,396); six clips each; planted feet do not slide (the plagued walk drags one foot on purpose), loops close, nothing under the ground, seen in the engine. 1.74 m. The hands are plain from very close. The Undying (23) goes on the same rig.
+- **15.** Snakes, first version. One rig of 19 bones, two bodies (grass snake 1.6 m, 1,628 triangles; viper 1.8 m, 1,676), five coats, six clips; nothing under the ground, loops close, the body follows its own track within 2 mm (Astra's measurement), seen in the engine. Larger than life on purpose, so they can be seen and clicked in grass.
