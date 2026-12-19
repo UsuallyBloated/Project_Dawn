@@ -8,8 +8,7 @@ class_name CreatureModels
 # and where it stands are the server's.
 #
 # "attack" names the model's attack clip where it has more than one.
-# "tint" colours the coat. "stand_in" marks a creature borrowing another's
-# model until its own is made (docs/design/world_art_list.md).
+# "tint" colours the coat.
 
 const ALL := {
 	# Wolves: one body, six coats.
@@ -53,7 +52,7 @@ const ALL := {
 
 	"Plagued Zombie": {"model": "plagued", "coat": "plagued"},
 	"Barrow Zombie": {"model": "barrow", "coat": "barrow"},
-	"The Undying": {"model": "barrow", "coat": "barrow", "scale": 1.3, "tint": Color(0.74, 0.80, 0.72), "stand_in": true},
+	"The Undying": {"model": "undying", "coat": "undying"},
 	"Bone Colossus": {"model": "bone_colossus", "coat": "bone_colossus"},
 
 	"Wandering Shade": {"model": "wandering_shade", "coat": "wandering_shade"},

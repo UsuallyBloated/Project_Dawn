@@ -1,8 +1,7 @@
 # Creature Models Playtest Checklist: 2026-12-19
 
 Every mob, named mob and pet wears its own model in place of the red capsule (Astra's models,
-`data/creature_models.gd`). The Bandit Scout keeps the capsule until the people are made. The Ancient
-Crawler and The Undying borrow a bigger spider and zombie until theirs are made.
+`data/creature_models.gd`). The Bandit Scout keeps the capsule until the people are made.
 Session note: `docs/session_notes/session_2026_12_19_creature_models.md`.
 
 Client only: any server works. Log in as an ordinary character; a GM account makes section 3 quicker.
