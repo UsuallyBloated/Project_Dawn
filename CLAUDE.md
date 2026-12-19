@@ -6437,6 +6437,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checks green on the deploy checkout; the unpacked zip boots clean, passes the wire-layer check and
   the town, world-loads and swimming probes, and draws the Greywood as the branch did. Testers' rows
   28o to 28q. Not measured: a weaker graphics card.
+- [ ] **The creatures wear their own models** *(user, 2026-12-19, on the next thing to do: "proceed
+  when you are ready")*. **BUILT 2026-12-19 on `feat/creature-models`** (client only, worktree
+  `F:\Projects\Project_Dawn-creatures`, local: not merged, pushed or exported), **pending the user's
+  eye and word, then the next zip and the playtest** (`creature_models_checklist.md`, 19 rows; session
+  note `session_2026_12_19_creature_models.md`; pictures in
+  `F:\Projects\terrain_sample_renders\creatures\`). Every mob, named mob and pet but the Bandit Scout
+  is drawn as Astra's model instead of the capsule (`data/creature_models.gd`), walking and running by
+  its body's speed, biting, flinching and dying on the server's own messages; the body to loot is the
+  creature as it fell; a click anywhere on a creature picks it; the target ring, under the ground
+  since it was made, shows; thin bodies cast whole shadows. Three borrow a model until their own is
+  made (the Ancient Crawler, The Undying, Greth). No server, wire or minimum client change. Forty in
+  view cost about 1 ms a frame. Closes "per-creature models" for mobs; a player's corpse is still a
+  capsule.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

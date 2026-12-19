@@ -1,0 +1,37 @@
+# Session 2026-12-19: the creatures in the game
+
+User, after the landscape: "Whats the next thing you'll work on?" (the creatures), then "proceed when
+you are ready." Built on `feat/creature-models` (client only, worktree
+`F:\Projects\Project_Dawn-creatures`), local: not merged, pushed or exported.
+Sheet: `creature_models_checklist.md` (19 rows, on the branch).
+Pictures: `F:\Projects\terrain_sample_renders\creatures\` (`zone\` is them in place).
+
+## What exists
+
+- **Every mob, named mob and pet the server sends wears Astra's model** in place of the capsule,
+  except the Bandit Scout (one of the people, not made yet). 23 models, 28 pictures, 41 names:
+  `data/creature_models.gd` says which model, picture, size and tint each name wears. Three borrow
+  until their own are made: the Ancient Crawler (spider), The Undying (barrow zombie), Greth (brute).
+- **`scripts/creature_model.gd`** plays the clips. Standing, walking and running come from how fast
+  the body moves over the ground; a blow given, a blow taken and a death come from the server's own
+  hit, miss, evade and death messages. Nothing new is sent and nothing here moves a body.
+- **The body to loot is the creature as it fell** (`loot_bag.gd`): hidden while the fallen mob is
+  still there, turned the same way, shown as it goes.
+- **A click anywhere on a creature picks it** (a box round the model beside the old capsule).
+- **The target ring shows.** It had always lain 0.9 m under the ground; now a thin ring on it.
+- **Shadows are whole.** The sun's shadow softness was so wide that anything thin cast a scatter of
+  dots; the sun's width for shadows went from 0.5 to 0.05 degrees and the drawn sun is the same size.
+- **Tools**: `install_creature_models.py`, `shot_creatures.gd`, `probe_creature_models.gd` (35 checks;
+  it fails when the server gains a mob with no model).
+
+## Cost and checks
+
+Forty creatures in view add about 1 ms a frame on the dev machine (1.1 to 2.1 ms, RX 7800 XT); a
+creature's first appearance loads in 7 ms at most. All 27 client checks and all 45 probes passed
+before the last two edits (the sun's width, the message test); the six that touch those passed again
+after. Not tried against a running server, and not on a weaker card. The zip will grow by up to 55 MB.
+
+## Open
+
+The user's eye; the merge; the playtest. Some stiffness to expect: no creature turns its feet on the
+spot, and the gait follows speed alone, so a mob pushed sideways walks forward.
