@@ -35,14 +35,14 @@ The order is the working order: roughest first, weighted by how early a new play
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
 | 1 | **The Abstention**, the Compact's merchant ship at Coldrun's quay | New | [x] | [x] | [ ] |
-| 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [ ] | [ ] |
-| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [ ] | [ ] |
-| 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [ ] | [ ] |
-| 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [ ] | [ ] |
-| 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [ ] | [ ] |
-| 7 | Rowboats and the upturned beach boats | Textured / Rough | [x] | [ ] | [ ] |
-| 8 | Signposts, the notice board and milestones | Rough | [x] | [ ] | [ ] |
-| 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [x] | [ ] | [ ] |
+| 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [x] | [ ] |
+| 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [x] | [ ] |
+| 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [x] | [ ] |
+| 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [x] | [ ] |
+| 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [x] | [ ] |
+| 7 | Rowboats and the upturned beach boats | Textured / Rough | [x] | [x] | [ ] |
+| 8 | Signposts, the notice board and milestones | Rough | [x] | [x] | [ ] |
+| 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [x] | [x] | [ ] |
 
 ### The creatures
 
@@ -161,3 +161,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **7.** **Rowboats and beach boats**, 2026-12-18, first version. Two moored rowboats (blue-grey, 1,358 triangles; black and red with a furled sail, 1,468), two upturned boats (tarred 740; stove in 788), the ribs of a wreck (276, new to the beach) and an oar. Checked: the game's present sizes, no open edges, the inside dry over the game's flat water sheet (12,760 points sampled a boat), seen in the engine. Files: `Project_Dawn_Source/astra/small_boats/export`; pictures: its `renders`.
 - **8.** **Signposts, notice board, milestones**, 2026-12-18, two versions. The notice board (888 triangles, nine papers, no readable letters), three signposts, seven spare boards with picture marks (anchor, tower, pine, skull, mountain, gate, blank) and three milestones with tally cuts. Checked: the game's present sizes, no open edges, version 1's board seen in the engine. Version 2 fixed the stuck-on tally marks, the raccoon-like wolf and the bright reds. Files: `Project_Dawn_Source/astra/signs/export_v2`; pictures: its `renders_v2` (the signposts in `renders`).
 - **9.** **Loot bag and the body left behind**, 2026-12-18, two versions. Two loot bags (332 and 354 triangles), a bundle (132), a fallen traveller wholly under a cloak with a sword upright at the head (892; no face and no race, so it serves every character), a small-folk one with a walking stick (760), an animal carcass (496) and a bone heap (554). Checked: sizes, no open edges, seen in the engine. Version 1's football skull, hat-shaped carcass and toy colours were sent back and fixed. Could still be better: the rag under the bones is stiff as a tray, and the ochre ribbon is still rather orange. Files: `Project_Dawn_Source/astra/loot_and_bodies/export_v2`; pictures: its `renders_v2`.
+- **Owner, 2026-12-18, evening**, after seeing 1 to 9: "Looking good and making progress. Keep up the good work." Taken as Liked for 2 to 9; any piece goes back on a word. And: "our zone could use a rework from Astra also, but we will save that for next week." So a rework of the zone itself (its look as a whole, not piece by piece) is the owner's to open in the week of 2026-12-21; not started, and it begins with asking what they want changed.
