@@ -8,6 +8,8 @@ extends SceneTree
 
 const ENEMY := "res://scenes/remote_enemy.tscn"
 const SIZE := Vector2i(1800, 700)
+# Every death is over by then (seconds).
+const FALLEN := 3.0
 var _out := ""
 
 func _initialize() -> void:
@@ -66,7 +68,7 @@ func _run() -> void:
 					mob.show_swing()
 				elif what == "dead":
 					mob.apply_death()
-			var frames: int = {"stand": 20, "strike": 10, "run": 40, "dead": 150}[what]
+			var frames: int = {"stand": 20, "strike": 10, "run": 40, "dead": 1}[what]
 			for f in frames:
 				if what == "run":
 					for mob in mobs:
@@ -75,6 +77,8 @@ func _run() -> void:
 				await process_frame
 			if what == "strike":
 				mobs[0].set_targeted(true)
+			if what == "dead":
+				await create_timer(FALLEN).timeout
 			RenderingServer.force_draw()
 			root.get_texture().get_image().save_png("%s/%02d_%s.png" % [_out, page, what])
 			if what == "strike":
