@@ -235,7 +235,7 @@ func _check_pictures() -> void:
 		return
 	var bare: Array[String] = []
 	var pictures := 0
-	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground"]:
+	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground", "res://assets/textures/creatures"]:
 		for file in DirAccess.get_files_at(folder):
 			if not file.ends_with(".import"):
 				continue
