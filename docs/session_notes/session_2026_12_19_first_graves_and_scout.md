@@ -38,3 +38,11 @@ boat's ribs on the sand, and the milestones as carved slabs.
 
 Server: 591 unit and 226 world tests and the rest, fmt and clippy clean. Client: 27 checks (against the
 branch's server) and 45 probes, none failed.
+
+## The owner's answer: redesign the Human
+
+"Redesign the human. And have the hair, facial and head, be a piece of geometry instead of a painted on
+texture." Aldric's run was stopped before it began. The new Human starts from nothing in
+`astra/human2` (brief `human2.txt`), fitted to the owner's approved drawings by their outlines: first the
+bare man, four heads of hair, four beards and two pairs of brows as separate pieces in one tintable
+sheet; the owner sees him before anyone is dressed. Then the Bandit Scout is made again on him, then Aldric.
