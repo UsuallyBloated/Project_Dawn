@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 18 of 67 made
+## Progress: 20 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -57,8 +57,8 @@ The order is the working order: roughest first, weighted by how early a new play
 | 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [x] | [ ] | [ ] |
 | 17 | **Shade and wraith**: Wandering Shade, Barrow Shade, Ancient Wraith | Stand-in | [x] | [ ] | [ ] |
 | 18 | **Bone Colossus** | Stand-in | [x] | [ ] | [ ] |
-| 19 | **Rotfang**, the great wolf | Stand-in | [ ] | [ ] | [ ] |
-| 20 | **Sable the Dark**, the shadow bat | Stand-in | [ ] | [ ] | [ ] |
+| 19 | **Rotfang**, the great wolf | Stand-in | [x] | [ ] | [ ] |
+| 20 | **Sable the Dark**, the shadow bat | Stand-in | [x] | [ ] | [ ] |
 | 21 | **Greth Bonecrusher**, the gnoll chief | Stand-in | [ ] | [ ] | [ ] |
 | 22 | **The Ancient Crawler**, the old spider | Stand-in | [ ] | [ ] | [ ] |
 | 23 | **The Undying** | Stand-in | [ ] | [ ] | [ ] |
@@ -171,3 +171,5 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **16.** Bears, two versions (the second remade the nose, closed the mouth, calmed the moss and the grizzled tips, and laid the dead bear on its side with its legs out). One rig of 29 bones, two bodies (black 0.90 m at the shoulder, brown 1.10 m with the hump; 2,584 triangles each), four coats, six clips; planted feet do not slide, loops close, nothing under the ground, seen in the engine. The heights are Claude's: `creature_heights.md` has no bears. The grizzly is the brown body, to be scaled up in the game. The dead bear's shoulders overlap a little.
 - **17.** Shades and the wraith, two versions (the first looked like plastic villains; the second hangs in colourless rotten cloth, with real faces). One rig of 41 bones, three bodies: Wandering Shade (3,090 triangles, 1.65 m), Barrow Shade (3,314, 1.8 m), Ancient Wraith (3,770, 2.1 m); six clips each; loops close, nothing under the ground, seen in the engine. The tatters use cut-out holes, no blending. The wraith's eyes are their own material, `glow_eyes`, for the game to light.
 - **18.** Bone Colossus, first version. 5,974 triangles, 176 pieces on 24 bones, six clips; 3.0 m high standing, 3.6 m when it rears; planted feet do not slide, loops close, nothing under the ground, seen in the engine. The height is Claude's: `creature_heights.md` has none.
+- **19.** Rotfang, two versions (the second gave him a whole collar, real feet, quieter scars, an ivory fang gone to rot, and a mane; clips unchanged). On the wolf's rig: 4,266 triangles, 35 bones, six clips, a limp in the walk; 1.40 m at the shoulder, 2.30 m long; planted feet do not slide, loops close, nothing under the ground, seen in the engine.
+- **20.** Sable the Dark, first version. On the bat's rig: 2,788 triangles, 36 bones, six clips; 3.0 m across the wings, real holes in them; loops close, no wing touches the ground but in death, seen in the engine. Her ears and nose are more purple than the brief asked: a repaint if the owner wants her blacker.

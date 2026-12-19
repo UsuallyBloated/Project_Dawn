@@ -128,3 +128,8 @@ legs), since those are what a first version gets wrong most often.
 
 Allowance at 02:45: 80% of the window (resets 06:52), 62% of the week. The night stops at 65% of the week, to keep the
 rest for the zone rework.
+
+**The morning, 07:10:** Rotfang (19, second version) and Sable the Dark (20, first version) made and ticked: 20 of 67.
+Astra is at 65% of the week and stops here until the user has said what the zone rework should be, or the week resets
+on the 24th at 16:41. Next on the list: Greth (21, on the gnoll's rig), the Ancient Crawler (22, on the spider's) and the
+Undying (23, on the zombie's). After those come the townspeople (24 on), which are started with the user.
