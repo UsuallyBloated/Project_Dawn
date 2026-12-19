@@ -133,11 +133,11 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 63 | Trees: pine, broadleaf, dark and dead (24 models) | Model, plain colours | [x] | [ ] | [ ] |
-| 64 | Boulders and crags (18 models) | Model, plain colours | [x] | [ ] | [ ] |
-| 65 | Bushes, scrub and grass (25 models) | Model, plain colours | [x] | [ ] | [ ] |
+| 63 | Trees: pine, broadleaf, dark and dead (24 models) | Model, plain colours | [x] | [ ] | [x] |
+| 64 | Boulders and crags (18 models) | Model, plain colours | [x] | [ ] | [x] |
+| 65 | Bushes, scrub and grass (25 models) | Model, plain colours | [x] | [x] | [x] |
 | 66 | Bones and skeletons lying in the world (22 models) | Model, plain colours | [ ] | [ ] | [ ] |
-| 67 | Ground textures: grass, dry grass, forest floor, road, sand, rock, snow | Colours from a shader | [x] | [ ] | [ ] |
+| 67 | Ground textures: grass, dry grass, forest floor, road, sand, rock, snow | Colours from a shader | [x] | [ ] | [x] |
 
 ## Not on this list
 
