@@ -37,6 +37,7 @@ CREATURES = {
     "rotfang/export_v2": ["rotfang"],
     "sable/export": ["sable"],
     "greth/export_v2": ["greth"],
+    "crawler/export_v2": ["crawler"],
 }
 # One picture each, mipmapped and compressed: Godot leaves both off until the
 # editor has seen a picture in a 3D scene, which nothing built by code is.

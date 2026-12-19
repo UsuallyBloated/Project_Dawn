@@ -37,7 +37,7 @@ const ALL := {
 	"Sable": {"model": "sable", "coat": "sable"},
 
 	"Giant Spider": {"model": "spider", "coat": "giant_spider"},
-	"Ancient Crawler": {"model": "spider", "coat": "giant_spider", "scale": 1.9, "tint": Color(0.62, 0.60, 0.64), "stand_in": true},
+	"Ancient Crawler": {"model": "crawler", "coat": "crawler"},
 
 	"Grass Snake": {"model": "grass_snake", "coat": "grass_snake"},
 	"Prairie Adder": {"model": "viper", "coat": "prairie_adder"},
