@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 10 of 67 made
+## Progress: 11 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -49,7 +49,7 @@ The order is the working order: roughest first, weighted by how early a new play
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
 | 10 | **Boar**: Wild Boar | Stand-in | [x] | [ ] | [ ] |
-| 11 | **Bat**: Cave Bat, Bat | Stand-in | [ ] | [ ] | [ ] |
+| 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [ ] | [ ] |
 | 12 | **Gnoll**: Raider and Brute | Stand-in | [ ] | [ ] | [ ] |
 | 13 | **Spider**: Giant Spider | Stand-in | [ ] | [ ] | [ ] |
 | 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [ ] | [ ] | [ ] |
@@ -163,3 +163,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **9.** **Loot bag and the body left behind**, 2026-12-18, two versions. Two loot bags (332 and 354 triangles), a bundle (132), a fallen traveller wholly under a cloak with a sword upright at the head (892; no face and no race, so it serves every character), a small-folk one with a walking stick (760), an animal carcass (496) and a bone heap (554). Checked: sizes, no open edges, seen in the engine. Version 1's football skull, hat-shaped carcass and toy colours were sent back and fixed. Could still be better: the rag under the bones is stiff as a tray, and the ochre ribbon is still rather orange. Files: `Project_Dawn_Source/astra/loot_and_bodies/export_v2`; pictures: its `renders_v2`.
 - **Owner, 2026-12-18, evening**, after seeing 1 to 9: "Looking good and making progress. Keep up the good work." Taken as Liked for 2 to 9; any piece goes back on a word. And: "our zone could use a rework from Astra also, but we will save that for next week." So a rework of the zone itself (its look as a whole, not piece by piece) is the owner's to open in the week of 2026-12-21; not started, and it begins with asking what they want changed.
 - **10.** Boar, two versions (the second repainted the legs and scars; shape and clips unchanged). One body, two coats (wild, old); 2,508 triangles, 30 bones, six clips; planted feet do not slide, loops close, nothing under the ground, seen in the engine. 0.90 m at the shoulder is Claude's number: `creature_heights.md` has no boar.
+- **11.** Bat, two versions (the second joined the shoulders to the body, closed the gap at the flank, and redid the brows and teeth; clips unchanged). One body, two coats (cave, night); 1,798 triangles, 36 bones, six clips; 1.70 m wingspan, hovers at about 1.3 m, loops close, the dead bat lies on the ground, seen in the engine.
