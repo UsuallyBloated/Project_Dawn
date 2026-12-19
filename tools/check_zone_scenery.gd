@@ -230,6 +230,9 @@ func _check_variants(world: Node) -> void:
 # Godot imports a picture without mipmaps until it has seen it in a 3D scene in
 # the editor, which nothing built by code ever is.
 func _check_pictures() -> void:
+	# An exported pack keeps no import settings to read.
+	if not OS.has_feature("editor"):
+		return
 	var bare: Array[String] = []
 	var pictures := 0
 	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground"]:

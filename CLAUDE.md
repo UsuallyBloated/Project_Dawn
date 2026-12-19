@@ -6430,6 +6430,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   terrain files are the same bytes), so no redeploy and no minimum client raise. **The user's calls:**
   the grass amount (about two and a half times the tufts of 11-30, when the old spiky grass was cut on
   their word: `ZoneLayout.GRASS_PER_M2`, one number); merging it, which would ride the next zip.
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Grass is not too much. You can merge the
+  landscape."), pending the playtest** (client `cadd28a`; the zip
+  `builds/ProjectDawn-alpha-cadd28a.zip`, 84 MB against 53, stamped `cadd28a`, a release export, the
+  DLL unchanged, replaces `6b6c56d` as the one to send with the redeploy of server `405c2bc`). All 27
+  checks green on the deploy checkout; the unpacked zip boots clean, passes the wire-layer check and
+  the town, world-loads and swimming probes, and draws the Greywood as the branch did. Testers' rows
+  28o to 28q. Not measured: a weaker graphics card.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

@@ -43,7 +43,14 @@ GPU per frame at 1600 x 900 on the dev machine (RX 7800 XT), old to new: the Gre
 the whole zone 0.59 to 0.81. Not measured on a weaker card. All 27 client checks and all 44 probes pass, the obstacle lockstep
 with the deploy server among them.
 
+## Merged and exported the same day
+
+User: "Grass is not too much. You can merge the landscape." Merged into the deploy branch and pushed
+(client `cadd28a`); the zip `ProjectDawn-alpha-cadd28a.zip` (84 MB) replaces `6b6c56d`. The same
+redeploy of server `405c2bc` goes with it. `check_zone_scenery.gd`'s mipmap rule reads import settings,
+which a pack does not keep, so it is skipped inside an exported build.
+
 ## Open
 
-The user's eye; the amount of grass; the pass's cliffs still look a little like laid stone close to;
+The playtest; a weaker graphics card; the pass's cliffs still look a little like laid stone close to;
 the sky is the old one (`feat/sky` replaces it). Astra: about 72% of the week used (resets on the 24th).
