@@ -44,6 +44,22 @@ const CROWN_FROM := 2.0
 const COLOSSAL_FROM := 0.975
 const COLOSSAL_SCALE := Vector2(1.5, 2.0)
 
+# How a painted model is drawn, near to far: [the level, out to how many metres,
+# the side of the squares it is batched in]. A model without one of the levels
+# skips it, and its last level runs on to the end.
+const LEVELS := {
+	"tree": [["near", 75.0, 100.0], ["mid", 300.0, 200.0], ["far", 2200.0, 400.0]],
+	"bush": [["near", 70.0, 100.0], ["far", 420.0, 200.0]],
+	"boulder": [["near", 130.0, 200.0], ["far", 1000.0, 400.0]],
+	"crag": [["near", 320.0, 400.0], ["far", 2600.0, 400.0]],
+}
+# A level starts fading in this share of its distance early
+# (scenery.gdshaderinc's LOD_FADE).
+const LEVEL_LEAD := 0.12
+# A level that reaches past this throws no shadow (the sun's shadows end at
+# 320 m, scenes/world.tscn).
+const SHADOW_LEVEL_TO := 330.0
+
 # The far stand-ins' colours (the near models carry their own).
 const PINE_GREEN := Color(0.14, 0.27, 0.17)
 const LEAF_GREEN := Color(0.28, 0.40, 0.17)
@@ -73,16 +89,16 @@ const KINDS := {
 		"near": 450.0, "far": "dark_crown_far", "far_fit": "blob", "end": 1400.0, "sink": 0.2, "bake": "trunk"},
 	"dead_tree": {"model": "dead_tree", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15), "colossal": true,
 		"near": 900.0, "sink": 0.2, "bake": "trunk"},
-	"bush": {"model": "bush", "variants": [1, 2, 3, 4, 5, 6, 7, 8], "scale": Vector2(0.8, 1.2),
+	"bush": {"model": "bush", "levels": "bush", "variants": [1, 2, 3, 4, 5, 6, 7, 8], "scale": Vector2(0.8, 1.2),
 		"near": 480.0, "sink": 0.1, "bake": "merge"},
-	"scrub": {"model": "scrub", "variants": [1, 2, 3, 4, 5, 6, 7, 8], "scale": Vector2(0.8, 1.2),
+	"scrub": {"model": "scrub", "levels": "bush", "variants": [1, 2, 3, 4, 5, 6, 7, 8], "scale": Vector2(0.8, 1.2),
 		"near": 460.0, "sink": 0.05, "bake": "merge"},
-	"boulder": {"model": "boulder", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "scale": Vector2(0.5, 2.0),
+	"boulder": {"model": "boulder", "levels": "boulder", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "scale": Vector2(0.5, 2.0),
 		"near": 1000.0, "sink": 0.25, "tumble": true, "bake": "merge"},
 	# The large rocks (tools/blender/gen_rocks.py's crags, 4.5 to 14 m high at scale 1):
 	# stood by hand from ZoneLayout.ROCKS, never scattered, each with its own
 	# variant, turn and size, and seen from across the zone.
-	"crag": {"model": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
+	"crag": {"model": "crag", "levels": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
 		"near": 2600.0, "sink": 0.5, "bake": "merge", "stood": true},
 	"bones": {"model": "bones", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15),
 		"near": 520.0, "sink": 0.05, "bake": "pieces"},
@@ -455,8 +471,9 @@ static func bake_mode(placed_kind: String) -> String:
 	return KINDS[placed_kind.get_slice("#", 0)]["bake"]
 
 
-# One (cell, kind) bucket at the (world) cell's middle: a MultiMesh per
-# variant, and one of the kind's far stand-in past its `near` distance.
+# One (cell, kind) bucket: the painted variants by their levels of detail, the
+# older ones as a MultiMesh per variant at the (world) cell's middle and one of
+# the kind's far stand-in past its `near` distance.
 func _emit(key: String, bucket: Dictionary, terrain: TerrainMesh) -> void:
 	var kind: String = bucket["kind"]
 	var info: Dictionary = KINDS[kind]
@@ -470,13 +487,17 @@ func _emit(key: String, bucket: Dictionary, terrain: TerrainMesh) -> void:
 	for variant in by_variant:
 		var placements: Array = by_variant[variant]["xf"]
 		var tints: PackedColorArray = by_variant[variant]["tint"]
+		for xf in placements:
+			_planted.append(terrain.position + xf.origin)
+			_placed_kinds.append("%s#%d" % [kind, variant])
+			_placed_transforms.append(Transform3D(xf.basis, terrain.position + xf.origin))
+		if SceneryModels.painted(info["model"], variant):
+			_emit_levels(info, variant, placements, tints, terrain)
+			continue
 		var fit := _far_fit(info, variant) if info.has("far") else Transform3D.IDENTITY
 		var mm := _multimesh(SceneryModels.mesh(info["model"], variant), placements.size())
 		for i in placements.size():
 			var xf: Transform3D = placements[i]
-			_planted.append(terrain.position + xf.origin)
-			_placed_kinds.append("%s#%d" % [kind, variant])
-			_placed_transforms.append(Transform3D(xf.basis, terrain.position + xf.origin))
 			xf.origin += terrain.position - origin
 			mm.set_instance_transform(i, xf)
 			mm.set_instance_color(i, tints[i])
@@ -486,7 +507,7 @@ func _emit(key: String, bucket: Dictionary, terrain: TerrainMesh) -> void:
 		mmi.material_override = LowPoly.solid_material()
 		mmi.visibility_range_end = near
 		add_child(mmi)
-	if info.has("far"):
+	if not far_xf.is_empty() and info.has("far"):
 		var mm := _multimesh(_mesh(info["far"]), far_xf.size())
 		for i in far_xf.size():
 			mm.set_instance_transform(i, far_xf[i])
@@ -496,6 +517,53 @@ func _emit(key: String, bucket: Dictionary, terrain: TerrainMesh) -> void:
 		mmi.visibility_range_end = info["end"]
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
+
+
+# A painted variant's things in one cell, at each level of detail the model has
+# (LEVELS): in squares fitted to how far the level reaches, so only the squares
+# about the camera hold the close models. Which of its things a square draws is
+# the shader's to say, each by its own distance; the square's own range only
+# spares the ones that cannot have any.
+func _emit_levels(info: Dictionary, variant: int, placements: Array, tints: PackedColorArray, terrain: TerrainMesh) -> void:
+	var model: String = info["model"]
+	var levels: Array = LEVELS[info.get("levels", "tree")].filter(
+		func(l: Array) -> bool: return SceneryModels.has_level(model, variant, l[0]))
+	for l in levels.size():
+		var level: String = levels[l][0]
+		var from := 0.0 if l == 0 else float(levels[l - 1][1])
+		# The last level a model has runs to the end of the list.
+		var to: float = levels[l][1] if l < levels.size() - 1 else LEVELS[info.get("levels", "tree")].back()[1]
+		var square: float = levels[l][2]
+		var squares: Dictionary = {}
+		for i in placements.size():
+			var at: Vector3 = placements[i].origin
+			var s := Vector2i(int(floor(at.x / square)), int(floor(at.z / square)))
+			if not squares.has(s):
+				squares[s] = PackedInt32Array()
+			squares[s].append(i)
+		var level_mesh := SceneryModels.dressed(model, variant, level, from, to)
+		for s in squares:
+			var picked: PackedInt32Array = squares[s]
+			var mid := Vector2((s.x + 0.5) * square, (s.y + 0.5) * square)
+			var origin := terrain.position + Vector3(mid.x, terrain.height_at(mid.x, mid.y), mid.y)
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = level_mesh
+			mm.instance_count = picked.size()
+			for i in picked.size():
+				var xf: Transform3D = placements[picked[i]]
+				xf.origin += terrain.position - origin
+				mm.set_instance_transform(i, xf)
+				mm.set_instance_custom_data(i, tints[picked[i]])
+			var mmi := _instance("%s_%d_%s_%d_%d" % [model, variant, level, s.x, s.y], mm, origin)
+			# A thing can stand this far from its square's middle.
+			var slack := square * 0.75
+			mmi.visibility_range_begin = maxf(from * (1.0 - LEVEL_LEAD) - slack, 0.0)
+			mmi.visibility_range_end = to + slack
+			if to > SHADOW_LEVEL_TO:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
 
 
 static func _multimesh(mesh: Mesh, count: int) -> MultiMesh:

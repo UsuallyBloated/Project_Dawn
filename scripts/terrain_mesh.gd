@@ -18,6 +18,12 @@ const CHUNK_CELLS := 40
 # the sight check's ray asks for alone: Spells._target_out_of_sight).
 const COLLISION_LAYERS := 3
 const TERRAIN_SHADER := preload("res://assets/materials/terrain.gdshader")
+# The painted ground (tools/pack_ground_textures.gd) and what lies where
+# (tools/author_terrain.gd's surface maps), as the shader reads them.
+const GROUND_COLOR := preload("res://assets/textures/ground/ground_color.png")
+const GROUND_NORMAL := preload("res://assets/textures/ground/ground_normal.png")
+const SURFACE_A := preload("res://assets/textures/environment/zone_surface_a.png")
+const SURFACE_B := preload("res://assets/textures/environment/zone_surface_b.png")
 const VISUAL_NODE := "TerrainVisual"
 const BODY_NODE := "TerrainBody"
 # The group the one ground in a scene joins; the player's body finds it by
@@ -101,6 +107,10 @@ func _ensure_children() -> void:
 		_material = ShaderMaterial.new()
 		_material.shader = TERRAIN_SHADER
 		_material.set_shader_parameter("detail_noise", _detail_noise())
+		_material.set_shader_parameter("ground_color", GROUND_COLOR)
+		_material.set_shader_parameter("ground_normal", GROUND_NORMAL)
+		_material.set_shader_parameter("surface_a", SURFACE_A)
+		_material.set_shader_parameter("surface_b", SURFACE_B)
 		_apply_paint()
 	_material.set_shader_parameter("zone_size", grid_size * cell_size)
 	if _visual == null:

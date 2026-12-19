@@ -1,0 +1,74 @@
+extends SceneTree
+
+# What the zone costs to draw: the GPU and CPU render time per frame at a few
+# places, averaged over FRAMES frames each, with the draw calls and triangles.
+# Opens a window (the headless renderer draws nothing). Close other programs.
+#
+#   godot --path . -s tools/bench_zone.gd
+
+const WORLD_SCENE := "res://scenes/world.tscn"
+const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
+const SIZE := Vector2i(1600, 900)
+const SETTLE := 40
+const FRAMES := 120
+# [name, eye (height over the ground), look at], world coordinates.
+const PLACES := [
+	["the Greywood road", Vector3(4, 1.8, -1070), Vector3(8, 6, -1400)],
+	["the deep wood", Vector3(-600, 1.8, -1300), Vector3(-300, 2, -1500)],
+	["the meadow by the farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
+	["Coldrun market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
+	["over the whole zone", Vector3(0, 300, 1200), Vector3(0, 0, -600)],
+]
+
+
+func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
+	root.size = SIZE
+	DisplayServer.window_set_size(SIZE)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var started := Time.get_ticks_msec()
+	var world := (load(WORLD_SCENE) as PackedScene).instantiate()
+	world.set_script(null)
+	for skip in SKIP_NODES:
+		var node := world.get_node_or_null(skip)
+		if node != null:
+			world.remove_child(node)
+			node.free()
+	root.add_child(world)
+	current_scene = world
+	print("zone built in %d ms" % (Time.get_ticks_msec() - started))
+	var camera := Camera3D.new()
+	camera.far = 9000.0
+	camera.fov = 70.0
+	root.add_child(camera)
+	camera.make_current()
+	var clock := root.get_node_or_null("TimeOfDay")
+	if clock != null:
+		clock.paused = true
+		clock.time_of_day = 10.0 / 24.0
+		clock._find_world_nodes()
+	var terrain: TerrainMesh = world.get_node("TerrainMesh")
+	var viewport := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport, true)
+	for place in PLACES:
+		var eye: Vector3 = place[1]
+		var at: Vector3 = place[2]
+		eye.y += terrain.height_at(eye.x, eye.z)
+		at.y += terrain.height_at(at.x, at.z)
+		camera.look_at_from_position(eye, at)
+		for i in SETTLE:
+			await process_frame
+		var gpu := 0.0
+		var cpu := 0.0
+		for i in FRAMES:
+			await process_frame
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+		print("%-26s gpu %5.2f ms  cpu %5.2f ms  draws %5d  triangles %.2f M" % [place[0], gpu / FRAMES, cpu / FRAMES,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+	quit()

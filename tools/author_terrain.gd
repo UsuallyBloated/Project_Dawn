@@ -47,6 +47,13 @@ extends SceneTree
 const FEATURES_PATH := "res://data/terrain_features.toml"
 const WORLD_SCENE_PATH := "res://scenes/world.tscn"
 const PAINT_PATH := "res://assets/textures/environment/zone_paint.png"
+# The surface maps: what the ground is made of, painted from the same layout as
+# the colours. Each channel of each map is one painted texture's share
+# (assets/materials/terrain.gdshader reads them): the first map dirt, forest
+# floor and dry grass, the second scree, sand and tilled field.
+const SURFACE_PATHS := [
+	"res://assets/textures/environment/zone_surface_a.png",
+	"res://assets/textures/environment/zone_surface_b.png"]
 const DEFAULT_SERVER_DATA := "F:/Projects/server/crates/projectdawn-server/data"
 const Exporter := preload("res://tools/export_terrain.gd")
 const Layout := preload("res://data/zone_layout.gd")
@@ -109,15 +116,18 @@ const TERRAIN_NODE_HEADER := "[node name=\"TerrainMesh\" type=\"Node3D\" parent=
 func _initialize() -> void:
 	var data_dir := DEFAULT_SERVER_DATA
 	var report_only := false
+	var paint_only := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--report-only":
 			report_only = true
+		elif a == "--paint-only":
+			paint_only = true
 		else:
 			data_dir = a
-	quit(_run(data_dir, report_only))
+	quit(_run(data_dir, report_only, paint_only))
 
 
-func _run(data_dir: String, report_only: bool) -> int:
+func _run(data_dir: String, report_only: bool, paint_only: bool) -> int:
 	var features := parse_features(FEATURES_PATH)
 	if features.has("error"):
 		printerr("Cannot read %s: %s" % [FEATURES_PATH, features["error"]])
@@ -155,6 +165,9 @@ func _run(data_dir: String, report_only: bool) -> int:
 	var paint_code := _write_paint(terrain)
 	if paint_code != 0:
 		return paint_code
+	if paint_only:
+		print("\nPainted only (--paint-only: the scene's heights are as they were).")
+		return 0
 	var scene_code := _write_scene(terrain)
 	if scene_code == 0:
 		# The ground changed, so what stands on it moved too: both exports, or
@@ -1873,44 +1886,89 @@ static func _flat_at(terrain: Dictionary, p: Vector2, level: float = 0.0) -> boo
 # for z) and the shader samples it at world xz / size + 0.5.
 func _write_paint(terrain: Dictionary) -> int:
 	var extent := int(terrain["grid_size"]) * float(terrain["cell_size"])
+	var mpp := extent / PAINT_SIZE
+	var image := _paint_ground(terrain, func(c: Color) -> Color: return c, Color8(66, 102, 41))
+	# The mountains' rock reads the world-indexed edge grid.
+	var data := image.get_data()
+	_clear_mountain_paint(data, terrain, extent * 0.5, mpp)
+	image = Image.create_from_data(PAINT_SIZE, PAINT_SIZE, false, Image.FORMAT_RGBA8, data)
+	if image.save_png(ProjectSettings.globalize_path(PAINT_PATH)) != OK:
+		printerr("Cannot write %s." % PAINT_PATH)
+		return 3
+	print("\nPainted %s (%d px a side, %.2f m a pixel)." % [PAINT_PATH, PAINT_SIZE, mpp])
+	for map in SURFACE_PATHS.size():
+		var surface := _paint_ground(terrain, func(c: Color) -> Color: return surface_of(c, map), Color.BLACK)
+		# A share is its colour by its opacity: nothing painted is nothing there.
+		var shares := surface.get_data()
+		var rgb := PackedByteArray()
+		rgb.resize(PAINT_SIZE * PAINT_SIZE * 3)
+		for i in PAINT_SIZE * PAINT_SIZE:
+			var a := shares[i * 4 + 3]
+			rgb[i * 3] = shares[i * 4] * a / 255
+			rgb[i * 3 + 1] = shares[i * 4 + 1] * a / 255
+			rgb[i * 3 + 2] = shares[i * 4 + 2] * a / 255
+		surface = Image.create_from_data(PAINT_SIZE, PAINT_SIZE, false, Image.FORMAT_RGB8, rgb)
+		if surface.save_png(ProjectSettings.globalize_path(SURFACE_PATHS[map])) != OK:
+			printerr("Cannot write %s." % SURFACE_PATHS[map])
+			return 3
+		print("Painted %s." % SURFACE_PATHS[map])
+	return 0
+
+
+# Everything the layout paints on the ground, in order, each colour as `key`
+# gives it (itself for the paint, a surface's channel for a surface map), over
+# `bare` (clear, but holding a colour: the texture filter blends a patch's edge
+# with its neighbours, and black would rim it). World-indexed: painted on the
+# map, then flipped (north is -z).
+func _paint_ground(terrain: Dictionary, key: Callable, bare: Color) -> Image:
+	var extent := int(terrain["grid_size"]) * float(terrain["cell_size"])
 	var half := extent * 0.5
 	var mpp := extent / PAINT_SIZE
 	var data := PackedByteArray()
 	data.resize(PAINT_SIZE * PAINT_SIZE * 4)
-	# Unpainted pixels are clear, but hold a grass colour: the texture filter
-	# blends a patch's edge with its neighbours, and black would rim it.
 	for i in range(0, data.size(), 4):
-		data[i] = 66
-		data[i + 1] = 102
-		data[i + 2] = 41
+		data[i] = bare.r8
+		data[i + 1] = bare.g8
+		data[i + 2] = bare.b8
 	var mottle := _noise(303, 55.0, 3)
-
 	for patch in Layout.GROUND_PATCHES:
-		_paint_patch(data, half, mpp, mottle, patch)
+		var keyed: Dictionary = patch.duplicate()
+		keyed["color"] = key.call(patch["color"])
+		_paint_patch(data, half, mpp, mottle, keyed)
 	for site_name in Layout.SITE_GROUND:
 		var entry: Array = Layout.SITE_GROUND[site_name]
 		_paint_patch(data, half, mpp, mottle, {
-			"center": Layout.SITES[site_name], "radius": entry[0], "color": entry[1],
+			"center": Layout.SITES[site_name], "radius": entry[0], "color": key.call(entry[1]),
 			"feather": float(entry[0]) * 0.6, "strength": 0.7, "mottle": 0.5})
 	for field in Layout.FIELDS:
-		_paint_field(data, half, mpp, field)
+		_paint_field(data, half, mpp, field, key)
 	for road in Layout.ROADS:
-		_paint_road(data, half, mpp, mottle, road)
-	_paint_coast(data, terrain, half, mpp, mottle)
-
-	# From the map to the world (north is -z), then the mountains' rock, which
-	# reads the world-indexed edge grid.
+		_paint_road(data, half, mpp, mottle, road, key)
+	_paint_coast(data, terrain, half, mpp, mottle, key)
 	var image := Image.create_from_data(PAINT_SIZE, PAINT_SIZE, false, Image.FORMAT_RGBA8, data)
 	image.flip_y()
-	data = image.get_data()
-	_clear_mountain_paint(data, terrain, half, mpp)
-	image = Image.create_from_data(PAINT_SIZE, PAINT_SIZE, false, Image.FORMAT_RGBA8, data)
-	var path := ProjectSettings.globalize_path(PAINT_PATH)
-	if image.save_png(path) != OK:
-		printerr("Cannot write %s." % path)
-		return 3
-	print("\nPainted %s (%d px a side, %.2f m a pixel)." % [PAINT_PATH, PAINT_SIZE, mpp])
-	return 0
+	return image
+
+
+# Which surface a painted colour is, as map `map`'s channel (black: none of
+# that map's three).
+static func surface_of(c: Color, map: int) -> Color:
+	var channels: Array
+	if c == Layout.COLOR_FOREST_FLOOR:
+		channels = [Color(0, 1, 0), Color.BLACK]
+	elif c == Layout.COLOR_DRY_GRASS:
+		channels = [Color(0, 0, 1), Color.BLACK]
+	elif c == Layout.COLOR_PLATEAU_STONE or c == Layout.COLOR_COBBLE or c == Layout.COLOR_BONE_DUST or c == Layout.COLOR_MOUNTAIN_ROCK:
+		channels = [Color.BLACK, Color(1, 0, 0)]
+	elif c == Layout.COLOR_SAND or c == Layout.COLOR_WET_SAND:
+		channels = [Color.BLACK, Color(0, 1, 0)]
+	elif c == Layout.COLOR_FIELD_GOLD or c == Layout.COLOR_FIELD_GREEN or c == Layout.COLOR_FURROW:
+		channels = [Color.BLACK, Color(0, 0, 1)]
+	elif c == Layout.COLOR_SICK_GROUND:
+		channels = [Color(0.5, 0.5, 0), Color.BLACK]
+	else:
+		channels = [Color(1, 0, 0), Color.BLACK]
+	return channels[map]
 
 
 # A sea's shore is sand (docs/design/coast_and_ocean.md, decision 7): every
@@ -1924,7 +1982,7 @@ const SAND_TOP := Vector2(2.0, 5.0)
 const WET_SAND := Vector2(0.45, -0.3)
 const SAND_ALPHA := 0.9
 
-static func _paint_coast(data: PackedByteArray, terrain: Dictionary, half: float, mpp: float, mottle: FastNoiseLite) -> void:
+static func _paint_coast(data: PackedByteArray, terrain: Dictionary, half: float, mpp: float, mottle: FastNoiseLite, key: Callable) -> void:
 	var heights: PackedFloat32Array = terrain["heights"]
 	var gs: int = terrain["grid_size"]
 	var cell: float = terrain["cell_size"]
@@ -1952,7 +2010,7 @@ static func _paint_coast(data: PackedByteArray, terrain: Dictionary, half: float
 				a *= 1.0 - smoothstep01(clampf((h - SAND_TOP.x) / (SAND_TOP.y - SAND_TOP.x), 0.0, 1.0))
 				a *= lerpf(0.82, 1.0, n01(mottle, x, z))
 				var wet := smoothstep01(clampf((WET_SAND.x - h) / (WET_SAND.x - WET_SAND.y), 0.0, 1.0))
-				_over(data, (py * PAINT_SIZE + px) * 4, Layout.COLOR_SAND.lerp(Layout.COLOR_WET_SAND, wet), a)
+				_over(data, (py * PAINT_SIZE + px) * 4, (key.call(Layout.COLOR_SAND) as Color).lerp(key.call(Layout.COLOR_WET_SAND), wet), a)
 
 
 # The ground's height at a world point from the grid's heights, bilinear (the
@@ -2055,7 +2113,7 @@ static func _paint_patch(data: PackedByteArray, half: float, mpp: float, mottle:
 
 
 # A farm strip: its crop's colour with a furrow every fourth pixel row.
-static func _paint_field(data: PackedByteArray, half: float, mpp: float, field: Dictionary) -> void:
+static func _paint_field(data: PackedByteArray, half: float, mpp: float, field: Dictionary, key: Callable) -> void:
 	var rect: Rect2 = field["rect"]
 	var crop: Color = field["color"]
 	var xs := _pixel_span(rect.position.x, rect.end.x, half, mpp)
@@ -2064,7 +2122,8 @@ static func _paint_field(data: PackedByteArray, half: float, mpp: float, field: 
 		var z := -half + (py + 0.5) * mpp
 		if z < rect.position.y or z > rect.end.y:
 			continue
-		var color := Layout.COLOR_FURROW if py % 4 == 0 else (crop.darkened(0.12) if py % 4 == 2 else crop)
+		var row: Color = key.call(Layout.COLOR_FURROW if py % 4 == 0 else crop)
+		var color := row.darkened(0.12) if py % 4 == 2 else row
 		for px in range(xs.x, xs.y):
 			var x := -half + (px + 0.5) * mpp
 			if x < rect.position.x or x > rect.end.x:
@@ -2072,8 +2131,9 @@ static func _paint_field(data: PackedByteArray, half: float, mpp: float, field: 
 			_over(data, (py * PAINT_SIZE + px) * 4, color, 0.95)
 
 
-static func _paint_road(data: PackedByteArray, half: float, mpp: float, mottle: FastNoiseLite, road: Dictionary) -> void:
+static func _paint_road(data: PackedByteArray, half: float, mpp: float, mottle: FastNoiseLite, road: Dictionary, key: Callable) -> void:
 	var pts := Layout.road_points(road)
+	var road_color: Color = key.call(Layout.COLOR_ROAD)
 	var half_width: float = float(road["width"]) * 0.5
 	# The road fades out over this much past its edge.
 	var soft := 2.5
@@ -2093,15 +2153,14 @@ static func _paint_road(data: PackedByteArray, half: float, mpp: float, mottle: 
 				var alpha := 0.93 * (1.0 - smoothstep01(clampf((d - half_width + 1.0) / (soft + 1.0), 0.0, 1.0)))
 				var i := (py * PAINT_SIZE + px) * 4
 				# Segments overlap at their joints: never darken a pixel twice.
-				if data[i + 3] / 255.0 >= alpha and _is_road_pixel(data, i):
+				if data[i + 3] / 255.0 >= alpha and _is_road_pixel(data, i, road_color):
 					continue
 				var shade := lerpf(0.9, 1.08, n01(mottle, x * 3.0, z * 3.0))
-				_over(data, i, Color(Layout.COLOR_ROAD.r * shade, Layout.COLOR_ROAD.g * shade, Layout.COLOR_ROAD.b * shade), alpha)
+				_over(data, i, Color(road_color.r * shade, road_color.g * shade, road_color.b * shade), alpha)
 
 
 # Whether a pixel already holds road colour (within the mottle's range of it).
-static func _is_road_pixel(data: PackedByteArray, i: int) -> bool:
-	var c := Layout.COLOR_ROAD
+static func _is_road_pixel(data: PackedByteArray, i: int, c: Color) -> bool:
 	return absf(data[i] / 255.0 - c.r) < 0.08 and absf(data[i + 1] / 255.0 - c.g) < 0.08 and absf(data[i + 2] / 255.0 - c.b) < 0.08
 
 
