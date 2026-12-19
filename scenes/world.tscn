@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scripts/zone/zone_water.gd" id="18_water"]
 
 [sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_1"]
+sun_disk_scale = 10.0
 rayleigh_color = Color(0.35, 0.48, 0.62, 1)
 mie_eccentricity = 0.9
 mie_color = Color(0.98, 0.82, 0.52, 1)
@@ -59,7 +60,7 @@ environment = SubResource("Environment_1")
 transform = Transform3D(0, -0.766044, 0.642788, 0, 0.642788, 0.766044, -1, 0, 0, 0, 4, 0)
 light_color = Color(1, 0.99, 0.96, 1)
 light_energy = 2.2
-light_angular_distance = 0.5
+light_angular_distance = 0.05
 shadow_enabled = true
 shadow_reverse_cull_face = true
 directional_shadow_max_distance = 320.0

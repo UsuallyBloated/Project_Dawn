@@ -102,7 +102,7 @@ func click_target(mouse_pos: Vector2) -> void:
 			return
 		Combat.set_target(null)
 		return
-	var body = result["collider"]
+	var body = RemoteEntity.clicked(result["collider"])
 	if body.is_in_group("enemies") and not body.is_dead:
 		Combat.set_target(body)
 	elif body.is_in_group("remote_players") and not body.is_dead:
@@ -210,7 +210,7 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	var result := space.intersect_ray(params)
 	if result.is_empty():
 		return false
-	var obj = result["collider"]
+	var obj = RemoteEntity.clicked(result["collider"])
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return false

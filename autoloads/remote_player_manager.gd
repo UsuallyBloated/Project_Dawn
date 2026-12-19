@@ -253,6 +253,10 @@ func _on_cast_fail(caster: int, reason: String) -> void:
 func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int) -> void:
 	if dmg_type == NetProtocol.DamageType.PHYSICAL:
 		_show_swing(attacker, target)
+	if amount > 0 and target >= RemoteEnemyManager.ENEMY_ID_BASE:
+		var hurt := _entity_node(target)
+		if hurt != null:
+			hurt.show_hurt()
 	if target == Net.get_player_id():
 		var players := get_tree().get_nodes_in_group("player")
 		if not players.is_empty():
@@ -441,6 +445,12 @@ func _on_miss(attacker: int, target: int) -> void:
 # as a bow shot; the player's own swings and shots are drawn as they go out
 # (Combat.player_swung, Combat.player_shot), not here.
 func _show_swing(attacker: int, target: int) -> void:
+	if attacker >= RemoteEnemyManager.ENEMY_ID_BASE:
+		# A creature's blow, a mob's or a pet's.
+		var creature := _entity_node(attacker)
+		if creature != null:
+			creature.show_swing()
+		return
 	var rp = _by_id.get(attacker)
 	if rp == null or not is_instance_valid(rp):
 		return

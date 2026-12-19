@@ -30,6 +30,11 @@ var bag_id: int = -1
 # creature died): keep the legacy golden sack.
 var creature_name: String = ""
 
+# The slain creature's own model, or null (a capsule, or a sack).
+var _body: CreatureModel = null
+const FALL_WAIT := 0.25
+const FALLEN_WITHIN := 2.0
+
 # Emitted whenever `items` is reassigned from outside (server re-snap-
 # shot after a LootItem / LootAll). LootWindow subscribes to refresh
 # its row list.
@@ -51,13 +56,38 @@ func _ready() -> void:
 # nameplate a player corpse uses (scripts/corpse_body.gd), with a body-sized
 # click collider and no bob (a body rests on the ground, it doesn't float).
 func _build_body() -> void:
-	CorpseBody.build(self, creature_name)
+	_body = CreatureModel.make(creature_name)
+	if _body == null:
+		CorpseBody.build(self, creature_name)
+	else:
+		add_child(_body)
+		_body.lie_dead()
+		_body.visible = false
+		CorpseBody.plate(self, creature_name)
+		# The bag and the mob's death come in either order.
+		get_tree().create_timer(FALL_WAIT).timeout.connect(_lie_where_it_fell)
 	var col := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
 	shape.radius = 0.7
 	col.shape = shape
 	col.position.y = 0.3
 	add_child(col)
+
+# The mob itself stays a few seconds, falling, before the server takes it away:
+# this body lies hidden, turned the same way, and shows as that one goes. One
+# that finds no such mob (its player has just come into view) shows at once.
+func _lie_where_it_fell() -> void:
+	if not is_instance_valid(_body):
+		return
+	for mob in get_tree().get_nodes_in_group("remote_enemies"):
+		if mob.is_dead and mob.mob_name == creature_name \
+				and mob.global_position.distance_to(global_position) < FALLEN_WITHIN:
+			_body.rotation.y = mob.rotation.y
+			mob.tree_exited.connect(_body.show)
+			return
+	# The same way for everyone who comes by.
+	_body.rotation.y = fposmod(bag_id * 2.399, TAU)
+	_body.show()
 
 # A player-dropped public bag — the legacy bobbing golden sphere.
 func _build_sack() -> void:
