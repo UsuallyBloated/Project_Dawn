@@ -1,10 +1,11 @@
 # Harbour Pieces Playtest Checklist: 2026-12-19
 
 Astra's crates, barrels, lamps, banners, boats, signs, sacks and the fallen player's cloak, drawn in
-place of the plain boxes that stood there. What stops you is the same as before, to the byte.
+place of the plain boxes that stood there; and, since the same evening, the first graves, the fallen
+and the Bandit Scout (sections 5 to 7).
 Session note: `docs/session_notes/session_2026_12_19_harbour_pieces.md`.
 
-Client only: any server works. One seat, an ordinary character (a GM's `/fly` helps in section 2).
+Needs the zip and the server of the same build (minimum client 0.9.3). One seat, an ordinary character (a GM's `/fly` helps in section 2).
 
 ## 1. Coldrun by day
 
@@ -31,3 +32,25 @@ Client only: any server works. One seat, an ordinary character (a GM's `/fly` he
 - [ ] **Drop one item** → a small tied bundle on the ground with a faint gold glow; left-click picks it up. notes:
 - [ ] **Die, and walk back** → a body under a blue cloak with a sword and ribbon at its head, your name over it; right-click loots it. notes:
 - [ ] **Find the bundle and the body again at night** → you can, without hunting. notes:
+
+## 5. The quay, again
+
+- [ ] **The smithy's doorway** → clear; no boat stands in it. Walk in and out. notes:
+- [ ] **The strip of quay beside the water** → broad flagstones, not sand. notes:
+- [ ] **Lobster pots by the fish hall, a hand cart on the quay and one in the market** → you bump into each where you see it and can jump onto it. notes:
+- [ ] **The sand west of the walls** → an old boat's ribs, and no driftwood inside the harbour. notes:
+- [ ] **Follow any road for a minute** → a carved milestone stands at its edge every 250 m; some lean, some are cracked. notes:
+
+## 6. The dead
+
+- [ ] **The Bonepile** → six heaps of bone and earth, long ribs standing out of them, a great skull beside each. You can climb a heap; you do not sink into it or float over it. notes:
+- [ ] **The Shallow Graves** → carved headstones and iron-bound crosses, each with its own earth (one grassed, one ringed with stone, one open), a broken wall and a roofed gate you can walk through. notes:
+- [ ] **Walk from the graves to 200 m away, looking back** → the stones and heaps stay; none of them blinks or jumps as it turns into its plain far shape. notes:
+- [ ] **Ten skeletons lying about (the bone fields have many), three of them on a slope** → each lies on the ground in its own way, none propped up in the air; real skulls and joints. notes:
+- [ ] **Walk over one** → you step over the low bones as before. notes:
+- [ ] **The beasts' bones** → an ox, a stag with branching antlers, a horse and others, their ribs standing; on a hillside they lie along it. notes:
+
+## 7. The Bandit Scout
+
+- [ ] **A Bandit Scout, standing and walking** → a man in a green hood, a red scarf and a leather jerkin, with a face and a beard; no pale dotted lines on him from ten metres. notes:
+- [ ] **Fight one** → a quick cut as each blow lands, a flinch when hurt; he falls on his side and lies there to be looted. notes:

@@ -4,6 +4,10 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://assets/materials/scenery.gdshaderinc"
 
+// The darkest a bone is drawn: the sheet goes to black where it lay on the
+// ground, and a limb that has since been turned over showed it as charcoal.
+const vec3 DARKEST = vec3(0.052, 0.044, 0.028);
+
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 void vertex() {
@@ -18,7 +22,7 @@ void fragment() {
 	if (!level_keeps(lod_share, FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = texture(picture, UV).rgb * instance_tint;
+	ALBEDO = max(texture(picture, UV).rgb, DARKEST) * instance_tint;
 	ROUGHNESS = 0.93;
 	SPECULAR = 0.15;
 }

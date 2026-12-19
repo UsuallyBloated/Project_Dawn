@@ -6469,6 +6469,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   white. All 27 client checks and 45 probes green. **For the next build with a server file:** a beach
   boat stands in Coldrun's smithy doorway and two driftwood logs in the harbour (`BEACH_BOATS[1]`, two
   `DRIFTWOOD` entries); the hand cart, lobster pots, ground sacks, boat ribs and milestones wait for it too.
+  **Steps B and C's first BUILT the same evening on the same branch, now in BOTH repos** (server
+  worktree `F:\Projects\server-ship`, `2c2af02`; session note
+  `session_2026_12_19_first_graves_and_scout.md`; the sheet's sections 5 to 7): the zone's bones and
+  skeletons, the Bonepile, the Shallow Graves and the Bandit Scout, the first human. **The branch needs
+  a server file now:** the old skeletons hung in the air (our generator's poses) and lie along the
+  ground since, and the waiting pieces above went in with them. Obstacles 43,475 prisms, hash
+  `811767f1ccde`, minimum client **0.9.3** on both sides; no migration, no wire change. Server suite, 27
+  checks and 45 probes green. **If merged before the pending redeploy of `405c2bc`, one redeploy carries
+  both.** Aldric the Guard is next, on the Scout's body.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

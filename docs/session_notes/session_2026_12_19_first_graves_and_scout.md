@@ -1,0 +1,40 @@
+# Session 2026-12-19 (evening): the first graves, the fallen, the Bandit Scout
+
+Steps B and C of the next group of art (`docs/design/world_art_list.md`), on the same branch as the
+harbour pieces: `feat/harbour-pieces` in both repos (client worktree `F:\Projects\Project_Dawn-pieces`,
+server worktree `F:\Projects\server-ship`, `2c2af02`). Local: not merged, pushed or exported.
+Sheet: `harbour_pieces_checklist.md`, sections 5 to 7. Pictures:
+`F:\Projects\terrain_sample_renders\graves\` and `\bones\`.
+
+## The branch needs a server file after all
+
+Step A was client only. This is not, for one reason: **the skeletons lying about the zone hung in the
+air.** Our own generator bends joints and lets nothing fall, so they lay in planks and push-ups, one man
+sat on nothing, and on a hillside every one stuck out level. Lumpy bones hid it since November; real ones
+do not. Astra laid all sixteen down (each group of bones moved rigidly, checked: no solid changed shape,
+every piece on the ground or on one that is), and `ZoneFlora` now lays bones and skeletons along the
+slope (`lies`). That moves solids, so: obstacles **43,475 prisms (28,711 walk, 36,129 sight), hash
+`811767f1ccde`** (48,614 before), minimum client **0.9.3** on both sides. No migration, no wire change.
+
+With a server file going out, the things that waited for one went in: the beach boat out of the smithy's
+doorway and two driftwood logs out of the harbour, lobster pots, two hand carts, folded canvas, an old
+boat's ribs on the sand, and the milestones as carved slabs.
+
+## What exists
+
+- **Bones (66)**: 22 models in one painted sheet, each with a plain far version, one shader
+  (`bone.gdshader`). The old skeleton solids are replaced by Astra's
+  (`install_scenery_models.py <folder> skeleton --solids`): never export that kind from Blender again.
+- **The Bonepile (33) and the Shallow Graves (34)**: 19 models stood in for the old shapes; a piece may
+  now carry a plain far mesh (`piece_models.gd`, from 110 m).
+- **The Bandit Scout (30)**: the first human, on the owner's approved Human, with a skin sheet and a
+  clothes sheet. Two faults took rounds: the head, and the paint (1,756 scraps on the sheet bled at a
+  distance into pale dotted lines; now cut like cloth).
+- **Townspeople are ready to be drawn the same way** (`friendly_npc.gd`): one with a model in
+  `creature_models.gd` wears it, the rest keep the capsule. None has one yet; Aldric is next.
+- **The quay is paved with flagstones** (the street shader with larger stones); it read as sand.
+
+## Checked
+
+Server: 591 unit and 226 world tests and the rest, fmt and clippy clean. Client: 27 checks (against the
+branch's server) and 45 probes, none failed.

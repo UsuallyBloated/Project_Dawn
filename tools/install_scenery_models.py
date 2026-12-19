@@ -3,9 +3,12 @@
 A .glb comes with its pictures' file names in it; the game dresses every model
 itself (scripts/zone/scenery_models.gd), so the pictures are taken out of the
 model file and copied once to assets/textures/scenery/. A model's solids file
-is never touched: the server holds the same solids.
+is left alone (the server holds the same solids) unless --solids is given and
+the folder brings its own, as the skeletons' did when they were laid down
+(astra/bones/export_v3): then run tools/export_obstacles.gd for both repos and
+raise the minimum client.
 
-    python tools/install_scenery_models.py <art folder> [kind ...]
+    python tools/install_scenery_models.py <art folder> [kind ...] [--solids]
 
 The art folder holds <kind>_<n>.glb and the .png files. With kinds named, only
 those models are copied (the pictures always are).
@@ -52,8 +55,16 @@ def strip_pictures(data):
             + struct.pack("<I4s", len(text), b"JSON") + text + rest)
 
 
+def one_solid_a_line(doc):
+    """The solids file as tools/blender/export_scenery.py writes it."""
+    head = ",\n".join('  "%s": %s' % (k, json.dumps(v)) for k, v in doc.items() if k != "solids")
+    rows = ",\n".join("    " + json.dumps(solid) for solid in doc["solids"])
+    return '{\n' + head + ',\n  "solids": [\n' + rows + "\n  ]\n}\n"
+
+
 def main():
-    source, kinds = sys.argv[1], set(sys.argv[2:])
+    solids = "--solids" in sys.argv
+    source, kinds = sys.argv[1], set(sys.argv[2:]) - {"--solids"}
     pictures = os.path.join(ROOT, "textures", "scenery")
     os.makedirs(pictures, exist_ok=True)
     models = 0
@@ -72,6 +83,12 @@ def main():
             data = strip_pictures(f.read())
         with open(os.path.join(folder, name), "wb") as f:
             f.write(data)
+        beside = name.replace(".glb", ".solids.json")
+        if solids and os.path.exists(os.path.join(source, beside)):
+            with open(os.path.join(source, beside), encoding="utf-8") as f:
+                read = json.load(f)
+            with open(os.path.join(folder, beside), "w", encoding="utf-8", newline="\n") as f:
+                f.write(one_solid_a_line(read))
         models += 1
     print("%d models" % models)
 
