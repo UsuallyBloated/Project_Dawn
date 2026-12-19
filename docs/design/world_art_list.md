@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 11 of 67 made
+## Progress: 13 of 67 made
 
 ### First sight: the harbour and the first camps
 
@@ -50,8 +50,8 @@ The order is the working order: roughest first, weighted by how early a new play
 |---|---|---|---|---|---|
 | 10 | **Boar**: Wild Boar | Stand-in | [x] | [ ] | [ ] |
 | 11 | **Bat**: Cave Bat, Bat | Stand-in | [x] | [ ] | [ ] |
-| 12 | **Gnoll**: Raider and Brute | Stand-in | [ ] | [ ] | [ ] |
-| 13 | **Spider**: Giant Spider | Stand-in | [ ] | [ ] | [ ] |
+| 12 | **Gnoll**: Raider and Brute | Stand-in | [x] | [ ] | [ ] |
+| 13 | **Spider**: Giant Spider | Stand-in | [x] | [ ] | [ ] |
 | 14 | **Zombie**: Plagued Zombie, Barrow Zombie | Stand-in | [ ] | [ ] | [ ] |
 | 15 | **Snake**: Grass Snake, Prairie and Rock Adder, Forest and Rock Viper | Stand-in | [ ] | [ ] | [ ] |
 | 16 | **Bear**: Black, Brown, Greywood and Grizzly | Stand-in | [ ] | [ ] | [ ] |
@@ -164,3 +164,5 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **Owner, 2026-12-18, evening**, after seeing 1 to 9: "Looking good and making progress. Keep up the good work." Taken as Liked for 2 to 9; any piece goes back on a word. And: "our zone could use a rework from Astra also, but we will save that for next week." So a rework of the zone itself (its look as a whole, not piece by piece) is the owner's to open in the week of 2026-12-21; not started, and it begins with asking what they want changed.
 - **10.** Boar, two versions (the second repainted the legs and scars; shape and clips unchanged). One body, two coats (wild, old); 2,508 triangles, 30 bones, six clips; planted feet do not slide, loops close, nothing under the ground, seen in the engine. 0.90 m at the shoulder is Claude's number: `creature_heights.md` has no boar.
 - **11.** Bat, two versions (the second joined the shoulders to the body, closed the gap at the flank, and redid the brows and teeth; clips unchanged). One body, two coats (cave, night); 1,798 triangles, 36 bones, six clips; 1.70 m wingspan, hovers at about 1.3 m, loops close, the dead bat lies on the ground, seen in the engine.
+- **12.** Gnoll, two versions (the second made the death again, sank the eyes, redid the lips and mane and dulled the colours). One rig of 36 bones, two bodies: Raider with a hatchet (3,742 triangles), Brute a third broader with a two-handed maul (4,114); six clips each; planted feet do not slide, loops close, nothing under the ground, seen in the engine. 1.70 m. Greth (21) goes on the same rig. The Brute's grip with both hands was looked at only from the side.
+- **13.** Giant Spider, first version. One body, two coats (young, old); 3,196 triangles, 39 bones, six clips; 1.50 m across the legs, 0.60 m high; planted feet do not slide, loops close, seen in the engine. Two legs pass within 2 mm of each other in the run (Astra's measurement). The Ancient Crawler (22) goes on the same rig.
