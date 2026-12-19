@@ -219,10 +219,20 @@ static func standing_stone(b: LowPoly, xf: Transform3D, w: float, h: float, lean
 	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), w * 0.62, w * 0.36, h, 5, LowPoly.as_rock(color))
 
 
+const HEADSTONES := ["headstone_a", "headstone_b", "headstone_c", "headstone_d", "headstone_e", "headstone_f"]
+const GRAVE_EARTHS := ["grave_earth_a", "grave_earth_b", "grave_earth_a", "grave_earth_c", "grave_earth_d"]
+
+
 # A grave marker, leaning a little.
 static func grave(b: LowPoly, xf: Transform3D, lean: float) -> void:
-	b.box(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), Vector3(0.75, 1.15, 0.2), STONE_DARK.lightened(0.1))
-	b.box(_off(xf, Vector3(0, 0, -1.1)), Vector3(0.9, 0.18, 1.9), Color(0.30, 0.25, 0.20))
+	var stone := xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO)
+	# The models face +z, this grave lies towards -z.
+	b.stand_in(_one_of(HEADSTONES, xf), stone.rotated_local(Vector3.UP, PI))
+	b.box(stone, Vector3(0.75, 1.15, 0.2), STONE_DARK.lightened(0.1))
+	var earth := _off(xf, Vector3(0, 0, -1.1))
+	b.stand_in(_one_of(GRAVE_EARTHS, earth), earth.rotated_local(Vector3.UP, PI))
+	b.box(earth, Vector3(0.9, 0.18, 1.9), Color(0.30, 0.25, 0.20))
+	b.stand_in_end()
 
 
 # A fence of posts and two rails from `a` to `c` (both on the ground). A

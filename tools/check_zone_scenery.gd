@@ -42,9 +42,12 @@ const TOWN_PIECES := [
 ]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
-	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost", "Bonepile",
-	"ShallowGraves", "Dens", "FesteringMound", "SpiderCopse", "Doors", "Overlook", "Milestones",
+	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost",
+	"Dens", "FesteringMound", "SpiderCopse", "Doors", "Overlook",
 ]
+# Set pieces that are nothing but models: the Bonepile, the Shallow Graves, the
+# roads' milestones, the quay. One model each stands for the rest.
+const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["bone_mound_a", "lych_gate", "milestone_one"]}
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
 # (28 since the town's walk-in buildings: a room under a roof needs a light of
@@ -333,6 +336,11 @@ func _check_pieces(world: Node) -> void:
 		for piece in pieces:
 			if node.get_node_or_null(piece) == null:
 				missing.append(piece)
+		pieces.append_array(MODEL_PIECES[pair[0]])
+		var standing: Array = (node as ZoneDressing).models().map(func(m: Array) -> String: return m[0])
+		for model in MODEL_PIECES[pair[0]]:
+			if not standing.has(model):
+				missing.append(model)
 		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], pieces.size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
 		var wanted := (node as ZoneDressing).models().size()
 		var drawn := 0

@@ -303,15 +303,14 @@ const WAGON_WRECK := Vector2(470, -30)
 const BEACH_WRECK := Vector2(-1302, -729)
 const BEACH_WRECK_YAW := 0.35
 const BEACH_BOATS := [
-	[Vector2(-1095, -723), 1.75], [Vector2(-895, -772), 2.4], [Vector2(-1575, -706), 1.2]]
+	[Vector2(-1095, -723), 1.75], [Vector2(-1450, -720), 2.4], [Vector2(-1575, -706), 1.2]]
 const DRIFTWOOD := [
 	[Vector2(-1664.2, -660.7), 1.9, 3.4], [Vector2(-1608.4, -680.8), 2.2, 2.2],
 	[Vector2(-1541.4, -735.4), 1.4, 4.1], [Vector2(-1490.3, -744.1), 1.7, 2.6],
 	[Vector2(-1419.1, -739.9), 1.3, 3.0], [Vector2(-1368.2, -738.4), 2.0, 2.0],
 	[Vector2(-1250.6, -735.6), 1.5, 4.4], [Vector2(-1184.8, -715.9), 1.8, 2.4],
 	[Vector2(-1141.1, -721.4), 1.2, 3.2], [Vector2(-1041.6, -734.6), 2.1, 2.8],
-	[Vector2(-995.3, -745.4), 1.6, 3.6], [Vector2(-939.8, -769.4), 1.9, 2.3],
-	[Vector2(-846.8, -780.8), 2.3, 3.9], [Vector2(-792.2, -811.9), 2.0, 2.5]]
+	[Vector2(-995.3, -745.4), 1.6, 3.6], [Vector2(-939.8, -769.4), 1.9, 2.3]]
 # Standing on scenery (docs/design/standing_on_scenery.md): two stepped tors
 # in the open fields near the town, climbed by a jump, a step and a jump (a
 # lookout each: the Shepherd's Tor by the Sheepstones, the Old Men's Tor in

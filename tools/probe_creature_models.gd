@@ -2,7 +2,7 @@ extends SceneTree
 # Headless probe for the creatures' models (scripts/creature_model.gd,
 # data/creature_models.gd, data/creature_clips.gd). It asks:
 #   - every creature the server can send (its camps, its wanderers, its named
-#     mobs and its pets) wears a model, the ones in CAPSULES aside;
+#     mobs and its pets) wears a model;
 #   - every model has its clips and stands on the ground, and lies on it dead;
 #   - it looks the way its body faces, and stands, walks and runs by how fast
 #     its body moves over the ground;
@@ -15,7 +15,6 @@ extends SceneTree
 #   godot --headless --path . -s tools/probe_creature_models.gd
 
 const SERVER := "F:/Projects/server/crates/projectdawn-server/"
-const CAPSULES := ["Bandit Scout"]
 const STEP := 1.0 / 60.0
 # How far a model's lowest point may be from the ground (a share of its height).
 const OFF_GROUND := 0.07
@@ -58,7 +57,7 @@ func _check_names() -> void:
 			["data/named_mobs.toml", 'display_name = "([^"]+)"', 5],
 			["src/world/pet_templates.rs", '            name: "([^"]+)"\\.into', 2]]:
 		var names := _names_in(source[0], source[1])
-		var without := names.filter(func(n): return CreatureModels.entry(n).is_empty() and not CAPSULES.has(n))
+		var without := names.filter(func(n): return CreatureModels.entry(n).is_empty())
 		_check(names.size() >= source[2] and without.is_empty(),
 				"all %d names in %s have a model%s" % [names.size(), source[0], "" if without.is_empty() else "; not " + ", ".join(without)])
 	_check(CreatureModels.entry("Sable the Dark") == CreatureModels.ALL["Sable"], "a title after a name changes nothing")
@@ -79,7 +78,7 @@ func _check_models() -> void:
 		for clip in ["idle", "walk", "run", "hit", "death", model._attack]:
 			if not model._player.has_animation(clip) or not model._clips.has(clip):
 				short.append("%s %s" % [named, clip])
-		if model._material == null or model._material.albedo_texture == null:
+		if model._material == null or model._surfaces.any(func(s): return s[2].albedo_texture == null):
 			bare.append(named)
 		var air: bool = CreatureModels.ALL[named]["model"] in ["bat", "sable", "wandering_shade", "barrow_shade", "ancient_wraith"]
 		model._player.play("idle")
@@ -101,7 +100,7 @@ func _check_models() -> void:
 # The lowest point of the model as it is posed now, from its skin.
 func _lowest(model: CreatureModel) -> float:
 	var low := INF
-	for mesh in model._meshes:
+	for mesh: MeshInstance3D in model._surfaces.map(func(s): return s[0]):
 		var skeleton := mesh.get_node(mesh.skeleton) as Skeleton3D
 		var poses: Array[Transform3D] = []
 		for b in mesh.skin.get_bind_count():
@@ -147,7 +146,7 @@ func _check_body() -> void:
 	var body := wolf.creature
 	_check(body != null and not wolf._mesh.visible, "a wolf is drawn as a wolf and not as a capsule")
 	# Its nose is where it faces: the furthest the box goes, ahead of its tail.
-	var skeleton := body._meshes[0].get_node(body._meshes[0].skeleton) as Skeleton3D
+	var skeleton := body._surfaces[0][0].get_node(body._surfaces[0][0].skeleton) as Skeleton3D
 	var head := -1
 	for b in skeleton.get_bone_count():
 		if skeleton.get_bone_name(b).to_lower().contains("head"):
@@ -174,7 +173,7 @@ func _check_body() -> void:
 	_go(wolf, 0.0, 1.0)
 	body._flash = null
 	wolf.flash_spell_hit(Color.RED)
-	_check(body._meshes[0].get_surface_override_material(0) != body._material, "a spell flashes one wolf, not the pack")
+	_check(body._surfaces[0][0].get_surface_override_material(0) != body._material, "a spell flashes one wolf, not the pack")
 
 	# A click on its head, well outside the capsule.
 	wolf.global_position = Vector3.ZERO
@@ -211,7 +210,7 @@ func _check_body() -> void:
 	_check(bag._body.visible, "one with no fallen creature by it shows at once")
 	bag.free()
 
-	var scout := _enemy("Bandit Scout")
+	var scout := _enemy("Something New")
 	_check(scout.creature == null and scout._mesh.visible and scout.get_node_or_null("ClickBox") == null, "a creature with no model keeps the capsule")
 	scout.show_swing()
 	scout.show_hurt()

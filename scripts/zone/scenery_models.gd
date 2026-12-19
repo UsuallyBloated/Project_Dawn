@@ -9,7 +9,7 @@ extends RefCounted
 #
 # Two makes of model. A painted one (Astra's, tools/install_scenery_models.py)
 # holds a mesh per level of detail, named near, mid and far, and each surface
-# is dressed here by its material's name: bark, leaves, far or rock. One of the
+# is dressed here by its material's name: bark, leaves, far, rock or bones. One of the
 # older make holds a single mesh and is drawn with LowPoly's shared material
 # (set on the drawing node), its vertex colours being its colours.
 
@@ -19,6 +19,7 @@ const PICTURES := "res://assets/textures/scenery"
 const FOLIAGE := preload("res://assets/materials/foliage.gdshader")
 const BARK := preload("res://assets/materials/bark.gdshader")
 const ROCK := preload("res://assets/materials/rock.gdshader")
+const BONE := preload("res://assets/materials/bone.gdshader")
 
 # The picture each part of a model wears, and foliage.gdshader's knobs for its
 # leaves: how far they move in a gust (metres), how bright they are drawn.
@@ -29,6 +30,8 @@ const SHEETS := {
 	"dead_tree": {"bark": "dead_tree_bark", "leaves": "dark_tree_leaves", "far": "old_trees_far", "wind": {"lean": 0.1, "flutter": 0.02}},
 	"boulder": {"rock": "rock_color"},
 	"crag": {"rock": "rock_color"},
+	"bones": {"bones": "bones"},
+	"skeleton": {"bones": "bones"},
 	"bush": {"leaves": "undergrowth", "wind": {"lean": 0.08, "flutter": 0.03}},
 	"scrub": {"leaves": "undergrowth", "wind": {"lean": 0.04, "flutter": 0.015}},
 	"fern": {"leaves": "undergrowth", "wind": {"lean": 0.08, "flutter": 0.03}},
@@ -124,6 +127,8 @@ static func _material(model: String, part: String, from: float, to: float, shado
 			m.shader = BARK
 		"rock":
 			m.shader = ROCK
+		"bones":
+			m.shader = BONE
 		_:
 			m.shader = FOLIAGE
 	if picture == "":

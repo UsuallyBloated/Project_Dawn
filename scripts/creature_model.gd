@@ -48,7 +48,9 @@ var _clips: Dictionary
 var _attack := "attack"
 var _scale := 1.0
 var _material: BaseMaterial3D
-var _meshes: Array[MeshInstance3D] = []
+# Every surface that wears a coat or a skin: [mesh, which surface, the shared
+# material it wears].
+var _surfaces: Array = []
 var _coat := Color.WHITE
 var _flash: Tween
 var _last := Vector3.INF
@@ -59,6 +61,9 @@ var _shot := ""
 var _flinch_at := 0.0
 var _dead := false
 var _owed := 0.0
+
+# What a person's skin is called in the model (its picture is the entry's "skin").
+const SKIN := "human_skin"
 
 static var _coats: Dictionary = {}
 
@@ -100,7 +105,6 @@ func _dress(entry: Dictionary, scene: PackedScene) -> void:
 	var coat: String = entry["coat"]
 	for node in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
-		_meshes.append(mesh)
 		var held := _under(body, mesh) * mesh.get_aabb()
 		bounds = held if bounds.size == Vector3.ZERO else bounds.merge(held)
 		for i in mesh.mesh.get_surface_count():
@@ -108,7 +112,13 @@ func _dress(entry: Dictionary, scene: PackedScene) -> void:
 			if own != null and own.resource_name == "glow_eyes":
 				mesh.set_surface_override_material(i, _eyes(own))
 			else:
-				mesh.set_surface_override_material(i, _worn(entry["model"], coat, own))
+				# A person's skin is a picture of its own under the clothes.
+				var skin: bool = own != null and entry.has("skin") and own.resource_name == SKIN
+				var worn := _worn(entry["model"], entry["skin"] if skin else coat, own)
+				mesh.set_surface_override_material(i, worn)
+				_surfaces.append([mesh, i, worn])
+				if not skin:
+					_material = worn
 
 
 # Where `node` stands in this body's own frame (nothing is in the tree yet).
@@ -133,8 +143,7 @@ func _worn(model: String, coat: String, own: BaseMaterial3D) -> BaseMaterial3D:
 		m.albedo_texture = load(COATS % coat)
 		m.albedo_color = _coat
 		_coats[key] = m
-	_material = _coats[key]
-	return _material
+	return _coats[key]
 
 
 static func _eyes(own: BaseMaterial3D) -> BaseMaterial3D:
@@ -255,19 +264,18 @@ func flash(color: Color) -> void:
 	if _flash:
 		_flash.kill()
 	# The coat is shared by the whole pack: this one takes its own to flash in.
-	var own := _material.duplicate() as BaseMaterial3D
-	own.albedo_color = _coat.lerp(color, 0.8)
-	for mesh in _meshes:
-		for i in mesh.get_surface_override_material_count():
-			if mesh.get_surface_override_material(i) != _coats.get("glow_eyes"):
-				mesh.set_surface_override_material(i, own)
-	_flash = create_tween()
-	_flash.tween_property(own, "albedo_color", _coat, FLASH_FADE)
-	_flash.tween_callback(_wear_shared)
+	_flash = create_tween().set_parallel()
+	var mine := {}
+	for s in _surfaces:
+		if not mine.has(s[2]):
+			var own := (s[2] as BaseMaterial3D).duplicate() as BaseMaterial3D
+			own.albedo_color = _coat.lerp(color, 0.8)
+			_flash.tween_property(own, "albedo_color", _coat, FLASH_FADE)
+			mine[s[2]] = own
+		(s[0] as MeshInstance3D).set_surface_override_material(s[1], mine[s[2]])
+	_flash.chain().tween_callback(_wear_shared)
 
 
 func _wear_shared() -> void:
-	for mesh in _meshes:
-		for i in mesh.get_surface_override_material_count():
-			if mesh.get_surface_override_material(i) != _coats.get("glow_eyes"):
-				mesh.set_surface_override_material(i, _material)
+	for s in _surfaces:
+		(s[0] as MeshInstance3D).set_surface_override_material(s[1], s[2])

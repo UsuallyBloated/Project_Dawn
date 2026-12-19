@@ -8,7 +8,8 @@ class_name CreatureModels
 # and where it stands are the server's.
 #
 # "attack" names the model's attack clip where it has more than one.
-# "tint" colours the coat.
+# "tint" colours the coat. A person's "skin" is a second picture, worn by the
+# parts of the model that are skin and hair; "coat" is then the clothes.
 
 const ALL := {
 	# Wolves: one body, six coats.
@@ -62,6 +63,8 @@ const ALL := {
 	"Gnoll Raider": {"model": "raider", "coat": "raider"},
 	"Gnoll Brute": {"model": "brute", "coat": "brute", "scale": 1.1},
 	"Greth Bonecrusher": {"model": "greth", "coat": "greth"},
+
+	"Bandit Scout": {"model": "bandit_scout", "coat": "hill_leather", "skin": "human_skin"},
 }
 
 

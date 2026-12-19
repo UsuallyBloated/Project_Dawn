@@ -159,7 +159,7 @@ def build_ground_works():
     quay_w0, quay_w1 = WEST_X - 3.0, EAST_X + 3.0
     h.quay(b, frame((quay_w0, QUAY_FACE, 0), (1, 0, 0), (0, 1, 0)), quay_w1 - quay_w0, FRONT - QUAY_FACE,
            QUAY_Z, BASIN_Z, steps_at=(40.0, 120.0))
-    h.paving(p, Matrix.Identity(4), quay_w0, quay_w1, QUAY_FACE + 0.6, FRONT, QUAY_Z, "dressed")
+    h.paving(p, Matrix.Identity(4), quay_w0, quay_w1, QUAY_FACE + 0.6, FRONT, QUAY_Z, "flags")
     # The two banks: a retaining wall and its fill, cut for the stairs.
     for (face, z_lo, z_hi, stairs) in ((BANK1, QUAY_Z, MARKET_Z, STAIRS_1), (BANK2, MARKET_Z, UPPER_Z, STAIRS_2)):
         x = IN_W
@@ -416,6 +416,31 @@ def build_sawmill():
     h.sawmill(b, at(x, y, g(x + 6, y + 4)), 12.0, 8.0)
 
 
+# What lies about the waterfront: the art agent's models, each with where it
+# stands and the box that stops a body (width, depth, height).
+LYING_ABOUT = (
+    ("lobster_pots", at(-793.0, -794.0, QUAY_Z, 8), (1.46, 0.7, 0.8)),
+    ("lobster_pots", at(-789.6, -795.4, QUAY_Z, -24), (1.46, 0.7, 0.8)),
+    ("lobster_pots", at(-741.6, -794.0, QUAY_Z, 82), (1.46, 0.7, 0.8)),
+    ("hand_cart", at(-866.0, -788.0, QUAY_Z, 35), (1.5, 1.0, 0.8)),
+    ("hand_cart", at(-852.0, -744.5, MARKET_Z, -25), (1.5, 1.0, 0.8)),
+    ("folded_canvas", at(-757.0, -782.2, QUAY_Z, 15), (0.74, 0.54, 0.34)),
+)
+# An old boat's ribs on the sand above the shipyard: where, and the turn.
+OLD_RIBS = (-980.0, -757.0, 24)
+
+
+def build_lying_about():
+    b = part("lying_about")
+    for (piece, m, (w, d, z)) in LYING_ABOUT:
+        with b.drawn_as(piece, m):
+            b.box(m, -w / 2, w / 2, -d / 2, d / 2, 0.0, z, "boards_grey")
+    (x, y, yaw) = OLD_RIBS
+    m = at(x, y, g(x, y), yaw)
+    with b.drawn_as("boat_ribs", m):
+        b.box(m, -0.7, 0.7, -1.8, 1.8, -0.1, 0.5, "boards_grey")
+
+
 def build():
     build_ground_works()
     build_walls()
@@ -427,6 +452,7 @@ def build():
     build_stilts()
     build_shipyard()
     build_sawmill()
+    build_lying_about()
 
 
 # --- Export -------------------------------------------------------------------------------------

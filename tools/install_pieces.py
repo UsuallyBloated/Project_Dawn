@@ -26,14 +26,22 @@ PIECES = {
     "harbour_props/export_v2": [
         "crate_plain", "crate_strapped", "crate_compact", "crate_broken", "barrel_ale", "barrel_fish", "barrel_grey",
         "barrel_water", "bollard_oak", "bollard_oak_hawser", "bollard_stone", "bollard_stone_hawser", "net_frame",
-        "basket_empty", "basket_herring", "sack_flour", "sack_grain", "sack_open", "coil_long", "coil_round"],
+        "basket_empty", "basket_herring", "sack_flour", "sack_grain", "sack_open", "coil_long", "coil_round",
+        "lobster_pots", "hand_cart", "folded_canvas"],
     "lamps_and_banners/export": [
         "lamp_post_iron", "lamp_post_quay", "wall_lantern_iron", "wall_lantern_ship", "banner_compact",
         "banner_watch", "wall_banner"],
     "small_boats/export": [
-        "rowboat_moored_blue", "rowboat_moored_black", "boat_upturned_tar", "boat_upturned_ash", "boat_oar"],
-    "signs/export_v2": ["notice_board", "signpost_town", "signpost_weathered", "signpost_wild"],
+        "rowboat_moored_blue", "rowboat_moored_black", "boat_upturned_tar", "boat_upturned_ash", "boat_oar", "boat_ribs"],
+    "signs/export_v2": [
+        "notice_board", "signpost_town", "signpost_weathered", "signpost_wild", "milestone_one", "milestone_cracked",
+        "milestone_leaning"],
     "loot_and_bodies/export_v2": ["loot_bag", "loot_bag_rich", "loot_bundle", "body_shroud", "body_shroud_small"],
+    "graves/export": [
+        "bone_mound_a", "bone_mound_b", "bone_mound_c", "bone_spike_a", "bone_spike_b", "skull_beast",
+        "headstone_a", "headstone_b", "headstone_c", "headstone_d", "headstone_e", "headstone_f",
+        "grave_earth_a", "grave_earth_b", "grave_earth_c", "grave_earth_d", "grave_wall_low", "grave_wall_high",
+        "lych_gate"],
 }
 
 

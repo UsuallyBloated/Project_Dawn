@@ -30,6 +30,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TEXTURES = os.path.join(REPO, "assets", "textures", "town")
 
 # Metres of world covered by one repeat of each texture.
+# A material drawn with another's picture: the quay's flagstones are the street
+# shader's, its stones larger (scripts/zone/zone_town.gd).
+SAME_PICTURE = {"flags": "dressed"}
 TILE = {
     "ashlar": 2.6, "ashlar_old": 2.6, "rubble": 2.8, "cobble": 2.2,
     "plaster": 3.2, "plaster_ochre": 3.2, "plaster_rose": 3.2,
@@ -55,7 +58,7 @@ def material(name):
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images.load(os.path.join(TEXTURES, name + ".png"), check_existing=True)
+    tex.image = bpy.data.images.load(os.path.join(TEXTURES, SAME_PICTURE.get(name, name) + ".png"), check_existing=True)
     tex.interpolation = "Linear"
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.88

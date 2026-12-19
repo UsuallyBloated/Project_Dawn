@@ -55,6 +55,9 @@ const LEVELS := {
 	"lone tree": [["near", 110.0, 200.0, Vector2.ZERO], ["mid", 340.0, 200.0, Vector2(0, 110)], ["far", 2200.0, 400.0, Vector2(110, 320)]],
 	"bush": [["near", 70.0, 200.0, Vector2(0, 70)], ["far", 420.0, 400.0, Vector2(70, 140)]],
 	"boulder": [["near", 130.0, 400.0, Vector2(0, 60)], ["far", 1000.0, 400.0, Vector2(60, 260)]],
+	# A fallen person is small in the grass, a beast's ribs stand out of it.
+	"skeleton": [["near", 55.0, 200.0, Vector2(0, 55)], ["far", 450.0, 400.0, Vector2(55, 120)]],
+	"bones": [["near", 90.0, 200.0, Vector2(0, 90)], ["far", 520.0, 400.0, Vector2(90, 200)]],
 	"crag": [["near", 320.0, 400.0, Vector2(0, 320)], ["far", 2600.0, 400.0, Vector2.ZERO]],
 }
 # A level starts fading in this share of its distance early
@@ -76,7 +79,8 @@ const CRAG_TINT := Vector2(0.98, 1.16)
 # is how the obstacle bake makes its solids (ZoneObstacleBake.flora_groups):
 # "trunk" for a tree, "merge" for a bush or a rock, "pieces" for bones, whose
 # pieces a body steps over one by one. `squash: false` keeps a kind's
-# proportions (a skeleton is the height of its race).
+# proportions (a skeleton is the height of its race). `lies` lays a kind along
+# the slope of the ground this far (metres) about its middle.
 const KINDS := {
 	"pine": {"model": "pine", "variants": [1, 2, 3], "scale": Vector2(0.85, 1.15), "colossal": true,
 		"near": 450.0, "far": "pine_far", "far_fit": "cone", "end": 2000.0, "sink": 0.2, "bake": "trunk"},
@@ -99,11 +103,11 @@ const KINDS := {
 	# variant, turn and size, and seen from across the zone.
 	"crag": {"model": "crag", "levels": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
 		"near": 2600.0, "sink": 0.5, "bake": "merge", "stood": true},
-	"bones": {"model": "bones", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15),
-		"near": 520.0, "sink": 0.05, "bake": "pieces"},
-	"skeleton": {"model": "skeleton", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+	"bones": {"model": "bones", "levels": "bones", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15),
+		"near": 520.0, "sink": 0.05, "lies": 1.5, "bake": "pieces"},
+	"skeleton": {"model": "skeleton", "levels": "skeleton", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
 		"scale": Vector2(0.95, 1.05), "squash": false, "near": 150.0, "far": "skeleton_far", "far_fit": "blob",
-		"end": 450.0, "sink": 0.03, "bake": "pieces", "mixed": true},
+		"end": 450.0, "sink": 0.03, "lies": 0.8, "bake": "pieces", "mixed": true},
 }
 
 @export var terrain_path := NodePath("../TerrainMesh")
@@ -309,6 +313,8 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		if info.get("tumble", false):
 			basis = basis * Basis(Vector3.RIGHT, (squash - 1.0) * 3.0)
 		basis = basis.scaled(Vector3(s, s * squash, s))
+		if info.has("lies"):
+			basis = _lie_on(terrain, w, float(info["lies"]) * s) * basis
 		var ground := terrain.height_at(w.x, w.y) - float(info["sink"]) * s
 		var cell := Vector2i(int(floor(w.x / CELL)), int(floor(w.y / CELL)))
 		var chosen := cell_variants(cell, kind)
@@ -386,6 +392,16 @@ func _stand_town_trees(terrain: TerrainMesh, buckets: Dictionary) -> int:
 		by_variant[variant]["tint"].append(Color(1, 1, 1))
 		stood += 1
 	return stood
+
+
+# The tilt that lays a thing along the ground it lies on: what is as long as a
+# body would otherwise hang off a hillside by one end. `reach` is how far from
+# its middle it lies, so the tilt is that of the ground under all of it.
+static func _lie_on(terrain: TerrainMesh, w: Vector2, reach: float) -> Basis:
+	var east := terrain.height_at(w.x + reach, w.y) - terrain.height_at(w.x - reach, w.y)
+	var south := terrain.height_at(w.x, w.y + reach) - terrain.height_at(w.x, w.y - reach)
+	var up := Vector3(-east, 2.0 * reach, -south).normalized()
+	return Basis(Quaternion(Vector3.UP, up))
 
 
 # The scale a planted thing grows to from its size throw (0 to 1).

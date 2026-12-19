@@ -466,6 +466,8 @@ func _build_bandit_outpost() -> void:
 	add_glow(glow, "BanditFire", 3.0, CAMP_RANGE)
 
 
+const BONE_MOUNDS := ["bone_mound_a", "bone_mound_b", "bone_mound_c"]
+
 # --- The restless dead ---------------------------------------------------
 
 # The Bonepile: heaps of bone with ribs standing out of them.
@@ -473,14 +475,24 @@ func _build_bonepile() -> void:
 	var b := LowPoly.new(181)
 	var rng := _rng(181)
 	var at := _site("Bonepile")
+	var mounds := 0
 	for offset in [Vector2(0, 0), Vector2(-14, 12), Vector2(10, 18), Vector2(8, -16), Vector2(-18, -6), Vector2(3, -62)]:
 		var p: Vector2 = at + offset
 		var s := rng.randf_range(0.8, 1.5)
-		b.blob(stand(p, rng.randf() * TAU, 0.3 * s), Vector3(3.2, 1.3, 2.8) * s, 0.3, ZoneProps.BONE.darkened(0.08))
+		var heap := stand(p, rng.randf() * TAU, 0.3 * s)
+		b.stand_in(BONE_MOUNDS[mounds % BONE_MOUNDS.size()], heap.translated_local(Vector3(0, -0.3 * s, 0)).scaled_local(Vector3.ONE * s))
+		mounds += 1
+		b.blob(heap, Vector3(3.2, 1.3, 2.8) * s, 0.3, ZoneProps.BONE.darkened(0.08))
 		for i in 6:
 			var r := p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)) * s
-			b.cone(stand(r, rng.randf() * TAU, 0.4) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)), Vector3.ZERO), 0.14, rng.randf_range(1.4, 2.6) * s, 4, ZoneProps.BONE)
-		b.blob(stand(p + Vector2(2.4, 1.0) * s, rng.randf() * TAU, 0.5), Vector3(0.4, 0.38, 0.46), 0.12, ZoneProps.BONE)
+			var spike := stand(r, rng.randf() * TAU, 0.4) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)), Vector3.ZERO)
+			var tall := rng.randf_range(1.4, 2.6) * s
+			b.stand_in("bone_spike_a" if i % 2 == 0 else "bone_spike_b", spike.scaled_local(Vector3(1.0, tall / 2.0, 1.0)))
+			b.cone(spike, 0.14, tall, 4, ZoneProps.BONE)
+		var skull := stand(p + Vector2(3.3, 1.4) * s, rng.randf() * TAU, 0.5)
+		b.stand_in("skull_beast", skull.translated_local(Vector3(0, -0.5, 0)))
+		b.blob(skull, Vector3(0.4, 0.38, 0.46), 0.12, ZoneProps.BONE)
+		b.stand_in_end()
 	add_piece(b, "Bonepile", CAMP_RANGE)
 
 
@@ -499,11 +511,17 @@ func _build_graves() -> void:
 				continue
 			var a: Vector2 = at + (corners[side] as Vector2).lerp(corners[(side + 1) % 4], i / 5.0)
 			var c: Vector2 = at + (corners[side] as Vector2).lerp(corners[(side + 1) % 4], (i + 0.8) / 5.0)
-			b.box(LowPoly.at((on_ground(a) + on_ground(c)) * 0.5, ZoneLayout.yaw_to_world(atan2(-(c.y - a.y), c.x - a.x))), Vector3(a.distance_to(c), rng.randf_range(0.6, 1.3), 0.7), MOSSY_STONE)
+			var run := LowPoly.at((on_ground(a) + on_ground(c)) * 0.5, ZoneLayout.yaw_to_world(atan2(-(c.y - a.y), c.x - a.x)))
+			var size := Vector3(a.distance_to(c), rng.randf_range(0.6, 1.3), 0.7)
+			var low := size.y < 0.9
+			b.stand_in("grave_wall_low" if low else "grave_wall_high", run.scaled_local(Vector3(size.x / 14.0, size.y / (0.65 if low else 1.2), 1.0)))
+			b.box(run, size, MOSSY_STONE)
 	var gate := at + Vector2(0, -44)
+	b.stand_in("lych_gate", stand(gate))
 	for sx in [-1.0, 1.0]:
 		b.box(stand(gate + Vector2(sx * 2.2, 0)), Vector3(0.4, 3.4, 0.4), ZoneProps.TIMBER)
 	b.gable(stand(gate, PI * 0.5, 3.4), Vector3(2.2, 0.9, 5.6), ZoneProps.ROOF_SLATE)
+	b.stand_in_end()
 	add_piece(b, "ShallowGraves", CAMP_RANGE)
 
 
@@ -962,6 +980,8 @@ func _slab(b: LowPoly, at: Vector2, size: Vector2, y_from: float, y_to: float, c
 # A stone every MILESTONE_GAP metres along each road, on its right-hand edge.
 func _build_milestones() -> void:
 	const MILESTONE_GAP := 250.0
+	const MILESTONES := ["milestone_one", "milestone_cracked", "milestone_one", "milestone_leaning"]
+	var placed := 0
 	var b := LowPoly.new(241)
 	for road in ZoneLayout.ROADS:
 		var pts := ZoneLayout.road_points(road)
@@ -975,7 +995,11 @@ func _build_milestones() -> void:
 				var along := (c - a) / length
 				var p := a + along * walked + Vector2(along.y, -along.x) * half
 				if ZoneLayout.well_inside(p, 12.0) and p.length() > ZoneLayout.TOWN_HALF + 20.0:
-					b.column(stand(p, atan2(-along.y, along.x)), 0.42, 0.34, 1.15, 5, ZoneProps.STONE_PALE.darkened(0.1))
+					var stone := stand(p, atan2(-along.y, along.x))
+					b.stand_in(MILESTONES[placed % MILESTONES.size()], stone)
+					b.box(stone, Vector3(0.7, 1.12, 0.5), ZoneProps.STONE_PALE.darkened(0.1))
+					b.stand_in_end()
+					placed += 1
 				walked += MILESTONE_GAP
 			walked -= length
 	add_piece(b, "Milestones", 500.0)

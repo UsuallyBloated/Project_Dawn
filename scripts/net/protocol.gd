@@ -40,7 +40,9 @@ extends RefCounted
 # barrels where the server no longer stands them.
 # 0.9.2 with The Abstention (2026-12-18): a 0.9.1 build draws open water where
 # the server stands her hull and decks.
-const CLIENT_VERSION := "0.9.2"
+# 0.9.3 with the fallen laid where they fell (2026-12-19): a 0.9.2 build draws
+# the old skeletons, and no carts or pots on the quay.
+const CLIENT_VERSION := "0.9.3"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

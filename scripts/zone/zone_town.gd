@@ -34,6 +34,13 @@ const TEXTURE_DIR := "res://assets/textures/town"
 # The streets: stones laid in world space so the pattern never repeats (the
 # painted cobble texture stays on the edges of a paved slab).
 const COBBLE_SHADER := "res://assets/materials/town_cobble.gdshader"
+# What the street shader lays: the streets' cobbles, and the quay's broad
+# flagstones (each the size of a stone in metres, how far its corners wander,
+# how high it stands, the picture on a slab's edges).
+const PAVING := {
+	"cobble": {"stone_size": 0.21, "jitter": 0.66, "dome_height": 0.018, "joint_width": 0.022, "picture": "cobble"},
+	"flags": {"stone_size": 0.85, "jitter": 0.42, "dome_height": 0.012, "joint_width": 0.03, "picture": "dressed"},
+}
 # How brightly the windows glow (the glass's emission) by day and by night.
 const GLASS_DAY := 0.0
 const GLASS_NIGHT := 2.4
@@ -190,16 +197,19 @@ func _add_solids(path: String) -> void:
 # One material per texture of the town's kit, shared by every part, so the
 # whole town is drawn in a few dozen batches. The glass glows at night (its
 # lit panes are the texture's mask); fire is unlit and brighter than white;
-# the cobbles are the street shader.
+# the cobbles and flagstones are the street shader (PAVING).
 static func _material_for(texture_name: String) -> Material:
 	if _materials.has(texture_name):
 		return _materials[texture_name]
 	if texture_name == "glass":
 		return PieceModels.glass()
-	if texture_name == "cobble":
+	if PAVING.has(texture_name):
+		var laid: Dictionary = PAVING[texture_name]
 		var sm := ShaderMaterial.new()
 		sm.shader = load(COBBLE_SHADER)
-		sm.set_shader_parameter("albedo_tex", load("%s/cobble.png" % TEXTURE_DIR))
+		sm.set_shader_parameter("albedo_tex", load("%s/%s.png" % [TEXTURE_DIR, laid["picture"]]))
+		for knob in ["stone_size", "jitter", "dome_height", "joint_width"]:
+			sm.set_shader_parameter(knob, laid[knob])
 		_materials[texture_name] = sm
 		return sm
 	var m := StandardMaterial3D.new()
