@@ -616,50 +616,113 @@ func _build_dens() -> void:
 	add_piece(b, "Dens", 1500.0)
 
 
-# The Festering Mound: pale swellings on sick ground, under a faint light.
+# A spot round `center` where nothing is yet and no beast stands: at least
+# `apart` metres from everything in `taken`, which it joins. INF if none is found.
+func _free_spot(rng: RandomNumberGenerator, center: Vector2, from: float, to: float, apart: float, taken: Array[Vector2]) -> Vector2:
+	for _try in 24:
+		var p := _around(center, rng.randf_range(from, to), rng.randf() * TAU)
+		if taken.all(func(q: Vector2) -> bool: return q.distance_to(p) >= apart):
+			taken.append(p)
+			return p
+	return Vector2.INF
+
+
+# A model with solids of its own, upright at a map point.
+func _stand_piece(b: LowPoly, piece: String, p: Vector2, yaw: float) -> void:
+	var at := stand(p, yaw)
+	b.stand_in(piece, at)
+	b.add_solids(piece, at)
+	b.stand_in_end()
+
+
+# The Festering Mound: the plague's dead, buried in haste and not staying down.
+# The great swelling has split on the side the roads see; lesser ones, the
+# carts that brought them, warning posts and drowned trees stand about it.
+# MOUND_BEASTS: where the server stands its zombies, kept clear.
+const MOUND_BEASTS := [Vector2(-9, 10), Vector2(27, 22), Vector2(-18, -32)]
+const MOUND_HEART := Vector2(4, -3)
+const MOUND_SEEN_FROM := Vector2(0, -250)
+
+
 func _build_festering_mound() -> void:
 	var b := LowPoly.new(211)
 	var rng := _rng(211)
 	var at := _site("Festering Mound")
-	for i in 18:
-		var p := _around(at, rng.randf_range(2, 34), rng.randf() * TAU)
-		var s := rng.randf_range(0.6, 2.0)
-		b.blob(stand(p, rng.randf() * TAU, 0.35 * s), Vector3(1.0, 0.8, 1.0) * s, 0.2, Color(SICK.lerp(ZoneLayout.COLOR_SICK_GROUND, rng.randf() * 0.5), LowPoly.PAINT_EARTH))
-	for i in 5:
-		var p := _around(at, rng.randf_range(8, 30), rng.randf() * TAU)
-		b.column(stand(p, rng.randf() * TAU) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), Vector3.ZERO), 0.4, 0.22, rng.randf_range(1.5, 3.2), 5, ZoneProps.TIMBER.darkened(0.35))
+	var heart := at + MOUND_HEART
+	var wound := _facing(heart, MOUND_SEEN_FROM)
+	_stand_piece(b, "mound_heart", heart, wound + PI)
+	var taken: Array[Vector2] = []
+	for beast: Vector2 in MOUND_BEASTS:
+		taken.append(at + beast)
+	# What the wound lets out, and the cart that came last, before it.
+	var before := (MOUND_SEEN_FROM - heart).normalized()
+	var aside := Vector2(-before.y, before.x)
+	_lay(b, "seep_a", heart + before * 7.6, 0.6)
+	_lay(b, "seep_b", heart + before * 10.2 + aside * 1.6, 1.4)
+	_stand_piece(b, "plague_cart", heart + before * 9.0 + aside * 5.5, wound + 2.0)
+	_stand_piece(b, "plague_post", heart + before * 13.0 - aside * 4.0, wound + PI)
+	for i in 8:
+		taken.append(heart + before * i * 2.0)
+	for row in [["swelling_", ["a", "b", "c"], 7, 11.0, 33.0], ["dead_tree_", ["sick"], 5, 13.0, 36.0], ["plague_", ["post", "cart", "post"], 3, 14.0, 32.0]]:
+		for i in row[2]:
+			var p := _free_spot(rng, heart, row[3], row[4], 5.0, taken)
+			if p != Vector2.INF:
+				_stand_piece(b, row[0] + row[1][i % row[1].size()], p, rng.randf() * TAU)
+	for i in 9:
+		_lay(b, ["seep_b", "seep_c", "seep_a"][i % 3], _around(heart, rng.randf_range(10.0, 34.0), rng.randf() * TAU), rng.randf() * TAU)
 	add_piece(b, "FesteringMound", CAMP_RANGE)
-	add_light(on_ground(at, 3.0), BARROW_LIGHT, 1.3, 30.0)
+	add_light(on_ground(heart + before * 7.0, 2.4), BARROW_LIGHT, 0.9, 16.0)
 
 
-# The Spider Copse: cocoons and web tents under the trees, and the Crawler's
-# burrow, a webbed pit with its egg sacs.
+# The Spider Copse: what the spiders caught standing wrapped among the trees,
+# great webs between dead poles, funnels in the grass; and the Crawler's
+# burrow, a pit ringed with stones, open to the south.
+const COPSE_BEASTS := [Vector2(-12, 26), Vector2(12, 2), Vector2(0, -28)]
+const COCOONS := ["cocoon_a", "cocoon_c", "cocoon_b", "cocoon_d"]
+
+
 func _build_spider_copse() -> void:
 	var b := LowPoly.new(221)
 	var rng := _rng(221)
 	var at := _site("Spider Copse")
-	for i in 16:
-		var p := _around(at, rng.randf_range(6, 60), rng.randf() * TAU)
-		b.blob(stand(p, rng.randf() * TAU, 0.9), Vector3(0.55, 1.2, 0.55) * rng.randf_range(0.8, 1.4), 0.15, WEB)
-	for i in 12:
-		var p := _around(at, rng.randf_range(8, 70), rng.randf() * TAU)
-		var top := on_ground(p, rng.randf_range(4.0, 6.5))
-		var turn := rng.randf() * TAU
-		for k in 3:
-			var a0 := turn + k * TAU / 3.0
-			var a1 := turn + (k + 1) * TAU / 3.0
-			b.sheet(top, on_ground(_around(p, 3.2, a0)), on_ground(_around(p, 3.2, (a0 + a1) * 0.5), 0.5), on_ground(_around(p, 3.2, a1)), LowPoly.as_web(WEB.darkened(0.05 * k)))
 	var burrow := _site("The Crawler's burrow")
-	b.column(stand(burrow, 0.0, 0.05), 5.0, 5.0, 0.12, 9, ZoneProps.SHADOW, ZoneProps.SHADOW)
+	var taken: Array[Vector2] = []
+	for beast: Vector2 in COPSE_BEASTS:
+		taken.append(at + beast)
+	for i in 7:
+		var p := _free_spot(rng, at, 8.0, 62.0, 9.0, taken)
+		if p != Vector2.INF:
+			_stand_piece(b, "web_great_a" if i % 2 == 0 else "web_great_b", p, rng.randf() * TAU)
+	for i in 20:
+		var p := _free_spot(rng, at, 6.0, 60.0, 4.5, taken)
+		if p != Vector2.INF:
+			_cocoon(b, COCOONS[i % COCOONS.size()], p, rng)
 	for i in 9:
-		var p := _around(burrow, 5.6, i * TAU / 9.0)
-		b.blob(stand(p, rng.randf() * TAU, 0.5), Vector3(1.6, 1.1, 1.4) * rng.randf_range(0.8, 1.3), 0.25, ZoneProps.STONE_DARK)
-		if i % 2 == 0:
-			b.sheet(on_ground(p, 1.2), on_ground(_around(burrow, 5.6, (i + 1) * TAU / 9.0), 1.2), on_ground(burrow, 0.3), on_ground(burrow, 0.3), LowPoly.as_web(WEB))
+		var p := _free_spot(rng, at, 6.0, 66.0, 4.5, taken)
+		if p != Vector2.INF:
+			_lay(b, "web_drape", p, rng.randf() * TAU)
+	_stand_piece(b, "burrow", burrow, 0.0)
+	var round_it: Array[Vector2] = [burrow + Vector2(0, -9), burrow + Vector2(0, -12)]
 	for i in 6:
-		var p := _around(burrow, rng.randf_range(6.5, 10), rng.randf() * TAU)
-		b.blob(stand(p, 0.0, 0.5), Vector3(0.7, 0.8, 0.7) * rng.randf_range(0.8, 1.3), 0.1, WEB.lightened(0.05))
+		var p := _free_spot(rng, burrow, 9.0, 13.0, 3.5, round_it)
+		if p == Vector2.INF:
+			continue
+		if i % 3 == 2:
+			_cocoon(b, "cocoon_c", p, rng)
+			continue
+		var sacs := stand(p, rng.randf() * TAU)
+		b.stand_in("egg_sacs_a" if i % 2 == 0 else "egg_sacs_b", sacs)
+		b.column(sacs, 0.65, 0.5, 1.1, 8, WEB)
+		b.stand_in_end()
 	add_piece(b, "SpiderCopse", CAMP_RANGE)
+
+
+func _cocoon(b: LowPoly, piece: String, p: Vector2, rng: RandomNumberGenerator) -> void:
+	var xf := stand(p, rng.randf() * TAU)
+	var s := rng.randf_range(0.85, 1.1)
+	b.stand_in(piece, xf.scaled_local(Vector3.ONE * s))
+	b.column(xf, 0.42 * s, 0.34 * s, 2.0 * s, 7, WEB)
+	b.stand_in_end()
 
 
 # --- The roads -----------------------------------------------------------

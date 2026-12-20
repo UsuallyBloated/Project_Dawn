@@ -24,6 +24,8 @@ PICTURES = os.path.join(ROOT, "assets", "textures", "pieces")
 GLASS = "glass_emit"
 # The zone's own stone, as its boulders and crags wear it.
 ROCK = "rock"
+# Webs are cut out of their set's own picture.
+WEB = "_web"
 # The approved version of each set, and the pieces of it the game draws.
 PIECES = {
     "harbour_props/export_v2": [
@@ -53,21 +55,25 @@ PIECES = {
         "watch_tower", "pale_a", "pale_b", "pale_c", "pale_d", "pale_e", "lean_to_a", "lean_to_b", "canvas_tent_a",
         "canvas_tent_b", "black_flag", "loot_pile", "strongbox", "card_table", "cook_pot", "scatter_a", "scatter_b",
         "scatter_c"],
+    "mound_and_copse/export": [
+        "mound_heart", "swelling_a", "swelling_b", "swelling_c", "plague_cart", "plague_post", "dead_tree_sick", "seep_a",
+        "seep_b", "seep_c", "cocoon_a", "cocoon_b", "cocoon_c", "cocoon_d", "web_great_a", "web_great_b", "web_drape",
+        "burrow", "egg_sacs_a", "egg_sacs_b"],
     "dens/export": ["rat_warrens", "wolf_rocks", "bat_cave", "sable_crag", "rotfang_stones", "rotfang_lair"],
 }
 
 
 # Sets whose big pieces stop a body by solids of their own (the set's
 # solids.json), written to data/piece_solids.gd.
-SOLID_SETS = {"dens/export": "guide_%s.obj"}
+SOLID_SETS = {"dens/export": "guide_%s.obj", "mound_and_copse/export": "level"}
 # A solid is cut here above the ground under it, so a body walks under what
 # leans out over its head (the rule asks for two metres, world/obstacles.rs).
 HEAD = 2.4
 
 
 def ground_of(guide):
-    """The height of a guide's ground at (x, y); flat where there is no guide."""
-    if not os.path.exists(guide):
+    """The height of a guide's ground at (x, y); level where there is no guide."""
+    if not os.path.isfile(guide):
         return lambda x, y: 0.0
     with open(guide) as f:
         rows = f.read().split("o ground")[1].splitlines()
@@ -95,7 +101,7 @@ def solids_of(folder, guide):
         found = json.load(f)
     out = {}
     for piece, solids in sorted(found.items()):
-        ground = ground_of(os.path.join(ASTRA, os.path.dirname(folder), guide % piece))
+        ground = ground_of(os.path.join(ASTRA, os.path.dirname(folder), guide.replace("%s", piece)))
         parts = []
         for solid in solids:
             corners = [tuple(c) for c in solid["corners"]]
@@ -152,7 +158,7 @@ def main():
             with open(os.path.join(MODELS, name + ".glb"), "wb") as f:
                 f.write(glb)
             for m in doc["materials"]:
-                if m["name"] in (GLASS, ROCK):
+                if m["name"] in (GLASS, ROCK) or m["name"].endswith(WEB):
                     continue
                 if beside:
                     with open(os.path.join(ASTRA, folder, m["name"] + ".png"), "rb") as f:

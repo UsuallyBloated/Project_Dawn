@@ -190,7 +190,7 @@ const COLOR_FOREST_FLOOR := Color(0.10, 0.17, 0.09)
 const COLOR_DRY_GRASS := Color(0.50, 0.48, 0.28)
 const COLOR_BONE_DUST := Color(0.60, 0.56, 0.46)
 const COLOR_CAMP_DIRT := Color(0.44, 0.37, 0.27)
-const COLOR_SICK_GROUND := Color(0.34, 0.39, 0.20)
+const COLOR_SICK_GROUND := Color(0.26, 0.26, 0.15)
 const COLOR_BARROW_EARTH := Color(0.27, 0.25, 0.21)
 const COLOR_PLATEAU_STONE := Color(0.45, 0.43, 0.41)
 # The mountains outside the edge: bare rock from the foot up.
@@ -276,6 +276,7 @@ const SITE_GROUND := {
 	"Shallow Graves": [44.0, COLOR_BARROW_EARTH],
 	"Gnoll Raider Camp": [40.0, COLOR_CAMP_DIRT],
 	"Bandit Outpost": [40.0, COLOR_CAMP_DIRT],
+	"Festering Mound": [24.0, COLOR_BARROW_EARTH],
 	"Rotfang's Den": [26.0, COLOR_CAMP_DIRT],
 	"The Broken Crypt": [70.0, COLOR_PLATEAU_STONE],
 	"Gnoll War Camp": [80.0, COLOR_CAMP_DIRT],
@@ -445,6 +446,7 @@ const SITE_CLEARINGS := {
 	"The Sunken Barrow": 60.0,
 	"Spider Copse": 12.0,
 	"The Crawler's burrow": 14.0,
+	"Festering Mound": 14.0,
 	"Boar Thicket": 8.0,
 }
 const EXTRA_CLEARINGS := [

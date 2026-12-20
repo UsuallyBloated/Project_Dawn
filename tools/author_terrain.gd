@@ -1965,7 +1965,7 @@ static func surface_of(c: Color, map: int) -> Color:
 	elif c == Layout.COLOR_FIELD_GOLD or c == Layout.COLOR_FIELD_GREEN or c == Layout.COLOR_FURROW:
 		channels = [Color.BLACK, Color(0, 0, 1)]
 	elif c == Layout.COLOR_SICK_GROUND:
-		channels = [Color(0.5, 0.5, 0), Color.BLACK]
+		channels = [Color(0.3, 0.7, 0), Color.BLACK]
 	else:
 		channels = [Color(1, 0, 0), Color.BLACK]
 	return channels[map]
