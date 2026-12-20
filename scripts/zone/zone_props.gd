@@ -151,12 +151,16 @@ static func banner(b: LowPoly, xf: Transform3D, pole: float, length: float, drop
 			xf * Vector3(x1, top - drop * taper, sag1), xf * Vector3(x0, top - drop * taper0, sag0), color)
 
 
-# An open-sided shed: four posts under a gabled roof.
-static func shed(b: LowPoly, xf: Transform3D, w: float, d: float, post_h: float, roof_h: float, roof: Color) -> void:
+# An open-sided shed: four posts under a gabled roof (`model`: drawn as that).
+static func shed(b: LowPoly, xf: Transform3D, w: float, d: float, post_h: float, roof_h: float, roof: Color, model: String = "") -> void:
+	if model != "":
+		b.stand_in(model, xf)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			b.box(_off(xf, Vector3(sx * w * 0.45, 0, sz * d * 0.45)), Vector3(0.3, post_h, 0.3), TIMBER)
 	b.gable(_up(xf, post_h), Vector3(w + 0.8, roof_h, d + 0.8), roof, TIMBER_PALE)
+	if model != "":
+		b.stand_in_end()
 
 
 # A market stall: a table, four poles and a striped awning sloping to the front (-z).
@@ -260,11 +264,16 @@ static func fence(b: LowPoly, a: Vector3, c: Vector3, first_post: bool = true) -
 # at the size its solid asks for over this.
 const TENTS := ["tent_a", "tent_b", "tent_c"]
 const TENT_MADE := Vector2(3.2, 4.0)
+const CANVAS_TENTS := ["canvas_tent_a", "canvas_tent_b"]
+const CANVAS_TENT_MADE := Vector2(2.6, 3.2)
+const PALES := ["pale_a", "pale_b", "pale_c", "pale_a", "pale_d", "pale_b", "pale_c", "pale_e"]
+const PALE_MADE := 3.6
+const PALE_RADIUS := 0.19
 const GREAT_TENT := "greth_tent"
 const GREAT_TENT_MADE := Vector2(6.0, 7.5)
 const STAKES := ["stake_a", "stake_b", "stake_c", "stake_a", "stake_d", "stake_f", "stake_b", "stake_e"]
 const STAKE_MADE := 3.6
-const LOOKOUT_MADE := 6.0
+const LOOKOUT_MADE := {"lookout": 6.0, "watch_tower": 7.5}
 const WAR_BANNER_MADE := 7.5
 # A totem's height is to the middle of its skull.
 const TOTEM_TALL_MADE := 5.0
@@ -278,7 +287,11 @@ const GREAT_FIRE := 1.5
 # by `lie` to the ground's slope.
 static func tent(b: LowPoly, xf: Transform3D, radius: float, height: float, color: Color = HIDE, model: String = "", lie: Basis = Basis.IDENTITY) -> void:
 	if model != "":
-		var made := GREAT_TENT_MADE if model == GREAT_TENT else TENT_MADE
+		var made := TENT_MADE
+		if model == GREAT_TENT:
+			made = GREAT_TENT_MADE
+		elif model in CANVAS_TENTS:
+			made = CANVAS_TENT_MADE
 		b.stand_in(model, Transform3D(lie * xf.basis, xf.origin).scaled_local(Vector3(radius / made.x, height / made.y, radius / made.x)))
 	b.column(xf, radius, 0.12, height, 7, color)
 	# The mouth, and a patch of darker hide.
@@ -293,9 +306,11 @@ static func tent(b: LowPoly, xf: Transform3D, radius: float, height: float, colo
 
 
 # A campfire's ring of stones and crossed logs (its flames: ZoneDressing.add_flame).
-static func campfire(b: LowPoly, xf: Transform3D, s: float = 1.0, lie: Basis = Basis.IDENTITY) -> void:
+static func campfire(b: LowPoly, xf: Transform3D, s: float = 1.0, lie: Basis = Basis.IDENTITY, model: String = "") -> void:
 	var drawn := Transform3D(lie * xf.basis, xf.origin)
-	if s >= GREAT_FIRE:
+	if model != "":
+		b.stand_in(model, drawn.scaled_local(Vector3.ONE * s))
+	elif s >= GREAT_FIRE:
 		b.stand_in("fire_great", drawn.scaled_local(Vector3.ONE * (s / 1.8)))
 	else:
 		b.stand_in("fire_ring", drawn.scaled_local(Vector3.ONE * s))
@@ -334,11 +349,18 @@ static func stake(b: LowPoly, xf: Transform3D, height: float, lean: float = 0.0)
 	b.stand_in_end()
 
 
+# One post of the bandits' palisade, side by side with the next.
+static func pale(b: LowPoly, xf: Transform3D, height: float) -> void:
+	b.stand_in(_one_of(PALES, xf), xf.scaled_local(Vector3(1.0, height / PALE_MADE, 1.0)))
+	b.column(xf, PALE_RADIUS, PALE_RADIUS, height, 6, TIMBER)
+	b.stand_in_end()
+
+
 # A lookout: four legs, a railed platform and a small roof. `model` draws the
-# gnolls' own in its place.
+# gnolls' own or the bandits' in its place.
 static func lookout(b: LowPoly, xf: Transform3D, height: float, model: String = "") -> void:
 	if model != "":
-		b.stand_in(model, xf.scaled_local(Vector3(1.0, height / LOOKOUT_MADE, 1.0)))
+		b.stand_in(model, xf.scaled_local(Vector3(1.0, height / float(LOOKOUT_MADE[model]), 1.0)))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			b.column(xf * LowPoly.leaning(Vector3(sx * 1.5, 0, sz * 1.5), atan2(-sz, sx), 0.0), 0.14, 0.12, height, 4, TIMBER)

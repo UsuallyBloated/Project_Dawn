@@ -49,6 +49,10 @@ PIECES = {
         "tent_a", "tent_b", "tent_c", "greth_tent", "totem_tall", "totem_short", "stake_a", "stake_b", "stake_c",
         "stake_d", "stake_e", "stake_f", "lookout", "war_banner", "fire_ring", "fire_great", "spit", "log_seat",
         "wagon_wreck", "wagon_wheel", "litter_a", "litter_b", "litter_c", "litter_d"],
+    "bandit_outpost/export": [
+        "watch_tower", "pale_a", "pale_b", "pale_c", "pale_d", "pale_e", "lean_to_a", "lean_to_b", "canvas_tent_a",
+        "canvas_tent_b", "black_flag", "loot_pile", "strongbox", "card_table", "cook_pot", "scatter_a", "scatter_b",
+        "scatter_c"],
     "dens/export": ["rat_warrens", "wolf_rocks", "bat_cave", "sable_crag", "rotfang_stones", "rotfang_lair"],
 }
 

@@ -40,6 +40,7 @@ const WRAITH_LIGHT := Color(0.45, 0.92, 1.0)
 const BARROW_LIGHT := Color(0.62, 1.0, 0.38)
 # What lies about a gnoll camp (_litter).
 const LITTER := ["litter_a", "litter_b", "litter_d", "litter_c"]
+const SCATTER := ["scatter_a", "scatter_b", "scatter_c"]
 
 
 func _build() -> void:
@@ -87,11 +88,13 @@ static func _facing(from: Vector2, to: Vector2) -> float:
 
 
 # A campfire with its light and smoke.
-func _fire(b: LowPoly, at: Vector2, size: float = 1.0) -> void:
-	ZoneProps.campfire(b, stand(at), size, lie(at, 1.2 * size))
-	add_flame(on_ground(at, 0.12), 1.7 * size, FLAME_RANGE)
-	add_flame(on_ground(at + Vector2(0.34, 0.16) * size, 0.1), 1.05 * size, FLAME_RANGE)
-	add_flame(on_ground(at + Vector2(-0.3, -0.2) * size, 0.1), 1.2 * size, FLAME_RANGE)
+func _fire(b: LowPoly, at: Vector2, size: float = 1.0, model: String = "") -> void:
+	ZoneProps.campfire(b, stand(at), size, lie(at, 1.2 * size), model)
+	# A cook fire is kept low, under its pot.
+	var tall := size * (0.6 if model == "cook_pot" else 1.0)
+	add_flame(on_ground(at, 0.12), 1.7 * tall, FLAME_RANGE)
+	add_flame(on_ground(at + Vector2(0.34, 0.16) * size, 0.1), 1.05 * tall, FLAME_RANGE)
+	add_flame(on_ground(at + Vector2(-0.3, -0.2) * size, 0.1), 1.2 * tall, FLAME_RANGE)
 	add_light(on_ground(at, 1.2 * size), ZoneProps.FLAME, 2.0 * size, 14.0 * size, true)
 	add_smoke(on_ground(at, 1.6 * size), 1.3 * size)
 
@@ -472,29 +475,53 @@ func _build_war_camp() -> void:
 
 # --- The bandits ---------------------------------------------------------
 
-# The outpost on its knoll: a lookout, a stake wall towards the roads, two
-# lean-tos and canvas tents round a fire.
+# The outpost on its knoll: a watchtower, a palisade towards the roads, two
+# lean-tos and canvas tents round a fire, what was stolen, and the black flag.
+# The palisade stands in runs with gaps a man goes through, so a chase is not
+# walled in or out.
+const PALE_STEP := 0.39
+const PALE_GAP := 4
+const PALE_GAPS_AT := [13, 48, 71, 109, 128, 164]
+
+
 func _build_bandit_outpost() -> void:
 	var b := LowPoly.new(171)
 	var rng := _rng(171)
 	var at := _site("Bandit Outpost")
-	ZoneProps.lookout(b, stand(at + Vector2(6, -8)), 7.5)
-	_palisade(b, at, 24.0, -PI * 0.85, PI * 0.15, 3.4, rng)
-	ZoneProps.shed(b, stand(at + Vector2(-11, 6), 0.4), 5.0, 3.6, 2.2, 1.4, ZoneProps.ROOF_THATCH)
-	ZoneProps.shed(b, stand(at + Vector2(10, 9), -0.7), 5.0, 3.6, 2.2, 1.4, ZoneProps.ROOF_THATCH)
-	for offset in [Vector2(-6, -10), Vector2(-14, -3)]:
-		var p: Vector2 = at + offset
-		ZoneProps.tent(b, stand(p, _facing(p, at)), 2.6, 3.2, ZoneProps.CANVAS.darkened(0.15))
-	_fire(b, at)
-	ZoneProps.banner(b, stand(at + Vector2(9, -11), 0.3), 9.5, 2.4, 3.0, Color(0.16, 0.14, 0.14))
-	for i in 6:
-		var p := at + Vector2(rng.randf_range(-9, 9), rng.randf_range(-8, 8))
-		if p.distance_to(at) < 2.5:
+	ZoneProps.lookout(b, stand(at + Vector2(6, -8)), 7.5, "watch_tower")
+	var radius := 24.0
+	for i in int(PI * radius / PALE_STEP):
+		if PALE_GAPS_AT.any(func(g: int) -> bool: return i >= g and i < g + PALE_GAP):
 			continue
-		if i % 2 == 0:
-			ZoneProps.crate(b, stand(p, rng.randf() * TAU))
+		var p := _around(at, radius, -PI * 0.85 + i * PALE_STEP / radius)
+		ZoneProps.pale(b, stand(p, _facing(p, at)), 3.4 * rng.randf_range(0.93, 1.08))
+	ZoneProps.shed(b, stand(at + Vector2(-11, 6), 0.4), 5.0, 3.6, 2.2, 1.4, ZoneProps.ROOF_THATCH, "lean_to_a")
+	ZoneProps.shed(b, stand(at + Vector2(10, 9), -0.7), 5.0, 3.6, 2.2, 1.4, ZoneProps.ROOF_THATCH, "lean_to_b")
+	var tents := [Vector2(-6, -10), Vector2(-14, -3)]
+	for i in tents.size():
+		var p: Vector2 = at + tents[i]
+		ZoneProps.tent(b, stand(p, _facing(p, at)), 2.6, 3.2, ZoneProps.CANVAS, ZoneProps.CANVAS_TENTS[i], lie(p, 2.4))
+	_fire(b, at, 1.0, "cook_pot")
+	var flag := stand(at + Vector2(9, -11), 0.3)
+	b.stand_in("black_flag", flag)
+	ZoneProps.banner(b, flag, 9.5, 2.4, 3.0, ZoneProps.TIMBER)
+	var loot := stand(at + Vector2(-3.4, 4.6), 0.5)
+	b.stand_in("loot_pile", loot)
+	b.box(loot, Vector3(1.5, 0.95, 1.1), ZoneProps.TIMBER)
+	var box := stand(at + Vector2(-1.7, 5.2), -0.3)
+	b.stand_in("strongbox", box)
+	b.box(box, Vector3(0.8, 0.5, 0.5), ZoneProps.TIMBER)
+	var table := stand(at + Vector2(3.2, 2.6), 1.0)
+	b.stand_in("card_table", table)
+	b.column(table, 0.43, 0.43, 0.9, 8, ZoneProps.TIMBER)
+	b.stand_in_end()
+	for i in 6:
+		_lay(b, SCATTER[i % SCATTER.size()], _around(at, rng.randf_range(4.0, 15.0), rng.randf() * TAU), rng.randf() * TAU)
+	for spot in [[Vector2(7.6, 5.6), true], [Vector2(8.9, 4.9), false], [Vector2(-8.4, 2.6), true], [Vector2(5.1, -5.2), false]]:
+		if spot[1]:
+			ZoneProps.crate(b, stand(at + spot[0], rng.randf() * TAU))
 		else:
-			ZoneProps.barrel(b, stand(p))
+			ZoneProps.barrel(b, stand(at + spot[0]))
 	add_piece(b, "BanditOutpost", 1600.0)
 
 

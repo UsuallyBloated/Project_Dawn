@@ -30,6 +30,7 @@ const RANGES := {
 	"grave_earth": 300.0, "grave_wall": 700.0, "lych_gate": 900.0, "milestone": 500.0, "boat_ribs": 500.0,
 	"tent_": 2600.0, "greth_tent": 2600.0, "totem_": 900.0, "stake_": 1600.0, "lookout": 2600.0, "war_banner": 2600.0,
 	"fire_": 500.0,
+	"watch_tower": 2600.0, "pale_": 1600.0, "lean_to_": 1600.0, "canvas_tent_": 1600.0, "black_flag": 2600.0, "scatter_": 90.0,
 	"rat_warrens": 900.0, "wolf_rocks": 1600.0, "bat_cave": 2600.0, "sable_crag": 3200.0, "rotfang_": 2200.0,
 	 "wagon_wreck": 700.0, "litter_": 90.0,
 }
