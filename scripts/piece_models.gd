@@ -14,6 +14,11 @@ const MODEL_DIR := "res://assets/models/pieces"
 const PICTURE_DIR := "res://assets/textures/pieces"
 const GLASS_DIR := "res://assets/textures/town"
 const GLASS := "glass_emit"
+# The stone the zone's boulders and crags are painted with.
+const ROCK := "rock"
+const ROCK_DIR := "res://assets/textures/scenery"
+# Pictures whose models carry their own shade and moss in their vertex colours.
+const SHADED := [ROCK, "dens"]
 # Pieces close together are drawn in one go: one batch per model and square of
 # this side (metres).
 const BATCH := 60.0
@@ -24,7 +29,9 @@ const RANGES := {
 	"notice_board": 400.0, "signpost": 400.0, "bone_": 700.0, "skull_beast": 300.0, "headstone": 500.0,
 	"grave_earth": 300.0, "grave_wall": 700.0, "lych_gate": 900.0, "milestone": 500.0, "boat_ribs": 500.0,
 	"tent_": 2600.0, "greth_tent": 2600.0, "totem_": 900.0, "stake_": 1600.0, "lookout": 2600.0, "war_banner": 2600.0,
-	"fire_": 500.0, "wagon_wreck": 700.0, "litter_": 90.0,
+	"fire_": 500.0,
+	"rat_warrens": 900.0, "wolf_rocks": 1600.0, "bat_cave": 2600.0, "sable_crag": 3200.0, "rotfang_": 2200.0,
+	 "wagon_wreck": 700.0, "litter_": 90.0,
 }
 # A piece with a plain "far" mesh beside its "near" one changes to it here.
 const FAR_FROM := 110.0
@@ -79,7 +86,15 @@ static func material(picture: String) -> StandardMaterial3D:
 		return glass()
 	if not _materials.has(picture):
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load("%s/%s.png" % [PICTURE_DIR, picture])
+		if picture == ROCK:
+			m.albedo_texture = load("%s/rock_color.png" % ROCK_DIR)
+			# The models' shade is laid over it, so it starts a little lighter.
+			m.albedo_color = Color(1.25, 1.25, 1.25)
+			m.normal_enabled = true
+			m.normal_texture = load("%s/rock_normal.png" % ROCK_DIR)
+		else:
+			m.albedo_texture = load("%s/%s.png" % [PICTURE_DIR, picture])
+		m.vertex_color_use_as_albedo = picture in SHADED
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.roughness = 0.91

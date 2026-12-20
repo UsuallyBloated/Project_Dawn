@@ -62,6 +62,8 @@ const WEB_PICTURE := preload("res://assets/textures/built/web.png")
 # The paints, in the order of the blocks in PAINTS (built.gdshader reads them
 # back). In the middle of its step each, so eight bits a vertex hold them.
 const PAINT_STEPS := 32.0
+# How much of its outline a big model's cut stone fills, for what it hides.
+const SLAB_SIGHT := 0.9
 const PAINT_MASONRY := 0.5 / PAINT_STEPS
 const PAINT_RUBBLE := 1.5 / PAINT_STEPS
 const PAINT_ROCK := 2.5 / PAINT_STEPS
@@ -255,6 +257,15 @@ func stand_in(piece: String, xf: Transform3D) -> void:
 
 func stand_in_end() -> void:
 	_drawn = true
+
+
+# The solids a big model brings with it (data/piece_solids.gd), at `xf`.
+func add_solids(piece: String, xf: Transform3D) -> void:
+	for corners: Array in PieceSolids.SOLIDS[piece]:
+		_begin_volume()
+		for i in range(0, corners.size(), 3):
+			_capture.append(xf * Vector3(corners[i], corners[i + 1], corners[i + 2]))
+		_end_volume(SLAB_SIGHT)
 
 
 # Every piece standing in (see `_models`).

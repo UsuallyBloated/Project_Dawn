@@ -559,49 +559,26 @@ func _build_graves() -> void:
 
 # --- Dens ----------------------------------------------------------------
 
-# The beasts' places: the rats' burrows, the wolves' rocks, the bats' cave
-# mouth and Sable's crag, and the standing rocks of Rotfang's den.
+# The beasts' places, one model each, made to the ground it stands on: the
+# rats' burrows, the wolves' pile and the bats' hill (both walked into), Sable's
+# crag, the old stones round Rotfang's den and his lair behind them.
+const DENS := {
+	"rat_warrens": ["Rat Warrens", Vector2.ZERO], "wolf_rocks": ["Wolf Run", Vector2.ZERO],
+	"bat_cave": ["Bat Hollow", Vector2.ZERO], "sable_crag": ["Sable's roost", Vector2.ZERO],
+	"rotfang_stones": ["Rotfang's Den", Vector2.ZERO], "rotfang_lair": ["Rotfang's Den", Vector2(-12, -36)],
+}
+
+
 func _build_dens() -> void:
 	var b := LowPoly.new(201)
-	var rng := _rng(201)
-
+	for piece: String in DENS:
+		var at := Transform3D(Basis.IDENTITY, on_ground(_site(DENS[piece][0]) + DENS[piece][1]))
+		b.stand_in(piece, at)
+		b.add_solids(piece, at)
+	b.stand_in_end()
 	var rats := _site("Rat Warrens")
-	for i in 7:
-		var p := _around(rats, rng.randf_range(3, 16), rng.randf() * TAU)
-		b.blob(stand(p, rng.randf() * TAU, 0.2), Vector3(2.3, 1.0, 2.1), 0.25, DIRT)
-		b.blob(stand(p + Vector2(1.1, 0.5), 0.0, 0.45), Vector3(0.7, 0.55, 0.5), 0.1, ZoneProps.SHADOW)
-	b.box(stand(rats + Vector2(-6, 18), 0.3, 0.05), Vector3(2.6, 0.18, 3.2), ZoneProps.TIMBER)
 	ZoneProps.crate(b, stand(rats + Vector2(-3, 16), 0.9), 0.9)
 	ZoneProps.barrel(b, stand(rats + Vector2(-8.5, 15.5)), 0.9)
-
-	var wolves := _site("Wolf Run")
-	for offset in [Vector2(0, 0), Vector2(5, 3), Vector2(-4, 4), Vector2(1, -5)]:
-		b.blob(stand(wolves + offset, rng.randf() * TAU, 1.2), Vector3(3.6, 2.6, 3.0) * rng.randf_range(0.8, 1.3), 0.28, ZoneProps.STONE_DARK.lightened(0.08))
-	b.blob(stand(wolves + Vector2(1, 1.5), 0.0, 0.8), Vector3(1.4, 1.1, 1.2), 0.1, ZoneProps.SHADOW)
-
-	var bats := _site("Bat Hollow")
-	for offset in [Vector2(-7, 2), Vector2(7, 2), Vector2(0, 7), Vector2(-4, 8), Vector2(5, 8)]:
-		b.blob(stand(bats + offset, rng.randf() * TAU, 2.6), Vector3(6.0, 5.0, 5.0) * rng.randf_range(0.8, 1.2), 0.3, ZoneProps.STONE_DARK)
-	b.blob(stand(bats + Vector2(0, 9), 0.0, 6.5), Vector3(8.5, 3.0, 5.5), 0.25, ZoneProps.STONE_DARK.lightened(0.05))
-	b.blob(stand(bats + Vector2(0, 3.2), 0.0, 2.2), Vector3(3.6, 3.0, 2.4), 0.1, ZoneProps.SHADOW)
-
-	var roost := _site("Sable's roost")
-	b.column(stand(roost + Vector2(0, 9)), 5.0, 1.6, 19.0, 6, ZoneProps.STONE_DARK)
-	b.column(stand(roost + Vector2(6, 12), 0.7), 3.0, 0.9, 11.0, 5, ZoneProps.STONE_DARK.lightened(0.06))
-	b.column(stand(roost + Vector2(0, 9), 0.0, 19.0), 0.3, 0.1, 4.0, 4, ZoneProps.TIMBER.darkened(0.3))
-	b.column(stand(roost + Vector2(0, 9), 0.0, 21.0) * LowPoly.leaning(Vector3.ZERO, 0.6, 1.1), 0.1, 0.03, 2.4, 3, ZoneProps.TIMBER.darkened(0.3))
-
-	var den := _site("Rotfang's Den")
-	for i in 8:
-		var p := _around(den, rng.randf_range(12, 19), i * TAU / 8.0 + rng.randf_range(-0.2, 0.2))
-		ZoneProps.standing_stone(b, stand(p, rng.randf() * TAU), rng.randf_range(2.2, 3.4), rng.randf_range(5.0, 10.0), rng.randf_range(-0.15, 0.2))
-	var lair := den + Vector2(-12, -36)
-	for offset in [Vector2(-4, -3), Vector2(4, -3), Vector2(0, -6)]:
-		b.blob(stand(lair + offset, rng.randf() * TAU, 1.6), Vector3(4.5, 3.4, 4.0), 0.28, ZoneProps.STONE_DARK)
-	b.blob(stand(lair + Vector2(0, -2.6), 0.0, 1.0), Vector3(1.8, 1.4, 1.4), 0.1, ZoneProps.SHADOW)
-	for i in 6:
-		var p := lair + Vector2(rng.randf_range(-7, 7), rng.randf_range(2, 9))
-		b.cone(stand(p, rng.randf() * TAU, 0.1) * Transform3D(Basis(Vector3.RIGHT, 1.3), Vector3.ZERO), 0.1, 1.2, 4, ZoneProps.BONE)
 	add_piece(b, "Dens", 1500.0)
 
 
