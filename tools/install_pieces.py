@@ -42,6 +42,10 @@ PIECES = {
         "headstone_a", "headstone_b", "headstone_c", "headstone_d", "headstone_e", "headstone_f",
         "grave_earth_a", "grave_earth_b", "grave_earth_c", "grave_earth_d", "grave_wall_low", "grave_wall_high",
         "lych_gate"],
+    "gnoll_camps/export": [
+        "tent_a", "tent_b", "tent_c", "greth_tent", "totem_tall", "totem_short", "stake_a", "stake_b", "stake_c",
+        "stake_d", "stake_e", "stake_f", "lookout", "war_banner", "fire_ring", "fire_great", "spit", "log_seat",
+        "wagon_wreck", "wagon_wheel", "litter_a", "litter_b", "litter_c", "litter_d"],
 }
 
 
@@ -53,13 +57,20 @@ def main():
         for name in names:
             with open(os.path.join(ASTRA, folder, name + ".glb"), "rb") as f:
                 doc, blob = split(f.read())
-            picture = doc["images"][0]["name"]
+            # A set with one sheet keeps it beside its models instead of in them.
+            sheet = doc["images"][0].get("uri")
+            if sheet:
+                doc.pop("images")
+            picture = os.path.splitext(sheet)[0] if sheet else doc["images"][0]["name"]
             for m in doc["materials"]:
                 if m["name"] != GLASS:
                     m["name"] = picture
             glb, pictures = strip(doc, blob)
             with open(os.path.join(MODELS, name + ".glb"), "wb") as f:
                 f.write(glb)
+            if sheet:
+                with open(os.path.join(ASTRA, folder, sheet), "rb") as f:
+                    pictures[picture] = f.read()
             with open(os.path.join(PICTURES, picture + ".png"), "wb") as f:
                 f.write(pictures[picture])
             count += 1

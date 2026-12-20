@@ -16,6 +16,8 @@ extends Node3D
 # server's hour): dark by day, lit from dusk to dawn.
 
 const SMOKE_COLOR := Color(0.62, 0.60, 0.57, 0.30)
+# Nothing lights a puff, so the dark has to be laid on it.
+const SMOKE_NIGHT := Color(0.10, 0.11, 0.14, 0.8)
 # Lights are dropped past this distance, fading over the stretch before it.
 const LIGHT_FADE_BEGIN := 140.0
 const LIGHT_FADE_LENGTH := 50.0
@@ -32,6 +34,7 @@ var _terrain: TerrainMesh
 # [light, base energy, phase] for every flickering light.
 var _flames: Array = []
 var _smoke_mesh: QuadMesh
+var _flame_material: ShaderMaterial = null
 var _clock := 0.0
 # The solids of every piece added so far (LowPoly.volumes), in this node's space.
 var _volumes: Array = []
@@ -130,6 +133,14 @@ func stand(p: Vector2, yaw: float = 0.0, lift: float = 0.0) -> Transform3D:
 	return LowPoly.at(on_ground(p, lift), ZoneLayout.yaw_to_world(yaw))
 
 
+# The turn that lays a thing `radius` metres across along the ground at a map
+# point. For what is drawn only: a solid stands upright on both sides.
+func lie(p: Vector2, radius: float) -> Basis:
+	var up := (on_ground(p + Vector2(radius, 0)) - on_ground(p - Vector2(radius, 0))).cross(
+		on_ground(p + Vector2(0, radius)) - on_ground(p - Vector2(0, radius))).normalized()
+	return Basis(Quaternion(Vector3.UP, up if up.y > 0.0 else -up))
+
+
 # --- Nodes ---------------------------------------------------------------
 
 # Adds a builder's mesh as a child, seen out to `range_end` metres (0: always).
@@ -182,6 +193,8 @@ func _apply_night(night: float) -> void:
 		# A flickering lamp's base energy is what the flicker reads.
 		l[2][1] = float(l[1]) * night
 		light.light_energy = l[2][1]
+	if _smoke_mesh != null:
+		(_smoke_mesh.material as StandardMaterial3D).albedo_color = Color.WHITE.lerp(SMOKE_NIGHT, night)
 
 
 # Adds a builder's mesh as a lamp or a window: it glows `night_energy` in the
@@ -227,6 +240,27 @@ func add_light(pos: Vector3, color: Color, energy: float, reach: float, flicker:
 	if flicker:
 		_flames.append([light, energy, pos.x * 0.37 + pos.z * 0.11])
 	return light
+
+
+# Flames standing on a fire's logs, `height` metres tall, seen out to
+# `range_end` (assets/materials/flame.gdshader).
+func add_flame(pos: Vector3, height: float, range_end: float) -> void:
+	if _flame_material == null:
+		_flame_material = ShaderMaterial.new()
+		_flame_material.shader = load("res://assets/materials/flame.gdshader")
+	var mesh := QuadMesh.new()
+	mesh.material = _flame_material
+	mesh.size = Vector2(height * 0.95, height)
+	mesh.center_offset = Vector3(0, height * 0.5, 0)
+	var mi := MeshInstance3D.new()
+	mi.name = "Flame"
+	mi.mesh = mesh
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The card turns in the shader: its box has to hold every way it faces.
+	mi.custom_aabb = AABB(Vector3(-height, 0, -height), Vector3(height * 2.0, height, height * 2.0))
+	mi.visibility_range_end = range_end
+	add_child(mi)
 
 
 # A slow column of smoke rising from `pos`, its puffs `size` metres across.

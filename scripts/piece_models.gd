@@ -23,6 +23,8 @@ const RANGES := {
 	"lamp_post": 420.0, "banner": 900.0, "wall_banner": 500.0, "rowboat": 600.0, "boat_upturned": 700.0,
 	"notice_board": 400.0, "signpost": 400.0, "bone_": 700.0, "skull_beast": 300.0, "headstone": 500.0,
 	"grave_earth": 300.0, "grave_wall": 700.0, "lych_gate": 900.0, "milestone": 500.0, "boat_ribs": 500.0,
+	"tent_": 2600.0, "greth_tent": 2600.0, "totem_": 900.0, "stake_": 1600.0, "lookout": 2600.0, "war_banner": 2600.0,
+	"fire_": 500.0, "wagon_wreck": 700.0, "litter_": 90.0,
 }
 # A piece with a plain "far" mesh beside its "near" one changes to it here.
 const FAR_FROM := 110.0

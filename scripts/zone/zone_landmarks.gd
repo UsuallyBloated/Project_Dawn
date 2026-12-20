@@ -19,6 +19,7 @@ extends ZoneDressing
 # How far a camp's dressing is drawn, and a landmark meant to be seen from
 # across the zone (0: always).
 const CAMP_RANGE := 1100.0
+const FLAME_RANGE := 700.0
 const LANDMARK_RANGE := 0.0
 # How far the pass's braziers and its two old stones stand either side of the
 # road's line, metres.
@@ -37,6 +38,8 @@ const SICK := Color(0.62, 0.66, 0.26)
 const WEB := Color(0.66, 0.68, 0.67, LowPoly.PAINT_SILK)
 const WRAITH_LIGHT := Color(0.45, 0.92, 1.0)
 const BARROW_LIGHT := Color(0.62, 1.0, 0.38)
+# What lies about a gnoll camp (_litter).
+const LITTER := ["litter_a", "litter_b", "litter_d", "litter_c"]
 
 
 func _build() -> void:
@@ -84,8 +87,11 @@ static func _facing(from: Vector2, to: Vector2) -> float:
 
 
 # A campfire with its light and smoke.
-func _fire(b: LowPoly, glow: LowPoly, at: Vector2, size: float = 1.0) -> void:
-	ZoneProps.campfire(b, glow, stand(at), size)
+func _fire(b: LowPoly, at: Vector2, size: float = 1.0) -> void:
+	ZoneProps.campfire(b, stand(at), size, lie(at, 1.2 * size))
+	add_flame(on_ground(at, 0.12), 1.7 * size, FLAME_RANGE)
+	add_flame(on_ground(at + Vector2(0.34, 0.16) * size, 0.1), 1.05 * size, FLAME_RANGE)
+	add_flame(on_ground(at + Vector2(-0.3, -0.2) * size, 0.1), 1.2 * size, FLAME_RANGE)
 	add_light(on_ground(at, 1.2 * size), ZoneProps.FLAME, 2.0 * size, 14.0 * size, true)
 	add_smoke(on_ground(at, 1.6 * size), 1.3 * size)
 
@@ -97,6 +103,22 @@ func _palisade(b: LowPoly, center: Vector2, radius: float, from_angle: float, to
 		var a := lerpf(from_angle, to_angle, float(i) / count)
 		var at := _around(center, radius + rng.randf_range(-0.25, 0.25), a)
 		ZoneProps.stake(b, stand(at, _facing(at, center) + PI), height * rng.randf_range(0.85, 1.12), rng.randf_range(0.05, 0.2))
+
+
+# A model nothing stops at, laid along the slope at a map point.
+func _lay(b: LowPoly, piece: String, p: Vector2, yaw: float) -> void:
+	var here := stand(p, yaw)
+	b.stand_in(piece, Transform3D(lie(p, 0.8) * here.basis, here.origin))
+	b.stand_in_end()
+
+
+# What the gnolls drop: bones, a hide pegged out, arrows, straw, on the ground
+# between `from` and `to` metres of `center`. Its own dice, so nothing that
+# stops a body moves by it.
+func _litter(b: LowPoly, center: Vector2, from: float, to: float, count: int, seed_value: int) -> void:
+	var rng := _rng(seed_value)
+	for i in count:
+		_lay(b, LITTER[i % LITTER.size()], _around(center, sqrt(rng.randf_range(from * from, to * to)), rng.randf() * TAU), rng.randf() * TAU)
 
 
 # --- The pass ------------------------------------------------------------
@@ -356,14 +378,17 @@ func _build_beach() -> void:
 # a line of stakes on the town's side, and the wagon they took.
 func _build_raider_camp() -> void:
 	var b := LowPoly.new(151)
-	var glow := LowPoly.new(152)
 	var rng := _rng(151)
 	var at := _site("Gnoll Raider Camp")
+	var tents := 0
 	for offset in [Vector2(-10, 7), Vector2(9, 9), Vector2(-3, -11), Vector2(12, -5)]:
 		var p: Vector2 = at + offset
-		ZoneProps.tent(b, stand(p, _facing(p, at)), rng.randf_range(2.6, 3.4), rng.randf_range(3.4, 4.2))
-	_fire(b, glow, at)
-	ZoneProps.totem(b, stand(at + Vector2(4.5, 3.0), 0.4), 4.6)
+		ZoneProps.tent(b, stand(p, _facing(p, at)), rng.randf_range(2.6, 3.4), rng.randf_range(3.4, 4.2), ZoneProps.HIDE, ZoneProps.TENTS[tents % 3], lie(p, 3.0))
+		tents += 1
+	_fire(b, at)
+	_lay(b, "spit", at, 0.5)
+	_litter(b, at, 4.0, 13.0, 9, 154)
+	ZoneProps.totem(b, stand(at + Vector2(4.5, 3.0), 0.4), 4.6, 0.0)
 	ZoneProps.totem(b, stand(at + Vector2(-14, -5), 1.9), 3.6)
 	_palisade(b, at, 21.0, PI * 0.7, PI * 1.3, 2.6, rng)
 	for i in 5:
@@ -375,20 +400,29 @@ func _build_raider_camp() -> void:
 		else:
 			ZoneProps.crate(b, stand(p, rng.randf() * TAU))
 	for i in 3:
-		b.column(stand(at + Vector2(-2.6 + i * 2.4, 2.8), 0.3 + i, 0.25) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.22, 0.2, 1.8, 5, ZoneProps.TIMBER)
+		var log_at := stand(at + Vector2(-2.6 + i * 2.4, 2.8), 0.3 + i, 0.25)
+		# The log lies along its transform's z; the model was made along x.
+		b.stand_in("log_seat", log_at.translated_local(Vector3(0, -0.22, 0.9)).rotated_local(Vector3.UP, PI * 0.5))
+		b.column(log_at * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.22, 0.2, 1.8, 5, ZoneProps.TIMBER)
+		b.stand_in_end()
 	add_piece(b, "GnollRaiderCamp", CAMP_RANGE)
-	add_glow(glow, "GnollRaiderFire", 3.0, CAMP_RANGE)
 
 	# The wagon, on its side by the road.
 	var w := LowPoly.new(153)
 	var wagon := stand(ZoneLayout.WAGON_WRECK, 0.7) * Transform3D(Basis(Vector3(0, 0, 1), 0.38), Vector3(0, 0.4, 0))
+	w.stand_in("wagon_wreck", wagon.translated_local(Vector3(0, 0.45, 0)))
 	w.box(wagon, Vector3(2.0, 0.9, 4.0), ZoneProps.TIMBER_PALE)
 	# The pole leaves the bed part way up its end, not along its underside
 	# (which the two would share where they overlap).
 	w.box(wagon.translated_local(Vector3(0, 0.3, 3.0)), Vector3(0.14, 0.14, 2.4), ZoneProps.TIMBER)
 	for wheel in [Vector3(1.15, 0.3, -1.3), Vector3(1.15, 0.3, 1.3)]:
 		w.column(wagon.translated_local(wheel) * Transform3D(Basis(Vector3(0, 0, 1), -PI * 0.5), Vector3.ZERO), 0.75, 0.75, 0.16, 8, ZoneProps.TIMBER)
-	w.column(stand(ZoneLayout.WAGON_WRECK + Vector2(2.6, -1.2), 0.2, 0.08) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.75, 0.75, 0.16, 8, ZoneProps.TIMBER)
+	var loose := stand(ZoneLayout.WAGON_WRECK + Vector2(2.6, -1.2), 0.2, 0.08) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+	w.stand_in("wagon_wheel", loose)
+	w.column(loose, 0.75, 0.75, 0.16, 8, ZoneProps.TIMBER)
+	w.stand_in_end()
+	_lay(w, "litter_c", ZoneLayout.WAGON_WRECK + Vector2(-2.2, -2.6), 0.8)
+	_lay(w, "litter_d", ZoneLayout.WAGON_WRECK + Vector2(0.6, 3.6), 2.1)
 	ZoneProps.barrel(w, stand(ZoneLayout.WAGON_WRECK + Vector2(-2.4, 1.6)))
 	ZoneProps.crate(w, stand(ZoneLayout.WAGON_WRECK + Vector2(-1.2, 2.9), 0.5))
 	ZoneProps.crate(w, stand(ZoneLayout.WAGON_WRECK + Vector2(-3.0, -0.6), 1.1), 0.8)
@@ -400,19 +434,19 @@ func _build_raider_camp() -> void:
 # its own ring behind.
 func _build_war_camp() -> void:
 	var b := LowPoly.new(161)
-	var glow := LowPoly.new(162)
 	var rng := _rng(161)
 	var at := _site("Gnoll War Camp")
 	# The gate is the gap at the ring's north (a quarter turn).
 	_palisade(b, at, 62.0, PI * 0.5 + 0.11, PI * 2.5 - 0.11, 4.2, rng)
 	for sx in [-1.0, 1.0]:
 		var gate_at := _around(at, 62.0, PI * 0.5 + sx * 0.13)
-		ZoneProps.lookout(b, stand(gate_at + Vector2(sx * 3.0, -4.0)), 6.0)
-		ZoneProps.banner(b, stand(gate_at, PI * 0.5), 7.5, 2.2, 3.4, ZoneProps.BANNER_RED)
+		ZoneProps.lookout(b, stand(gate_at + Vector2(sx * 3.0, -4.0)), 6.0, "lookout")
+		ZoneProps.war_banner(b, stand(gate_at, PI * 0.5), 7.5, 2.2, 3.4)
 	for i in 9:
 		var p := _around(at, rng.randf_range(24, 46), i * TAU / 9.0 + rng.randf_range(-0.15, 0.15))
-		ZoneProps.tent(b, stand(p, _facing(p, at)), rng.randf_range(2.8, 3.8), rng.randf_range(3.6, 4.6), ZoneProps.HIDE if i % 3 != 0 else ZoneProps.HIDE_DARK)
-	_fire(b, glow, at, 1.8)
+		ZoneProps.tent(b, stand(p, _facing(p, at)), rng.randf_range(2.8, 3.8), rng.randf_range(3.6, 4.6), ZoneProps.HIDE if i % 3 != 0 else ZoneProps.HIDE_DARK, ZoneProps.TENTS[i % 3], lie(p, 3.2))
+	_fire(b, at, 1.8)
+	_litter(b, at, 5.0, 44.0, 26, 164)
 	for i in 4:
 		var p := _around(at, 9.0, i * TAU / 4.0 + 0.6)
 		ZoneProps.totem(b, stand(p, _facing(p, at)), rng.randf_range(4.2, 5.6))
@@ -426,14 +460,14 @@ func _build_war_camp() -> void:
 
 	var g := LowPoly.new(163)
 	var greth := _site("Greth's tent")
-	ZoneProps.tent(g, stand(greth + Vector2(0, -7), _facing(greth + Vector2(0, -7), greth)), 6.0, 7.5, ZoneProps.HIDE_DARK)
+	ZoneProps.tent(g, stand(greth + Vector2(0, -7), _facing(greth + Vector2(0, -7), greth)), 6.0, 7.5, ZoneProps.HIDE_DARK, ZoneProps.GREAT_TENT, lie(greth + Vector2(0, -7), 5.5))
 	_palisade(g, greth, 17.0, PI * 0.5 + 0.5, PI * 2.5 - 0.5, 3.6, rng)
 	for sx in [-1.0, 1.0]:
 		ZoneProps.totem(g, stand(greth + Vector2(sx * 6.0, 2.0), 0.0), 5.6)
-		ZoneProps.banner(g, stand(greth + Vector2(sx * 9.0, -3.0), PI * 0.5), 6.5, 2.0, 3.0, ZoneProps.BANNER_RED)
-	_fire(g, glow, greth + Vector2(0, 4.0), 1.2)
+		ZoneProps.war_banner(g, stand(greth + Vector2(sx * 9.0, -3.0), PI * 0.5), 6.5, 2.0, 3.0)
+	_fire(g, greth + Vector2(0, 4.0), 1.2)
+	_litter(g, greth + Vector2(0, 4.0), 3.0, 11.0, 7, 165)
 	add_piece(g, "GrethsTent", 1600.0)
-	add_glow(glow, "GnollWarFires", 3.0, 2600.0)
 
 
 # --- The bandits ---------------------------------------------------------
@@ -442,7 +476,6 @@ func _build_war_camp() -> void:
 # lean-tos and canvas tents round a fire.
 func _build_bandit_outpost() -> void:
 	var b := LowPoly.new(171)
-	var glow := LowPoly.new(172)
 	var rng := _rng(171)
 	var at := _site("Bandit Outpost")
 	ZoneProps.lookout(b, stand(at + Vector2(6, -8)), 7.5)
@@ -452,7 +485,7 @@ func _build_bandit_outpost() -> void:
 	for offset in [Vector2(-6, -10), Vector2(-14, -3)]:
 		var p: Vector2 = at + offset
 		ZoneProps.tent(b, stand(p, _facing(p, at)), 2.6, 3.2, ZoneProps.CANVAS.darkened(0.15))
-	_fire(b, glow, at)
+	_fire(b, at)
 	ZoneProps.banner(b, stand(at + Vector2(9, -11), 0.3), 9.5, 2.4, 3.0, Color(0.16, 0.14, 0.14))
 	for i in 6:
 		var p := at + Vector2(rng.randf_range(-9, 9), rng.randf_range(-8, 8))
@@ -463,7 +496,6 @@ func _build_bandit_outpost() -> void:
 		else:
 			ZoneProps.barrel(b, stand(p))
 	add_piece(b, "BanditOutpost", 1600.0)
-	add_glow(glow, "BanditFire", 3.0, CAMP_RANGE)
 
 
 const BONE_MOUNDS := ["bone_mound_a", "bone_mound_b", "bone_mound_c"]
