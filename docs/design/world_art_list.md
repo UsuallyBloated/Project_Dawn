@@ -39,8 +39,8 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 |---|---|---|---|---|
 | A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **In the game: zip `b33c792`, 2026-12-19.** Client only: each is drawn where its old box still stops a body |
 | B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **In the game: zip `b33c792`, 2026-12-19.** The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
-| C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | Two Humans turned down by the owner (2026-12-19). The third starts from nothing with no drawing (`astra/human3`): **three designs, the owner picks one**; hair, beard and brows are always separate pieces |
-| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | The new week's allowance (Thursday 2026-12-24) |
+| C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | **Parked by the owner, 2026-12-20**, after a third Human and three designs (`astra/human3`: "Feet and hands look awful"). When he is taken up again, start from the owner's own body, `Project_Dawn_Source/models/characters/human/human.blend` (1.79 m, flat planes, 1,442 triangles), not from drawings; hair, beard and brows always separate pieces |
+| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | Started 2026-12-20: the two gnoll camps (one set of parts for both) and the dens |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
 
 Only new solids need a server redeploy; a piece made to the size of what it replaces does not. After this group: the
