@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hyeydyxi3s7a"
-path="res://.godot/imported/dens.png-e708ce603334838bd7e9aef6e09761a2.ctex"
+path.s3tc="res://.godot/imported/dens.png-e708ce603334838bd7e9aef6e09761a2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/pieces/dens.png"
-dest_files=["res://.godot/imported/dens.png-e708ce603334838bd7e9aef6e09761a2.ctex"]
+dest_files=["res://.godot/imported/dens.png-e708ce603334838bd7e9aef6e09761a2.s3tc.ctex"]
 
 [params]
 

@@ -100,6 +100,10 @@ def solids_of(folder, guide):
             stands = low < min(ground(x, y) for x, y, _ in corners) + 0.5
             if stands and high > at + 0.3:
                 parts += cut(corners, at)
+            elif not stands and low < at < high:
+                # A sloping roof is level at its lowest corner to the rule, so
+                # what hangs lower than head height is left to the eye.
+                parts.append(cut(corners, at)[1])
             else:
                 parts.append(corners)
         out[piece] = [sorted({(round(x, 3), round(z, 3), round(-y, 3)) for x, y, z in p}) for p in parts]

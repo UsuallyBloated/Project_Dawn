@@ -568,6 +568,10 @@ const DENS := {
 	"rotfang_stones": ["Rotfang's Den", Vector2.ZERO], "rotfang_lair": ["Rotfang's Den", Vector2(-12, -36)],
 }
 
+const RAT_SACKS := [
+	["sack_grain", Vector2(-4.4, 16.6), 0.4], ["sack_open", Vector2(-1.9, 14.9), 2.0], ["basket_herring", Vector2(-7.2, 17.4), 1.0],
+]
+
 
 func _build_dens() -> void:
 	var b := LowPoly.new(201)
@@ -579,6 +583,9 @@ func _build_dens() -> void:
 	var rats := _site("Rat Warrens")
 	ZoneProps.crate(b, stand(rats + Vector2(-3, 16), 0.9), 0.9)
 	ZoneProps.barrel(b, stand(rats + Vector2(-8.5, 15.5)), 0.9)
+	# What the rats have dragged home from the quays.
+	for sack in RAT_SACKS:
+		_lay(b, sack[0], rats + (sack[1] as Vector2), sack[2])
 	add_piece(b, "Dens", 1500.0)
 
 
