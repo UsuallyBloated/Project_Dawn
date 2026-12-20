@@ -46,3 +46,15 @@ texture." Aldric's run was stopped before it began. The new Human starts from no
 `astra/human2` (brief `human2.txt`), fitted to the owner's approved drawings by their outlines: first the
 bare man, four heads of hair, four beards and two pairs of brows as separate pieces in one tintable
 sheet; the owner sees him before anyone is dressed. Then the Bandit Scout is made again on him, then Aldric.
+
+## The second Human dropped, the Scout taken out, the batch merged
+
+The man in `astra/human2` was turned down on sight ("That human looks awful. Can we make a new model?
+Maybe it would make something better without an art reference."). He was a realistic sculpt cut down to a
+low mesh: waxy, lumpy hair, twig hands. The third begins from nothing in `astra/human3`, a fresh thread
+with no drawing and told not to open the old ones, stylised; **three designs first, and the owner picks
+one** before any paint, clothes or clips. The hair, beard and brows stay separate pieces.
+
+The Bandit Scout on the first Human was taken out of this batch (he is a red capsule again, as in the
+last zip). What he taught the game stays: `creature_model.gd` can dress a model in two sheets ("skin"),
+and `friendly_npc.gd` draws a townsperson who has a model. `aldric.txt` waits for the new man.

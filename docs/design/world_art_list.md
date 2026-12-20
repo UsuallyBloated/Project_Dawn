@@ -39,7 +39,7 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 |---|---|---|---|---|
 | A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **Built 2026-12-19 on `feat/harbour-pieces`.** Client only: each is drawn where its old box still stops a body |
 | B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **Built 2026-12-19**, same branch. The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
-| C | **The first people**: the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | The Scout **built 2026-12-19**, same branch, on the owner's approved Human; **then the owner asked for the Human to be redesigned, hair, beard and brows modelled and not painted**; both men wait for the new one (`astra/human2`) |
+| C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | Two Humans turned down by the owner (2026-12-19). The third starts from nothing with no drawing (`astra/human3`): **three designs, the owner picks one**; hair, beard and brows are always separate pieces |
 | D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | The new week's allowance (Thursday 2026-12-24) |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
 
@@ -91,7 +91,7 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 | 27 | Sister Maelis | Stand-in | [ ] | [ ] | [ ] |
 | 28 | Brom, the shopkeeper | Stand-in | [ ] | [ ] | [ ] |
 | 29 | Elara, the stallkeeper | Stand-in | [ ] | [ ] | [ ] |
-| 30 | Bandit Scout (a first version stands in the side branch) | Stand-in | [ ] | [ ] | [ ] |
+| 30 | Bandit Scout (a first version was dropped with its Human) | Stand-in | [ ] | [ ] | [ ] |
 | 31 | The Gnome: skin and face textures (its body and animations exist) | Untextured model | [ ] | [ ] | [ ] |
 | 32 | The other 15 playable races, one at a time | Stand-in | [ ] | [ ] | [ ] |
 

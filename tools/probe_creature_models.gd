@@ -2,7 +2,7 @@ extends SceneTree
 # Headless probe for the creatures' models (scripts/creature_model.gd,
 # data/creature_models.gd, data/creature_clips.gd). It asks:
 #   - every creature the server can send (its camps, its wanderers, its named
-#     mobs and its pets) wears a model;
+#     mobs and its pets) wears a model, the ones in CAPSULES aside;
 #   - every model has its clips and stands on the ground, and lies on it dead;
 #   - it looks the way its body faces, and stands, walks and runs by how fast
 #     its body moves over the ground;
@@ -15,6 +15,7 @@ extends SceneTree
 #   godot --headless --path . -s tools/probe_creature_models.gd
 
 const SERVER := "F:/Projects/server/crates/projectdawn-server/"
+const CAPSULES := ["Bandit Scout"]
 const STEP := 1.0 / 60.0
 # How far a model's lowest point may be from the ground (a share of its height).
 const OFF_GROUND := 0.07
@@ -57,7 +58,7 @@ func _check_names() -> void:
 			["data/named_mobs.toml", 'display_name = "([^"]+)"', 5],
 			["src/world/pet_templates.rs", '            name: "([^"]+)"\\.into', 2]]:
 		var names := _names_in(source[0], source[1])
-		var without := names.filter(func(n): return CreatureModels.entry(n).is_empty())
+		var without := names.filter(func(n): return CreatureModels.entry(n).is_empty() and not CAPSULES.has(n))
 		_check(names.size() >= source[2] and without.is_empty(),
 				"all %d names in %s have a model%s" % [names.size(), source[0], "" if without.is_empty() else "; not " + ", ".join(without)])
 	_check(CreatureModels.entry("Sable the Dark") == CreatureModels.ALL["Sable"], "a title after a name changes nothing")
