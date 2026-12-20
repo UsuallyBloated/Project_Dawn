@@ -37,8 +37,8 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 
 | Step | What | Pieces | Who | Needs |
 |---|---|---|---|---|
-| A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **Built 2026-12-19 on `feat/harbour-pieces`.** Client only: each is drawn where its old box still stops a body |
-| B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **Built 2026-12-19**, same branch. The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
+| A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **In the game: zip `b33c792`, 2026-12-19.** Client only: each is drawn where its old box still stops a body |
+| B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **In the game: zip `b33c792`, 2026-12-19.** The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
 | C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | Two Humans turned down by the owner (2026-12-19). The third starts from nothing with no drawing (`astra/human3`): **three designs, the owner picks one**; hair, beard and brows are always separate pieces |
 | D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | The new week's allowance (Thursday 2026-12-24) |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
@@ -54,11 +54,11 @@ landmarks (41 to 51), then the farms, then Coldrun's buildings.
 | 2 | **Wolf** body, moving: Grey, Prairie, Timber, Greywood, Hill and Dire coats | Stand-in | [x] | [x] | [x] |
 | 3 | **Skeleton** body, moving: Decrepit, Rotting and Champion | Stand-in | [x] | [x] | [x] |
 | 4 | **Rat** body, moving: Field Rat and Plague Rat | Stand-in | [x] | [x] | [x] |
-| 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [x] | [ ] |
-| 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [x] | [ ] |
-| 7 | Rowboats and the upturned beach boats | Textured / Rough | [x] | [x] | [ ] |
-| 8 | Signposts, the notice board and milestones | Rough | [x] | [x] | [ ] |
-| 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [x] | [x] | [ ] |
+| 5 | Harbour and street props: crates, barrels, bollards, net frames, cargo | Textured | [x] | [x] | [x] |
+| 6 | Lamp posts, wall lanterns and banner poles | Textured | [x] | [x] | [x] |
+| 7 | Rowboats and the upturned beach boats | Textured / Rough | [x] | [x] | [x] |
+| 8 | Signposts, the notice board and milestones | Rough | [x] | [x] | [x] |
+| 9 | Loot bag, and the body a creature or player leaves behind | Stand-in | [x] | [x] | [x] |
 
 ### The creatures
 
@@ -99,8 +99,8 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 33 | The Bonepile | Rough | [x] | [ ] | [ ] |
-| 34 | The Shallow Graves: markers, broken wall, lych gate | Rough | [x] | [ ] | [ ] |
+| 33 | The Bonepile | Rough | [x] | [ ] | [x] |
+| 34 | The Shallow Graves: markers, broken wall, lych gate | Rough | [x] | [ ] | [x] |
 | 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [ ] | [ ] | [ ] |
 | 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [ ] | [ ] | [ ] |
 | 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [ ] | [ ] | [ ] |
@@ -152,7 +152,7 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 | 63 | Trees: pine, broadleaf, dark and dead (24 models) | Model, plain colours | [x] | [ ] | [x] |
 | 64 | Boulders and crags (18 models) | Model, plain colours | [x] | [ ] | [x] |
 | 65 | Bushes, scrub and grass (25 models) | Model, plain colours | [x] | [x] | [x] |
-| 66 | Bones and skeletons lying in the world (22 models) | Model, plain colours | [x] | [ ] | [ ] |
+| 66 | Bones and skeletons lying in the world (22 models) | Model, plain colours | [x] | [ ] | [x] |
 | 67 | Ground textures: grass, dry grass, forest floor, road, sand, rock, snow | Colours from a shader | [x] | [ ] | [x] |
 
 ## Not on this list

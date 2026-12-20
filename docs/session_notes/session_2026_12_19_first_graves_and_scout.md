@@ -58,3 +58,9 @@ one** before any paint, clothes or clips. The hair, beard and brows stay separat
 The Bandit Scout on the first Human was taken out of this batch (he is a red capsule again, as in the
 last zip). What he taught the game stays: `creature_model.gd` can dress a model in two sheets ("skin"),
 and `friendly_npc.gd` draws a townsperson who has a model. `aldric.txt` waits for the new man.
+
+**Merged, pushed and exported the same night (user: "Go ahead").** Server `2c2af02`, client `b33c792`,
+`builds/ProjectDawn-alpha-b33c792.zip` (118,541,725 bytes), checked from inside the unpacked zip. The
+boot line to expect: `build="2c2af02" min_client=0.9.3 dev_cmds=false`, terrain `842fd9fb6caf`,
+`obstacles=43475 prisms (28711 walk, 36129 sight), hash 811767f1ccde`. No migration. The redeploy and the
+zip go out together.

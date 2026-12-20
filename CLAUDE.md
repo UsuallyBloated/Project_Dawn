@@ -6477,7 +6477,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   ground since, and the waiting pieces above went in with them. Obstacles 43,475 prisms, hash
   `811767f1ccde`, minimum client **0.9.3** on both sides; no migration, no wire change. Server suite, 27
   checks and 45 probes green. **If merged before the pending redeploy of `405c2bc`, one redeploy carries
-  both.** Aldric the Guard is next, on the Scout's body.
+  both.**
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Go ahead"), without the Bandit Scout, pending the
+  R720 redeploy and the playtest.** The Scout stood on the first Human, which the user turned down, so
+  he is a capsule again until the new one is picked (`astra/human3`: three designs, no drawing). Server
+  `2c2af02`, client `b33c792`; the zip `builds/ProjectDawn-alpha-b33c792.zip` (118,541,725 bytes,
+  stamped `b33c792`, a release export, the DLL unchanged) replaces `4bc952e` and every zip before it.
+  On the deploy checkouts: the server suite (591 unit, 226 world, the rest), fmt, all 27 client checks,
+  45 probes. Unpacked, the zip boots clean and passes the wire-layer and scenery checks and the town,
+  world-loads and creature probes. On a copy of the dev database the boot read `build="2c2af02"
+  min_client=0.9.3 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf
+  obstacles=43475 prisms (28711 walk, 36129 sight), hash 811767f1ccde`, `ledger check mismatches=0`. No
+  migration, no SQL, no wire change. **Left, the user's:** the redeploy and the zip to every tester in
+  the same hour (0.9.2 and older are refused at login from then); then `harbour_pieces_checklist.md`.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
