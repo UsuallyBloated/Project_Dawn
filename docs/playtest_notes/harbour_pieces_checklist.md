@@ -1,8 +1,8 @@
 # Harbour Pieces Playtest Checklist: 2026-12-19
 
 Astra's crates, barrels, lamps, banners, boats, signs, sacks and the fallen player's cloak, drawn in
-place of the plain boxes that stood there; and, since the same evening, the first graves, the fallen
-and the Bandit Scout (sections 5 to 7).
+place of the plain boxes that stood there; and, since the same evening, the first graves and the fallen
+(sections 5 and 6).
 Session note: `docs/session_notes/session_2026_12_19_harbour_pieces.md`.
 
 Needs the zip and the server of the same build (minimum client 0.9.3). One seat, an ordinary character (a GM's `/fly` helps in section 2).
@@ -49,8 +49,3 @@ Needs the zip and the server of the same build (minimum client 0.9.3). One seat,
 - [ ] **Ten skeletons lying about (the bone fields have many), three of them on a slope** → each lies on the ground in its own way, none propped up in the air; real skulls and joints. notes:
 - [ ] **Walk over one** → you step over the low bones as before. notes:
 - [ ] **The beasts' bones** → an ox, a stag with branching antlers, a horse and others, their ribs standing; on a hillside they lie along it. notes:
-
-## 7. The Bandit Scout
-
-- [ ] **A Bandit Scout, standing and walking** → a man in a green hood, a red scarf and a leather jerkin, with a face and a beard; no pale dotted lines on him from ten metres. notes:
-- [ ] **Fight one** → a quick cut as each blow lands, a flinch when hurt; he falls on his side and lies there to be looted. notes:

@@ -63,8 +63,6 @@ const ALL := {
 	"Gnoll Raider": {"model": "raider", "coat": "raider"},
 	"Gnoll Brute": {"model": "brute", "coat": "brute", "scale": 1.1},
 	"Greth Bonecrusher": {"model": "greth", "coat": "greth"},
-
-	"Bandit Scout": {"model": "bandit_scout", "coat": "hill_leather", "skin": "human_skin"},
 }
 
 
