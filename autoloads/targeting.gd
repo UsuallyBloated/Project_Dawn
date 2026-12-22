@@ -226,13 +226,18 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	# reaches what it reached before the camera learned to stop at walls.
 	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
 	params.collide_with_areas = true
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return false
+	# Nor one's own body: the camera rides behind it, so what one stands facing
+	# (a bench on a deck, somebody to talk to) is behind it on the screen, and
+	# its capsule is taller than a small race is drawn.
+	if player is CollisionObject3D:
+		params.exclude = [(player as CollisionObject3D).get_rid()]
 	var result := space.intersect_ray(params)
 	if result.is_empty():
 		return false
 	var obj = RemoteEntity.clicked(result["collider"])
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null:
-		return false
 	var dist: float = obj.global_position.distance_to(player.global_position)
 
 	if obj is VehicleClickBox:
