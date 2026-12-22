@@ -2,8 +2,8 @@
 
 *Asked for 2026-12-16 (user: "Our game needs a solar system and a sky box. Read this project
 lore as a point of reference! ... Maybe we can find out how most games make them."). Research,
-a working prototype on `feat/sky` (client only, local, not merged), and the decisions that are
-the user's. Renders: `F:\Projects\terrain_sample_renders\sky_before` (today's sky at noon, 18:36, 23:00
+a working prototype, and the decisions that are the user's. **In the game since the valley build of
+2026-12-22, repainted by Astra (section 3e).** Renders: `F:\Projects\terrain_sample_renders\sky_before` (today's sky at noon, 18:36, 23:00
 and 05:24) and `F:\Projects\terrain_sample_renders\sky_v4` (the prototype, seventeen shots
 named for what they show; `sky_v1` to `sky_v3` are the tuning passes).*
 
@@ -256,6 +256,30 @@ Cost, as in section 6 (1600x900, looking up, two runs each on a quiet machine; o
 1.23 ms for the battle lines left out): 0.74 ms a frame with it off, 0.82 for the battle lines, 0.78 for
 the marching stars, 0.91 for the ash eye. Off, the shader skips it. Renders and a time-lapse of one
 night of each: `F:\Projects\terrain_sample_renders\sky_marches`.
+
+## 3e. Astra's sky (2026-12-22)
+
+The user, 2026-12-22: "The sky will need to be reworked by astra." What moves in it, and why, is
+sections 3 to 3d unchanged (the sun, the moon's phases, eclipses, the named stars, the wanderer, the
+seasons). How it is painted is Astra's (`Project_Dawn_Source/astra/sky`):
+
+- the colours by the sun's height, in `data/sky_palette.gd` (they replace `SKY_TABLE`), so section
+  7's decisions 1 and 10 are answered by the art: a clear deep blue day, lilac and rose at dusk;
+- two layers of painted cloud: banks standing round the horizon and broken cloud overhead, each lit
+  by the hour (`assets/textures/sky/clouds_banks.png`, `clouds_overhead.png`; their channels are
+  data, not colour);
+- the moon's face and the galaxy's band as pictures.
+
+`tools/import_sky.py` brings a new version in. Two things were tuned on the way in: the galaxy waits
+for full dark and fades toward the horizon (`band_shown`), and its core stays under white; a Troll's
+night vision gain went from 4.0 to 2.9, since the painted night is brighter than the old one was.
+
+Cost, on the dev machine with `tools/bench_sky.gd` looking up from the middle of the new valley
+(whole frame, 1600x900): 1.01 ms at noon, 1.30 ms at 23:00. Not comparable with section 6's table,
+which was measured from the old town square.
+
+**Still the user's to say** (section 7): the calendar's epoch, whether eclipses mean anything, the
+Marches' night. The weather waits for its own go (`weather.md`).
 
 ## 4. The lore, and what the sky does with it
 

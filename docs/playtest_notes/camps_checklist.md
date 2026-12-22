@@ -4,7 +4,15 @@ Astra's gnoll camps, dens, bandit outpost, Festering Mound and Spider Copse, whe
 shapes stood. Three of the dens are caves you walk into.
 Session note: `docs/session_notes/session_2026_12_20_camps.md`.
 
-Needs the zip and the server of the same build (minimum client 0.9.4). One seat, an ordinary
+**The camps moved with the valley (2026-12-22); the pieces are the same.** Where to find each
+(`/loc`, north then west): the raiders at Hide Rack 156, 643; the war camp and Greth's tent at Dog
+Parliament 407, -1370; the Rat Warrens at the Riddle -615, 112; the wolves' lair at Fern Fold -272,
+624; the bat cave and Sable's roost at Whistle Fissure 400, 1090 and 483, 1160; Rotfang's lair at
+Red Jaw -1199, -330; the bandits at Tithe Bend -383, -465; the Festering Mound at the Bile Sump 727,
+574; the Spider Copse and the Crawler's burrow at the Spindle 38, -957 and 140, -1036. The camp "in
+the south" is in the east now, the one "east of the square" west of the Charter Road's ford.
+
+Needs the zip and the server of the same build (minimum client 0.10.0). One seat, an ordinary
 character; a GM's `/fly` helps between camps. Section 6 wants a second seat.
 
 ## 1. The gnolls

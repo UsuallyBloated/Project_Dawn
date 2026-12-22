@@ -8,7 +8,18 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **New-look build (December 22, 2026).** New this time: **every window, bar and button has
+> **The valley build (late December 2026).** New this time: **the land round Coldrun is a new
+> place.** Same size, same town, same bay and mountains, and everything between them made
+> again: a long valley cut by an old flood, with slate rocks as tall as towers standing about in
+> it, pinewoods, tarns, one river from the snow to the sea, and three roads. **The Charter
+> Road** runs north from the town, **the Lantern Road** east, and **the Wool Road** turns off it
+> to the south. The camps have moved with it, and most have new names; Aldric, Brom and the
+> notice board say where. Far to the north-east, over a slate bridge, stands **the House of
+> Names**, a ruin built round a gate that still glows. **The sky is new too**: sun, moon, stars
+> and clouds, all painted. Nearly every camp is real tents, bones, webs and stones now. The
+> gate leads nowhere yet.
+>
+> **New-look build (December 22, 2026).** New then: **every window, bar and button has
 > been redrawn** in dark iron and frost blue, and the launcher has a painting behind it. The
 > keys are the same, with two changes: **P no longer opens anything**, because what you wear is
 > now in the Character window (**C**), and **I opens that same window**, because your inventory
@@ -19,32 +30,10 @@ rough edges are real and the point of this build is to find them.
 > the whole UI if blue is not your colour. A label that is cut off, a window that opens on top
 > of another, or a key that does something it should not: those are what we want to hear about.
 >
-> **Coldrun build (late December 2026).** New then: **the town has moved to the coast.**
-> New characters arrive in **Coldrun**, a walled harbour town on the Sundered Bay under the
-> Anvil (`/loc` about -735, 820): a market on a terrace, the upper town and a chapel above
-> it, a quay and a harbour below, fisher cottages on stilts, a shipyard outside the Shore
-> Gate. Everyone who serves you lives there now. The old crossroads town is **the Old
-> Watch** (`/loc` 0, 0), a tower and waystation on the roads; a character made before this
-> build is still bound there until it binds again in Coldrun. The harbour road joins the
-> two. The newbie camps moved with the town.
->
-> **December 16, 2026 build.** New then: **the coast**. About a kilometre south-west of
-> the town the land runs down to **the Sundered Bay** (`/loc` about -735, 1000): a sand beach
-> between rocky headlands, with a wreck, upturned boats and driftwood on it. **The Mere
-> Outflow** carries the Town Mere down to the bay. Swim far out and you reach **the open sea**:
-> see "You can swim" below.
->
-> **Mid-December 2026 build.** New then: the town stands on a rise, and **the Coldrun**
-> runs the length of the zone, from the north door through the Greywood, down a **gorge**
-> beside the north road's pass, and past the town into the Town Mere. **Three bridges** cross
-> the rivers, and **the Great Tor**, south-east of the town, is a climb of more than a hundred
-> metres. Druids, Shamans, Enchanters, Rangers and Beast Masters get **Enduring Breath**.
->
-> **Early December 2026 build.** New then: **cliffs and big rocks** across the meadows,
-> **water you can swim in** (two lakes and a river with a current), a **bridge** and two
-> **lookout tors** you can climb (you can jump onto anything solid now: crates, barrels,
-> walls, rocks), other
-> players drawn **sitting, crouching and swimming**, and falls that hurt by their height.
+> **Earlier in December 2026.** The town of **Coldrun** on the coast (`/loc` about -739, 822),
+> a sea and rivers you can swim in, jumping onto anything solid, other players drawn sitting,
+> crouching and swimming, falls that hurt by their height, animals and monsters with bodies of
+> their own, and **Enduring Breath** for Druids, Shamans, Enchanters, Rangers and Beast Masters.
 >
 > **November 2026 build.** The world was rebuilt on 2026-10-25 and every account made
 > before that day was erased with it; anything registered since still exists. If your
@@ -164,21 +153,21 @@ This is the single biggest thing to know before you play.
 - **Falling hurts.** A drop of more than 2 metres costs health set by its height alone, and
   more the higher it is: about 10 from 10 m, 50 from 20 m, 120 from 30 m. So a tough
   character walks away from a drop that kills a new one (a level 1 dies from about 16 m).
-  The corpse lies where you landed. Cliffs of 18 to 30 m stand in the meadows now, the
-  nearest some 450 m from the Old Watch, and the Wraith Gate's is 60 m. Deep water breaks a fall.
-- **The world is big now.** The nearest monsters are under a minute's run from the town
-  gates, the furthest five or six minutes, and a road leaves each gate. Bind your soul with Sister
+  The corpse lies where you landed. The valley is full of ledges and rocks that high. Deep
+  water breaks a fall.
+- **The world is big now.** The nearest monsters are a minute or two from the town
+  gates and the furthest about ten. Three roads cross it, and signposts stand where they part. Bind your soul with Sister
   Maelis before you go far: a death far out is a long walk back to your corpse.
 - **Coldrun is built on three levels, and everyone you need is in it.** You arrive in the
   market by its cross. Elara's stall and Brom's shop are on the market. Down the stairs to
   the south is the quay: Thalia keeps the counting house there and Hadrik's forge is at its
   west end. Up the stairs to the north is the upper town: Sister Maelis serves Vethis in the
-  chapel, and Aldric the Guard stands by the Charter Gate, where the harbour road leaves for
-  the Old Watch. Four gates: the Charter Gate (north-east), the Water Gate (east, onto the
+  chapel, and Aldric the Guard stands by the Charter Gate, where the Charter Road leaves for
+  the north. Four gates: the Charter Gate (north-east), the Water Gate (east, onto the
   shore), the Shore Gate (west, to the shipyard and the dunes) and a postern behind the keep.
   **Right-click the notice board** in the market to read who is paying for what and where
-  it is, and the **signposts** outside the Charter Gate and round the Old Watch for what lies
-  down each road.
+  it is, and the **signposts** outside the Charter Gate and where the roads part for what lies
+  down each one.
   Lamps and windows light at dusk and go dark at dawn. A plank walk runs out over the harbour
   to the fisher cottages on stilts.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
@@ -186,12 +175,8 @@ This is the single biggest thing to know before you play.
   a house says `You cannot see your target.` and costs nothing, so step to one side. **Anything
   solid can be stood on**: jump onto a crate, a barrel, a wall, a rock or a cart, and climb
   taller things one onto the next. You stand level with the top, even on a rounded rock. Tree
-  tops are not solid; you pass through them. Some things are built to be climbed: three bridges (the Tarn Bridge on the north road,
-  `/loc` 340, -85; the covered Barrow Bridge on the west track, `/loc` -21, 125; the Eastrun's
-  humpback, `/loc` 693, -1260; you can also swim under each, between its piers), the Great Tor
-  (`/loc` -580, -1000), a stack of ledges more than a hundred metres high, the two lookout tors, eleven tiers of rock to climb a jump or a step at a time (`/loc`
-  292, -226 and 228, 414), the Ossuary's dais, and the steps at the Wraith Gate and the
-  Broken Crypt. You step up half a metre without jumping; a jump lifts you a little over a
+  tops are not solid; you pass through them. The steps of the
+  House of Names and the slate bridge before it are floors like any other. You step up half a metre without jumping; a jump lifts you a little over a
   metre. Monsters are stopped by
   the same things; one that cannot get to you `evades` your attacks until it can, or gives
   up and walks home. This is new, so **do** report anything you get stuck on, pulled through
@@ -204,19 +189,16 @@ This is the single biggest thing to know before you play.
   on its own, so keep some in them. Out of food your health stops regenerating, out of
   water your mana, and either stops your stamina. Nobody starves to death. The bars sit
   under your character bar.
-- **You can swim.** Scar Tarn, the lake under the long cliff north-east of the town (`/loc`
-  478, -890), is deep. Walk in and you float. Forward swims where the camera looks, **Space
+- **You can swim.** The harbour, the bay, the Coldrun and five tarns are deep; the nearest tarn
+  with something to see is Swallow Hole, over the ford and east (`/loc` 167, -585). Walk in and you float. Forward swims where the camera looks, **Space
   rises and Shift dives**, and you gather way and drift to a stop instead of stopping dead.
   Under water a bar shows your air (30 seconds at first; more as your Swimming skill grows,
   which it does by swimming). When the air is gone you drown, a little at first and then
   fast, so come up. Monsters do not follow you into deep water and cannot be hurt from it.
   A fall into deep water costs nothing. You can sit afloat or under water to rest (a caster
   meditates there, and with Enduring Breath under it), and `/camp` there. **The
-  Eastrun**, a river east of the town, runs into Coldrun Mere (`/loc` 732, -1160). **The
-  Coldrun** runs the length of the zone: from the north door through the Greywood, down a
-  gorge on the west side of the pass (the north road runs along its lip; a fall into the gorge
-  lands on its dry bank, not the water, and can kill), to the Meeting Pool (`/loc` 350, 60) and
-  past the town to the Town Mere (`/loc` -275, 110). A river's current carries a swimmer
+  Coldrun** runs the length of the valley, from the snow in the north, through two rapids and the
+  ford at the Sounding, to the sea beside the town. A river's current carries a swimmer
   downstream (not someone wading), and you can always swim against it, slowly. **Enduring
   Breath** (Druid 6, Shaman and Enchanter 12, Ranger 20, Beast Master 25) lets you, or a friend
   you cast it on, breathe under water for up to 27 minutes. **The Sundered Bay** is the sea: it
@@ -323,10 +305,10 @@ box per step.** The loose version, if you would rather roam:
   out when it should not.
 - **Climb the hills and jump off things** (carefully), and check the damage line against the
   drop; cast at something on the far side of a ridge and expect a refusal.
-- **Climb a lookout tor to the top, swim the Coldrun upstream, stay under water until the air
+- **Climb the rocks where you can, swim the Coldrun upstream, stay under water until the air
   runs out** (then come up), and tell us where you got stuck, fell through something, or
   stood where you should not be able to.
-- **Walk the beach and swim out to sea until you tire**, then turn back, and tell us anywhere
+- **Walk the beach and swim out to sea**, then turn back, and tell us anywhere
   the land and the water do not meet cleanly.
 
 Anything that vanishes, duplicates, or gives you something you should not have is the
