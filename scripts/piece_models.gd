@@ -44,12 +44,15 @@ const RANGES := {
 	"crypt_": 1600.0, "apse_pair": 1600.0, "sarcophagus": 500.0, "fallen_column": 700.0, "pass_stone_": 2600.0, "brazier_": 900.0,
 	"waystone_": 400.0, "sun_marker": 900.0, "eye_bow": 1600.0, "split_stern": 1600.0, "lost_spar": 1100.0, "port_rail": 700.0, "whale_": 900.0,
 	 "litter_": 90.0, "split_tor": 0.0, "lancet": 0.0, "drift_block": 1800.0, "keel": 0.0,
+	"mourner": 0.0, "widow": 0.0, "name_room_": 1800.0, "tally_wall_": 2600.0, "reading_walk": 2600.0,
+	"roll_tower": 0.0, "vigil_stair": 2600.0, "slate_span": 2600.0,
 }
 # A piece with a plain "far" mesh beside its "near" one changes to it here.
 const FAR_FROM := 110.0
 const FAR_FADE := 10.0
 # The great rocks change further off, being seen larger: by the start of the name.
-const FAR_FROMS := {"split_tor": 420.0, "lancet": 420.0, "drift_block": 240.0, "keel": 700.0}
+const FAR_FROMS := {"split_tor": 420.0, "lancet": 420.0, "drift_block": 240.0, "keel": 700.0,
+	"mourner": 260.0, "widow": 260.0, "roll_tower": 200.0, "tally_wall_": 160.0}
 
 static var _meshes: Dictionary = {}
 static var _materials: Dictionary = {}

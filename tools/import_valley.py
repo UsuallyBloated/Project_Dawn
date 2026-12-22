@@ -40,7 +40,11 @@ RIVER_DEEP, FORD_DEEP, DUNE, WATER_REACH = 2.6, 0.7, 0.4, 1.9
 TERRACE_STEPS = [(1080, 154.0, 166.0), (1170, 166.0, 178.0)]
 TERRACE_WIDTH, TERRACE_STAIR = (1020, 1180), (1090, 1110)
 # The design's names for assets that are drawn in one of several shapes.
-VARIANTS = {"split_tor": "abcd", "lancet": "abc", "drift_block": "abcd", "keel": "ab"}
+VARIANTS = {"split_tor": "abcd", "lancet": "abc", "drift_block": "abcd", "keel": "ab",
+            "name_room": "ab", "tally_wall": "ab"}
+# Depths of our own in place of the design's: the bridge's deck a hand above the
+# road at both its ends (as drawn it stood a metre over it, a step nobody takes).
+SINKS = {"slate_span": -12.24}
 # What stands outside the design: the wreck on the bay's beach (made to be laid
 # where the first one lay, 2026-12-15).
 KEPT_ASSETS = [{"asset": "beach_wreck", "at": [-1302, -729], "yaw": 20.0, "scale": 1.0}]
@@ -241,7 +245,9 @@ def write_assets(layout):
         asset = a["asset"]
         if asset in VARIANTS:
             letters = VARIANTS[asset]
-            asset += "_" + letters[(int(abs(a["at"][0])) * 7 + int(abs(a["at"][1])) * 13) % len(letters)]
+            # Masonry stands in even rows, where the spot's own number never turns.
+            spot = n if asset in ("name_room", "tally_wall") else int(abs(a["at"][0])) * 7 + int(abs(a["at"][1])) * 13
+            asset += "_" + letters[spot % len(letters)]
         if not os.path.isfile(os.path.join(placeable, asset + ".tscn")):
             missing[asset] = missing.get(asset, 0) + 1
             continue
@@ -258,8 +264,9 @@ def write_assets(layout):
         c, d = math.cos(t) * s, math.sin(t) * s
         out.append('[node name="%s_%03d" parent="." instance=ExtResource("%s")]' % (asset, n, asset))
         out.append("transform = Transform3D(%.5g, 0, %.5g, 0, %.5g, 0, %.5g, 0, %.5g, %g, 0, %g)" % (c, d, s, -d, c, a["at"][0], -a["at"][1]))
-        if a.get("sink"):
-            out.append("sink = %g" % round(a["sink"], 2))
+        sink = SINKS.get(a["asset"], a.get("sink", 0))
+        if sink:
+            out.append("sink = %g" % round(sink, 2))
         out.append("")
     with open(os.path.join(ROOT, "scenes", "zone", "valley.tscn"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out))

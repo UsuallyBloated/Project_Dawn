@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/zone/valley_places.gd" id="places"]
 [ext_resource type="PackedScene" path="res://assets/placeable/bandit_outpost.tscn" id="bandit_outpost"]
@@ -21,19 +21,29 @@
 [ext_resource type="PackedScene" path="res://assets/placeable/lancet_a.tscn" id="lancet_a"]
 [ext_resource type="PackedScene" path="res://assets/placeable/lancet_b.tscn" id="lancet_b"]
 [ext_resource type="PackedScene" path="res://assets/placeable/lancet_c.tscn" id="lancet_c"]
+[ext_resource type="PackedScene" path="res://assets/placeable/mourner.tscn" id="mourner"]
+[ext_resource type="PackedScene" path="res://assets/placeable/name_room_a.tscn" id="name_room_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/name_room_b.tscn" id="name_room_b"]
 [ext_resource type="PackedScene" path="res://assets/placeable/ossuary.tscn" id="ossuary"]
 [ext_resource type="PackedScene" path="res://assets/placeable/overlook.tscn" id="overlook"]
 [ext_resource type="PackedScene" path="res://assets/placeable/pass_stones.tscn" id="pass_stones"]
 [ext_resource type="PackedScene" path="res://assets/placeable/rat_warrens.tscn" id="rat_warrens"]
+[ext_resource type="PackedScene" path="res://assets/placeable/reading_walk.tscn" id="reading_walk"]
+[ext_resource type="PackedScene" path="res://assets/placeable/roll_tower.tscn" id="roll_tower"]
 [ext_resource type="PackedScene" path="res://assets/placeable/rotfang_lair.tscn" id="rotfang_lair"]
 [ext_resource type="PackedScene" path="res://assets/placeable/rotfang_stones.tscn" id="rotfang_stones"]
 [ext_resource type="PackedScene" path="res://assets/placeable/sable_crag.tscn" id="sable_crag"]
+[ext_resource type="PackedScene" path="res://assets/placeable/slate_span.tscn" id="slate_span"]
 [ext_resource type="PackedScene" path="res://assets/placeable/spider_copse.tscn" id="spider_copse"]
 [ext_resource type="PackedScene" path="res://assets/placeable/split_tor_a.tscn" id="split_tor_a"]
 [ext_resource type="PackedScene" path="res://assets/placeable/split_tor_b.tscn" id="split_tor_b"]
 [ext_resource type="PackedScene" path="res://assets/placeable/split_tor_c.tscn" id="split_tor_c"]
 [ext_resource type="PackedScene" path="res://assets/placeable/split_tor_d.tscn" id="split_tor_d"]
 [ext_resource type="PackedScene" path="res://assets/placeable/sunken_barrow.tscn" id="sunken_barrow"]
+[ext_resource type="PackedScene" path="res://assets/placeable/tally_wall_a.tscn" id="tally_wall_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/tally_wall_b.tscn" id="tally_wall_b"]
+[ext_resource type="PackedScene" path="res://assets/placeable/vigil_stair.tscn" id="vigil_stair"]
+[ext_resource type="PackedScene" path="res://assets/placeable/widow.tscn" id="widow"]
 [ext_resource type="PackedScene" path="res://assets/placeable/wolf_rocks.tscn" id="wolf_rocks"]
 [ext_resource type="PackedScene" path="res://assets/placeable/wraith_gate.tscn" id="wraith_gate"]
 
@@ -109,6 +119,9 @@ transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, -138
 [node name="overlook_022" parent="." instance=ExtResource("overlook")]
 transform = Transform3D(0.99255, 0, 0.12187, 0, 1, 0, -0.12187, 0, 0.99255, -1400, 0, -570)
 
+[node name="name_room_b_023" parent="." instance=ExtResource("name_room_b")]
+transform = Transform3D(0.99255, 0, 0.12187, 0, 1, 0, -0.12187, 0, 0.99255, -900, 0, -1180)
+
 [node name="overlook_024" parent="." instance=ExtResource("overlook")]
 transform = Transform3D(0.94552, 0, -0.32557, 0, 1, 0, 0.32557, 0, 0.94552, -380, 0, -955)
 
@@ -121,6 +134,21 @@ transform = Transform3D(0.99863, 0, 0.052336, 0, 1, 0, -0.052336, 0, 0.99863, -2
 [node name="overlook_027" parent="." instance=ExtResource("overlook")]
 transform = Transform3D(0.97815, 0, -0.20791, 0, 1, 0, 0.20791, 0, 0.97815, -330, 0, 888)
 
+[node name="name_room_a_028" parent="." instance=ExtResource("name_room_a")]
+transform = Transform3D(0.93358, 0, -0.35837, 0, 1, 0, 0.35837, 0, 0.93358, -208, 0, 1390)
+
+[node name="reading_walk_029" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(0.9563, 0, 0.29237, 0, 1, 0, -0.29237, 0, 0.9563, 367, 0, 1620)
+
+[node name="roll_tower_030" parent="." instance=ExtResource("roll_tower")]
+transform = Transform3D(0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, 0.99452, 867, 0, 854)
+
+[node name="reading_walk_031" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(0.99756, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.99756, 1476, 0, 283)
+
+[node name="widow_032" parent="." instance=ExtResource("widow")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, 687, 0, -803)
+
 [node name="overlook_033" parent="." instance=ExtResource("overlook")]
 transform = Transform3D(0.99255, 0, -0.12187, 0, 1, 0, 0.12187, 0, 0.99255, -760, 0, 50)
 
@@ -129,6 +157,127 @@ transform = Transform3D(0.98163, 0, 0.19081, 0, 1, 0, -0.19081, 0, 0.98163, 645,
 
 [node name="wraith_gate_035" parent="." instance=ExtResource("wraith_gate")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -1252)
+
+[node name="slate_span_036" parent="." instance=ExtResource("slate_span")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -1010)
+sink = -12.24
+
+[node name="slate_span_037" parent="." instance=ExtResource("slate_span")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -970)
+sink = -12.24
+
+[node name="vigil_stair_038" parent="." instance=ExtResource("vigil_stair")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -1095)
+sink = -0.16
+
+[node name="tally_wall_b_039" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1078, 0, -1081)
+
+[node name="tally_wall_a_040" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1054, 0, -1081)
+
+[node name="tally_wall_b_041" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1030, 0, -1081)
+
+[node name="tally_wall_a_042" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1122, 0, -1081)
+
+[node name="tally_wall_b_043" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1146, 0, -1081)
+
+[node name="tally_wall_a_044" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1170, 0, -1081)
+
+[node name="vigil_stair_045" parent="." instance=ExtResource("vigil_stair")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -1185)
+sink = -0.16
+
+[node name="tally_wall_a_046" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1078, 0, -1171)
+
+[node name="tally_wall_b_047" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1054, 0, -1171)
+
+[node name="tally_wall_a_048" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1030, 0, -1171)
+
+[node name="tally_wall_b_049" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1122, 0, -1171)
+
+[node name="tally_wall_a_050" parent="." instance=ExtResource("tally_wall_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1146, 0, -1171)
+
+[node name="tally_wall_b_051" parent="." instance=ExtResource("tally_wall_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1170, 0, -1171)
+
+[node name="name_room_a_052" parent="." instance=ExtResource("name_room_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1038, 0, -1050)
+
+[node name="name_room_b_053" parent="." instance=ExtResource("name_room_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1071, 0, -1050)
+
+[node name="name_room_a_054" parent="." instance=ExtResource("name_room_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1130, 0, -1050)
+
+[node name="name_room_b_055" parent="." instance=ExtResource("name_room_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1159, 0, -1050)
+
+[node name="name_room_a_056" parent="." instance=ExtResource("name_room_a")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1046, 0, -1141)
+
+[node name="name_room_b_057" parent="." instance=ExtResource("name_room_b")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1143, 0, -1141)
+
+[node name="name_room_a_058" parent="." instance=ExtResource("name_room_a")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1169, 0, -1141)
+
+[node name="name_room_b_059" parent="." instance=ExtResource("name_room_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1164, 0, -1234)
+
+[node name="roll_tower_060" parent="." instance=ExtResource("roll_tower")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1028, 0, -1227)
+
+[node name="roll_tower_061" parent="." instance=ExtResource("roll_tower")]
+transform = Transform3D(0.61, 0, 0, 0, 0.61, 0, -0, 0, 0.61, 1174, 0, -1073)
+
+[node name="roll_tower_062" parent="." instance=ExtResource("roll_tower")]
+transform = Transform3D(0.46, 0, 0, 0, 0.46, 0, -0, 0, 0.46, 1029, 0, -1120)
+
+[node name="roll_tower_063" parent="." instance=ExtResource("roll_tower")]
+transform = Transform3D(1.22, 0, 0, 0, 1.22, 0, -0, 0, 1.22, 1155, 0, -1261)
+
+[node name="reading_walk_064" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1055, 0, -1224)
+
+[node name="reading_walk_065" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1055, 0, -1253)
+
+[node name="reading_walk_066" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1188, 0, -1137)
+
+[node name="reading_walk_067" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1019, 0, -1045)
+
+[node name="reading_walk_068" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1019, 0, -1072)
+
+[node name="reading_walk_069" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1134, 0, -1224)
+
+[node name="reading_walk_070" parent="." instance=ExtResource("reading_walk")]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 1074, 0, -1140)
+
+[node name="mourner_071" parent="." instance=ExtResource("mourner")]
+transform = Transform3D(1.2212, 0, -0.21532, 0, 1.24, 0, 0.21532, 0, 1.2212, 1026, 0, -1170)
+
+[node name="widow_072" parent="." instance=ExtResource("widow")]
+transform = Transform3D(1.0722, 0, 0.28729, 0, 1.11, 0, -0.28729, 0, 1.0722, 1050, 0, -1171)
+
+[node name="mourner_073" parent="." instance=ExtResource("mourner")]
+transform = Transform3D(0.56445, 0, 0.079329, 0, 0.57, 0, -0.079329, 0, 0.56445, 1124, 0, -1019)
+
+[node name="widow_074" parent="." instance=ExtResource("widow")]
+transform = Transform3D(0.6981, 0, -0.21343, 0, 0.73, 0, 0.21343, 0, 0.6981, 1078, 0, -1019)
 
 [node name="pass_stones_075" parent="." instance=ExtResource("pass_stones")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, -0, 0, 1.3, 1100, 0, -945)

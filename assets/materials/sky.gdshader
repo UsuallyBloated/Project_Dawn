@@ -230,9 +230,10 @@ vec3 galaxy_at(vec3 d) {
 
 // The whole star sky at a direction in the star frame, as painted: the band
 // and its stars. The faint stars crowd where the band is bright, and the dark
-// dust in it hides them.
-vec3 star_sky(vec3 d, float px) {
-	vec3 band = galaxy_at(d);
+// dust in it hides them. `band_shown`: the band waits for full dark and thins
+// into the haze, long after the stars are out.
+vec3 star_sky(vec3 d, float px, float band_shown) {
+	vec3 band = galaxy_at(d) * band_shown;
 	float bright = dot(band, vec3(0.3, 0.5, 0.2));
 	float off = band_coords(d).x / radians(9.0);
 	float dust = exp(-off * off) * smoothstep(0.30, 0.08, bright);
@@ -544,10 +545,11 @@ void sky() {
 		vec3 sd_local = star_basis * d;
 		vec3 wrong_local = wrong_basis * d;
 		vec3 night = vec3(0.0);
+		float band_shown = smoothstep(0.55, 1.0, star_visibility) * smoothstep(0.02, 0.38, up);
 		if (star_visibility > 0.001 && up > -0.05) {
-			vec3 now_sky = star_sky(sd_local, px) + star_painted(named(sd_local, px));
+			vec3 now_sky = star_sky(sd_local, px, band_shown) + star_painted(named(sd_local, px));
 			if (wrongness > 0.001) {
-				vec3 wrong_sky = star_sky(wrong_local, px) + star_painted(named(wrong_local, px));
+				vec3 wrong_sky = star_sky(wrong_local, px, band_shown) + star_painted(named(wrong_local, px));
 				now_sky = mix(now_sky, wrong_sky * vec3(1.0, 0.85, 1.15), wrongness);
 			}
 			// Stars sink into the haze near the horizon.
@@ -580,7 +582,7 @@ void sky() {
 				// Through the eye of the storm stands the Architects' sky.
 				float in_eye = smoothstep(0.30, 0.22, length(marches_flat(d)));
 				if (in_eye > 0.0) {
-					in_the_eye = (star_sky(wrong_local, px) + star_painted(named(wrong_local, px))) * vec3(0.86, 0.95, 1.2) * in_eye;
+					in_the_eye = (star_sky(wrong_local, px, band_shown) + star_painted(named(wrong_local, px))) * vec3(0.86, 0.95, 1.2) * in_eye;
 					line_sky.w = in_eye;
 				}
 			}

@@ -8,7 +8,7 @@ panes wear the town's own lit glass. Where each stands is the two builders'
 business (tools/blender/town_kit.py, scripts/low_poly.gd `stand_in`); how it is
 drawn is scripts/piece_models.gd.
 
-    python tools/install_pieces.py [<the astra folder>]
+    <a Python with numpy, Blender's own> tools/install_pieces.py [<the astra folder>]
 
 Run `godot --headless --path . --import` after it, then this and the import
 again the first time (it mends the pictures' import settings).
@@ -18,6 +18,7 @@ import os
 import sys
 
 from install_creature_models import ASTRA, ROOT, mend_imports, split, strip
+from tile_even import evened
 
 MODELS = os.path.join(ROOT, "assets", "models", "pieces")
 PICTURES = os.path.join(ROOT, "assets", "textures", "pieces")
@@ -26,6 +27,9 @@ GLASS = "glass_emit"
 ROCK = "rock"
 # Webs are cut out of their set's own picture.
 WEB = "_web"
+# Tiling masonry, its broad light and dark evened out (tools/tile_even.py), so a
+# long wall does not repeat a blotch.
+EVENED = "_tile"
 # The approved version of each set, and the pieces of it the game draws.
 PIECES = {
     "harbour_props/export_v2": [
@@ -72,6 +76,9 @@ SETS = {
         "split_tor_a", "split_tor_b", "split_tor_c", "split_tor_d", "lancet_a", "lancet_b", "lancet_c",
         "drift_block_a", "drift_block_b", "drift_block_c", "drift_block_d", "keel_a", "keel_b"],
     "old_stone/export": ["wraith_gate", "ossuary", "sunken_barrow", "broken_crypt", "overlook"],
+    "portal_kit/export": [
+        "mourner", "widow", "name_room_a", "name_room_b", "tally_wall_a", "tally_wall_b", "reading_walk",
+        "roll_tower", "vigil_stair", "slate_span"],
     "closed_roads/export": ["beach_wreck"],
 }
 # Parts whose places are the game's own business (scripts/zone/zone_assets.gd):
@@ -216,6 +223,7 @@ def main():
     os.makedirs(MODELS, exist_ok=True)
     os.makedirs(PICTURES, exist_ok=True)
     count = 0
+    even = {}
     for folder, names in list(PIECES.items()) + [(folder, set_parts(folder)) for folder in SETS]:
         for name in names:
             with open(os.path.join(ASTRA, folder, name + ".glb"), "rb") as f:
@@ -239,6 +247,10 @@ def main():
                 if beside:
                     with open(os.path.join(ASTRA, folder, m["name"] + ".png"), "rb") as f:
                         pictures[m["name"]] = f.read()
+                if m["name"].endswith(EVENED):
+                    if m["name"] not in even:
+                        even[m["name"]] = evened(pictures[m["name"]])
+                    pictures[m["name"]] = even[m["name"]]
                 with open(os.path.join(PICTURES, m["name"] + ".png"), "wb") as f:
                     f.write(pictures[m["name"]])
             count += 1
