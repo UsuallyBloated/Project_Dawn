@@ -100,6 +100,7 @@ func _wire_window_signals(w: ChatWindow) -> void:
 	w.focus_requested.connect(_on_window_focus_requested)
 	w.text_submitted.connect(_on_window_text_submitted)
 	w.drag_ended.connect(_on_window_drag_ended)
+	w.resize_ended.connect(_on_window_resize_ended)
 	w.tab_activated.connect(_on_tab_activated)
 	w.tab_dragged_out.connect(_on_tab_dragged_out)
 
@@ -286,6 +287,11 @@ func _on_window_drag_ended(source_id: int, drop_pos: Vector2) -> void:
 	else:
 		# Plain reposition — persist so the new position survives quit.
 		_save_layout()
+
+# A window was sized by an edge or its grip: saved at once, as a new place
+# is, so the size survives a quit that is not clean (the window's X).
+func _on_window_resize_ended(_id: int) -> void:
+	_save_layout()
 
 func _on_tab_activated(target_id: int) -> void:
 	var target_w: ChatWindow = _windows_by_id.get(target_id, null)

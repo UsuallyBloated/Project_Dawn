@@ -53,7 +53,7 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **Press Enter, type a line, press Enter** → the chat entry at the foot of the chat window takes the keyboard with the channel shown beside it; the line is said. Then W, A, S, D move the character at once (the field has let go of the keyboard). notes:
 - [ ] **Press / (slash)** → the entry opens with the slash typed. Escape leaves it and the movement keys work again. notes:
 - [ ] **Scroll the chat back and drag its edge** → a real scroll bar; the window takes a new size and long lines wrap to it. notes:
-- [ ] **Drag the three strokes at the right end of the chat entry** → the window grows and shrinks from its bottom right corner, never smaller than its tabs and entry need; a press on the strokes does not open the line for typing. notes:
+- [ ] **Drag the three strokes at the right end of the chat entry** → the window grows and shrinks from its bottom right corner, never smaller than its tabs and entry need; a press on the strokes does not open the line for typing. Close the game with the window's X and start it again: the chat window is the size it was left. notes:
 
 ## 3. The UI's colour
 - [ ] **Escape, Options, Interface, UI Colour: pick a green** → every window, plate, button and tab turns green at once; the HP, mana, stamina and XP bars, the coins and the warning red keep their own colours; text stays readable. notes:

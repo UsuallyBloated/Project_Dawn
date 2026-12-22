@@ -16,6 +16,10 @@ signal text_submitted(id: int, text: String)
 # and should trigger a dock-merge, or whether to leave the window where
 # it landed.
 signal drag_ended(id: int, drop_pos: Vector2)
+# Emitted when the user finishes sizing this window, by an edge or by the
+# grip, so the manager can save the size (a drag's place is saved the same
+# way; without this a new size lasted only until a quit that was not clean).
+signal resize_ended(id: int)
 # A tab button inside this window's strip wants to activate a peer in
 # the same group.
 signal tab_activated(target_id: int)
@@ -592,9 +596,12 @@ func _stop_interaction() -> void:
 	# Capture pre-super state so we can tell drag from resize. The base
 	# clobbers both flags before returning.
 	var was_dragging := _dragging
+	var was_resizing := _resizing
 	super._stop_interaction()
 	if was_dragging:
 		drag_ended.emit(window_id, get_global_mouse_position())
+	elif was_resizing:
+		resize_ended.emit(window_id)
 
 # Returns the global rect of either the title bar (solo) or the tab strip
 # (grouped). Used by the manager to hit-test docking drops.

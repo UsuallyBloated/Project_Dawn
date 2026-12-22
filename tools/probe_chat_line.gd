@@ -18,8 +18,8 @@ extends SceneTree
 #     (the manager's layout_for_this_frame, asked directly: the probe writes
 #     no chat windows of its own to this machine's settings);
 #   - the grip at the end of the entry sizes the window from its bottom
-#     right corner, never below its least size, and a press on it does not
-#     open the line.
+#     right corner, never below its least size, a press on it does not
+#     open the line, and the new size is saved when the mouse lets go.
 #   godot --headless --path . -s tools/probe_chat_line.gd
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -213,6 +213,13 @@ func _run() -> void:
 	_check(window.size.is_equal_approx(size_before + Vector2(100.0, 60.0)) and window.position.is_equal_approx(stood),
 		"the grip makes the window larger from its bottom right corner (%s from %s)" % [window.size, size_before])
 	_check(not chat_mgr.is_chat_input_focused(), "a press on the grip does not open the line")
+	# The size is saved the moment the mouse lets go (a tool run saves to its
+	# own copy of the settings, never the player's).
+	var saved_size := Vector2.ZERO
+	for saved: Dictionary in root.get_node("/root/GameSettings").chat_windows:
+		if int(saved.get("id", -1)) == window.window_id:
+			saved_size = Vector2(float(saved.get("w", 0.0)), float(saved.get("h", 0.0)))
+	_check(saved_size.is_equal_approx(window.size), "the new size is saved when the mouse lets go (%s saved, the window %s)" % [saved_size, window.size])
 	corner = grip.get_global_rect().get_center()
 	_drag(corner, corner - Vector2(3000.0, 3000.0))
 	await process_frame
