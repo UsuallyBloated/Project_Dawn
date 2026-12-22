@@ -40,6 +40,9 @@ var _camera_volumes: Array = []
 # Tools only (LowPoly.record_faces): [piece name, a primitive's triangles,
 # whether they close a solid] for every primitive drawn.
 var _faces: Array = []
+# [piece, transform] for every model standing in for a built piece
+# (LowPoly.stand_in), drawn together once everything is built.
+var _models: Array = []
 # [material, energy by day, energy by night] for every lamp and window mesh,
 # and [light, energy by night] for every lamp's light.
 var _night_glows: Array = []
@@ -57,6 +60,7 @@ func _ready() -> void:
 		return
 	var started := Time.get_ticks_msec()
 	_build()
+	PieceModels.draw(self, _models)
 	_apply_night(EDITOR_NIGHT if Engine.is_editor_hint() else _night_now())
 	# The log autoload is looked up, never named: this script is also compiled
 	# by tools that run before the autoloads exist, and in the editor, where
@@ -79,6 +83,11 @@ func volumes() -> Array:
 # The solids the camera stops at whatever their size (zone_camera_blockers.gd).
 func camera_volumes() -> Array:
 	return _camera_volumes
+
+
+# Every model standing in for a built piece: [piece, transform].
+func models() -> Array:
+	return _models
 
 
 # Every primitive drawn, for tools/check_zone_zfight.gd (see `_faces`).
@@ -125,12 +134,14 @@ func stand(p: Vector2, yaw: float = 0.0, lift: float = 0.0) -> Transform3D:
 
 # Adds a builder's mesh as a child, seen out to `range_end` metres (0: always).
 func add_piece(b: LowPoly, piece_name: String, range_end: float = 0.0) -> MeshInstance3D:
+	_volumes.append_array(b.volumes())
+	_camera_volumes.append_array(b.camera_volumes())
+	_models.append_array(b.models())
+	# Nothing but models standing in: nothing of its own to draw.
 	if b.is_empty():
 		return null
 	var mi := b.instance(piece_name, range_end)
 	add_child(mi)
-	_volumes.append_array(b.volumes())
-	_camera_volumes.append_array(b.camera_volumes())
 	_keep_faces(b, piece_name)
 	return mi
 

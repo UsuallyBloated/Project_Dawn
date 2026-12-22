@@ -28,6 +28,7 @@ var max_hp: float = 0.0
 func _ready() -> void:
 	if _name_label:
 		_name_label.text = "%s (%d)" % [pet_name, level] if level > 1 else pet_name
+	_mount_creature(pet_name, _mesh, _name_label)
 	add_to_group("remote_pets")
 	_apply_allegiance()
 	# Re-tint when group membership changes (someone joined / left) or
@@ -133,6 +134,9 @@ func get_spell_resist(_damage_type: int) -> float:
 func flash_spell_hit(color: Color) -> void:
 	if is_dead or _mesh == null:
 		return
+	if creature != null:
+		creature.flash(color)
+		return
 	var mat := _mesh.get_surface_override_material(0) as StandardMaterial3D
 	if mat == null:
 		return
@@ -168,7 +172,11 @@ func apply_death() -> void:
 	is_dead = true
 	died.emit(self)
 	var tw := create_tween()
-	tw.tween_property(self, "rotation:z", PI * 0.5, 0.5)
+	if creature != null:
+		creature.die()
+		tw.tween_interval(0.5)
+	else:
+		tw.tween_property(self, "rotation:z", PI * 0.5, 0.5)
 	if _name_label:
 		var faded := Color(0.6, 0.6, 0.6, 1.0)
 		tw.parallel().tween_property(_name_label, "modulate", faded, 0.5)

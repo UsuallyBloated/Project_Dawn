@@ -13,13 +13,27 @@ var _player: Node3D = null
 # Server entity id of the current target, kept by id because a despawn frees
 # the node without clearing Combat's target. 0 = none, or no server id.
 var _target_entity_id := 0
+# The target that despawned a moment ago, and when. A despawn clears the
+# target (Combat, when the node leaves); a charm re-keys a creature by a
+# despawn of its old id and a spawn of its new one, and if the two arrive on
+# different frames the replacement finds no target to move. It may still take
+# it for this long, while nothing else has been targeted.
+const REPLACED_GRACE_MS := 1000
+var _gone_target_id := 0
+var _gone_at_ms := 0
 
 func _ready() -> void:
 	Combat.target_changed.connect(_on_target_changed)
 	Net.world_entity_replaced.connect(_on_entity_replaced)
+	Net.world_entity_despawn.connect(_on_entity_despawn)
 
 func _on_target_changed(node) -> void:
 	_target_entity_id = Combat.target_server_id(node)
+
+func _on_entity_despawn(id: int) -> void:
+	if id != 0 and id == _target_entity_id:
+		_gone_target_id = id
+		_gone_at_ms = Time.get_ticks_msec()
 
 # A charm landing or ending re-keys the creature under a new id (the server's
 # enemy and pet ids live in separate ranges). EQ keeps one entity throughout,
@@ -27,8 +41,13 @@ func _on_target_changed(node) -> void:
 # a pet is no longer a fight: auto-attack stops, as EQ refuses attacks on a
 # group-mate's pet (the charmer's own pet was never attackable).
 func _on_entity_replaced(old_id: int, new_id: int) -> void:
-	if old_id == 0 or old_id != _target_entity_id:
+	if old_id == 0:
 		return
+	var just_gone: bool = old_id == _gone_target_id and Combat.current_target == null \
+		and Time.get_ticks_msec() - _gone_at_ms <= REPLACED_GRACE_MS
+	if old_id != _target_entity_id and not just_gone:
+		return
+	_gone_target_id = 0
 	var node: Node = RemoteEnemyManager.get_by_id(new_id)
 	if node == null:
 		node = RemotePetManager.get_by_id(new_id)
@@ -102,7 +121,7 @@ func click_target(mouse_pos: Vector2) -> void:
 			return
 		Combat.set_target(null)
 		return
-	var body = result["collider"]
+	var body = RemoteEntity.clicked(result["collider"])
 	if body.is_in_group("enemies") and not body.is_dead:
 		Combat.set_target(body)
 	elif body.is_in_group("remote_players") and not body.is_dead:
@@ -210,7 +229,7 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	var result := space.intersect_ray(params)
 	if result.is_empty():
 		return false
-	var obj = result["collider"]
+	var obj = RemoteEntity.clicked(result["collider"])
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return false

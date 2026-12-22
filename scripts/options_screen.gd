@@ -1,5 +1,13 @@
 extends DraggablePanel
 
+# The Options window: four pages (Graphics, Audio, Interface, Keybinds) over
+# Report a Bug, Quit Game and Apply. Graphics, Audio and Interface take
+# effect, and are saved, when Apply is pressed; a page shows what is in force
+# each time the window opens, so a change never applied is not kept. A key is
+# bound the moment it is pressed, and saved then.
+#
+# The frame is scenes/options_screen.tscn; this script fills the pages.
+
 const BUG_REPORT_URL := "https://discord.gg/xpAv5Ra4aT"
 
 const _AUDIO_CHANNELS := [
@@ -9,11 +17,26 @@ const _AUDIO_CHANNELS := [
 	{id = "ui",     label = "UI Volume"},
 ]
 
-@onready var _tab_container: TabContainer = $Tabs
-@onready var _bug_btn: Button = $BtnRow/BugBtn
-@onready var _quit_btn: Button = $BtnRow/QuitBtn
-@onready var _apply_btn: Button = $BtnRow/ApplyBtn
-@onready var _close_btn: Button = $BtnRow/CloseBtn
+# The least width of everything under the header.
+const BODY_WIDTH := 560.0
+# How tall the Keybinds page is; its rows scroll.
+const KEYBINDS_HEIGHT := 372.0
+const KEY_BUTTON_SIZE := Vector2(160.0, 34.0)
+const SUB_OPTION_INDENT := 30
+const LISTENING := "Press a key"
+const UNBOUND := "Unbound"
+
+@onready var _frame: Control = $Frame
+@onready var _header: WindowHeader = $Frame/Header
+@onready var _pages: TabPages = $Frame/Body/VBox/Pages
+@onready var _graphics: VBoxContainer = $Frame/Body/VBox/Pages/Graphics
+@onready var _audio: VBoxContainer = $Frame/Body/VBox/Pages/Audio
+@onready var _interface: VBoxContainer = $Frame/Body/VBox/Pages/Interface
+@onready var _keybinds_scroll: ScrollContainer = $Frame/Body/VBox/Pages/Keybinds
+@onready var _keybinds: VBoxContainer = $Frame/Body/VBox/Pages/Keybinds/List
+@onready var _bug_btn: Button = $Frame/Body/VBox/Buttons/BugBtn
+@onready var _quit_btn: Button = $Frame/Body/VBox/Buttons/QuitBtn
+@onready var _apply_btn: Button = $Frame/Body/VBox/Buttons/ApplyBtn
 
 # Graphics controls
 var _win_mode_btn: OptionButton
@@ -31,32 +54,36 @@ var _listening_action: String = ""
 var _listening_btn: Button = null
 
 # Interface controls
-var _ui_theme_btn: OptionButton = null
 var _ft_master_cb: CheckBox = null
 var _ft_damage_cb: CheckBox = null
 var _ft_heals_cb:  CheckBox = null
 var _ft_misses_cb: CheckBox = null
+var _ui_color_btn: ColorPickerButton = null
 var _ft_xp_cb:     CheckBox = null
 
 func _ready() -> void:
-	_build()
-	_load_from_settings()
-
-# ── Build ─────────────────────────────────────────────────────────────────────
-
-# The frame is scenes/options_screen.tscn (title, the tab container, the
-# button row); this script builds the four tabs' contents.
-func _build() -> void:
+	($Frame/Body/VBox as Control).custom_minimum_size.x = BODY_WIDTH
+	_keybinds_scroll.custom_minimum_size.y = KEYBINDS_HEIGHT
 	_build_graphics_tab()
 	_build_audio_tab()
 	_build_interface_tab()
 	_build_keybinds_tab()
+	_header.close_pressed.connect(func() -> void: visible = false)
 	_bug_btn.pressed.connect(_on_report_bug_pressed)
 	_quit_btn.pressed.connect(_on_quit_pressed)
 	_apply_btn.pressed.connect(_on_apply)
-	_close_btn.pressed.connect(func() -> void:
+	visibility_changed.connect(_on_visibility_changed)
+	_load_from_settings()
+	fit_content(_frame)
+	centre_when_first_shown()
+
+# Opened: the pages show what is in force. Closed, however it was closed: a
+# key being waited for is no longer waited for.
+func _on_visibility_changed() -> void:
+	if visible:
+		_load_from_settings()
+	else:
 		_cancel_listening()
-		visible = false)
 
 func _on_quit_pressed() -> void:
 	Net.leave_session()
@@ -65,185 +92,142 @@ func _on_quit_pressed() -> void:
 func _on_report_bug_pressed() -> void:
 	OS.shell_open(BUG_REPORT_URL)
 
-func _make_tab(tab_name: String) -> VBoxContainer:
-	var margin := MarginContainer.new()
-	margin.name = tab_name
-	UITheme.set_all_margins(margin, 20)
-	_tab_container.add_child(margin)
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 18)
-	margin.add_child(vbox)
-	return vbox
-
-# ── Graphics tab ──────────────────────────────────────────────────────────────
+# ── Graphics ─────────────────────────────────────────────────────────────────
 
 func _build_graphics_tab() -> void:
-	var vbox := _make_tab("Graphics")
-
-	var win_row := _make_row("Window Mode")
-	_win_mode_btn = OptionButton.new()
-	_win_mode_btn.add_item("Windowed",   0)
-	_win_mode_btn.add_item("Fullscreen", 1)
-	_win_mode_btn.add_item("Borderless", 2)
-	_win_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	win_row.add_child(_win_mode_btn)
-	vbox.add_child(win_row)
-
-	var res_row := _make_row("Resolution")
-	_res_btn = OptionButton.new()
+	_win_mode_btn = SettingsRows.choice(_graphics, "Window Mode", ["Windowed", "Fullscreen", "Borderless"])
+	var sizes := PackedStringArray()
 	for r: Vector2i in GameSettings.RESOLUTIONS:
-		_res_btn.add_item("%d × %d" % [r.x, r.y])
-	_res_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	res_row.add_child(_res_btn)
-	vbox.add_child(res_row)
+		sizes.append("%d x %d" % [r.x, r.y])
+	_res_btn = SettingsRows.choice(_graphics, "Resolution", sizes)
+	_vsync_btn = SettingsRows.choice(_graphics, "VSync", ["Disabled", "Enabled", "Adaptive"])
+	var scale_row := SettingsRows.slider(_graphics, "UI Scale", 0.75, 1.50, 0.05, SettingsRows.percent)
+	_ui_scale_slider = scale_row[0]
+	_ui_scale_label = scale_row[1]
 
-	var vsync_row := _make_row("VSync")
-	_vsync_btn = OptionButton.new()
-	_vsync_btn.add_item("Disabled", 0)
-	_vsync_btn.add_item("Enabled",  1)
-	_vsync_btn.add_item("Adaptive", 2)
-	_vsync_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vsync_row.add_child(_vsync_btn)
-	vbox.add_child(vsync_row)
-
-	var scale_row := _make_row("UI Scale")
-	_ui_scale_slider = HSlider.new()
-	_ui_scale_slider.min_value = 0.75
-	_ui_scale_slider.max_value = 1.50
-	_ui_scale_slider.step = 0.05
-	_ui_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui_scale_label = Label.new()
-	_ui_scale_label.custom_minimum_size = Vector2(48.0, 0.0)
-	_ui_scale_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_ui_scale_slider.value_changed.connect(func(v: float) -> void:
-		_ui_scale_label.text = "%d%%" % int(v * 100.0))
-	scale_row.add_child(_ui_scale_slider)
-	scale_row.add_child(_ui_scale_label)
-	vbox.add_child(scale_row)
-
-# ── Audio tab ─────────────────────────────────────────────────────────────────
+# ── Audio ────────────────────────────────────────────────────────────────────
 
 func _build_audio_tab() -> void:
-	var vbox := _make_tab("Audio")
 	for ch: Dictionary in _AUDIO_CHANNELS:
-		var row_data := _make_slider_row(vbox, ch.label)
+		var row_data := SettingsRows.slider(_audio, ch.label, 0.0, 1.0, 0.01, SettingsRows.percent)
 		_audio_rows[ch.id] = {slider = row_data[0], pct = row_data[1]}
 
-# ── Interface tab ─────────────────────────────────────────────────────────────
+# ── Interface ────────────────────────────────────────────────────────────────
 
 func _build_interface_tab() -> void:
-	var vbox := _make_tab("Interface")
+	_ft_master_cb = SettingsRows.checkbox(_interface, "Floating Combat Text")
 
-	var master_row := HBoxContainer.new()
-	_ft_master_cb = CheckBox.new()
-	_ft_master_cb.text = "Floating Combat Text"
-	master_row.add_child(_ft_master_cb)
-	vbox.add_child(master_row)
-
+	# What the floating text shows, each its own tick, set in under the
+	# master tick and greyed while it is off.
 	var sub_margin := MarginContainer.new()
-	sub_margin.add_theme_constant_override("margin_left", 28)
-	vbox.add_child(sub_margin)
-
+	sub_margin.add_theme_constant_override("margin_left", SUB_OPTION_INDENT)
+	sub_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interface.add_child(sub_margin)
 	var sub_vbox := VBoxContainer.new()
-	sub_vbox.add_theme_constant_override("separation", 8)
+	sub_vbox.add_theme_constant_override("separation", 6)
+	sub_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_margin.add_child(sub_vbox)
-
-	_ft_damage_cb = _make_sub_checkbox("Damage Numbers", sub_vbox)
-	_ft_heals_cb  = _make_sub_checkbox("Heals",          sub_vbox)
-	_ft_misses_cb = _make_sub_checkbox("Misses",         sub_vbox)
-	_ft_xp_cb     = _make_sub_checkbox("XP Gains",       sub_vbox)
-
+	_ft_damage_cb = SettingsRows.checkbox(sub_vbox, "Damage Numbers")
+	_ft_heals_cb  = SettingsRows.checkbox(sub_vbox, "Heals")
+	_ft_misses_cb = SettingsRows.checkbox(sub_vbox, "Misses")
+	_ft_xp_cb     = SettingsRows.checkbox(sub_vbox, "XP Gains")
 	var sub_cbs := [_ft_damage_cb, _ft_heals_cb, _ft_misses_cb, _ft_xp_cb]
 	_ft_master_cb.toggled.connect(func(on: bool) -> void:
 		for cb: CheckBox in sub_cbs:
 			cb.disabled = not on)
 
-	# The UI theme: one of the palettes in data/ui_theme_palettes.gd, applied on
-	# Apply to every window at once; pieces coloured from the palette as they
-	# are built (bars, slot tints) take it on the next login.
-	var theme_row := _make_row("UI Theme")
-	_ui_theme_btn = OptionButton.new()
-	_ui_theme_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for id: String in UIThemePalettes.ORDER:
-		_ui_theme_btn.add_item(UIThemePalettes.ALL[id]["display"])
-		_ui_theme_btn.set_item_metadata(_ui_theme_btn.item_count - 1, id)
-	theme_row.add_child(_ui_theme_btn)
-	vbox.add_child(theme_row)
-	var theme_note := Label.new()
-	theme_note.text = "Applies to every window on Apply; a few pieces take the new colours on the next login."
-	theme_note.add_theme_font_size_override("font_size", 11)
-	theme_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(theme_note)
+	_interface.add_child(HSeparator.new())
 
-func _make_sub_checkbox(label: String, parent: VBoxContainer) -> CheckBox:
-	var cb := CheckBox.new()
-	cb.text = label
-	parent.add_child(cb)
-	return cb
+	# The UI colour: Rime Iron recoloured to any hue (GameSettings.ui_color),
+	# picked on a colour wheel; Reset brings back the painted blue.
+	var color_row := SettingsRows.row(_interface, "UI Colour")
+	_ui_color_btn = ColorPickerButton.new()
+	_ui_color_btn.edit_alpha = false
+	_ui_color_btn.custom_minimum_size = Vector2(140.0, 34.0)
+	_ui_color_btn.focus_mode = Control.FOCUS_NONE
+	var picker := _ui_color_btn.get_picker()
+	picker.picker_shape = ColorPicker.SHAPE_HSV_WHEEL
+	picker.presets_visible = false
+	picker.sampler_visible = false
+	color_row.add_child(_ui_color_btn)
+	var reset := Button.new()
+	reset.text = "Reset"
+	reset.theme_type_variation = &"SmallButton"
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.pressed.connect(func() -> void: _ui_color_btn.color = RimeTheme.base_color(RimeTheme.load_kit()))
+	color_row.add_child(reset)
 
-# ── Keybinds tab ──────────────────────────────────────────────────────────────
+# ── Keybinds ─────────────────────────────────────────────────────────────────
 
 func _build_keybinds_tab() -> void:
-	var margin := MarginContainer.new()
-	margin.name = "Keybinds"
-	UITheme.set_all_margins(margin, 10)
-	_tab_container.add_child(margin)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(scroll)
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 4)
-	scroll.add_child(vbox)
-
 	var current_category := ""
 	for action: Dictionary in GameSettings.REBINDABLE_ACTIONS:
 		if action.category != current_category:
 			current_category = action.category
-			_add_keybind_header(vbox, current_category)
-		_add_keybind_row(vbox, action)
+			_add_keybind_header(current_category)
+		_add_keybind_row(action)
 
-	vbox.add_child(HSeparator.new())
-
-	var reset_btn := UITheme.make_button("Reset to Defaults")
+	_keybinds.add_child(HSeparator.new())
+	var reset_btn := Button.new()
+	reset_btn.text = "Reset to Defaults"
+	reset_btn.theme_type_variation = &"SmallButton"
+	reset_btn.focus_mode = Control.FOCUS_NONE
 	reset_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	reset_btn.pressed.connect(_on_keybinds_reset)
-	vbox.add_child(reset_btn)
+	_keybinds.add_child(reset_btn)
 
-func _add_keybind_header(parent: VBoxContainer, category: String) -> void:
+func _add_keybind_header(category: String) -> void:
 	var lbl := Label.new()
-	lbl.text = category.to_upper()
+	lbl.text = category
 	lbl.theme_type_variation = &"TitleLabel"
-	lbl.add_theme_font_size_override("font_size", 12)
-	parent.add_child(lbl)
-	parent.add_child(HSeparator.new())
+	lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+	_keybinds.add_child(lbl)
+	_keybinds.add_child(HSeparator.new())
 
-func _add_keybind_row(parent: VBoxContainer, action: Dictionary) -> void:
+# One action: its name, and a button showing its key. A press on the button
+# waits for the next key (the button stays down while it waits); a second
+# press, or Escape, stops waiting.
+func _add_keybind_row(action: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var lbl := Label.new()
 	lbl.text = action.label
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(lbl)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(120.0, 28.0)
-	btn.add_theme_stylebox_override("normal",  UITheme.make_stylebox(UITheme.C_BTN_NORM))
-	btn.add_theme_stylebox_override("hover",   UITheme.make_stylebox(UITheme.C_BTN_HOVER))
-	btn.add_theme_stylebox_override("pressed", UITheme.make_stylebox(UITheme.C_BTN_HOVER))
-	btn.pressed.connect(_start_listening.bind(action.id, btn))
+	btn.theme_type_variation = &"SmallButton"
+	btn.custom_minimum_size = KEY_BUTTON_SIZE
+	btn.toggle_mode = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.toggled.connect(_on_key_button_toggled.bind(action.id, btn))
 	_keybind_btns[action.id] = btn
 	row.add_child(btn)
+	_keybinds.add_child(row)
 
-	parent.add_child(row)
+func _on_key_button_toggled(down: bool, action_id: String, btn: Button) -> void:
+	if down:
+		_start_listening(action_id, btn)
+	elif _listening_btn == btn:
+		_cancel_listening()
 
-# ── Listening mode ────────────────────────────────────────────────────────────
+# ── Waiting for a key ────────────────────────────────────────────────────────
 
 func _input(event: InputEvent) -> void:
+	# The window's own handling first (a press raises it, a drag moves it).
+	super._input(event)
 	if _listening_action.is_empty():
+		return
+	# A press anywhere but on the waiting button ends the wait: the player
+	# has gone on to something else (another page, the chat line), and the
+	# next key typed there is not a binding. (The wheel is a mouse button to
+	# the engine; scrolling the list of keys ends nothing.)
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		if get_viewport().gui_get_hovered_control() != _listening_btn:
+			_cancel_listening()
 		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
@@ -259,36 +243,33 @@ func _start_listening(action_id: String, btn: Button) -> void:
 		_cancel_listening()
 	_listening_action = action_id
 	_listening_btn = btn
-	btn.text = "Press a key…"
-	btn.add_theme_stylebox_override("normal", UITheme.make_stylebox(Color(0.40, 0.28, 0.05)))
-	btn.add_theme_color_override("font_color", UITheme.C_TITLE)
+	btn.set_pressed_no_signal(true)
+	btn.text = LISTENING
 
 func _cancel_listening() -> void:
 	if _listening_btn == null:
 		return
 	_listening_btn.text = _key_label(_listening_action)
-	_listening_btn.add_theme_stylebox_override("normal", UITheme.make_stylebox(UITheme.C_BTN_NORM))
+	_listening_btn.set_pressed_no_signal(false)
 	_listening_action = ""
 	_listening_btn = null
 
 func _commit_listening(keycode: int) -> void:
-	# Reserved keys (Enter/Numpad-Enter/Escape) are wired to chat and menu nav;
-	# rebinding to them would break the game. Cancel the rebind, leaving the
-	# previous binding intact.
+	# Reserved keys (Enter, Escape, the slash) are wired to chat and the
+	# menu; binding an action to one would break them. The wait ends and the
+	# old binding stays.
 	if GameSettings.is_reserved_key(keycode):
 		_cancel_listening()
 		return
 	GameSettings.keybinds[_listening_action] = keycode
 	GameSettings.apply_keybinds()
-	_listening_btn.text = _key_label(_listening_action)
-	_listening_btn.add_theme_stylebox_override("normal", UITheme.make_stylebox(UITheme.C_BTN_NORM))
-	_listening_action = ""
-	_listening_btn = null
+	GameSettings.save_settings()
+	_cancel_listening()
 
 func _key_label(action_id: String) -> String:
 	var key: int = GameSettings.keybinds.get(action_id, KEY_NONE)
 	if key == KEY_NONE:
-		return "—"
+		return UNBOUND
 	return OS.get_keycode_string(key)
 
 func _on_keybinds_reset() -> void:
@@ -296,57 +277,29 @@ func _on_keybinds_reset() -> void:
 	for action: Dictionary in GameSettings.REBINDABLE_ACTIONS:
 		GameSettings.keybinds[action.id] = action.default_key
 	GameSettings.apply_keybinds()
+	GameSettings.save_settings()
 	for id: String in _keybind_btns:
 		_keybind_btns[id].text = _key_label(id)
 
-# ── Shared row helpers ────────────────────────────────────────────────────────
-
-func _make_row(label_text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(160.0, 0.0)
-	row.add_child(lbl)
-	return row
-
-func _make_slider_row(parent: VBoxContainer, label_text: String) -> Array:
-	var row := _make_row(label_text)
-
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.01
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var pct := Label.new()
-	pct.custom_minimum_size = Vector2(48.0, 0.0)
-	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-	slider.value_changed.connect(func(v: float) -> void:
-		pct.text = "%d%%" % int(v * 100.0))
-
-	row.add_child(slider)
-	row.add_child(pct)
-	parent.add_child(row)
-	return [slider, pct]
-
-# ── Load / Apply ──────────────────────────────────────────────────────────────
+# ── Load / Apply ─────────────────────────────────────────────────────────────
 
 func _load_from_settings() -> void:
 	_win_mode_btn.selected = GameSettings.window_mode
 	_res_btn.selected = max(0, GameSettings.resolution_index)
 	_vsync_btn.selected = GameSettings.vsync_mode
 	_ui_scale_slider.value = GameSettings.ui_scale
-	_ui_scale_label.text = "%d%%" % int(GameSettings.ui_scale * 100.0)
+	_ui_scale_label.text = SettingsRows.percent(GameSettings.ui_scale)
 	for ch: Dictionary in _AUDIO_CHANNELS:
-		_audio_rows[ch.id].slider.value = GameSettings.get(ch.id + "_volume")
+		var volume: float = GameSettings.get(ch.id + "_volume")
+		_audio_rows[ch.id].slider.value = volume
+		_audio_rows[ch.id].pct.text = SettingsRows.percent(volume)
 	_ft_master_cb.button_pressed = GameSettings.floating_text_enabled
 	_ft_damage_cb.button_pressed = GameSettings.floating_text_damage
 	_ft_heals_cb.button_pressed  = GameSettings.floating_text_heals
 	_ft_misses_cb.button_pressed = GameSettings.floating_text_misses
 	_ft_xp_cb.button_pressed     = GameSettings.floating_text_xp
-	_ui_theme_btn.selected = maxi(0, UIThemePalettes.ORDER.find(GameSettings.ui_theme))
+	var base := RimeTheme.base_color(RimeTheme.load_kit())
+	_ui_color_btn.color = base if GameSettings.ui_color == "" else Color.from_string(GameSettings.ui_color, base)
 	for cb: CheckBox in [_ft_damage_cb, _ft_heals_cb, _ft_misses_cb, _ft_xp_cb]:
 		cb.disabled = not GameSettings.floating_text_enabled
 	for id: String in _keybind_btns:
@@ -365,7 +318,43 @@ func _on_apply() -> void:
 	GameSettings.floating_text_heals   = _ft_heals_cb.button_pressed
 	GameSettings.floating_text_misses  = _ft_misses_cb.button_pressed
 	GameSettings.floating_text_xp      = _ft_xp_cb.button_pressed
-	if _ui_theme_btn.selected >= 0:
-		GameSettings.ui_theme = str(_ui_theme_btn.get_item_metadata(_ui_theme_btn.selected))
+	var base := RimeTheme.base_color(RimeTheme.load_kit())
+	GameSettings.ui_color = "" if _ui_color_btn.color.is_equal_approx(base) else "#" + _ui_color_btn.color.to_html(false)
 	GameSettings.apply_all()
 	GameSettings.save_settings()
+
+# ── What the window says (the probes read these) ─────────────────────────────
+
+func shown_pages() -> PackedStringArray:
+	var names := PackedStringArray()
+	for page in [_graphics, _audio, _interface, _keybinds_scroll]:
+		names.append(String(page.name))
+	return names
+
+# Shows a page by its place, as a click on its tab does.
+func show_page(index: int) -> void:
+	_pages.current = index
+	_cancel_listening()
+
+func shown_page() -> String:
+	var page := _pages.current_page()
+	return String(page.name) if page != null else ""
+
+func key_text(action_id: String) -> String:
+	var btn: Button = _keybind_btns.get(action_id)
+	return btn.text if btn != null else ""
+
+func key_button(action_id: String) -> Button:
+	return _keybind_btns.get(action_id)
+
+func is_listening() -> bool:
+	return not _listening_action.is_empty()
+
+func shown_ui_scale() -> String:
+	return _ui_scale_label.text
+
+func ui_scale_slider() -> HSlider:
+	return _ui_scale_slider
+
+func press_apply() -> void:
+	_on_apply()

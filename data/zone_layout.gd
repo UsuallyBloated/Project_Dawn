@@ -55,22 +55,44 @@ static func yaw_to_world(yaw: float) -> float:
 	return PI - yaw
 
 
-# The town wall's line: a square this far from the origin on each side (100 m
-# wall to wall since 2026-11-30; it was 180). LOCKSTEP by hand with the
-# server's gate test (`world/obstacles_content.rs`, the wall it walks) and its
-# safe area (`data/safe_areas.toml`, which stays inside the walls).
+# The Old Watch: the crossroads at the origin, where the first settlers camped
+# round the Coalition's old square tower, and where the town stood until it
+# moved down to the harbour (2026-12-17, docs/design/harbour_town_plan.md).
+# The four roads still meet there. Its palisade is a ring this far from the
+# middle on each road (TOWN_HALF), and its ground stands at TOWN_LEVEL.
 const TOWN_HALF := 50.0
-# How far the town's ground stands over the floor: it is built on a low rise so
-# the Coldrun can run past it lower down (data/terrain_features.toml
+# How high the crossroads' ground stands (sea level is 0): it is built on a low
+# rise so the Coldrun can run past it lower down (data/terrain_features.toml
 # `town_level`, which the terrain author holds equal to this). LOCKSTEP with the
 # server's `world::TOWN_LEVEL` (tools/check_constant_lockstep.gd).
 const TOWN_LEVEL := 10.0
-# Where the four streets meet the square: each road is painted from here out
-# through its gate, so the street and the road are one line.
+# Where the four roads meet: each is painted from here out past the palisade.
 const SQUARE_EDGE := 10.0
-# Just outside a gate: a road keeps to its gate's line this far out before it
-# bends, so the rounding of the first bend does not pull it across a pier.
+# Each road keeps to its line this far out before it bends.
 const GATE_RUNOUT := TOWN_HALF + 14.0
+
+# --- Coldrun ------------------------------------------------------------------
+
+# Coldrun, the harbour town under the Anvil on the Sundered Bay: built in
+# Blender (tools/blender/build_coldrun.py, which writes the models and the
+# manifest scripts/zone/zone_town.gd draws them from). These are its places on
+# the map, LOCKSTEP by hand with build_coldrun.py's numbers (the manifest
+# repeats them; tools/check_town_lockstep.gd compares).
+# Where a new character arrives: the market, at the market's level. LOCKSTEP
+# with the server's world::STARTER_SPAWN (tools/check_constant_lockstep.gd).
+const COLDRUN_ARRIVAL := Vector2(-822, -739)
+const COLDRUN_ARRIVAL_LEVEL := 8.0
+const COLDRUN_CHARTER_GATE := Vector2(-735, -676)
+const COLDRUN_SHORE_GATE := Vector2(-905, -782)
+const COLDRUN_WATER_GATE := Vector2(-735, -782)
+# The walls, the quay, the mole, the stilts and the basin: nothing is scattered
+# or stood by hand here (ZoneFlora, the terrain author's rock report).
+const COLDRUN_GROUND := Rect2(-925, -900, 215, 265)
+
+
+# Whether a map point is in Coldrun's ground (see COLDRUN_GROUND).
+static func in_coldrun(p: Vector2) -> bool:
+	return COLDRUN_GROUND.has_point(p)
 
 # --- The edge ------------------------------------------------------------------
 
@@ -144,6 +166,16 @@ const ROADS := [
 		Vector2(0, -SQUARE_EDGE), Vector2(0, -TOWN_HALF), Vector2(0, -GATE_RUNOUT), Vector2(-30, -250), Vector2(40, -400), Vector2(-70, -560), Vector2(-170, -740),
 		Vector2(-170, -880), Vector2(-40, -1050), Vector2(150, -1180), Vector2(310, -1320), Vector2(370, -1500),
 		Vector2(310, -1650), Vector2(190, -1740), Vector2(115, -1800), SOUTH_DOOR]},
+	{"name": "the harbour road", "width": 6.0, "points": [
+		# Off the barrow track past the Barrow Bridge, down the long slope
+		# south-west between the boar thicket and the Mere Outflow, to Coldrun's
+		# Charter Gate.
+		Vector2(-170, -38), Vector2(-195, -125), Vector2(-250, -220), Vector2(-320, -350), Vector2(-405, -470),
+		Vector2(-500, -560), Vector2(-600, -625), Vector2(-680, -662), Vector2(-718, -676), COLDRUN_CHARTER_GATE]},
+	{"name": "the shore track", "width": 3.5, "points": [
+		COLDRUN_SHORE_GATE, Vector2(-918, -782), Vector2(-935, -788), Vector2(-948, -796)]},
+	{"name": "the mill track", "width": 3.5, "points": [
+		COLDRUN_WATER_GATE, Vector2(-722, -782), Vector2(-690, -778), Vector2(-662, -785)]},
 ]
 
 # --- Ground colours (the paint texture) -------------------------------------------
@@ -163,6 +195,9 @@ const COLOR_BARROW_EARTH := Color(0.27, 0.25, 0.21)
 const COLOR_PLATEAU_STONE := Color(0.45, 0.43, 0.41)
 # The mountains outside the edge: bare rock from the foot up.
 const COLOR_MOUNTAIN_ROCK := Color(0.40, 0.39, 0.37)
+# The Sundered Bay's beach: dry sand, and the sand the water darkens at its edge.
+const COLOR_SAND := Color(0.74, 0.66, 0.48)
+const COLOR_WET_SAND := Color(0.50, 0.44, 0.32)
 
 # The farm strips west of the walls: Rect2(x, z, width, depth), furrows along x.
 const FIELDS := [
@@ -197,10 +232,13 @@ const GROUND_PATCHES := [
 		"feather": 60.0, "strength": 0.85, "mottle": 0.4},
 	{"name": "the plateau", "rect": Rect2(1450, -450, 480, 800), "color": COLOR_PLATEAU_STONE,
 		"feather": 30.0, "strength": 0.7, "mottle": 0.5},
-	{"name": "the town", "center": Vector2(0, 0), "radius": 76.0, "color": COLOR_TOWN_GROUND,
-		"feather": 22.0, "strength": 0.9, "mottle": 0.2},
-	{"name": "the square", "center": Vector2(0, 0), "radius": 14.0, "color": COLOR_COBBLE,
-		"feather": 3.0, "strength": 0.9, "mottle": 0.5},
+	{"name": "the Old Watch", "center": Vector2(0, 0), "radius": 44.0, "color": COLOR_TOWN_GROUND,
+		"feather": 16.0, "strength": 0.85, "mottle": 0.3},
+	{"name": "the Old Watch's yard", "center": Vector2(0, 0), "radius": 12.0, "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.7, "mottle": 0.6},
+	# Coldrun's paving, seen from further off than its own paved surface is drawn.
+	{"name": "Coldrun", "rect": Rect2(-905, -811, 170, 161), "color": COLOR_COBBLE,
+		"feather": 3.0, "strength": 0.92, "mottle": 0.3},
 ]
 
 # --- Sites -------------------------------------------------------------------------
@@ -209,10 +247,10 @@ const GROUND_PATCHES := [
 # server camps' `desc` lines in zone_camps.toml; the author's report measures
 # each against its camp's spawns.
 const SITES := {
-	"Bonepile": Vector2(-220, 120),
-	"Wolf Run": Vector2(280, -200),
-	"Rat Warrens": Vector2(150, 120),
-	"Shallow Graves": Vector2(400, 330),
+	"Bonepile": Vector2(-1000, -700),
+	"Wolf Run": Vector2(-700, -430),
+	"Rat Warrens": Vector2(-615, -730),
+	"Shallow Graves": Vector2(-560, -470),
 	"Gnoll Raider Camp": Vector2(560, 70),
 	"Boar Thicket": Vector2(-420, -340),
 	"Bat Hollow": Vector2(-130, 540),
@@ -255,6 +293,24 @@ const BARROW_MOUTH := Vector2(-1612, -60)
 const OSSUARY_RUIN := Vector2(-1765, 105)
 const BROKEN_CRYPT := Vector2(20, 1262)
 const WAGON_WRECK := Vector2(470, -30)
+
+# What the sea left on the Sundered Bay's beach (docs/design/coast_and_ocean.md,
+# slice 4), every piece on dry sand above the waterline (zone_landmarks.gd
+# builds them; none stands in the water, where a top would be stood on by a
+# swimmer). A wreck on its side, its map facing; upturned boats, [where, map
+# facing]; driftwood along the line the tide leaves, [where, map facing,
+# length in metres].
+const BEACH_WRECK := Vector2(-1302, -729)
+const BEACH_WRECK_YAW := 0.35
+const BEACH_BOATS := [
+	[Vector2(-1095, -723), 1.75], [Vector2(-1450, -720), 2.4], [Vector2(-1575, -706), 1.2]]
+const DRIFTWOOD := [
+	[Vector2(-1664.2, -660.7), 1.9, 3.4], [Vector2(-1608.4, -680.8), 2.2, 2.2],
+	[Vector2(-1541.4, -735.4), 1.4, 4.1], [Vector2(-1490.3, -744.1), 1.7, 2.6],
+	[Vector2(-1419.1, -739.9), 1.3, 3.0], [Vector2(-1368.2, -738.4), 2.0, 2.0],
+	[Vector2(-1250.6, -735.6), 1.5, 4.4], [Vector2(-1184.8, -715.9), 1.8, 2.4],
+	[Vector2(-1141.1, -721.4), 1.2, 3.2], [Vector2(-1041.6, -734.6), 2.1, 2.8],
+	[Vector2(-995.3, -745.4), 1.6, 3.6], [Vector2(-939.8, -769.4), 1.9, 2.3]]
 # Standing on scenery (docs/design/standing_on_scenery.md): two stepped tors
 # in the open fields near the town, climbed by a jump, a step and a jump (a
 # lookout each: the Shepherd's Tor by the Sheepstones, the Old Men's Tor in
@@ -351,7 +407,14 @@ const SCATTER := [
 # the roads, the fields, the town or the mountains) and on no ground steeper
 # than the flora's. (0.6 until 2026-11-30, when the user asked for far less;
 # the tufts left are a sixth of those there before, in the same places.)
-const GRASS_PER_M2 := 0.1
+#
+# Since the painted undergrowth (2026-12-19) it grows in drifts with open turf
+# between: GRASS_PER_M2 is a drift's middle, GRASS_DRIFT the share of open
+# ground that has any (by a noise GRASS_DRIFT_WAVE metres a wave), so the
+# meadow as a whole keeps about a quarter of a tuft a square metre.
+const GRASS_PER_M2 := 1.2
+const GRASS_DRIFT := 0.42
+const GRASS_DRIFT_WAVE := 34.0
 const GRASS_PATCHES := {
 	"the Greywood": [0.2, false],
 	"the wood's edge": [0.6, false],
@@ -390,10 +453,11 @@ const EXTRA_CLEARINGS := [
 	[EASTRUN_BRIDGE, 26.0], [TARN_BRIDGE, 32.0], [BARROW_BRIDGE, 26.0],
 	[LOOKOUT_TORS[0], 24.0], [LOOKOUT_TORS[1], 24.0],
 	[GREAT_TOR, GREAT_TOR_CLEARING],
+	# Coldrun's outliers: the shipyard, the sawmill, the keep on the Anvil.
+	[Vector2(-952, -800), 32.0], [Vector2(-646, -793), 24.0], [Vector2(-830, -520), 26.0],
 ]
-# Nor inside the town's walls, nor on the open ground just outside them (the
-# wall's corners are 71 m from the middle).
-const TOWN_CLEARING := 110.0
+# Nor in the Old Watch's yard and the open ground round its palisade.
+const TOWN_CLEARING := 80.0
 
 # --- Large rocks -------------------------------------------------------------------
 
@@ -904,54 +968,6 @@ const ROCKS := [
 	{"at": Vector2(-489, -1060), "variant": 5, "yaw": 205.0, "scale": 2.2, "sink": 1.5},
 	{"at": Vector2(-500, -1046), "variant": 3, "yaw": 70.0, "scale": 2.0, "sink": 2.0},
 	{"at": Vector2(-504, -1042), "variant": 3, "yaw": 55.0, "scale": 1.8, "sink": 1.5},
-	{"at": Vector2(-574, -978), "variant": 5, "yaw": 50.0, "scale": 2.4, "sink": 1.5},
-	{"at": Vector2(-583, -974), "variant": 1, "yaw": 215.0, "scale": 2.0, "sink": 1.0},
-	{"at": Vector2(-583, -964), "variant": 4, "yaw": 25.0, "scale": 2.8, "sink": 2.5},
-	{"at": Vector2(-593, -963), "variant": 1, "yaw": 270.0, "scale": 2.9, "sink": 1.5},
-	{"at": Vector2(-616, -938), "variant": 3, "yaw": 20.0, "scale": 2.9, "sink": 3.0},
-	{"at": Vector2(-630, -940), "variant": 2, "yaw": 75.0, "scale": 2.1, "sink": 0.5},
-	{"at": Vector2(-636, -933), "variant": 6, "yaw": 295.0, "scale": 2.2, "sink": 1.0},
-	{"at": Vector2(-645, -920), "variant": 3, "yaw": 50.0, "scale": 2.4, "sink": 2.0},
-	{"at": Vector2(-701, -891), "variant": 6, "yaw": 60.0, "scale": 1.7, "sink": 1.0},
-	{"at": Vector2(-708, -888), "variant": 2, "yaw": 260.0, "scale": 2.7, "sink": 0.5},
-	{"at": Vector2(-710, -884), "variant": 6, "yaw": 205.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-716, -871), "variant": 3, "yaw": 10.0, "scale": 3.2, "sink": 3.0},
-	{"at": Vector2(-721, -875), "variant": 3, "yaw": 10.0, "scale": 1.7, "sink": 1.5},
-	{"at": Vector2(-776, -849), "variant": 1, "yaw": 195.0, "scale": 2.1, "sink": 1.0},
-	{"at": Vector2(-785, -842), "variant": 5, "yaw": 5.0, "scale": 2.4, "sink": 1.5},
-	{"at": Vector2(-790, -837), "variant": 4, "yaw": 15.0, "scale": 2.2, "sink": 2.0},
-	{"at": Vector2(-799, -836), "variant": 5, "yaw": 30.0, "scale": 2.2, "sink": 1.5},
-	{"at": Vector2(-810, -831), "variant": 1, "yaw": 320.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-885, -803), "variant": 1, "yaw": 210.0, "scale": 1.8, "sink": 1.0},
-	{"at": Vector2(-906, -792), "variant": 3, "yaw": 25.0, "scale": 1.6, "sink": 1.5},
-	{"at": Vector2(-988, -769), "variant": 1, "yaw": 310.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-1006, -762), "variant": 4, "yaw": 5.0, "scale": 2.1, "sink": 2.0},
-	{"at": Vector2(-1084, -752), "variant": 1, "yaw": 310.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-1093, -744), "variant": 3, "yaw": 355.0, "scale": 2.9, "sink": 2.5},
-	{"at": Vector2(-1108, -748), "variant": 6, "yaw": 300.0, "scale": 2.8, "sink": 1.5},
-	{"at": Vector2(-1115, -745), "variant": 4, "yaw": 5.0, "scale": 2.2, "sink": 2.0},
-	{"at": Vector2(-1117, -746), "variant": 3, "yaw": 15.0, "scale": 1.8, "sink": 1.5},
-	{"at": Vector2(-1203, -741), "variant": 5, "yaw": 140.0, "scale": 2.9, "sink": 2.0},
-	{"at": Vector2(-1210, -747), "variant": 2, "yaw": 275.0, "scale": 1.8, "sink": 0.5},
-	{"at": Vector2(-1222, -746), "variant": 2, "yaw": 145.0, "scale": 2.3, "sink": 0.5},
-	{"at": Vector2(-1226, -744), "variant": 1, "yaw": 290.0, "scale": 2.3, "sink": 1.0},
-	{"at": Vector2(-1238, -746), "variant": 2, "yaw": 165.0, "scale": 3.0, "sink": 1.0},
-	{"at": Vector2(-1292, -743), "variant": 4, "yaw": 345.0, "scale": 1.9, "sink": 2.0},
-	{"at": Vector2(-1299, -747), "variant": 1, "yaw": 285.0, "scale": 2.1, "sink": 1.0},
-	{"at": Vector2(-1311, -750), "variant": 2, "yaw": 160.0, "scale": 2.3, "sink": 0.5},
-	{"at": Vector2(-1317, -746), "variant": 4, "yaw": 355.0, "scale": 1.8, "sink": 1.5},
-	{"at": Vector2(-1401, -751), "variant": 2, "yaw": 100.0, "scale": 3.0, "sink": 1.0},
-	{"at": Vector2(-1415, -741), "variant": 4, "yaw": 345.0, "scale": 3.0, "sink": 3.0},
-	{"at": Vector2(-1427, -744), "variant": 4, "yaw": 25.0, "scale": 2.2, "sink": 2.0},
-	{"at": Vector2(-1494, -739), "variant": 1, "yaw": 195.0, "scale": 1.6, "sink": 1.0},
-	{"at": Vector2(-1495, -737), "variant": 6, "yaw": 330.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-1508, -733), "variant": 4, "yaw": 30.0, "scale": 1.6, "sink": 1.5},
-	{"at": Vector2(-1517, -735), "variant": 2, "yaw": 325.0, "scale": 2.4, "sink": 0.5},
-	{"at": Vector2(-1523, -730), "variant": 6, "yaw": 160.0, "scale": 2.6, "sink": 1.5},
-	{"at": Vector2(-1579, -714), "variant": 2, "yaw": 280.0, "scale": 2.8, "sink": 1.0},
-	{"at": Vector2(-1593, -705), "variant": 6, "yaw": 30.0, "scale": 2.8, "sink": 1.5},
-	{"at": Vector2(-1604, -701), "variant": 1, "yaw": 155.0, "scale": 1.9, "sink": 1.0},
-	{"at": Vector2(-1676, -655), "variant": 4, "yaw": 25.0, "scale": 1.9, "sink": 2.0},
 	{"at": Vector2(-1734, -611), "variant": 2, "yaw": 170.0, "scale": 2.2, "sink": 0.5},
 	{"at": Vector2(-1736, -597), "variant": 4, "yaw": 40.0, "scale": 2.6, "sink": 2.5},
 	{"at": Vector2(-1745, -586), "variant": 3, "yaw": 35.0, "scale": 2.6, "sink": 2.5},
@@ -1427,11 +1443,55 @@ const RIVERS := [
 		{"at": Vector2(-110, -248.3), "level": 4.1, "speed": 0.5},
 		{"at": Vector2(-110, -275), "level": 4.0, "speed": 0.5},
 	]},
+	{"name": "the Mere Outflow", "width": 20.0, "points": [
+		{"at": Vector2(-110, -275), "level": 4.0, "speed": 0.5},
+		{"at": Vector2(-140, -335), "level": 3.8, "speed": 0.5},
+		{"at": Vector2(-170, -395), "level": 3.6, "speed": 0.5},
+		{"at": Vector2(-195, -460), "level": 3.4, "speed": 0.5},
+		{"at": Vector2(-240, -515), "level": 3.1, "speed": 0.5},
+		{"at": Vector2(-300, -565), "level": 2.8, "speed": 0.5},
+		{"at": Vector2(-365, -615), "level": 2.5, "speed": 0.5},
+		{"at": Vector2(-430, -665), "level": 2.1, "speed": 0.5},
+		{"at": Vector2(-500, -715), "level": 1.7, "speed": 0.5},
+		{"at": Vector2(-565, -765), "level": 1.2, "speed": 0.6},
+		{"at": Vector2(-630, -815), "level": 0.7, "speed": 0.6},
+		{"at": Vector2(-695, -865), "level": 0.3, "speed": 0.5},
+		{"at": Vector2(-760, -915), "level": 0.0, "speed": 0.5},
+	]},
 ]
 # A river's water is looked for this many half widths from its line: past its
 # banks by more than a grid cell's diagonal, so the edge of its reach lies in
 # triangles of bank alone. The server's `water::RIVER_REACH`.
 const RIVER_REACH := 2.25
+
+# Seas (docs/design/coast_and_ocean.md): still water over an outline (a polygon
+# of map points) instead of a circle, its outline closing past the plate's
+# edge, so the sea is open there and nowhere else. "level" is its surface;
+# "open_sea" an outline inside which a swimmer is fatigued, the far water before
+# the plate's hold. The outline is the [[sea]]'s "bay" (the ground the author
+# shapes as beach and sea bed) grown 45 m outward into the land and the
+# mountains, so every place inside the outline and outside the bay has ground
+# at or above the level, and the water never ends in mid-air at a cliff's foot. The terrain author shapes the coast and the bed from
+# data/terrain_features.toml's [[sea]] of the same name; zone_water.gd lays the
+# surface and the horizon. The server holds the same seas (data/waters.toml,
+# held in step by tools/check_water_lockstep.gd).
+#
+# The Sundered Bay fills the zone's south-west corner, where the mountains
+# stood: its beach along the basin's southern edge from the headland by the war
+# camp's vale (east) to the barrow hills' foot (west), the mountains coming down
+# to the water as headlands on both sides, open to the plate's south edge and
+# its west edge south of the western headland.
+const SEAS := [
+	{"name": "the Sundered Bay", "level": 0.0,
+		"outline": [
+			Vector2(-472, -969), Vector2(-695, -790), Vector2(-722, -764), Vector2(-770, -749), Vector2(-1116, -654), Vector2(-1324, -673), Vector2(-1490, -684),
+			Vector2(-1709, -563), Vector2(-1804, -746), Vector2(-1835, -995), Vector2(-1855, -1246), Vector2(-1874, -1488),
+			Vector2(-1910, -1559), Vector2(-2245, -1611), Vector2(-2245, -2245), Vector2(-652, -2245), Vector2(-675, -1900),
+			Vector2(-655, -1602), Vector2(-645, -1304), Vector2(-618, -1121)],
+		"open_sea": [
+			Vector2(-2200, -1550), Vector2(-1020, -1550), Vector2(-1020, -1750), Vector2(-600, -1750),
+			Vector2(-600, -2200), Vector2(-2200, -2200)]},
+]
 
 
 # The level of the water standing over a map point whose ground is `ground`,
@@ -1453,7 +1513,80 @@ static func water_level_in(waters: Array, rivers: Array, p: Vector2, ground: flo
 	for water in waters:
 		if ground < float(water["level"]) and p.distance_to(water["center"]) <= float(water["radius"]) * WATER_REACH:
 			return water["level"]
+	for sea in SEAS:
+		if ground < float(sea["level"]) and in_polygon(sea["outline"], p):
+			return sea["level"]
 	return -INF
+
+
+# The sea of that name in SEAS, or an empty Dictionary.
+static func sea_named(sea_name: String) -> Dictionary:
+	for sea in SEAS:
+		if sea["name"] == sea_name:
+			return sea
+	return {}
+
+
+# The sea whose outline holds a map point (wet or not), or an empty Dictionary.
+static func sea_at(p: Vector2) -> Dictionary:
+	for sea in SEAS:
+		if in_polygon(sea["outline"], p):
+			return sea
+	return {}
+
+
+# Whether a map point is on a sea's shore or in it: inside a sea's outline, wet
+# or dry. The outline reaches 45 m past the bay over the beach and the dunes, so
+# this is the sand: nothing is planted here (zone_flora.gd, zone_grass.gd) and
+# the terrain author paints it.
+static func on_shore(p: Vector2) -> bool:
+	for sea in SEAS:
+		var box := _outline_box(sea)
+		if box.has_point(p) and in_polygon(sea["outline"], p):
+			return true
+	return false
+
+
+# A sea outline's bounding box, kept once per outline: the shore test runs for
+# every tuft of grass near the camera, and most are nowhere near the sea.
+static var _boxes: Dictionary = {}
+
+
+static func _outline_box(sea: Dictionary) -> Rect2:
+	var key: String = sea["name"]
+	if not _boxes.has(key):
+		var pts: Array = sea["outline"]
+		var box := Rect2(pts[0], Vector2.ZERO)
+		for q in pts:
+			box = box.expand(q)
+		_boxes[key] = box.grow(0.01)
+	return _boxes[key]
+
+
+# Whether a map point is in a sea's open water: inside a sea's outline and its
+# open-sea outline (wet or not). The server's `Waters::in_open_sea`.
+static func in_open_sea(p: Vector2) -> bool:
+	for sea in SEAS:
+		if in_polygon(sea["outline"], p) and in_polygon(sea["open_sea"], p):
+			return true
+	return false
+
+
+# Whether a point is inside a polygon (even-odd: a ray to +x crosses its edges
+# an odd number of times), exactly as the server's `inside_polygon` reads it,
+# so the two sides agree on every point of a sea's edge. A point that is not a
+# number is outside.
+static func in_polygon(poly: Array, p: Vector2) -> bool:
+	var inside_now := false
+	var n := poly.size()
+	for i in n:
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % n]
+		if (a.y > p.y) != (b.y > p.y):
+			var cross := a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)
+			if p.x < cross:
+				inside_now = not inside_now
+	return inside_now
 
 
 # Whether a map point is within a river's reach, wet or not: there the river,
@@ -1579,23 +1712,34 @@ static func float_height_over(p: Vector2, ground: float) -> float:
 
 # --- Things to read -------------------------------------------------------------
 
-# The notice board in the square and the signpost outside each gate: each is
-# drawn by zone_town.gd and made readable by zone_readables.gd (a right-click
-# opens its text, a dialogue tree in data/dialogue_definitions.gd under the
-# same name). "at" is a map point, "yaw" the way its face looks (a map yaw),
-# "size" the box a click lands on (wide, tall, deep), "label" how high its name
-# floats.
-const NOTICE_BOARD := Vector2(-6.6, 6.4)
+# The notice board in Coldrun's market, the signpost outside the Charter Gate,
+# and the signposts at the Old Watch: each is drawn by zone_town.gd and made
+# readable by zone_readables.gd (a right-click opens its text, a dialogue tree
+# in data/dialogue_definitions.gd under the same name). "at" is a map point,
+# "yaw" the way its face looks (a map yaw), "size" the box a click lands on
+# (wide, tall, deep), "label" how high its name floats. A signpost's boards
+# point along its road, towards the map point "toward"; "model" is the post drawn
+# and "turn" how it is turned so the right picture points that way (ZoneProps
+# .signpost): mountains west to the barrow's hills, a pine north to the wood, a
+# barred gate east to the Wraith Gate, a skull south to the gnolls, and at
+# Coldrun's gate the anchor back into the town.
+const NOTICE_BOARD := Vector2(-831, -745)
 # A signpost's click box. Its boards reach 1.2 m from the post (ZoneProps.signpost)
 # and each post is turned its own way, so the box is square and covers a board
 # at any turn.
 const SIGNPOST_BOX := Vector3(2.6, 2.7, 2.6)
 const READABLES := [
-	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": -PI * 0.25, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
-	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
-	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0},
+	{"name": "Notice Board", "at": NOTICE_BOARD, "yaw": 0.0, "size": Vector3(2.7, 2.65, 0.8), "label": 2.9},
+	{"name": "Harbour Road Signpost", "at": Vector2(-716, -668), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-600, -625), "model": "signpost_town", "turn": PI},
+	{"name": "East Road Signpost", "at": Vector2(TOWN_HALF + 16, 7), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(200, 14), "model": "signpost_wild", "turn": PI * 0.5},
+	{"name": "North Road Signpost", "at": Vector2(7, TOWN_HALF + 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(14, 200), "model": "signpost_weathered", "turn": 0.0},
+	{"name": "West Track Signpost", "at": Vector2(-TOWN_HALF - 16, -6), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-200, -12), "model": "signpost_wild", "turn": 0.0},
+	{"name": "South Road Signpost", "at": Vector2(-7, -TOWN_HALF - 16), "yaw": 0.0, "size": SIGNPOST_BOX, "label": 3.0,
+		"toward": Vector2(-14, -200), "model": "signpost_weathered", "turn": PI * 0.5},
 ]
 
 # How many times a basin's corners are cut into a curve.

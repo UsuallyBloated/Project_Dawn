@@ -4,7 +4,11 @@ const _OptionsScreenScene   := preload("res://scenes/options_screen.tscn")
 const _CraftingWindowScene  := preload("res://scenes/crafting_window.tscn")
 const _VendorWindowScene    := preload("res://scenes/vendor_window.tscn")
 const _BankWindowScene      := preload("res://scenes/bank_window.tscn")
-const _HudDeathScreen       := preload("res://scripts/hud_death_screen.gd")
+const _HudDeathScreenScene  := preload("res://scenes/hud_death_screen.tscn")
+const _HudNoticesScene      := preload("res://scenes/hud_notices.tscn")
+const _HudClockScene        := preload("res://scenes/hud_clock.tscn")
+const _QuestionWindowScene  := preload("res://scenes/question_window.tscn")
+const _ModalPromptScene     := preload("res://scenes/modal_prompt.tscn")
 const _HudDisconnectNoticeScene := preload("res://scenes/hud_disconnect_notice.tscn")
 const _HudCastBarScene      := preload("res://scenes/hud_cast_bar.tscn")
 const _HudBreathBarScene    := preload("res://scenes/hud_breath_bar.tscn")
@@ -12,11 +16,28 @@ const _HudBuffBarScene      := preload("res://scenes/hud_buff_bar.tscn")
 const _HudDebuffBarScene    := preload("res://scenes/hud_debuff_bar.tscn")
 const _HudPetPanelScene     := preload("res://scenes/hud_pet_panel.tscn")
 const _HudHungerPanelScene  := preload("res://scenes/hud_hunger_panel.tscn")
-# The hunger window sits this far below the player's information bar.
-const HUNGER_PANEL_GAP := 4.0
-# The GM flight line ("Flying N m/s") at the top centre while a flight lasts.
-const FLIGHT_LABEL_TOP := 8.0
-const FLIGHT_LABEL_COLOR := Color(0.55, 0.80, 1.0)
+# The gap between the HUD's standing pieces at their default spots.
+const HUD_PIECE_GAP := 6.0
+# What the notices above the hotbar say (HudNotices), and the mark each wears.
+const NOTICE_RESTING := "Resting"
+const NOTICE_CAMP := "Making camp: %d"
+const NOTICE_FLYING := "Flying %d m/s"
+const NOTICE_HELM := "At the helm of the %s"
+const NOTICE_ABOARD := "Aboard the %s"
+const NOTICE_ENCUMBERED := "Encumbered  %.1f / %.1f"
+const NOTICE_OVERLOADED := "Overloaded  %.1f / %.1f"
+const MARK_RESTING := "sitting"
+const MARK_CAMP := "camping"
+const MARK_FLYING := "flying"
+const MARK_AFLOAT := "swimming"
+const MARK_ENCUMBERED := "encumbered"
+const MARK_OVERLOADED := "overloaded"
+# The resurrection offer's window.
+const RES_TITLE := "Resurrection"
+const RES_OFFER := "%s offers to resurrect you."
+const RES_NOTE := "Accept to be brought to your corpse and given back %d%% of the experience that death cost."
+const RES_YES := "Accept"
+const RES_NO := "Decline"
 const _HudGroupPanelScene   := preload("res://scenes/hud_group_panel.tscn")
 const _HudChatCommands      := preload("res://scripts/hud_chat_commands.gd")
 const _TrackWindowScene     := preload("res://scenes/track_window.tscn")
@@ -25,64 +46,50 @@ const _QuestJournalScene    := preload("res://scenes/quest_journal.tscn")
 const _DialogueWindowScene  := preload("res://scenes/dialogue_window.tscn")
 const _InspectWindowScene   := preload("res://scenes/inspect_window.tscn")
 const _TradeWindowScene     := preload("res://scenes/trade_window.tscn")
-const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
+const _ChatSettingsScene    := preload("res://scenes/chat_settings_window.tscn")
+const _SocialWindowScene    := preload("res://scenes/social_window.tscn")
+const _DebugConsoleScene    := preload("res://scenes/debug_console.tscn")
 
-@onready var health_bar: ProgressBar = $Panel/VBoxContainer/HPRow/HealthBar
-@onready var stamina_bar: ProgressBar = $Panel/VBoxContainer/STARow/StaminaBar
-@onready var mana_bar: ProgressBar = $Panel/VBoxContainer/MPRow/ManaBar
+@onready var health_bar: ProgressBar = $Panel/Frame/Bars/HealthBar
+@onready var stamina_bar: ProgressBar = $Panel/Frame/Bars/StaminaBar
+@onready var mana_bar: ProgressBar = $Panel/Frame/Bars/ManaBar
 @onready var character_window: Panel = $CharacterWindow
-@onready var inventory_window: Panel = $InventoryWindow
-@onready var paperdoll_window: Panel = $PaperdollWindow
 @onready var target_frame: Panel = $TargetFrame
-@onready var target_name_label: Label = $TargetFrame/VBox/NameLabel
-@onready var target_level_label: Label = $TargetFrame/VBox/LevelLabel
+@onready var target_name_label: Label = $TargetFrame/Frame/Header/NameLabel
+@onready var target_level_label: Label = $TargetFrame/Frame/Header/LevelLabel
 # Distance to the target, refreshed every frame while the frame is shown. Added
 # 2026-10-06 as a testing aid (standing at an exact range from a mob); may stay.
-@onready var target_distance_label: Label = $TargetFrame/VBox/DistanceLabel
-@onready var target_hp_bar: ProgressBar = $TargetFrame/VBox/HPBar
-@onready var target_mp_bar: ProgressBar = $TargetFrame/VBox/MPBar
-@onready var target_st_bar: ProgressBar = $TargetFrame/VBox/StaminaBar
-@onready var target_cast_bar: ProgressBar = $TargetFrame/VBox/CastBar
-@onready var target_cast_label: Label = $TargetFrame/VBox/CastLabel
-@onready var target_buffs_label: Label = $TargetFrame/VBox/BuffsLabel
+@onready var target_distance_label: Label = $TargetFrame/Frame/Info/DistanceLabel
+@onready var target_hp_bar: ProgressBar = $TargetFrame/Frame/Bars/HPBar
+@onready var target_mp_bar: ProgressBar = $TargetFrame/Frame/Bars/MPBar
+@onready var target_st_bar: ProgressBar = $TargetFrame/Frame/Bars/StaminaBar
+@onready var target_cast_bar: ProgressBar = $TargetFrame/Frame/Cast/CastBar
+@onready var target_cast_label: Label = $TargetFrame/Frame/Cast/CastLabel
+@onready var _target_content: VBoxContainer = $TargetFrame/Frame
+@onready var _target_cast_row: HBoxContainer = $TargetFrame/Frame/Cast
+@onready var _target_foot_row: HBoxContainer = $TargetFrame/Frame/Info
+@onready var _target_buff_icons: HFlowContainer = $TargetFrame/Frame/Buffs
 
-var _clock_label: Label = null
-var _state_label: Label = null
-var _encumbrance_label: Label = null
-# Camp slice B — /camp countdown overlay. Driven by Net.world_camp_update; ticks
-# locally in _process while _camp_active. The server owns the real timer + logout.
-var _camp_label: Label = null
-# Slice 3 — resurrection offer prompt (Accept/Decline). Shown by
-# Net.world_resurrect_offer; the corpse_id is sent back on the response.
-var _res_prompt: Panel = null
-var _res_label: Label = null
+# The lines that say what state the player is in (flying, over-laden,
+# resting, making camp), stacked above the hotbar.
+var _notices: HudNotices = null
+# The resurrection offer (Accept / Decline), shown by
+# Net.world_resurrect_offer; the corpse's id goes back with the answer.
+var _res_prompt: QuestionWindow = null
 var _res_corpse_id: int = -1
+# The /camp countdown. Driven by Net.world_camp_update; ticks locally in
+# _process while _camp_active. The server owns the real timer and the logout.
 var _camp_active: bool = false
 var _camp_seconds_left: float = 0.0
 var _hp_label: Label = null
 var _mp_label: Label = null
 var _sta_label: Label = null
 var _xp_bar: ProgressBar = null
-var _xp_label: Label = null
-@onready var _player_name_label: Label = $Panel/VBoxContainer/PlayerNameLabel
+@onready var _player_name_label: Label = $Panel/Frame/Header/PlayerNameLabel
+@onready var _player_level_label: Label = $Panel/Frame/Header/LevelLabel
 
 var _window_stack: Array = []
 var _tracked_target = null
-# Target-frame buff icon row (small versions of the main buff-bar panels),
-# created lazily under the BuffsLabel's parent and rebuilt on each refresh.
-var _target_buff_icons: HFlowContainer = null
-# Buff-name → border color, matching the main buff bar's per-type colors
-# (gold stat / blue clarity / yellow haste / green speed / orange shield).
-# Unknown names (HoTs etc.) fall back to a green default.
-const _TARGET_BUFF_COLORS := {
-	"Bless": Color(0.95, 0.80, 0.35), "Valor": Color(0.95, 0.80, 0.35),
-	"Brilliance": Color(0.95, 0.80, 0.35), "Strength": Color(0.95, 0.80, 0.35),
-	"Spirit of the Bear": Color(0.95, 0.80, 0.35), "Gift of Insight": Color(0.95, 0.80, 0.35),
-	"Clarity": Color(0.30, 0.50, 1.00), "Breeze": Color(0.30, 0.50, 1.00),
-	"Haste": Color(0.95, 0.85, 0.10),
-	"Spirit of Wolf": Color(0.40, 0.85, 0.40),
-	"Thorns": Color(0.85, 0.40, 0.20), "Spellshield": Color(0.85, 0.40, 0.20),
-}
 var _player: Node3D = null
 var _options_screen: Panel = null
 var _crafting_window: Panel = null
@@ -93,9 +100,8 @@ var _group_panel = null
 var _pet_panel = null
 var _chat_commands = null
 var _hunger_panel: Control = null
-# GM flight: the line at the top of the screen while it lasts, so the state
-# is never a guess. Built on the first takeoff.
-var _flight_label: Label = null
+var _buff_bar: Control = null
+var _debuff_bar: Control = null
 var _track_window: TrackWindow = null
 var _spell_book: Panel = null
 var _quest_journal: Panel = null
@@ -107,7 +113,8 @@ var _target_hp_label: Label = null
 var _target_mp_label: Label = null
 var _target_st_label: Label = null
 
-var _tot_frame: DraggablePanel = null
+# The target's own target: a row at the foot of the target frame.
+var _tot_frame: Control = null
 var _tot_name_label: Label = null
 var _tot_hp_bar: ProgressBar = null
 var _tot_hp_label: Label = null
@@ -131,31 +138,33 @@ func _ready() -> void:
 	# the world takes the player's saved UI scale back the moment it is on
 	# screen (GameSettings.GAME_UI_SCALE times the options slider).
 	GameSettings.apply_ui_scale()
-	_style_panel()
-	_hp_label  = UITheme.style_bar(health_bar,  UITheme.C_BAR_HP)
-	_sta_label = UITheme.style_bar(stamina_bar, UITheme.C_BAR_STAMINA)
-	_mp_label  = UITheme.style_bar(mana_bar,    UITheme.C_BAR_MANA)
-	$Panel/VBoxContainer/HPRow/HPLabel.add_theme_color_override("font_color",  Color(0.95, 0.45, 0.45))
-	$Panel/VBoxContainer/MPRow/MPLabel.add_theme_color_override("font_color",  Color(0.45, 0.60, 1.00))
-	$Panel/VBoxContainer/STARow/STALabel.add_theme_color_override("font_color", Color(1.00, 0.92, 0.35))
+	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
+	# The player frame: the bars in the kit's look, each value in its own
+	# column to the right of its bar.
+	UITheme.style_bar(health_bar, UITheme.C_BAR_HP, false)
+	UITheme.style_bar(stamina_bar, UITheme.C_BAR_STAMINA, false)
+	UITheme.style_bar(mana_bar, UITheme.C_BAR_MANA, false)
+	_hp_label = $Panel/Frame/Bars/HPValue
+	_mp_label = $Panel/Frame/Bars/MPValue
+	_sta_label = $Panel/Frame/Bars/STAValue
 
-	_target_hp_label = UITheme.style_bar(target_hp_bar, UITheme.C_BAR_HP)
-	_target_mp_label = UITheme.style_bar(target_mp_bar, UITheme.C_BAR_MANA)
-	_target_st_label = UITheme.style_bar(target_st_bar, UITheme.C_BAR_STAMINA)
+	# The target frame: the same rows as the player frame (caption, bar,
+	# value), only the rows the target has; it grows and shrinks to fit.
+	UITheme.style_bar(target_hp_bar, UITheme.C_BAR_HP, false)
+	UITheme.style_bar(target_mp_bar, UITheme.C_BAR_MANA, false)
+	UITheme.style_bar(target_st_bar, UITheme.C_BAR_STAMINA, false)
+	_target_hp_label = $TargetFrame/Frame/Bars/HPValue
+	_target_mp_label = $TargetFrame/Frame/Bars/MPValue
+	_target_st_label = $TargetFrame/Frame/Bars/STAValue
+	_target_content.minimum_size_changed.connect(_fit_target_frame)
+	_fit_target_frame()
 	# Cast bar uses XP color (warm gold). Distinct enough from the mana
 	# blue and stamina yellow that the player can tell at a glance.
 	UITheme.style_bar(target_cast_bar, UITheme.C_BAR_XP, false)
-	target_mp_bar.visible = false
-	target_st_bar.visible = false
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
-	target_buffs_label.visible = false
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		_target_buff_icons.visible = false
-	if _target_mp_label:
-		_target_mp_label.visible = false
-	if _target_st_label:
-		_target_st_label.visible = false
+	_show_target_row(target_mp_bar, false)
+	_show_target_row(target_st_bar, false)
+	_target_cast_row.visible = false
+	_target_buff_icons.visible = false
 
 	PlayerStats.hp_changed.connect(_on_hp_changed)
 	PlayerStats.mp_changed.connect(_on_mp_changed)
@@ -174,20 +183,20 @@ func _ready() -> void:
 	_mp_label.text  = "%d / %d" % [int(PlayerStats.mp),      int(PlayerStats.max_mp)]
 	_sta_label.text = "%d / %d" % [int(PlayerStats.stamina), int(PlayerStats.max_stamina)]
 
-	for w in [character_window, inventory_window, paperdoll_window]:
-		_watch_window(w)
+	_watch_window(character_window)
 
 	_build_xp_bar()
 	_refresh_player_name_label()
 	PlayerStats.character_applied.connect(_refresh_player_name_label)
+	# The rune follows the UI colour: retaken whenever the theme changes.
+	var rune: TextureRect = $Panel/Frame/Header/Rune
+	rune.texture = UITheme.kit_texture("rune")
+	rune.theme_changed.connect(func() -> void: rune.texture = UITheme.kit_texture("rune"))
+	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_player_name_label())
 	_build_portrait()
 	_refresh_portrait()
 	PlayerStats.character_applied.connect(_refresh_portrait)
-	_build_clock()
-	_build_state_label()
-	_build_encumbrance_indicator()
-	_build_camp_indicator()
-	_build_res_prompt()
+	_build_notices()
 	_build_options_screen()
 	_build_crafting_window()
 	_build_vendor_window()
@@ -195,11 +204,31 @@ func _ready() -> void:
 	_build_components()
 	_connect_player_state()
 
-func _build_components() -> void:
-	var death_screen := _HudDeathScreen.new()
-	add_child(death_screen)
+# The layers of the two pieces that cover the whole UI: over the HUD, hotbar
+# and chat (1), the loot windows (Loot, 5) and the GM's Test Panel (10), and
+# under what the mouse carries (the held item and a carried skill, 100),
+# which a question about the held item must not hide.
+const MODAL_LAYER := 50
+const NOTICE_LAYER := 60
 
-	add_child(_HudDisconnectNoticeScene.instantiate())
+func _add_above_everything(piece: Control, layer_index: int) -> void:
+	var holder := CanvasLayer.new()
+	holder.layer = layer_index
+	holder.name = "%sLayer" % piece.name
+	add_child(holder)
+	holder.add_child(piece)
+
+func _build_components() -> void:
+	# The death view is a layer of its own under every other 2D piece.
+	add_child(_HudDeathScreenScene.instantiate())
+
+	# The disconnect notice, and the one question that must be answered first
+	# (drop, destroy; whoever asks finds it by its group). Each covers the
+	# whole UI, so each has a layer of its own above every other one: a loot
+	# window open on its own layer used to lie over the question.
+	_add_above_everything(_HudDisconnectNoticeScene.instantiate(), NOTICE_LAYER)
+	_add_above_everything(_ModalPromptScene.instantiate(), MODAL_LAYER)
+	_build_res_prompt()
 
 	var cast_bar := _HudCastBarScene.instantiate()
 	add_child(cast_bar)
@@ -207,11 +236,11 @@ func _build_components() -> void:
 	# The air left under water, under the cast bar; hidden while full.
 	add_child(_HudBreathBarScene.instantiate())
 
-	var buff_bar := _HudBuffBarScene.instantiate()
-	add_child(buff_bar)
+	_buff_bar = _HudBuffBarScene.instantiate()
+	add_child(_buff_bar)
 
-	var debuff_bar := _HudDebuffBarScene.instantiate()
-	add_child(debuff_bar)
+	_debuff_bar = _HudDebuffBarScene.instantiate()
+	add_child(_debuff_bar)
 
 	_group_panel = _HudGroupPanelScene.instantiate()
 	add_child(_group_panel)
@@ -220,11 +249,11 @@ func _build_components() -> void:
 	add_child(_pet_panel)
 
 	# The hunger window (food design section 8), by default directly below
-	# the player's information bar and as wide as it. Placed deferred, once
-	# the bar's containers have their final size (the XP row grows it).
+	# the player frame and as wide as it.
 	_hunger_panel = _HudHungerPanelScene.instantiate()
 	add_child(_hunger_panel)
-	_place_hunger_panel.call_deferred()
+	# Placed deferred, once the player frame's containers have their size.
+	_place_hud_pieces.call_deferred()
 
 	_track_window = _TrackWindowScene.instantiate()
 	add_child(_track_window)
@@ -252,14 +281,30 @@ func _build_components() -> void:
 	add_child(_trade_window)
 	_watch_window(_trade_window)
 
+	# A chat window's settings (its right-click menu's "Settings..."). The
+	# chat windows live in ChatWindowManager's own layer; their settings are
+	# a HUD window like any other, and Apply goes back to the manager.
+	var chat_settings: ChatSettingsWindow = _ChatSettingsScene.instantiate()
+	add_child(chat_settings)
+	_watch_window(chat_settings)
+	chat_settings.set_filter_groups(ChatWindowManager.FILTER_GROUPS)
+	chat_settings.applied.connect(ChatWindowManager.apply_settings)
+	ChatWindowManager.settings_requested.connect(chat_settings.open_for)
+	ChatWindowManager.window_deleted.connect(chat_settings.close_if_for)
+
+	# The socials (macros); the hotbar finds the window by its group.
+	var socials: SocialWindow = _SocialWindowScene.instantiate()
+	add_child(socials)
+	_watch_window(socials)
+
 	# In-game DebugLog tail. Independent of the user-data debug.log
 	# file (which gets corrupted when two clients share the same
 	# Godot user dir), so this stays useful in multi-client testing.
-	# Built in code (no .tscn) so the preload doesn't fail on first
-	# touch before Godot has imported the scene file. Toggle with F2
-	# (see _unhandled_input).
-	_debug_console = _DebugConsoleScript.new()
+	# The backtick key and /console show and hide it (see
+	# _unhandled_input); Escape closes it as it closes any window.
+	_debug_console = _DebugConsoleScene.instantiate()
 	add_child(_debug_console)
+	_watch_window(_debug_console)
 
 	# The chat line's commands (hud_chat_commands.gd): it answers every
 	# submitted line itself and is handed the HUD pieces a command needs.
@@ -272,94 +317,65 @@ func _build_components() -> void:
 	_group_panel.layout_changed.connect(_reposition_pet_panel)
 	_reposition_pet_panel()
 
-func _place_hunger_panel() -> void:
+# The HUD's standing pieces at their default spots, where none lies on
+# another: down the left edge the player frame, the hunger plate, the group
+# and the pet; to the player frame's right the buffs, and under them what is
+# holding the player back. Each is the player's to drag from there.
+# tools/check_window_fit.gd holds the no-overlap rule.
+func _place_hud_pieces() -> void:
 	var info: Control = $Panel
-	_hunger_panel.position = Vector2(info.position.x, info.position.y + info.size.y + HUNGER_PANEL_GAP)
+	var left := info.position.x
+	_hunger_panel.position = Vector2(left, info.position.y + info.size.y + HUD_PIECE_GAP)
 	_hunger_panel.size.x = info.size.x
+	_group_panel.position = Vector2(left, _hunger_panel.position.y + _hunger_panel.size.y + HUD_PIECE_GAP)
+	_pet_panel.position.x = left
+	_reposition_pet_panel()
+	_buff_bar.position = Vector2(left + info.size.x + HUD_PIECE_GAP, info.position.y)
+	_debuff_bar.position = _buff_bar.position + Vector2(0.0, BuffIcon.ROW_HEIGHT + HUD_PIECE_GAP)
 
+# The pet's plate keeps under the group's as the group grows and shrinks,
+# until the player drags it somewhere of their own: from then it stays where
+# it was put (it used to jump back under the group at every change to it).
 func _reposition_pet_panel() -> void:
-	if _pet_panel == null or _group_panel == null:
+	if _pet_panel == null or _group_panel == null or _pet_panel.moved_by_player():
 		return
-	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + 8.0
+	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + HUD_PIECE_GAP
 
 func _build_tot_frame() -> void:
-	var tot := DraggablePanel.new()
-	_tot_frame = tot
+	_tot_frame = $TargetFrame/Frame/Info/ToT
 	_tot_frame.visible = false
+	_tot_name_label = $TargetFrame/Frame/Info/ToT/NameLabel
+	_tot_hp_bar = $TargetFrame/Frame/Info/ToT/HPBar
+	UITheme.style_bar(_tot_hp_bar, UITheme.C_BAR_HP, false)
 
-	add_child(_tot_frame)
-	var vp := get_viewport().get_visible_rect().size
-	_tot_frame.setup(Vector2(vp.x - 154.0, 4.0), Vector2(150.0, 34.0), Vector2(100.0, 28.0))
-	tot.apply_style(Color(0.06, 0.05, 0.04, 0.88))
+# Shows or hides one bar of the target frame with its caption and its value
+# (the grid's three cells of that row), so a row never shows in part.
+func _show_target_row(bar: ProgressBar, shown: bool) -> void:
+	var grid := bar.get_parent()
+	for i in [bar.get_index() - 1, bar.get_index(), bar.get_index() + 1]:
+		(grid.get_child(i) as Control).visible = shown
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 1)
-	vbox.offset_left = 4; vbox.offset_top = 2
-	vbox.offset_right = -4; vbox.offset_bottom = -2
-	_tot_frame.add_child(vbox)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 2)
-	vbox.add_child(name_row)
-
-	var arrow := Label.new()
-	arrow.text = "▶"
-	arrow.add_theme_font_size_override("font_size", 8)
-	arrow.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
-	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_row.add_child(arrow)
-
-	_tot_name_label = Label.new()
-	_tot_name_label.add_theme_font_size_override("font_size", 10)
-	_tot_name_label.theme_type_variation = &"TitleLabel"
-	_tot_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tot_name_label.clip_text = true
-	name_row.add_child(_tot_name_label)
-
-	_tot_hp_bar = ProgressBar.new()
-	_tot_hp_bar.custom_minimum_size = Vector2(0, 6)
-	_tot_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tot_hp_bar.show_percentage = false
-	_tot_hp_label = UITheme.style_bar(_tot_hp_bar, UITheme.C_BAR_HP)
-	vbox.add_child(_tot_hp_bar)
+# The target frame is as tall as what it shows: one bar for a creature, three
+# and a cast bar for a player, none for a merchant.
+func _fit_target_frame() -> void:
+	var wanted: float = _target_content.get_combined_minimum_size().y + _target_content.offset_top * 2.0
+	if not is_equal_approx(target_frame.size.y, wanted):
+		target_frame.size.y = wanted
 
 # ── XP bar ────────────────────────────────────────────────────────────────────
 
+# The bar alone: experience is never shown as a number (CombatLog has the rule).
 func _build_xp_bar() -> void:
-	$Panel.offset_top -= 22.0
-	var vbox: VBoxContainer = $Panel/VBoxContainer
-
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 6)
-	vbox.add_child(row)
-
-	var lbl := Label.new()
-	lbl.text = "XP"
-	lbl.custom_minimum_size = Vector2(32, 0)
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", Color(0.45, 0.75, 1.00))
-	row.add_child(lbl)
-
-	_xp_bar = ProgressBar.new()
-	_xp_bar.custom_minimum_size = Vector2(0, 18)
-	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_xp_bar = $Panel/Frame/XPRow/XPBar
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = PlayerStats.xp_to_next
 	_xp_bar.value = PlayerStats.xp
-	_xp_bar.show_percentage = false
-	_xp_label = UITheme.style_bar(_xp_bar, Color(0.20, 0.55, 1.00))
-	row.add_child(_xp_bar)
-
-	_xp_label.text = "%d / %d" % [PlayerStats.xp, PlayerStats.xp_to_next]
+	UITheme.style_bar(_xp_bar, UITheme.C_BAR_XP, false)
 	PlayerStats.xp_changed.connect(_on_xp_changed)
 
 func _on_xp_changed(current_xp: int, xp_to_next: int) -> void:
 	_xp_bar.max_value = xp_to_next
 	_xp_bar.value = current_xp
-	_xp_label.text = "%d / %d" % [current_xp, xp_to_next]
 
 # ── Player name label ─────────────────────────────────────────────────────────
 
@@ -368,6 +384,7 @@ func _refresh_player_name_label() -> void:
 		return
 	var nm := PlayerStats.player_name
 	_player_name_label.text = nm if nm != "" else "Adventurer"
+	_player_level_label.text = "Level %d" % PlayerStats.level
 
 # ── Player portrait ───────────────────────────────────────────────────────────
 
@@ -456,170 +473,79 @@ func _build_bank_window() -> void:
 	BankerManager.banker_opened.connect(func(bname: String) -> void:
 		(_bank_window as Node).call("open_for", bname))
 
-# ── Clock ─────────────────────────────────────────────────────────────────────
+# ── Notices, the clock and the resurrection offer ─────────────────────────────
 
-func _build_clock() -> void:
-	_clock_label = Label.new()
-	_clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_clock_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_clock_label.position = Vector2(-108.0, 8.0)
-	_clock_label.size = Vector2(100.0, 24.0)
-	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock_label.add_theme_color_override("font_color", Color(0.90, 0.84, 0.58))
-	_clock_label.add_theme_font_size_override("font_size", 14)
-	_clock_label.text = TimeOfDay.get_time_string()
-	add_child(_clock_label)
-
-# ── State label & command input ───────────────────────────────────────────────
-
-func _build_state_label() -> void:
-	_state_label = Label.new()
-	_state_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_state_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_state_label.position = Vector2(-100.0, -160.0)
-	_state_label.size = Vector2(200.0, 24.0)
-	_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_state_label.add_theme_color_override("font_color", Color(0.75, 0.90, 1.0))
-	_state_label.add_theme_font_size_override("font_size", 13)
-	_state_label.visible = false
-	add_child(_state_label)
-
-# Weight warning tucked under the stat panel — appears only while over
-# capacity, so the player knows why they're slow without opening the
-# character window. Yellow = encumbered (slowed), red = overloaded
-# (≥ 2× capacity, stamina regen stopped).
-func _build_encumbrance_indicator() -> void:
-	_encumbrance_label = Label.new()
-	var panel: Panel = $Panel
-	_encumbrance_label.position = panel.position + Vector2(4.0, panel.size.y + 2.0)
-	_encumbrance_label.add_theme_font_size_override("font_size", 11)
-	_encumbrance_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_encumbrance_label.add_theme_constant_override("outline_size", 3)
-	_encumbrance_label.visible = false
-	add_child(_encumbrance_label)
+# The clock at the top right and the stack of notices above the hotbar. Both
+# are plates that take no clicks; this script only tells the stack what is
+# true.
+func _build_notices() -> void:
+	add_child(_HudClockScene.instantiate())
+	_notices = _HudNoticesScene.instantiate()
+	add_child(_notices)
 	Encumbrance.encumbrance_changed.connect(_on_encumbrance_changed)
 	_on_encumbrance_changed(Encumbrance.total_weight, Encumbrance.capacity)
-
-func _on_encumbrance_changed(weight: float, capacity: float) -> void:
-	if weight <= capacity:
-		_encumbrance_label.visible = false
-		return
-	var overloaded := weight >= capacity * Encumbrance.OVERLOADED_RATIO
-	_encumbrance_label.text = "%s  %.1f / %.1f" % \
-		["Overloaded!" if overloaded else "Encumbered", weight, capacity]
-	_encumbrance_label.add_theme_color_override("font_color",
-		UITheme.C_OVERLOADED if overloaded else UITheme.C_ENCUMBERED)
-	_encumbrance_label.visible = true
-
-# Camp slice B — the /camp countdown overlay, just above the sit "state" label.
-# Server-driven: shown/hidden by Net.world_camp_update, ticked locally in
-# _process. Amber to read as "leaving the world", outlined for legibility.
-func _build_camp_indicator() -> void:
-	_camp_label = Label.new()
-	_camp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_camp_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_camp_label.position = Vector2(-100.0, -190.0)
-	_camp_label.size = Vector2(200.0, 24.0)
-	_camp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_camp_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
-	_camp_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_camp_label.add_theme_constant_override("outline_size", 3)
-	_camp_label.add_theme_font_size_override("font_size", 14)
-	_camp_label.visible = false
-	add_child(_camp_label)
 	Net.world_camp_update.connect(_on_world_camp_update)
 	# Any disconnect (camp completion, a kick, a transport drop / linkdead) must
-	# clear the overlay so a stale "Making camp..." can't linger on a dead
-	# session — the server doesn't send a CampUpdate(false) for those paths.
+	# clear the countdown so a stale "Making camp" can't linger on a dead
+	# session: the server sends no CampUpdate(false) for those paths.
 	Net.app_disconnected.connect(_on_camp_disconnected)
 
-func _on_world_camp_update(remaining_secs: int, active: bool) -> void:
-	if _camp_label == null:
+# The weight warning: shown only while over capacity, so the player knows why
+# they are slow without opening the character window. Yellow is encumbered
+# (slowed), red is overloaded (twice capacity or more: stamina regen stopped).
+func _on_encumbrance_changed(weight: float, capacity: float) -> void:
+	if weight <= capacity:
+		_notices.hide_notice(HudNotices.WEIGHT)
 		return
+	var overloaded := weight >= capacity * Encumbrance.OVERLOADED_RATIO
+	_notices.show_notice(HudNotices.WEIGHT,
+		MARK_OVERLOADED if overloaded else MARK_ENCUMBERED,
+		(NOTICE_OVERLOADED if overloaded else NOTICE_ENCUMBERED) % [weight, capacity],
+		UITheme.C_OVERLOADED if overloaded else UITheme.C_ENCUMBERED)
+
+# The /camp countdown. Server-driven: shown and hidden by
+# Net.world_camp_update, ticked locally in _process.
+func _on_world_camp_update(remaining_secs: int, active: bool) -> void:
 	_camp_active = active
 	if active:
 		_camp_seconds_left = float(remaining_secs)
-		_camp_label.text = _camp_text(_camp_seconds_left)
-		_camp_label.visible = true
+		_show_camp_notice()
 	else:
-		_camp_label.visible = false
+		_notices.hide_notice(HudNotices.CAMP)
 
 func _on_camp_disconnected(_reason: String) -> void:
 	_camp_active = false
-	if _camp_label != null:
-		_camp_label.visible = false
+	_notices.hide_notice(HudNotices.CAMP)
 
-# Slice 3 — resurrection offer prompt. A Cleric/Paladin cast a res on your corpse;
-# Accept to be summoned to it + refunded a % of the experience that death cost.
+func _show_camp_notice() -> void:
+	_notices.show_notice(HudNotices.CAMP, MARK_CAMP, NOTICE_CAMP % int(ceil(_camp_seconds_left)))
+
+# A Cleric or a Paladin cast a resurrection on your corpse: accept to be
+# summoned to it with a share of the experience that death cost. An ordinary
+# window, not a modal one: the offer waits while the player reads the chat or
+# finishes what they were doing, and Escape does not answer it.
 func _build_res_prompt() -> void:
-	_res_prompt = Panel.new()
-	_res_prompt.set_anchors_preset(Control.PRESET_CENTER)
-	_res_prompt.custom_minimum_size = Vector2(380.0, 96.0)
-	_res_prompt.position = Vector2(-190.0, -130.0)
-	_res_prompt.visible = false
+	_res_prompt = _QuestionWindowScene.instantiate()
 	add_child(_res_prompt)
-
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 12
-	vbox.offset_top = 10
-	vbox.offset_right = -12
-	vbox.offset_bottom = -10
-	vbox.add_theme_constant_override("separation", 8)
-	_res_prompt.add_child(vbox)
-
-	_res_label = Label.new()
-	_res_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_res_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_res_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(_res_label)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	vbox.add_child(row)
-
-	var accept := Button.new()
-	accept.text = "Accept"
-	accept.pressed.connect(_on_res_accept_pressed)
-	row.add_child(accept)
-
-	var decline := Button.new()
-	decline.text = "Decline"
-	decline.pressed.connect(_on_res_decline_pressed)
-	row.add_child(decline)
-
 	Net.world_resurrect_offer.connect(_on_world_resurrect_offer)
-	# Hide the prompt if its corpse despawns (looted clean or decayed) before we
-	# answer, so a stale Accept can't click into a server-side no-op.
+	# The offer goes if its corpse does (looted clean or decayed) before it
+	# is answered, so a stale Accept can't click into a server-side no-op.
 	Net.world_entity_despawn.connect(_on_res_corpse_despawn)
 
 func _on_res_corpse_despawn(id: int) -> void:
 	if id == _res_corpse_id:
-		_hide_res_prompt()
+		_res_corpse_id = -1
+		_res_prompt.withdraw()
 
 func _on_world_resurrect_offer(corpse_id: int, caster_name: String, xp_percent: int) -> void:
-	if _res_prompt == null:
-		return
 	_res_corpse_id = corpse_id
-	_res_label.text = "%s offers to resurrect you.\nReturn %d%% of the experience that death cost?" % [caster_name, xp_percent]
-	_res_prompt.visible = true
-	_res_prompt.move_to_front()   # above any window a click has raised since
+	_res_prompt.ask(RES_TITLE, RES_OFFER % caster_name, RES_YES, RES_NO,
+		_answer_res_offer.bind(true), _answer_res_offer.bind(false), RES_NOTE % xp_percent)
 
-func _on_res_accept_pressed() -> void:
+func _answer_res_offer(accept: bool) -> void:
 	if _res_corpse_id >= 0:
-		Net.send_resurrect_accept(_res_corpse_id, true)
-	_hide_res_prompt()
-
-func _on_res_decline_pressed() -> void:
-	if _res_corpse_id >= 0:
-		Net.send_resurrect_accept(_res_corpse_id, false)
-	_hide_res_prompt()
-
-func _hide_res_prompt() -> void:
+		Net.send_resurrect_accept(_res_corpse_id, accept)
 	_res_corpse_id = -1
-	if _res_prompt != null:
-		_res_prompt.visible = false
 
 # Camp slice B — the countdown elapsed: log out cleanly, exactly like the Options
 # "Quit Game" button (Net.leave_session -> quit; the server saves). The server's
@@ -629,13 +555,9 @@ func _hide_res_prompt() -> void:
 # state as Quit Game (the player relaunches to relog).
 func _complete_camp() -> void:
 	_camp_active = false
-	if _camp_label != null:
-		_camp_label.visible = false
+	_notices.hide_notice(HudNotices.CAMP)
 	Net.leave_session()
 	get_tree().quit()
-
-func _camp_text(seconds_left: float) -> String:
-	return "Making camp... %d" % int(ceil(seconds_left))
 
 func _connect_player_state() -> void:
 	var players := get_tree().get_nodes_in_group("player")
@@ -653,46 +575,33 @@ func _connect_player_state() -> void:
 	if _player.has_signal("aboard_changed"):
 		_player.aboard_changed.connect(_on_aboard_changed)
 
-# The line at the top of the screen for a GM in flight or anyone aboard a
-# vehicle (the two never hold at once).
-func _ensure_flight_label() -> void:
-	if _flight_label != null:
-		return
-	_flight_label = Label.new()
-	_flight_label.name = "FlightLabel"
-	_flight_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_flight_label.offset_top = FLIGHT_LABEL_TOP
-	_flight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_flight_label.add_theme_color_override("font_color", FLIGHT_LABEL_COLOR)
-	_flight_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_flight_label)
-
+# GM flight says so for as long as it lasts, so the state is never a guess.
 func _on_flight_changed(flying: bool, speed: float) -> void:
-	_ensure_flight_label()
-	_flight_label.text = "Flying %d m/s" % int(round(speed))
-	_flight_label.visible = flying
+	if flying:
+		_notices.show_notice(HudNotices.FLIGHT, MARK_FLYING, NOTICE_FLYING % int(round(speed)))
+	else:
+		_notices.hide_notice(HudNotices.FLIGHT)
 
 # Vehicles (docs/design/vehicles.md): which vehicle the body is aboard, and
 # whether it holds the helm. The body's own state, which follows the server's.
+# It takes the flight's plate: a GM in flight is never aboard anything.
 func _on_aboard_changed(aboard: bool) -> void:
-	_ensure_flight_label()
-	if aboard and is_instance_valid(_player):
-		var vehicle := RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
-		var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
-		_flight_label.text = ("At the helm of the %s" if _player.is_at_helm() else "Aboard the %s") % vehicle_name
-	_flight_label.visible = aboard
+	if not aboard or not is_instance_valid(_player):
+		_notices.hide_notice(HudNotices.FLIGHT)
+		return
+	var vehicle := RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
+	var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
+	var afloat := vehicle != null and VehicleDefinitions.is_boat(vehicle.kind)
+	_notices.show_notice(HudNotices.FLIGHT, MARK_AFLOAT if afloat else MARK_FLYING,
+		(NOTICE_HELM if _player.is_at_helm() else NOTICE_ABOARD) % vehicle_name)
 
 # ── Process ───────────────────────────────────────────────────────────────────
 
 func _process(delta: float) -> void:
-	if _clock_label != null:
-		var t := TimeOfDay.get_time_string()
-		if t != _clock_label.text:
-			_clock_label.text = t
 	# Tick the cast bar for a casting peer target. Reads progress from the
 	# RemotePlayer which tracks elapsed via Time.get_unix_time_from_system
 	# — server messages provide start + duration, not per-frame progress.
-	if target_cast_bar.visible and is_instance_valid(_tracked_target):
+	if _target_cast_row.visible and is_instance_valid(_tracked_target):
 		if _tracked_target.has_method("cast_progress_ratio"):
 			target_cast_bar.value = _tracked_target.cast_progress_ratio()
 	_refresh_target_distance()
@@ -701,17 +610,62 @@ func _process(delta: float) -> void:
 	# on stand/move/damage and fans camp_update(false), handled idempotently);
 	# when the count reaches 0 still seated, the client drives the clean logout
 	# itself (_complete_camp).
-	if _camp_active and _camp_label != null:
+	if _camp_active:
 		if not Combat.is_player_seated_for_camp():
 			_camp_active = false
-			_camp_label.visible = false
+			_notices.hide_notice(HudNotices.CAMP)
 		else:
 			_camp_seconds_left = maxf(_camp_seconds_left - delta, 0.0)
-			_camp_label.text = _camp_text(_camp_seconds_left)
+			_show_camp_notice()
 			if _camp_seconds_left <= 0.0:
 				_complete_camp()
 
 # ── Input ─────────────────────────────────────────────────────────────────────
+
+# The left mouse button, as every press and release passes here before the
+# UI sees it: the two keyboard rules below hang on it.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_left_down = event.pressed
+	if event.pressed:
+		_take_typed_number()
+		# A press on a number box itself, not on its field, is on its arrows.
+		_arrow_box = get_viewport().gui_get_hovered_control() as SpinBox
+		return
+	if _focus_to_drop != null:
+		var control := _focus_to_drop
+		_focus_to_drop = null
+		if is_instance_valid(control) and control.has_focus():
+			# After the click has done its work (the button acts on release).
+			control.release_focus.call_deferred()
+	if _arrow_box != null:
+		# The arrows hand the box's field the focus, as if it were being
+		# typed in, and the body takes no movement keys while a text field
+		# has it: after a press on an arrow the player stood rooted.
+		var field := _arrow_box.get_line_edit() if is_instance_valid(_arrow_box) else null
+		_arrow_box = null
+		if field != null and field.has_focus():
+			field.release_focus.call_deferred()
+
+# A number typed into a box and not entered is taken when anything but the
+# box is pressed. A box takes what was typed only on Enter or when its field
+# is left, and a button that takes no focus leaves the field where it is: the
+# bank's Exchange sent the 100 the box held while it read 5000.
+func _take_typed_number() -> void:
+	var field := get_viewport().gui_get_focus_owner() as LineEdit
+	if field == null or not field.is_editing() or not (field.get_parent() is SpinBox):
+		return
+	var pressed := get_viewport().gui_get_hovered_control()
+	if pressed == field:
+		return
+	# Taken here and now: left to itself the box takes it a frame after its
+	# field is left, which is after a quick click's button has read it.
+	(field.get_parent() as SpinBox).apply()
+	# A press on the box's own arrows steps from the number typed (the box
+	# would step from the one it held before); the field stays with the box.
+	if pressed != field.get_parent():
+		field.release_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -761,12 +715,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				Combat.set_target(null)
 				_show_self_target()
-		elif event.is_action("toggle_character"):
+		# One window holds the character and the inventory; either key opens
+		# and closes it.
+		elif event.is_action("toggle_character") or event.is_action("toggle_inventory"):
 			character_window.visible = !character_window.visible
-		elif event.is_action("toggle_inventory"):
-			inventory_window.visible = !inventory_window.visible
-		elif event.is_action("toggle_paperdoll"):
-			paperdoll_window.visible = !paperdoll_window.visible
 		elif event.is_action("toggle_crafting"):
 			_crafting_window.visible = !_crafting_window.visible
 		elif event.is_action("toggle_spell_book"):
@@ -788,6 +740,67 @@ func _unhandled_input(event: InputEvent) -> void:
 # to the back of its siblings when it opens or is clicked. (They used to be
 # stacked with z_index, which moved only the drawing; the clicks went to the
 # window underneath.)
+# In the world the keyboard is the player's. Two rules keep it so, for every
+# control in the world's viewport, whichever layer or window it is in.
+#
+# Only what is typed in or read holds the keyboard: a text field, or a log
+# whose lines are selected and copied. A button, a tick or a slider takes the
+# focus when it is clicked, and kept it: Space, which is also Jump, then
+# pressed the button again, so the merchant's Buy bought another, the
+# journal's Abandon dropped whichever quest was chosen next, and a trade's
+# Accept accepted an offer the partner had since changed. Such a control lets
+# go as soon as the click that gave it the focus is over (sooner would undo
+# the click: a button gives up a press when it loses the focus).
+#
+# And a text field that is done with lets go too. A field keeps the focus
+# after Enter or Escape ends its editing, and the body takes no movement keys
+# while any text field has it (player.gd), so after a name or a number was
+# typed into a window the player stood rooted, with Enter going back into the
+# field, until they clicked somewhere else. Every text field is watched from
+# the first time it takes the focus; the chat line, which closes itself, is
+# none the worse for it.
+var _fields_watched := {}   # LineEdit instance id -> true
+var _menus_watched := {}    # drop-down instance id -> true
+var _left_down := false
+var _focus_to_drop: Control = null
+var _arrow_box: SpinBox = null   # the number box whose arrow is held down
+
+func _on_gui_focus_changed(control: Control) -> void:
+	if not (control is LineEdit or control is TextEdit or control is RichTextLabel):
+		if control is OptionButton or control is MenuButton:
+			_watch_menu(control)
+		if _left_down or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_focus_to_drop = control
+		else:
+			control.release_focus.call_deferred()
+		return
+	var field := control as LineEdit
+	if field == null or _fields_watched.has(field.get_instance_id()):
+		return
+	_fields_watched[field.get_instance_id()] = true
+	field.editing_toggled.connect(_on_field_editing_toggled.bind(field))
+
+# A drop-down opens its menu on the press, and the menu is a window of its
+# own that takes the mouse's release: it never passes _input here. The button
+# lets go when its menu closes instead. (A colour button opens its picker on
+# the release, so it has let go by then like any button.)
+func _watch_menu(button: Control) -> void:
+	if _menus_watched.has(button.get_instance_id()):
+		return
+	_menus_watched[button.get_instance_id()] = true
+	var menu: PopupMenu = button.call("get_popup")
+	menu.popup_hide.connect(func() -> void:
+		_left_down = false
+		_focus_to_drop = null
+		if is_instance_valid(button) and button.has_focus():
+			button.release_focus.call_deferred())
+
+func _on_field_editing_toggled(editing: bool, field: LineEdit) -> void:
+	# Still holding the focus with its editing over: Enter or Escape. (A field
+	# left by a click or by Tab has already lost it.)
+	if not editing and is_instance_valid(field) and field.has_focus():
+		field.release_focus.call_deferred()
+
 func _watch_window(window: Panel) -> void:
 	window.visibility_changed.connect(_on_window_visibility_changed.bind(window))
 
@@ -806,9 +819,6 @@ func _on_window_visibility_changed(window: Panel) -> void:
 		_window_stack.erase(window)
 
 # ── Styling helpers ───────────────────────────────────────────────────────────
-
-func _style_panel() -> void:
-	$Panel.theme_type_variation = &"WindowPanel"
 
 # ── Stat bar callbacks ────────────────────────────────────────────────────────
 
@@ -865,9 +875,8 @@ func _show_self_target() -> void:
 	target_hp_bar.value = PlayerStats.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(PlayerStats.hp), int(PlayerStats.max_hp)]
-		_target_hp_label.visible = true
 	target_frame.visible = true
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	if not PlayerStats.is_connected("hp_changed", _on_self_target_hp_changed):
 		PlayerStats.hp_changed.connect(_on_self_target_hp_changed)
 	if _tot_frame != null:
@@ -886,14 +895,17 @@ func _refresh_target_distance() -> void:
 		text = "%.1f m" % d
 	if target_distance_label.text != text:
 		target_distance_label.text = text
+	# The foot row holds the distance and the target's own target; with
+	# neither to show (yourself, say) it takes no room.
+	var foot_shown: bool = text != "" or _tot_frame.visible
+	if _target_foot_row.visible != foot_shown:
+		_target_foot_row.visible = foot_shown
 
 func _clear_self_target() -> void:
 	_self_targeted = false
 	if PlayerStats.is_connected("hp_changed", _on_self_target_hp_changed):
 		PlayerStats.hp_changed.disconnect(_on_self_target_hp_changed)
 	target_frame.visible = false
-	if _target_hp_label:
-		_target_hp_label.visible = false
 
 func _on_self_target_hp_changed(current: float, maximum: float) -> void:
 	target_hp_bar.max_value = maximum
@@ -933,22 +945,13 @@ func _on_target_changed(enemy) -> void:
 	_tracked_target = enemy
 	# MP/Stamina/Cast/Buffs are peer-only; hide on every transition and
 	# re-show in the remote-player branch below if applicable.
-	target_mp_bar.visible = false
-	target_st_bar.visible = false
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
-	target_buffs_label.visible = false
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		_target_buff_icons.visible = false
-	if _target_mp_label:
-		_target_mp_label.visible = false
-	if _target_st_label:
-		_target_st_label.visible = false
+	_show_target_row(target_mp_bar, false)
+	_show_target_row(target_st_bar, false)
+	_target_cast_row.visible = false
+	_target_buff_icons.visible = false
 	if enemy == null or not is_instance_valid(enemy):
 		target_frame.visible = false
-		target_hp_bar.visible = true
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, true)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -959,9 +962,7 @@ func _on_target_changed(enemy) -> void:
 		# branch below, which would throw on the missing npc_name field).
 		target_name_label.text = "%s's corpse" % enemy.owner_name
 		target_level_label.text = ""
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -972,9 +973,7 @@ func _on_target_changed(enemy) -> void:
 		var bag_name: String = "%s's corpse" % enemy.creature_name if enemy.creature_name != "" else "Dropped items"
 		target_name_label.text = bag_name
 		target_level_label.text = ""
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -989,12 +988,11 @@ func _on_target_changed(enemy) -> void:
 		var plvl: int = enemy.level if "level" in enemy else 1
 		target_name_label.text = pname
 		target_level_label.text = "Level %d" % plvl
-		target_hp_bar.visible = true
+		_show_target_row(target_hp_bar, true)
 		target_hp_bar.max_value = enemy.max_hp
 		target_hp_bar.value = enemy.hp
 		if _target_hp_label:
 			_target_hp_label.text = "%d / %d" % [int(enemy.hp), int(enemy.max_hp)]
-			_target_hp_label.visible = true
 		if enemy.has_signal("hp_changed"):
 			enemy.hp_changed.connect(_on_target_hp_changed)
 		if enemy.has_signal("died"):
@@ -1004,6 +1002,9 @@ func _on_target_changed(enemy) -> void:
 		if enemy.has_signal("buffs_changed"):
 			enemy.buffs_changed.connect(_on_target_buffs_changed)
 		_refresh_target_buffs_label()
+		# A pet names no target of its own: the row of the last target's
+		# target goes (it stayed, and then showed the player's own health).
+		_refresh_tot()
 		return
 	if not enemy.is_in_group("enemies"):
 		# Friendly NPC target frame. Each NPC type exposes its own name/subtitle
@@ -1023,20 +1024,17 @@ func _on_target_changed(enemy) -> void:
 			subtitle = enemy.npc_title
 		target_name_label.text = nm
 		target_level_label.text = subtitle
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	target_name_label.text = enemy.mob_name
 	target_level_label.text = "Level %d" % enemy.level
 	target_hp_bar.max_value = enemy.max_hp
 	target_hp_bar.value = enemy.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(enemy.hp), int(enemy.max_hp)]
-		_target_hp_label.visible = true
 	enemy.hp_changed.connect(_on_target_hp_changed)
 	enemy.died.connect(_on_target_enemy_died)
 	# Track 21B — RemoteEnemy fires target_changed when the server's
@@ -1062,24 +1060,21 @@ func _setup_peer_target(peer) -> void:
 	# Per design: peer level isn't surfaced in the target frame. Class /
 	# race subtitle could land here later; left empty for now.
 	target_level_label.text = ""
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	target_hp_bar.max_value = maxf(peer.max_hp, 1.0)
 	target_hp_bar.value = peer.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(peer.hp), int(peer.max_hp)]
-		_target_hp_label.visible = true
-	target_mp_bar.visible = true
+	_show_target_row(target_mp_bar, true)
 	target_mp_bar.max_value = maxf(peer.max_mp, 1.0)
 	target_mp_bar.value = peer.mp
 	if _target_mp_label:
 		_target_mp_label.text = "%d / %d" % [int(peer.mp), int(peer.max_mp)]
-		_target_mp_label.visible = true
-	target_st_bar.visible = true
+	_show_target_row(target_st_bar, true)
 	target_st_bar.max_value = maxf(peer.max_stamina, 1.0)
 	target_st_bar.value = peer.stamina
 	if _target_st_label:
 		_target_st_label.text = "%d / %d" % [int(peer.stamina), int(peer.max_stamina)]
-		_target_st_label.visible = true
 	peer.hp_changed.connect(_on_target_hp_changed)
 	peer.mp_changed.connect(_on_target_mp_changed)
 	peer.stamina_changed.connect(_on_target_stamina_changed)
@@ -1114,115 +1109,47 @@ func _on_target_cast_started(spell_name: String, _duration: float) -> void:
 	_show_target_cast_bar(spell_name)
 
 func _on_target_cast_ended() -> void:
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
+	_target_cast_row.visible = false
 
 func _show_target_cast_bar(spell_name: String) -> void:
-	target_cast_bar.visible = true
+	_target_cast_row.visible = true
 	target_cast_bar.value = 0.0
 	target_cast_label.text = spell_name
-	target_cast_label.visible = true
 
 func _on_target_buffs_changed() -> void:
 	_refresh_target_buffs_label()
 
-# Render the target's buffs as a small icon row (wrapping HFlowContainer)
-# — the same colored-border panel style as the main buff bar, scaled down
-# to fit the target frame. Works for any target exposing the buff snapshot
-# surface (peer or pet).
+# The target's buffs as a row of icons (BuffIcon, the same one the player's
+# own strips use), for any target that carries the server's buff snapshot (a
+# player or a pet).
+#
+# A target with a timed buff says its buffs changed on every frame (the time
+# left counts down), so the icons are made again only when the buffs
+# themselves change; otherwise each keeps its place and is given its time.
+# Made again every frame, no icon lived long enough to show its tooltip, the
+# only place a buff's whole name is.
 func _refresh_target_buffs_label() -> void:
-	var container := _ensure_target_buff_container()
-	for child in container.get_children():
-		child.queue_free()
-	if not is_instance_valid(_tracked_target) or not _tracked_target.has_method("apply_buff_snapshot"):
-		container.visible = false
-		return
-	var names: PackedStringArray = _tracked_target.buff_names
-	var durations: PackedFloat32Array = _tracked_target.buff_durations
-	if names.is_empty():
-		container.visible = false
-		return
+	var container := _target_buff_icons
+	var names := PackedStringArray()
+	var durations := PackedFloat32Array()
+	if is_instance_valid(_tracked_target) and _tracked_target.has_method("apply_buff_snapshot"):
+		names = _tracked_target.buff_names
+		durations = _tracked_target.buff_durations
+	var shown := container.get_children()
+	var same := shown.size() == names.size()
 	for i in names.size():
-		var d: float = durations[i] if i < durations.size() else 0.0
-		container.add_child(_make_target_buff_icon(names[i], d))
-	container.visible = true
-
-# Lazily create the icon row under the (now-hidden) BuffsLabel's parent so
-# it lives inside the target frame's VBox and scales with the HUD layout.
-func _ensure_target_buff_container() -> HFlowContainer:
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		return _target_buff_icons
-	target_buffs_label.visible = false
-	_target_buff_icons = HFlowContainer.new()
-	_target_buff_icons.add_theme_constant_override("h_separation", 2)
-	_target_buff_icons.add_theme_constant_override("v_separation", 2)
-	var parent := target_buffs_label.get_parent()
-	parent.add_child(_target_buff_icons)
-	parent.move_child(_target_buff_icons, target_buffs_label.get_index() + 1)
-	return _target_buff_icons
-
-func _buff_icon_color(buff_name: String) -> Color:
-	return _TARGET_BUFF_COLORS.get(buff_name, Color(0.45, 0.65, 0.45))
-
-# Short label that fits a 30px icon AND stays distinguishable. Multi-word
-# buffs become initials of their significant words ("Spirit of the Bear" →
-# "SB", "Spirit of Wolf" → "SW") so similar names don't collapse to the
-# same 4-char prefix; single-word buffs use their first 4 characters. The
-# full name is on the icon's tooltip.
-func _buff_abbrev(buff_name: String) -> String:
-	var base := buff_name
-	var rk := base.find(" Rk.")
-	if rk != -1:
-		base = base.substr(0, rk)
-	var significant: Array = []
-	for w in base.split(" ", false):
-		if (w as String).to_lower() in ["of", "the", "a", "an"]:
-			continue
-		significant.append(w)
-	if significant.size() >= 2:
-		var s := ""
-		for w in significant:
-			s += (w as String).substr(0, 1).to_upper()
-		return s
-	return base.left(4)
-
-# A 30×30 dark panel with a colored border + truncated name and (if timed)
-# a countdown — the target-frame-scale twin of hud_buff_bar's _add_icon.
-func _make_target_buff_icon(buff_name: String, remaining: float) -> Panel:
-	var icon := Panel.new()
-	icon.custom_minimum_size = Vector2(30.0, 30.0)
-	icon.mouse_filter = Control.MOUSE_FILTER_STOP
-	icon.tooltip_text = buff_name
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.05, 0.85)
-	style.border_color = _buff_icon_color(buff_name)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(3)
-	icon.add_theme_stylebox_override("panel", style)
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 0)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.add_child(vbox)
-	var name_lbl := Label.new()
-	name_lbl.text = _buff_abbrev(buff_name)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 7)
-	name_lbl.clip_text = true
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(name_lbl)
-	# Timed buffs get a countdown; infinite-duration sentinels (Lich) show
-	# just the icon.
-	if remaining > 0.0 and remaining < 99999.0:
-		var t_lbl := Label.new()
-		t_lbl.text = "%ds" % int(ceil(remaining))
-		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_lbl.add_theme_font_size_override("font_size", 8)
-		t_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 0.7))
-		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(t_lbl)
-	return icon
+		same = same and (shown[i] as BuffIcon).buff_name == names[i]
+	if not same:
+		for child in shown:
+			container.remove_child(child)
+			child.queue_free()
+		for buff in names:
+			var icon := BuffIcon.new()
+			icon.show_buff(buff)
+			container.add_child(icon)
+	for i in names.size():
+		(container.get_child(i) as BuffIcon).set_time(durations[i] if i < durations.size() else 0.0)
+	container.visible = not names.is_empty()
 
 func _on_target_hp_changed(current: float, maximum: float) -> void:
 	target_hp_bar.max_value = maximum
@@ -1371,13 +1298,10 @@ func _on_tracked_target_target_changed(_target_id: int) -> void:
 # ── Player state ──────────────────────────────────────────────────────────────
 
 func _on_player_state_changed(new_state: int) -> void:
-	if _state_label == null:
-		return
 	if new_state == PlayerCharacter.PlayerState.SITTING:
-		_state_label.text = "Resting / Meditating"
-		_state_label.visible = true
+		_notices.show_notice(HudNotices.POSTURE, MARK_RESTING, NOTICE_RESTING)
 	else:
-		_state_label.visible = false
+		_notices.hide_notice(HudNotices.POSTURE)
 
 # ── Shared with the chat commands ─────────────────────────────────────────────
 

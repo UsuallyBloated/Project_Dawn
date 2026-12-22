@@ -92,6 +92,9 @@ func _check_grid(scene: Dictionary, toml: Dictionary, problems: Array[String]) -
 		problems.append("DRIFT origin: scene %s, server %s" % [so, to])
 	if absf(float(toml["floor_y"]) - float(scene["floor_y"])) > EPSILON:
 		problems.append("DRIFT floor_y: scene %s, server %s" % [str(scene["floor_y"]), str(toml["floor_y"])])
+	# The client's own ground lookup (TerrainMesh.height_at) reads the same floor.
+	if absf(TerrainMesh.FLOOR_Y - float(scene["floor_y"])) > EPSILON:
+		problems.append("DRIFT floor_y: TerrainMesh.FLOOR_Y %s, the scene's Floor plane %s" % [str(TerrainMesh.FLOOR_Y), str(scene["floor_y"])])
 
 
 func _check_heights(scene: Dictionary, toml: Dictionary, problems: Array[String]) -> void:

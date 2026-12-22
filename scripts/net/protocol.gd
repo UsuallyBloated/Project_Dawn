@@ -29,7 +29,22 @@ extends RefCounted
 # 0.6.0 with the Coldrun across the zone, the town on its 10 m rise and the
 # Great Tor (2026-12-14): a 0.5.1 build draws the town under the server's and
 # no river, gorge, pools or Great Tor.
-const CLIENT_VERSION := "0.6.0"
+# 0.7.0 with the coast and the open sea, and PD_W0034 (2026-12-16): a 0.6.0
+# build draws mountains where the server holds the Sundered Bay, no floor below
+# 0 and no Mere Outflow, and is never told it is tiring in the open sea.
+# 0.9.0 with Coldrun, the harbour town under the Anvil (2026-12-17; 0.8.0 is
+# the hosting branch's, for TLS and invites): a 0.7.0 build draws the town at
+# the crossroads and an open shore where the server stands Coldrun's walls and
+# quay, every NPC and the spawn.
+# 0.9.1 with Coldrun's fixes (2026-12-17): a 0.9.0 build draws the crates and
+# barrels where the server no longer stands them.
+# 0.9.2 with The Abstention (2026-12-18): a 0.9.1 build draws open water where
+# the server stands her hull and decks.
+# 0.9.3 with the fallen laid where they fell (2026-12-19): a 0.9.2 build draws
+# the old skeletons, and no carts or pots on the quay.
+# 0.10.0 with vehicles, and PD_W0035 (0.9.4 is the rebuilt camps'): a build
+# before it has no vehicle in it and draws a rider standing in the air.
+const CLIENT_VERSION := "0.10.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

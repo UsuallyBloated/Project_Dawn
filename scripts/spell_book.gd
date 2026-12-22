@@ -1,298 +1,270 @@
 class_name SpellBook
 extends DraggablePanel
+# The book: every spell and every skill the character's class has at their
+# level, as two tabs over one list (a pure caster has only Spells, a pure
+# fighter only Skills), and under it what the chosen one does.
+#
+# A click on a row reads it. For a spell it also, when the character is
+# sitting, stages it to be memorized: the next click on a gem of the spell
+# bar memorizes it there (Memorize; the server keeps the bar). For a skill it
+# picks the skill up, and the next click on a hotbar slot places it. A second
+# click on the staged row puts it down again.
+#
+# The frame is scenes/spell_book.tscn; this script fills the list and the
+# detail.
 
-const C_ROW  := Color(0.12, 0.10, 0.07, 1.00)
-const C_HOVER := Color(0.20, 0.16, 0.10, 1.00)
-# Track 16.1 — gold-tinted highlight to mark the spell currently
-# selected for memorization. Matches the open-bag accent so the player
-# sees "this is staged, pick a spell-bar slot next".
-const C_MEMORIZE := Color(0.30, 0.22, 0.06, 1.00)
-const ROW_H  := 28
+enum Kind { SPELLS, SKILLS }
 
-@onready var _close_btn: Button = $Outer/Header/CloseBtn
-@onready var _tabs: TabContainer = $Outer/Tabs
-@onready var _vbox: VBoxContainer = $Outer/Tabs/Spells/Scroll/List
-@onready var _col_row: HBoxContainer = $Outer/Tabs/Spells/ColRow
-@onready var _skills_vbox: VBoxContainer = $Outer/Tabs/Skills/Scroll/List
-@onready var _skill_cols: HBoxContainer = $Outer/Tabs/Skills/ColRow
-var _rows: Array = []
-# row data: {bg, normal_style, hover_style, memorize_style, spell, hovered}
-var _row_data: Array = []
-# Skills tab (2026-08-26): the book shows BOTH halves of a class's abilities.
-# Pure casters see only Spells, pure melee only Skills, hybrids (Paladin,
-# Ranger, Shadow Knight...) both — a Warrior looking for Shield Bash in a
-# spells-only book was the report that motivated this.
-var _skill_rows: Array = []
+const KIND_NAMES := ["Spells", "Skills"]
+const VISIBLE_ROWS := 6
+const BODY_WIDTH := 404.0
+const PICTURE_SIZE := 52.0
+const NO_RECAST := "none"
+const HINTS := {
+	"spell_stand": "Sit down to memorize a spell.",
+	"spell_sit": "Click a spell, then a gem on the spell bar, to memorize it.",
+	"spell_staged": "Now click a gem on the spell bar.",
+	"skill": "Click a skill, then a hotbar slot, to place it.",
+	"skill_carried": "Now click a hotbar slot.",
+	"empty": "Your class has learned nothing yet.",
+}
+
+# The kinds this character has anything of, in tab order.
+var _kinds: Array[int] = []
+var _kind: int = Kind.SPELLS
+# True once the player has clicked a tab. Until then the book opens on the
+# first kind the character has, whichever list happened to be filled first.
+var _kind_picked: bool = false
+# What the list shows now, in its order: SpellData or SkillData.
+var _listed: Array = []
+var _picture: UISlot
+
+@onready var _frame: Control = $Frame
+@onready var _header: WindowHeader = $Frame/Header
+@onready var _tabs: TabRow = $Frame/Body/VBox/Mode
+@onready var _list: UIRowList = $Frame/Body/VBox/List
+@onready var _head: HBoxContainer = $Frame/Body/VBox/Detail/Pad/VBox/Head
+@onready var _entry_name: Label = $Frame/Body/VBox/Detail/Pad/VBox/Head/Names/EntryName
+@onready var _entry_kind: Label = $Frame/Body/VBox/Detail/Pad/VBox/Head/Names/Kind
+@onready var _about: Label = $Frame/Body/VBox/Detail/Pad/VBox/About/Text
+@onready var _numbers: Label = $Frame/Body/VBox/Detail/Pad/VBox/Numbers
+@onready var _hint: Label = $Frame/Body/VBox/Hint
 
 func _ready() -> void:
-	_build()
+	($Frame/Body/VBox as Control).custom_minimum_size.x = BODY_WIDTH
+	_header.close_pressed.connect(func() -> void: visible = false)
+	# The chosen entry's picture, in a slot frame at the head of the detail.
+	_picture = UISlot.new()
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.add_child(_picture)
+	_head.move_child(_picture, 0)
+	_tabs.tab_chosen.connect(func(index: int) -> void:
+		_kind_picked = true
+		_set_kind(_kinds[index]))
+	_list.set_visible_rows(VISIBLE_ROWS)
+	_list.row_pressed.connect(_on_row_pressed)
 	Spells.spells_changed.connect(_rebuild)
-	Skills.skills_changed.connect(_rebuild_skills)
-	Memorize.candidate_changed.connect(_on_candidate_changed)
+	Skills.skills_changed.connect(_rebuild)
+	Memorize.candidate_changed.connect(func(_spell: Variant) -> void: _sync_staged())
+	SocialHotkeys.skill_carry_changed.connect(func(_skill: Variant) -> void: _sync_staged())
 	visibility_changed.connect(_on_visibility_changed)
 	_rebuild()
-	_rebuild_skills()
+	fit_content(_frame)
+	centre_when_first_shown()
 
-# The frame is scenes/spell_book.tscn (header, the two tabs with their hint,
-# column row and list); this script writes the column headers and the rows.
-func _build() -> void:
-	_close_btn.pressed.connect(func(): visible = false)
-	_add_col_hdr(_col_row, "Spell", 0, true)
-	_add_col_hdr(_col_row, "MP",   36, false)
-	_add_col_hdr(_col_row, "CD",   44, false)
-	_add_col_hdr(_skill_cols, "Skill", 0, true)
-	_add_col_hdr(_skill_cols, "ST",   36, false)
-	_add_col_hdr(_skill_cols, "CD",   44, false)
+# ── The tabs and the list ────────────────────────────────────────────────────
 
-func _add_col_hdr(parent: HBoxContainer, text: String, min_w: float, expand: bool) -> void:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 10)
-	lbl.theme_type_variation = &"TitleLabel"
-	if min_w > 0:
-		lbl.custom_minimum_size.x = min_w
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if expand:
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(lbl)
-
+# A pure caster sees only Spells, a pure fighter only Skills, a hybrid both:
+# by what the lists hold, not by a table of classes, so it stays right as the
+# definitions change. With neither, the book is an empty Spells page.
 func _rebuild() -> void:
-	for row in _rows:
-		row.queue_free()
-	_rows.clear()
-	_row_data.clear()
-	for spell in Spells.available:
-		var row := _make_row(spell)
-		_vbox.add_child(row)
-		_rows.append(row)
-	# Stale-candidate cleanup happens in SpellBar's spells_changed
-	# handler, but the spell book also wants to drop the highlight if
-	# the candidate's row is gone after a level-up rank refresh.
-	if Memorize.candidate != null:
-		var still_listed := false
-		for sp in Spells.available:
-			if sp == Memorize.candidate:
-				still_listed = true
-				break
-		if not still_listed:
-			Memorize.clear()
-	# Re-apply the highlight after rebuild.
-	_repaint_all()
-	_update_tab_visibility()
+	_kinds.clear()
+	if Spells.available.size() > 0 or Skills.available.is_empty():
+		_kinds.append(Kind.SPELLS)
+	if Skills.available.size() > 0:
+		_kinds.append(Kind.SKILLS)
+	var names := PackedStringArray()
+	for k in _kinds:
+		names.append(KIND_NAMES[k])
+	_tabs.set_tabs(names)
+	_tabs.visible = _kinds.size() > 1
+	if not _kind_picked or not _kinds.has(_kind):
+		_kind = _kinds[0]
+	# A staged spell the class no longer has (a rank that went with a level)
+	# is put down.
+	if Memorize.candidate != null and not Spells.available.has(Memorize.candidate):
+		Memorize.clear()
+	_set_kind(_kind)
 
-func _rebuild_skills() -> void:
-	for row in _skill_rows:
-		row.queue_free()
-	_skill_rows.clear()
-	for skill in Skills.available:
-		var row := _make_skill_row(skill)
-		_skills_vbox.add_child(row)
-		_skill_rows.append(row)
-	_update_tab_visibility()
+func _set_kind(kind: int) -> void:
+	_kind = kind
+	_tabs.current = _kinds.find(kind)
+	_listed.clear()
+	var entries := []
+	if kind == Kind.SPELLS:
+		for spell: SpellData in Spells.available:
+			_listed.append(spell)
+			entries.append({
+				"text": spell.spell_name,
+				"picture": Icons.spell(spell.spell_name),
+				"right": "%d MP" % int(spell.mana_cost) if spell.mana_cost > 0.0 else "",
+			})
+	else:
+		for skill: SkillData in Skills.available:
+			_listed.append(skill)
+			entries.append({
+				"text": skill.skill_name,
+				"picture": Icons.skill(skill.skill_name),
+				"right": "%d ST" % int(skill.stamina_cost) if skill.stamina_cost > 0.0 else "",
+			})
+	_list.set_rows(entries)
+	# What is staged stays lit through a rebuild and a change of tab. A click
+	# on its row puts it down, so it has to be seen to be staged: unlit, the
+	# click meant to choose it un-staged it, and the gem clicked next cast the
+	# spell already in it.
+	var staged: Variant = Memorize.candidate if kind == Kind.SPELLS else SocialHotkeys.carried_skill
+	_list.selected = _listed.find(staged) if staged != null else -1
+	_sync_staged()
 
-## Pure casters see only the Spells tab, pure melee only Skills, hybrids both.
-## Driven by list emptiness rather than a class table, so it stays correct as
-## definitions change. Both-empty keeps Spells visible (an empty book beats a
-## tabless one).
-func _update_tab_visibility() -> void:
-	if _tabs == null:
+# The rows as text (the probes read these).
+func row_text(index: int) -> String:
+	var r := _list.row(index)
+	return r.shown_text() if r != null else ""
+
+func row_cost(index: int) -> String:
+	var r := _list.row(index)
+	return r.shown_right() if r != null else ""
+
+func row_count() -> int:
+	return _list.row_count()
+
+func shown_kinds() -> PackedStringArray:
+	var names := PackedStringArray()
+	for k in _kinds:
+		names.append(KIND_NAMES[k])
+	return names
+
+# The row lit now, or -1 (the probes read this).
+func chosen_row() -> int:
+	return _list.selected
+
+# Press a row as a left click on it does (the probes call this).
+func press_row(index: int) -> void:
+	_list.selected = index
+	_on_row_pressed(index, MOUSE_BUTTON_LEFT)
+
+func _on_row_pressed(index: int, button: MouseButton) -> void:
+	if button != MOUSE_BUTTON_LEFT or index < 0 or index >= _listed.size():
 		return
-	var has_spells := Spells.available.size() > 0
-	var has_skills := Skills.available.size() > 0
-	_tabs.set_tab_hidden(0, not has_spells and has_skills)
-	_tabs.set_tab_hidden(1, not has_skills)
-	if not has_spells and has_skills:
-		_tabs.current_tab = 1
-
-func _make_skill_row(skill: SkillData) -> Panel:
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = C_ROW
-	normal_style.set_corner_radius_all(2)
-	var hover_style := StyleBoxFlat.new()
-	hover_style.bg_color = C_HOVER
-	hover_style.set_corner_radius_all(2)
-
-	var bg := Panel.new()
-	bg.custom_minimum_size.y = ROW_H
-	bg.add_theme_stylebox_override("panel", normal_style)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	var extra := ""
-	if skill.damage_multiplier > 0.0:
-		extra = "  Damage: %.1fx" % skill.damage_multiplier
-	bg.tooltip_text = "%s
-%s
-Stamina: %d  CD: %s%s" % [
-		skill.skill_name, skill.description, int(skill.stamina_cost),
-		("%.0fs" % skill.cooldown) if skill.cooldown > 0.0 else "—",
-		extra,
-	]
-
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 4; row.offset_top = 2
-	row.offset_right = -4; row.offset_bottom = -2
-	row.add_theme_constant_override("separation", 4)
-	bg.add_child(row)
-
-	var name_lbl := Label.new()
-	name_lbl.text = skill.skill_name
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.add_theme_font_size_override("font_size", 12)
-	name_lbl.clip_text = true
-	row.add_child(name_lbl)
-
-	var st_lbl := Label.new()
-	st_lbl.text = "%d" % int(skill.stamina_cost)
-	st_lbl.custom_minimum_size.x = 36
-	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	st_lbl.add_theme_font_size_override("font_size", 11)
-	st_lbl.add_theme_color_override("font_color", Color(0.55, 0.85, 0.45))
-	row.add_child(st_lbl)
-
-	var cd_lbl := Label.new()
-	cd_lbl.text = ("%.0fs" % skill.cooldown) if skill.cooldown > 0.0 else "—"
-	cd_lbl.custom_minimum_size.x = 44
-	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	cd_lbl.add_theme_font_size_override("font_size", 11)
-	row.add_child(cd_lbl)
-
-	bg.mouse_entered.connect(func() -> void:
-		bg.add_theme_stylebox_override("panel", hover_style))
-	bg.mouse_exited.connect(func() -> void:
-		bg.add_theme_stylebox_override("panel", normal_style))
-	# Pickup-and-place: click attaches the skill to the cursor
-	# (SocialHotkeys carry ghost); a click on an empty hotbar slot places
-	# it. Clicking the carried skill again puts it back down.
-	bg.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if SocialHotkeys.carried_skill == skill:
-				SocialHotkeys.clear_skill_carry()
+	var entry: Variant = _listed[index]
+	if entry is SpellData:
+		# Staging is for the seated: memorizing is done sitting. Standing,
+		# the row is only read.
+		if _is_sitting():
+			if Memorize.candidate == entry:
+				Memorize.clear()
 			else:
-				SocialHotkeys.begin_skill_carry(skill)
-			bg.accept_event())
-	return bg
+				Memorize.set_candidate(entry)
+		else:
+			Memorize.clear()
+	elif entry is SkillData:
+		if SocialHotkeys.carried_skill == entry:
+			SocialHotkeys.clear_skill_carry()
+		else:
+			SocialHotkeys.begin_skill_carry(entry)
+	_show_detail(entry)
+	_refresh_hint()
 
-func _make_row(spell: SpellData) -> Panel:
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = C_ROW
-	normal_style.set_corner_radius_all(2)
+# The staged spell or carried skill changed somewhere (a gem took it, the
+# hotbar placed it): the hint follows.
+func _sync_staged() -> void:
+	var chosen: Variant = _listed[_list.selected] if _list.selected >= 0 and _list.selected < _listed.size() else null
+	_show_detail(chosen)
+	_refresh_hint()
 
-	var hover_style := StyleBoxFlat.new()
-	hover_style.bg_color = C_HOVER
-	hover_style.set_corner_radius_all(2)
+# ── The chosen entry ─────────────────────────────────────────────────────────
 
-	var memorize_style := StyleBoxFlat.new()
-	memorize_style.bg_color = C_MEMORIZE
-	memorize_style.border_color = UITheme.C_TITLE
-	memorize_style.set_border_width_all(1)
-	memorize_style.set_corner_radius_all(2)
-
-	var bg := Panel.new()
-	bg.custom_minimum_size.y = ROW_H
-	bg.add_theme_stylebox_override("panel", normal_style)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	var rng := Spells.spell_range_text(spell)
-	bg.tooltip_text = "%s\n%s\nMP: %d  Cast: %s  CD: %s%s" % [
-		spell.spell_name, spell.description, int(spell.mana_cost),
-		("%.1fs" % spell.cast_time) if spell.cast_time > 0.0 else "instant",
-		("%.0fs" % spell.cooldown) if spell.cooldown > 0.0 else "—",
-		("  Range: " + rng) if rng != "" else "",
-	]
-
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 4; row.offset_top = 2
-	row.offset_right = -4; row.offset_bottom = -2
-	row.add_theme_constant_override("separation", 4)
-	bg.add_child(row)
-
-	var name_lbl := Label.new()
-	name_lbl.text = spell.spell_name
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.add_theme_font_size_override("font_size", 12)
-	name_lbl.clip_text = true
-	row.add_child(name_lbl)
-
-	var mp_lbl := Label.new()
-	mp_lbl.text = "%d" % int(spell.mana_cost)
-	mp_lbl.custom_minimum_size.x = 36
-	mp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	mp_lbl.add_theme_font_size_override("font_size", 11)
-	mp_lbl.add_theme_color_override("font_color", Color(0.45, 0.60, 1.00))
-	row.add_child(mp_lbl)
-
-	var cd_lbl := Label.new()
-	cd_lbl.text = ("%.0fs" % spell.cooldown) if spell.cooldown > 0.0 else "—"
-	cd_lbl.custom_minimum_size.x = 44
-	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	cd_lbl.add_theme_font_size_override("font_size", 11)
-	row.add_child(cd_lbl)
-
-	var data := {
-		"bg":              bg,
-		"spell":           spell,
-		"normal_style":    normal_style,
-		"hover_style":     hover_style,
-		"memorize_style":  memorize_style,
-		"hovered":         false,
-	}
-	_row_data.append(data)
-
-	bg.mouse_entered.connect(func() -> void:
-		data["hovered"] = true
-		_repaint_row(data))
-	bg.mouse_exited.connect(func() -> void:
-		data["hovered"] = false
-		_repaint_row(data))
-	# Track 16.1 — row click no longer casts. Sit-gated select: tags
-	# the spell as the memorize candidate; spell / hotkey bar slot
-	# clicks then route it through SpellBar.set_slot / set_slot_spell.
-	bg.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_on_row_clicked(spell)
-			bg.accept_event())
-
-	return bg
-
-func _on_row_clicked(spell: SpellData) -> void:
-	var player := _find_local_player()
-	if player == null or player.state != PlayerCharacter.PlayerState.SITTING:
-		CombatLog.add_line("You must be sitting to memorize spells.", CombatLog.MsgType.INFO)
-		Memorize.clear()
+func _show_detail(entry: Variant) -> void:
+	_head.visible = entry != null
+	_numbers.visible = entry != null
+	if entry == null:
+		_about.text = HINTS["empty"] if _listed.is_empty() else "Choose one to read it."
 		return
-	# Toggle off if it's the same spell — second click cancels memo
-	# selection so the player can back out without closing the book.
-	if Memorize.candidate == spell:
-		Memorize.clear()
-		return
-	Memorize.set_candidate(spell)
+	if entry is SpellData:
+		var spell: SpellData = entry
+		_picture.show_entry(Icons.spell(spell.spell_name), spell.spell_name)
+		_entry_name.text = spell.spell_name
+		var school := String(CastingSkillDefinitions.DISPLAY.get(spell.discipline, ""))
+		var cast := "%.1f s cast" % spell.cast_time if spell.cast_time > 0.0 else "instant"
+		_entry_kind.text = "%s  /  %s" % [school, cast] if school != "" else cast
+		_about.text = spell.description
+		var parts := PackedStringArray(["Mana %d" % int(spell.mana_cost)])
+		var reach := Spells.spell_range_text(spell)
+		if reach != "":
+			parts.append("Range %s" % reach)
+		parts.append("Recast %s" % ("%.0f s" % spell.cooldown if spell.cooldown > 0.0 else NO_RECAST))
+		_numbers.text = "     ".join(parts)
+	else:
+		var skill: SkillData = entry
+		_picture.show_entry(Icons.skill(skill.skill_name), skill.skill_name)
+		_entry_name.text = skill.skill_name
+		_entry_kind.text = "Skill"
+		_about.text = skill.description
+		var parts := PackedStringArray(["Stamina %d" % int(skill.stamina_cost)])
+		parts.append("Recast %s" % ("%.0f s" % skill.cooldown if skill.cooldown > 0.0 else NO_RECAST))
+		if skill.damage_multiplier > 0.0 and not is_equal_approx(skill.damage_multiplier, 1.0):
+			parts.append("Damage %.1fx" % skill.damage_multiplier)
+		_numbers.text = "     ".join(parts)
 
-func _find_local_player() -> PlayerCharacter:
-	var nodes := get_tree().get_nodes_in_group("player")
-	for n in nodes:
+# What the detail and the hint say (the probes read these).
+func shown_entry() -> String:
+	return _entry_name.text if _head.visible else ""
+
+func shown_numbers() -> String:
+	return _numbers.text if _numbers.visible else ""
+
+func shown_hint() -> String:
+	return _hint.text
+
+func _refresh_hint() -> void:
+	if _listed.is_empty():
+		_hint.text = ""
+	elif _kind == Kind.SKILLS:
+		_hint.text = HINTS["skill_carried"] if SocialHotkeys.carried_skill != null else HINTS["skill"]
+	elif Memorize.candidate != null:
+		_hint.text = HINTS["spell_staged"]
+	else:
+		_hint.text = HINTS["spell_sit"] if _is_sitting() else HINTS["spell_stand"]
+
+func _is_sitting() -> bool:
+	for n in get_tree().get_nodes_in_group("player"):
 		if n is PlayerCharacter:
-			return n
-	return null
-
-func _on_candidate_changed(_spell) -> void:
-	_repaint_all()
+			return n.state == PlayerCharacter.PlayerState.SITTING
+	return false
 
 func _on_visibility_changed() -> void:
-	# Closing the spellbook drops the candidate — the spell bar slot
-	# click belongs to the same gesture, and a stale candidate left
-	# alive after a close-and-reopen is more surprising than helpful.
+	# Closing the book puts a staged spell down: the gem click belongs to the
+	# same gesture, and a spell still staged after a close and reopen is more
+	# surprising than helpful.
 	if not visible:
 		Memorize.clear()
-
-func _repaint_all() -> void:
-	for data in _row_data:
-		_repaint_row(data)
-
-func _repaint_row(data: Dictionary) -> void:
-	var bg: Panel = data["bg"]
-	if Memorize.candidate == data["spell"]:
-		bg.add_theme_stylebox_override("panel", data["memorize_style"])
-	elif data["hovered"]:
-		bg.add_theme_stylebox_override("panel", data["hover_style"])
 	else:
-		bg.add_theme_stylebox_override("panel", data["normal_style"])
+		_watch_player()
+		_refresh_hint()
+
+# The hint says to sit or what to click, so it follows the player sitting
+# down and standing up while the book is open. The player's body is found the
+# first time the book is shown with one in the world.
+var _player_watched: PlayerCharacter = null
+
+func _watch_player() -> void:
+	if is_instance_valid(_player_watched):
+		return
+	for n in get_tree().get_nodes_in_group("player"):
+		if n is PlayerCharacter:
+			_player_watched = n
+			n.state_changed.connect(_on_player_state_changed)
+			return
+
+func _on_player_state_changed(_state: int) -> void:
+	_refresh_hint()

@@ -24,7 +24,7 @@ Everything under `assets/` is currently empty; the game runs on Godot primitives
 
 ## 1. UI Sprites — `assets/sprites/ui/`
 
-- [ ] Logo / splash variants (source: `docs/design/PD_Logo_discord_icon.png`)
+- [ ] Logo / splash variants (source: `assets/ui/PD_Logo_discord_icon.png`, also the exe's icon; moved out of `docs/` 2026-12-16, which Godot ignores)
 - [ ] Window chrome — title bar, close button, resize handle, panel background (for `DraggablePanel`)
 - [ ] HUD frames — player, target, target-of-target (planned), group, pet
 - [ ] Bars — HP / MP / Stamina / XP / cast bar / buff timer (fill + frame)

@@ -143,21 +143,14 @@ func _connect_signals() -> void:
 	PlayerStats.hp_changed.connect(_on_player_hp_changed)
 	# A character reset is not a heal: rebase without a line.
 	PlayerStats.resources_reset.connect(func() -> void: _last_hp = PlayerStats.hp)
-	# XP gain announce — text only, no number per playtest feedback.
-	# Source distinguishes quest turn-ins from kill credit:
-	#   - "quest" → "You received experience."
-	#   - "kill"  → solo vs party based on GroupManager.in_group
-	# Group state is read at the moment XP lands (server-side split
-	# already happened); this is purely a presentation cue.
-	PlayerStats.xp_gained.connect(func(amount: int, source: String):
-		var line: String
-		if source == "quest":
-			line = "You gained %d quest experience!" % amount
-		elif GroupManager.in_group:
-			line = "You gained %d party experience." % amount
-		else:
-			line = "You gained %d experience!" % amount
-		add_line(line, MsgType.INFO))
+	# Players are never shown experience as a number, here or anywhere else
+	# (the bars, the floating text, a death's loss):
+	# tools/check_experience_unnumbered.gd holds it. What a line may say is who
+	# it came with: a kill made in a group reads "party". A quest's reward is
+	# the player's own even in a group.
+	PlayerStats.xp_gained.connect(func(_amount: int, source: String) -> void:
+		var party: bool = GroupManager.in_group and source != "quest"
+		add_line("You gained party experience." if party else "You gained experience.", MsgType.INFO))
 	# Corpse / resurrection Slice 1 — surface death in the log. The corpse
 	# location line ("Your corpse rests where you fell.") is added by
 	# RemoteCorpseManager when the CorpseSpawn for your own body arrives.

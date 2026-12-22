@@ -20,7 +20,10 @@ extends SceneTree
 #   GRASS      a square of grass (zone_grass.gd) grows the same tufts every
 #              time, on the ground, off the roads and the town, no thicker
 #              than GRASS_PER_M2, thinner under the Greywood than on the plain.
-#   PIECES     every set piece the layout names was built.
+#   PICTURES   every picture the scenery is painted with is imported with its
+#              mipmaps: without them a wood is a shimmer of single leaves.
+#   PIECES     every set piece the layout names was built, and every crate, lamp
+#              or sign with a model of its own is drawn (piece_models.gd).
 #   BUDGET     lights, smoke columns, triangles and draw batches stay inside
 #              what a modest machine draws.
 #
@@ -32,23 +35,32 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
+# The Old Watch's pieces, the signs, the farms and the mill; Coldrun's parts
+# (one "Coldrun_<part>" each) are read from its manifest.
 const TOWN_PIECES := [
-	"Walls", "Signposts", "Houses", "Square", "Services", "ServicesFit", "Inn", "InnFit", "InnGarden",
-	"Yards", "LampPosts", "Windows", "Lanterns", "Fires", "Farms", "Barn", "Mill", "MillSails",
+	"OldWatch", "OldWatchYard", "Windows", "Farms", "Barn", "Mill", "MillSails",
 ]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
-	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost", "Bonepile",
-	"ShallowGraves", "Dens", "FesteringMound", "SpiderCopse", "Doors", "Overlook", "Milestones",
+	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent", "BanditOutpost",
+	"Dens", "FesteringMound", "SpiderCopse", "Doors", "Overlook",
 ]
+# Set pieces that are nothing but models: the Bonepile, the Shallow Graves, the
+# roads' milestones, the quay. One model each stands for the rest.
+const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["bone_mound_a", "lych_gate", "milestone_one"]}
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
 # (28 since the town's walk-in buildings: a room under a roof needs a light of
-# its own. A light is dropped past 190 m, so no view holds them all.)
-const MAX_LIGHTS := 28
+# its own; 40 since Coldrun, the harbour town, whose lamps, windows and fires
+# are 24 of them. A light is dropped past 190 m, so no view holds them all.)
+const MAX_LIGHTS := 40
 const MAX_SMOKE := 16
-const MAX_SET_PIECE_TRIANGLES := 200000
-const MAX_FLORA_BATCHES := 3500
+# (320,000 since Coldrun's Blender parts, 220,000 of it, each dropped past its
+# own view range.)
+const MAX_SET_PIECE_TRIANGLES := 320000
+# (5,500 since the painted models: up to three levels of detail each, of which a
+# view draws a few hundred; tools/bench_zone.gd counts them.)
+const MAX_FLORA_BATCHES := 5500
 # A planted thing may sit this far under the ground (its sink) or over it.
 const GROUND_SLACK := 1.5
 
@@ -92,6 +104,7 @@ func _run() -> void:
 	_check_collides(world)
 	_check_scatter(world, terrain)
 	_check_variants(world)
+	_check_pictures()
 	_check_grass(world, terrain)
 	_check_pieces(world)
 	_check_budget(world)
@@ -149,11 +162,16 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	for rock in ZoneLayout.ROCKS:
 		var w := ZoneLayout.to_world_xz(rock["at"])
 		rock_depth[Vector2i(roundi(w.x * 10.0), roundi(w.y * 10.0))] = 			crag_sink * float(rock.get("scale", 1.0)) + float(rock.get("sink", 0.0))
+	# Coldrun's own garden trees (its manifest) are planted in the town on
+	# purpose.
+	var town_trees := {}
+	for tree in ZoneTown.manifest().get("trees", []):
+		town_trees[Vector2i(roundi(float(tree["pos"][0])), roundi(float(tree["pos"][2])))] = true
 	var kinds := flora.placed_kinds()
 	for i in first.size():
 		var p := first[i]
 		var flat := ZoneLayout.to_map(p)
-		if flat.length() < ZoneLayout.TOWN_CLEARING:
+		if (flat.length() < ZoneLayout.TOWN_CLEARING or ZoneLayout.in_coldrun(flat)) and not town_trees.has(Vector2i(roundi(p.x), roundi(p.z))):
 			in_town += 1
 		if not ZoneLayout.inside(flat):
 			on_rim += 1
@@ -213,6 +231,24 @@ func _check_variants(world: Node) -> void:
 	_check(missing.is_empty(), "VARIANTS every variant grows somewhere%s" % ("" if missing.is_empty() else "; none of " + ", ".join(missing)))
 
 
+# Godot imports a picture without mipmaps until it has seen it in a 3D scene in
+# the editor, which nothing built by code ever is.
+func _check_pictures() -> void:
+	# An exported pack keeps no import settings to read.
+	if not OS.has_feature("editor"):
+		return
+	var bare: Array[String] = []
+	var pictures := 0
+	for folder in ["res://assets/textures/scenery", "res://assets/textures/built", "res://assets/textures/ground", "res://assets/textures/creatures", "res://assets/textures/pieces"]:
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".import"):
+				continue
+			pictures += 1
+			if not FileAccess.get_file_as_string(folder.path_join(file)).contains("mipmaps/generate=true"):
+				bare.append(file)
+	_check(pictures > 0 and bare.is_empty(), "PICTURES all %d have their mipmaps%s" % [pictures, "" if bare.is_empty() else "; not " + ", ".join(bare)])
+
+
 # Squares of grass on open plain, in the Greywood, and under every road's
 # middle: grown twice and held to the rules.
 func _check_grass(world: Node, terrain: TerrainMesh) -> void:
@@ -234,6 +270,7 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 	var blocked := 0
 	var bodies := 0
 	var batches := 0
+	var undrawn := 0
 	var counts: Array[int] = []
 	for spot in spots:
 		var w := ZoneLayout.to_world_xz(spot)
@@ -253,6 +290,11 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 			if flora.is_blocked(ZoneLayout.to_map(t)):
 				blocked += 1
 		batches = maxi(batches, first.get_child_count())
+		var drawn := 0
+		for batch in first.get_children():
+			drawn += (batch as MultiMeshInstance3D).multimesh.instance_count
+		if drawn != a.size():
+			undrawn += 1
 		for n in _descendants(first):
 			if n is CollisionObject3D or n is CollisionShape3D:
 				bodies += 1
@@ -265,6 +307,7 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 		wood_total += counts[plain.size() + i]
 	_check(differ == 0, "GRASS a square grows the same tufts every time (%d differ)" % differ)
 	_check(plain_total > 0 and wood_total < plain_total, "GRASS the plain grows grass, the Greywood less (%d against %d tufts)" % [plain_total, wood_total])
+	_check(undrawn == 0, "GRASS every tuft a square planned is in one of its batches (%d squares fall short)" % undrawn)
 	_check(too_thick == 0, "GRASS no square holds more than %d tufts (%d do)" % [per_square, too_thick])
 	_check(off_ground == 0, "GRASS every tuft stands on the ground (%d do not)" % off_ground)
 	_check(blocked == 0, "GRASS no tuft grows where the flora may not: a road, the town, a field (%d do)" % blocked)
@@ -285,10 +328,26 @@ func _check_pieces(world: Node) -> void:
 		if node == null:
 			continue
 		var missing: Array[String] = []
-		for piece in pair[1]:
+		var pieces: Array = (pair[1] as Array).duplicate()
+		if pair[0] == "Town":
+			for part in ZoneTown.manifest().get("parts", []):
+				if int(part["triangles"]) > 0:
+					pieces.append("Coldrun_" + str(part["name"]))
+		for piece in pieces:
 			if node.get_node_or_null(piece) == null:
 				missing.append(piece)
-		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], (pair[1] as Array).size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
+		pieces.append_array(MODEL_PIECES[pair[0]])
+		var standing: Array = (node as ZoneDressing).models().map(func(m: Array) -> String: return m[0])
+		for model in MODEL_PIECES[pair[0]]:
+			if not standing.has(model):
+				missing.append(model)
+		_check(missing.is_empty(), "PIECES %s built all %d of its pieces%s" % [pair[0], pieces.size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
+		var wanted := (node as ZoneDressing).models().size()
+		var drawn := 0
+		for n in node.get_children():
+			if n is MultiMeshInstance3D and n.name.begins_with("Pieces_"):
+				drawn += (n as MultiMeshInstance3D).multimesh.instance_count
+		_check(wanted > 0 and drawn == wanted, "PIECES %s draws all %d of its models (%d)" % [pair[0], wanted, drawn])
 	for site_name in ZoneLayout.SITES:
 		var at: Vector2 = ZoneLayout.SITES[site_name]
 		if not ZoneLayout.inside(at):

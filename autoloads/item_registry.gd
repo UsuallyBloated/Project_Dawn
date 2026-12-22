@@ -55,6 +55,11 @@ func _scan_directory(path: String) -> void:
 				var item: ItemData = res
 				if item.item_name != "":
 					_by_name[item.item_name.to_lower()] = item
+					# The item's picture, from the icon list (Icons): the
+					# item files name none. Loaded resources are shared, so
+					# every later load of this file carries it too.
+					if item.icon == null:
+						item.icon = Icons.item(item.item_name)
 		entry = dir.get_next()
 	dir.list_dir_end()
 

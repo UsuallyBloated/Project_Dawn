@@ -16,15 +16,16 @@ them do; say which one failed.
 **Not in this sheet:** `town_rebuild_checklist.md` (you are running it now: finish it as part 0),
 and `public_hosting_checklist.md` (it waits on the cutover, which is not on the road to the door).
 
-**The build:** the R720 on server `31b9238` or later and the zip `495dd42` or later (both shipped
-to the deploy branches on December 12; the redeploy is the plan's first row). From that
-redeploy the build is frozen until the door: nothing new lands but fixes these rows find, so no
-row is played twice. Two pieces land on purpose with the final zip on January 5, before
-part F (the user, 2026-12-12): public hosting (login over TLS with invite codes, no Tailscale)
-and the Gnome animation, so part F's "seeing each other" rows are played with it. And one
-change to the zone lands earlier, about December 24, on purpose (the user, 2026-12-14): a river
-through the town, with its own redeploy and zip. Parts A to D do not depend on the map and run
-before it; part 0 and part E run after it.
+**The build:** the R720 on server `30c4783` (the coast, live since December 16 18:52 UTC) and
+the zip `13d83f0` (the coast and the new water ripples; `25ada02` still logs in but draws the old
+ripples). The build was frozen on December 12, and two zone changes landed since on purpose: the
+river through the town (December 15) and the coast and open sea (December 16), so every part
+from A on is played on the coast build and part 0 is runnable now. From here nothing new lands
+but fixes these rows find, so no row is played twice. Two pieces land on purpose with the final
+zip on January 5, before part F (the user, 2026-12-12): public hosting (login over TLS with
+invite codes, no Tailscale) and the Gnome animation, so part F's "seeing each other" rows are
+played with it. The Gnome animation was merged early, on December 16 (the user: "merge it into
+the deploy branch"; client only), so any zip exported from then on carries it.
 
 | Code | Sheet | Code | Sheet |
 |---|---|---|---|
@@ -52,23 +53,24 @@ before it; part 0 and part E run after it.
 | GO | `group_loot_coin_checklist.md` | WC | `window_click_blocking_checklist.md` |
 | HL | `haste_limiter_and_cast_relay_checklist.md` | XP | `xp_eligibility_and_pet_levels_checklist.md` |
 | HW | `hunger_window_checklist.md` | Z4 | `zone_4km_checklist.md` |
+| CG | `coldrun_and_great_tor_checklist.md` | CO | `coast_and_ocean_checklist.md` |
 
 ## The sittings
 
 | Part | Seats | What | Rows | About |
 |---|---|---|---|---|
-| 0 | one, then two | Finish `town_rebuild_checklist.md`, on the river build (with part E) | 12 | 1.5 h |
-| A | one | Setup | 4 | 0.25 h |
+| 0 | one, then two | Finish `town_rebuild_checklist.md` | 12 | 1.5 h |
+| A | one | Setup | 5 | 0.25 h |
 | B | one, GM | Town: windows, chat, the bank and vault, food and water | 52 | 5 h |
 | C | one, GM | Casters: the numbers, the cast rules, DoTs, Bind and Gate, Summon Food, pets and charm, factions | 74 | 8 h |
 | D | one, GM | Melee, skills, songs, bows and items | 45 | 4.5 h |
-| E | one, GM | The world, on the river build: falls, flight, cliffs, water, Enduring Breath, standing on things, scenery, wildlife, the zone, the Coldrun, the bridges, the Great Tor | 160 | 15 h |
-| F | two (three for one row) | Groups, tells, PvP, combat together, seeing each other | 79 | 8 h |
+| E | one, GM | The world: falls, flight, cliffs, water, Enduring Breath, standing on things, scenery, wildlife, the zone, the Coldrun, the bridges, the Great Tor, the coast and the open sea | 184 | 17.5 h |
+| F | two (three for one row) | Groups, tells, PvP, combat together, seeing each other | 80 | 8 h |
 | G | operator | The tools, restarts, the record and the journals | 22 | 2 h |
 
 Six minutes a row is the plan's standing estimate; these rows are denser than most, so the hours
-above allow a little more. A part can stop and resume; parts B to D can run in any order. Part 0 and part E wait for the river
-through the town (about December 24).
+above allow a little more. A part can stop and resume; parts B to D can run in any order. The river and the coast are both live,
+so part 0 and part E wait on nothing.
 
 ## What to bring
 
@@ -82,19 +84,23 @@ through the town (about December 24).
 
 ---
 
-## Part 0 — Finish the town sheet (after the river, with part E)
+## Part 0 — Finish the town sheet
 
 - [ ] **The rows still open in `town_rebuild_checklist.md`**, in that sheet → marked there.
-  Held until the river through the town lands (about December 24), since it changes the town;
-  the sheet was revised for the river on 2026-12-14. Several rows below that tested the same thing were
+  The river through the town is live (December 15); the sheet was revised for it on 2026-12-14. Several rows below that tested the same thing were
   moved to it (each says so in its own sheet). notes:
 
 ## Part A — Setup
 
-- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 20`) → `build="31b9238"` or later,
-  `min_client=0.5.1`, `dev_cmds=false`, `roamers=on`, the `obstacles=` hash, then the `water`
-  and `wandering wildlife` lines; no migration error; `ledger check mismatches=0`. notes:
-- [ ] **Every seat on the newest zip** (`/version` matches the login screen, no `-debug`). notes:
+- [ ] **The R720's boot line** (`journalctl -u projectdawn -n 40`) → `build="30c4783"` or later,
+  `min_client=0.7.0`, `dev_cmds=false`, `roamers=on`, `terrain=400x400 cells of 10 m, floor -60,
+  hash df745666aac0`, `obstacles=44308 prisms (31040 walk, 32248 sight), hash d873ae0a3e32`, then
+  the `water` line ending `rivers=6 (..., the Mere Outflow) seas=1 (the Sundered Bay)` and the
+  `wandering wildlife` line; no migration error; `ledger check mismatches=0`. CO.28 notes:
+- [ ] **Every seat on the newest zip, `13d83f0`** (`/version` matches the login screen, no
+  `-debug`) → the town and everything you knew are where they were. CO.32 notes:
+- [ ] **Launch the previous zip (`6d5fabb`) and log in** → refused on the login screen with the
+  out-of-date line (0.6.0 against 0.7.0). CO.33 notes:
 - [ ] **Note the start time** of each sitting for the journal rows in part G. notes:
 - [ ] **Open the console (backtick) at the start of each sitting** → a `ZoneFlora` line with
   about 16,500 things; no red line. Keep it in mind for the part's last row. SM.38 notes:
@@ -554,7 +560,7 @@ river. If a row sends you somewhere the river later moves, the row still holds; 
 - [ ] **5 bread in a pouch, base full, buy more bread; then buy a BAG** → the pouch stack fills
   first; the bag refused ("Your bags are full"). BG.19 BG.21 notes:
 
-## Part E — One seat, the world (GM; on the river build)
+## Part E — One seat, the world (GM)
 
 ### E1. Falls and the fling
 
@@ -678,8 +684,9 @@ river. If a row sends you somewhere the river later moves, the row still holds; 
   depth. TS.55 TS.56 TS.57 notes:
 - [ ] **Swim to the Scar's foot; to the south shore and on** → the cliff not climbed from the water;
   you walk out and run at full speed. TS.58 TS.59 notes:
-- [ ] **Afloat: sit, `/camp`; cast on yourself, swing, open the inventory** → "You cannot sit while
-  swimming.", no camp; the rest works as on land. TS.60 TS.61 notes:
+- [ ] **Afloat: sit, `/camp`; cast on yourself, swing, open the inventory** → you sit and hold
+  still afloat, `/camp` counts down (a movement key stands you and ends it); the rest works as
+  on land (sitting in water allowed since 2026-12-17). TS.60 TS.61 notes:
 - [ ] **Walk off the Scar's lip over the deep tarn; Fling 20 m afloat in the middle; Fling 20 m in
   the shallows** → no damage, afloat with a full breath; back into the water unhurt; the landing
   costs 49 (shallow water catches nothing). TS.65 SA.105 TS.66 TS.67 notes:
@@ -992,15 +999,6 @@ The old Coldrun is now **the Eastrun**, and Scar Tarn sits at 19 m (it was 29): 
 that name the Coldrun's chute, ford and bridge as the Eastrun's, and expect a higher drop from the
 Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
 
-*Setup: confirm the river build before part E:*
-
-- [ ] **The R720's boot line** → `build="0115779"` or later, `min_client=0.6.0`, `dev_cmds=false`,
-  `terrain=400x400 cells of 10 m, floor 0, hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk,
-  32295 sight), hash 9fcf0750358c`, `water waters=` naming the new waters, `ledger check
-  mismatches=0`. CG.27 notes:
-- [ ] **Launch the previous zip (`495dd42`) and log in** → refused on the login screen with the
-  out-of-date line (0.5.1 against 0.6.0). CG.28 notes:
-
 *The town on its rise:*
 
 - [ ] **Log in a new character** → the square, with `/loc`'s height about 10; the six people stand
@@ -1072,6 +1070,82 @@ Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
 
 - [ ] **Server journal after the sitting** → no `ERROR`, no panic; `slope_refusals` only where
   someone pushed at a cliff or a rock. CG.64 notes:
+
+### E11. The coast and the open sea (shipped 2026-12-16; the ripples 2026-12-16)
+
+The Sundered Bay in the zone's south-west corner: a sand beach between rocky headlands, a wreck,
+upturned boats and driftwood, the Mere Outflow from the Town Mere to the bay, and past the open
+sea line (north -1550, or -1750 west of 1020) a swimmer tires. Places and `/loc`s are in the
+source sheet's table; the journal anchor is `drowning`.
+
+*Getting there:*
+
+- [ ] **Walk south-west from the town toward the coast** → the land eases down to low dunes and a
+  sand beach; no cliff or wall on the way. CO.37 notes:
+- [ ] **Follow the Mere Outflow from the Town Mere** → a river runs down a shallow valley to the
+  bay; it can be waded and swum like the other rivers, and its mouth meets the sea. CO.39 notes:
+- [ ] **Look along the coast** → sand, darker at the water's edge; the headlands either side are
+  rock cliffs down to the water; no trees or grass on the sand. CO.41 notes:
+
+*The water:*
+
+- [ ] **Walk into the sea** → you wade, then float and swim, as in the lakes. CO.45 notes:
+- [ ] **Dive in the bay** → you reach the sea bed (sand, at most about 16 m down before the open
+  sea), your air runs down, and the screen washes under water. CO.46 notes:
+- [ ] **Look up from under water** → the surface from below, a bright window overhead, as in the
+  lakes. CO.48 CO.112 notes:
+- [ ] **Swim along the headland cliffs** → the cliffs stop you; you cannot climb them out of the
+  water. CO.49 notes:
+- [ ] **Swim back and walk out up the beach** → you stand and walk on the sand. CO.51 notes:
+- [ ] **Falls into the bay** (GM fling over deep water) → a fall into 2 m or more of water costs
+  nothing. CO.94 notes:
+
+*The open sea (nothing tires a swimmer since 2026-12-17):*
+
+- [ ] **Swim south past the open sea line (`/loc` north -1550) with your head out of the water**
+  → no bar appears and nothing hurts you, however long you stay. CO.54 notes:
+- [ ] **Sit afloat out there for a minute** → you stay seated where you are, treading water;
+  no bar, no damage. CO.56 notes:
+- [ ] **Dive in the open sea** → the Air bar runs down as anywhere; come up and it fills.
+  CO.58 notes:
+- [ ] **(A Druid 6+) Enduring Breath in the open sea, under water** → you breathe there as
+  anywhere. CO.60 notes:
+- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge; nobody swims
+  off the map. CO.62 notes:
+
+*Death at sea:*
+
+- [ ] **Drown (or die) in the bay** → your corpse lies on the sea bed under you, within a dive of
+  the surface, and can be reached and looted. CO.67 notes:
+- [ ] **Die in the open sea** → the corpse is on the bed there; note how deep it is, and whether
+  you can reach it before you tire. CO.69 notes:
+
+*The beach and a creature at the waterline:*
+
+- [ ] **The wreck** (`/loc` about -729, 1302) → a hull on its side with ribs and a broken mast
+  beside it; you can climb on it and step off. CO.73 notes:
+- [ ] **The upturned boats and driftwood** → you can stand on them and walk round them; nothing
+  floats or sinks into the sand oddly. CO.75 notes:
+- [ ] **Look for flickering faces** on the wreck, boats or logs → none. CO.77 notes:
+- [ ] **Pull a creature to the beach and swim out** → it follows to the water's edge, stops where
+  it would have to swim, and gives up; while it stands there it cannot be hurt. CO.86 notes:
+
+*The horizon and the ripples (the ripples are the `13d83f0` zip's):*
+
+- [ ] **Stand on the beach and look out to sea** → the water runs to a clean horizon; no edge or
+  gap where the sea ends. CO.80 notes:
+- [ ] **(GM) Fly high over the bay and look out** → note how the far sea looks from height (the
+  horizon is a plain plane for now; a later pass dresses it). CO.82 notes:
+- [ ] **From the high ground behind the beach (or GM flight about 30 m up), look out over the
+  bay** → no grid of crossing lines and no stripes toward the horizon; the far water is smooth
+  with a soft shine. CO.104 notes:
+- [ ] **Stand at the water's edge for a minute** → the ripples run mostly one way, calmer and
+  rougher patches drift slowly across, and nothing repeats; no straight lines or seams across the
+  water. CO.107 notes:
+- [ ] **The lakes and the rivers** → the same ripples; the rivers' foam (the Eastrun's drop, the
+  river mouths) as before. CO.110 notes:
+- [ ] **Your frame rate looking out over the open sea** → no drop you can feel against the
+  previous zip (the new ripples do more work per pixel and have not been timed). CO.114 notes:
 
 ## Part F — Two seats (A and B; two-boxing works; B on the plain account where a row says so)
 
@@ -1239,6 +1313,8 @@ Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
   NP.24 NP.25 NP.26 notes:
 - [ ] **A mob, an NPC and a corpse behind walls; damage numbers in a fight** → hidden; hidden; the
   corpse label hidden; numbers still float over everything. NP.29 NP.30 NP.31 NP.32 notes:
+- [ ] **A swims out past the coast's open sea line and sits there while B watches from the
+  beach** → B sees A swimming, then treading water; nobody has a bar. CO.88 notes:
 
 ### F6. The plain account (B never GM)
 
@@ -1253,6 +1329,12 @@ Long Scar to the tarn. Places and `/loc`s are in the source sheet's table.
   CC.70 notes:
 - [ ] **Across F1 to F6, no command printed two lines for one success; then `/sit`, `/loc`, `/con`,
   a `/tell` and `/r`** → true; all as before. CC.71 CC.72 notes:
+
+### F7. The final zip in every friend's hands
+
+- [ ] **Every friend in the group logs in once on the final zip, with the R720 on its matching
+  server** → each reaches the world; each login screen's stamp (bottom right) is the final zip's
+  sha, with no `-debug` and no `UNSTAMPED BUILD`. notes:
 
 ## Part G — The operator, the record and the journals
 

@@ -1,0 +1,87 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/debug_console.gd" id="1_console"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="2_header"]
+[ext_resource type="Script" path="res://scripts/resize_grip.gd" id="3_grip"]
+
+[node name="DebugConsole" type="Panel"]
+visible = false
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_console")
+
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 15.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = -15.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Control" parent="Frame"]
+layout_mode = 2
+script = ExtResource("2_header")
+title = "Debug Console"
+
+[node name="Body" type="MarginContainer" parent="Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 9
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Well" type="PanelContainer" parent="Frame/Body/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_type_variation = &"PortraitWell"
+
+[node name="Pad" type="MarginContainer" parent="Frame/Body/VBox/Well"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="Scroll" type="ScrollContainer" parent="Frame/Body/VBox/Well/Pad"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Log" type="RichTextLabel" parent="Frame/Body/VBox/Well/Pad/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_font_sizes/normal_font_size = 14
+fit_content = true
+scroll_active = false
+selection_enabled = true
+
+[node name="Foot" type="HBoxContainer" parent="Frame/Body/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Keys" type="Label" parent="Frame/Body/VBox/Foot"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Backtick (`) or /console shows and hides it. Esc closes it."
+clip_text = true
+
+[node name="Grip" type="TextureRect" parent="Frame/Body/VBox/Foot"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 8
+script = ExtResource("3_grip")

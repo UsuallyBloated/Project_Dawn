@@ -9,12 +9,14 @@ extends SceneTree
 # Run from the client repo root (no --headless):
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> [hour] [shot name ...]
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 12 "0,400,600:0,0,1200"
-#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome town_square
+#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome old_watch
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
 # light). With no shot names every viewpoint in SHOTS is taken. A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
-# eye heights are metres above the ground there. race=<name> shows the night
+# eye heights are metres above what is on top there: a water's surface, or the
+# ground where there is none (a negative height is under the surface or the
+# ground: an underwater view). race=<name> shows the night
 # as that race sees it (Human: no night vision; Gnome: infravision; Troll:
 # ultravision); without it the picture has no night vision, a Human's.
 
@@ -36,14 +38,23 @@ const SHOTS := [
 	["b_the_pass", Vector3(8, 2.0, -640), Vector3(0, 30, -900)],
 	["c_sunken_barrow", Vector3(-1300, 3.0, 40), Vector3(-1600, 0, 60)],
 	["d_wraith_gate", Vector3(1300, 2.0, 150), Vector3(1506, 76, 40)],
-	# The town.
-	["town_square", Vector3(0, 1.7, 0), Vector3(0, 2.2, -12)],
-	["town_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
+	# The Old Watch, the crossroads waystation where the town used to stand.
+	["old_watch", Vector3(30, 1.7, 34), Vector3(0, 9, 0)],
+	["old_watch_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
+	# Coldrun, the harbour town under the Anvil (docs/design/harbour_town_plan.md).
+	["coldrun_market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
+	["coldrun_from_bay", Vector3(-800, 6.0, 930), Vector3(-820, 12, 740)],
+	["coldrun_quay", Vector3(-760, 1.7, 788), Vector3(-900, 4, 780)],
+	["coldrun_from_above", Vector3(-640, 140, 930), Vector3(-820, 0, 735)],
+	["coldrun_harbour_road", Vector3(-640, 1.8, 672), Vector3(-735, 18, 676)],
+	["coldrun_upper_town", Vector3(-760, 1.7, 690), Vector3(-880, 18, 670)],
+	["coldrun_stilts", Vector3(-760, 3.0, 860), Vector3(-740, 3, 830)],
 	["town_west_farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
 	# Camps and set pieces.
 	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],
 	["east_road_and_flats", Vector3(420, 14.0, 90), Vector3(900, 0, 120)],
-	["bonepile", Vector3(-180, 2.0, -90), Vector3(-222, 1, -128)],
+	["bonepile", Vector3(-985, 2.2, 716), Vector3(-1003, 0.8, 697)],
+	["shallow_graves", Vector3(-572, 2.2, 520), Vector3(-560, 1, 470)],
 	["bandit_outpost", Vector3(-520, 2.0, -560), Vector3(-600, 8, -640)],
 	["bat_hollow", Vector3(-60, 3.0, -470), Vector3(-140, -2, -560)],
 	["spider_copse", Vector3(1010, 2.0, 0), Vector3(1140, 8, -50)],
@@ -55,6 +66,17 @@ const SHOTS := [
 	["mill", Vector3(-10, 2.0, 350), Vector3(60, 8, 420)],
 	["rotfang_den", Vector3(10, 2.0, 720), Vector3(52, 0, 820)],
 	["festering_mound", Vector3(570, 2.0, 560), Vector3(640, 2, 620)],
+	# The Sundered Bay (docs/design/coast_and_ocean.md).
+	["coast_beach", Vector3(-1000, 1.7, 735), Vector3(-1000, -2, 1400)],
+	["coast_beach_east", Vector3(-850, 2.0, 790), Vector3(-640, 10, 1120)],
+	["coast_from_barrow_hills", Vector3(-1450, 6.0, 420), Vector3(-1150, -10, 1300)],
+	["coast_river_mouth", Vector3(-640, 4.0, 760), Vector3(-760, 0, 915)],
+	["coast_river_valley", Vector3(-150, 4.0, 380), Vector3(-300, 0, 565)],
+	["coast_overview", Vector3(-1250, 650, 150), Vector3(-1250, 0, 1500)],
+	["coast_open_sea", Vector3(-1300, 1.7, 1600), Vector3(-1300, 0, 3000)],
+	["coast_under_bay", Vector3(-1150, -4.0, 860), Vector3(-1150, -9, 960)],
+	["coast_wreck", Vector3(-1286, 2.2, 712), Vector3(-1304, 0.5, 731)],
+	["coast_driftwood", Vector3(-1060, 1.7, 722), Vector3(-990, 0.3, 748)],
 	# The whole plate.
 	["overview_from_south", Vector3(0, 900, 2600), Vector3(0, 0, -100)],
 	["overview_top", Vector3(0, 3600, 1), Vector3(0, 0, 0)],
@@ -141,12 +163,16 @@ func _run() -> void:
 		var eye: Vector3 = shot[1]
 		var target: Vector3 = shot[2]
 		if terrain != null:
-			eye.y += terrain.height_at(eye.x, eye.z)
-			target.y += terrain.height_at(target.x, target.z)
+			eye.y += _top_at(terrain, eye)
+			target.y += _top_at(terrain, target)
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
 		for i in SETTLE_FRAMES:
+			await process_frame
+		# The undergrowth round the camera grows a slice a frame.
+		var grass := world.get_node_or_null("Grass") as ZoneGrass
+		while grass != null and not grass.settled():
 			await process_frame
 		var image := root.get_texture().get_image()
 		var path := out_dir.path_join(shot_name + ".png")
@@ -155,3 +181,11 @@ func _run() -> void:
 		taken += 1
 	print("%d shot(s)." % taken)
 	quit(0 if taken > 0 else 1)
+
+
+# What a shot's height is measured from at a world point: a water's surface
+# where one lies over the ground, the ground elsewhere.
+func _top_at(terrain: Node, at: Vector3) -> float:
+	var ground: float = terrain.height_at(at.x, at.z)
+	var level := ZoneLayout.water_level_over(ZoneLayout.to_map_xz(Vector2(at.x, at.z)), ground)
+	return maxf(ground, level)

@@ -75,7 +75,7 @@ text = "The user has about twelve to fifteen hours a week for sittings over the 
 source = "The user, 2026-12-12 (\"ok\" to the twelve to fifteen asked)."
 
 [[assumption]]
-text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting and the Gnome animation, which land together with the final zip on January 5, before the two-seat part. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
+text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting, which lands with the final zip on January 5, before the two-seat part. The Gnome animation, the third, was merged early, on December 16 (the user: \"merge it into the deploy branch\"; client only, nothing on the wire), so it rides the next zip. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
 source = "The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice."
 
 [[assumption]]
@@ -127,30 +127,41 @@ meaning = "Two Claude models. Opus 5.5 is the everyday builder; Fable 5.2 is the
 
 # ---------------------------------------------------------------------------------------
 # Milestones.
+#
+# A milestone may say what lights its lamp on the visualizer ("Road to the door"). The lamp is
+# worked out on every run from the records, never written here as a status:
+#   lights_when_parts    = the parts of docs/playtest_notes/door_master_checklist.md whose
+#                          rows must all be marked ([x] or [-]); a blank row keeps it dark
+#   lights_when_deployed = a build sha that must appear in the To-Do's DEPLOYED lines
+# A milestone with neither (the door itself) lights on its date.
 
 [[milestone]]
 id = "m1"
 date = 2026-12-14
 name = "The door build frozen"
 means = "The terrain session's last work (server 31b9238, zip 495dd42, shipped to the deploy branches December 12) is on the R720 and in the testers' hands, and from here only fixes reach either. Every row after this is played on the build the friends will hold, give or take a fix."
+lights_when_deployed = "31b9238"
 
 [[milestone]]
 id = "m2"
 date = 2026-12-20
 name = "Town services and casters played"
 means = "Parts A to C of the master sheet filled (setup, windows and chat, the bank, food and water, the casters), their marks copied back."
+lights_when_parts = ["A", "B", "C"]
 
 [[milestone]]
 id = "m3"
 date = 2027-01-03
 name = "Every one-seat row played"
 means = "Parts D, E and G and the town sheet filled, the last two on the river build, their marks copied back; every fix they found is built."
+lights_when_parts = ["0", "D", "E", "G"]
 
 [[milestone]]
 id = "m4"
 date = 2027-01-10
 name = "The final zip in every friend's hands"
 means = "One last zip carrying every client fix, the R720 on the matching server, part F filled on it, and every friend logged in once."
+lights_when_parts = ["F"]
 
 [[milestone]]
 id = "m5"
@@ -165,7 +176,7 @@ means = "The full friend group's first evening, Thursday January 15 (user, 2026-
 id = "w1"
 starts = 2026-12-14
 title = "Freeze the build, then the town services and the casters"
-summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb): it waits only on the user's redeploy, after which part E and the town sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
+summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb), and landed on the R720 on the 15th. The coast and the open sea followed: built overnight on the 15th and shipped on the 16th (server 30c4783, zip 25ada02, minimum client 0.7.0); it waits only on the user's redeploy, after which part E and the coast sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
 
 [[week]]
 id = "w2"
@@ -177,7 +188,7 @@ summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) 
 id = "w3"
 starts = 2026-12-28
 title = "The town, the rest of the world and the record"
-summary = "The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; the Gnome animation and public hosting are merged onto the frozen build and checked together."
+summary = "The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; public hosting is merged onto the frozen build and checked (the Gnome animation went in on December 16)."
 
 [[week]]
 id = "w4"
@@ -199,7 +210,7 @@ id = "d1"
 week = "w1"
 lane = "decide"
 by = 2026-12-14
-what = "The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting and the Gnome animation with the final zip (January 5). Every other feature waits on its side branch."
+what = "The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting with the final zip (January 5); the Gnome animation, planned for that zip too, was merged early, on December 16, on the user's word. Every other feature waits on its side branch."
 who = "the user"
 blocks = "Every sitting from part D on. Without it, a later merge means playing its rows again."
 done_when = "The user's yes, recorded in the session note of the day."
@@ -338,6 +349,46 @@ todo = "More interesting terrain: cliffs and large rocks"
 done_when = "The boot line shows build=\"0115779\" min_client=0.6.0 dev_cmds=false, terrain hash 105bf318e7ec, obstacles hash 9fcf0750358c, ledger check mismatches=0; the zip is sent."
 
 [[row]]
+id = "b11"
+week = "w1"
+lane = "build"
+day = "Tue Dec 15 (night) to Wed Dec 16"
+what = "The coast and the open sea (user, 2026-12-15: \"We need a coastline! and an ocean!\"; the nine decisions as recommended): the Sundered Bay in the south-west corner, a sand beach between rocky headlands with a wreck, boats and driftwood; the Mere Outflow from the Town Mere to the bay; the floor at -60; a swimmer tires past an open sea line. Built on feat/coast overnight on the 15th; merged, pushed and exported on December 16 (server 30c4783, zip 25ada02, minimum client 0.7.0). The horizon's look is Fable's, after the flying system."
+who = "Claude"
+model = "Claude Opus 5.5"
+days = 1
+waits_on = ["b9"]
+todo = "A coastline and an ocean"
+done_when = "Both deploy branches at the coast build, pushed; the zip in builds/."
+
+[[row]]
+id = "o6"
+week = "w1"
+lane = "operate"
+day = "any evening this week, the sooner the better"
+what = "The coast lands on the R720: stop, copy, start at server 30c4783, and the zip to every tester the same hour (the 6d5fabb zip is refused at login from the restart); since the ripples, the zip to send is 13d83f0. No migration, no SQL."
+who = "the user over SSH and for sending"
+hours = 0.75
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b11"]
+todo = "A coastline and an ocean"
+done_when = "The boot line shows build=\"30c4783\" min_client=0.7.0 dev_cmds=false, terrain hash df745666aac0 with floor -60, obstacles hash d873ae0a3e32, the water line naming the Sundered Bay, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "v11"
+week = "w2"
+lane = "verify"
+day = "after the coast lands, beside part E"
+what = "Part E's coast section (E11; the coast sheet's rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet's one two-seat row is in F5."
+who = "user at a desk, a GM account"
+checklist = "door_master_checklist.md"
+sections = ["E11."]
+waits_on = ["o6"]
+milestone = "m3"
+todo = "A coastline and an ocean"
+done_when = "Every row of E11 marked."
+
+[[row]]
 id = "b2"
 week = "w2"
 lane = "build"
@@ -452,10 +503,10 @@ done_when = "Both branches pushed, 0 behind the deploy branches; the rehearsal b
 
 [[row]]
 id = "b8"
-week = "w3"
+week = "w1"
 lane = "build"
-day = "by Sat Jan 2"
-what = "The Gnome animation made ready to merge (the user, 2026-12-12: in the door zip): feat/gnome-animation's open films answered, the branch merged forward onto the frozen deploy tip (the known conflicts in player.gd and remote_player.gd with the pose relay resolved so a race's clips take over the capsule poses), every client check and the animation probe green. Client only; nothing on the wire."
+day = "Wed Dec 16"
+what = "The Gnome animation merged into the client deploy branch (the user, 2026-12-12: in the door zip; then 2026-12-16: \"merge it into the deploy branch\", early): the deploy branch merged forward onto feat/gnome-animation, every client check and all 44 probes green, the client deploy branch fast-forwarded to it and pushed. Client only; nothing on the wire; it rides the next zip."
 who = "the Gnome animation session (Claude), the user for the last notes"
 model = "Claude Opus 5.5"
 days = 1
@@ -638,7 +689,7 @@ text = "The native client crash when moving items in the inventory, once someone
 text = "Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo's speed log read. Opus 5.5."
 
 [[after]]
-text = "The Gnome animation's remaining clips (feet on slopes, flying) and the other races' models, in its own session as now."
+text = "The Gnome animation's remaining clips (flying, and the riding pose wired when the flight branch merges) and the other races' models, in its own session as now."
 
 [[risk]]
 risk = "Cutover day is the biggest single change before the door"

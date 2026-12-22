@@ -30,11 +30,11 @@ const STEP_RISE := 0.45
 # How far the Ossuary's dais is set down into its hillside.
 const DAIS_SUNK := 5.0
 
-const MOSSY_STONE := Color(0.40, 0.43, 0.37)
-const BONE_STONE := Color(0.80, 0.77, 0.67)
-const DIRT := Color(0.36, 0.29, 0.20)
+const MOSSY_STONE := Color(0.40, 0.43, 0.37, LowPoly.PAINT_SLAB)
+const BONE_STONE := Color(0.80, 0.77, 0.67, LowPoly.PAINT_MASONRY)
+const DIRT := Color(0.36, 0.29, 0.20, LowPoly.PAINT_EARTH)
 const SICK := Color(0.62, 0.66, 0.26)
-const WEB := Color(0.66, 0.68, 0.67)
+const WEB := Color(0.66, 0.68, 0.67, LowPoly.PAINT_SILK)
 const WRAITH_LIGHT := Color(0.45, 0.92, 1.0)
 const BARROW_LIGHT := Color(0.62, 1.0, 0.38)
 
@@ -59,6 +59,7 @@ func _build() -> void:
 	ZoneBridges.new(self).build_all()
 	_build_lookout_tors()
 	_build_great_tor()
+	_build_beach()
 
 
 func _site(site_name: String) -> Vector2:
@@ -150,7 +151,7 @@ func _build_barrow() -> void:
 	door.box(xf.translated_local(Vector3(0, 0, 3.0)), Vector3(10.0, 12.8, 2.0), ZoneProps.SHADOW)
 	for i in 9:
 		door.blob(xf.translated_local(Vector3(rng.randf_range(-13, 13), rng.randf_range(4, 14), rng.randf_range(6, 16))),
-			Vector3(rng.randf_range(5, 9), rng.randf_range(3, 6), rng.randf_range(5, 9)), 0.25, ZoneLayout.COLOR_BARROW_EARTH.lightened(0.1))
+			Vector3(rng.randf_range(5, 9), rng.randf_range(3, 6), rng.randf_range(5, 9)), 0.25, Color(ZoneLayout.COLOR_BARROW_EARTH.lightened(0.1), LowPoly.PAINT_EARTH))
 	glow.sheet(xf * Vector3(-4.6, 0.3, 1.8), xf * Vector3(4.6, 0.3, 1.8), xf * Vector3(4.6, 12.2, 1.8), xf * Vector3(-4.6, 12.2, 1.8), BARROW_LIGHT)
 	add_light(xf * Vector3(0, 6.0, -6.0), BARROW_LIGHT, 6.0, 60.0)
 	for i in 9:
@@ -286,6 +287,69 @@ func _build_crypt() -> void:
 	add_piece(b, "BrokenCrypt", 1800.0)
 
 
+# --- The beach -----------------------------------------------------------
+
+const DRIFTWOOD := Color(0.62, 0.58, 0.51, LowPoly.PAINT_LOG)
+const DRIFTWOOD_DARK := Color(0.47, 0.43, 0.37, LowPoly.PAINT_LOG)
+const HULL_TAR := Color(0.24, 0.20, 0.17, LowPoly.PAINT_HULL)
+
+# What the sea left on the Sundered Bay's sand (docs/design/coast_and_ocean.md,
+# slice 4): a ship's hull on its side, half sunk, its ribs standing out of it
+# and its mast broken off beside it; small boats turned over above the tide
+# line; driftwood along it. Every piece on dry sand (ZoneLayout.BEACH_WRECK,
+# BEACH_BOATS, DRIFTWOOD), every one a solid stood on like any other.
+func _build_beach() -> void:
+	var b := LowPoly.new(171)
+	var rng := _rng(171)
+	# The hull lies on its side, its deck to the sea: the planked side it lies
+	# on a long low block sunk in the sand, the keel along its top edge, the
+	# ribs that are left standing up out of the open side.
+	var at: Vector2 = ZoneLayout.BEACH_WRECK
+	var hull := stand(at, ZoneLayout.BEACH_WRECK_YAW, -0.45)
+	b.box(hull, Vector3(3.1, 1.25, 9.6), HULL_TAR)
+	b.box(hull.translated_local(Vector3(-1.2, 1.1, 0.25)), Vector3(0.42, 0.37, 10.3), ZoneProps.TIMBER)
+	for i in 6:
+		var z := -3.9 + i * 1.55
+		var lean := rng.randf_range(-0.22, 0.12)
+		var tall := rng.randf_range(1.5, 2.6) * (0.55 if i == 0 or i == 5 else 1.0)
+		b.column(hull.translated_local(Vector3(0.95, 0.9, z)) * Transform3D(Basis(Vector3(0, 0, 1), -0.35 + lean), Vector3.ZERO),
+			0.13, 0.09, tall, 5, ZoneProps.TIMBER_PALE)
+	# The mast, snapped off and lying in the sand towards the water.
+	var mast_at: Vector2 = at + Vector2(-5.5, -3.0)
+	b.column(stand(mast_at, ZoneLayout.BEACH_WRECK_YAW + 1.1, 0.12) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -3.6)),
+		0.24, 0.18, 7.2, 6, ZoneProps.TIMBER)
+	add_piece(b, "BeachWreck", 900.0)
+
+	# The boats, turned over: a hull keel up is a long low ridge.
+	var boats := LowPoly.new(172)
+	for i in ZoneLayout.BEACH_BOATS.size():
+		var entry: Array = ZoneLayout.BEACH_BOATS[i]
+		var p: Vector2 = entry[0]
+		var yaw: float = entry[1]
+		var boat := stand(p, yaw, -0.08)
+		boats.stand_in("boat_upturned_ash" if i % 2 == 1 else "boat_upturned_tar", boat.translated_local(Vector3(0, 0.04, 0)))
+		boats.gable(boat, Vector3(1.5, 0.72, 3.7), HULL_TAR, ZoneProps.TIMBER)
+		# An oar beside it.
+		var oar := stand(p + Vector2(cos(yaw), -sin(yaw)) * 1.35, yaw + 0.15, -0.02)
+		boats.stand_in("boat_oar", oar.scaled_local(Vector3(1.0, 1.0, 1.2)))
+		boats.box(oar, Vector3(0.12, 0.07, 2.4), ZoneProps.TIMBER_PALE)
+		boats.stand_in_end()
+	add_piece(boats, "BeachBoats", 700.0)
+
+	# Driftwood: bleached logs on their sides, a stub of root at one end.
+	var drift := LowPoly.new(173)
+	for entry in ZoneLayout.DRIFTWOOD:
+		var p: Vector2 = entry[0]
+		var yaw: float = entry[1]
+		var length: float = entry[2]
+		var r := rng.randf_range(0.16, 0.27)
+		var log_xf := stand(p, yaw, r * 0.55) * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -length * 0.5))
+		drift.column(log_xf, r, r * 0.7, length, 6, DRIFTWOOD if rng.randf() < 0.6 else DRIFTWOOD_DARK)
+		drift.blob(stand(p, yaw, r * 0.9) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -length * 0.5 - r * 0.6)),
+			Vector3(r * 1.7, r * 1.4, r * 1.5), 0.3, DRIFTWOOD_DARK)
+	add_piece(drift, "Driftwood", 500.0)
+
+
 # --- The gnolls ----------------------------------------------------------
 
 # The raiders' camp by the east road: hide tents round a fire, a skull totem,
@@ -402,6 +466,8 @@ func _build_bandit_outpost() -> void:
 	add_glow(glow, "BanditFire", 3.0, CAMP_RANGE)
 
 
+const BONE_MOUNDS := ["bone_mound_a", "bone_mound_b", "bone_mound_c"]
+
 # --- The restless dead ---------------------------------------------------
 
 # The Bonepile: heaps of bone with ribs standing out of them.
@@ -409,14 +475,24 @@ func _build_bonepile() -> void:
 	var b := LowPoly.new(181)
 	var rng := _rng(181)
 	var at := _site("Bonepile")
+	var mounds := 0
 	for offset in [Vector2(0, 0), Vector2(-14, 12), Vector2(10, 18), Vector2(8, -16), Vector2(-18, -6), Vector2(3, -62)]:
 		var p: Vector2 = at + offset
 		var s := rng.randf_range(0.8, 1.5)
-		b.blob(stand(p, rng.randf() * TAU, 0.3 * s), Vector3(3.2, 1.3, 2.8) * s, 0.3, ZoneProps.BONE.darkened(0.08))
+		var heap := stand(p, rng.randf() * TAU, 0.3 * s)
+		b.stand_in(BONE_MOUNDS[mounds % BONE_MOUNDS.size()], heap.translated_local(Vector3(0, -0.3 * s, 0)).scaled_local(Vector3.ONE * s))
+		mounds += 1
+		b.blob(heap, Vector3(3.2, 1.3, 2.8) * s, 0.3, ZoneProps.BONE.darkened(0.08))
 		for i in 6:
 			var r := p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)) * s
-			b.cone(stand(r, rng.randf() * TAU, 0.4) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)), Vector3.ZERO), 0.14, rng.randf_range(1.4, 2.6) * s, 4, ZoneProps.BONE)
-		b.blob(stand(p + Vector2(2.4, 1.0) * s, rng.randf() * TAU, 0.5), Vector3(0.4, 0.38, 0.46), 0.12, ZoneProps.BONE)
+			var spike := stand(r, rng.randf() * TAU, 0.4) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)), Vector3.ZERO)
+			var tall := rng.randf_range(1.4, 2.6) * s
+			b.stand_in("bone_spike_a" if i % 2 == 0 else "bone_spike_b", spike.scaled_local(Vector3(1.0, tall / 2.0, 1.0)))
+			b.cone(spike, 0.14, tall, 4, ZoneProps.BONE)
+		var skull := stand(p + Vector2(3.3, 1.4) * s, rng.randf() * TAU, 0.5)
+		b.stand_in("skull_beast", skull.translated_local(Vector3(0, -0.5, 0)))
+		b.blob(skull, Vector3(0.4, 0.38, 0.46), 0.12, ZoneProps.BONE)
+		b.stand_in_end()
 	add_piece(b, "Bonepile", CAMP_RANGE)
 
 
@@ -435,11 +511,17 @@ func _build_graves() -> void:
 				continue
 			var a: Vector2 = at + (corners[side] as Vector2).lerp(corners[(side + 1) % 4], i / 5.0)
 			var c: Vector2 = at + (corners[side] as Vector2).lerp(corners[(side + 1) % 4], (i + 0.8) / 5.0)
-			b.box(LowPoly.at((on_ground(a) + on_ground(c)) * 0.5, ZoneLayout.yaw_to_world(atan2(-(c.y - a.y), c.x - a.x))), Vector3(a.distance_to(c), rng.randf_range(0.6, 1.3), 0.7), MOSSY_STONE)
+			var run := LowPoly.at((on_ground(a) + on_ground(c)) * 0.5, ZoneLayout.yaw_to_world(atan2(-(c.y - a.y), c.x - a.x)))
+			var size := Vector3(a.distance_to(c), rng.randf_range(0.6, 1.3), 0.7)
+			var low := size.y < 0.9
+			b.stand_in("grave_wall_low" if low else "grave_wall_high", run.scaled_local(Vector3(size.x / 14.0, size.y / (0.65 if low else 1.2), 1.0)))
+			b.box(run, size, MOSSY_STONE)
 	var gate := at + Vector2(0, -44)
+	b.stand_in("lych_gate", stand(gate))
 	for sx in [-1.0, 1.0]:
 		b.box(stand(gate + Vector2(sx * 2.2, 0)), Vector3(0.4, 3.4, 0.4), ZoneProps.TIMBER)
 	b.gable(stand(gate, PI * 0.5, 3.4), Vector3(2.2, 0.9, 5.6), ZoneProps.ROOF_SLATE)
+	b.stand_in_end()
 	add_piece(b, "ShallowGraves", CAMP_RANGE)
 
 
@@ -499,7 +581,7 @@ func _build_festering_mound() -> void:
 	for i in 18:
 		var p := _around(at, rng.randf_range(2, 34), rng.randf() * TAU)
 		var s := rng.randf_range(0.6, 2.0)
-		b.blob(stand(p, rng.randf() * TAU, 0.35 * s), Vector3(1.0, 0.8, 1.0) * s, 0.2, SICK.lerp(ZoneLayout.COLOR_SICK_GROUND, rng.randf() * 0.5))
+		b.blob(stand(p, rng.randf() * TAU, 0.35 * s), Vector3(1.0, 0.8, 1.0) * s, 0.2, Color(SICK.lerp(ZoneLayout.COLOR_SICK_GROUND, rng.randf() * 0.5), LowPoly.PAINT_EARTH))
 	for i in 5:
 		var p := _around(at, rng.randf_range(8, 30), rng.randf() * TAU)
 		b.column(stand(p, rng.randf() * TAU) * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), Vector3.ZERO), 0.4, 0.22, rng.randf_range(1.5, 3.2), 5, ZoneProps.TIMBER.darkened(0.35))
@@ -523,14 +605,14 @@ func _build_spider_copse() -> void:
 		for k in 3:
 			var a0 := turn + k * TAU / 3.0
 			var a1 := turn + (k + 1) * TAU / 3.0
-			b.sheet(top, on_ground(_around(p, 3.2, a0)), on_ground(_around(p, 3.2, (a0 + a1) * 0.5), 0.5), on_ground(_around(p, 3.2, a1)), WEB.darkened(0.05 * k))
+			b.sheet(top, on_ground(_around(p, 3.2, a0)), on_ground(_around(p, 3.2, (a0 + a1) * 0.5), 0.5), on_ground(_around(p, 3.2, a1)), LowPoly.as_web(WEB.darkened(0.05 * k)))
 	var burrow := _site("The Crawler's burrow")
 	b.column(stand(burrow, 0.0, 0.05), 5.0, 5.0, 0.12, 9, ZoneProps.SHADOW, ZoneProps.SHADOW)
 	for i in 9:
 		var p := _around(burrow, 5.6, i * TAU / 9.0)
 		b.blob(stand(p, rng.randf() * TAU, 0.5), Vector3(1.6, 1.1, 1.4) * rng.randf_range(0.8, 1.3), 0.25, ZoneProps.STONE_DARK)
 		if i % 2 == 0:
-			b.sheet(on_ground(p, 1.2), on_ground(_around(burrow, 5.6, (i + 1) * TAU / 9.0), 1.2), on_ground(burrow, 0.3), on_ground(burrow, 0.3), WEB)
+			b.sheet(on_ground(p, 1.2), on_ground(_around(burrow, 5.6, (i + 1) * TAU / 9.0), 1.2), on_ground(burrow, 0.3), on_ground(burrow, 0.3), LowPoly.as_web(WEB))
 	for i in 6:
 		var p := _around(burrow, rng.randf_range(6.5, 10), rng.randf() * TAU)
 		b.blob(stand(p, 0.0, 0.5), Vector3(0.7, 0.8, 0.7) * rng.randf_range(0.8, 1.3), 0.1, WEB.lightened(0.05))
@@ -552,7 +634,7 @@ func _build_doors() -> void:
 		var s := rng.randf_range(1.6, 4.6)
 		b.blob(stand(p, rng.randf() * TAU, s * 0.5), Vector3(1.2, 0.9, 1.1) * s, 0.3, ZoneProps.STONE_DARK.lightened(0.06))
 	b.box(stand(east + Vector2(-15, -2), 0.5) * Transform3D(Basis(Vector3(0, 0, 1), 0.25), Vector3(0, 0.3, 0)), Vector3(1.9, 0.8, 3.6), ZoneProps.TIMBER_PALE)
-	ZoneProps.signpost(b, stand(east + Vector2(-22, 5), 2.2))
+	ZoneProps.signpost(b, stand(east + Vector2(-22, 5), 2.2), "signpost_wild")
 	var north := ZoneLayout.NORTH_DOOR
 	for i in 4:
 		var p := north + Vector2(rng.randf_range(-9, 9), rng.randf_range(-8, 1))
@@ -588,7 +670,7 @@ func _build_overlook() -> void:
 		var p := at + Vector2.from_angle(angle) * rng.randf_range(6.5, 8.0)
 		ZoneProps.standing_stone(b, stand(p, rng.randf() * TAU), rng.randf_range(0.7, 1.1), rng.randf_range(1.1, 1.9), rng.randf_range(-0.12, 0.12), ZoneProps.STONE_PALE.darkened(0.12))
 	ZoneProps.standing_stone(b, stand(at + Vector2(-3.0, -1.5), 0.6), 1.3, 4.6, 0.06)
-	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6))
+	ZoneProps.signpost(b, stand(at + Vector2(6.0, 3.0), 2.6), "signpost_wild")
 	add_piece(b, "Overlook", 900.0)
 
 
@@ -620,7 +702,7 @@ const TOR_LEDGE := 0.12
 # How far a tier's outline can reach from its middle, as a share of its radius
 # (`_rock_outline`: 1.08 at most, stretched 1.3 at most).
 const TOR_REACH := 1.41
-const TOR_STONE := Color(0.50, 0.49, 0.45)
+const TOR_STONE := Color(0.50, 0.49, 0.45, LowPoly.PAINT_ROCK)
 # The spires (`_tor_spires`): the first tier that carries one (counted from 0,
 # so the third), how often a tier carries two, and how deep a spire is rooted
 # under its tier's top.
@@ -898,6 +980,8 @@ func _slab(b: LowPoly, at: Vector2, size: Vector2, y_from: float, y_to: float, c
 # A stone every MILESTONE_GAP metres along each road, on its right-hand edge.
 func _build_milestones() -> void:
 	const MILESTONE_GAP := 250.0
+	const MILESTONES := ["milestone_one", "milestone_cracked", "milestone_one", "milestone_leaning"]
+	var placed := 0
 	var b := LowPoly.new(241)
 	for road in ZoneLayout.ROADS:
 		var pts := ZoneLayout.road_points(road)
@@ -911,7 +995,11 @@ func _build_milestones() -> void:
 				var along := (c - a) / length
 				var p := a + along * walked + Vector2(along.y, -along.x) * half
 				if ZoneLayout.well_inside(p, 12.0) and p.length() > ZoneLayout.TOWN_HALF + 20.0:
-					b.column(stand(p, atan2(-along.y, along.x)), 0.42, 0.34, 1.15, 5, ZoneProps.STONE_PALE.darkened(0.1))
+					var stone := stand(p, atan2(-along.y, along.x))
+					b.stand_in(MILESTONES[placed % MILESTONES.size()], stone)
+					b.box(stone, Vector3(0.7, 1.12, 0.5), ZoneProps.STONE_PALE.darkened(0.1))
+					b.stand_in_end()
+					placed += 1
 				walked += MILESTONE_GAP
 			walked -= length
 	add_piece(b, "Milestones", 500.0)

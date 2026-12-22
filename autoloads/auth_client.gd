@@ -24,7 +24,12 @@ var _connecting := false
 
 func connect_to(url: String) -> bool:
 	if _connecting or _was_open:
+		# A peer that is still closing refuses to connect again ("already in
+		# use"), so the new connection gets a peer of its own; the old one's
+		# socket goes with it. No `disconnected` is emitted for it: the caller
+		# asked for the change.
 		_peer.close()
+		_peer = WebSocketPeer.new()
 		_was_open = false
 		_connecting = false
 	var err := _peer.connect_to_url(url)

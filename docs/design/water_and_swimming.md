@@ -93,7 +93,8 @@ One body size on the server, as everywhere else: a floating body rides with its 
 
 Swim speed is a share of the body's run speed (so a snare or a heavy pack slows a swimmer
 too): **35% with no skill, rising in a straight line to 70% at skill 200** (WoW's flat figure
-is 67%; EverQuest's "greatly reduced" with skill raising it is the shape followed).
+is 67%; EverQuest's "greatly reduced" with skill raising it is the shape followed). *(40% with
+no skill since 2026-12-17, Monsters and Memories' minimum; section 9.)*
 
 The skill is a passive like the others: trained by time spent moving while afloat or under,
 capped at `5 x level + 5` and at 200 (P99's cap), kept on the server, with the racial starts
@@ -112,8 +113,8 @@ A body whose head is under (more than 0.3 m below the floating height) uses air.
   rule.
 - The server keeps the air and deals the damage. The client is told how much air is left (a
   new message to the owner alone) and draws a bar while it is not full.
-- Drowning damage ignores armor and shields, as a fall does. It does stand you up from
-  nothing (you cannot sit in water).
+- Drowning damage ignores armor and shields, as a fall does. It stands a seated swimmer like
+  any hit (a swimmer may sit since 2026-12-17).
 
 ### 3.5 Falling into water
 
@@ -231,7 +232,7 @@ for swimming (none: EverQuest had none that I could confirm).
 6. **Land mobs stop at the shore and evade; pets swim with their owner; water creatures
    later.** *Recommended.*
 7. **Fighting and casting while swimming are allowed; no sitting, meditating or `/camp` in
-   water.** *Recommended.*
+   water.** *Recommended.* *(Sitting REVERSED 2026-12-17, section 9.)*
 8. **A corpse sinks to the bed** and is dived for. *Recommended* ("difficult is what we are
    looking for"). The alternative is a corpse that floats to the nearest shore.
 9. **Order:** slice 1 (swimming, no air) ships with the terrain; slice 2 (air and drowning)
@@ -373,3 +374,18 @@ and the EQ Legends wiki give it (the Project 1999 wiki refuses automated reads):
   client `tools/probe_enduring_breath.gd`. Found on the way: the spell lockstep check's small
   TOML reader kept the quotes on a quoted key (`"Beast Master" = 25`), the first class name
   with a space in a `class_min_levels`; it strips them now.
+
+## 9. Sitting in the water and the slowest swim (2026-12-17)
+
+The user: "Allow sitting while swimming. This will allow players to use enduring breath for
+dungeons. SItting allows casters to regen mana. Follow the slowest swim speed also." Monsters
+and Memories allows it ("Allow sitting while swimming (and medding in Sunken Resort)", patch
+notes 35) and swims at no less than 40% of a run ("Raise minimum swimming speed to 40% of run
+speed", patch notes 4). **As built (`feat/swim-rules`, both repos):** the server no longer
+refuses a Sit in swimming-depth water; the seated body holds its depth (no keys, no stroke), a
+river's current still carries it, drowning stands it like any hit (so a camp under water
+without Enduring Breath ends at the first drowning hit), and the seated regen rate and `/camp`
+work as on land. The client sits the body afloat or under and keeps it in the swim step, so it
+holds still and drifts with a current; any movement key, Space or Shift stands it. Others see
+a seated swimmer treading water (the Swimming pose: a sit pose afloat would draw the head under
+the surface). `SWIM_SPEED_SHARE` is 0.40 on both sides; 0.70 at skill 200 stands.

@@ -47,14 +47,17 @@ func on_zone_ready() -> void:
 	_fade_to(0.0, func(): _transitioning = false)
 
 # Returns the position of the matching ZoneEntry in the current scene, falling
-# back to the world origin if none is found. Consumes the pending entry id.
+# back to the town square on its level if none is found. Consumes the pending entry id.
 func get_spawn_position() -> Vector3:
 	var id := _pending_entry_id
 	_pending_entry_id = "default"
 	for entry in get_tree().get_nodes_in_group("zone_entries"):
 		if entry.entry_id == id:
 			return entry.global_position
-	return Vector3.ZERO
+	# No entry: Coldrun's market, on its terrace (the server's STARTER_SPAWN),
+	# where the server's first Position puts the body anyway. Anywhere else
+	# the body would stand inside the ground or fall until that Position came.
+	return ZoneLayout.to_world(ZoneLayout.COLDRUN_ARRIVAL, ZoneLayout.COLDRUN_ARRIVAL_LEVEL)
 
 func _fade_to(target_alpha: float, on_done: Callable) -> void:
 	if _tween and _tween.is_running():

@@ -25,6 +25,9 @@ const NIGHT_START_HOUR := 21.0
 const NIGHT_END_HOUR   := 5.0
 const TWILIGHT_HOURS   := 2.0
 
+# What lights the shade by day, beside the sky's own light.
+const DAY_SHADE := Color(0.50, 0.57, 0.68)
+
 # Following the server. An error up to SNAP_THRESHOLD is absorbed by running
 # the clock fast or slow, so the sun never visibly steps; anything larger (the
 # first send after login, a Test Panel slider drag) is a straight jump.
@@ -150,8 +153,8 @@ func _apply() -> void:
 		_sun.light_energy = lerpf(1.2, 0.0, night_t)
 		_sun.light_color = Color(
 			1.0,
-			lerpf(0.85, 0.55, dawn_dusk),
-			lerpf(0.75, 0.30, dawn_dusk)
+			lerpf(0.95, 0.58, dawn_dusk),
+			lerpf(0.86, 0.32, dawn_dusk)
 		).lerp(Color(0.1, 0.08, 0.15), night_t)
 
 	# Moon: opposite the sun, fades in at night
@@ -168,9 +171,14 @@ func _apply() -> void:
 	_sky_material.energy_multiplier = lerpf(1.0, 0.04, night_t)
 
 	if _environment != null:
-		var day_fog   := Color(0.88, 0.76, 0.52)
+		var day_fog   := Color(0.60, 0.68, 0.76).lerp(Color(0.88, 0.66, 0.46), dawn_dusk)
 		var night_fog := Color(0.06, 0.06, 0.12)
 		_environment.fog_light_color = _lerp_dn(day_fog, night_fog, night_t)
+		# The light of the open sky in the shade, by day: half of what fills a
+		# shadow is the sky itself (the scene's ambient_light_sky_contribution)
+		# and half this colour, so a wood's floor is dim and not black. None at
+		# night, whose dark the races' night vision is measured against.
+		_environment.ambient_light_color = _lerp_dn(DAY_SHADE, Color.BLACK, night_t)
 
 func night_factor() -> float:
 	var hour := time_of_day * 24.0

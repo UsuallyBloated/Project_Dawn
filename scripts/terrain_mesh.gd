@@ -18,6 +18,12 @@ const CHUNK_CELLS := 40
 # the sight check's ray asks for alone: Spells._target_out_of_sight).
 const COLLISION_LAYERS := 3
 const TERRAIN_SHADER := preload("res://assets/materials/terrain.gdshader")
+# The painted ground (tools/pack_ground_textures.gd) and what lies where
+# (tools/author_terrain.gd's surface maps), as the shader reads them.
+const GROUND_COLOR := preload("res://assets/textures/ground/ground_color.png")
+const GROUND_NORMAL := preload("res://assets/textures/ground/ground_normal.png")
+const SURFACE_A := preload("res://assets/textures/environment/zone_surface_a.png")
+const SURFACE_B := preload("res://assets/textures/environment/zone_surface_b.png")
 const VISUAL_NODE := "TerrainVisual"
 const BODY_NODE := "TerrainBody"
 # The group the one ground in a scene joins; the player's body finds it by
@@ -26,6 +32,12 @@ const GROUP := "terrain"
 # The detail noise the shader mottles the ground with: a small seamless tile.
 const DETAIL_NOISE_SIZE := 256
 const DETAIL_NOISE_SEED := 847
+# The ground's floor: no height reads lower, and past the grid's edge the ground
+# is the floor. The Floor plane's height in scenes/world.tscn, which
+# tools/export_terrain.gd hands the server as floor_y; tools/check_terrain_lockstep.gd
+# holds the two equal. Under the sea's bed since the Sundered Bay
+# (docs/design/coast_and_ocean.md).
+const FLOOR_Y := -60.0
 
 @export var grid_size: int = 20:
 	set(v):
@@ -95,6 +107,10 @@ func _ensure_children() -> void:
 		_material = ShaderMaterial.new()
 		_material.shader = TERRAIN_SHADER
 		_material.set_shader_parameter("detail_noise", _detail_noise())
+		_material.set_shader_parameter("ground_color", GROUND_COLOR)
+		_material.set_shader_parameter("ground_normal", GROUND_NORMAL)
+		_material.set_shader_parameter("surface_a", SURFACE_A)
+		_material.set_shader_parameter("surface_b", SURFACE_B)
 		_apply_paint()
 	_material.set_shader_parameter("zone_size", grid_size * cell_size)
 	if _visual == null:
@@ -160,14 +176,15 @@ func get_vertex_world_pos(x: int, z: int) -> Vector3:
 
 # The ground's height at a point local to this node: the plane of the triangle
 # the point is in (each cell split from (x1, z0) to (x0, z1), as the collider
-# and the server's world/terrain.rs::ground have it), never under 0, and 0 past
-# the grid's edge. What the zone's dressing stands its trees and stones on.
+# and the server's world/terrain.rs::ground have it), never under FLOOR_Y, and
+# FLOOR_Y past the grid's edge. What the zone's dressing stands its trees and
+# stones on.
 func height_at(x: float, z: float) -> float:
 	var extent := grid_size * cell_size
 	var lx := x + extent * 0.5
 	var lz := z + extent * 0.5
 	if not (lx >= 0.0 and lx <= extent and lz >= 0.0 and lz <= extent):
-		return 0.0
+		return FLOOR_Y
 	var fx := lx / cell_size
 	var fz := lz / cell_size
 	var cx := mini(int(fx), grid_size - 1)
@@ -183,7 +200,7 @@ func height_at(x: float, z: float) -> float:
 	else:
 		var h11 := heights[i + row + 1]
 		h = h11 + (1.0 - u) * (heights[i + row] - h11) + (1.0 - v) * (heights[i + 1] - h11)
-	return maxf(h, 0.0)
+	return maxf(h, FLOOR_Y)
 
 
 # How steep the ground is at a point local to this node, as rise over run (the

@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=4]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/lobby.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/launcher_backdrop.tscn" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="3_header"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -11,34 +13,105 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="Backdrop" parent="." instance=ExtResource("2_backdrop")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_right = -40.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Frame" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-custom_minimum_size = Vector2(320, 0)
+theme_override_constants/separation = 6
+
+[node name="Header" type="Control" parent="Panel/Frame"]
+layout_mode = 2
+script = ExtResource("3_header")
+closable = false
+
+[node name="Body" type="MarginContainer" parent="Panel/Frame"]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Frame/Body"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Character" type="HBoxContainer" parent="Panel/Frame/Body/VBox"]
 layout_mode = 2
-text = "Project Dawn"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 28
+theme_override_constants/separation = 14
 
-[node name="EnterWorldButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="Well" type="PanelContainer" parent="Panel/Frame/Body/VBox/Character"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"PortraitWell"
+
+[node name="Emblem" type="TextureRect" parent="Panel/Frame/Body/VBox/Character/Well"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Panel/Frame/Body/VBox/Character"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Panel/Frame/Body/VBox/Character/Words"]
+layout_mode = 2
+theme_type_variation = &"NameLabel"
+clip_text = true
+
+[node name="Line" type="Label" parent="Panel/Frame/Body/VBox/Character/Words"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="StatusLabel" type="Label" parent="Panel/Frame/Body/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="Panel/Frame/Body/VBox"]
 visible = false
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Frame/Body/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EnterWorldButton" type="Button" parent="Panel/Frame/Body/VBox/Buttons"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
 text = "Enter World"
 
-[node name="StatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Gap" type="Control" parent="Panel/Frame/Body/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="QuitButton" type="Button" parent="Panel/Frame/Body/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
+theme_type_variation = &"SmallButton"
+text = "Quit"
 
-[connection signal="pressed" from="CenterContainer/VBoxContainer/EnterWorldButton" to="." method="_on_enter_world_pressed"]
+[connection signal="pressed" from="Panel/Frame/Body/VBox/Buttons/EnterWorldButton" to="." method="_on_enter_world_pressed"]
+[connection signal="pressed" from="Panel/Frame/Body/VBox/Buttons/QuitButton" to="." method="_on_quit_pressed"]

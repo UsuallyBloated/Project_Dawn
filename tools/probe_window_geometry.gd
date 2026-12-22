@@ -22,12 +22,18 @@ extends SceneTree
 
 const FIXTURE := "res://tools/fixtures/window_geometry.txt"
 const HUD_SCENE := "res://scenes/hud.tscn"
+const STRIP_PLAYER_ID := 7
 const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
 const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 const SCREEN := Vector2i(1920, 1080)
 const WINDOW_TOLERANCE_PX := 1.0
 const DEFAULT_CHILD_TOLERANCE_PX := 8.0
 const WATCHDOG_SECS := 120.0
+# How many rows of a list are recorded. The rows of a list are what it
+# happens to hold (every item in the registry, in the Test Panel's picker),
+# not layout: the first few say how a row is laid out, and the rest would
+# only make the fixture change whenever the game's data does.
+const LIST_ROWS_RECORDED := 3
 
 var _fails := 0
 var _write := false
@@ -71,8 +77,15 @@ func _find_windows(hud: CanvasLayer, hotbar: CanvasLayer, test_panel: CanvasLaye
 		layers.append([chat_mgr, "chat"])
 	for layer in layers:
 		var bare := [0]
+		var pieces: Array = []
 		for child in (layer[0] as Node).get_children():
-			if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() in ["debug_console.gd", "hud_disconnect_notice.gd"]):
+			# A piece on a layer of its own (the disconnect notice).
+			if child is CanvasLayer and child.get_script() == null:
+				pieces.append_array(child.get_children())
+			else:
+				pieces.append(child)
+		for child in pieces:
+			if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() in ["hud_disconnect_notice.gd"]):
 				windows.append([child, "%s/%s" % [layer[1], _label(child, bare)]])
 	return windows
 
@@ -88,10 +101,14 @@ func _record(w: Control, label: String, out: Array) -> void:
 	_record_children(w, "", label, out)
 
 func _record_children(parent: Node, prefix: String, label: String, out: Array) -> void:
+	var holder := parent.get_parent()
+	var rows_of_a_list := holder != null and holder.has_method("set_visible_rows")
 	var index := 0
 	for child in parent.get_children():
 		if not (child is Control):
 			continue
+		if rows_of_a_list and index >= LIST_ROWS_RECORDED:
+			break
 		var c := child as Control
 		var key := "%s%s[%d]" % [prefix, c.get_class(), index]
 		index += 1
@@ -202,6 +219,17 @@ func _run() -> void:
 
 	var windows := _find_windows(hud, hotbar, test_panel)
 	_check(windows.size() >= 20, "found the windows (%d)" % windows.size())
+
+	# The two strips of icons take no room while they are empty, so they are
+	# recorded holding icons: what holds the player back by the server's
+	# snapshot, then two buffs put in by hand (the buff book drops what a
+	# snapshot does not list).
+	var net: Node = root.get_node("/root/Net")
+	net.set("_player_id", STRIP_PLAYER_ID)
+	net.world_buff_snapshot.emit(STRIP_PLAYER_ID, PackedStringArray(["Snare", "Slow"]), PackedFloat32Array([400.0, 300.0]))
+	var buff_book: Node = root.get_node("/root/BuffManager")
+	buff_book.call("add_speed_buff", 1.3, 600.0, "Spirit of Wolf")
+	buff_book.call("add_haste_buff", 0.3, 600.0, "Haste")
 
 	# Every window shown, so hidden-by-default ones are laid out too; a frame
 	# for the containers to settle.

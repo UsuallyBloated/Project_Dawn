@@ -231,7 +231,7 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
-# Vehicles (PD_W0034, docs/design/vehicles.md): things with seats that carry
+# Vehicles (PD_W0035, docs/design/vehicles.md): things with seats that carry
 # players. A vehicle came into view (it leaves by `world_entity_despawn`);
 # `kind` is a row of data/vehicle_definitions.gd, `owner` the player whose
 # deed summoned it. Before the spawn of anyone aboard it.
@@ -1513,7 +1513,7 @@ func _on_xp_gained(amount: int, current: int, to_next: int) -> void:
 	# the level_up signal. A negative amount is a death penalty.
 	PlayerStats.apply_remote_xp(amount, current, to_next)
 	if amount < 0:
-		CombatLog.add_line("You lost %d experience points." % -amount, CombatLog.MsgType.DAMAGE_IN)
+		CombatLog.add_line("You lost experience.", CombatLog.MsgType.DAMAGE_IN)
 
 # PD_W0024 — journal seed on EnterWorld: rebuild the quest journal from the
 # server's authoritative active + completed sets. This is what makes the

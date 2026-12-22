@@ -34,7 +34,7 @@ func setup(amount: int, type: Type) -> void:
 			font_size = 48
 			modulate  = Color(0.30, 1.00, 0.40)
 		Type.XP:
-			text      = "+%d XP" % amount
+			text      = "+XP"   # never the amount (CombatLog has the rule)
 			font_size = 36
 			modulate  = Color(0.40, 0.80, 1.00)
 

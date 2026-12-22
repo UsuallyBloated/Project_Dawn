@@ -8,7 +8,7 @@ extends SceneTree
 #   - UtilitySkills mirrors the Swimming score from the server's snapshot and
 #     its advances, caps it by level, starts a Troll at 5 and a Kel`varath at
 #     25 (its cap reading no less), and gives the body its swim speed share
-#     (35% to 70% of run speed).
+#     (40% to 70% of run speed).
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_breath_bar.gd
 
@@ -34,8 +34,8 @@ func _run() -> void:
 	var bar: Control = load(BAR_SCENE).instantiate()
 	root.add_child(bar)
 	await process_frame
-	var label: Label = bar.get_node("Label")
-	var progress: ProgressBar = bar.get_node("Progress")
+	var label: Label = bar.get_node("Frame/Label")
+	var progress: ProgressBar = bar.get_node("Frame/Progress")
 
 	_check(not bar.visible, "the bar is hidden until the server speaks")
 	net.world_breath.emit(30.0, 30.0)
@@ -64,6 +64,13 @@ func _run() -> void:
 	# With more skill a full breath is longer; the bar is a share of it.
 	net.world_breath.emit(45.0, 90.0)
 	_check(bar.visible and label.text == "Air  45 s", "a ninety-second breath half used (\"%s\")" % label.text)
+
+	net.world_breath.emit(90.0, 90.0)
+	_check(not bar.visible, "full again: hidden")
+	net.world_breath.emit(41.2, 90.0)
+	_check(label.text == "Air  42 s", "and a short one reads Air (\"%s\")" % label.text)
+	net.world_breath.emit(90.0, 90.0)
+	_check(not bar.visible, "full again: hidden")
 	bar.queue_free()
 
 	# The Swimming skill, as the server holds it.
@@ -97,9 +104,9 @@ func _run() -> void:
 	_check(utility.get_current("swimming") == 121, "an advance of another kind is not")
 
 	utility.apply_remote_score("swimming", 0)
-	_check(absf(utility.swim_speed_share() - 0.35) < 1e-6, "no skill swims at 35% of run speed")
+	_check(absf(utility.swim_speed_share() - 0.40) < 1e-6, "no skill swims at 40% of run speed")
 	utility.apply_remote_score("swimming", 100)
-	_check(absf(utility.swim_speed_share() - 0.525) < 1e-6, "half the skill at 52.5%")
+	_check(absf(utility.swim_speed_share() - 0.55) < 1e-6, "half the skill at 55%")
 	utility.apply_remote_score("swimming", 200)
 	_check(absf(utility.swim_speed_share() - 0.70) < 1e-6, "all of it at 70%")
 	utility.apply_remote_score("swimming", 0)

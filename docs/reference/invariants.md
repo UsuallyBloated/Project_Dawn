@@ -101,7 +101,8 @@ Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its
 `a_bag_never_goes_inside_a_banked_bag`,
 `the_quick_withdraw_never_takes_a_bag`,
 `a_bag_lifted_out_of_the_vault_dies_with_its_holder`,
-`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`
+`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`,
+`splitting_a_bag_never_loses_what_it_holds`
 
 ## Saving and leaving
 
@@ -218,8 +219,11 @@ the ground drops away under a step, lands on the server's ground and costs what 
 says (an amount set by the height alone since 2026-12-01, so hit points decide who survives it
 and no height kills by rule), and neither a Quit nor a port mid-air gets out of the landing. And the walkable
 world is closed: the mountains outside its edge are a face at their foot all the way
-round, so nobody walks out of the zone or off the plate. The plate's edge itself holds
-every body that stands on it, on foot and in the air: a step or a fall that would carry it
+round, so nobody walks out of the zone or off the plate. The one place the walkable world
+meets the plate's edge is the open sea (the Sundered Bay, since 2026-12-15): there the
+plate's edge holds a swimmer as it holds everyone, and no land reaches the edge behind it.
+The plate's edge itself holds
+every body that stands on it, on foot, swimming and in the air: a step or a fall that would carry it
 off the map ends at the edge. A fall never carries a body upward. A GM's flight is the one body
 not on the ground, and it is the server's too: flown by the server above its own ground, on
 the plate and under a ceiling, saved on the ground below, unseen by mobs and unable to
@@ -236,6 +240,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
 `a_diagonal_climbs_no_face`, `nobody_walks_out_of_the_zone`,
 `a_gap_in_the_mountains_is_a_way_out`,
+`a_way_round_the_western_headland_is_a_way_out`, `nobody_swims_off_the_plate`,
 `nobody_steps_off_the_plate`, `a_walk_to_the_plates_edge_ends_at_the_edge`,
 `a_fall_toward_the_plates_edge_lands_on_the_plate`,
 `a_body_falling_into_a_fold_between_two_faces_is_never_carried_up`,
@@ -269,7 +274,9 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_pet_summoned_at_a_wall_appears_on_its_owners_side`,
 `a_spell_through_a_house_is_refused_and_lands_round_the_corner`,
 `a_line_through_a_solid_is_blocked_and_one_over_it_is_not`,
-`the_four_gates_are_open_and_the_wall_beside_them_is_not`,
+`coldruns_four_gates_are_open_and_the_wall_beside_them_is_not`,
+`coldruns_walls_are_shut_everywhere_but_at_their_gates`,
+`every_one_of_the_towns_people_is_walked_to_from_the_arrival_point_and_back`,
 `nothing_in_the_zone_closes_a_pocket_a_body_could_be_put_in`,
 `a_file_round_trips_and_a_damaged_one_is_refused`,
 `a_body_moved_out_of_a_solid_is_stood_on_a_floor`,
@@ -282,7 +289,9 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 
 ### A7. Water is the server's
 Where water is, and what it does to a body, is the server's own (`data/waters.toml`, held to
-the client's `ZoneLayout.WATERS` by `tools/check_water_lockstep.gd`). A body in water deeper
+the client's `ZoneLayout.WATERS`, `RIVERS` and `SEAS` by `tools/check_water_lockstep.gd`).
+A lake is a level within reach of a centre; a sea is a level over an outline, and its
+open sea is the far water past a line inside it. A body in water deeper
 than its draft is carried by the server between the bed and the floating height at a
 swimmer's share of its run speed: no vertical a client sends puts it above the one or under
 the other, and on dry ground a vertical moves nobody. Deep water catches a fall at no cost
@@ -290,7 +299,10 @@ and shallow water catches nothing. A land creature never stands in swimming dept
 there is refused as a step up a face is, so it evades at a shore as below a cliff, and the
 water is an escape and never a place to kill from; nothing roams or is put there. Water is a
 road (a swimmer lands wherever the ground rises gently out of it), so the walk that proves
-nobody leaves the zone swims too, and a water is closed at the edge of its reach. Why: a
+nobody leaves the zone swims too, and a water is closed at the edge of its reach. A sea is
+closed everywhere inside the plate and reaches the plate's edge only in its open sea, where
+the edge holds a swimmer (A5); a corpse that sinks short of the open sea lies no deeper than
+a swimmer with no skill dives. Why: a
 modified client that sent its own depth or walked the bed at a run, a lake that was a free
 perch over every mob on its shore, and a shore that was a way onto ground the walkers'
 proof never looked at.
@@ -301,6 +313,11 @@ Held by: `a_walker_wades_then_floats_and_a_face_holds_it_in_the_water`,
 `a_land_mob_found_in_swimming_depth_is_set_down_ashore`,
 `swimming_depth_is_never_roamable`,
 `every_compiled_water_is_deep_somewhere_and_closed_at_its_edge`,
+`every_compiled_sea_is_deep_and_closed_inside_the_plate`,
+`a_sea_is_where_the_ground_is_below_its_level_inside_its_outline`,
+`a_river_may_end_in_a_sea_at_its_level_and_nowhere_else`,
+`a_walker_wades_into_the_bay_swims_dives_and_sinks`,
+`a_mob_chasing_a_swimmer_stops_at_the_waterline_and_gives_up`,
 `a_walker_swims_the_lake_and_dives_to_its_bed`, `nobody_walks_out_of_the_zone`,
 `a_body_let_go_under_deep_water_stays_at_its_depth`,
 `a_jump_stopped_under_a_floating_height_is_afloat` (a jump held by an underside under deep
@@ -320,7 +337,9 @@ was, at its depth, with the air it left with (kept in the server's memory by cha
 restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
 buff the server puts on and the server reads: its bearer breathes under water as above it,
 for as long as the server's own buff lasts (by the caster's level); the client only shows it.
-The dead hold no breath and are hurt no
+Nothing else uses air: the open sea tires nobody with its head out (since 2026-12-17; its
+fatigue of 2026-12-15 was World of Warcraft's rule, not EverQuest's or Monsters and Memories'),
+and a seated swimmer breathes as any other. The dead hold no breath and are hurt no
 more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
 held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
 would have been a full breath for the price of a login.
@@ -335,7 +354,9 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_body_landed_on_a_shallow_bed_is_in_the_water_at_once`,
 `a_racial_start_above_the_cap_stands_and_waits_for_the_cap`,
 `water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
-`enduring_breath_lets_a_diver_stay_under`, and the walk soak, which keeps
+`enduring_breath_lets_a_diver_stay_under`,
+`the_open_sea_tires_nobody_with_its_head_out`,
+`a_swimmer_sits_afloat_in_the_open_sea_and_never_tires`, and the walk soak, which keeps
 its own book of every body's air
 
 ### A9. What other players see a character doing is the server's, and it moves nothing
@@ -365,7 +386,7 @@ they are. Since vehicles slice 1b it carries a boat with someone at its helm as 
 under the boat's middle and added to the pull before the boat's own rules (A14), so it
 carries a boat nowhere an oar could not; a boat with nobody at its helm lies where it was
 left (a boat's speed is its kind's own, A12, so the two limits that follow are the
-swimmer's). It is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
+swimmer's). It is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (40% of a run, 2.0
 m/s) always makes headway upstream, and a master swimming with it (70% of a run plus the
 current) is never faster than a run. Drift alone teaches nothing: a Swimming roll needs a
 stroke of the body's own. A river's levels never rise along its line, its grade is never

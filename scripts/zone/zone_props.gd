@@ -9,28 +9,28 @@ extends RefCounted
 # function at a time: the sizes and colours follow the concept sheets in
 # Project_Dawn_Source/concept_art/starting_area.
 
-const STONE_WALL := Color(0.63, 0.58, 0.48)
-const STONE_DARK := Color(0.44, 0.42, 0.39)
-const STONE_PALE := Color(0.70, 0.68, 0.63)
-const TIMBER := Color(0.34, 0.24, 0.16)
-const TIMBER_PALE := Color(0.52, 0.40, 0.27)
-const PLASTER := Color(0.76, 0.70, 0.56)
-const ROOF_SLATE := Color(0.32, 0.33, 0.37)
-const ROOF_THATCH := Color(0.62, 0.51, 0.30)
-const ROOF_TILE := Color(0.50, 0.28, 0.20)
-const HIDE := Color(0.56, 0.43, 0.29)
-const HIDE_DARK := Color(0.38, 0.28, 0.19)
-const BONE := Color(0.86, 0.83, 0.72)
+const STONE_WALL := Color(0.63, 0.58, 0.48, LowPoly.PAINT_MASONRY)
+const STONE_DARK := Color(0.44, 0.42, 0.39, LowPoly.PAINT_RUBBLE)
+const STONE_PALE := Color(0.70, 0.68, 0.63, LowPoly.PAINT_MASONRY)
+const TIMBER := Color(0.34, 0.24, 0.16, LowPoly.PAINT_LOG)
+const TIMBER_PALE := Color(0.52, 0.40, 0.27, LowPoly.PAINT_PLANK)
+const PLASTER := Color(0.76, 0.70, 0.56, LowPoly.PAINT_PLASTER)
+const ROOF_SLATE := Color(0.32, 0.33, 0.37, LowPoly.PAINT_SLATE)
+const ROOF_THATCH := Color(0.62, 0.51, 0.30, LowPoly.PAINT_THATCH)
+const ROOF_TILE := Color(0.50, 0.28, 0.20, LowPoly.PAINT_TILE)
+const HIDE := Color(0.56, 0.43, 0.29, LowPoly.PAINT_HIDE)
+const HIDE_DARK := Color(0.38, 0.28, 0.19, LowPoly.PAINT_HIDE)
+const BONE := Color(0.86, 0.83, 0.72, LowPoly.PAINT_BONE)
 const SHADOW := Color(0.08, 0.07, 0.06)
-const BANNER_GREEN := Color(0.18, 0.47, 0.23)
-const BANNER_RED := Color(0.56, 0.13, 0.11)
-const CANVAS := Color(0.80, 0.74, 0.60)
+const BANNER_GREEN := Color(0.18, 0.47, 0.23, LowPoly.PAINT_CLOTH)
+const BANNER_RED := Color(0.56, 0.13, 0.11, LowPoly.PAINT_CLOTH)
+const CANVAS := Color(0.80, 0.74, 0.60, LowPoly.PAINT_CLOTH)
 const FLAME := Color(1.0, 0.62, 0.18)
 const FLAME_CORE := Color(1.0, 0.86, 0.45)
 const WINDOW_LIT := Color(1.0, 0.74, 0.36)
 const IRON := Color(0.2, 0.2, 0.22)
 const WATER := Color(0.22, 0.34, 0.42)
-const EARTH := Color(0.30, 0.23, 0.16)
+const EARTH := Color(0.30, 0.23, 0.16, LowPoly.PAINT_EARTH)
 const LEAF := Color(0.26, 0.42, 0.18)
 
 const ROOFS := [ROOF_SLATE, ROOF_THATCH, ROOF_TILE, ROOF_SLATE]
@@ -80,11 +80,15 @@ static func wall(b: LowPoly, a: Vector3, c: Vector3, height: float, thick: float
 		return
 	var yaw := atan2(-along.z, along.x)
 	var xf := LowPoly.at((a + c) * 0.5, yaw)
+	b.upright = true
+	if is_equal_approx(color.a, LowPoly.PAINT_LOG):
+		color.a = LowPoly.PAINT_PLANK
 	b.box(xf, Vector3(length, height, thick), color, color.lightened(0.1))
 	var merlons := maxi(1, int(length / 3.2))
 	for i in merlons:
 		var x := -length * 0.5 + (i + 0.5) * length / merlons
 		b.box(_off(xf, Vector3(x, height, -thick * 0.32)), Vector3(1.5, 0.95, thick * 0.36), color.darkened(0.04))
+	b.upright = false
 
 
 # A square tower `w` wide: a shaft, a wider belt at its head, battlements, and
@@ -171,31 +175,64 @@ static func stall(b: LowPoly, xf: Transform3D, w: float, d: float, awning: Color
 
 # --- Small things --------------------------------------------------------
 
+# The models' own sizes against the solids they stand in for (a barrel 1.0 m
+# tall and 0.88 across, a crate 0.8 tall), so a body stands on what is drawn.
+const BARREL_FIT := Vector3(1.1, 1.11, 1.1)
+const CRATE_FIT := Vector3(1.0, 0.93, 1.0)
+const BARRELS := ["barrel_grey", "barrel_water", "barrel_ale"]
+const CRATES := ["crate_plain", "crate_strapped", "crate_plain", "crate_broken"]
+
+
+# One of `names`, the same one at the same spot on every client.
+static func _one_of(names: Array, xf: Transform3D) -> String:
+	return names[posmod(roundi(xf.origin.x * 7.0) * 31 + roundi(xf.origin.z * 7.0) * 17, names.size())]
+
+
 static func barrel(b: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+	b.stand_in(_one_of(BARRELS, xf), xf.scaled_local(BARREL_FIT * s))
 	b.column(xf, 0.38 * s, 0.44 * s, 0.5 * s, 7, TIMBER_PALE)
 	b.column(_up(xf, 0.5 * s), 0.44 * s, 0.36 * s, 0.5 * s, 7, TIMBER_PALE, TIMBER)
+	b.stand_in_end()
 
 
 static func crate(b: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+	b.stand_in(_one_of(CRATES, xf), xf.scaled_local(CRATE_FIT * s))
 	b.box(xf, Vector3(0.9, 0.8, 0.9) * s, TIMBER_PALE)
+	b.stand_in_end()
 
 
-# A signpost: a post and two boards pointing different ways.
-static func signpost(b: LowPoly, xf: Transform3D) -> void:
+# A signpost: a post and two boards pointing different ways, the long one along
+# +x and the short one along +z. What is painted on them is the model's:
+# signpost_town an anchor and a tower, signpost_weathered a pine and a skull,
+# signpost_wild mountains and a barred gate. `turn` turns the model on the post,
+# to point the right picture down the road.
+static func signpost(b: LowPoly, xf: Transform3D, model: String = "signpost_weathered", turn: float = 0.0) -> void:
+	b.stand_in(model, xf.rotated_local(Vector3.UP, turn))
 	b.box(xf, Vector3(0.18, 2.6, 0.18), TIMBER)
 	b.box(_off(xf, Vector3(0.55, 2.0, 0), 0.0), Vector3(1.3, 0.34, 0.08), TIMBER_PALE)
 	b.box(_off(xf, Vector3(-0.2, 1.5, 0.5), PI * 0.5), Vector3(1.2, 0.3, 0.08), TIMBER_PALE)
+	b.stand_in_end()
 
 
 # A standing stone `w` wide and `h` tall, leaning `lean` radians.
 static func standing_stone(b: LowPoly, xf: Transform3D, w: float, h: float, lean: float = 0.0, color: Color = STONE_DARK) -> void:
-	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), w * 0.62, w * 0.36, h, 5, color)
+	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), w * 0.62, w * 0.36, h, 5, LowPoly.as_rock(color))
+
+
+const HEADSTONES := ["headstone_a", "headstone_b", "headstone_c", "headstone_d", "headstone_e", "headstone_f"]
+const GRAVE_EARTHS := ["grave_earth_a", "grave_earth_b", "grave_earth_a", "grave_earth_c", "grave_earth_d"]
 
 
 # A grave marker, leaning a little.
 static func grave(b: LowPoly, xf: Transform3D, lean: float) -> void:
-	b.box(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), Vector3(0.75, 1.15, 0.2), STONE_DARK.lightened(0.1))
-	b.box(_off(xf, Vector3(0, 0, -1.1)), Vector3(0.9, 0.18, 1.9), Color(0.30, 0.25, 0.20))
+	var stone := xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO)
+	# The models face +z, this grave lies towards -z.
+	b.stand_in(_one_of(HEADSTONES, xf), stone.rotated_local(Vector3.UP, PI))
+	b.box(stone, Vector3(0.75, 1.15, 0.2), STONE_DARK.lightened(0.1))
+	var earth := _off(xf, Vector3(0, 0, -1.1))
+	b.stand_in(_one_of(GRAVE_EARTHS, earth), earth.rotated_local(Vector3.UP, PI))
+	b.box(earth, Vector3(0.9, 0.18, 1.9), Color(0.30, 0.25, 0.20))
+	b.stand_in_end()
 
 
 # A fence of posts and two rails from `a` to `c` (both on the ground). A
@@ -303,6 +340,7 @@ static func arch(b: LowPoly, xf: Transform3D, span: float, pier_h: float, thick:
 
 # A tall thin spire, snapped off at a slant if `broken`.
 static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, color: Color, broken: bool = false) -> void:
+	color = LowPoly.as_rock(color)
 	if broken:
 		b.column(xf, radius, radius * 0.55, height, 6, color, color.darkened(0.25))
 	else:
@@ -313,23 +351,25 @@ static func spire(b: LowPoly, xf: Transform3D, radius: float, height: float, col
 # --- The town's furniture --------------------------------------------------
 
 # A lamp post `height` tall: a post, an arm along +x and a lantern under its
-# end. The lantern's glass goes into `lamp` (a glow builder, lit at night).
-# Returns where the lantern hangs, for a light.
-static func lamp_post(b: LowPoly, lamp: LowPoly, xf: Transform3D, height: float = 3.4) -> Vector3:
+# end, whose panes are the town's lit glass. Returns where the light is.
+# The model's arm reaches along -z; this lamp's reaches along +x.
+static func lamp_post(b: LowPoly, xf: Transform3D, height: float = 3.4) -> Vector3:
+	b.stand_in("lamp_post_iron", xf.rotated_local(Vector3.UP, -PI * 0.5).scaled_local(Vector3.ONE * height / 3.4))
 	b.box(xf, Vector3(0.16, height, 0.16), TIMBER)
 	b.box(_off(xf, Vector3(0.38, height - 0.32, 0)), Vector3(0.9, 0.1, 0.1), TIMBER)
 	var hang := Vector3(0.72, height - 0.78, 0)
-	lamp.box(_off(xf, hang), Vector3(0.24, 0.36, 0.24), FLAME_CORE)
 	# A cap over the glass and a plate under it, both wider than it is.
 	b.column(_off(xf, hang + Vector3(0, 0.36, 0), PI * 0.25), 0.2, 0.04, 0.16, 4, IRON)
 	b.box(_off(xf, hang + Vector3(0, -0.06, 0)), Vector3(0.3, 0.06, 0.3), IRON)
-	return xf * (hang + Vector3(0, 0.18, 0))
+	b.stand_in_end()
+	return xf * (Vector3(0.5, 2.9, 0) * height / 3.4)
 
 
 # A notice board facing -z: two posts, a board between them under a little
 # roof, and the notices pinned to it (each sunk a little into the board and
 # standing proud of it, none over another).
 static func notice_board(b: LowPoly, xf: Transform3D) -> void:
+	b.stand_in("notice_board", xf)
 	for sx in [-1.0, 1.0]:
 		b.box(_off(xf, Vector3(sx * 1.05, 0, 0)), Vector3(0.16, 2.3, 0.16), TIMBER)
 	b.box(_off(xf, Vector3(0, 0.85, 0)), Vector3(1.94, 1.25, 0.08), TIMBER_PALE)
@@ -342,6 +382,7 @@ static func notice_board(b: LowPoly, xf: Transform3D) -> void:
 		b.box(_off(xf, Vector3(n[0], n[1], -0.048)), Vector3(n[2], n[3], 0.03), n[4])
 	# A red seal on the Watch's bill.
 	b.box(_off(xf, Vector3(-0.62, 1.48, -0.062)), Vector3(0.1, 0.1, 0.02), BANNER_RED)
+	b.stand_in_end()
 
 
 # The well: a stone ring, two posts and a small roof over the winch.

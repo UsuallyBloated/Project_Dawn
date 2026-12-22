@@ -92,10 +92,10 @@ const ROOF_RISE := 1.6
 const ROOF_OVER := 0.5
 const ROOF_END_OVER := 0.6
 
-const STONE := Color(0.66, 0.63, 0.57)
-const RING_STONE := Color(0.50, 0.47, 0.42)
-const COURSE_STONE := Color(0.58, 0.55, 0.50)
-const ROOF := Color(0.33, 0.24, 0.19)
+const STONE := Color(0.66, 0.63, 0.57, LowPoly.PAINT_MASONRY)
+const RING_STONE := Color(0.50, 0.47, 0.42, LowPoly.PAINT_SLAB)
+const COURSE_STONE := Color(0.58, 0.55, 0.50, LowPoly.PAINT_MASONRY)
+const ROOF := Color(0.33, 0.24, 0.19, LowPoly.PAINT_TILE)
 
 # The dressing node the bridges are built for (its ground and its pieces).
 var _host: ZoneDressing

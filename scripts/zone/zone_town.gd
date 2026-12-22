@@ -2,106 +2,85 @@
 class_name ZoneTown
 extends ZoneDressing
 
-# The town, built from the prop kit (zone_props.gd, zone_building.gd): a low
-# battlemented wall 100 m across with a gate on each road and the old
-# watchtower by the east gate, a small square where a new arrival stands, and
-# round it the places the town's people keep, each its own: Thalia's bank
-# (east), Sister Maelis' shrine garden and Hadrik's smithy (north), Elara's
-# market stall (west), Brom's shop and the inn (south), Aldric's guard post by
-# the east street. The bank, the smithy, the shop and the inn are walked into:
-# real walls, doorways and rooms (ZoneBuilding). Eighteen closed houses stand
-# along the four streets and the lanes behind them, with yards between and a
-# lane inside the wall.
-# Outside the walls: the fenced farm strips, a barn, and the windmill on the
-# south road.
+# The zone's two settlements.
 #
-# Everything is placed on the MAP (x east, z north; ZoneDressing turns a map
-# point into a world one). Nothing is mirrored from quarter to quarter: each
-# gate has its own landmark (the watchtower east, the inn's roof south, the
-# forge's smoke north, the kitchen gardens west), so a player can tell where
-# they are.
+# Coldrun, the harbour town under the Anvil on the Sundered Bay
+# (docs/design/harbour_town_plan.md), is built in Blender by
+# tools/blender/build_coldrun.py: textured models, one .glb per part of the
+# town (its walls, its waterfront, its market...), each with the solids it is
+# made of, and a manifest of its lamps, fires, smoke and the places its people
+# stand. This script draws the models with the painted town textures
+# (assets/textures/town), hands their solids to the zone's obstacle data
+# (volumes(), as every piece of the zone's scenery does: the server stops a
+# body at them), and lights the windows and lamps at night.
 #
-# Placeholder shapes (see zone_dressing.gd). The walls, the buildings and the
-# fences stand in a body's way through the zone's obstacle data, so the gates
-# and the doorways are the ways in. The NPCs themselves are nodes in
-# world.tscn at the server's positions (npcs.toml), each within the server's
-# service range of the arrival point (15 m; a server test holds it); this
-# script dresses the ground round them, and SERVICE_SPOTS below is where it
-# expects each to stand. The notice board and the signposts are drawn here and
-# made readable by zone_readables.gd, both from ZoneLayout.READABLES.
+# The Old Watch at the crossroads, where the town stood until it moved down to
+# the harbour (2026-12-17), is built here from the prop kit: the Coalition's
+# old square tower, a palisade with a gap on each road, a waystation and its
+# stable, the signposts; the farms and the windmill stand outside it.
 #
-# Lamps and windows are lit from dusk to dawn (ZoneDressing.add_night_glow);
-# fires burn all day.
+# The NPCs are nodes in world.tscn at the server's positions (npcs.toml), where
+# the manifest's "service" says they stand (tools/check_town_lockstep.gd).
+# The notice board and the signposts are drawn here and made readable by
+# zone_readables.gd, both from ZoneLayout.READABLES.
 
-const WALL_HEIGHT := 6.5
-const WALL_THICK := 2.4
-const GATE_OPENING := 9.0
-const GATE_CLEAR := 6.0
-# From a gate's middle to where its wall starts (half the opening, plus a pier).
-const GATE_HALF := 7.9
-const TOWER_AT := Vector2(ZoneLayout.TOWN_HALF, 22)
+const MANIFEST_PATH := "res://assets/models/town/coldrun.json"
+# The Abstention, the merchant ship moored at the middle pier: one more part and
+# its stern lanterns, written by tools/blender/place_abstention.py from the art
+# agent's model.
+const SHIP_PATH := "res://assets/models/town/ship.json"
+const MODEL_DIR := "res://assets/models/town"
+const TEXTURE_DIR := "res://assets/textures/town"
+# The streets: stones laid in world space so the pattern never repeats (the
+# painted cobble texture stays on the edges of a paved slab).
+const COBBLE_SHADER := "res://assets/materials/town_cobble.gdshader"
+# What the street shader lays: the streets' cobbles, and the quay's broad
+# flagstones (each the size of a stone in metres, how far its corners wander,
+# how high it stands, the picture on a slab's edges).
+const PAVING := {
+	"cobble": {"stone_size": 0.21, "jitter": 0.66, "dome_height": 0.018, "joint_width": 0.022, "picture": "cobble"},
+	"flags": {"stone_size": 0.85, "jitter": 0.42, "dome_height": 0.012, "joint_width": 0.03, "picture": "dressed"},
+}
+# How brightly the windows glow (the glass's emission) by day and by night.
+const GLASS_DAY := 0.0
+const GLASS_NIGHT := 2.4
+const FIRE_COLOR := Color(1.0, 0.55, 0.2)
+# Parts drawn without shadows: what lies flat or is small.
+const NO_SHADOW_PARTS := ["paving", "props"]
+
+const TOWER_AT := Vector2(14, 16)
 const TOWER_WIDTH := 9.0
 const TOWER_HEIGHT := 24.0
-# Where each of the town's people stands (map points): the dressing leaves
-# these clear. LOCKSTEP by hand with the NPC nodes in world.tscn and the
-# server's npcs.toml (tools/check_terrain_lockstep.gd holds those two together).
-const SERVICE_SPOTS := {
-	"Thalia Mourne": Vector2(11.9, 6.8),
-	"Sister Maelis": Vector2(6.6, 11.4),
-	"Hadrik": Vector2(-6.6, 11.6),
-	"Elara": Vector2(-12.2, 6.0),
-	"Brom": Vector2(6.9, -11.9),
-	"Aldric the Guard": Vector2(10.9, -5.9),
-}
-# The closed houses: [middle (map), the way the door faces, width along the
-# front, depth]. Each fronts one of the four streets, clear of the line a gate
-# is walked through.
-const HOUSES := [
-	[Vector2(29, 10.5), "s", 9.0, 7.0], [Vector2(24, -10), "n", 10.0, 7.0], [Vector2(36, -10.5), "n", 9.0, 8.0],
-	[Vector2(9, 23.5), "w", 9.0, 7.0], [Vector2(9.5, 35.5), "w", 10.0, 7.5],
-	[Vector2(-9.5, 26.5), "e", 9.0, 7.0], [Vector2(-10, 38), "e", 8.5, 7.5],
-	[Vector2(-9.5, -32), "e", 9.0, 7.0], [Vector2(9.5, -27), "w", 9.0, 7.0],
-	[Vector2(-25, 10), "s", 9.0, 7.0], [Vector2(-37, 10.5), "s", 9.0, 8.0], [Vector2(-28.5, -10), "n", 9.0, 7.0],
-	# Behind the street fronts, on the lanes: one or two in each quarter.
-	[Vector2(22, 27), "s", 9.0, 7.0], [Vector2(30, 38.5), "s", 9.0, 7.0],
-	[Vector2(-24, 38.5), "s", 9.0, 7.0],
-	[Vector2(-34, -27), "e", 9.0, 7.0], [Vector2(-22.5, -38), "n", 9.0, 7.0],
-	[Vector2(19, -38.5), "n", 9.0, 7.0],
-]
-# The map yaw that turns a front (-z) to each compass point.
-const FACING := {"s": 0.0, "n": PI, "w": PI * 0.5, "e": -PI * 0.5}
+const PALISADE_RADIUS := 34.0
+const PALISADE_HEIGHT := 3.2
+const PALISADE_STEP := 0.08
+# The palisade's gap on each road, in metres either side of the road's line.
+const PALISADE_GAP := 6.0
 const LAMP_COLOR := Color(1.0, 0.78, 0.45)
 const MILL_BLADE_SPEED := 0.4
 # A fence is built in stretches this long, each standing on its own ground, so
 # it follows a slope and is a fence all the way along.
 const FENCE_STRETCH := 3.0
-# The gateway left in each field's fence, on the side nearest the town.
+# The gateway left in each field's fence, on the side nearest the Old Watch.
 const FIELD_GATEWAY := 4.0
 
+static var _materials: Dictionary = {}
+static var _manifest: Dictionary = {}
+
 var _mill_blades: Node3D
-# Window panes and lantern glass (lit at night), and fires (always lit): every
-# part of the town adds to these three, and each becomes one mesh at the end.
+var _glass: StandardMaterial3D
+# Window panes of the Old Watch (lit at night).
 var _panes: LowPoly
-var _lanterns: LowPoly
-var _fires: LowPoly
 
 
 func _build() -> void:
 	_panes = LowPoly.new(23)
-	_lanterns = LowPoly.new(24)
-	_fires = LowPoly.new(33)
-	_build_walls()
-	_build_houses()
-	_build_square()
-	_build_services()
-	_build_inn()
-	_build_yards()
-	_build_lamps()
+	_build_coldrun()
+	_build_old_watch()
+	_build_signs()
 	_build_farms()
 	_build_mill()
 	add_night_glow(_panes, "Windows", 0.1, 1.3, 700.0)
-	add_night_glow(_lanterns, "Lanterns", 0.3, 3.2, 700.0)
-	add_glow(_fires, "Fires", 2.0, 700.0)
 
 
 func _process(delta: float) -> void:
@@ -110,421 +89,219 @@ func _process(delta: float) -> void:
 		_mill_blades.rotate_object_local(Vector3(0, 0, 1), delta * MILL_BLADE_SPEED)
 
 
-# The map yaw that points a thing's own +x from `at` towards `toward`.
-static func _arm_towards(at: Vector2, toward: Vector2) -> float:
-	var d := (toward - at).normalized()
-	return atan2(d.y, -d.x)
+func _apply_night(night: float) -> void:
+	super(night)
+	if _glass != null:
+		_glass.emission_energy_multiplier = lerpf(GLASS_DAY, GLASS_NIGHT, night)
 
 
-# --- The walls -----------------------------------------------------------
+# --- Coldrun ------------------------------------------------------------------
 
-func _build_walls() -> void:
+# The manifest build_coldrun.py writes: the parts, the lights, the smoke, where
+# the town's people stand; the ship's part and lights are added to it. Read once.
+static func manifest() -> Dictionary:
+	if _manifest.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+		var ship: Variant = JSON.parse_string(FileAccess.get_file_as_string(SHIP_PATH))
+		if data is Dictionary:
+			_manifest = data
+			if ship is Dictionary:
+				(_manifest["parts"] as Array).append_array(ship["parts"])
+				(_manifest["lights"] as Array).append_array(ship["lights"])
+			else:
+				push_error("ZoneTown: cannot read %s" % SHIP_PATH)
+		else:
+			push_error("ZoneTown: cannot read %s" % MANIFEST_PATH)
+	return _manifest
+
+
+func _build_coldrun() -> void:
+	var m := manifest()
+	for p in m.get("parts", []):
+		var part_name: String = p["name"]
+		_add_solids("%s/%s.solids.json" % [MODEL_DIR, part_name])
+		# A part of nothing but pieces with models of their own draws no mesh.
+		if int(p["triangles"]) == 0:
+			continue
+		var mesh := _load_mesh("%s/%s.glb" % [MODEL_DIR, part_name])
+		if mesh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "Coldrun_" + part_name
+		mi.mesh = mesh
+		for s in mesh.get_surface_count():
+			var surface_mat := mesh.surface_get_material(s)
+			mi.set_surface_override_material(s, _material_for(surface_mat.resource_name if surface_mat != null else ""))
+		mi.visibility_range_end = float(p.get("range", 1200.0))
+		if NO_SHADOW_PARTS.has(part_name):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	# The small pieces with models of their own: [piece, three axes and a place].
+	for p in m.get("pieces", []):
+		var t: Array = p[1]
+		_models.append([p[0], Transform3D(Vector3(t[0], t[1], t[2]), Vector3(t[3], t[4], t[5]),
+			Vector3(t[6], t[7], t[8]), Vector3(t[9], t[10], t[11]))])
+	for l in m.get("lights", []):
+		var c: Array = l["color"]
+		var pos := _vec3(l["pos"])
+		var color := Color(c[0], c[1], c[2])
+		if l.get("night", true):
+			add_night_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
+		else:
+			add_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
+	for s in m.get("smoke", []):
+		add_smoke(_vec3(s["pos"]), float(s.get("size", 1.6)))
+	if _glass == null:
+		_glass = _material_for("glass") as StandardMaterial3D
+
+
+static func _vec3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+static func _load_mesh(glb: String) -> Mesh:
+	var packed := load(glb) as PackedScene
+	if packed == null:
+		push_error("ZoneTown: cannot load %s" % glb)
+		return null
+	var root := packed.instantiate()
+	var found: Mesh = null
+	var stack: Array[Node] = [root]
+	while not stack.is_empty() and found == null:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			found = (n as MeshInstance3D).mesh
+		stack.append_array(n.get_children())
+	root.free()
+	return found
+
+
+# A part's solids: each is one convex piece of a wall, a roof, a step or a
+# deck, in world space; "standable" marks the decks and steps built to be
+# stood on (the bake's built floors), "camera" the walls and roofs of a
+# building a body walks into (the camera stops at them whatever their size).
+func _add_solids(path: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (data is Dictionary):
+		push_error("ZoneTown: cannot read %s" % path)
+		return
+	for solid in data["solids"]:
+		var corners := PackedVector3Array()
+		for c in solid["corners"]:
+			corners.append(Vector3(c[0], c[1], c[2]))
+		_volumes.append([corners, 1.0, bool(solid["standable"])])
+		if solid["camera"]:
+			_camera_volumes.append(corners)
+
+
+# One material per texture of the town's kit, shared by every part, so the
+# whole town is drawn in a few dozen batches. The glass glows at night (its
+# lit panes are the texture's mask); fire is unlit and brighter than white;
+# the cobbles and flagstones are the street shader (PAVING).
+static func _material_for(texture_name: String) -> Material:
+	if _materials.has(texture_name):
+		return _materials[texture_name]
+	if texture_name == "glass":
+		return PieceModels.glass()
+	if PAVING.has(texture_name):
+		var laid: Dictionary = PAVING[texture_name]
+		var sm := ShaderMaterial.new()
+		sm.shader = load(COBBLE_SHADER)
+		sm.set_shader_parameter("albedo_tex", load("%s/%s.png" % [TEXTURE_DIR, laid["picture"]]))
+		for knob in ["stone_size", "jitter", "dome_height", "joint_width"]:
+			sm.set_shader_parameter(knob, laid[knob])
+		_materials[texture_name] = sm
+		return sm
+	var m := StandardMaterial3D.new()
+	if texture_name.begins_with("glow"):
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = FIRE_COLOR * 2.6
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	else:
+		var tex_path := "%s/%s.png" % [TEXTURE_DIR, texture_name]
+		if ResourceLoader.exists(tex_path):
+			m.albedo_texture = load(tex_path)
+		else:
+			m.albedo_color = Color(0.6, 0.55, 0.5)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness = 0.9
+		m.metallic_specular = 0.25
+		if texture_name == "iron":
+			m.metallic = 0.45
+			m.roughness = 0.55
+	_materials[texture_name] = m
+	return m
+
+
+# --- The Old Watch ---------------------------------------------------------------
+
+# The crossroads: the Coalition's old square tower and its banner, a palisade
+# round the yard with a gap where each road runs through it, the waystation
+# and its stable, a well, lamps.
+func _build_old_watch() -> void:
 	var b := LowPoly.new(11)
-	var h := ZoneLayout.TOWN_HALF
-	var g := GATE_HALF
-	var tower_lo := TOWER_AT.y - TOWER_WIDTH * 0.5
-	var tower_hi := TOWER_AT.y + TOWER_WIDTH * 0.5
-	# Each run is drawn so its merlons face out (ZoneProps.wall puts them on
-	# the run's left): clockwise round the town, as the map shows it.
-	var runs := [
-		# East wall, north to south, broken by the watchtower and the gate.
-		[Vector2(h, h), Vector2(h, tower_hi)], [Vector2(h, tower_lo), Vector2(h, g)], [Vector2(h, -g), Vector2(h, -h)],
-		# South wall, east to west.
-		[Vector2(h, -h), Vector2(g, -h)], [Vector2(-g, -h), Vector2(-h, -h)],
-		# West wall, south to north.
-		[Vector2(-h, -h), Vector2(-h, -g)], [Vector2(-h, g), Vector2(-h, h)],
-		# North wall, west to east.
-		[Vector2(-h, h), Vector2(-g, h)], [Vector2(g, h), Vector2(h, h)],
-	]
-	for run in runs:
-		ZoneProps.wall(b, on_ground(run[0]), on_ground(run[1]), WALL_HEIGHT, WALL_THICK)
-	for corner in [Vector2(h, h), Vector2(-h, h), Vector2(-h, -h), Vector2(h, -h)]:
-		ZoneProps.tower(b, stand(corner), 7.0, 10.5, 0.0)
-	# The gates: the way through runs along the road.
-	ZoneProps.gate(b, stand(Vector2(h, 0), PI * 0.5), GATE_OPENING, GATE_CLEAR, 4.2)
-	ZoneProps.gate(b, stand(Vector2(-h, 0), PI * 0.5), GATE_OPENING, GATE_CLEAR, 4.2)
-	ZoneProps.gate(b, stand(Vector2(0, h)), GATE_OPENING, GATE_CLEAR, 4.2)
-	ZoneProps.gate(b, stand(Vector2(0, -h)), GATE_OPENING, GATE_CLEAR, 4.2)
-	# The old watchtower, and the banner that is the town's one bright colour.
 	ZoneProps.tower(b, stand(TOWER_AT), TOWER_WIDTH, TOWER_HEIGHT, 7.5)
 	ZoneProps.banner(b, stand(TOWER_AT, 0.5, TOWER_HEIGHT + 7.2), 5.5, 6.5, 2.6, ZoneProps.BANNER_GREEN)
-	for gate_at in [Vector2(h + 2.4, 6.5), Vector2(h + 2.4, -6.5), Vector2(-h - 2.4, 6.5), Vector2(-h - 2.4, -6.5)]:
-		ZoneProps.banner(b, stand(gate_at, PI * 0.5, 0.0), 8.6, 1.6, 2.4, ZoneProps.BANNER_GREEN)
-	add_piece(b, "Walls")
+	# The palisade: a ring of timber in straight stretches, broken on the four
+	# roads (each runs along an axis through the middle).
+	var stretches := 28
+	for i in stretches:
+		var a0 := TAU * i / stretches
+		var a1 := TAU * (i + 1) / stretches
+		var p0 := Vector2(cos(a0), sin(a0)) * PALISADE_RADIUS
+		var p1 := Vector2(cos(a1), sin(a1)) * PALISADE_RADIUS
+		var mid := (p0 + p1) * 0.5
+		if minf(absf(mid.x), absf(mid.y)) < PALISADE_GAP + 2.0:
+			continue
+		# Every other stretch a hand taller, so two stretches meeting at a
+		# corner never lay their tops in one plane (z-fighting).
+		ZoneProps.wall(b, on_ground(p0), on_ground(p1), PALISADE_HEIGHT + PALISADE_STEP * (i % 2), 0.5, ZoneProps.TIMBER)
+	add_piece(b, "OldWatch")
 
-	# The signposts and the notice board stand where ZoneLayout.READABLES says
-	# (zone_readables.gd makes the same places readable). Each sign's long
-	# board (its own +x) points out along its road.
-	var signs := LowPoly.new(12)
+	var yard := LowPoly.new(12)
+	ZoneProps.house(yard, stand(Vector2(-17, 15), PI), 12.0, 8.0, 4.0, 3.2, 1, ZoneProps.ROOF_THATCH, _panes)
+	ZoneProps.shed(yard, stand(Vector2(16, -17)), 10.0, 6.0, 2.8, 2.0, ZoneProps.ROOF_THATCH)
+	ZoneProps.trough(yard, stand(Vector2(9.5, -20.5), PI * 0.5))
+	for at in [Vector2(19.0, -11.6), Vector2(20.7, -12.0), Vector2(19.8, -10.2)]:
+		ZoneProps.hay_bale(yard, stand(at, at.x))
+	ZoneProps.cart(yard, stand(Vector2(-12, -14), 0.5))
+	ZoneProps.well(yard, stand(Vector2(-6.2, -5.8), 0.4))
+	ZoneProps.woodpile(yard, stand(Vector2(-24.5, 12.5), 0.3))
+	for at in [Vector2(-20, 9.0), Vector2(-18.6, 8.8)]:
+		ZoneProps.barrel(yard, stand(at))
+	add_piece(yard, "OldWatchYard", 700.0)
+
+	var lamps := LowPoly.new(13)
+	for at in [Vector2(9, 9), Vector2(-9, -9)]:
+		var lantern := ZoneProps.lamp_post(lamps, stand(at, at.angle()))
+		add_night_light(lantern, LAMP_COLOR, 1.7, 11.0)
+	add_piece(lamps, "OldWatchLamps", 420.0)
+
+
+# The signposts and the notice board stand where ZoneLayout.READABLES says
+# (zone_readables.gd makes the same places readable). Each sign's long board
+# (its own +x) points along its road, towards the entry's "toward"; the model's
+# own turn puts the picture that belongs to the road there.
+func _build_signs() -> void:
+	var signs := LowPoly.new(14)
 	for entry in ZoneLayout.READABLES:
 		var at: Vector2 = entry["at"]
 		if at == ZoneLayout.NOTICE_BOARD:
 			ZoneProps.notice_board(signs, stand(at, entry["yaw"]))
 		else:
-			ZoneProps.signpost(signs, stand(at, PI - at.angle()))
+			var toward: Vector2 = entry["toward"]
+			ZoneProps.signpost(signs, stand(at, PI - (toward - at).angle()), entry["model"], entry["turn"])
 	add_piece(signs, "Signposts", 400.0)
 
 
-# --- The houses ----------------------------------------------------------
-
-func _build_houses() -> void:
-	var b := LowPoly.new(21)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var smoking := 0
-	for lot in HOUSES:
-		var at: Vector2 = lot[0]
-		var w: float = lot[2]
-		var d: float = lot[3]
-		# A house is never quite square to its street.
-		var yaw: float = FACING[lot[1]] + rng.randf_range(-0.06, 0.06)
-		var tall := rng.randf() < 0.3
-		var wall_h := rng.randf_range(5.6, 6.6) if tall else rng.randf_range(3.3, 4.2)
-		var style := 2 if tall else rng.randi_range(0, 1)
-		var roof: Color = ZoneProps.ROOFS[rng.randi_range(0, ZoneProps.ROOFS.size() - 1)]
-		var xf := stand(at, yaw)
-		ZoneProps.house(b, xf, w, d, wall_h, rng.randf_range(2.6, 3.6), style, roof, _panes)
-		if rng.randf() < 0.4 and smoking < 4:
-			smoking += 1
-			add_smoke(xf * Vector3(w * 0.26, wall_h + 4.2, d * 0.18), 1.5)
-	add_piece(b, "Houses")
-
-
-# --- The square ------------------------------------------------------------
-
-func _build_square() -> void:
-	var b := LowPoly.new(31)
-	# The well, south-east of where a new arrival stands.
-	ZoneProps.well(b, stand(Vector2(6.2, -5.8), 0.4))
-	# The square itself is kept open (four streets cross it, and every shop
-	# front looks onto it): a few barrels by the smithy's corner, no more.
-	for at in [Vector2(-2.8, 9.0), Vector2(-1.9, 9.1), Vector2(-2.4, 8.2)]:
-		ZoneProps.barrel(b, stand(at))
-	add_piece(b, "Square", 420.0)
-
-
-# --- The places the town's people keep ----------------------------------------
-
-func _build_services() -> void:
-	var shell := LowPoly.new(61)
-	var fit := LowPoly.new(62)
-	_build_bank(shell, fit)
-	_build_smithy(shell, fit)
-	_build_shop(shell, fit)
-	_build_shrine(shell, fit)
-	_build_market(fit)
-	_build_guard_post(fit)
-	add_piece(shell, "Services")
-	add_piece(fit, "ServicesFit", 420.0)
-
-
-# Thalia's bank, east of the square: the stoutest house in town. Its front is
-# open to the square under two pillars, the counter across it; the way in is
-# round the counter's south end, and the strongroom is behind an inside wall.
-func _build_bank(shell: LowPoly, fit: LowPoly) -> void:
-	var k := ZoneBuilding.new(self, shell, fit, Rect2(9.6, 3.6, 12.4, 12.0), 4.4, ZoneProps.STONE_WALL, ZoneProps.STONE_DARK)
-	k.walls([["w", 6.6, 4.6, "open"]])
-	k.roof(3.4, "ew", ZoneProps.ROOF_SLATE)
-	k.floor_slab(ZoneProps.STONE_PALE.darkened(0.12))
-	k.tie_beams(2)
-	for z in [3.95, 9.25]:
-		shell.column(stand(Vector2(9.24, z)), 0.34, 0.3, 4.3, 7, ZoneProps.STONE_PALE)
-	k.counter(10.6, 5.6, 11.3, 9.2, ZoneProps.TIMBER)
-	k.rug(11.6, 5.0, 15.8, 9.6, ZoneProps.BANNER_GREEN.darkened(0.35))
-	# The clerks' side: a ledger table and shelves of ledgers.
-	k.table(13.0, 12.0, 15.2, 13.2)
-	k.bench(13.2, 13.5, 15.0, 13.85)
-	k.shelves(10.6, 14.75, 15.6, 15.25, 2.4)
-	# The strongroom: chests, more shelves and the vault's door on the east wall.
-	k.partition(16.6, k.iz0(), 16.6, k.iz1(), [[12.6, 1.8]])
-	k.chest(20.5, 5.0, 21.4, 6.4)
-	k.chest(20.5, 7.0, 21.4, 8.4)
-	k.chest(17.2, 4.5, 18.6, 5.3)
-	k.shelves(17.4, 14.75, 20.8, 15.25, 2.2)
-	fit.solid = false
-	fit.column(Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), on_ground(Vector2(k.ix1() + 0.06, 11.2), 1.55)), 1.15, 1.15, 0.2, 10, ZoneProps.IRON, ZoneProps.IRON.lightened(0.15))
-	fit.column(Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), on_ground(Vector2(k.ix1() - 0.12, 11.2), 1.55)), 0.22, 0.22, 0.14, 6, ZoneProps.STONE_PALE)
-	fit.solid = true
-	k.pane(_panes, "n", 13.0, 1.5, 1.1, 1.2)
-	k.pane(_panes, "s", 13.4, 1.5, 1.1, 1.2)
-	k.pane(_panes, "s", 19.2, 2.5, 0.8, 0.6)
-	k.pane(_panes, "e", 8.0, 2.5, 0.8, 0.6)
-	# A lamp hung from the first tie beam, always lit: a bank is never dark.
-	var lamp := Vector2(13.4, 7.6)
-	_fires.box(LowPoly.at(on_ground(lamp, 3.5)), Vector3(0.26, 0.34, 0.26), ZoneProps.FLAME_CORE)
-	add_light(on_ground(lamp, 3.3), LAMP_COLOR, 1.3, 10.0)
-
-
-# Hadrik's smithy, north of the square: open to it along its front, the forge
-# against the back wall, and a store room behind an inside wall.
-func _build_smithy(shell: LowPoly, fit: LowPoly) -> void:
-	var k := ZoneBuilding.new(self, shell, fit, Rect2(-15.6, 9.6, 11.9, 8.8), 3.6, ZoneProps.STONE_DARK.lightened(0.18), ZoneProps.TIMBER)
-	k.walls([["s", -6.75, 4.9, "open"]])
-	k.roof(3.0, "ew", ZoneProps.ROOF_SLATE)
-	k.floor_slab(ZoneProps.STONE_DARK.lightened(0.05))
-	k.tie_beams(2)
-	k.partition(-10.4, k.iz0(), -10.4, k.iz1(), [[14.6, 1.6]])
-	# The forge: its fire, its chimney and its smoke.
-	k.hearth(_fires, "n", -6.6, 2.8, 8.2)
-	add_light(on_ground(Vector2(-6.6, 16.6), 1.3), ZoneProps.FLAME, 2.2, 13.0, true)
-	add_smoke(on_ground(Vector2(-6.6, 17.4), 8.4), 1.7)
-	ZoneProps.anvil(fit, stand(Vector2(-8.3, 12.7), 0.3))
-	ZoneProps.trough(fit, stand(Vector2(-4.85, 14.6)))
-	k.table(-5.6, 10.3, -4.5, 11.9)
-	ZoneProps.weapon_rack(fit, stand(Vector2(-9.75, 12.0), PI * 0.5))
-	# The store: coal, ore, a workbench.
-	k.table(-12.6, 16.5, -10.9, 17.7)
-	k.shelves(-15.25, 10.8, -14.8, 13.6, 2.0)
-	for at in [Vector2(-14.3, 16.9), Vector2(-13.4, 17.2), Vector2(-14.4, 15.9)]:
-		ZoneProps.barrel(fit, stand(at))
-	ZoneProps.crate(fit, stand(Vector2(-11.4, 10.8), 0.2), 1.0)
-	ZoneProps.crate(fit, stand(Vector2(-12.5, 10.7), 0.5), 0.8)
-	k.pane(_panes, "w", 13.2, 1.5, 1.0, 1.0)
-	k.pane(_panes, "n", -13.0, 1.5, 1.0, 1.0)
-	k.pane(_panes, "s", -12.4, 1.5, 1.0, 1.0)
-	k.pane(_panes, "e", 14.2, 1.5, 1.0, 1.0)
-
-
-# Brom's shop, south of the square: his counter across the open front, the
-# shop behind it and a store room at the back, where the cellar's hatch is.
-func _build_shop(shell: LowPoly, fit: LowPoly) -> void:
-	var k := ZoneBuilding.new(self, shell, fit, Rect2(3.7, -19.6, 11.9, 10.0), 3.8, ZoneProps.PLASTER, ZoneProps.TIMBER)
-	k.walls([["n", 6.7, 4.6, "open"], ["e", -17.4, 1.4, "door"]])
-	k.roof(3.2, "ns", ZoneProps.ROOF_THATCH)
-	k.floor_slab(ZoneProps.TIMBER_PALE.darkened(0.12))
-	k.tie_beams(2)
-	k.counter(5.7, -11.3, 9.3, -10.6)
-	k.partition(k.ix0(), -15.3, k.ix1(), -15.3, [[12.6, 1.5]])
-	# The shop: shelves, barrels, a table of the day's baking.
-	k.shelves(14.75, -14.4, 15.25, -11.0, 2.2)
-	k.shelves(5.0, -15.2, 9.6, -14.75, 2.0)
-	k.table(10.6, -13.6, 12.2, -12.5)
-	for at in [Vector2(10.4, -10.9), Vector2(11.4, -10.8), Vector2(12.4, -11.0)]:
-		ZoneProps.barrel(fit, stand(at))
-	# The store: sacks and barrels, and the hatch down to the cellar.
-	k.drawn(fit, 5.0, -18.6, 6.6, -17.0, ZoneBuilding.FLOOR_LIFT, ZoneBuilding.FLOOR_LIFT + 0.06, ZoneProps.TIMBER)
-	k.drawn(fit, 5.6, -17.95, 6.0, -17.65, ZoneBuilding.FLOOR_LIFT + 0.06, ZoneBuilding.FLOOR_LIFT + 0.1, ZoneProps.IRON)
-	k.shelves(8.0, -19.25, 11.4, -18.8, 2.0)
-	for at in [Vector2(7.4, -16.2), Vector2(8.4, -16.0), Vector2(12.3, -18.6), Vector2(13.3, -18.7)]:
-		ZoneProps.barrel(fit, stand(at))
-	ZoneProps.crate(fit, stand(Vector2(4.8, -16.1), 0.3), 1.0)
-	k.pane(_panes, "e", -12.6, 1.5, 1.1, 1.1)
-	k.pane(_panes, "w", -13.0, 1.5, 1.1, 1.1)
-	k.pane(_panes, "w", -17.6, 1.5, 0.9, 0.9)
-	k.pane(_panes, "s", 6.0, 1.5, 1.0, 1.0)
-	k.pane(_panes, "s", 12.6, 1.5, 1.0, 1.0)
-	var lamp := Vector2(8.2, -13.0)
-	_fires.box(LowPoly.at(on_ground(lamp, 3.0)), Vector3(0.24, 0.3, 0.24), ZoneProps.FLAME_CORE)
-	add_light(on_ground(lamp, 2.8), LAMP_COLOR, 1.1, 9.0)
-
-
-# Sister Maelis' shrine: a walled garden open to the square, the shrine stone
-# under a slate canopy at its back.
-func _build_shrine(shell: LowPoly, fit: LowPoly) -> void:
-	var k := ZoneBuilding.new(self, shell, fit, Rect2(3.9, 9.2, 5.5, 6.2), 1.05, ZoneProps.STONE_WALL)
-	# Open to the square across the south, and no wall of its own along the
-	# bank's.
-	k.walls([["s", 6.65, 3.4, "gap"], ["e", 12.3, 20.0, "gap"]])
-	# The shrine stone on its step, facing the way in: a pale slab under a
-	# darker cap, a shadowed niche (it stands a finger proud of the slab's
-	# face and reaches into it, so the two share no plane) and a candle on the
-	# ledge below.
-	var stone := stand(Vector2(6.65, 13.8))
-	fit.box(stone, Vector3(2.2, 0.4, 1.8), ZoneProps.STONE_DARK)
-	fit.box(stone.translated_local(Vector3(0, 0.4, 0)), Vector3(1.2, 2.3, 0.5), ZoneProps.STONE_PALE)
-	fit.box(stone.translated_local(Vector3(0, 2.7, 0)), Vector3(1.36, 0.16, 0.66), ZoneProps.STONE_DARK)
-	fit.box(stone.translated_local(Vector3(0, 1.4, -0.245)), Vector3(0.5, 0.8, 0.05), ZoneProps.SHADOW)
-	fit.box(stone.translated_local(Vector3(0, 1.3, -0.33)), Vector3(0.42, 0.05, 0.16), ZoneProps.STONE_DARK)
-	_fires.box(stone.translated_local(Vector3(0, 1.35, -0.33)), Vector3(0.08, 0.2, 0.08), ZoneProps.FLAME_CORE)
-	ZoneProps.shed(fit, stand(Vector2(6.65, 13.4)), 3.8, 3.0, 3.1, 1.3, ZoneProps.ROOF_SLATE)
-	k.bench(4.5, 10.3, 4.9, 12.4)
-	ZoneProps.garden_bed(fit, stand(Vector2(8.55, 10.9)), 1.1, 2.2)
-
-
-# Elara's market stall, west of the square: she stands behind it, her stock
-# round her.
-func _build_market(fit: LowPoly) -> void:
-	ZoneProps.stall(fit, stand(Vector2(-10.8, 6.2), FACING["e"]), 3.6, 2.6, ZoneProps.BANNER_GREEN.lerp(ZoneProps.CANVAS, 0.35))
-	ZoneProps.barrel(fit, stand(Vector2(-13.7, 8.0)))
-	ZoneProps.barrel(fit, stand(Vector2(-14.5, 7.4)))
-	ZoneProps.crate(fit, stand(Vector2(-13.8, 4.5), 0.2))
-	ZoneProps.crate(fit, stand(Vector2(-13.7, 4.6), 0.5, 0.8), 0.7)
-	ZoneProps.crate(fit, stand(Vector2(-12.7, 4.3), 0.9), 0.8)
-	ZoneProps.cart(fit, stand(Vector2(-14.6, 5.9), 0.2))
-
-
-# Aldric's guard post, by the street to the east gate: a lean-to against the
-# shop's wall, the Watch's brazier and banner.
-func _build_guard_post(fit: LowPoly) -> void:
-	ZoneProps.shed(fit, stand(Vector2(12.9, -8.1), FACING["n"]), 4.2, 2.4, 2.7, 1.1, ZoneProps.ROOF_THATCH)
-	ZoneProps.weapon_rack(fit, stand(Vector2(13.4, -8.4)))
-	var brazier := Vector2(10.2, -4.4)
-	fit.column(stand(brazier), 0.16, 0.34, 1.2, 5, ZoneProps.IRON)
-	_fires.cone(stand(brazier, 0.0, 1.2), 0.3, 0.8, 5, ZoneProps.FLAME)
-	add_light(on_ground(brazier, 1.8), ZoneProps.FLAME, 1.4, 9.0, true)
-	ZoneProps.banner(fit, stand(Vector2(14.8, -4.4), PI * 0.5), 4.4, 1.5, 2.0, ZoneProps.BANNER_GREEN)
-
-
-# --- The inn -----------------------------------------------------------------
-
-# The inn, south-west of the square: a common room with a hearth and a bar,
-# three bedrooms down the west side, a kitchen and a back passage. Its front
-# door is on the square, a side door on the south street, a back door on the
-# yard.
-func _build_inn() -> void:
-	var shell := LowPoly.new(71)
-	var fit := LowPoly.new(72)
-	var k := ZoneBuilding.new(self, shell, fit, Rect2(-19.6, -23.6, 15.9, 14.0), 4.2, ZoneProps.PLASTER, ZoneProps.TIMBER)
-	k.walls([["n", -8.4, 2.0, "door"], ["e", -11.3, 1.5, "door"], ["s", -13.1, 1.4, "door"]])
-	k.roof(4.0, "ew", ZoneProps.ROOF_TILE)
-	k.floor_slab(ZoneProps.TIMBER_PALE.darkened(0.18))
-	k.tie_beams(3)
-	# The bedrooms' wall, and the walls between them.
-	k.partition(-14.6, k.iz0(), -14.6, k.iz1(), [[-12.1, 1.3], [-16.6, 1.3], [-21.1, 1.3]])
-	k.partition(k.ix0(), -14.35, -14.75, -14.35)
-	k.partition(k.ix0(), -18.85, -14.75, -18.85)
-	# The kitchen and the back passage, south of the common room.
-	k.partition(-14.45, -18.65, k.ix1(), -18.65, [[-13.2, 1.4]])
-	k.partition(-11.65, k.iz0(), -11.65, -18.8, [[-20.6, 1.3]])
-
-	# The common room: the hearth on the street wall, the bar, three tables.
-	k.hearth(_fires, "e", -15.2, 2.4, 9.6)
-	add_light(on_ground(Vector2(-5.4, -15.2), 1.2), ZoneProps.FLAME, 1.8, 12.0, true)
-	add_smoke(on_ground(Vector2(-4.6, -15.2), 9.8), 1.7)
-	k.rug(-7.2, -16.3, -5.3, -14.1, ZoneProps.BANNER_RED.darkened(0.35))
-	k.counter(-11.0, -17.6, -6.2, -16.9)
-	for x in [-10.2, -9.0, -7.8]:
-		ZoneProps.barrel(fit, stand(Vector2(x, -18.05)))
-	k.table(-13.4, -13.4, -11.6, -12.2)
-	k.bench(-13.4, -14.0, -11.6, -13.65)
-	k.bench(-13.4, -11.95, -11.6, -11.6)
-	k.table(-9.6, -14.6, -7.8, -13.4)
-	k.bench(-9.6, -15.2, -7.8, -14.85)
-	k.bench(-9.6, -13.15, -7.8, -12.8)
-	k.table(-13.2, -16.6, -11.8, -15.5)
-	k.bench(-13.2, -15.25, -11.8, -14.9)
-
-	# The bedrooms.
-	var blankets := [ZoneProps.BANNER_GREEN.darkened(0.2), ZoneProps.BANNER_RED.darkened(0.25), Color(0.28, 0.33, 0.5)]
-	var room_north := [-10.0, -14.5, -19.0]
-	for i in 3:
-		var n: float = room_north[i]
-		k.bed(-19.1, n - 1.15, -17.1, n - 0.12, "w", blankets[i])
-		k.chest(-16.6, n - 0.75, -15.6, n - 0.15)
-		k.rug(-18.6, n - 3.3, -16.2, n - 1.7, blankets[i].darkened(0.25))
-		# A candle on the chest's lid.
-		_fires.box(LowPoly.at(on_ground(Vector2(-16.1, n - 0.45), 0.66)), Vector3(0.07, 0.18, 0.07), ZoneProps.FLAME_CORE)
-	# One light for the three rooms' candles: a light with no shadow passes
-	# the walls between them, so it stands where the three meet.
-	add_light(on_ground(Vector2(-16.6, -16.6), 2.4), LAMP_COLOR, 0.9, 9.0)
-
-	# The kitchen: its own hearth, a table, shelves. The back passage is kept
-	# clear: four doors open onto it.
-	k.hearth(_fires, "s", -7.0, 2.2, 9.0)
-	k.table(-9.8, -21.3, -8.2, -20.3)
-	k.shelves(-4.6, -22.6, -4.05, -20.2, 2.0)
-
-	k.pane(_panes, "n", -12.4, 1.5, 1.2, 1.2)
-	k.pane(_panes, "n", -5.4, 1.5, 1.2, 1.2)
-	for z in [-12.1, -16.6, -21.1]:
-		k.pane(_panes, "w", z, 1.5, 1.0, 1.0)
-	k.pane(_panes, "s", -17.2, 1.5, 1.0, 1.0)
-	k.pane(_panes, "s", -10.2, 1.5, 1.0, 1.0)
-	k.pane(_panes, "e", -18.0, 1.5, 0.9, 1.0)
-	k.pane(_panes, "e", -21.4, 1.5, 0.9, 1.0)
-	# The sign over the square, by the door.
-	ZoneProps.hanging_sign(fit, stand(Vector2(-6.4, -9.58), FACING["n"], 3.5), ZoneProps.BANNER_RED)
-	add_piece(shell, "Inn")
-	add_piece(fit, "InnFit", 420.0)
-
-	# Its tables on the square's west side.
-	var garden := LowPoly.new(73)
-	var g := ZoneBuilding.new(self, garden, garden, Rect2(-15.4, -9.2, 5.8, 5.5), 1.0, ZoneProps.TIMBER)
-	g.table(-13.8, -7.2, -12.0, -6.1)
-	g.bench(-13.8, -7.8, -12.0, -7.45)
-	g.bench(-13.8, -5.85, -12.0, -5.5)
-	ZoneProps.barrel(garden, stand(Vector2(-10.6, -8.6)))
-	ZoneProps.barrel(garden, stand(Vector2(-11.5, -8.8)))
-	add_piece(garden, "InnGarden", 420.0)
-
-
-# --- Yards ---------------------------------------------------------------------
-
-# What stands behind the houses, a different thing in each quarter: the
-# Watch's drill yard under the tower, kitchen gardens, the stable and its
-# paddock, the inn's yard.
-func _build_yards() -> void:
-	var b := LowPoly.new(81)
-	# North-east: the drill yard.
-	for at in [Vector2(38, 24), Vector2(41, 28), Vector2(36.5, 30)]:
-		ZoneProps.training_post(b, stand(at, at.x))
-	ZoneProps.weapon_rack(b, stand(Vector2(42.5, 21.5), 0.2))
-	# (No two bales touch: stacked ones of one height would share their tops.)
-	for at in [Vector2(42, 33), Vector2(43.7, 33.3), Vector2(42.6, 34.7)]:
-		ZoneProps.hay_bale(b, stand(at, at.y))
-	# North-west: kitchen gardens, a woodpile.
-	ZoneProps.garden_bed(b, stand(Vector2(-30, 27)), 7.0, 3.2)
-	ZoneProps.garden_bed(b, stand(Vector2(-30, 32)), 7.0, 3.2)
-	ZoneProps.garden_bed(b, stand(Vector2(-39, 30), 0.1), 3.6, 8.0)
-	ZoneProps.woodpile(b, stand(Vector2(-22, 23.5), 0.3))
-	ZoneProps.shed(b, stand(Vector2(-38, 41), FACING["s"]), 5.0, 3.4, 2.4, 1.4, ZoneProps.ROOF_THATCH)
-	# South-east: the stable and its paddock.
-	ZoneProps.shed(b, stand(Vector2(33, -28), FACING["n"]), 10.0, 6.0, 2.8, 2.0, ZoneProps.ROOF_THATCH)
-	ZoneProps.trough(b, stand(Vector2(31, -32.3), PI * 0.5))
-	for at in [Vector2(35.4, -27), Vector2(37.1, -27.4), Vector2(36.2, -29.0)]:
-		ZoneProps.hay_bale(b, stand(at, at.x))
-	ZoneProps.cart(b, stand(Vector2(23.5, -23), 0.5))
-	var paddock := Rect2(26, -45, 17, 11)
-	var corners := [paddock.position, Vector2(paddock.end.x, paddock.position.y), paddock.end, Vector2(paddock.position.x, paddock.end.y)]
-	for i in 4:
-		# The gateway is in the side nearest the stable (the north one).
-		_fence_run(b, corners[i], corners[(i + 1) % 4], FIELD_GATEWAY if i == 2 else 0.0, true)
-	# South-west: the inn's yard, and somebody's washing.
-	ZoneProps.woodpile(b, stand(Vector2(-17.6, -24.6)))
-	ZoneProps.barrel(b, stand(Vector2(-11.4, -24.5)))
-	ZoneProps.cart(b, stand(Vector2(-26, -29.5), 2.2))
-	for x in [-39.0, -33.0]:
-		b.box(stand(Vector2(x, -36)), Vector3(0.12, 2.2, 0.12), ZoneProps.TIMBER)
-	var line := 2.05
-	for i in 3:
-		var x0 := -38.4 + i * 1.9
-		b.sheet(on_ground(Vector2(x0, -36), line), on_ground(Vector2(x0 + 1.4, -36), line),
-			on_ground(Vector2(x0 + 1.4, -36.06), line - 1.3), on_ground(Vector2(x0, -36.04), line - 1.3),
-			[ZoneProps.CANVAS, ZoneProps.BANNER_GREEN.lerp(ZoneProps.CANVAS, 0.5), ZoneProps.CANVAS.darkened(0.1)][i])
-	add_piece(b, "Yards", 420.0)
-
-
-# --- Lamps -----------------------------------------------------------------------
-
-# Lamp posts: four round the square and one inside each gate carry a light;
-# the ones along the streets only glow. All are dark by day.
-func _build_lamps() -> void:
-	var b := LowPoly.new(91)
-	var h := ZoneLayout.TOWN_HALF
-	var lit := [
-		Vector2(4.6, 8.4), Vector2(8.4, -4.6), Vector2(-4.6, -8.4), Vector2(-8.4, 4.6),
-		Vector2(h - 5.5, -5.6), Vector2(-h + 5.5, 5.6), Vector2(5.6, h - 5.5), Vector2(-5.6, -h + 5.5),
-	]
-	var unlit := [Vector2(27, 5.3), Vector2(-30, -5.3), Vector2(5.3, -21.1), Vector2(-5.3, 20.2)]
-	for at in lit + unlit:
-		# The arm reaches towards the street the lamp stands beside.
-		var over := Vector2(at.x, 0.0) if absf(at.y) < absf(at.x) else Vector2(0.0, at.y)
-		if at.length() < 12.0:
-			over = Vector2.ZERO
-		var lantern := ZoneProps.lamp_post(b, _lanterns, stand(at, _arm_towards(at, over)))
-		if lit.has(at):
-			add_night_light(lantern, LAMP_COLOR, 1.7, 11.0)
-	add_piece(b, "LampPosts", 420.0)
-
-
-# --- Outside the walls -----------------------------------------------------
+# --- Outside the Old Watch ---------------------------------------------------
 
 func _build_farms() -> void:
 	var b := LowPoly.new(41)
 	for field in ZoneLayout.FIELDS:
 		var r: Rect2 = (field["rect"] as Rect2).grow(2.0)
 		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-		# The side whose middle is nearest the town gets the gateway.
+		# The side whose middle is nearest the Old Watch gets the gateway.
 		var gate_side := 0
 		for i in 4:
 			var mid: Vector2 = (corners[i] + corners[(i + 1) % 4]) * 0.5

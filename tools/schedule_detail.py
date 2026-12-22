@@ -642,6 +642,12 @@ def render_html(c: dict) -> str:
     meta, weeks, rows, s = c["meta"], c["weeks"], c["rows"], c["summary"]
     H: list[str] = []
     H.append(f"<title>{esc(meta['title'])}</title>")
+    # The artifact host indexes a page by this description; it asks for one on every publish.
+    H.append('<meta name="claude:search" content="A week-by-week plan to the first evening '
+             'friends play Project Dawn, an online role-playing game in development. Each week '
+             'lists the playtest sittings, build steps, server redeploys, decisions and friend '
+             'sessions, with who does each, what it needs and what it waits on. A schedule, '
+             'planner or roadmap set as weekly tables in one reading column.">')
     H.append("<style>" + CSS + "</style>")
     H.append('<div class="wrap">')
     H.append('<header>')

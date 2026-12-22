@@ -23,6 +23,13 @@ extends "res://autoloads/remote_entity_manager.gd"
 # out broadcasts where id == Net.get_player_id() on every signal.
 
 const REMOTE_PLAYER_SCENE := preload("res://scenes/remote_player.tscn")
+# How far from its target another player's blow is still drawn as a swing: a
+# melee weapon's reach (Combat.MELEE_RANGE) and as much again for two bodies
+# drawn a moment behind where the server has them.
+const SWING_SEEN_REACH: float = 6.0
+# And how far one is still drawn as a bow shot: a bow's reach (Combat.RANGED_RANGE)
+# and as much slack. Further off than a melee weapon reaches, a blow is an arrow.
+const SHOT_SEEN_REACH: float = 30.0
 
 var _last_scene: Node = null
 # Set when a scene swap drops _by_id; cleared once we've reinstantiated
@@ -244,6 +251,12 @@ func _on_cast_fail(caster: int, reason: String) -> void:
 # to drive client-side combat-log + buff-trigger side effects that
 # haven't migrated server-side yet.
 func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int) -> void:
+	if dmg_type == NetProtocol.DamageType.PHYSICAL:
+		_show_swing(attacker, target)
+	if amount > 0 and target >= RemoteEnemyManager.ENEMY_ID_BASE:
+		var hurt := _entity_node(target)
+		if hurt != null:
+			hurt.show_hurt()
 	if target == Net.get_player_id():
 		var players := get_tree().get_nodes_in_group("player")
 		if not players.is_empty():
@@ -254,6 +267,8 @@ func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int)
 			# the only word of it on the wire.
 			if amount > 0 and players[0].has_method("stand"):
 				players[0].stand()
+			if players[0].has_method("show_hit"):
+				players[0].show_hit(amount)
 		if attacker >= RemoteEnemyManager.ENEMY_ID_BASE:
 			var attacker_node: Node = RemoteEnemyManager.get_enemy(attacker)
 			var attacker_name := ""
@@ -285,6 +300,7 @@ func _on_hit(attacker: int, target: int, amount: int, crit: bool, dmg_type: int)
 	var rp = _by_id.get(target)
 	if rp != null and is_instance_valid(rp):
 		DamageNumbers.spawn_damage(rp.global_position, amount, crit)
+		rp.show_hit(amount)
 		# PvP outgoing: if this Hit's attacker is us, log the strike
 		# against the target. Every outgoing "You hit X for N" line is
 		# written here, for players and mobs alike, so the number is the
@@ -403,6 +419,7 @@ func _on_damage_shield_trigger(defender: int, attacker: int, amount: int, shield
 			DamageNumbers.spawn_damage((att_node3 as Node3D).global_position, amount, false)
 
 func _on_miss(attacker: int, target: int) -> void:
+	_show_swing(attacker, target)
 	if target == Net.get_player_id():
 		var players := get_tree().get_nodes_in_group("player")
 		if not players.is_empty():
@@ -420,6 +437,34 @@ func _on_miss(attacker: int, target: int) -> void:
 		DamageNumbers.spawn_miss((node as Node3D).global_position)
 	if attacker == Net.get_player_id():
 		Combat.player_missed_enemy.emit(_attacker_display_name(target))
+
+# Another player's blow has been answered by the server (a physical hit, a
+# miss, an evade): their model swings. The wire names the attacker and the
+# target and nothing of the weapon, so a blow from further off than a melee
+# weapon reaches is taken for an arrow (only a bow reaches that far) and drawn
+# as a bow shot; the player's own swings and shots are drawn as they go out
+# (Combat.player_swung, Combat.player_shot), not here.
+func _show_swing(attacker: int, target: int) -> void:
+	if attacker >= RemoteEnemyManager.ENEMY_ID_BASE:
+		# A creature's blow, a mob's or a pet's.
+		var creature := _entity_node(attacker)
+		if creature != null:
+			creature.show_swing()
+		return
+	var rp = _by_id.get(attacker)
+	if rp == null or not is_instance_valid(rp):
+		return
+	var struck: Node3D = _entity_node(target) as Node3D
+	if target == Net.get_player_id():
+		var players := get_tree().get_nodes_in_group("player")
+		struck = players[0] as Node3D if not players.is_empty() else null
+	if struck == null:
+		return
+	var apart: float = rp.global_position.distance_to(struck.global_position)
+	if apart <= SWING_SEEN_REACH:
+		rp.show_swing()
+	elif apart <= SHOT_SEEN_REACH:
+		rp.show_shot()
 
 # The scene node for an entity id, by partition: a pet, a mob, or a player.
 # Null when the id is not in view.
@@ -496,6 +541,7 @@ func _on_entity_target(id: int, target_id: int) -> void:
 		rp.apply_target_change(target_id)
 
 func _on_evade(attacker: int, target: int) -> void:
+	_show_swing(attacker, target)
 	# DamageNumbers has no spawn_evade; reuse spawn_miss — same visual
 	# meaning (the attack landed but did nothing). Future polish could
 	# distinguish them.

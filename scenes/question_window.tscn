@@ -1,0 +1,68 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/question_window.gd" id="1_question"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="2_header"]
+
+[node name="QuestionWindow" type="Panel"]
+visible = false
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_question")
+resizable = false
+
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 15.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = -15.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Control" parent="Frame"]
+layout_mode = 2
+script = ExtResource("2_header")
+closable = false
+
+[node name="Body" type="MarginContainer" parent="Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 9
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Text" type="Label" parent="Frame/Body/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Note" type="Label" parent="Frame/Body/VBox"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Body/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="YesBtn" type="Button" parent="Frame/Body/VBox/Buttons"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+
+[node name="NoBtn" type="Button" parent="Frame/Body/VBox/Buttons"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2

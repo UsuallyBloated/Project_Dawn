@@ -1,0 +1,45 @@
+{
+ "name": "The Abstention",
+ "parts": [
+  {
+   "name": "ship",
+   "range": 1600.0,
+   "triangles": 21962,
+   "solids": 236
+  }
+ ],
+ "lights": [
+  {
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true,
+   "pos": [
+    -817.1074,
+    6.185,
+    815.54
+   ]
+  },
+  {
+   "color": [
+    1.0,
+    0.72,
+    0.4
+   ],
+   "energy": 1.6,
+   "reach": 11.0,
+   "flicker": false,
+   "night": true,
+   "pos": [
+    -821.8874,
+    6.185,
+    815.54
+   ]
+  }
+ ]
+}
