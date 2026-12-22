@@ -1,18 +1,14 @@
 extends CanvasLayer
 
 const SLOT_COUNT := 10
-const SLOT_SIZE  := 40
-const BAR_GAP    := 6
-
-const C_BG     := Color(0.06, 0.05, 0.03, 0.90)
-const C_COOL   := Color(0.0, 0.0, 0.0, 0.65)
-const C_READY  := Color(0.30, 0.22, 0.08)
-const C_ACTIVE := Color(0.55, 0.40, 0.10)
-# Track 17.1 — lavender memorize-progress fill (rises from the bottom
-# of the slot during a 2 s commit). Differs from the cooldown overlay
-# colour so the player can tell "writing the spell in" from "the
-# spell just fired and is recharging".
-const C_MEMORIZE_FILL := Color(0.45, 0.30, 0.75, 0.55)
+# The two bars are windows in the kit's frame; a slot is a UISlot. The gap
+# between slots, the room the frame's rail takes round them, and how far the
+# bars sit from the screen's edge.
+const SLOT_GAP    := 4
+const FRAME_INSET := Vector2(22.0, 16.0)
+const EDGE_GAP    := 10.0
+# The page row above the hotbar's slots (two small buttons and the page).
+const PAGE_ROW_H  := 32.0
 
 const KEY_LABELS       := ["1","2","3","4","5","6","7","8","9","0"]
 const KEY_LABELS_SPELL := ["A+1","A+2","A+3","A+4","A+5","A+6","A+7","A+8","A+9","A+0"]
@@ -46,10 +42,8 @@ var _hotkey_by_spell: Dictionary  = {}
 var _spell_bar_idx:   Dictionary  = {}
 
 func _ready() -> void:
-	var bar_h: float = SLOT_SIZE + 20
-
-	_hotkey_panel = _build_hotkey_bar(bar_h)
-	_spell_panel  = _build_spell_bar(bar_h)
+	_hotkey_panel = _build_hotkey_bar()
+	_spell_panel  = _build_spell_bar()
 
 	var tip := _hotkey_panel.make_tooltip()
 	_tooltip_panel = tip[0]
@@ -82,255 +76,120 @@ func _ready() -> void:
 	_refresh_hotkey_slots()
 	_refresh_spell_slots()
 
-func _build_hotkey_bar(bar_h: float) -> DraggablePanel:
-	var bar_w: float = SLOT_COUNT * (SLOT_SIZE + 4) + 16
+# The length of a row of all the slots, and the box a bar's contents sit in.
+func _slots_length() -> float:
+	return SLOT_COUNT * UISlot.SIZE + (SLOT_COUNT - 1) * SLOT_GAP
+
+func _bar_contents(panel: DraggablePanel, vertical: bool) -> BoxContainer:
+	var box: BoxContainer = VBoxContainer.new() if vertical else HBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = FRAME_INSET.x
+	box.offset_top = FRAME_INSET.y
+	box.offset_right = -FRAME_INSET.x
+	box.offset_bottom = -FRAME_INSET.y
+	box.add_theme_constant_override("separation", SLOT_GAP)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(box)
+	return box
+
+# The hotbar: a page row (ten pages of ten slots) over the row of slots, at
+# the foot of the screen.
+func _build_hotkey_bar() -> DraggablePanel:
+	var bar_w: float = _slots_length() + FRAME_INSET.x * 2.0
+	var bar_h: float = PAGE_ROW_H + SLOT_GAP + UISlot.SIZE + FRAME_INSET.y * 2.0
 
 	var panel := DraggablePanel.new()
 	panel.anchor_left   = 0.5
 	panel.anchor_right  = 0.5
 	panel.anchor_top    = 1.0
 	panel.anchor_bottom = 1.0
-	var extra_h := 20.0  # room for bank nav row
 	panel.offset_left   = -bar_w / 2.0
 	panel.offset_right  =  bar_w / 2.0
-	panel.offset_top    = -(bar_h + extra_h) - BAR_GAP / 2.0
-	panel.offset_bottom = -BAR_GAP / 2.0
-
+	panel.offset_top    = -bar_h - EDGE_GAP
+	panel.offset_bottom = -EDGE_GAP
 	panel.theme_type_variation = &"WindowPanel"
 	add_child(panel)
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 2)
-	vbox.offset_left = 8; vbox.offset_top = 4
-	vbox.offset_right = -8; vbox.offset_bottom = -4
-	panel.add_child(vbox)
+	var vbox := _bar_contents(panel, true)
 
-	# Bank navigation row
-	var nav_row := HBoxContainer.new()
-	nav_row.custom_minimum_size.y = 16
-	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	nav_row.add_theme_constant_override("separation", 4)
-	vbox.add_child(nav_row)
+	var page_row := HBoxContainer.new()
+	page_row.custom_minimum_size.y = PAGE_ROW_H
+	page_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	page_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(page_row)
 
 	var btn_prev := Button.new()
 	btn_prev.text = "<"
-	btn_prev.custom_minimum_size = Vector2(18, 16)
-	btn_prev.add_theme_font_size_override("font_size", 10)
+	btn_prev.theme_type_variation = &"SmallButton"
+	btn_prev.tooltip_text = "Previous hotbar page"
+	btn_prev.focus_mode = Control.FOCUS_NONE
 	btn_prev.pressed.connect(func(): SocialHotkeys.switch_bank(SocialHotkeys.current_bank - 1))
-	nav_row.add_child(btn_prev)
+	page_row.add_child(btn_prev)
 
 	_bank_label = Label.new()
-	_bank_label.text = "Bank 1"
-	_bank_label.add_theme_font_size_override("font_size", 10)
-	_bank_label.theme_type_variation = &"TitleLabel"
+	_bank_label.theme_type_variation = &"DimLabel"
 	_bank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bank_label.custom_minimum_size.x = 50
-	nav_row.add_child(_bank_label)
+	_bank_label.custom_minimum_size.x = 110
+	page_row.add_child(_bank_label)
 
 	var btn_next := Button.new()
 	btn_next.text = ">"
-	btn_next.custom_minimum_size = Vector2(18, 16)
-	btn_next.add_theme_font_size_override("font_size", 10)
+	btn_next.theme_type_variation = &"SmallButton"
+	btn_next.tooltip_text = "Next hotbar page"
+	btn_next.focus_mode = Control.FOCUS_NONE
 	btn_next.pressed.connect(func(): SocialHotkeys.switch_bank(SocialHotkeys.current_bank + 1))
-	nav_row.add_child(btn_next)
+	page_row.add_child(btn_next)
 
-	# Slot row
 	var slot_row := HBoxContainer.new()
 	slot_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slot_row.add_theme_constant_override("separation", 4)
+	slot_row.add_theme_constant_override("separation", SLOT_GAP)
 	vbox.add_child(slot_row)
 
 	for i in SLOT_COUNT:
-		var sd := {
-			"index":            i,
-			"frame":            null,
-			"icon":             null,
-			"key_label":        null,
-			"name_label":       null,
-			"cooldown_overlay": null,
-			"cooldown_label":   null,
-		}
-		var frame := Panel.new()
-		frame.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-		_style_slot(frame, false)
-		slot_row.add_child(frame)
-		sd["frame"] = frame
-
-		var icon := TextureRect.new()
-		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-		icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		frame.add_child(icon)
-		sd["icon"] = icon
-
-		var cool_overlay := ColorRect.new()
-		cool_overlay.color = C_COOL
-		cool_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cool_overlay.visible = false
-		frame.add_child(cool_overlay)
-		sd["cooldown_overlay"] = cool_overlay
-
-		var cool_lbl := Label.new()
-		cool_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cool_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cool_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cool_lbl.add_theme_font_size_override("font_size", 14)
-		cool_lbl.add_theme_color_override("font_color", Color.WHITE)
-		cool_lbl.visible = false
-		frame.add_child(cool_lbl)
-		sd["cooldown_label"] = cool_lbl
-
-		var key_lbl := Label.new()
-		key_lbl.text = KEY_LABELS[i]
-		key_lbl.anchor_right = 1.0
-		key_lbl.anchor_bottom = 0.35
-		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		key_lbl.add_theme_font_size_override("font_size", 9)
-		key_lbl.theme_type_variation = &"TitleLabel"
-		key_lbl.offset_left = 3
-		frame.add_child(key_lbl)
-		sd["key_label"] = key_lbl
-
-		var name_lbl := Label.new()
-		name_lbl.anchor_top = 0.65
-		name_lbl.anchor_right = 1.0
-		name_lbl.anchor_bottom = 1.0
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.add_theme_font_size_override("font_size", 8)
-		name_lbl.clip_text = true
-		frame.add_child(name_lbl)
-		sd["name_label"] = name_lbl
-
-		frame.mouse_entered.connect(_on_hotkey_hover.bind(i))
-		frame.mouse_exited.connect(func(): if _tooltip_panel: _tooltip_panel.visible = false)
-		frame.gui_input.connect(_on_hotkey_input.bind(i))
-
-		_hotkey_slots.append(sd)
+		var slot := UISlot.new()
+		slot.set_key(KEY_LABELS[i])
+		slot_row.add_child(slot)
+		slot.mouse_entered.connect(_on_hotkey_hover.bind(i))
+		slot.mouse_exited.connect(_hide_tooltip)
+		slot.gui_input.connect(_on_hotkey_input.bind(i))
+		_hotkey_slots.append(slot)
 
 	return panel
 
-func _build_spell_bar(bar_h: float) -> DraggablePanel:
-	var bar_w: float = SLOT_SIZE + 20
-	var total_h: float = SLOT_COUNT * (SLOT_SIZE + 4) + 16
+# The spell bar: the ten memorized spells in a column at the right edge.
+func _build_spell_bar() -> DraggablePanel:
+	var bar_w: float = UISlot.SIZE + FRAME_INSET.x * 2.0
+	var bar_h: float = _slots_length() + FRAME_INSET.y * 2.0
 
 	var panel := DraggablePanel.new()
 	panel.anchor_left   = 1.0
 	panel.anchor_right  = 1.0
 	panel.anchor_top    = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left   = -(bar_w + 10)
-	panel.offset_right  = -10
-	panel.offset_top    = -total_h / 2.0
-	panel.offset_bottom =  total_h / 2.0
-
+	panel.offset_left   = -bar_w - EDGE_GAP
+	panel.offset_right  = -EDGE_GAP
+	panel.offset_top    = -bar_h / 2.0
+	panel.offset_bottom =  bar_h / 2.0
 	panel.theme_type_variation = &"WindowPanel"
 	add_child(panel)
 
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.add_theme_constant_override("separation", 4)
-	box.offset_left = 8; box.offset_top = 8
-	box.offset_right = -8; box.offset_bottom = -8
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(box)
+	var box := _bar_contents(panel, true)
 
 	for i in SLOT_COUNT:
-		var sd := {
-			"index":            i,
-			"frame":            null,
-			"icon":             null,
-			"key_label":        null,
-			"name_label":       null,
-			"cooldown_overlay": null,
-			"cooldown_label":   null,
-			"lock_label":       null,
-			"memorize_overlay": null,
-		}
-		var frame := Panel.new()
-		frame.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-		_style_slot(frame, false)
-		box.add_child(frame)
-		sd["frame"] = frame
-
-		var icon := TextureRect.new()
-		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-		icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		frame.add_child(icon)
-		sd["icon"] = icon
-
-		var cool_overlay := ColorRect.new()
-		cool_overlay.color = C_COOL
-		cool_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cool_overlay.visible = false
-		frame.add_child(cool_overlay)
-		sd["cooldown_overlay"] = cool_overlay
-
-		# Track 17.1 — memorize progress overlay; lavender fill anchored
-		# bottom-up, sized to match the 2 s cast time.
-		var mem_overlay := ColorRect.new()
-		mem_overlay.color = C_MEMORIZE_FILL
-		mem_overlay.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		mem_overlay.anchor_top = 1.0
-		mem_overlay.anchor_bottom = 1.0
-		mem_overlay.visible = false
-		mem_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.add_child(mem_overlay)
-		sd["memorize_overlay"] = mem_overlay
-
-		var cool_lbl := Label.new()
-		cool_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cool_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cool_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cool_lbl.add_theme_font_size_override("font_size", 14)
-		cool_lbl.add_theme_color_override("font_color", Color.WHITE)
-		cool_lbl.visible = false
-		frame.add_child(cool_lbl)
-		sd["cooldown_label"] = cool_lbl
-
-		var key_lbl := Label.new()
-		key_lbl.text = KEY_LABELS_SPELL[i]
-		key_lbl.anchor_right = 1.0
-		key_lbl.anchor_bottom = 0.35
-		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		key_lbl.add_theme_font_size_override("font_size", 9)
-		key_lbl.theme_type_variation = &"TitleLabel"
-		key_lbl.offset_left = 3
-		frame.add_child(key_lbl)
-		sd["key_label"] = key_lbl
-
-		var name_lbl := Label.new()
-		name_lbl.anchor_top = 0.65
-		name_lbl.anchor_right = 1.0
-		name_lbl.anchor_bottom = 1.0
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.add_theme_font_size_override("font_size", 8)
-		name_lbl.clip_text = true
-		frame.add_child(name_lbl)
-		sd["name_label"] = name_lbl
-
-		# Track 17.1 — lock badge on slots above the level cap.
-		var lock_lbl := Label.new()
-		lock_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		lock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lock_lbl.add_theme_font_size_override("font_size", 10)
-		lock_lbl.add_theme_color_override("font_color", Color(0.65, 0.60, 0.55))
-		lock_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-		lock_lbl.add_theme_constant_override("outline_size", 2)
-		lock_lbl.visible = false
-		lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.add_child(lock_lbl)
-		sd["lock_label"] = lock_lbl
-
-		frame.mouse_entered.connect(_on_spell_hover.bind(i))
-		frame.mouse_exited.connect(func(): if _tooltip_panel: _tooltip_panel.visible = false)
-		frame.gui_input.connect(_on_spell_clicked.bind(i))
-
-		_spell_slots.append(sd)
+		var slot := UISlot.new()
+		slot.set_key(KEY_LABELS_SPELL[i])
+		box.add_child(slot)
+		slot.mouse_entered.connect(_on_spell_hover.bind(i))
+		slot.mouse_exited.connect(_hide_tooltip)
+		slot.gui_input.connect(_on_spell_clicked.bind(i))
+		_spell_slots.append(slot)
 
 	return panel
+
+func _hide_tooltip() -> void:
+	if _tooltip_panel:
+		_tooltip_panel.visible = false
 
 func _build_context_menu() -> void:
 	_ctx_menu = PopupMenu.new()
@@ -634,33 +493,27 @@ func _update_social_status() -> void:
 		_social_status.text = "Editing — changes Save to every slot using this social."
 
 func _refresh_hotkey_slots() -> void:
-	_bank_label.text = "Bank %d" % (SocialHotkeys.current_bank + 1)
+	_bank_label.text = "Page %d of %d" % [SocialHotkeys.current_bank + 1, SocialHotkeys.BANK_COUNT]
 	for i in SLOT_COUNT:
 		_update_hotkey_slot(i)
 	_rebuild_hotkey_maps()
 
+# A slot shows its spell's or skill's picture; a social macro, which has
+# none, shows its label.
 func _update_hotkey_slot(i: int) -> void:
-	var sd: Dictionary  = SocialHotkeys.get_slot(i)
-	var vis: Dictionary = _hotkey_slots[i]
-
-	var icon: TextureRect = vis["icon"]
-	var name_lbl: Label   = vis["name_label"]
-
+	var sd: Dictionary = SocialHotkeys.get_slot(i)
+	var slot: UISlot = _hotkey_slots[i]
 	match sd["type"]:
 		SocialHotkeys.TYPE_SPELL:
 			var sp := _find_spell(sd["identifier"])
-			icon.texture = sp.icon if sp else null
-			name_lbl.text = sd["label"]
+			slot.show_entry(sp.icon if sp else null, sd["label"])
 		SocialHotkeys.TYPE_SKILL:
 			var sk := _find_skill(sd["identifier"])
-			icon.texture = sk.icon if sk else null
-			name_lbl.text = sd["label"]
+			slot.show_entry(sk.icon if sk else null, sd["label"])
 		SocialHotkeys.TYPE_SOCIAL:
-			icon.texture = null
-			name_lbl.text = sd["label"]
+			slot.show_entry(null, sd["label"])
 		_:
-			icon.texture = null
-			name_lbl.text = ""
+			slot.show_entry(null)
 
 func _refresh_spell_slots() -> void:
 	# Track 16.1 — spell bar is now a player-configurable memorize bar.
@@ -669,33 +522,18 @@ func _refresh_spell_slots() -> void:
 	# book is what populates these slots now).
 	_spell_bar_idx.clear()
 	for i in SLOT_COUNT:
-		var vis: Dictionary = _spell_slots[i]
-		var unlocked: bool = SpellBar.is_slot_unlocked(i)
+		var slot: UISlot = _spell_slots[i]
 		var sp := SpellBar.get_spell(i)
-		var icon: TextureRect = vis["icon"]
-		var name_lbl: Label   = vis["name_label"]
-		var lock_lbl: Label   = vis["lock_label"]
 		if sp != null:
-			icon.texture     = sp.icon
-			icon.modulate    = Color.WHITE
-			name_lbl.text    = sp.spell_name
-			lock_lbl.visible = false
+			slot.show_entry(sp.icon, sp.spell_name)
 			_spell_bar_idx[sp.spell_name] = i
 		else:
-			icon.texture     = null
-			name_lbl.text    = ""
-			if unlocked:
-				lock_lbl.visible = false
-			else:
-				lock_lbl.text    = "Lv %d" % SpellBar.unlock_level_for_slot(i)
-				lock_lbl.visible = true
-		# Dim everything (icon + key label) on locked slots so the
-		# whole slot reads as "not yet available".
-		var dim: float = 1.0 if unlocked else 0.35
-		icon.modulate    = Color(1.0, 1.0, 1.0, dim) if sp != null else Color(1.0, 1.0, 1.0, 1.0)
-		name_lbl.modulate = Color(1.0, 1.0, 1.0, dim)
-		(vis["key_label"] as Label).modulate = Color(1.0, 1.0, 1.0, dim)
-		_style_spell_slot(vis)
+			slot.show_entry(null)
+		slot.set_picture_alpha(1.0)
+		# A slot above the level cap is dimmed and says when it opens.
+		var locked: bool = sp == null and not SpellBar.is_slot_unlocked(i)
+		slot.set_locked("Lv %d" % SpellBar.unlock_level_for_slot(i) if locked else "")
+		_style_spell_slot(i)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -747,64 +585,47 @@ func _on_spell_clicked(event: InputEvent, index: int) -> void:
 func _on_memorize_candidate_changed(_spell) -> void:
 	# 17.1 — only the spell bar highlights empty slots while a
 	# candidate is held; hotkey bar isn't a memorize target anymore.
-	for vis: Dictionary in _spell_slots:
-		_style_spell_slot(vis)
+	for i in SLOT_COUNT:
+		_style_spell_slot(i)
 
 func _on_memorize_started(spell: SpellData, _duration: float) -> void:
-	# Paint the target slot with the candidate icon at half opacity so
-	# the player sees which slot is receiving the spell. The lavender
-	# fill grows from the bottom as the cast progresses.
-	var slot: int = Memorize.get_commit_slot()
-	if slot < 0 or slot >= _spell_slots.size():
+	# Paint the target slot with the candidate's picture half shown so the
+	# player sees which slot is receiving the spell. The fill grows from
+	# the bottom as the cast progresses.
+	var index: int = Memorize.get_commit_slot()
+	if index < 0 or index >= _spell_slots.size():
 		return
-	var vis: Dictionary = _spell_slots[slot]
-	(vis["icon"] as TextureRect).texture  = spell.icon
-	(vis["icon"] as TextureRect).modulate = Color(1.0, 1.0, 1.0, 0.55)
-	(vis["name_label"] as Label).text     = spell.spell_name
-	(vis["name_label"] as Label).modulate = Color(1.0, 1.0, 1.0, 0.7)
-	var overlay: ColorRect = vis["memorize_overlay"]
-	overlay.visible    = true
-	overlay.anchor_top = 1.0
+	var slot: UISlot = _spell_slots[index]
+	slot.show_entry(spell.icon, spell.spell_name)
+	slot.set_picture_alpha(0.55)
+	slot.set_progress(0.0)
 
 func _on_memorize_progress(elapsed: float, total: float) -> void:
-	var slot: int = Memorize.get_commit_slot()
-	if slot < 0 or slot >= _spell_slots.size():
+	var index: int = Memorize.get_commit_slot()
+	if index < 0 or index >= _spell_slots.size():
 		return
-	var vis: Dictionary = _spell_slots[slot]
-	var overlay: ColorRect = vis["memorize_overlay"]
-	overlay.anchor_top = 1.0 - clampf(elapsed / total, 0.0, 1.0)
+	(_spell_slots[index] as UISlot).set_progress(elapsed / total)
 
 func _on_memorize_cancelled(_reason: String) -> void:
 	# The slot was painted optimistically; restore from SpellBar.
-	for i in SLOT_COUNT:
-		var vis: Dictionary = _spell_slots[i]
-		(vis["memorize_overlay"] as ColorRect).visible = false
+	_clear_memorize_fill()
 	_refresh_spell_slots()
 
 func _on_memorize_completed(_spell: SpellData, _slot: int) -> void:
 	# SpellBar.set_slot already fired slot_changed → _refresh_spell_slots,
-	# so the icon now reflects the saved spell. Just hide the overlay.
-	for i in SLOT_COUNT:
-		var vis: Dictionary = _spell_slots[i]
-		(vis["memorize_overlay"] as ColorRect).visible = false
+	# so the picture now reflects the saved spell. Just hide the fill.
+	_clear_memorize_fill()
 
-func _style_spell_slot(vis: Dictionary) -> void:
-	# Highlight empty spell-bar slots while a memorize candidate is held
-	# (the same gold-border accent the open-bag pattern uses) so the
-	# player sees where to click next. Filled slots keep their normal
-	# look — overwriting an assigned slot is allowed but not advertised.
-	var frame: Panel = vis["frame"]
-	var s := StyleBoxFlat.new()
-	if Memorize.candidate != null and SpellBar.get_slot(vis["index"]) == "":
-		s.bg_color     = C_READY
-		s.border_color = UITheme.C_TITLE
-		s.set_border_width_all(2)
-	else:
-		s.bg_color     = C_READY
-		s.border_color = UITheme.C_BORDER
-		s.set_border_width_all(2)
-	s.set_corner_radius_all(3)
-	frame.add_theme_stylebox_override("panel", s)
+func _clear_memorize_fill() -> void:
+	for slot: UISlot in _spell_slots:
+		slot.set_progress(-1.0)
+
+# Empty spell-bar slots light up while a memorize candidate is held, so the
+# player sees where to click next. Filled slots keep their normal look:
+# overwriting an assigned slot is allowed but not advertised.
+func _style_spell_slot(index: int) -> void:
+	(_spell_slots[index] as UISlot).set_selected(
+		Memorize.candidate != null and SpellBar.get_slot(index) == "")
 
 func _on_skill_cooldown(skill_name: String, remaining: float, total: float) -> void:
 	var idx: int = _hotkey_by_skill.get(skill_name, -1)
@@ -847,17 +668,8 @@ func _overlay_for(spell_name: String, own_remaining: float, own_total: float) ->
 		return [gcd, Spells.GLOBAL_COOLDOWN_SECS]
 	return [own_remaining, own_total]
 
-func _apply_cooldown(vis: Dictionary, remaining: float, total: float) -> void:
-	var overlay: ColorRect = vis["cooldown_overlay"]
-	var lbl: Label         = vis["cooldown_label"]
-	if remaining > 0.0:
-		overlay.visible   = true
-		lbl.visible       = true
-		lbl.text          = "%.1f" % remaining
-		overlay.anchor_top = 1.0 - (remaining / total)
-	else:
-		overlay.visible = false
-		lbl.visible     = false
+func _apply_cooldown(slot: UISlot, remaining: float, total: float) -> void:
+	slot.set_cooldown(remaining, total)
 
 func _on_bank_changed(_bank_idx: int) -> void:
 	_refresh_hotkey_slots()
@@ -899,9 +711,7 @@ func _on_hotkey_hover(slot: int) -> void:
 		_tooltip_panel.visible = false
 		return
 	_tooltip_label.text = text
-	var frame: Panel = _hotkey_slots[slot]["frame"]
-	_tooltip_panel.position = frame.global_position - _hotkey_panel.global_position + Vector2(0, -80)
-	_tooltip_panel.visible = true
+	_show_tooltip(_hotkey_slots[slot])
 
 # "  Range: 24 m" for a spell with a reach, "" otherwise (playtest ask
 # 2026-10-07: tooltips should show the max range).
@@ -921,17 +731,22 @@ func _on_spell_hover(index: int) -> void:
 		_tooltip_panel.visible = false
 		return
 	_tooltip_label.text = text
-	var frame: Panel = _spell_slots[index]["frame"]
-	_tooltip_panel.position = frame.global_position - _hotkey_panel.global_position + Vector2(0, -80)
-	_tooltip_panel.visible = true
+	_show_tooltip(_spell_slots[index])
 
-func _style_slot(frame: Panel, active: bool) -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color     = C_ACTIVE if active else C_READY
-	s.border_color = UITheme.C_TITLE if active else UITheme.C_BORDER
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(3)
-	frame.add_theme_stylebox_override("panel", s)
+# The tooltip sits clear of the slot it describes and inside the screen:
+# above a hotbar slot, to the left of a spell-bar slot.
+func _show_tooltip(slot: UISlot) -> void:
+	_tooltip_panel.visible = true
+	_tooltip_panel.reset_size()
+	var tip: Vector2 = _tooltip_panel.size
+	var at: Vector2 = slot.global_position
+	var screen: Vector2 = slot.get_viewport_rect().size
+	var pos := Vector2(at.x, at.y - tip.y - 8.0)
+	if slot.get_parent() is VBoxContainer and slot in _spell_slots:
+		pos = Vector2(at.x - tip.x - 8.0, at.y)
+	pos.x = clampf(pos.x, 4.0, maxf(screen.x - tip.x - 4.0, 4.0))
+	pos.y = clampf(pos.y, 4.0, maxf(screen.y - tip.y - 4.0, 4.0))
+	_tooltip_panel.global_position = pos
 
 func _find_spell(spell_name: String) -> SpellData:
 	for sp in Spells.available:

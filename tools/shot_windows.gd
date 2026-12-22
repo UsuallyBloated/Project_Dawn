@@ -4,12 +4,13 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
 # of target (a creature, a merchant, a player casting with buffs on them), as
-# <dir>/ui_target_<kind>.png. `--color` shows the UI in that UI colour (as the
+# <dir>/ui_target_<kind>.png; with `--bars`, the hotbar and the spell bar with
+# a few spells, skills and a macro on them, <dir>/ui_bars.png. `--color` shows the UI in that UI colour (as the
 # Options picker sets it); the dev box's own setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -20,6 +21,7 @@ var _all := false
 var _color := ""
 var _login := false
 var _target := false
+var _bars := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -68,6 +70,8 @@ func _initialize() -> void:
 			_login = true
 		elif args[i] == "--target":
 			_target = true
+		elif args[i] == "--bars":
+			_bars = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -137,6 +141,10 @@ func _run() -> void:
 		await _shoot_targets(hud)
 		quit(0)
 		return
+	if _bars:
+		await _shoot_bars()
+		quit(0)
+		return
 
 	if _all:
 		_place(hud, "inventory_window.gd", Vector2(60, 180))
@@ -199,3 +207,31 @@ func _shoot_targets(hud: CanvasLayer) -> void:
 			hud.get_node("TargetFrame/Frame/Info/ToT").visible = true
 			hud.get_node("TargetFrame/Frame/Info/DistanceLabel").text = "12.4 m"
 		await _shoot("ui_target_%s.png" % kind)
+
+# The hotbar and the spell bar as a player would have them part-filled: the
+# slots are set by hand (no character is logged in to own spells), with one
+# cooldown running, one spell being memorized and the last gems locked.
+func _shoot_bars() -> void:
+	var hotbar: CanvasLayer = (load("res://scripts/hotbar.gd") as GDScript).new()
+	root.add_child(hotbar)
+	await process_frame
+	await process_frame
+	var keys: Array = hotbar.get("_hotkey_slots")
+	var gems: Array = hotbar.get("_spell_slots")
+	var spells := ["Healing Light", "Smite", "Entangle", "Summon Skeleton", "Ice Spear", "Valor"]
+	for i in 8:
+		(gems[i] as UISlot).set_locked("")
+	for i in spells.size():
+		(keys[i] as UISlot).show_entry(Icons.spell(spells[i]), spells[i])
+		(gems[i] as UISlot).show_entry(Icons.spell(spells[i]), spells[i])
+	(keys[6] as UISlot).show_entry(Icons.skill("Backstab"), "Backstab")
+	(keys[7] as UISlot).show_entry(null, "/sit")
+	(keys[1] as UISlot).set_cooldown(1.4, 2.25)
+	(gems[1] as UISlot).set_cooldown(1.4, 2.25)
+	(gems[6] as UISlot).show_entry(Icons.spell("Haste"), "Haste")
+	(gems[6] as UISlot).set_picture_alpha(0.55)
+	(gems[6] as UISlot).set_progress(0.6)
+	(gems[7] as UISlot).set_selected(true)
+	(gems[8] as UISlot).set_locked("Lv 25")
+	(gems[9] as UISlot).set_locked("Lv 30")
+	await _shoot("ui_bars.png")

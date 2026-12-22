@@ -230,7 +230,7 @@ func make_tooltip() -> Array:
 	panel.z_index = 20
 	panel.theme_type_variation = &"Tooltip"
 	var label := Label.new()
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", 14)
 	panel.add_child(label)
 	add_child(panel)
 	return [panel, label]

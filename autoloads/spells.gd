@@ -559,6 +559,7 @@ func _load_spells() -> void:
 	for d in SpellDefinitions.ALL:
 		var s := SpellData.new()
 		s.spell_name = d["name"]
+		s.icon = Icons.spell(s.spell_name)
 		s.description = d["desc"]
 		s.mana_cost = d["mana_cost"]
 		s.cast_time = d["cast_time"]
