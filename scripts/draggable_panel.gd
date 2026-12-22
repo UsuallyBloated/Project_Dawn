@@ -202,6 +202,32 @@ func _do_resize() -> void:
 
 # ── Unified window helpers ────────────────────────────────────────────────────
 
+# The kit's frame: a window's title rail sits FRAME_INSET inside its edge, and
+# its body a little further in, clear of the frame's own rail.
+const FRAME_INSET := 15.0
+const BODY_INSET := 9.0
+
+# Sizes the window to what it holds: `content` is the box that fills the
+# window but for the frame's inset. The window can be dragged wider, never
+# smaller than its contents.
+func fit_content(content: Control) -> void:
+	custom_minimum_size = content.get_combined_minimum_size() + Vector2.ONE * FRAME_INSET * 2.0
+	size = custom_minimum_size
+
+# Shows the window's tooltip beside `anchor`: to its right, or to its left
+# where the screen ends, and never off the screen.
+func show_tooltip_beside(tip: Control, anchor: Control) -> void:
+	tip.visible = true
+	tip.reset_size()
+	var screen: Vector2 = get_viewport_rect().size
+	var at: Rect2 = anchor.get_global_rect()
+	var pos := Vector2(at.end.x + 8.0, at.position.y)
+	if pos.x + tip.size.x > screen.x - 4.0:
+		pos.x = at.position.x - tip.size.x - 8.0
+	pos.x = clampf(pos.x, 4.0, maxf(screen.x - tip.size.x - 4.0, 4.0))
+	pos.y = clampf(pos.y, 4.0, maxf(screen.y - tip.size.y - 4.0, 4.0))
+	tip.global_position = pos
+
 func setup(pos: Vector2, sz: Vector2, min_sz: Vector2 = MIN_SIZE) -> void:
 	anchor_left = 0.0; anchor_top = 0.0; anchor_right = 0.0; anchor_bottom = 0.0
 	position = pos

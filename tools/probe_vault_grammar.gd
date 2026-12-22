@@ -161,9 +161,9 @@ func _run() -> void:
 	_check(bag_win is DraggablePanel and bag_win.get_parent() == hud and bag_win.z_index == 0,
 		"its window is a window of its own beside the bank's")
 	_check(bag_win._slot_cells.size() == pouch.bag_num_slots, "with a cell for each of the bag's slots")
-	var shown: Label = bag_win._find_meta_child(bag_win._slot_cells[0], "is_name")
-	var shown_count: Label = bag_win._find_meta_child(bag_win._slot_cells[0], "is_count")
-	_check(shown.text == "Minor Healing Potion" and shown_count.text == "2", "showing what the bag holds (%s x%s)" % [shown.text, shown_count.text])
+	var first: UISlot = bag_win._slot_cells[0]
+	_check(first.shown_name() == "Minor Healing Potion" and first.shown_count() == "2",
+		"showing what the bag holds (%s x%s)" % [first.shown_name(), first.shown_count()])
 
 	# Clicks inside the banked bag.
 	bag_win._on_slot_input(_click(MOUSE_BUTTON_LEFT), 0)
@@ -184,7 +184,8 @@ func _run() -> void:
 	banker._on_bank_item_snapshot(false,
 		PackedInt32Array([2]), PackedStringArray([POUCH]), PackedInt32Array([1]),
 		PackedInt32Array([2]), PackedInt32Array([0]), PackedStringArray([BREAD]), PackedInt32Array([11]))
-	_check(shown.text == "Bread Loaf" and shown_count.text == "11", "a new snapshot repaints the bag (%s x%s)" % [shown.text, shown_count.text])
+	_check(first.shown_name() == "Bread Loaf" and first.shown_count() == "11",
+		"a new snapshot repaints the bag (%s x%s)" % [first.shown_name(), first.shown_count()])
 	bank.visible = false
 	_check(not bag_win.visible and not banker.bank_is_open, "closing the bank closes its bag windows")
 	bank.visible = true

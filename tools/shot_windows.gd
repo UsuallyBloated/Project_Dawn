@@ -4,13 +4,15 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
 # of target (a creature, a merchant, a player casting with buffs on them), as
 # <dir>/ui_target_<kind>.png; with `--bars`, the hotbar and the spell bar with
-# a few spells, skills and a macro on them, <dir>/ui_bars.png. `--color` shows the UI in that UI colour (as the
+# a few spells, skills and a macro on them, <dir>/ui_bars.png; with `--bags`,
+# the inventory with a few things in it and a pouch open beside it,
+# <dir>/ui_bags.png. `--color` shows the UI in that UI colour (as the
 # Options picker sets it); the dev box's own setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -22,6 +24,7 @@ var _color := ""
 var _login := false
 var _target := false
 var _bars := false
+var _bags := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -72,6 +75,8 @@ func _initialize() -> void:
 			_target = true
 		elif args[i] == "--bars":
 			_bars = true
+		elif args[i] == "--bags":
+			_bags = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -143,6 +148,10 @@ func _run() -> void:
 		return
 	if _bars:
 		await _shoot_bars()
+		quit(0)
+		return
+	if _bags:
+		await _shoot_bags(hud)
 		quit(0)
 		return
 
@@ -235,3 +244,30 @@ func _shoot_bars() -> void:
 	(gems[8] as UISlot).set_locked("Lv 25")
 	(gems[9] as UISlot).set_locked("Lv 30")
 	await _shoot("ui_bars.png")
+
+func _item(item_name: String) -> ItemData:
+	var found: Array = root.get_node("/root/ItemRegistry").call("find_matches", item_name, 1)
+	return found[0] if not found.is_empty() else null
+
+# The inventory with a few things in it (the client's own mirror, filled by
+# hand: no server here) and its pouch open.
+func _shoot_bags(hud: CanvasLayer) -> void:
+	var inventory: Node = root.get_node("/root/Inventory")
+	var stats: Node = root.get_node("/root/PlayerStats")
+	var held := [["Small Pouch", 1], ["Healing Potion", 3], ["Water Flask", 5], ["Bread Loaf", 12],
+		["Arrow Bundle", 20], ["Iron Short Sword", 1], ["Shadow Signet", 1]]
+	for i in held.size():
+		inventory.base_slots[i] = {"item": _item(held[i][0]), "count": held[i][1]}
+	var pouch: Array = []
+	pouch.resize(_item("Small Pouch").bag_num_slots)
+	pouch[0] = {"item": _item("Bread Loaf"), "count": 4}
+	pouch[1] = {"item": _item("Minor Healing Potion"), "count": 2}
+	inventory.bag_contents[0] = pouch
+	stats.platinum = 2; stats.gold = 34; stats.silver = 16; stats.copper = 82
+	stats.coins_changed.emit(2, 34, 16, 82)
+	inventory.inventory_changed.emit()
+	_place(hud, "inventory_window.gd", Vector2(80, 240))
+	var win := _window(hud, "inventory_window.gd")
+	win.call("_toggle_bag", 0)
+	await process_frame
+	await _shoot("ui_bags.png")

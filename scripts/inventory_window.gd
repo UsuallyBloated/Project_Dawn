@@ -1,127 +1,64 @@
 extends DraggablePanel
 
-const SLOT_SIZE := 48
-const COLS := 2
-
 # The base inventory window. Every move goes through the server's cursor slot
 # (PD_W0027): a left-click lifts a stack into the hand or places the held one,
 # and the server's InventoryDelta repaints both ends. Nothing here mutates the
 # inventory locally.
 
-var _base_cells: Array = []   # BASE_SLOT_COUNT Panel nodes
-var _bag_windows: Array = []  # BASE_SLOT_COUNT BagWindow or null
+var _base_cells: Array[UISlot] = []   # BASE_SLOT_COUNT slots
+var _bag_windows: Array = []          # BASE_SLOT_COUNT BagWindow or null
 var _tooltip: PanelContainer = null
 var _tooltip_label: Label = null
-var _trash_cell: Panel = null
+var _trash_cell: UISlot = null
 var _delete_dialog: ConfirmationDialog = null
-@onready var _grid: GridContainer = $VBox/Grid
-@onready var _wallet_label: Label = $VBox/WalletLabel
-@onready var _bottom_row: HBoxContainer = $VBox/BottomRow
-@onready var _stack_btn: Button = $VBox/Header/StackBtn
-@onready var _close_btn: Button = $VBox/Header/CloseBtn
+@onready var _frame: VBoxContainer = $Frame
+@onready var _header: WindowHeader = $Frame/Header
+@onready var _grid: GridContainer = $Frame/Body/VBox/Grid
+@onready var _coins: CoinRow = $Frame/Body/VBox/Coins
+@onready var _bottom_row: HBoxContainer = $Frame/Body/VBox/BottomRow
+@onready var _stack_btn: Button = $Frame/Body/VBox/BottomRow/StackBtn
 
-# The frame is scenes/inventory_window.tscn (header with Stack All, the slot
-# grid, the wallet line, the bottom row); this script fills the grid, the
-# trash cell and the tooltip.
+# The frame is scenes/inventory_window.tscn (the title rail, the slot grid,
+# the purse, then Stack all and the trash); this script fills the grid, the
+# trash slot and the tooltip.
 func _ready() -> void:
 	_bag_windows.resize(Inventory.BASE_SLOT_COUNT)
 	_bag_windows.fill(null)
 	_build_ui()
 	Inventory.inventory_changed.connect(_refresh_all)
-	PlayerStats.coins_changed.connect(_on_coins_changed)
+	PlayerStats.coins_changed.connect(_coins.show_coins)
 	visibility_changed.connect(_on_visibility_changed)
 	_refresh_all()
-	# Center the window on the viewport at startup. Waits one frame so
-	# custom_minimum_size from _build_ui has settled into the actual
-	# `size`. DraggablePanel lets the player move it from there.
+	# Center the window on the viewport at startup. Waits one frame so the
+	# size from _build_ui has settled. DraggablePanel lets the player move
+	# it from there.
 	await get_tree().process_frame
 	var vp_size := get_viewport_rect().size
 	position = ((vp_size - size) * 0.5).round()
 
 func _build_ui() -> void:
-	var rows := ceili(float(Inventory.BASE_SLOT_COUNT) / float(COLS))
-	# header (24) + grid + wallet line (20) + trash slot + margins (24)
-	custom_minimum_size = Vector2(COLS * SLOT_SIZE + 24, rows * SLOT_SIZE + 24 + 20 + SLOT_SIZE + 32)
 	_stack_btn.pressed.connect(Inventory.stack_all)
-	_close_btn.pressed.connect(func(): visible = false)
+	_header.close_pressed.connect(func(): visible = false)
 	for i in Inventory.BASE_SLOT_COUNT:
-		var cell := _make_slot_cell(i)
+		var cell := UISlot.new()
+		cell.mouse_entered.connect(_on_cell_hover.bind(i))
+		cell.mouse_exited.connect(func(): _tooltip.visible = false)
+		cell.gui_input.connect(_on_cell_input.bind(i))
 		_grid.add_child(cell)
 		_base_cells.append(cell)
-	# Wallet line: raw per-tier stacks, same format as the vendor window
-	# footer. Never the reduced form: a 4,000-copper hoard reads "4000c".
-	_wallet_label.text = _wallet_text()
+	# The purse: raw per-tier stacks, never the reduced form.
+	_coins.show_coins(PlayerStats.platinum, PlayerStats.gold, PlayerStats.silver, PlayerStats.copper)
 	# Trash (destroy) sits on the bottom row. The Drop cell that used to sit
 	# beside it is gone (2026-08-28): dropping is clicking the world while
 	# holding, which is where a player reaches for it anyway.
-	_trash_cell = _make_trash_cell()
+	_trash_cell = UISlot.new()
+	_trash_cell.show_entry(UITheme.kit_texture("trash"))
+	_trash_cell.tooltip_text = "Click here while holding an item to destroy it"
 	_bottom_row.add_child(_trash_cell)
 	var tip := make_tooltip()
 	_tooltip = tip[0]
 	_tooltip_label = tip[1]
-
-func _make_trash_cell() -> Panel:
-	var cell := Panel.new()
-	cell.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-	cell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_apply_slot_style(cell, Color(0.18, 0.06, 0.04, 1.0), Color(0.70, 0.20, 0.18, 1.0), 1)
-	cell.tooltip_text = "Drag an item here to delete it"
-
-	var label := Label.new()
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.text = "🗑"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", Color(0.85, 0.45, 0.40))
-	cell.add_child(label)
-
-	return cell
-
-func _make_slot_cell(index: int) -> Panel:
-	var cell := Panel.new()
-	cell.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
-	_apply_slot_style(cell, UITheme.C_SLOT_BG, UITheme.C_BORDER, 1)
-	cell.set_meta("slot_index", index)
-
-	var icon_rect := TextureRect.new()
-	icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	icon_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_rect.set_meta("is_icon", true)
-	cell.add_child(icon_rect)
-
-	var count_label := Label.new()
-	count_label.anchor_right = 1.0
-	count_label.anchor_bottom = 1.0
-	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	count_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	count_label.add_theme_font_size_override("font_size", 10)
-	count_label.add_theme_color_override("font_color", Color.WHITE)
-	count_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	count_label.add_theme_constant_override("outline_size", 3)
-	count_label.set_meta("is_count", true)
-	cell.add_child(count_label)
-
-	var name_label := Label.new()
-	name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.add_theme_font_size_override("font_size", 9)
-	name_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.7))
-	name_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	name_label.add_theme_constant_override("outline_size", 2)
-	name_label.visible = false
-	name_label.set_meta("is_name", true)
-	cell.add_child(name_label)
-
-
-	cell.mouse_entered.connect(_on_cell_hover.bind(index))
-	cell.mouse_exited.connect(func(): _tooltip.visible = false)
-	cell.gui_input.connect(_on_cell_input.bind(index))
-
-	return cell
+	fit_content(_frame)
 
 # ── Refresh ───────────────────────────────────────────────────────────────────
 
@@ -146,44 +83,16 @@ func _close_orphaned_bag_windows() -> void:
 			_bag_windows[i] = null
 
 func _refresh_cell(index: int) -> void:
-	var cell: Panel = _base_cells[index]
-	var icon_rect: TextureRect = _find_meta_child(cell, "is_icon")
-	var count_label: Label = _find_meta_child(cell, "is_count")
-	var name_label: Label = _find_meta_child(cell, "is_name")
-
+	var cell: UISlot = _base_cells[index]
 	var slot = Inventory.base_slots[index]
-	if slot == null:
-		icon_rect.texture = null
-		count_label.text = ""
-		if name_label: name_label.visible = false
-		_apply_slot_style(cell, UITheme.C_SLOT_BG, UITheme.C_BORDER, 1)
-		return
-
-	var item: ItemData = slot["item"]
-	icon_rect.texture = item.icon
-	if name_label:
-		name_label.visible = item.icon == null
-		name_label.text = item.item_name
-
-	if item.type == ItemData.Type.BAG:
-		# No slot-count number on the cell. Capacity is static, so stamping it on
-		# every bag is permanent clutter; the tooltip already says "N slot bag".
-		count_label.text = ""
-		var is_open: bool = _bag_windows[index] != null and _bag_windows[index].visible
-		_apply_slot_style(cell, _rarity_color(item.rarity),
-			Color(0.8, 0.7, 0.3) if is_open else UITheme.C_BORDER,
-			2 if is_open else 1)
-	else:
-		count_label.text = str(slot["count"]) if slot["count"] > 1 else ""
-		_apply_slot_style(cell, _rarity_color(item.rarity), UITheme.C_BORDER, 1)
-
-# Mirrors vendor_window._coins_text — actual stacks, never reduced.
-func _wallet_text() -> String:
-	return Currency.format_coins(
-		PlayerStats.platinum, PlayerStats.gold, PlayerStats.silver, PlayerStats.copper)
-
-func _on_coins_changed(platinum: int, gold: int, silver: int, copper: int) -> void:
-	_wallet_label.text = Currency.format_coins(platinum, gold, silver, copper)
+	cell.show_stack(slot)
+	# A bag shows no slot-count number (capacity is static, so stamping it
+	# on every bag is permanent clutter; the tooltip says "N slot bag"), and
+	# an open one is lit.
+	var is_bag: bool = slot != null and slot["item"].type == ItemData.Type.BAG
+	if is_bag:
+		cell.set_count(0)
+	cell.set_selected(is_bag and _bag_windows[index] != null and _bag_windows[index].visible)
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 
@@ -200,9 +109,7 @@ func _on_cell_hover(index: int) -> void:
 		lines.append(item.description)
 	_append_stat_lines(item, lines)
 	_tooltip_label.text = "\n".join(lines)
-	_tooltip.position = Vector2(SLOT_SIZE * COLS + 12, _base_cells[index].position.y)
-	_tooltip.size = Vector2.ZERO
-	_tooltip.visible = true
+	show_tooltip_beside(_tooltip, _base_cells[index])
 
 func _on_cell_input(event: InputEvent, index: int) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
@@ -384,20 +291,3 @@ func _use_consumable(item: ItemData, index: int) -> void:
 		CombatLog.add_line("You use %s." % item.item_name, CombatLog.MsgType.INFO)
 	else:
 		CombatLog.add_line("You can't use %s that way." % item.item_name, CombatLog.MsgType.INFO)
-
-# ── Style helpers ─────────────────────────────────────────────────────────────
-
-func _apply_slot_style(cell: Panel, bg: Color, border: Color, border_width: int) -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(border_width)
-	s.set_corner_radius_all(2)
-	cell.add_theme_stylebox_override("panel", s)
-
-func _rarity_color(rarity: ItemData.Rarity) -> Color:
-	match rarity:
-		ItemData.Rarity.UNCOMMON: return Color(0.06, 0.14, 0.06, 0.95)
-		ItemData.Rarity.RARE:     return Color(0.04, 0.08, 0.18, 0.95)
-		ItemData.Rarity.EPIC:     return Color(0.12, 0.04, 0.18, 0.95)
-		_:                        return Color(UITheme.C_SLOT_BG)

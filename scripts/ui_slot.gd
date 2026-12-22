@@ -16,7 +16,14 @@ const FRAME_SELECTED := &"SlotCellSelected"
 const COOLDOWN_SHADE := Color(0.0, 0.0, 0.0, 0.66)
 const PROGRESS_FILL := Color(0.45, 0.62, 0.95, 0.5)
 const LOCKED_ALPHA := 0.35
+# Behind an uncommon, rare or epic item; a common one has the plain slot.
+const RARITY_WASH := {
+	ItemData.Rarity.UNCOMMON: Color(0.25, 0.75, 0.30, 0.28),
+	ItemData.Rarity.RARE: Color(0.25, 0.50, 1.00, 0.30),
+	ItemData.Rarity.EPIC: Color(0.70, 0.35, 1.00, 0.32),
+}
 
+var _rarity: ColorRect
 var _icon: TextureRect
 var _name: Label
 var _count: Label
@@ -34,6 +41,11 @@ func _init() -> void:
 	theme_type_variation = FRAME
 	mouse_entered.connect(_set_hovered.bind(true))
 	mouse_exited.connect(_set_hovered.bind(false))
+
+	_rarity = ColorRect.new()
+	_inset(_rarity)
+	_rarity.visible = false
+	add_child(_rarity)
 
 	_icon = TextureRect.new()
 	_inset(_icon)
@@ -125,6 +137,29 @@ func show_entry(picture: Texture2D, entry_name: String = "") -> void:
 	_icon.texture = picture
 	_name.text = entry_name
 	_name.visible = picture == null and entry_name != ""
+
+# An item stack ({item, count}, or null for an empty slot), as the inventory,
+# a bag and the bank hold them: the item's picture (its name where it has
+# none), the count, and a wash of its rarity's colour behind it.
+func show_stack(stack: Variant) -> void:
+	if stack == null:
+		show_entry(null)
+		set_count(0)
+		_rarity.visible = false
+		return
+	var item: ItemData = stack["item"]
+	show_entry(item.icon, item.item_name)
+	set_count(int(stack["count"]))
+	_rarity.visible = RARITY_WASH.has(item.rarity)
+	if _rarity.visible:
+		_rarity.color = RARITY_WASH[item.rarity]
+
+# The name and the count the slot holds, as text (the probes read them).
+func shown_name() -> String:
+	return _name.text
+
+func shown_count() -> String:
+	return _count.text
 
 func has_picture() -> bool:
 	return _icon.texture != null

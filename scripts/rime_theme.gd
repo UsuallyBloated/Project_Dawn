@@ -140,6 +140,7 @@ static func build(kit: Dictionary) -> Theme:
 	_variation(t, "BuffFrame", "Panel", {"panel": kit_box(kit, "buff_frame")})
 	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
 	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
+	_variation(t, "TitleBar", "PanelContainer", {"panel": kit_box(kit, "title_bar")})
 
 	# Text.
 	t.set_color("font_color", "Label", text)
@@ -176,6 +177,14 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_focus_color", type, _col(kit, "control_text"))
 		t.set_color("font_disabled_color", type, _col(kit, "disabled_text"))
 	t.set_font_size("font_size", "SmallButton", int(sizes["small"]))
+	# A window's close button: the kit's three pictures, no text.
+	t.set_type_variation("CloseButton", "Button")
+	t.set_stylebox("normal", "CloseButton", kit_box(kit, "close_normal"))
+	t.set_stylebox("hover", "CloseButton", kit_box(kit, "close_hover"))
+	t.set_stylebox("pressed", "CloseButton", kit_box(kit, "close_pressed"))
+	t.set_stylebox("hover_pressed", "CloseButton", kit_box(kit, "close_pressed"))
+	t.set_stylebox("disabled", "CloseButton", kit_box(kit, "close_normal"))
+	t.set_stylebox("focus", "CloseButton", StyleBoxEmpty.new())
 	for type in ["OptionButton", "MenuButton"]:
 		for s in ["normal", "hover", "pressed", "disabled", "focus"]:
 			t.set_stylebox(s, type, kit_box(kit, "button_" + s if s != "focus" else "button_focus"))
