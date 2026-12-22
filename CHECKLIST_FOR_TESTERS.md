@@ -15,8 +15,8 @@ Build (type /version in chat and copy the first word): ____________
 
 **Controls you will need.** Right-click (a tap) talks, loots and opens things. Left-click only
 targets. Hold right-click to turn the camera. WASD move, Space jump, Z sit, Q auto-attack, Tab
-cycles targets, Enter opens chat. I bags, C character sheet, B spell book, J quest journal, Esc
-menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is in
+cycles targets, Enter opens chat. C or I the Character window (your inventory is the column at
+its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is in
 `README_FOR_TESTERS.md`.
 
 ---
@@ -103,15 +103,19 @@ Deep water breaks a fall. Look before you jump.
 ## 6b. The new look (this build)
 
 Every window, bar and button has been redrawn in dark iron and frost blue, and the launcher
-has a painting behind it. The keys are the same, except that P no longer opens anything: what
-you wear is in the Character window (C).
+has a painting behind it. The keys are the same, except that P no longer opens anything (what
+you wear is in the Character window, C) and I opens that same window (your inventory is the
+column at its right).
 
-- [ ] **29c. Open each window with its key: C, I, B, J, K, then Esc for Options** → every word fits its button, nothing is cut off, and no window opens on top of another's title. notes:
+- [ ] **29c. Open each window with its key: C (I opens the same one), B, J, K, then Esc for Options** → every word fits its button, nothing is cut off, and no window opens on top of another's title. notes:
 - [ ] **29d. Open two or three windows, drag them by their title bars, then press Esc a few times** → each moves with the mouse; Esc closes them from the top one down, and with none left it opens Options. notes:
 - [ ] **29e. Esc, Options, Interface, UI Colour: pick a green, then press Reset beside it** → every window, plate, button and tab turns green at once (the health, mana, stamina and XP bars and the coins keep their own colours); Reset brings the blue back. notes:
 - [ ] **29f. Hold the mouse over a spell gem or a hotbar slot whose spell has a long description** → the tooltip is a block of several short lines beside the slot, not one line across the screen, and never over the slot itself. notes:
 - [ ] **29g. At a merchant buy one loaf with the Buy button, then press Space** → you jump; nothing more is bought. notes:
-- [ ] **29h. Left-click an item you can spare to pick it up, then click the trash can in your bags** → a question names the item and how many, with Destroy and Keep; Keep keeps it in your hand. notes:
+- [ ] **29h. Left-click an item you can spare to pick it up, then click the trash can at the foot of the inventory column (C or I)** → a question names the item and how many, with Destroy and Keep; Keep keeps it in your hand. notes:
+- [ ] **29i. Press C, then right-click a bag in the inventory column** → the bag opens as a small window beside the Character window and its slot is lit; drag the Character window to the right edge of the screen and open the bag again: it opens on the left, never off the screen. Close the Character window and the bag closes with it. notes:
+- [ ] **29j. Log out to the character list, press New Character and click a few class emblems** → the one clicked lights up, its name shows beside "Class" and its description under the grid; the character you create is that class. notes:
+- [ ] **29k. Drag the three strokes at the right end of the chat line** → the chat window grows and shrinks from that corner. notes:
 
 ## 7. Leaving
 

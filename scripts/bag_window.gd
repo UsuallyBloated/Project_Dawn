@@ -67,10 +67,10 @@ func _build_ui(title_text: String, num_slots: int) -> void:
 		grid.add_child(cell)
 		_slot_cells.append(cell)
 
-	# No Stack All here. It lives once, in the main inventory window: the action
-	# is inventory-wide rather than per-bag, so a copy in each open bag window
-	# offered a choice that did not exist. Destroying is the inventory window's
-	# trash cell, with the item held.
+	# No Stack All here. It lives once, in the Character window's inventory
+	# column: the action is inventory-wide rather than per-bag, so a copy in
+	# each open bag window offered a choice that did not exist. Destroying is
+	# that column's trash cell, with the item held.
 
 	var tip := make_tooltip()
 	_tooltip = tip[0]
@@ -144,7 +144,7 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 
 func _use_consumable(item: ItemData, index: int) -> void:
 	# Track 15.2 — server-authoritative consumable use. Mirrors the
-	# inventory_window arm; see the comment there for the full
+	# inventory_panel arm; see the comment there for the full
 	# rationale. The server narrates a hand-eat.
 	if item.is_food or item.is_drink:
 		Net.hand_eat_requested.emit(item.is_food, item.is_drink)

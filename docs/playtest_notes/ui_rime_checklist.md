@@ -12,6 +12,13 @@ only: the R720 needs nothing beyond server `2c2af02`, and the `b33c792` zip stil
 shows the old UI). One seat, except
 sections 10 and 11 (two seats) and section 15 (a GM account).
 
+**Three pieces are newer than that zip** (built later on 2026-12-22 on `feat/ui-rime`, not merged
+or exported yet): the class emblem grid on New Character (section 1's two emblem rows), the
+grip on the chat windows (section 2's last row) and the inventory inside the Character window
+(section 4's first five rows). On the `5b42839` zip those rows read differently: the class is a
+drop-down, a chat window has no grip, and I opens an inventory window of its own. Run them on
+the next zip.
+
 Tip: the debug console (backtick) shows script errors a window might throw; a row that "does
 nothing" plus a red line there is the real cause. Pictures of every window as built are in
 `F:\Projects\terrain_sample_renders\ui_rime\`.
@@ -50,18 +57,21 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 
 ## 3. The UI's colour
 - [ ] **Escape, Options, Interface, UI Colour: pick a green** → every window, plate, button and tab turns green at once; the HP, mana, stamina and XP bars, the coins and the warning red keep their own colours; text stays readable. notes:
-- [ ] **Open three windows of different kinds** (inventory, spell book, character) → all in the new colour, each fading from a lighter shade at the top to a deeper one at the foot. notes:
+- [ ] **Open three windows of different kinds** (character, spell book, quest journal) → all in the new colour, each fading from a lighter shade at the top to a deeper one at the foot. notes:
 - [ ] **Quit and start the game again** → the launcher and the game are still in the chosen colour. notes:
 - [ ] **Press Reset beside the colour** → the UI is Rime Iron's own blue again. notes:
 
-## 4. Inventory, bags and the Character window
-- [ ] **Press I** → the inventory: a title rail with a close button, eight slots with pictures and counts, the purse as four coins with their numbers, Stack all and the trash can. notes:
-- [ ] **Right click a bag** → its window opens beside the inventory and the bag's slot is lit while it is open. notes:
+## 4. The Character window: who you are, what you wear, what you carry
+- [ ] **Press I** → the Character window opens (there is no separate inventory window): the character on the left, a rule, and on the right a column headed Inventory with eight slots (pictures and counts), the purse as four coins one under another with their numbers, Stack all and the trash can. Nothing is cut and nothing hangs out of the window. notes:
+- [ ] **Press I again, then C, then C again** → I closes the window, C opens the same window, C closes it: one window, two keys. In Options, Keybinds, the two rows read Character Window and Inventory. notes:
+- [ ] **Right click a bag** → its window opens beside the Character window, at its right, and the bag's slot is lit while it is open. A second right click closes it. notes:
+- [ ] **Drag the Character window to the right edge of the screen and right click a bag you have not opened yet** → the bag opens at the window's left, wholly on the screen. notes:
+- [ ] **With a bag open, close the Character window (its key, its close button or Escape)** → the bag closes with it; opening the window again does not bring the bag back until it is right clicked. notes:
 - [ ] **Left click an item** → it rides the mouse as a slot with its picture and count. Click an empty slot → it is placed. notes:
 - [ ] **Hold the mouse over an item** → its tooltip appears beside the slot, wholly on the screen, also for a slot at the window's right edge. notes:
 - [ ] **With an item in hand, click the world** → the screen dims and a question asks whether to drop the item (named, with how many) on the ground, with "Anyone who finds it may pick it up." and Drop / Keep. A click outside the question does nothing. Keep (or Escape) keeps the item in hand. notes:
 - [ ] **With an item in hand, click the trash can** → a question names the item and how many, with "It is gone for good." and Destroy / Keep. Keep keeps it. notes:
-- [ ] **Press C** → the Character window: name, race, class and level; five equipment slots down each side of a well holding the class's emblem and four bars; an empty slot wears a faint mark of what goes there. notes:
+- [ ] **Look at the window's left side** → name, race, class and level; five equipment slots down each side of a well holding the class's emblem and four bars; an empty slot wears a faint mark of what goes there. notes:
 - [ ] **Click the Stats, Skills and Factions tabs** → Stats in two striped columns; a row per skill the class trains with a bar toward its cap; the alignment and every faction the server has told of. The window does not change size between pages. notes:
 - [ ] **Press P** → nothing (the separate Paperdoll window is gone; its slots are on the Character window). notes:
 
@@ -130,7 +140,7 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **World: tick Pause Cycle, press Noon, move the slider** → the sky follows and holds; untick it and within a minute the sky is back on the server's hour. Spawn Normal and Spawn Named spawn what the drop-downs name (the named ones by their real names). notes:
 - [ ] **Factions: move a slider and press Set** → the line under the faction's name changes to the server's new standing; the number beside the slider is where the slider is. notes:
 - [ ] **Backtick (`)** → the debug console opens as a window: it drags by its title, its edges and the three strokes in its bottom right corner resize it, and it never gets smaller than its contents. Lines are white, a fight line blue, a warning amber, an error red. notes:
-- [ ] **With the console open, open the inventory over it and press Escape twice** → the first closes the inventory, the second the console. notes:
+- [ ] **With the console open, open the Character window over it and press Escape twice** → the first closes the Character window, the second the console. notes:
 
 ## 16. Regression: clicks, stacking and Escape
 - [ ] **Open the bank and the quest journal so they overlap; click each in turn** → the one clicked comes to the front and takes the clicks on the overlap. notes:
@@ -151,7 +161,7 @@ keyboard, so either key pressed it again.
 ## 18. Fixes from the second review
 - [ ] **On the Sell tab choose a stack, then lift a different item out of your bags into your hand** → the stack you chose is still the one lit, a row lower, and Sell sells it. Lift the chosen stack itself and nothing is chosen. notes:
 - [ ] **Two players loot one body: choose the last row, and have the other take the first** (two seats) → your item stays chosen as the rows move up; if the other takes it, nothing is chosen and Take is grey. notes:
-- [ ] **Hold an item, drag the bank over the inventory's trash cell and click the bank there** → the bank takes the click and no Destroy question comes. With nothing over it, a click on the trash cell asks. notes:
+- [ ] **Hold an item, drag the bank over the trash can (the foot of the Character window's inventory column) and click the bank there** → the bank takes the click and no Destroy question comes. With nothing over it, a click on the trash cell asks. notes:
 - [ ] **With a loot window open, hold an item and click the ground** → the Drop question is in front of the loot window, and the loot window is dimmed with the rest. notes:
 - [ ] **Target a creature and wait for it to go** (kill it and let the body go, or a GM's Despawn All Enemies) → the target frame goes with it. notes:
 - [ ] **Target a player who has you targeted, then target a pet** (two seats) → the small row for the target's own target goes; it does not stay and show your own health. notes:
@@ -163,7 +173,7 @@ keyboard, so either key pressed it again.
 - [ ] **Seated, memorize a spell into the gem that already holds it** → when it finishes the gem is drawn whole, not half faded. notes:
 - [ ] **Seated, click a spell in the book, then the Skills tab, then Spells again** → the staged spell's row is still lit. Stand with the book open and the hint says to sit down; sit and it says what to click. notes:
 - [ ] **Hover a hotbar slot or a spell gem whose spell has a long description** → the tooltip is a block of several short lines, about as wide as six slots, not one line across the screen. notes:
-- [ ] **In the inventory hover an item with a one-line tooltip, then at once one with a long description** → the second tooltip is just tall enough for its words: no empty space under them, the first time as well as the second. notes:
+- [ ] **In the inventory column hover an item with a one-line tooltip, then at once one with a long description** → the second tooltip is just tall enough for its words: no empty space under them, the first time as well as the second. notes:
 
 ## Notes / observations
 -

@@ -280,7 +280,9 @@ func _run() -> void:
 		inv.cursor_slot = {"item": bread, "count": 3}
 
 		# The keyboard opens nothing behind it; Escape answers no.
-		var bag_window: Control = hud.get("inventory_window")
+		# The inventory is a column of the Character window.
+		var bag_window: Control = hud.get("character_window")
+		var carried: Node = bag_window.call("inventory")
 		var open_key: InputEvent = InputMap.action_get_events("toggle_inventory")[0] if InputMap.has_action("toggle_inventory") and not InputMap.action_get_events("toggle_inventory").is_empty() else null
 		if open_key is InputEventKey:
 			var code: Key = (open_key as InputEventKey).physical_keycode if (open_key as InputEventKey).keycode == KEY_NONE else (open_key as InputEventKey).keycode
@@ -324,7 +326,7 @@ func _run() -> void:
 
 		# The trash asks its own question the same way.
 		await create_timer(0.5).timeout
-		bag_window.call("_show_delete_confirm")
+		carried.call("_show_delete_confirm")
 		await process_frame
 		_check(modal.call("is_asking") and question.call("shown_text") == "Destroy 3 x Bread Loaf?" and question.call("shown_answers") == ["Destroy", "Keep"],
 			"the trash asks Destroy or Keep (\"%s\")" % question.call("shown_text"))
@@ -359,7 +361,7 @@ func _run() -> void:
 		bag_window.visible = true
 		await process_frame
 		await process_frame
-		var trash: Control = bag_window.get("_trash_cell")
+		var trash: Control = carried.get("_trash_cell")
 		var at := trash.get_global_rect().get_center()
 		_click(at)
 		await process_frame

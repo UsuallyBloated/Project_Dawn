@@ -51,7 +51,6 @@ const _DebugConsoleScene    := preload("res://scenes/debug_console.tscn")
 @onready var stamina_bar: ProgressBar = $Panel/Frame/Bars/StaminaBar
 @onready var mana_bar: ProgressBar = $Panel/Frame/Bars/ManaBar
 @onready var character_window: Panel = $CharacterWindow
-@onready var inventory_window: Panel = $InventoryWindow
 @onready var target_frame: Panel = $TargetFrame
 @onready var target_name_label: Label = $TargetFrame/Frame/Header/NameLabel
 @onready var target_level_label: Label = $TargetFrame/Frame/Header/LevelLabel
@@ -182,8 +181,7 @@ func _ready() -> void:
 	_mp_label.text  = "%d / %d" % [int(PlayerStats.mp),      int(PlayerStats.max_mp)]
 	_sta_label.text = "%d / %d" % [int(PlayerStats.stamina), int(PlayerStats.max_stamina)]
 
-	for w in [character_window, inventory_window]:
-		_watch_window(w)
+	_watch_window(character_window)
 
 	_build_xp_bar()
 	_refresh_player_name_label()
@@ -702,10 +700,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				Combat.set_target(null)
 				_show_self_target()
-		elif event.is_action("toggle_character"):
+		# One window holds the character and the inventory; either key opens
+		# and closes it.
+		elif event.is_action("toggle_character") or event.is_action("toggle_inventory"):
 			character_window.visible = !character_window.visible
-		elif event.is_action("toggle_inventory"):
-			inventory_window.visible = !inventory_window.visible
 		elif event.is_action("toggle_crafting"):
 			_crafting_window.visible = !_crafting_window.visible
 		elif event.is_action("toggle_spell_book"):

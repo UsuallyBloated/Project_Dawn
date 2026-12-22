@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/character_window.gd" id="1_char"]
 [ext_resource type="Script" path="res://scripts/window_header.gd" id="2_header"]
 [ext_resource type="Script" path="res://scripts/tab_pages.gd" id="3_pages"]
+[ext_resource type="PackedScene" path="res://scenes/inventory_panel.tscn" id="4_inventory"]
 
 [node name="CharacterWindow" type="Panel"]
 visible = false
@@ -35,22 +36,27 @@ theme_override_constants/margin_top = 2
 theme_override_constants/margin_right = 9
 theme_override_constants/margin_bottom = 9
 
-[node name="VBox" type="VBoxContainer" parent="Frame/Body"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 10
-
-[node name="NameRow" type="HBoxContainer" parent="Frame/Body/VBox"]
+[node name="Cols" type="HBoxContainer" parent="Frame/Body"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Name" type="Label" parent="Frame/Body/VBox/NameRow"]
+[node name="VBox" type="VBoxContainer" parent="Frame/Body/Cols"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="NameRow" type="HBoxContainer" parent="Frame/Body/Cols/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Name" type="Label" parent="Frame/Body/Cols/VBox/NameRow"]
 layout_mode = 2
 theme_type_variation = &"NameLabel"
 text = "Name"
 
-[node name="Who" type="Label" parent="Frame/Body/VBox/NameRow"]
+[node name="Who" type="Label" parent="Frame/Body/Cols/VBox/NameRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 8
@@ -58,27 +64,27 @@ theme_type_variation = &"DimLabel"
 text = "Race Class  /  Lv. 1"
 horizontal_alignment = 2
 
-[node name="Rule" type="HSeparator" parent="Frame/Body/VBox"]
+[node name="Rule" type="HSeparator" parent="Frame/Body/Cols/VBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Worn" type="HBoxContainer" parent="Frame/Body/VBox"]
+[node name="Worn" type="HBoxContainer" parent="Frame/Body/Cols/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Left" type="VBoxContainer" parent="Frame/Body/VBox/Worn"]
+[node name="Left" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Worn"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Well" type="PanelContainer" parent="Frame/Body/VBox/Worn"]
+[node name="Well" type="PanelContainer" parent="Frame/Body/Cols/VBox/Worn"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"PortraitWell"
 
-[node name="Pad" type="MarginContainer" parent="Frame/Body/VBox/Worn/Well"]
+[node name="Pad" type="MarginContainer" parent="Frame/Body/Cols/VBox/Worn/Well"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 10
@@ -86,13 +92,13 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="VBox" type="VBoxContainer" parent="Frame/Body/VBox/Worn/Well/Pad"]
+[node name="VBox" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Emblem" type="TextureRect" parent="Frame/Body/VBox/Worn/Well/Pad/VBox"]
+[node name="Emblem" type="TextureRect" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox"]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -100,20 +106,20 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Vitals" type="GridContainer" parent="Frame/Body/VBox/Worn/Well/Pad/VBox"]
+[node name="Vitals" type="GridContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 7
 columns = 3
 
-[node name="L_HP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "HP"
 
-[node name="HPBar" type="ProgressBar" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="HPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -121,20 +127,20 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_HP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_MP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "Mana"
 
-[node name="MPBar" type="ProgressBar" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="MPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -142,20 +148,20 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_MP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_ST" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "Stam"
 
-[node name="STBar" type="ProgressBar" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="STBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -163,20 +169,20 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_ST" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_XP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_XP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "XP"
 
-[node name="XPBar" type="ProgressBar" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="XPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -184,48 +190,55 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_XP" type="Label" parent="Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_XP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0%"
 horizontal_alignment = 2
 
-[node name="Right" type="VBoxContainer" parent="Frame/Body/VBox/Worn"]
+[node name="Right" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Worn"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Pages" type="Container" parent="Frame/Body/VBox"]
+[node name="Pages" type="Container" parent="Frame/Body/Cols/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("3_pages")
 
-[node name="Stats" type="GridContainer" parent="Frame/Body/VBox/Pages"]
+[node name="Stats" type="GridContainer" parent="Frame/Body/Cols/VBox/Pages"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 2
 columns = 2
 
-[node name="Skills" type="ScrollContainer" parent="Frame/Body/VBox/Pages"]
+[node name="Skills" type="ScrollContainer" parent="Frame/Body/Cols/VBox/Pages"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
 
-[node name="List" type="VBoxContainer" parent="Frame/Body/VBox/Pages/Skills"]
+[node name="List" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Pages/Skills"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 2
 
-[node name="Factions" type="ScrollContainer" parent="Frame/Body/VBox/Pages"]
+[node name="Factions" type="ScrollContainer" parent="Frame/Body/Cols/VBox/Pages"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
 
-[node name="List" type="VBoxContainer" parent="Frame/Body/VBox/Pages/Factions"]
+[node name="List" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Pages/Factions"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 2
+
+[node name="Divide" type="VSeparator" parent="Frame/Body/Cols"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Inventory" parent="Frame/Body/Cols" instance=ExtResource("4_inventory")]
+layout_mode = 2

@@ -1,9 +1,10 @@
 class_name CoinRow
-extends HBoxContainer
+extends BoxContainer
 # A purse, drawn: the four coins (platinum, gold, silver, copper), each the
 # kit's coin beside how many are carried. The stacks are shown as they are and
 # never reduced (a 4,000-copper hoard reads 4000 copper): every coin has
-# weight. One row for every window that shows money. Where a coin can be
+# weight. One row for every window that shows money (stack_vertically()
+# makes it a column, for a narrow place). Where a coin can be
 # acted on (the bank: a right click moves that whole stack), the owner calls
 # set_action_hint() and listens for coin_pressed.
 
@@ -46,6 +47,13 @@ static func coin_picture(tier: String) -> TextureRect:
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.tooltip_text = tier.capitalize()
 	return coin
+
+# The purse as a column: the four coins one under another, each with its
+# count to its right (the Character window's inventory column).
+func stack_vertically() -> void:
+	vertical = true
+	alignment = BoxContainer.ALIGNMENT_BEGIN
+	add_theme_constant_override("separation", 6)
 
 func show_coins(platinum: int, gold: int, silver: int, copper: int) -> void:
 	var amounts := [platinum, gold, silver, copper]

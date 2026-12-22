@@ -208,8 +208,10 @@ func _run() -> void:
 	_check(banker.get_vault_bag(false, 2).is_empty(), "and the mirror forgets the bag's contents")
 
 	# ── A carried bag still opens with the bank open ────────────────────────
-	var inv_win = load("res://scenes/inventory_window.tscn").instantiate()
-	hud.add_child(inv_win)
+	# The inventory is a column of the Character window.
+	var char_win = load("res://scenes/character_window.tscn").instantiate()
+	hud.add_child(char_win)
+	var inv_win = char_win.inventory()
 	await process_frame
 	await process_frame
 	for i in inv.BASE_SLOT_COUNT:

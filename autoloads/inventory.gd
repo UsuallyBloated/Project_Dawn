@@ -473,7 +473,8 @@ func held_slot() -> UISlot:
 # ── PD_W0027 slice 1.5: drop the held item by clicking the world ──────────────
 # The inventory's Drop cell is gone; clicking terrain or sky while holding is
 # the drop, behind the same confirm the old cell used. Lives here rather than
-# in the inventory window so it works with every window closed.
+# in the Character window's inventory column so it works with every window
+# closed.
 const DROP_TITLE := "Drop Item"
 const DROP_ONE := "Drop %s on the ground?"
 const DROP_STACK := "Drop %d x %s on the ground?"

@@ -1,7 +1,9 @@
 extends DraggablePanel
-# The Character window: who the character is, what they wear, and three pages
-# under it (their stats, their skills, how each faction regards them). It took
-# the place of two windows, the character sheet and the paperdoll.
+# The Character window: who the character is, what they wear, three pages
+# under that (their stats, their skills, how each faction regards them), and
+# what they carry in a column at the right (InventoryPanel). It took the
+# place of three windows: the character sheet, the paperdoll and the
+# inventory.
 #
 # The frame is scenes/character_window.tscn. This script fills it: the ten
 # equipment slots either side of the well (a UISlot each, wearing the mark of
@@ -43,24 +45,25 @@ const THREATENING_LEVEL := 1
 
 @onready var _frame: Control = $Frame
 @onready var _header: WindowHeader = $Frame/Header
-@onready var _name: Label = $Frame/Body/VBox/NameRow/Name
-@onready var _who: Label = $Frame/Body/VBox/NameRow/Who
-@onready var _left: VBoxContainer = $Frame/Body/VBox/Worn/Left
-@onready var _right: VBoxContainer = $Frame/Body/VBox/Worn/Right
-@onready var _emblem: TextureRect = $Frame/Body/VBox/Worn/Well/Pad/VBox/Emblem
-@onready var _hp_bar: ProgressBar = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/HPBar
-@onready var _mp_bar: ProgressBar = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/MPBar
-@onready var _st_bar: ProgressBar = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/STBar
-@onready var _xp_bar: ProgressBar = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/XPBar
-@onready var _hp_value: Label = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/V_HP
-@onready var _mp_value: Label = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/V_MP
-@onready var _st_value: Label = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/V_ST
-@onready var _xp_value: Label = $Frame/Body/VBox/Worn/Well/Pad/VBox/Vitals/V_XP
-@onready var _stats_page: GridContainer = $Frame/Body/VBox/Pages/Stats
-@onready var _skills_scroll: ScrollContainer = $Frame/Body/VBox/Pages/Skills
-@onready var _skills_list: VBoxContainer = $Frame/Body/VBox/Pages/Skills/List
-@onready var _factions_scroll: ScrollContainer = $Frame/Body/VBox/Pages/Factions
-@onready var _factions_list: VBoxContainer = $Frame/Body/VBox/Pages/Factions/List
+@onready var _name: Label = $Frame/Body/Cols/VBox/NameRow/Name
+@onready var _who: Label = $Frame/Body/Cols/VBox/NameRow/Who
+@onready var _left: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Left
+@onready var _right: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Right
+@onready var _emblem: TextureRect = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Emblem
+@onready var _hp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/HPBar
+@onready var _mp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/MPBar
+@onready var _st_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/STBar
+@onready var _xp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPBar
+@onready var _hp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_HP
+@onready var _mp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_MP
+@onready var _st_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_ST
+@onready var _xp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_XP
+@onready var _stats_page: GridContainer = $Frame/Body/Cols/VBox/Pages/Stats
+@onready var _skills_scroll: ScrollContainer = $Frame/Body/Cols/VBox/Pages/Skills
+@onready var _skills_list: VBoxContainer = $Frame/Body/Cols/VBox/Pages/Skills/List
+@onready var _factions_scroll: ScrollContainer = $Frame/Body/Cols/VBox/Pages/Factions
+@onready var _factions_list: VBoxContainer = $Frame/Body/Cols/VBox/Pages/Factions/List
+@onready var _inventory: InventoryPanel = $Frame/Body/Cols/Inventory
 
 var _slots: Dictionary = {}       # equipment slot name -> UISlot
 var _stat_rows: Dictionary = {}   # stat id -> UIRow
@@ -76,7 +79,8 @@ func _ready() -> void:
 	var tip := make_tooltip()
 	_tooltip = tip[0]
 	_tooltip_label = tip[1]
-	($Frame/Body/VBox as Control).custom_minimum_size.x = BODY_WIDTH
+	_inventory.attach(self, _tooltip, _tooltip_label)
+	($Frame/Body/Cols/VBox as Control).custom_minimum_size.x = BODY_WIDTH
 	_build_slots()
 	_build_vitals()
 	_build_stats()
@@ -168,6 +172,10 @@ func _build_slots() -> void:
 			cell.mouse_exited.connect(func() -> void: _tooltip.visible = false)
 			(pair[0] as VBoxContainer).add_child(cell)
 			_slots[slot_name] = cell
+
+# What the character carries: the column at the window's right.
+func inventory() -> InventoryPanel:
+	return _inventory
 
 # The slot a piece of equipment is worn in, or null (the probes and the
 # inventory read this).

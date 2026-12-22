@@ -22,7 +22,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 
 const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{id = "toggle_character",  label = "Character Window",  category = "Windows",  default_key = KEY_C},
-	{id = "toggle_inventory",  label = "Inventory Window",  category = "Windows",  default_key = KEY_I},
+	{id = "toggle_inventory",  label = "Inventory",          category = "Windows",  default_key = KEY_I},
 	{id = "toggle_crafting",   label = "Tradeskill Window", category = "Windows",  default_key = KEY_K},
 	{id = "toggle_spell_book",    label = "Spellbook",         category = "Windows",  default_key = KEY_B},
 	{id = "toggle_quest_journal", label = "Quest Journal",     category = "Windows",  default_key = KEY_J},

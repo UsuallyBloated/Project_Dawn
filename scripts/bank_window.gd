@@ -199,7 +199,7 @@ func _toggle_bag(shared: bool, slot: int, bag_item: ItemData) -> void:
 		win.visible = not win.visible
 	else:
 		# Beside this window under the HUD, as a carried bag's window is beside
-		# the inventory's, so it can come to the front over the bank.
+		# the Character window, so it can come to the front over the bank.
 		win = VaultBagWindow.new()
 		get_parent().add_child(win)
 		tree_exiting.connect(win.queue_free)

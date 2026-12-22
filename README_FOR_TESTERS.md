@@ -10,8 +10,10 @@ rough edges are real and the point of this build is to find them.
 
 > **New-look build (December 22, 2026).** New this time: **every window, bar and button has
 > been redrawn** in dark iron and frost blue, and the launcher has a painting behind it. The
-> keys are the same, with one change: **P no longer opens anything**, because what you wear is
-> now in the Character window (**C**). A few buttons have new names (a loot window's **Take
+> keys are the same, with two changes: **P no longer opens anything**, because what you wear is
+> now in the Character window (**C**), and **I opens that same window**, because your inventory
+> is now the column down its right side (a bag still opens as a small window of its own, beside
+> it). A few buttons have new names (a loot window's **Take
 > all**, a group invitation's **Follow**). **Esc > Options > Interface > UI Colour** recolours
 > the whole UI if blue is not your colour. A label that is cut off, a window that opens on top
 > of another, or a key that does something it should not: those are what we want to hear about.
@@ -244,7 +246,8 @@ This is the single biggest thing to know before you play.
 | **Q** | Toggle auto-attack |
 | **Enter** | Open chat input |
 | **/** | Open chat input with the slash already typed, ready for a command |
-| **C / I / K / B / J** | Character (with what you wear) / Inventory / Tradeskill / Spellbook / Quest Journal |
+| **C** or **I** | The Character window: who you are, what you wear, your stats, skills and factions, and your inventory down its right side |
+| **K / B / J** | Tradeskill / Spellbook / Quest Journal |
 | **Esc** | Options menu |
 
 Rebindable in **Options > Keybinds** (click an action's button, then press the new key; it is

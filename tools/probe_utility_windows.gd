@@ -228,7 +228,7 @@ func _inspect(hud: Node, net: Node) -> void:
 	if same:
 		for column in ["Left", "Right"]:
 			var theirs := inspect.get_node("Frame/Body/VBox/Worn/" + column)
-			var ours := character.get_node("Frame/Body/VBox/Worn/" + column)
+			var ours := character.get_node("Frame/Body/Cols/VBox/Worn/" + column)
 			same = same and theirs.get_child_count() == ours.get_child_count() and theirs.get_child_count() == 5
 	_check(same and inspect.slot_cell("head") != null and character.slot_cell("head") != null,
 		"it lays the ten slots out as the Character window does, five a side")

@@ -1,12 +1,21 @@
-extends DraggablePanel
+class_name InventoryPanel
+extends VBoxContainer
 
-# The base inventory window. Every move goes through the server's cursor slot
-# (PD_W0027): a left-click lifts a stack into the hand or places the held one,
-# and the server's InventoryDelta repaints both ends. Nothing here mutates the
-# inventory locally.
+# The inventory, as the right-hand column of the Character window: the eight
+# base slots, the purse, Stack all and the trash can. (It was a window of its
+# own until 2026-12-22; character, equipment and inventory are one window
+# now, as they were in EverQuest and as the owner asked.) Every move goes
+# through the server's cursor slot (PD_W0027): a left-click lifts a stack into
+# the hand or places the held one, and the server's InventoryDelta repaints
+# both ends. Nothing here mutates the inventory locally.
+#
+# The window this column is part of hands itself over once (attach): a slot's
+# tooltip is that window's, a bag opens beside it, and closing it closes the
+# bags.
 
 var _base_cells: Array[UISlot] = []   # BASE_SLOT_COUNT slots
 var _bag_windows: Array = []          # BASE_SLOT_COUNT BagWindow or null
+var _window: DraggablePanel = null
 var _tooltip: PanelContainer = null
 var _tooltip_label: Label = null
 var _trash_cell: UISlot = null
@@ -16,54 +25,69 @@ const DESTROY_STACK := "Destroy %d x %s?"
 const DESTROY_NOTE := "It is gone for good."
 const DESTROY_YES := "Destroy"
 const DESTROY_NO := "Keep"
-@onready var _frame: VBoxContainer = $Frame
-@onready var _header: WindowHeader = $Frame/Header
-@onready var _grid: GridContainer = $Frame/Body/VBox/Grid
-@onready var _coins: CoinRow = $Frame/Body/VBox/Coins
-@onready var _bottom_row: HBoxContainer = $Frame/Body/VBox/BottomRow
-@onready var _stack_btn: Button = $Frame/Body/VBox/BottomRow/StackBtn
+# How far from the window's edge a bag opens, and how far each bag steps down
+# from the slot before it, so two open bags do not lie exactly on each other.
+const BAG_GAP := 8.0
+const BAG_STEP := 12.0
+@onready var _grid: GridContainer = $Grid
+@onready var _coins: CoinRow = $Coins
+@onready var _stack_btn: Button = $StackBtn
+@onready var _trash_row: HBoxContainer = $TrashRow
 
-# The frame is scenes/inventory_window.tscn (the title rail, the slot grid,
-# the purse, then Stack all and the trash); this script fills the grid, the
-# trash slot and the tooltip.
+# The frame is scenes/inventory_panel.tscn (the caption, the slot grid, the
+# purse, then Stack all and the trash can); this script fills the grid and
+# the trash slot.
 func _ready() -> void:
 	_bag_windows.resize(Inventory.BASE_SLOT_COUNT)
 	_bag_windows.fill(null)
 	_build_ui()
 	Inventory.inventory_changed.connect(_refresh_all)
 	PlayerStats.coins_changed.connect(_coins.show_coins)
-	visibility_changed.connect(_on_visibility_changed)
 	_refresh_all()
-	# Center the window on the viewport at startup. Waits one frame so the
-	# size from _build_ui has settled. DraggablePanel lets the player move
-	# it from there.
-	await get_tree().process_frame
-	centre_on_screen()
+
+# The window this column is part of, and that window's tooltip. The window
+# calls this once, when it is ready.
+func attach(window: DraggablePanel, tooltip: PanelContainer, tooltip_label: Label) -> void:
+	_window = window
+	_tooltip = tooltip
+	_tooltip_label = tooltip_label
+	window.visibility_changed.connect(_on_window_visibility_changed)
+
+func _hide_tooltip() -> void:
+	if _tooltip != null:
+		_tooltip.visible = false
 
 func _build_ui() -> void:
 	_stack_btn.pressed.connect(Inventory.stack_all)
-	_header.close_pressed.connect(func(): visible = false)
+	_coins.stack_vertically()
 	for i in Inventory.BASE_SLOT_COUNT:
 		var cell := UISlot.new()
 		cell.mouse_entered.connect(_on_cell_hover.bind(i))
-		cell.mouse_exited.connect(func(): _tooltip.visible = false)
+		cell.mouse_exited.connect(_hide_tooltip)
 		cell.gui_input.connect(_on_cell_input.bind(i))
 		_grid.add_child(cell)
 		_base_cells.append(cell)
 	# The purse: raw per-tier stacks, never the reduced form.
 	_coins.show_coins(PlayerStats.platinum, PlayerStats.gold, PlayerStats.silver, PlayerStats.copper)
-	# Trash (destroy) sits on the bottom row. The Drop cell that used to sit
+	# Trash (destroy) sits at the foot of the column. The Drop cell that used to sit
 	# beside it is gone (2026-08-28): dropping is clicking the world while
 	# holding, which is where a player reaches for it anyway.
 	_trash_cell = UISlot.new()
 	_trash_cell.show_entry(UITheme.kit_texture("trash"))
 	_trash_cell.tooltip_text = "Click here while holding an item to destroy it"
 	_trash_cell.gui_input.connect(_on_trash_input)
-	_bottom_row.add_child(_trash_cell)
-	var tip := make_tooltip()
-	_tooltip = tip[0]
-	_tooltip_label = tip[1]
-	fit_content(_frame)
+	_trash_row.add_child(_trash_cell)
+
+# A base slot's cell, the trash can's, and the window open on a slot's bag
+# (null when it has none); the probes read these.
+func base_cell(index: int) -> UISlot:
+	return _base_cells[index]
+
+func trash_cell() -> UISlot:
+	return _trash_cell
+
+func bag_window(index: int) -> BagWindow:
+	return _bag_windows[index]
 
 # ── Refresh ───────────────────────────────────────────────────────────────────
 
@@ -103,11 +127,11 @@ func _refresh_cell(index: int) -> void:
 
 func _on_cell_hover(index: int) -> void:
 	var slot = Inventory.base_slots[index]
-	if slot == null:
-		_tooltip.visible = false
+	if slot == null or _window == null:
+		_hide_tooltip()
 		return
-	_tooltip_label.text = item_tooltip_text(slot["item"])
-	show_tooltip_beside(_tooltip, _base_cells[index])
+	_tooltip_label.text = _window.item_tooltip_text(slot["item"])
+	_window.show_tooltip_beside(_tooltip, _base_cells[index])
 
 func _on_cell_input(event: InputEvent, index: int) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
@@ -164,7 +188,7 @@ func _on_cell_input(event: InputEvent, index: int) -> void:
 	# Every lift goes through the real cursor (PD_W0027 slice 1.5): one
 	# MoveItem into the hand, and the server's delta puts the item on the mouse.
 	Net.broadcast_move_item(NetProtocol.INV_LOCATION_BASE, index, NetProtocol.INV_LOCATION_CURSOR, 0)
-	_tooltip.visible = false
+	_hide_tooltip()
 	get_viewport().set_input_as_handled()
 
 # ── Bag open/close ────────────────────────────────────────────────────────────
@@ -177,20 +201,37 @@ func _toggle_bag(base_index: int) -> void:
 		_refresh_cell(base_index)
 
 func _open_bag(base_index: int) -> void:
-	# A bag is a window of its own, so it lives beside this one under the HUD,
-	# not under it: a bag can then come to the front over the bank or the book,
-	# and its destroy confirm with it (picking follows tree order).
+	# A bag is a window of its own, so it lives beside the Character window
+	# under the HUD, not under it: a bag can then come to the front over the
+	# bank or the book (picking follows tree order).
+	if _window == null:
+		return
 	var win := BagWindow.new()
-	get_parent().add_child(win)
-	tree_exiting.connect(win.queue_free)   # a bag never outlives the inventory it reads
+	_window.get_parent().add_child(win)
+	_window.tree_exiting.connect(win.queue_free)   # a bag never outlives the inventory it reads
 	win.init_bag(base_index)
-	win.position = global_position + Vector2(size.x + 8, base_index * 12)
+	win.position = _bag_place(win.size, base_index)
 	win.visibility_changed.connect(func(): _refresh_cell(base_index))
 	_bag_windows[base_index] = win
 	_refresh_cell(base_index)
 
-func _on_visibility_changed() -> void:
-	if not visible:
+# Where a bag opens: beside the window, to its right, or to its left where
+# the screen ends, and never off the screen. (The window is wide and may
+# stand at either edge; a bag that opened past the screen's edge was a right
+# click that seemed to do nothing.)
+func _bag_place(bag_size: Vector2, base_index: int) -> Vector2:
+	var screen: Vector2 = _window.get_viewport_rect().size
+	var at: Rect2 = _window.get_global_rect()
+	var place := Vector2(at.end.x + BAG_GAP, at.position.y + base_index * BAG_STEP)
+	if place.x + bag_size.x > screen.x:
+		place.x = at.position.x - bag_size.x - BAG_GAP
+	place.x = clampf(place.x, 0.0, maxf(screen.x - bag_size.x, 0.0))
+	place.y = clampf(place.y, 0.0, maxf(screen.y - bag_size.y, 0.0))
+	return place
+
+# Closing the window closes the bags opened from it.
+func _on_window_visibility_changed() -> void:
+	if not _window.visible:
 		for win in _bag_windows:
 			if win != null:
 				win.visible = false

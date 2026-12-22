@@ -124,7 +124,7 @@ func _run() -> void:
 	_check(line.text == "", "a key pressed with the line closed is not typed into it (it holds %s)" % var_to_str(line.text))
 
 	# Enter opens, typing lands, Escape closes and is used up.
-	var inventory: Control = hud.inventory_window
+	var inventory: Control = hud.character_window
 	inventory.visible = true
 	_key(KEY_ENTER)
 	await process_frame

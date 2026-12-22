@@ -134,6 +134,10 @@ func _place(hud: Node, script_file: String, at: Vector2) -> void:
 	if w == null:
 		printerr("no window for " + script_file)
 		return
+	# A window that centres itself on its first showing is put where the
+	# shot wants it instead.
+	if "_centre_pending" in w:
+		w.set("_centre_pending", false)
 	w.visible = true
 	w.position = at
 
@@ -328,19 +332,19 @@ func _run() -> void:
 		return
 
 	if _all:
-		_place(hud, "inventory_window.gd", Vector2(60, 180))
-		_place(hud, "bank_window.gd", Vector2(560, 180))
-		_place(hud, "character_window.gd", Vector2(1340, 180))
-		_place(hud, "quest_journal.gd", Vector2(30, 640))
-		_place(hud, "spell_book.gd", Vector2(700, 756))
-		_place(hud, "vendor_window.gd", Vector2(1180, 620))
+		# The Character window holds the inventory and is the widest; the
+		# others stand clear of it.
+		_place(hud, "character_window.gd", Vector2(30, 200))
+		_place(hud, "bank_window.gd", Vector2(660, 200))
+		_place(hud, "vendor_window.gd", Vector2(1195, 200))
+		_place(hud, "quest_journal.gd", Vector2(660, 740))
+		_place(hud, "spell_book.gd", Vector2(1195, 740))
 		await _shoot("ui_all.png")
 		quit(0)
 		return
 
-	_place(hud, "inventory_window.gd", Vector2(60, 200))
-	_place(hud, "bank_window.gd", Vector2(560, 200))
-	_place(hud, "character_window.gd", Vector2(1340, 200))
+	_place(hud, "character_window.gd", Vector2(40, 200))
+	_place(hud, "bank_window.gd", Vector2(680, 200))
 	await _shoot("ui_items.png")
 
 	_hide_all(hud)
@@ -438,9 +442,9 @@ func _shoot_bags(hud: CanvasLayer) -> void:
 	stats.platinum = 2; stats.gold = 34; stats.silver = 16; stats.copper = 82
 	stats.coins_changed.emit(2, 34, 16, 82)
 	inventory.inventory_changed.emit()
-	_place(hud, "inventory_window.gd", Vector2(80, 240))
-	var win := _window(hud, "inventory_window.gd")
-	win.call("_toggle_bag", 0)
+	_place(hud, "character_window.gd", Vector2(80, 200))
+	var win := _window(hud, "character_window.gd")
+	win.call("inventory").call("_toggle_bag", 0)
 	await process_frame
 	await _shoot("ui_bags.png")
 
@@ -675,17 +679,19 @@ func _shoot_character(hud: CanvasLayer) -> void:
 	var first := _window(hud, "character_window.gd")
 	first.visible = true
 	await process_frame
-	first.position = Vector2(60, 220)
-	var x := first.position.x + first.size.x + 40.0
+	# Three of them side by side fill the screen's width now that each holds
+	# the inventory, so they stand close.
+	first.position = Vector2(24, 220)
+	var x := first.position.x + first.size.x + 12.0
 	for page in [1, 2]:
 		var more: Control = (load("res://scenes/character_window.tscn") as PackedScene).instantiate()
 		hud.add_child(more)
 		await process_frame
 		more.visible = true
-		more.get_node("Frame/Body/VBox/Pages").set("current", page)
+		more.get_node("Frame/Body/Cols/VBox/Pages").set("current", page)
 		await process_frame
 		more.position = Vector2(x, 220)
-		x += more.size.x + 40.0
+		x += more.size.x + 12.0
 	await process_frame
 	await _shoot("ui_character.png")
 
