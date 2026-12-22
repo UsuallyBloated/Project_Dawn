@@ -1,0 +1,3775 @@
+[gd_scene load_steps=37 format=3]
+
+[ext_resource type="Script" path="res://scripts/zone/valley_places.gd" id="places"]
+[ext_resource type="PackedScene" path="res://assets/placeable/bandit_outpost.tscn" id="bandit_outpost"]
+[ext_resource type="PackedScene" path="res://assets/placeable/bat_cave.tscn" id="bat_cave"]
+[ext_resource type="PackedScene" path="res://assets/placeable/beach_wreck.tscn" id="beach_wreck"]
+[ext_resource type="PackedScene" path="res://assets/placeable/bone_field.tscn" id="bone_field"]
+[ext_resource type="PackedScene" path="res://assets/placeable/broken_crypt.tscn" id="broken_crypt"]
+[ext_resource type="PackedScene" path="res://assets/placeable/burrow.tscn" id="burrow"]
+[ext_resource type="PackedScene" path="res://assets/placeable/drift_block_a.tscn" id="drift_block_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/drift_block_b.tscn" id="drift_block_b"]
+[ext_resource type="PackedScene" path="res://assets/placeable/drift_block_c.tscn" id="drift_block_c"]
+[ext_resource type="PackedScene" path="res://assets/placeable/drift_block_d.tscn" id="drift_block_d"]
+[ext_resource type="PackedScene" path="res://assets/placeable/festering_mound.tscn" id="festering_mound"]
+[ext_resource type="PackedScene" path="res://assets/placeable/gnoll_raider_camp.tscn" id="gnoll_raider_camp"]
+[ext_resource type="PackedScene" path="res://assets/placeable/gnoll_war_camp.tscn" id="gnoll_war_camp"]
+[ext_resource type="PackedScene" path="res://assets/placeable/graveyard.tscn" id="graveyard"]
+[ext_resource type="PackedScene" path="res://assets/placeable/greth_tent.tscn" id="greth_tent"]
+[ext_resource type="PackedScene" path="res://assets/placeable/keel_a.tscn" id="keel_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/keel_b.tscn" id="keel_b"]
+[ext_resource type="PackedScene" path="res://assets/placeable/lancet_a.tscn" id="lancet_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/lancet_b.tscn" id="lancet_b"]
+[ext_resource type="PackedScene" path="res://assets/placeable/lancet_c.tscn" id="lancet_c"]
+[ext_resource type="PackedScene" path="res://assets/placeable/ossuary.tscn" id="ossuary"]
+[ext_resource type="PackedScene" path="res://assets/placeable/overlook.tscn" id="overlook"]
+[ext_resource type="PackedScene" path="res://assets/placeable/pass_stones.tscn" id="pass_stones"]
+[ext_resource type="PackedScene" path="res://assets/placeable/rat_warrens.tscn" id="rat_warrens"]
+[ext_resource type="PackedScene" path="res://assets/placeable/rotfang_lair.tscn" id="rotfang_lair"]
+[ext_resource type="PackedScene" path="res://assets/placeable/rotfang_stones.tscn" id="rotfang_stones"]
+[ext_resource type="PackedScene" path="res://assets/placeable/sable_crag.tscn" id="sable_crag"]
+[ext_resource type="PackedScene" path="res://assets/placeable/spider_copse.tscn" id="spider_copse"]
+[ext_resource type="PackedScene" path="res://assets/placeable/split_tor_a.tscn" id="split_tor_a"]
+[ext_resource type="PackedScene" path="res://assets/placeable/split_tor_b.tscn" id="split_tor_b"]
+[ext_resource type="PackedScene" path="res://assets/placeable/split_tor_c.tscn" id="split_tor_c"]
+[ext_resource type="PackedScene" path="res://assets/placeable/split_tor_d.tscn" id="split_tor_d"]
+[ext_resource type="PackedScene" path="res://assets/placeable/sunken_barrow.tscn" id="sunken_barrow"]
+[ext_resource type="PackedScene" path="res://assets/placeable/wolf_rocks.tscn" id="wolf_rocks"]
+[ext_resource type="PackedScene" path="res://assets/placeable/wraith_gate.tscn" id="wraith_gate"]
+
+[node name="Assets" type="Node3D"]
+script = ExtResource("places")
+
+[node name="graveyard_000" parent="." instance=ExtResource("graveyard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -805, 0, 337)
+
+[node name="wolf_rocks_001" parent="." instance=ExtResource("wolf_rocks")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -624, 0, 252)
+
+[node name="rat_warrens_002" parent="." instance=ExtResource("rat_warrens")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -112, 0, 589)
+
+[node name="broken_crypt_003" parent="." instance=ExtResource("broken_crypt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1250, 0, 326)
+
+[node name="gnoll_raider_camp_004" parent="." instance=ExtResource("gnoll_raider_camp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -643, 0, -156)
+
+[node name="drift_block_b_005" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 120, 0, 269)
+
+[node name="bat_cave_006" parent="." instance=ExtResource("bat_cave")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1090, 0, -400)
+
+[node name="sable_crag_007" parent="." instance=ExtResource("sable_crag")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1160, 0, -483)
+
+[node name="bandit_outpost_008" parent="." instance=ExtResource("bandit_outpost")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 465, 0, 383)
+
+[node name="rotfang_lair_009" parent="." instance=ExtResource("rotfang_lair")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 330, 0, 1199)
+
+[node name="rotfang_stones_010" parent="." instance=ExtResource("rotfang_stones")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 330, 0, 1275)
+
+[node name="festering_mound_011" parent="." instance=ExtResource("festering_mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -574, 0, -727)
+
+[node name="spider_copse_012" parent="." instance=ExtResource("spider_copse")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 957, 0, -38)
+
+[node name="burrow_013" parent="." instance=ExtResource("burrow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1036, 0, -140)
+
+[node name="broken_crypt_014" parent="." instance=ExtResource("broken_crypt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 492, 0, -1133)
+
+[node name="gnoll_war_camp_015" parent="." instance=ExtResource("gnoll_war_camp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1370, 0, -407)
+
+[node name="greth_tent_016" parent="." instance=ExtResource("greth_tent")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1370, 0, -542)
+
+[node name="sunken_barrow_017" parent="." instance=ExtResource("sunken_barrow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 829, 0, -1405)
+
+[node name="ossuary_018" parent="." instance=ExtResource("ossuary")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1640, 0, -348)
+
+[node name="bone_field_019" parent="." instance=ExtResource("bone_field")]
+transform = Transform3D(0.98769, 0, -0.15643, 0, 1, 0, 0.15643, 0, 0.98769, 1640, 0, -267)
+
+[node name="pass_stones_020" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, 0.99452, -1510, 0, 550)
+
+[node name="drift_block_d_021" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, -1380, 0, 75)
+
+[node name="overlook_022" parent="." instance=ExtResource("overlook")]
+transform = Transform3D(0.99255, 0, 0.12187, 0, 1, 0, -0.12187, 0, 0.99255, -1400, 0, -570)
+
+[node name="overlook_024" parent="." instance=ExtResource("overlook")]
+transform = Transform3D(0.94552, 0, -0.32557, 0, 1, 0, 0.32557, 0, 0.94552, -380, 0, -955)
+
+[node name="pass_stones_025" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, 0, 0, -1640)
+
+[node name="overlook_026" parent="." instance=ExtResource("overlook")]
+transform = Transform3D(0.99863, 0, 0.052336, 0, 1, 0, -0.052336, 0, 0.99863, -270, 0, -49)
+
+[node name="overlook_027" parent="." instance=ExtResource("overlook")]
+transform = Transform3D(0.97815, 0, -0.20791, 0, 1, 0, 0.20791, 0, 0.97815, -330, 0, 888)
+
+[node name="overlook_033" parent="." instance=ExtResource("overlook")]
+transform = Transform3D(0.99255, 0, -0.12187, 0, 1, 0, 0.12187, 0, 0.99255, -760, 0, 50)
+
+[node name="pass_stones_034" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(0.98163, 0, 0.19081, 0, 1, 0, -0.19081, 0, 0.98163, 645, 0, -285)
+
+[node name="wraith_gate_035" parent="." instance=ExtResource("wraith_gate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1100, 0, -1252)
+
+[node name="pass_stones_075" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, -0, 0, 1.3, 1100, 0, -945)
+
+[node name="pass_stones_076" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(0.79127, 0, -0.76412, 0, 1.1, 0, 0.76412, 0, 0.79127, -432, 0, 68)
+
+[node name="pass_stones_077" parent="." instance=ExtResource("pass_stones")]
+transform = Transform3D(1.3449, 0, -0.11766, 0, 1.35, 0, 0.11766, 0, 1.3449, 354, 0, -734)
+
+[node name="lancet_a_078" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.68824, 0, 1.4111, 0, 1.57, 0, -1.4111, 0, 0.68824, 120, 0, -390)
+sink = 4
+
+[node name="lancet_b_079" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.38138, 0, 0.78195, 0, 0.87, 0, -0.78195, 0, 0.38138, 146, 0, -398)
+sink = 4
+
+[node name="lancet_a_080" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.53481, 0, 1.0965, 0, 1.22, 0, -1.0965, 0, 0.53481, 161, 0, -427)
+sink = 4
+
+[node name="split_tor_b_081" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.4, 0, 0.69282, 0, 0.8, 0, -0.69282, 0, 0.4, -640, 0, 565)
+sink = 8
+
+[node name="lancet_b_082" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.455, 0, 0.78808, 0, 0.91, 0, -0.78808, 0, 0.455, -515, 0, 485)
+sink = 5.46
+
+[node name="split_tor_d_083" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.61, 0, 1.0566, 0, 1.22, 0, -1.0566, 0, 0.61, -725, 0, 148)
+sink = 12.2
+
+[node name="lancet_c_084" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -426, 0, 152)
+sink = 6
+
+[node name="keel_b_085" parent="." instance=ExtResource("keel_b")]
+transform = Transform3D(0.525, 0, 0.90933, 0, 1.05, 0, -0.90933, 0, 0.525, -349, 0, -116)
+sink = 16.8
+
+[node name="split_tor_b_086" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.6, 0, 1.0392, 0, 1.2, 0, -1.0392, 0, 0.6, -26, 0, 19)
+sink = 12
+
+[node name="lancet_c_087" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.775, 0, 1.3423, 0, 1.55, 0, -1.3423, 0, 0.775, 85, 0, -136)
+sink = 9.3
+
+[node name="split_tor_c_088" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.6, 0, 1.0392, 0, 1.2, 0, -1.0392, 0, 0.6, 287, 0, -233)
+sink = 12
+
+[node name="keel_a_089" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.65, 0, 1.1258, 0, 1.3, 0, -1.1258, 0, 0.65, 249, 0, -461)
+sink = 20.8
+
+[node name="keel_a_090" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.465, 0, 0.8054, 0, 0.93, 0, -0.8054, 0, 0.465, 440, 0, -702)
+sink = 14.88
+
+[node name="lancet_c_091" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.705, 0, 1.2211, 0, 1.41, 0, -1.2211, 0, 0.705, 595, 0, -913)
+sink = 8.46
+
+[node name="keel_a_092" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.55, 0, 0.95263, 0, 1.1, 0, -0.95263, 0, 0.55, 880, 0, -762)
+sink = 17.6
+
+[node name="lancet_b_093" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.7, 0, 1.2124, 0, 1.4, 0, -1.2124, 0, 0.7, 1077, 0, -1312)
+sink = 8.4
+
+[node name="drift_block_d_094" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.775, 0, 1.3423, 0, 1.55, 0, -1.3423, 0, 0.775, -545, 0, 724)
+sink = 3.72
+
+[node name="drift_block_b_095" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.34816, 0, 0.4219, 0, 0.547, 0, -0.4219, 0, 0.34816, -1139, 0, -508)
+sink = 1.31
+
+[node name="drift_block_b_096" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.13315, 0, 0.17135, 0, 0.217, 0, -0.17135, 0, 0.13315, -1105, 0, -574)
+sink = 0.52
+
+[node name="drift_block_c_097" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.28358, 0, 0.50824, 0, 0.582, 0, -0.50824, 0, 0.28358, -1142, 0, -612)
+sink = 1.4
+
+[node name="lancet_c_098" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.37119, 0, 1.0419, 0, 1.106, 0, -1.0419, 0, 0.37119, -950, 0, -1470)
+sink = 6.63
+
+[node name="drift_block_b_099" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.1512, 0, 0.5889, 0, 0.608, 0, -0.5889, 0, 0.1512, -978, 0, -1435)
+sink = 1.46
+
+[node name="lancet_b_100" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.20541, 0, 0.54562, 0, 0.583, 0, -0.54562, 0, 0.20541, -983, 0, -1397)
+sink = 3.5
+
+[node name="lancet_a_101" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.33723, 0, 0.69667, 0, 0.774, 0, -0.69667, 0, 0.33723, -971, 0, -1456)
+sink = 4.65
+
+[node name="lancet_a_102" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.37326, 0, 1.1447, 0, 1.204, 0, -1.1447, 0, 0.37326, 1050, 0, 420)
+sink = 7.22
+
+[node name="lancet_c_103" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.23256, 0, 0.87771, 0, 0.908, 0, -0.87771, 0, 0.23256, 1080, 0, 428)
+sink = 5.45
+
+[node name="split_tor_a_104" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.38773, 0, 0.51044, 0, 0.641, 0, -0.51044, 0, 0.38773, 1088, 0, 452)
+sink = 6.41
+
+[node name="lancet_b_105" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.047504, 0, 0.79959, 0, 0.801, 0, -0.79959, 0, 0.047504, 1045, 0, 477)
+sink = 4.8
+
+[node name="keel_a_106" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.14298, 0, 0.70464, 0, 0.719, 0, -0.70464, 0, 0.14298, -710, 0, 270)
+sink = 11.51
+
+[node name="lancet_c_107" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.032233, 0, 0.33847, 0, 0.34, 0, -0.33847, 0, 0.032233, -722, 0, 303)
+sink = 2.04
+
+[node name="lancet_a_108" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.0066695, 0, 0.57896, 0, 0.579, 0, -0.57896, 0, -0.0066695, -685, 0, 317)
+sink = 3.47
+
+[node name="lancet_a_109" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.18821, 0, 0.56023, 0, 0.591, 0, -0.56023, 0, -0.18821, -873, 0, 384)
+sink = 3.55
+
+[node name="split_tor_d_110" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(-0.073662, 0, 0.3309, 0, 0.339, 0, -0.3309, 0, -0.073662, -784, 0, 267)
+sink = 3.39
+
+[node name="split_tor_d_111" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(-0.18154, 0, 0.41394, 0, 0.452, 0, -0.41394, 0, -0.18154, -895, 0, 426)
+sink = 4.52
+
+[node name="drift_block_d_112" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(-0.3023, 0, 0.44383, 0, 0.537, 0, -0.44383, 0, -0.3023, -913, 0, 452)
+sink = 1.29
+
+[node name="keel_a_113" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.46218, 0, 0.90591, 0, 1.017, 0, -0.90591, 0, 0.46218, -150, 0, -620)
+sink = 16.28
+
+[node name="split_tor_d_114" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.2161, 0, 0.50468, 0, 0.549, 0, -0.50468, 0, 0.2161, -160, 0, -547)
+sink = 5.49
+
+[node name="split_tor_a_115" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.53602, 0, 0.52601, 0, 0.751, 0, -0.52601, 0, 0.53602, 530, 0, 630)
+sink = 7.51
+
+[node name="drift_block_b_116" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.25908, 0, 0.28343, 0, 0.384, 0, -0.28343, 0, 0.25908, 547, 0, 592)
+sink = 0.92
+
+[node name="split_tor_b_117" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.29494, 0, 0.37106, 0, 0.474, 0, -0.37106, 0, 0.29494, 578, 0, 559)
+sink = 4.74
+
+[node name="lancet_b_118" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.32995, 0, 0.25336, 0, 0.416, 0, -0.25336, 0, 0.32995, 564, 0, 574)
+sink = 2.49
+
+[node name="drift_block_c_119" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39387, 0, 0.24717, 0, 0.465, 0, -0.24717, 0, 0.39387, 522, 0, 652)
+sink = 1.12
+
+[node name="split_tor_a_120" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.15544, 0, 0.84279, 0, 0.857, 0, -0.84279, 0, 0.15544, -1590, 0, 250)
+sink = 8.57
+
+[node name="split_tor_d_121" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.060625, 0, 0.27643, 0, 0.283, 0, -0.27643, 0, 0.060625, -1587, 0, 210)
+sink = 2.83
+
+[node name="drift_block_c_122" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.0063167, 0, 0.28493, 0, 0.285, 0, -0.28493, 0, 0.0063167, -1534, 0, 240)
+sink = 0.68
+
+[node name="lancet_b_123" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.10436, 0, 0.38096, 0, 0.395, 0, -0.38096, 0, 0.10436, -1552, 0, 192)
+sink = 2.37
+
+[node name="drift_block_c_124" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.12759, 0, 0.49585, 0, 0.512, 0, -0.49585, 0, 0.12759, -1624, 0, 178)
+sink = 1.23
+
+[node name="drift_block_a_125" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.40845, 0, 1.2278, 0, 1.294, 0, -1.2278, 0, 0.40845, -250, 0, 210)
+sink = 3.11
+
+[node name="drift_block_c_126" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(-0.021616, 0, 0.71567, 0, 0.716, 0, -0.71567, 0, -0.021616, -290, 0, 272)
+sink = 1.72
+
+[node name="keel_a_127" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.46136, 0, 1.0008, 0, 1.102, 0, -1.0008, 0, 0.46136, -80, 0, 1400)
+sink = 17.64
+
+[node name="lancet_c_128" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.1048, 0, 0.3266, 0, 0.343, 0, -0.3266, 0, 0.1048, -130, 0, 1411)
+sink = 2.06
+
+[node name="split_tor_d_129" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.55048, 0, 0.48703, 0, 0.735, 0, -0.48703, 0, 0.55048, -68, 0, 1323)
+sink = 7.35
+
+[node name="drift_block_c_130" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39718, 0, 0.50947, 0, 0.646, 0, -0.50947, 0, 0.39718, -24, 0, 1406)
+sink = 1.55
+
+[node name="split_tor_b_131" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.40807, 0, 0.57612, 0, 0.706, 0, -0.57612, 0, 0.40807, 354, 0, 1159)
+sink = 7.06
+
+[node name="lancet_a_132" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.50084, 0, 0.90689, 0, 1.036, 0, -0.90689, 0, 0.50084, 1240, 0, 710)
+sink = 6.22
+
+[node name="split_tor_c_133" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.22787, 0, 0.4383, 0, 0.494, 0, -0.4383, 0, 0.22787, 1300, 0, 558)
+sink = 4.94
+
+[node name="lancet_c_134" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.1201, 0, 0.26835, 0, 0.294, 0, -0.26835, 0, 0.1201, 1317, 0, 650)
+sink = 1.77
+
+[node name="split_tor_c_135" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.69102, 0, 0.51864, 0, 0.864, 0, -0.51864, 0, 0.69102, -1800, 0, 150)
+sink = 8.64
+
+[node name="drift_block_d_136" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.16087, 0, 0.28584, 0, 0.328, 0, -0.28584, 0, 0.16087, -1752, 0, 131)
+sink = 0.79
+
+[node name="drift_block_c_137" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.4148, 0, 0.46215, 0, 0.621, 0, -0.46215, 0, 0.4148, -1770, 0, 116)
+sink = 1.49
+
+[node name="drift_block_b_138" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.55728, 0, 0.44154, 0, 0.711, 0, -0.44154, 0, 0.55728, -1757, 0, 162)
+sink = 1.71
+
+[node name="drift_block_a_139" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.48837, 0, 1.2843, 0, 1.374, 0, -1.2843, 0, 0.48837, 50, 0, 690)
+sink = 3.3
+
+[node name="drift_block_a_140" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.12352, 0, 0.61369, 0, 0.626, 0, -0.61369, 0, 0.12352, 108, 0, 636)
+sink = 1.5
+
+[node name="split_tor_c_141" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.53167, 0, 0.888, 0, 1.035, 0, -0.888, 0, 0.53167, -20, 0, -910)
+sink = 10.35
+
+[node name="lancet_c_142" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.1566, 0, 0.44844, 0, 0.475, 0, -0.44844, 0, 0.1566, -49, 0, -916)
+sink = 2.85
+
+[node name="lancet_a_143" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.10981, 0, 0.26841, 0, 0.29, 0, -0.26841, 0, 0.10981, 14, 0, -964)
+sink = 1.74
+
+[node name="lancet_c_144" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.95975, 0, 0.72034, 0, 1.2, 0, -0.72034, 0, 0.95975, -1160, 0, -1380)
+sink = 7.2
+
+[node name="lancet_a_145" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.39171, 0, 0.46107, 0, 0.605, 0, -0.46107, 0, 0.39171, -1127, 0, -1402)
+sink = 3.63
+
+[node name="lancet_a_146" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.71635, 0, 0.59621, 0, 0.932, 0, -0.59621, 0, 0.71635, -1184, 0, -1339)
+sink = 5.59
+
+[node name="lancet_c_147" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.53063, 0, 0.87929, 0, 1.027, 0, -0.87929, 0, 0.53063, -1770, 0, 290)
+sink = 6.16
+
+[node name="lancet_b_148" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.19501, 0, 0.41441, 0, 0.458, 0, -0.41441, 0, 0.19501, -1777, 0, 249)
+sink = 2.75
+
+[node name="lancet_b_149" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.4033, 0, 0.70477, 0, 0.812, 0, -0.70477, 0, 0.4033, -1795, 0, 309)
+sink = 4.87
+
+[node name="drift_block_c_150" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.2369, 0, 0.31483, 0, 0.394, 0, -0.31483, 0, 0.2369, -1772, 0, 270)
+sink = 0.95
+
+[node name="split_tor_c_151" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.70844, 0, 0.8428, 0, 1.101, 0, -0.8428, 0, 0.70844, 540, 0, 210)
+sink = 11.01
+
+[node name="drift_block_c_152" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.46649, 0, 0.5911, 0, 0.753, 0, -0.5911, 0, 0.46649, 583, 0, 161)
+sink = 1.81
+
+[node name="drift_block_a_153" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23319, 0, 0.21768, 0, 0.319, 0, -0.21768, 0, 0.23319, 545, 0, 177)
+sink = 0.77
+
+[node name="split_tor_d_154" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.4652, 0, 0.61735, 0, 0.773, 0, -0.61735, 0, 0.4652, 465, 0, 272)
+sink = 7.73
+
+[node name="split_tor_c_155" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.23303, 0, 0.23507, 0, 0.331, 0, -0.23507, 0, 0.23303, 564, 0, 142)
+sink = 3.31
+
+[node name="drift_block_a_156" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.19811, 0, 0.63061, 0, 0.661, 0, -0.63061, 0, 0.19811, 1076, 0, 528)
+sink = 1.59
+
+[node name="split_tor_a_157" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.55634, 0, 0.63999, 0, 0.848, 0, -0.63999, 0, 0.55634, 1015, 0, 579)
+sink = 8.48
+
+[node name="drift_block_c_158" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.3404, 0, 0.59558, 0, 0.686, 0, -0.59558, 0, 0.3404, 130, 0, 980)
+sink = 1.65
+
+[node name="drift_block_a_159" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.13079, 0, 0.25659, 0, 0.288, 0, -0.25659, 0, 0.13079, 96, 0, 956)
+sink = 0.69
+
+[node name="drift_block_c_160" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.25048, 0, 0.23579, 0, 0.344, 0, -0.23579, 0, 0.25048, 85, 0, 1031)
+sink = 0.83
+
+[node name="drift_block_a_161" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.15259, 0, 0.20804, 0, 0.258, 0, -0.20804, 0, 0.15259, 209, 0, 905)
+sink = 0.62
+
+[node name="drift_block_d_162" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.155, 0, 0.25919, 0, 0.302, 0, -0.25919, 0, 0.155, 75, 0, 994)
+sink = 0.72
+
+[node name="drift_block_d_163" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.10423, 0, 0.19374, 0, 0.22, 0, -0.19374, 0, 0.10423, 156, 0, 959)
+sink = 0.53
+
+[node name="split_tor_c_164" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.55301, 0, 1.0151, 0, 1.156, 0, -1.0151, 0, 0.55301, -1240, 0, -590)
+sink = 11.56
+
+[node name="lancet_c_165" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.2244, 0, 0.22106, 0, 0.315, 0, -0.22106, 0, 0.2244, -1196, 0, -669)
+sink = 1.89
+
+[node name="lancet_a_166" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.36462, 0, 0.46385, 0, 0.59, 0, -0.46385, 0, 0.36462, -1278, 0, -552)
+sink = 3.54
+
+[node name="lancet_b_167" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.69976, 0, 1.2459, 0, 1.429, 0, -1.2459, 0, 0.69976, -1750, 0, -210)
+sink = 8.57
+
+[node name="split_tor_c_168" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.29003, 0, 0.5355, 0, 0.609, 0, -0.5355, 0, 0.29003, -1793, 0, -127)
+sink = 6.09
+
+[node name="drift_block_c_169" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23986, 0, 0.33989, 0, 0.416, 0, -0.33989, 0, 0.23986, -1783, 0, -173)
+sink = 1
+
+[node name="split_tor_c_170" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.40232, 0, 0.7294, 0, 0.833, 0, -0.7294, 0, 0.40232, -1793, 0, -95)
+sink = 8.33
+
+[node name="lancet_a_171" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.19436, 0, 0.42353, 0, 0.466, 0, -0.42353, 0, 0.19436, -1740, 0, -258)
+sink = 2.79
+
+[node name="drift_block_c_172" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.463, 0, 0.97904, 0, 1.083, 0, -0.97904, 0, 0.463, -1440, 0, -70)
+sink = 2.6
+
+[node name="drift_block_d_173" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.19941, 0, 0.73855, 0, 0.765, 0, -0.73855, 0, 0.19941, -1403, 0, -126)
+sink = 1.84
+
+[node name="drift_block_d_174" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.35132, 0, 0.82968, 0, 0.901, 0, -0.82968, 0, 0.35132, -1454, 0, -113)
+sink = 2.16
+
+[node name="drift_block_c_175" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.17223, 0, 0.34879, 0, 0.389, 0, -0.34879, 0, 0.17223, -1415, 0, -97)
+sink = 0.93
+
+[node name="drift_block_a_176" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.10475, 0, 0.27898, 0, 0.298, 0, -0.27898, 0, 0.10475, -1479, 0, 15)
+sink = 0.72
+
+[node name="drift_block_d_177" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.17537, 0, 0.34049, 0, 0.383, 0, -0.34049, 0, 0.17537, -1430, 0, -25)
+sink = 0.92
+
+[node name="drift_block_a_178" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.21876, 0, 0.29467, 0, 0.367, 0, -0.29467, 0, 0.21876, -1455, 0, -75)
+sink = 0.88
+
+[node name="drift_block_a_179" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.081734, 0, 0.45471, 0, 0.462, 0, -0.45471, 0, 0.081734, -92, 0, -1064)
+sink = 1.11
+
+[node name="drift_block_b_180" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.036232, 0, 0.30385, 0, 0.306, 0, -0.30385, 0, -0.036232, -104, 0, -1017)
+sink = 0.74
+
+[node name="drift_block_c_181" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(-0.030967, 0, 0.77438, 0, 0.775, 0, -0.77438, 0, -0.030967, -58, 0, -1092)
+sink = 1.86
+
+[node name="lancet_b_182" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.83216, 0, 1.0156, 0, 1.313, 0, -1.0156, 0, 0.83216, -1330, 0, -750)
+sink = 7.88
+
+[node name="lancet_b_183" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.52557, 0, 0.81647, 0, 0.971, 0, -0.81647, 0, 0.52557, -1308, 0, -757)
+sink = 5.83
+
+[node name="drift_block_b_184" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.35157, 0, 0.70299, 0, 0.786, 0, -0.70299, 0, 0.35157, -1396, 0, -697)
+sink = 1.89
+
+[node name="split_tor_c_185" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.72462, 0, 1.249, 0, 1.444, 0, -1.249, 0, 0.72462, -300, 0, 1630)
+sink = 14.44
+
+[node name="drift_block_d_186" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.20055, 0, 0.82394, 0, 0.848, 0, -0.82394, 0, 0.20055, -348, 0, 1659)
+sink = 2.04
+
+[node name="lancet_b_187" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.29216, 0, 0.77688, 0, 0.83, 0, -0.77688, 0, 0.29216, -890, 0, -1370)
+sink = 4.98
+
+[node name="split_tor_c_188" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.092801, 0, 0.27897, 0, 0.294, 0, -0.27897, 0, 0.092801, -845, 0, -1407)
+sink = 2.94
+
+[node name="lancet_a_189" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.28534, 0, 0.63372, 0, 0.695, 0, -0.63372, 0, 0.28534, -909, 0, -1377)
+sink = 4.17
+
+[node name="drift_block_c_190" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.17127, 0, 0.37581, 0, 0.413, 0, -0.37581, 0, 0.17127, -871, 0, -1345)
+sink = 0.99
+
+[node name="split_tor_c_191" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.32474, 0, 0.75513, 0, 0.822, 0, -0.75513, 0, 0.32474, 860, 0, -1030)
+sink = 8.22
+
+[node name="lancet_a_192" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.28135, 0, 0.47956, 0, 0.556, 0, -0.47956, 0, 0.28135, 848, 0, -1072)
+sink = 3.33
+
+[node name="lancet_c_193" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.099505, 0, 0.29465, 0, 0.311, 0, -0.29465, 0, 0.099505, 891, 0, -1061)
+sink = 1.86
+
+[node name="split_tor_d_194" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.10742, 0, 0.23237, 0, 0.256, 0, -0.23237, 0, 0.10742, 817, 0, -1008)
+sink = 2.56
+
+[node name="split_tor_a_195" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.18271, 0, 0.561, 0, 0.59, 0, -0.561, 0, 0.18271, 896, 0, -1008)
+sink = 5.9
+
+[node name="drift_block_c_196" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.21067, 0, 0.30538, 0, 0.371, 0, -0.30538, 0, 0.21067, 804, 0, -1038)
+sink = 0.89
+
+[node name="keel_a_197" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(1.009, 0, 0.8833, 0, 1.341, 0, -0.8833, 0, 1.009, -1700, 0, 440)
+sink = 21.46
+
+[node name="lancet_b_198" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.27594, 0, 0.79867, 0, 0.845, 0, -0.79867, 0, 0.27594, -1190, 0, -1070)
+sink = 5.07
+
+[node name="split_tor_d_199" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.15222, 0, 0.2643, 0, 0.305, 0, -0.2643, 0, 0.15222, -1158, 0, -1117)
+sink = 3.05
+
+[node name="split_tor_c_200" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.12951, 0, 0.41632, 0, 0.436, 0, -0.41632, 0, 0.12951, -1120, 0, -1186)
+sink = 4.36
+
+[node name="drift_block_b_201" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.0040682, 0, 0.25897, 0, 0.259, 0, -0.25897, 0, -0.0040682, -1144, 0, -1157)
+sink = 0.62
+
+[node name="lancet_a_202" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.061007, 0, 0.51238, 0, 0.516, 0, -0.51238, 0, 0.061007, -1208, 0, -1012)
+sink = 3.1
+
+[node name="lancet_c_203" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.1015, 0, 0.38174, 0, 0.395, 0, -0.38174, 0, 0.1015, -1196, 0, -960)
+sink = 2.37
+
+[node name="lancet_b_204" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.10876, 0, 0.32002, 0, 0.338, 0, -0.32002, 0, 0.10876, -1159, 0, -1158)
+sink = 2.03
+
+[node name="keel_a_205" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.50481, 0, 0.98183, 0, 1.104, 0, -0.98183, 0, 0.50481, -580, 0, -1370)
+sink = 17.66
+
+[node name="drift_block_b_206" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.26447, 0, 0.24277, 0, 0.359, 0, -0.24277, 0, 0.26447, -541, 0, -1414)
+sink = 0.86
+
+[node name="lancet_b_207" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.27159, 0, 0.52039, 0, 0.587, 0, -0.52039, 0, 0.27159, -580, 0, -1317)
+sink = 3.52
+
+[node name="lancet_b_208" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.27916, 0, 0.52658, 0, 0.596, 0, -0.52658, 0, 0.27916, -529, 0, -1410)
+sink = 3.58
+
+[node name="keel_a_209" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.64775, 0, 1.2411, 0, 1.4, 0, -1.2411, 0, 0.64775, -1040, 0, -620)
+sink = 22.4
+
+[node name="keel_a_210" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.35328, 0, 0.86353, 0, 0.933, 0, -0.86353, 0, 0.35328, 1860, 0, 140)
+sink = 14.93
+
+[node name="drift_block_d_211" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.34523, 0, 0.58468, 0, 0.679, 0, -0.58468, 0, 0.34523, 1884, 0, 95)
+sink = 1.63
+
+[node name="split_tor_a_212" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.32475, 0, 1.2154, 0, 1.258, 0, -1.2154, 0, 0.32475, 590, 0, 250)
+sink = 12.58
+
+[node name="split_tor_c_213" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.24954, 0, 0.72104, 0, 0.763, 0, -0.72104, 0, 0.24954, 547, 0, 329)
+sink = 7.63
+
+[node name="drift_block_d_214" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.061782, 0, 0.59379, 0, 0.597, 0, -0.59379, 0, 0.061782, 636, 0, 183)
+sink = 1.43
+
+[node name="drift_block_c_215" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.29588, 0, 0.68373, 0, 0.745, 0, -0.68373, 0, 0.29588, 559, 0, 273)
+sink = 1.79
+
+[node name="split_tor_c_216" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.4411, 0, 0.79023, 0, 0.905, 0, -0.79023, 0, 0.4411, 290, 0, 600)
+sink = 9.05
+
+[node name="split_tor_c_217" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.17646, 0, 0.52831, 0, 0.557, 0, -0.52831, 0, 0.17646, 243, 0, 593)
+sink = 5.57
+
+[node name="drift_block_a_218" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.11018, 0, 0.29297, 0, 0.313, 0, -0.29297, 0, 0.11018, 338, 0, 578)
+sink = 0.75
+
+[node name="lancet_a_219" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.43918, 0, 1.0509, 0, 1.139, 0, -1.0509, 0, 0.43918, 1530, 0, 30)
+sink = 6.84
+
+[node name="lancet_a_220" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.46435, 0, 0.69758, 0, 0.838, 0, -0.69758, 0, 0.46435, 1523, 0, -16)
+sink = 5.03
+
+[node name="drift_block_c_221" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.43639, 0, 0.48979, 0, 0.656, 0, -0.48979, 0, 0.43639, 1555, 0, 33)
+sink = 1.57
+
+[node name="drift_block_c_222" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.21704, 0, 0.66129, 0, 0.696, 0, -0.66129, 0, 0.21704, 1552, 0, -18)
+sink = 1.67
+
+[node name="lancet_c_223" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.19947, 0, 0.58492, 0, 0.618, 0, -0.58492, 0, 0.19947, -1741, 0, 541)
+sink = 3.71
+
+[node name="lancet_b_224" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.56377, 0, 1.2376, 0, 1.36, 0, -1.2376, 0, 0.56377, 940, 0, 540)
+sink = 8.16
+
+[node name="lancet_a_225" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.52357, 0, 0.80346, 0, 0.959, 0, -0.80346, 0, 0.52357, 890, 0, 565)
+sink = 5.75
+
+[node name="drift_block_b_226" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.59875, 0, 0.89643, 0, 1.078, 0, -0.89643, 0, 0.59875, 944, 0, 573)
+sink = 2.59
+
+[node name="lancet_b_227" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.29854, 0, 0.47261, 0, 0.559, 0, -0.47261, 0, 0.29854, 949, 0, 498)
+sink = 3.36
+
+[node name="lancet_b_228" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.22648, 0, 0.6824, 0, 0.719, 0, -0.6824, 0, 0.22648, 988, 0, 495)
+sink = 4.32
+
+[node name="lancet_c_229" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.44582, 0, 0.46474, 0, 0.644, 0, -0.46474, 0, 0.44582, 932, 0, 498)
+sink = 3.87
+
+[node name="lancet_c_230" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.23588, 0, 0.39492, 0, 0.46, 0, -0.39492, 0, 0.23588, 961, 0, 514)
+sink = 2.76
+
+[node name="keel_a_231" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.25707, 0, 0.91456, 0, 0.95, 0, -0.91456, 0, 0.25707, -560, 0, -1250)
+sink = 15.2
+
+[node name="split_tor_d_232" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.045508, 0, 0.45674, 0, 0.459, 0, -0.45674, 0, 0.045508, -580, 0, -1199)
+sink = 4.59
+
+[node name="drift_block_c_233" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.040312, 0, 0.64073, 0, 0.642, 0, -0.64073, 0, 0.040312, -511, 0, -1313)
+sink = 1.54
+
+[node name="lancet_a_234" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.48194, 0, 0.91369, 0, 1.033, 0, -0.91369, 0, 0.48194, -180, 0, 390)
+sink = 6.2
+
+[node name="lancet_c_235" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.3148, 0, 0.33266, 0, 0.458, 0, -0.33266, 0, 0.3148, -182, 0, 447)
+sink = 2.75
+
+[node name="split_tor_b_236" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.33739, 0, 0.79214, 0, 0.861, 0, -0.79214, 0, 0.33739, -212, 0, 417)
+sink = 8.61
+
+[node name="lancet_c_237" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.096863, 0, 0.34049, 0, 0.354, 0, -0.34049, 0, 0.096863, -188, 0, 363)
+sink = 2.12
+
+[node name="split_tor_c_238" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.51046, 0, 0.91299, 0, 1.046, 0, -0.91299, 0, 0.51046, 1700, 0, -70)
+sink = 10.46
+
+[node name="lancet_b_239" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.13173, 0, 0.2773, 0, 0.307, 0, -0.2773, 0, 0.13173, 1647, 0, -4)
+sink = 1.84
+
+[node name="lancet_b_240" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.30128, 0, 0.54531, 0, 0.623, 0, -0.54531, 0, 0.30128, 1723, 0, -132)
+sink = 3.74
+
+[node name="keel_a_241" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.2026, 0, 0.84197, 0, 0.866, 0, -0.84197, 0, 0.2026, -1390, 0, -450)
+sink = 13.85
+
+[node name="drift_block_b_242" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.015393, 0, 0.32163, 0, 0.322, 0, -0.32163, 0, -0.015393, -1410, 0, -359)
+sink = 0.77
+
+[node name="lancet_b_243" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.045701, 0, 0.3722, 0, 0.375, 0, -0.3722, 0, 0.045701, -1341, 0, -493)
+sink = 2.25
+
+[node name="lancet_a_244" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.095495, 0, 0.51726, 0, 0.526, 0, -0.51726, 0, 0.095495, -1351, 0, -500)
+sink = 3.16
+
+[node name="keel_a_245" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.41226, 0, 0.78424, 0, 0.886, 0, -0.78424, 0, 0.41226, -760, 0, -900)
+sink = 14.17
+
+[node name="drift_block_a_246" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.24699, 0, 0.28878, 0, 0.38, 0, -0.28878, 0, 0.24699, -711, 0, -963)
+sink = 0.91
+
+[node name="lancet_c_247" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.38848, 0, 0.46511, 0, 0.606, 0, -0.46511, 0, 0.38848, -761, 0, -843)
+sink = 3.64
+
+[node name="drift_block_c_248" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.40424, 0, 0.67758, 0, 0.789, 0, -0.67758, 0, 0.40424, -550, 0, -1120)
+sink = 1.89
+
+[node name="drift_block_a_249" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.16422, 0, 0.29084, 0, 0.334, 0, -0.29084, 0, 0.16422, -547, 0, -1155)
+sink = 0.8
+
+[node name="drift_block_c_250" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.15463, 0, 0.31844, 0, 0.354, 0, -0.31844, 0, 0.15463, -563, 0, -1137)
+sink = 0.85
+
+[node name="drift_block_d_251" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.20256, 0, 0.43737, 0, 0.482, 0, -0.43737, 0, 0.20256, -525, 0, -1080)
+sink = 1.16
+
+[node name="drift_block_a_252" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.25749, 0, 0.85716, 0, 0.895, 0, -0.85716, 0, 0.25749, 730, 0, 330)
+sink = 2.15
+
+[node name="drift_block_d_253" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.14385, 0, 0.47886, 0, 0.5, 0, -0.47886, 0, 0.14385, 753, 0, 316)
+sink = 1.2
+
+[node name="drift_block_a_254" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.39104, 0, 0.66332, 0, 0.77, 0, -0.66332, 0, 0.39104, 813, 0, 929)
+sink = 1.85
+
+[node name="split_tor_a_255" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.24637, 0, 0.46926, 0, 0.53, 0, -0.46926, 0, 0.24637, 904, 0, 800)
+sink = 5.3
+
+[node name="keel_a_256" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.38553, 0, 0.99706, 0, 1.069, 0, -0.99706, 0, 0.38553, -970, 0, -1340)
+sink = 17.11
+
+[node name="split_tor_b_257" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.22346, 0, 0.69601, 0, 0.731, 0, -0.69601, 0, 0.22346, -1027, 0, -1248)
+sink = 7.31
+
+[node name="split_tor_a_258" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.49506, 0, 0.54597, 0, 0.737, 0, -0.54597, 0, 0.49506, 1410, 0, 290)
+sink = 7.37
+
+[node name="drift_block_c_259" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.32342, 0, 0.2998, 0, 0.441, 0, -0.2998, 0, 0.32342, 1432, 0, 258)
+sink = 1.06
+
+[node name="lancet_b_260" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.35468, 0, 0.33226, 0, 0.486, 0, -0.33226, 0, 0.35468, 1399, 0, 339)
+sink = 2.92
+
+[node name="drift_block_c_261" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.26711, 0, 0.72325, 0, 0.771, 0, -0.72325, 0, 0.26711, 570, 0, -380)
+sink = 1.85
+
+[node name="drift_block_a_262" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.10956, 0, 0.31658, 0, 0.335, 0, -0.31658, 0, 0.10956, 550, 0, -398)
+sink = 0.8
+
+[node name="drift_block_a_263" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.046627, 0, 0.36806, 0, 0.371, 0, -0.36806, 0, 0.046627, 619, 0, -435)
+sink = 0.89
+
+[node name="drift_block_a_264" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.19211, 0, 0.38582, 0, 0.431, 0, -0.38582, 0, 0.19211, 568, 0, -344)
+sink = 1.03
+
+[node name="drift_block_d_265" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.079423, 0, 0.21265, 0, 0.227, 0, -0.21265, 0, 0.079423, 507, 0, -310)
+sink = 0.54
+
+[node name="drift_block_c_266" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.11454, 0, 0.56348, 0, 0.575, 0, -0.56348, 0, 0.11454, 497, 0, -323)
+sink = 1.38
+
+[node name="keel_a_267" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.61527, 0, 1.1509, 0, 1.305, 0, -1.1509, 0, 0.61527, 290, 0, 820)
+sink = 20.87
+
+[node name="lancet_a_268" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.28497, 0, 0.57863, 0, 0.645, 0, -0.57863, 0, 0.28497, 255, 0, 897)
+sink = 3.87
+
+[node name="drift_block_d_269" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.75821, 0, 0.71476, 0, 1.042, 0, -0.71476, 0, 0.75821, 362, 0, 789)
+sink = 2.5
+
+[node name="lancet_a_270" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.44981, 0, 0.54026, 0, 0.703, 0, -0.54026, 0, 0.44981, -20, 0, -1000)
+sink = 4.22
+
+[node name="lancet_a_271" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.23616, 0, 0.21594, 0, 0.32, 0, -0.21594, 0, 0.23616, -9, 0, -990)
+sink = 1.92
+
+[node name="drift_block_c_272" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.099837, 0, 0.38941, 0, 0.402, 0, -0.38941, 0, 0.099837, -70, 0, -996)
+sink = 0.97
+
+[node name="lancet_c_273" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.17141, 0, 0.3592, 0, 0.398, 0, -0.3592, 0, 0.17141, -17, 0, -1020)
+sink = 2.39
+
+[node name="split_tor_c_274" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.36173, 0, 0.3379, 0, 0.495, 0, -0.3379, 0, 0.36173, 21, 0, -1075)
+sink = 4.95
+
+[node name="lancet_c_275" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.43567, 0, 1.0783, 0, 1.163, 0, -1.0783, 0, 0.43567, -1590, 0, -440)
+sink = 6.98
+
+[node name="lancet_a_276" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.55236, 0, 0.58146, 0, 0.802, 0, -0.58146, 0, 0.55236, -1626, 0, -405)
+sink = 4.81
+
+[node name="drift_block_a_277" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.70909, 0, 0.84356, 0, 1.102, 0, -0.84356, 0, 0.70909, 660, 0, -940)
+sink = 2.65
+
+[node name="drift_block_c_278" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.44486, 0, 0.49563, 0, 0.666, 0, -0.49563, 0, 0.44486, 641, 0, -903)
+sink = 1.6
+
+[node name="drift_block_d_279" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.37601, 0, 0.73321, 0, 0.824, 0, -0.73321, 0, 0.37601, 730, 0, -953)
+sink = 1.98
+
+[node name="drift_block_a_280" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.56731, 0, 1.173, 0, 1.303, 0, -1.173, 0, 0.56731, -580, 0, -820)
+sink = 3.13
+
+[node name="drift_block_b_281" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.11175, 0, 0.33379, 0, 0.352, 0, -0.33379, 0, 0.11175, -639, 0, -728)
+sink = 0.85
+
+[node name="drift_block_c_282" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.35623, 0, 0.81887, 0, 0.893, 0, -0.81887, 0, 0.35623, -531, 0, -781)
+sink = 2.14
+
+[node name="drift_block_a_283" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.26837, 0, 0.61281, 0, 0.669, 0, -0.61281, 0, 0.26837, -587, 0, -799)
+sink = 1.61
+
+[node name="split_tor_a_284" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.67107, 0, 0.9339, 0, 1.15, 0, -0.9339, 0, 0.67107, 860, 0, -1440)
+sink = 11.5
+
+[node name="keel_a_285" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.59444, 0, 1.305, 0, 1.434, 0, -1.305, 0, 0.59444, 1230, 0, 230)
+sink = 22.94
+
+[node name="lancet_a_286" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.47431, 0, 0.88943, 0, 1.008, 0, -0.88943, 0, 0.47431, -1340, 0, -130)
+sink = 6.05
+
+[node name="lancet_b_287" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.20331, 0, 0.47643, 0, 0.518, 0, -0.47643, 0, 0.20331, -1333, 0, -105)
+sink = 3.11
+
+[node name="drift_block_d_288" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.35899, 0, 0.62988, 0, 0.725, 0, -0.62988, 0, 0.35899, -1368, 0, -115)
+sink = 1.74
+
+[node name="drift_block_d_289" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.13899, 0, 0.28713, 0, 0.319, 0, -0.28713, 0, 0.13899, -1375, 0, -102)
+sink = 0.77
+
+[node name="drift_block_a_290" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.28654, 0, 0.72224, 0, 0.777, 0, -0.72224, 0, 0.28654, -1305, 0, -153)
+sink = 1.86
+
+[node name="lancet_c_291" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.29789, 0, 0.61239, 0, 0.681, 0, -0.61239, 0, 0.29789, -1352, 0, -213)
+sink = 4.09
+
+[node name="lancet_a_292" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.76335, 0, 1.0275, 0, 1.28, 0, -1.0275, 0, 0.76335, -1000, 0, -1400)
+sink = 7.68
+
+[node name="drift_block_b_293" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.58812, 0, 0.74096, 0, 0.946, 0, -0.74096, 0, 0.58812, -896, 0, -1473)
+sink = 2.27
+
+[node name="drift_block_a_294" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.53018, 0, 0.77984, 0, 0.943, 0, -0.77984, 0, 0.53018, -1041, 0, -1357)
+sink = 2.26
+
+[node name="lancet_a_295" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.63723, 0, 0.74059, 0, 0.977, 0, -0.74059, 0, 0.63723, -1005, 0, -1431)
+sink = 5.86
+
+[node name="drift_block_c_296" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.53757, 0, 0.43098, 0, 0.689, 0, -0.43098, 0, 0.53757, -1019, 0, -1421)
+sink = 1.65
+
+[node name="split_tor_c_297" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.3974, 0, 0.6183, 0, 0.735, 0, -0.6183, 0, 0.3974, 1560, 0, -530)
+sink = 7.35
+
+[node name="drift_block_b_298" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.19186, 0, 0.3544, 0, 0.403, 0, -0.3544, 0, 0.19186, 1502, 0, -439)
+sink = 0.97
+
+[node name="drift_block_a_299" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23511, 0, 0.32731, 0, 0.403, 0, -0.32731, 0, 0.23511, 1505, 0, -489)
+sink = 0.97
+
+[node name="drift_block_c_300" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.41456, 0, 0.67836, 0, 0.795, 0, -0.67836, 0, 0.41456, 480, 0, -750)
+sink = 1.91
+
+[node name="drift_block_b_301" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.13961, 0, 0.19152, 0, 0.237, 0, -0.19152, 0, 0.13961, 492, 0, -793)
+sink = 0.57
+
+[node name="drift_block_b_302" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.26698, 0, 0.41683, 0, 0.495, 0, -0.41683, 0, 0.26698, 484, 0, -781)
+sink = 1.19
+
+[node name="drift_block_a_303" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.2068, 0, 0.501, 0, 0.542, 0, -0.501, 0, 0.2068, 503, 0, -727)
+sink = 1.3
+
+[node name="drift_block_c_304" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.11494, 0, 0.2141, 0, 0.243, 0, -0.2141, 0, 0.11494, 502, 0, -748)
+sink = 0.58
+
+[node name="drift_block_c_305" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.88788, 0, 0.97406, 0, 1.318, 0, -0.97406, 0, 0.88788, 440, 0, 90)
+sink = 3.16
+
+[node name="drift_block_b_306" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.78168, 0, 0.68143, 0, 1.037, 0, -0.68143, 0, 0.78168, 454, 0, 35)
+sink = 2.49
+
+[node name="drift_block_d_307" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.63278, 0, 0.6498, 0, 0.907, 0, -0.6498, 0, 0.63278, 472, 0, 107)
+sink = 2.18
+
+[node name="drift_block_b_308" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.6325, 0, 0.63604, 0, 0.897, 0, -0.63604, 0, 0.6325, 467, 0, 68)
+sink = 2.15
+
+[node name="drift_block_a_309" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.48881, 0, 0.8884, 0, 1.014, 0, -0.8884, 0, 0.48881, 428, 0, 68)
+sink = 2.43
+
+[node name="split_tor_c_310" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.41752, 0, 0.65411, 0, 0.776, 0, -0.65411, 0, 0.41752, 240, 0, 1430)
+sink = 7.76
+
+[node name="split_tor_d_311" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.32576, 0, 0.35253, 0, 0.48, 0, -0.35253, 0, 0.32576, 210, 0, 1417)
+sink = 4.8
+
+[node name="drift_block_d_312" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.29016, 0, 0.55243, 0, 0.624, 0, -0.55243, 0, 0.29016, 212, 0, 1487)
+sink = 1.5
+
+[node name="split_tor_b_313" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.14495, 0, 0.51499, 0, 0.535, 0, -0.51499, 0, 0.14495, 723, 0, -344)
+sink = 5.35
+
+[node name="lancet_c_314" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.045415, 0, 0.5431, 0, 0.545, 0, -0.5431, 0, 0.045415, 641, 0, -327)
+sink = 3.27
+
+[node name="split_tor_a_315" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.42495, 0, 0.88973, 0, 0.986, 0, -0.88973, 0, 0.42495, -390, 0, 1230)
+sink = 9.86
+
+[node name="drift_block_a_316" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.18776, 0, 0.5095, 0, 0.543, 0, -0.5095, 0, 0.18776, -383, 0, 1163)
+sink = 1.3
+
+[node name="drift_block_a_317" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.42749, 0, 1.019, 0, 1.105, 0, -1.019, 0, 0.42749, -320, 0, 340)
+sink = 2.65
+
+[node name="drift_block_c_318" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.38957, 0, 0.55368, 0, 0.677, 0, -0.55368, 0, 0.38957, -395, 0, 341)
+sink = 1.62
+
+[node name="split_tor_b_319" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.22705, 0, 0.49545, 0, 0.545, 0, -0.49545, 0, 0.22705, 194, 0, -375)
+sink = 5.45
+
+[node name="drift_block_a_320" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(1.0345, 0, 0.99308, 0, 1.434, 0, -0.99308, 0, 1.0345, -690, 0, -690)
+sink = 3.44
+
+[node name="drift_block_a_321" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.54004, 0, 0.29005, 0, 0.613, 0, -0.29005, 0, 0.54004, -728, 0, -672)
+sink = 1.47
+
+[node name="drift_block_c_322" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.34626, 0, 0.22875, 0, 0.415, 0, -0.22875, 0, 0.34626, -671, 0, -733)
+sink = 1
+
+[node name="drift_block_b_323" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.69544, 0, 0.37055, 0, 0.788, 0, -0.37055, 0, 0.69544, -661, 0, -690)
+sink = 1.89
+
+[node name="split_tor_c_324" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.56907, 0, 1.0927, 0, 1.232, 0, -1.0927, 0, 0.56907, 1250, 0, -660)
+sink = 12.32
+
+[node name="lancet_c_325" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.26681, 0, 0.44633, 0, 0.52, 0, -0.44633, 0, 0.26681, 1273, 0, -694)
+sink = 3.12
+
+[node name="split_tor_b_326" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.10895, 0, 0.40976, 0, 0.424, 0, -0.40976, 0, 0.10895, 1268, 0, -721)
+sink = 4.24
+
+[node name="split_tor_c_327" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.14915, 0, 0.90783, 0, 0.92, 0, -0.90783, 0, 0.14915, -880, 0, 290)
+sink = 9.2
+
+[node name="drift_block_b_328" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.14729, 0, 0.36974, 0, 0.398, 0, -0.36974, 0, 0.14729, -907, 0, 336)
+sink = 0.96
+
+[node name="lancet_b_329" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.14965, 0, 0.69098, 0, 0.707, 0, -0.69098, 0, 0.14965, -910, 0, 315)
+sink = 4.24
+
+[node name="split_tor_a_330" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.086017, 0, 0.47426, 0, 0.482, 0, -0.47426, 0, 0.086017, -871, 0, 219)
+sink = 4.82
+
+[node name="drift_block_a_331" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.28645, 0, 1.3796, 0, 1.409, 0, -1.3796, 0, 0.28645, -160, 0, -1480)
+sink = 3.38
+
+[node name="drift_block_b_332" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.20855, 0, 0.73602, 0, 0.765, 0, -0.73602, 0, 0.20855, -81, 0, -1618)
+sink = 1.84
+
+[node name="drift_block_c_333" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.34883, 0, 1.0137, 0, 1.072, 0, -1.0137, 0, 0.34883, -190, 0, -1504)
+sink = 2.57
+
+[node name="drift_block_c_334" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.51085, 0, 0.69927, 0, 0.866, 0, -0.69927, 0, 0.51085, -202, 0, -1384)
+sink = 2.08
+
+[node name="split_tor_a_335" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.82226, 0, 0.60357, 0, 1.02, 0, -0.60357, 0, 0.82226, 1630, 0, 70)
+sink = 10.2
+
+[node name="drift_block_b_336" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.20753, 0, 0.19825, 0, 0.287, 0, -0.19825, 0, 0.20753, 1640, 0, 141)
+sink = 0.69
+
+[node name="split_tor_d_337" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.2709, 0, 0.21363, 0, 0.345, 0, -0.21363, 0, 0.2709, 1609, 0, 104)
+sink = 3.45
+
+[node name="lancet_b_338" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.52546, 0, 0.98908, 0, 1.12, 0, -0.98908, 0, 0.52546, 1730, 0, 620)
+sink = 6.72
+
+[node name="drift_block_d_339" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.097247, 0, 0.48535, 0, 0.495, 0, -0.48535, 0, 0.097247, 1757, 0, 620)
+sink = 1.19
+
+[node name="drift_block_a_340" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.21287, 0, 0.50714, 0, 0.55, 0, -0.50714, 0, 0.21287, 1761, 0, 653)
+sink = 1.32
+
+[node name="drift_block_b_341" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.10583, 0, 0.22429, 0, 0.248, 0, -0.22429, 0, 0.10583, -921, 0, -1414)
+sink = 0.6
+
+[node name="lancet_a_342" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.1346, 0, 0.33065, 0, 0.357, 0, -0.33065, 0, 0.1346, -910, 0, -1409)
+sink = 2.14
+
+[node name="drift_block_c_343" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.3171, 0, 0.46035, 0, 0.559, 0, -0.46035, 0, 0.3171, -954, 0, -1440)
+sink = 1.34
+
+[node name="lancet_b_344" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.19064, 0, 0.41754, 0, 0.459, 0, -0.41754, 0, 0.19064, -905, 0, -1451)
+sink = 2.76
+
+[node name="keel_a_345" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.61059, 0, 0.59564, 0, 0.853, 0, -0.59564, 0, 0.61059, -330, 0, 1200)
+sink = 13.65
+
+[node name="drift_block_b_346" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21811, 0, 0.16912, 0, 0.276, 0, -0.16912, 0, 0.21811, -305, 0, 1162)
+sink = 0.66
+
+[node name="lancet_c_347" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.34695, 0, 0.28025, 0, 0.446, 0, -0.28025, 0, 0.34695, -291, 0, 1184)
+sink = 2.68
+
+[node name="split_tor_c_348" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.17962, 0, 0.18381, 0, 0.257, 0, -0.18381, 0, 0.17962, -280, 0, 1254)
+sink = 2.57
+
+[node name="lancet_b_349" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.20785, 0, 0.43266, 0, 0.48, 0, -0.43266, 0, 0.20785, -346, 0, 1254)
+sink = 2.88
+
+[node name="split_tor_a_350" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.77761, 0, 0.80327, 0, 1.118, 0, -0.80327, 0, 0.77761, -1710, 0, -510)
+sink = 11.18
+
+[node name="lancet_a_351" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.39861, 0, 0.4227, 0, 0.581, 0, -0.4227, 0, 0.39861, -1744, 0, -530)
+sink = 3.48
+
+[node name="drift_block_d_352" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.35259, 0, 0.61741, 0, 0.711, 0, -0.61741, 0, 0.35259, -1715, 0, -474)
+sink = 1.71
+
+[node name="lancet_c_353" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.27026, 0, 1.1486, 0, 1.18, 0, -1.1486, 0, 0.27026, -270, 0, 830)
+sink = 7.08
+
+[node name="lancet_b_354" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(-0.020801, 0, 0.41348, 0, 0.414, 0, -0.41348, 0, -0.020801, -255, 0, 913)
+sink = 2.48
+
+[node name="drift_block_b_355" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.30307, 0, 0.9267, 0, 0.975, 0, -0.9267, 0, 0.30307, -293, 0, 850)
+sink = 2.34
+
+[node name="drift_block_c_356" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.34573, 0, 1.0052, 0, 1.063, 0, -1.0052, 0, 0.34573, -67, 0, -929)
+sink = 2.55
+
+[node name="drift_block_c_357" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.55562, 0, 0.47656, 0, 0.732, 0, -0.47656, 0, 0.55562, -32, 0, -942)
+sink = 1.76
+
+[node name="lancet_b_358" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.24284, 0, 0.71171, 0, 0.752, 0, -0.71171, 0, 0.24284, -679, 0, 93)
+sink = 4.51
+
+[node name="split_tor_a_359" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.058214, 0, 0.55294, 0, 0.556, 0, -0.55294, 0, 0.058214, -693, 0, 125)
+sink = 5.56
+
+[node name="drift_block_a_360" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.84673, 0, 1.1573, 0, 1.434, 0, -1.1573, 0, 0.84673, -40, 0, -360)
+sink = 3.44
+
+[node name="drift_block_d_361" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.50436, 0, 0.70397, 0, 0.866, 0, -0.70397, 0, 0.50436, -37, 0, -408)
+sink = 2.08
+
+[node name="drift_block_b_362" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.31087, 0, 0.29853, 0, 0.431, 0, -0.29853, 0, 0.31087, -6, 0, -363)
+sink = 1.03
+
+[node name="lancet_a_363" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.62322, 0, 0.4952, 0, 0.796, 0, -0.4952, 0, 0.62322, 1430, 0, 100)
+sink = 4.78
+
+[node name="lancet_a_364" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.25273, 0, 0.16532, 0, 0.302, 0, -0.16532, 0, 0.25273, 1442, 0, 85)
+sink = 1.81
+
+[node name="drift_block_c_365" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.25678, 0, 0.25375, 0, 0.361, 0, -0.25375, 0, 0.25678, 1462, 0, 68)
+sink = 0.87
+
+[node name="keel_a_366" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.83809, 0, 0.9754, 0, 1.286, 0, -0.9754, 0, 0.83809, 370, 0, -1180)
+sink = 20.58
+
+[node name="split_tor_b_367" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.68296, 0, 0.61193, 0, 0.917, 0, -0.61193, 0, 0.68296, 393, 0, -1278)
+sink = 9.17
+
+[node name="drift_block_b_368" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.42796, 0, 0.43748, 0, 0.612, 0, -0.43748, 0, 0.42796, 339, 0, -1052)
+sink = 1.47
+
+[node name="drift_block_a_369" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.44437, 0, 0.59422, 0, 0.742, 0, -0.59422, 0, 0.44437, 10, 0, -1710)
+sink = 1.78
+
+[node name="drift_block_b_370" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.11192, 0, 0.18357, 0, 0.215, 0, -0.18357, 0, 0.11192, 51, 0, -1760)
+sink = 0.52
+
+[node name="drift_block_a_371" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.18634, 0, 0.24899, 0, 0.311, 0, -0.24899, 0, 0.18634, 91, 0, -1819)
+sink = 0.75
+
+[node name="drift_block_b_372" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.2976, 0, 0.35859, 0, 0.466, 0, -0.35859, 0, 0.2976, -3, 0, -1728)
+sink = 1.12
+
+[node name="drift_block_d_373" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.30644, 0, 0.41142, 0, 0.513, 0, -0.41142, 0, 0.30644, 73, 0, -1700)
+sink = 1.23
+
+[node name="lancet_a_374" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.83147, 0, 1.1696, 0, 1.435, 0, -1.1696, 0, 0.83147, -240, 0, 1200)
+sink = 8.61
+
+[node name="drift_block_a_375" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.55312, 0, 0.55138, 0, 0.781, 0, -0.55138, 0, 0.55312, -260, 0, 1232)
+sink = 1.87
+
+[node name="split_tor_a_376" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.58115, 0, 1.0373, 0, 1.189, 0, -1.0373, 0, 0.58115, 410, 0, -1050)
+sink = 11.89
+
+[node name="split_tor_c_377" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.10989, 0, 0.3016, 0, 0.321, 0, -0.3016, 0, 0.10989, 348, 0, -938)
+sink = 3.21
+
+[node name="split_tor_b_378" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.21373, 0, 0.27337, 0, 0.347, 0, -0.27337, 0, 0.21373, 454, 0, -1055)
+sink = 3.47
+
+[node name="lancet_c_379" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.25464, 0, 0.41864, 0, 0.49, 0, -0.41864, 0, 0.25464, -746, 0, 102)
+sink = 2.94
+
+[node name="split_tor_b_380" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.12975, 0, 0.46317, 0, 0.481, 0, -0.46317, 0, 0.12975, -666, 0, -11)
+sink = 4.81
+
+[node name="split_tor_a_381" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.46708, 0, 0.56621, 0, 0.734, 0, -0.56621, 0, 0.46708, 710, 0, -710)
+sink = 7.34
+
+[node name="lancet_a_382" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.085037, 0, 0.27202, 0, 0.285, 0, -0.27202, 0, 0.085037, 745, 0, -704)
+sink = 1.71
+
+[node name="lancet_c_383" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.12802, 0, 0.30307, 0, 0.329, 0, -0.30307, 0, 0.12802, 669, 0, -608)
+sink = 1.97
+
+[node name="lancet_b_384" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.24057, 0, 1.2552, 0, 1.278, 0, -1.2552, 0, 0.24057, -460, 0, -180)
+sink = 7.67
+
+[node name="lancet_a_385" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.031838, 0, 0.41378, 0, 0.415, 0, -0.41378, 0, 0.031838, -470, 0, -136)
+sink = 2.49
+
+[node name="split_tor_b_386" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.19024, 0, 1.0011, 0, 1.019, 0, -1.0011, 0, 0.19024, -445, 0, -210)
+sink = 10.19
+
+[node name="lancet_b_387" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.186, 0, 0.89896, 0, 0.918, 0, -0.89896, 0, 0.186, 660, 0, -1030)
+sink = 5.51
+
+[node name="split_tor_c_388" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.22504, 0, 0.42058, 0, 0.477, 0, -0.42058, 0, 0.22504, 689, 0, -1007)
+sink = 4.77
+
+[node name="split_tor_c_389" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.16587, 0, 0.37167, 0, 0.407, 0, -0.37167, 0, 0.16587, 631, 0, -1021)
+sink = 4.07
+
+[node name="drift_block_c_390" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18504, 0, 0.61058, 0, 0.638, 0, -0.61058, 0, 0.18504, 590, 0, -1012)
+sink = 1.53
+
+[node name="split_tor_c_391" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.69318, 0, 0.47445, 0, 0.84, 0, -0.47445, 0, 0.69318, -1300, 0, -190)
+sink = 8.4
+
+[node name="split_tor_d_392" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.45248, 0, 0.19319, 0, 0.492, 0, -0.19319, 0, 0.45248, -1229, 0, -240)
+sink = 4.92
+
+[node name="lancet_c_393" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.099368, 0, 1.3403, 0, 1.344, 0, -1.3403, 0, 0.099368, 1330, 0, -610)
+sink = 8.06
+
+[node name="drift_block_d_394" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.11194, 0, 0.46059, 0, 0.474, 0, -0.46059, 0, 0.11194, 1319, 0, -642)
+sink = 1.14
+
+[node name="lancet_a_395" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.035256, 0, 0.58995, 0, 0.591, 0, -0.58995, 0, -0.035256, 1320, 0, -561)
+sink = 3.55
+
+[node name="drift_block_c_396" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.066679, 0, 0.75607, 0, 0.759, 0, -0.75607, 0, 0.066679, 1325, 0, -527)
+sink = 1.82
+
+[node name="split_tor_b_397" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.33279, 0, 0.29391, 0, 0.444, 0, -0.29391, 0, 0.33279, -1019, 0, -1308)
+sink = 4.44
+
+[node name="lancet_b_398" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.37615, 0, 0.32941, 0, 0.5, 0, -0.32941, 0, 0.37615, -1000, 0, -1260)
+sink = 3
+
+[node name="split_tor_b_399" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.36516, 0, 0.45062, 0, 0.58, 0, -0.45062, 0, 0.36516, -1026, 0, -1283)
+sink = 5.8
+
+[node name="drift_block_b_400" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.15043, 0, 0.33256, 0, 0.365, 0, -0.33256, 0, 0.15043, -333, 0, 1254)
+sink = 0.87
+
+[node name="drift_block_d_401" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.24743, 0, 0.37467, 0, 0.449, 0, -0.37467, 0, 0.24743, -349, 0, 1244)
+sink = 1.08
+
+[node name="split_tor_a_402" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(1.0966, 0, 0.79935, 0, 1.357, 0, -0.79935, 0, 1.0966, 560, 0, -1360)
+sink = 13.57
+
+[node name="drift_block_c_403" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.71211, 0, 0.78922, 0, 1.063, 0, -0.78922, 0, 0.71211, 537, 0, -1407)
+sink = 2.55
+
+[node name="drift_block_a_404" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.37262, 0, 0.21056, 0, 0.428, 0, -0.21056, 0, 0.37262, 500, 0, -1320)
+sink = 1.03
+
+[node name="split_tor_a_405" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.45703, 0, 1.1753, 0, 1.261, 0, -1.1753, 0, 0.45703, 1440, 0, -700)
+sink = 12.61
+
+[node name="drift_block_d_406" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.31078, 0, 0.68038, 0, 0.748, 0, -0.68038, 0, 0.31078, 1385, 0, -660)
+sink = 1.8
+
+[node name="split_tor_c_407" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(-0.01105, 0, 0.6029, 0, 0.603, 0, -0.6029, 0, -0.01105, -1780, 0, 210)
+sink = 6.03
+
+[node name="split_tor_b_408" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.012019, 0, 0.48485, 0, 0.485, 0, -0.48485, 0, 0.012019, -1733, 0, 138)
+sink = 4.85
+
+[node name="split_tor_c_409" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.28032, 0, 0.79291, 0, 0.841, 0, -0.79291, 0, 0.28032, 10, 0, 1400)
+sink = 8.41
+
+[node name="drift_block_d_410" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.13267, 0, 0.54097, 0, 0.557, 0, -0.54097, 0, 0.13267, 41, 0, 1384)
+sink = 1.34
+
+[node name="drift_block_d_411" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.079817, 0, 0.52901, 0, 0.535, 0, -0.52901, 0, 0.079817, -66, 0, 1485)
+sink = 1.28
+
+[node name="drift_block_d_412" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.099203, 0, 0.34918, 0, 0.363, 0, -0.34918, 0, 0.099203, 47, 0, 1398)
+sink = 0.87
+
+[node name="drift_block_b_413" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.27597, 0, 0.48383, 0, 0.557, 0, -0.48383, 0, 0.27597, 8, 0, 1453)
+sink = 1.34
+
+[node name="drift_block_c_414" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.99736, 0, 0.73343, 0, 1.238, 0, -0.73343, 0, 0.99736, -10, 0, -960)
+sink = 2.97
+
+[node name="drift_block_b_415" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.40149, 0, 0.15115, 0, 0.429, 0, -0.15115, 0, 0.40149, 35, 0, -1016)
+sink = 1.03
+
+[node name="drift_block_b_416" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.32208, 0, 0.13698, 0, 0.35, 0, -0.13698, 0, 0.32208, 0, 0, -929)
+sink = 0.84
+
+[node name="lancet_c_417" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(-0.00014137, 0, 0.405, 0, 0.405, 0, -0.405, 0, -0.00014137, 1345, 0, -553)
+sink = 2.43
+
+[node name="drift_block_d_418" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.18267, 0, 0.59562, 0, 0.623, 0, -0.59562, 0, 0.18267, 1260, 0, -579)
+sink = 1.5
+
+[node name="lancet_a_419" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.019555, 0, 0.66671, 0, 0.667, 0, -0.66671, 0, -0.019555, 1263, 0, -552)
+sink = 4
+
+[node name="split_tor_c_420" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.98962, 0, 0.68576, 0, 1.204, 0, -0.68576, 0, 0.98962, 140, 0, -790)
+sink = 12.04
+
+[node name="lancet_b_421" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.29498, 0, 0.25051, 0, 0.387, 0, -0.25051, 0, 0.29498, 173, 0, -866)
+sink = 2.32
+
+[node name="split_tor_b_422" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.23602, 0, 0.3067, 0, 0.387, 0, -0.3067, 0, 0.23602, 133, 0, -750)
+sink = 3.87
+
+[node name="split_tor_a_423" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.39761, 0, 0.448, 0, 0.599, 0, -0.448, 0, 0.39761, 143, 0, -727)
+sink = 5.99
+
+[node name="split_tor_a_424" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.38578, 0, 0.201, 0, 0.435, 0, -0.201, 0, 0.38578, 182, 0, -850)
+sink = 4.35
+
+[node name="lancet_a_425" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.5324, 0, 0.33307, 0, 0.628, 0, -0.33307, 0, 0.5324, 206, 0, -817)
+sink = 3.77
+
+[node name="keel_a_426" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.44769, 0, 0.64848, 0, 0.788, 0, -0.64848, 0, 0.44769, 510, 0, 1040)
+sink = 12.61
+
+[node name="drift_block_c_427" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.42267, 0, 0.72244, 0, 0.837, 0, -0.72244, 0, 0.42267, -70, 0, -420)
+sink = 2.01
+
+[node name="drift_block_d_428" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.15867, 0, 0.21474, 0, 0.267, 0, -0.21474, 0, 0.15867, -31, 0, -426)
+sink = 0.64
+
+[node name="drift_block_c_429" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18088, 0, 0.28197, 0, 0.335, 0, -0.28197, 0, 0.18088, -129, 0, -391)
+sink = 0.8
+
+[node name="drift_block_a_430" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.32438, 0, 0.54007, 0, 0.63, 0, -0.54007, 0, 0.32438, -55, 0, -471)
+sink = 1.51
+
+[node name="drift_block_a_431" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.32046, 0, 0.64698, 0, 0.722, 0, -0.64698, 0, 0.32046, -25, 0, 1521)
+sink = 1.73
+
+[node name="split_tor_a_432" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.25095, 0, 0.59092, 0, 0.642, 0, -0.59092, 0, 0.25095, -37, 0, 1469)
+sink = 6.42
+
+[node name="keel_a_433" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.36733, 0, 1.0092, 0, 1.074, 0, -1.0092, 0, 0.36733, -350, 0, 1490)
+sink = 17.19
+
+[node name="split_tor_a_434" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.38864, 0, 0.93873, 0, 1.016, 0, -0.93873, 0, 0.38864, -1350, 0, -690)
+sink = 10.16
+
+[node name="lancet_c_435" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.20447, 0, 0.54169, 0, 0.579, 0, -0.54169, 0, 0.20447, -1347, 0, -728)
+sink = 3.48
+
+[node name="lancet_c_436" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.36736, 0, 0.56031, 0, 0.67, 0, -0.56031, 0, 0.36736, -1312, 0, -691)
+sink = 4.02
+
+[node name="drift_block_c_437" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.16359, 0, 0.75856, 0, 0.776, 0, -0.75856, 0, 0.16359, -1282, 0, -832)
+sink = 1.86
+
+[node name="drift_block_c_438" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.4445, 0, 0.69264, 0, 0.823, 0, -0.69264, 0, 0.4445, -110, 0, 20)
+sink = 1.98
+
+[node name="drift_block_d_439" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.41795, 0, 0.41926, 0, 0.592, 0, -0.41926, 0, 0.41795, -148, 0, 139)
+sink = 1.42
+
+[node name="drift_block_b_440" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.19975, 0, 0.23313, 0, 0.307, 0, -0.23313, 0, 0.19975, -112, 0, 49)
+sink = 0.74
+
+[node name="drift_block_a_441" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.10853, 0, 0.49525, 0, 0.507, 0, -0.49525, 0, 0.10853, -34, 0, -26)
+sink = 1.22
+
+[node name="drift_block_a_442" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.17698, 0, 0.36206, 0, 0.403, 0, -0.36206, 0, 0.17698, -122, 0, 74)
+sink = 0.97
+
+[node name="drift_block_c_443" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18171, 0, 0.24992, 0, 0.309, 0, -0.24992, 0, 0.18171, -55, 0, -73)
+sink = 0.74
+
+[node name="drift_block_a_444" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.44025, 0, 0.62317, 0, 0.763, 0, -0.62317, 0, 0.44025, 1020, 0, -500)
+sink = 1.83
+
+[node name="drift_block_a_445" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.21725, 0, 0.49328, 0, 0.539, 0, -0.49328, 0, 0.21725, 1025, 0, -469)
+sink = 1.29
+
+[node name="drift_block_a_446" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.34491, 0, 0.32514, 0, 0.474, 0, -0.32514, 0, 0.34491, 999, 0, -515)
+sink = 1.14
+
+[node name="drift_block_b_447" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.25504, 0, 0.20942, 0, 0.33, 0, -0.20942, 0, 0.25504, 1042, 0, -535)
+sink = 0.79
+
+[node name="drift_block_b_448" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.18975, 0, 0.14366, 0, 0.238, 0, -0.14366, 0, 0.18975, 969, 0, -450)
+sink = 0.57
+
+[node name="lancet_b_449" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.6728, 0, 0.53728, 0, 0.861, 0, -0.53728, 0, 0.6728, 1273, 0, -1089)
+sink = 5.16
+
+[node name="drift_block_a_450" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.52592, 0, 0.89142, 0, 1.035, 0, -0.89142, 0, 0.52592, -1180, 0, 360)
+sink = 2.48
+
+[node name="drift_block_c_451" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.063764, 0, 0.30337, 0, 0.31, 0, -0.30337, 0, 0.063764, -1126, 0, 260)
+sink = 0.74
+
+[node name="drift_block_c_452" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39639, 0, 0.60345, 0, 0.722, 0, -0.60345, 0, 0.39639, -1124, 0, 278)
+sink = 1.73
+
+[node name="lancet_a_453" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.14263, 0, 0.88356, 0, 0.895, 0, -0.88356, 0, 0.14263, 1000, 0, -260)
+sink = 5.37
+
+[node name="drift_block_a_454" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.38154, 0, 0.53609, 0, 0.658, 0, -0.53609, 0, 0.38154, 999, 0, -275)
+sink = 1.58
+
+[node name="split_tor_a_455" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.056737, 0, 0.23834, 0, 0.245, 0, -0.23834, 0, 0.056737, 950, 0, -174)
+sink = 2.45
+
+[node name="split_tor_d_456" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.13539, 0, 0.47092, 0, 0.49, 0, -0.47092, 0, 0.13539, 978, 0, -273)
+sink = 4.9
+
+[node name="keel_a_457" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.24873, 0, 1.0992, 0, 1.127, 0, -1.0992, 0, 0.24873, 680, 0, -470)
+sink = 18.04
+
+[node name="split_tor_a_458" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.074327, 0, 0.44179, 0, 0.448, 0, -0.44179, 0, 0.074327, 715, 0, -547)
+sink = 4.48
+
+[node name="drift_block_a_459" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.7162, 0, 1.129, 0, 1.337, 0, -1.129, 0, 0.7162, -620, 0, -1120)
+sink = 3.21
+
+[node name="drift_block_a_460" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.5137, 0, 0.90427, 0, 1.04, 0, -0.90427, 0, 0.5137, -603, 0, -1155)
+sink = 2.5
+
+[node name="drift_block_a_461" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.47909, 0, 0.96681, 0, 1.079, 0, -0.96681, 0, 0.47909, -920, 0, 200)
+sink = 2.59
+
+[node name="drift_block_a_462" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.31977, 0, 0.54049, 0, 0.628, 0, -0.54049, 0, 0.31977, -926, 0, 246)
+sink = 1.51
+
+[node name="drift_block_b_463" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.40294, 0, 0.53028, 0, 0.666, 0, -0.53028, 0, 0.40294, -926, 0, 307)
+sink = 1.6
+
+[node name="split_tor_a_464" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.041966, 0, 1.4394, 0, 1.44, 0, -1.4394, 0, 0.041966, 1070, 0, 310)
+sink = 14.4
+
+[node name="drift_block_b_465" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.13445, 0, 1.1532, 0, 1.161, 0, -1.1532, 0, 0.13445, 1023, 0, 348)
+sink = 2.79
+
+[node name="drift_block_c_466" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(-0.040084, 0, 1.1713, 0, 1.172, 0, -1.1713, 0, -0.040084, 1137, 0, 287)
+sink = 2.81
+
+[node name="split_tor_b_467" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(-0.18717, 0, 0.62665, 0, 0.654, 0, -0.62665, 0, -0.18717, 370, 0, -935)
+sink = 6.54
+
+[node name="split_tor_a_468" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(-0.088957, 0, 0.40126, 0, 0.411, 0, -0.40126, 0, -0.088957, 330, 0, -942)
+sink = 4.11
+
+[node name="split_tor_a_469" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.55692, 0, 0.77703, 0, 0.956, 0, -0.77703, 0, 0.55692, 810, 0, -510)
+sink = 9.56
+
+[node name="lancet_c_470" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.45077, 0, 0.39295, 0, 0.598, 0, -0.39295, 0, 0.45077, 768, 0, -488)
+sink = 3.59
+
+[node name="drift_block_b_471" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.25843, 0, 0.38055, 0, 0.46, 0, -0.38055, 0, 0.25843, 775, 0, -456)
+sink = 1.1
+
+[node name="drift_block_c_472" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.37277, 0, 0.71123, 0, 0.803, 0, -0.71123, 0, 0.37277, 757, 0, -395)
+sink = 1.93
+
+[node name="keel_a_473" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.0015656, 0, 0.897, 0, 0.897, 0, -0.897, 0, 0.0015656, 320, 0, 1340)
+sink = 14.35
+
+[node name="split_tor_a_474" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.054283, 0, 0.5071, 0, 0.51, 0, -0.5071, 0, 0.054283, 356, 0, 1300)
+sink = 5.1
+
+[node name="split_tor_c_475" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.5923, 0, 0.58429, 0, 0.832, 0, -0.58429, 0, 0.5923, 1110, 0, -1340)
+sink = 8.32
+
+[node name="split_tor_a_476" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.41532, 0, 0.30957, 0, 0.518, 0, -0.30957, 0, 0.41532, 1092, 0, -1372)
+sink = 5.18
+
+[node name="keel_a_477" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.34236, 0, 0.64361, 0, 0.729, 0, -0.64361, 0, 0.34236, -1630, 0, -310)
+sink = 11.66
+
+[node name="drift_block_a_478" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.14885, 0, 0.27761, 0, 0.315, 0, -0.27761, 0, 0.14885, -1650, 0, -366)
+sink = 0.76
+
+[node name="split_tor_b_479" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.20185, 0, 0.45744, 0, 0.5, 0, -0.45744, 0, 0.20185, -1566, 0, -367)
+sink = 5
+
+[node name="lancet_a_480" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.13882, 0, 0.18713, 0, 0.233, 0, -0.18713, 0, 0.13882, -1581, 0, -276)
+sink = 1.4
+
+[node name="split_tor_b_481" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.25604, 0, 0.49692, 0, 0.559, 0, -0.49692, 0, 0.25604, 1662, 0, -35)
+sink = 5.59
+
+[node name="split_tor_c_482" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.068588, 0, 0.96156, 0, 0.964, 0, -0.96156, 0, 0.068588, 1655, 0, 33)
+sink = 9.64
+
+[node name="drift_block_d_483" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(-0.045326, 0, 0.53308, 0, 0.535, 0, -0.53308, 0, -0.045326, 804, 0, -755)
+sink = 1.28
+
+[node name="drift_block_a_484" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.11333, 0, 0.91904, 0, 0.926, 0, -0.91904, 0, 0.11333, 816, 0, -836)
+sink = 2.22
+
+[node name="keel_a_485" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.76241, 0, 1.2051, 0, 1.426, 0, -1.2051, 0, 0.76241, 80, 0, -870)
+sink = 22.81
+
+[node name="drift_block_d_486" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.1284, 0, 0.5008, 0, 0.517, 0, -0.5008, 0, 0.1284, 22, 0, -805)
+sink = 1.24
+
+[node name="lancet_c_487" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.38997, 0, 0.79779, 0, 0.888, 0, -0.79779, 0, 0.38997, 22, 0, -829)
+sink = 5.33
+
+[node name="drift_block_c_488" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.42714, 0, 0.84632, 0, 0.948, 0, -0.84632, 0, 0.42714, -220, 0, -590)
+sink = 2.27
+
+[node name="drift_block_b_489" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.17826, 0, 0.58233, 0, 0.609, 0, -0.58233, 0, 0.17826, -230, 0, -607)
+sink = 1.46
+
+[node name="drift_block_a_490" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.37177, 0, 0.56339, 0, 0.675, 0, -0.56339, 0, 0.37177, -266, 0, -526)
+sink = 1.62
+
+[node name="drift_block_b_491" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.1236, 0, 0.31029, 0, 0.334, 0, -0.31029, 0, 0.1236, -262, 0, -511)
+sink = 0.8
+
+[node name="lancet_b_492" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.086108, 0, 0.64024, 0, 0.646, 0, -0.64024, 0, 0.086108, -720, 0, -1051)
+sink = 3.88
+
+[node name="drift_block_a_493" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23076, 0, 0.88336, 0, 0.913, 0, -0.88336, 0, 0.23076, -746, 0, -1030)
+sink = 2.19
+
+[node name="lancet_a_494" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.38858, 0, 0.64849, 0, 0.756, 0, -0.64849, 0, 0.38858, -805, 0, -1019)
+sink = 4.53
+
+[node name="split_tor_a_495" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.19648, 0, 0.68747, 0, 0.715, 0, -0.68747, 0, 0.19648, -754, 0, -994)
+sink = 7.15
+
+[node name="lancet_a_496" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.70203, 0, 1.1367, 0, 1.336, 0, -1.1367, 0, 0.70203, -660, 0, -600)
+sink = 8.02
+
+[node name="lancet_b_497" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.34387, 0, 0.57502, 0, 0.67, 0, -0.57502, 0, 0.34387, -739, 0, -486)
+sink = 4.02
+
+[node name="drift_block_b_498" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.37792, 0, 0.5773, 0, 0.69, 0, -0.5773, 0, 0.37792, -612, 0, -589)
+sink = 1.65
+
+[node name="drift_block_c_499" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39791, 0, 0.76015, 0, 0.858, 0, -0.76015, 0, 0.39791, -638, 0, -644)
+sink = 2.06
+
+[node name="drift_block_b_500" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.29894, 0, 0.46404, 0, 0.552, 0, -0.46404, 0, 0.29894, -599, 0, -612)
+sink = 1.33
+
+[node name="lancet_a_501" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.26009, 0, 0.3285, 0, 0.419, 0, -0.3285, 0, 0.26009, -685, 0, -572)
+sink = 2.52
+
+[node name="drift_block_a_502" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23994, 0, 0.77993, 0, 0.816, 0, -0.77993, 0, 0.23994, -1260, 0, 540)
+sink = 1.96
+
+[node name="drift_block_a_503" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.14144, 0, 0.26116, 0, 0.297, 0, -0.26116, 0, 0.14144, -1263, 0, 487)
+sink = 0.71
+
+[node name="drift_block_d_504" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.0098191, 0, 0.24881, 0, 0.249, 0, -0.24881, 0, 0.0098191, -1273, 0, 584)
+sink = 0.6
+
+[node name="drift_block_c_505" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.28031, 0, 0.39824, 0, 0.487, 0, -0.39824, 0, 0.28031, -1260, 0, 618)
+sink = 1.17
+
+[node name="drift_block_b_506" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.16265, 0, 0.43135, 0, 0.461, 0, -0.43135, 0, 0.16265, -1265, 0, 574)
+sink = 1.11
+
+[node name="drift_block_c_507" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.15146, 0, 0.41524, 0, 0.442, 0, -0.41524, 0, 0.15146, -1213, 0, 475)
+sink = 1.06
+
+[node name="split_tor_c_508" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.63805, 0, 0.53862, 0, 0.835, 0, -0.53862, 0, 0.63805, 1620, 0, -490)
+sink = 8.35
+
+[node name="lancet_a_509" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.31527, 0, 0.33084, 0, 0.457, 0, -0.33084, 0, 0.31527, 1643, 0, -478)
+sink = 2.74
+
+[node name="lancet_c_510" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.55907, 0, 0.37824, 0, 0.675, 0, -0.37824, 0, 0.55907, 1573, 0, -421)
+sink = 4.05
+
+[node name="lancet_c_511" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.30099, 0, 0.70874, 0, 0.77, 0, -0.70874, 0, 0.30099, 850, 0, 640)
+sink = 4.62
+
+[node name="lancet_b_512" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.18618, 0, 0.36304, 0, 0.408, 0, -0.36304, 0, 0.18618, 838, 0, 684)
+sink = 2.45
+
+[node name="lancet_c_513" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.10505, 0, 0.25089, 0, 0.272, 0, -0.25089, 0, 0.10505, 791, 0, 684)
+sink = 1.63
+
+[node name="drift_block_a_514" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.16078, 0, 0.78674, 0, 0.803, 0, -0.78674, 0, 0.16078, -670, 0, -1110)
+sink = 1.93
+
+[node name="drift_block_b_515" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.057914, 0, 0.26167, 0, 0.268, 0, -0.26167, 0, 0.057914, -709, 0, -1070)
+sink = 0.64
+
+[node name="drift_block_a_516" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.026058, 0, 0.58742, 0, 0.588, 0, -0.58742, 0, 0.026058, -644, 0, -1100)
+sink = 1.41
+
+[node name="drift_block_c_517" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.49331, 0, 0.41086, 0, 0.642, 0, -0.41086, 0, 0.49331, 445, 0, -751)
+sink = 1.54
+
+[node name="drift_block_c_518" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.29558, 0, 1.2896, 0, 1.323, 0, -1.2896, 0, 0.29558, 520, 0, -890)
+sink = 3.18
+
+[node name="drift_block_d_519" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.13779, 0, 0.39993, 0, 0.423, 0, -0.39993, 0, 0.13779, 469, 0, -832)
+sink = 1.02
+
+[node name="drift_block_c_520" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.13018, 0, 0.60516, 0, 0.619, 0, -0.60516, 0, 0.13018, 471, 0, -857)
+sink = 1.49
+
+[node name="drift_block_b_521" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.37076, 0, 0.60668, 0, 0.711, 0, -0.60668, 0, 0.37076, 561, 0, -990)
+sink = 1.71
+
+[node name="drift_block_c_522" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.028519, 0, 0.45711, 0, 0.458, 0, -0.45711, 0, 0.028519, 527, 0, -869)
+sink = 1.1
+
+[node name="drift_block_a_523" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.77054, 0, 0.96386, 0, 1.234, 0, -0.96386, 0, 0.77054, -990, 0, -1070)
+sink = 2.96
+
+[node name="drift_block_c_524" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.2782, 0, 0.47097, 0, 0.547, 0, -0.47097, 0, 0.2782, -1021, 0, -1043)
+sink = 1.31
+
+[node name="drift_block_c_525" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.3809, 0, 0.31299, 0, 0.493, 0, -0.31299, 0, 0.3809, -1010, 0, -1080)
+sink = 1.18
+
+[node name="drift_block_c_526" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.73421, 0, 0.67302, 0, 0.996, 0, -0.67302, 0, 0.73421, -1034, 0, -1008)
+sink = 2.39
+
+[node name="drift_block_a_527" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.7853, 0, 0.65406, 0, 1.022, 0, -0.65406, 0, 0.7853, -970, 0, -986)
+sink = 2.45
+
+[node name="drift_block_d_528" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.49428, 0, 0.96924, 0, 1.088, 0, -0.96924, 0, 0.49428, 588, 0, 207)
+sink = 2.61
+
+[node name="lancet_a_529" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.39273, 0, 0.7027, 0, 0.805, 0, -0.7027, 0, 0.39273, -1091, 0, -1342)
+sink = 4.83
+
+[node name="drift_block_a_530" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(-0.09493, 0, 1.2685, 0, 1.272, 0, -1.2685, 0, -0.09493, 1170, 0, 110)
+sink = 3.05
+
+[node name="drift_block_d_531" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(-0.048973, 0, 0.38389, 0, 0.387, 0, -0.38389, 0, -0.048973, 1159, 0, 62)
+sink = 0.93
+
+[node name="drift_block_d_532" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(-0.20655, 0, 0.70955, 0, 0.739, 0, -0.70955, 0, -0.20655, 1218, 0, 5)
+sink = 1.77
+
+[node name="lancet_a_533" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.89466, 0, 0.87154, 0, 1.249, 0, -0.87154, 0, 0.89466, 240, 0, 540)
+sink = 7.49
+
+[node name="drift_block_a_534" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.31386, 0, 0.28952, 0, 0.427, 0, -0.28952, 0, 0.31386, 214, 0, 590)
+sink = 1.02
+
+[node name="split_tor_c_535" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.46179, 0, 0.26212, 0, 0.531, 0, -0.26212, 0, 0.46179, 309, 0, 451)
+sink = 5.31
+
+[node name="split_tor_b_536" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.39996, 0, 0.36726, 0, 0.543, 0, -0.36726, 0, 0.39996, 167, 0, 548)
+sink = 5.43
+
+[node name="split_tor_a_537" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.61501, 0, 1.1031, 0, 1.263, 0, -1.1031, 0, 0.61501, -990, 0, -750)
+sink = 12.63
+
+[node name="drift_block_b_538" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.26684, 0, 0.57511, 0, 0.634, 0, -0.57511, 0, 0.26684, -956, 0, -733)
+sink = 1.52
+
+[node name="lancet_b_539" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.32335, 0, 0.3892, 0, 0.506, 0, -0.3892, 0, 0.32335, -958, 0, -849)
+sink = 3.04
+
+[node name="lancet_a_540" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.023317, 0, 1.1718, 0, 1.172, 0, -1.1718, 0, -0.023317, 1720, 0, 770)
+sink = 7.03
+
+[node name="split_tor_a_541" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.048729, 0, 0.36375, 0, 0.367, 0, -0.36375, 0, 0.048729, 1671, 0, 791)
+sink = 3.67
+
+[node name="drift_block_b_542" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.15291, 0, 0.79034, 0, 0.805, 0, -0.79034, 0, 0.15291, 1720, 0, 697)
+sink = 1.93
+
+[node name="lancet_b_543" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(-0.079161, 0, 0.4866, 0, 0.493, 0, -0.4866, 0, -0.079161, 1697, 0, 782)
+sink = 2.96
+
+[node name="split_tor_b_544" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(-0.14643, 0, 0.78242, 0, 0.796, 0, -0.78242, 0, -0.14643, 1770, 0, 791)
+sink = 7.96
+
+[node name="lancet_b_545" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.10152, 0, 0.83284, 0, 0.839, 0, -0.83284, 0, 0.10152, 1652, 0, 851)
+sink = 5.04
+
+[node name="drift_block_c_546" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.4573, 0, 1.2019, 0, 1.286, 0, -1.2019, 0, 0.4573, -1520, 0, 610)
+sink = 3.09
+
+[node name="split_tor_c_547" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.48746, 0, 0.99724, 0, 1.11, 0, -0.99724, 0, 0.48746, 360, 0, -50)
+sink = 11.1
+
+[node name="lancet_b_548" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.14669, 0, 0.4402, 0, 0.464, 0, -0.4402, 0, 0.14669, 376, 0, -102)
+sink = 2.78
+
+[node name="split_tor_a_549" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.16368, 0, 0.41918, 0, 0.45, 0, -0.41918, 0, 0.16368, 344, 0, 28)
+sink = 4.5
+
+[node name="split_tor_d_550" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.1674, 0, 0.33444, 0, 0.374, 0, -0.33444, 0, 0.1674, 409, 0, -104)
+sink = 3.74
+
+[node name="lancet_c_551" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.088713, 0, 0.75178, 0, 0.757, 0, -0.75178, 0, 0.088713, 250, 0, 310)
+sink = 4.54
+
+[node name="split_tor_b_552" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.0020556, 0, 0.30199, 0, 0.302, 0, -0.30199, 0, 0.0020556, 271, 0, 236)
+sink = 3.02
+
+[node name="split_tor_b_553" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(-0.013117, 0, 0.4318, 0, 0.432, 0, -0.4318, 0, -0.013117, 320, 0, 281)
+sink = 4.32
+
+[node name="split_tor_a_554" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.38445, 0, 0.77822, 0, 0.868, 0, -0.77822, 0, 0.38445, 950, 0, -970)
+sink = 8.68
+
+[node name="split_tor_a_555" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.2246, 0, 0.21076, 0, 0.308, 0, -0.21076, 0, 0.2246, -592, 0, 592)
+sink = 3.08
+
+[node name="split_tor_c_556" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.75994, 0, 0.66528, 0, 1.01, 0, -0.66528, 0, 0.75994, 140, 0, 1010)
+sink = 10.1
+
+[node name="lancet_b_557" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.40511, 0, 0.32282, 0, 0.518, 0, -0.32282, 0, 0.40511, 207, 0, 928)
+sink = 3.11
+
+[node name="lancet_c_558" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.10976, 0, 0.33129, 0, 0.349, 0, -0.33129, 0, 0.10976, 1285, 0, -607)
+sink = 2.09
+
+[node name="split_tor_b_559" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.1989, 0, 0.47179, 0, 0.512, 0, -0.47179, 0, 0.1989, 1211, 0, -548)
+sink = 5.12
+
+[node name="split_tor_c_560" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.10931, 0, 0.6174, 0, 0.627, 0, -0.6174, 0, 0.10931, 1282, 0, -560)
+sink = 6.27
+
+[node name="drift_block_d_561" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.084981, 0, 0.295, 0, 0.307, 0, -0.295, 0, 0.084981, 1245, 0, -544)
+sink = 0.74
+
+[node name="split_tor_c_562" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.49146, 0, 0.88808, 0, 1.015, 0, -0.88808, 0, 0.49146, 830, 0, 300)
+sink = 10.15
+
+[node name="split_tor_a_563" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.32839, 0, 0.57596, 0, 0.663, 0, -0.57596, 0, 0.32839, 825, 0, 353)
+sink = 6.63
+
+[node name="drift_block_a_564" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.3874, 0, 0.75771, 0, 0.851, 0, -0.75771, 0, 0.3874, 798, 0, 294)
+sink = 2.04
+
+[node name="lancet_c_565" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.14545, 0, 0.24741, 0, 0.287, 0, -0.24741, 0, 0.14545, -466, 0, -229)
+sink = 1.72
+
+[node name="drift_block_b_566" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.68509, 0, 0.22472, 0, 0.721, 0, -0.22472, 0, 0.68509, -494, 0, -215)
+sink = 1.73
+
+[node name="lancet_a_567" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.35879, 0, 0.33811, 0, 0.493, 0, -0.33811, 0, 0.35879, -507, 0, -141)
+sink = 2.96
+
+[node name="split_tor_c_568" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.72949, 0, 1.0457, 0, 1.275, 0, -1.0457, 0, 0.72949, 1140, 0, -230)
+sink = 12.75
+
+[node name="split_tor_a_569" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.42507, 0, 0.32487, 0, 0.535, 0, -0.32487, 0, 0.42507, 1177, 0, -285)
+sink = 5.35
+
+[node name="lancet_a_570" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.53909, 0, 0.31426, 0, 0.624, 0, -0.31426, 0, 0.53909, 1098, 0, -192)
+sink = 3.74
+
+[node name="drift_block_c_571" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.46607, 0, 0.45594, 0, 0.652, 0, -0.45594, 0, 0.46607, 1135, 0, -273)
+sink = 1.56
+
+[node name="lancet_a_572" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.11106, 0, 0.44845, 0, 0.462, 0, -0.44845, 0, 0.11106, -39, 0, 1299)
+sink = 2.77
+
+[node name="drift_block_a_573" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.81505, 0, 0.6917, 0, 1.069, 0, -0.6917, 0, 0.81505, -140, 0, 280)
+sink = 2.57
+
+[node name="drift_block_c_574" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.60625, 0, 0.42608, 0, 0.741, 0, -0.42608, 0, 0.60625, -162, 0, 312)
+sink = 1.78
+
+[node name="drift_block_d_575" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.6571, 0, 0.52006, 0, 0.838, 0, -0.52006, 0, 0.6571, -114, 0, 233)
+sink = 2.01
+
+[node name="drift_block_b_576" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.41963, 0, 0.54647, 0, 0.689, 0, -0.54647, 0, 0.41963, -156, 0, 357)
+sink = 1.65
+
+[node name="drift_block_a_577" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23903, 0, 0.25154, 0, 0.347, 0, -0.25154, 0, 0.23903, -67, 0, 195)
+sink = 0.83
+
+[node name="split_tor_a_578" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(-0.26741, 0, 1.4058, 0, 1.431, 0, -1.4058, 0, -0.26741, 1760, 0, 300)
+sink = 14.31
+
+[node name="split_tor_a_579" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.067202, 0, 1.0308, 0, 1.033, 0, -1.0308, 0, 0.067202, 1763, 0, 243)
+sink = 10.33
+
+[node name="split_tor_c_580" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.84205, 0, 1.1021, 0, 1.387, 0, -1.1021, 0, 0.84205, 1330, 0, 900)
+sink = 13.87
+
+[node name="split_tor_c_581" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.31373, 0, 0.31981, 0, 0.448, 0, -0.31981, 0, 0.31373, 1386, 0, 856)
+sink = 4.48
+
+[node name="keel_a_582" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.74146, 0, 1.0039, 0, 1.248, 0, -1.0039, 0, 0.74146, -520, 0, -460)
+sink = 19.97
+
+[node name="drift_block_d_583" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.86323, 0, 0.55823, 0, 1.028, 0, -0.55823, 0, 0.86323, -495, 0, -562)
+sink = 2.47
+
+[node name="split_tor_c_584" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.21641, 0, 1.2555, 0, 1.274, 0, -1.2555, 0, 0.21641, 960, 0, -810)
+sink = 12.74
+
+[node name="drift_block_d_585" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.51776, 0, 0.61117, 0, 0.801, 0, -0.61117, 0, 0.51776, -641, 0, -16)
+sink = 1.92
+
+[node name="drift_block_b_586" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.24392, 0, 0.45244, 0, 0.514, 0, -0.45244, 0, 0.24392, -692, 0, 69)
+sink = 1.23
+
+[node name="drift_block_c_587" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.25681, 0, 0.85005, 0, 0.888, 0, -0.85005, 0, 0.25681, -713, 0, 55)
+sink = 2.13
+
+[node name="drift_block_a_588" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.36728, 0, 0.79088, 0, 0.872, 0, -0.79088, 0, 0.36728, -1290, 0, 570)
+sink = 2.09
+
+[node name="drift_block_d_589" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.28594, 0, 0.57704, 0, 0.644, 0, -0.57704, 0, 0.28594, -1305, 0, 640)
+sink = 1.55
+
+[node name="lancet_a_590" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.64085, 0, 0.56598, 0, 0.855, 0, -0.56598, 0, 0.64085, 1713, 0, 660)
+sink = 5.13
+
+[node name="drift_block_c_591" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.26768, 0, 0.61857, 0, 0.674, 0, -0.61857, 0, 0.26768, 1692, 0, 670)
+sink = 1.62
+
+[node name="split_tor_c_592" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.38952, 0, 0.85989, 0, 0.944, 0, -0.85989, 0, 0.38952, -340, 0, -1490)
+sink = 9.44
+
+[node name="drift_block_c_593" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.3032, 0, 0.72625, 0, 0.787, 0, -0.72625, 0, 0.3032, -316, 0, -1506)
+sink = 1.89
+
+[node name="split_tor_c_594" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.18485, 0, 0.32513, 0, 0.374, 0, -0.32513, 0, 0.18485, -413, 0, -1399)
+sink = 3.74
+
+[node name="split_tor_b_595" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.29994, 0, 0.61361, 0, 0.683, 0, -0.61361, 0, 0.29994, -347, 0, -1408)
+sink = 6.83
+
+[node name="drift_block_a_596" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.82471, 0, 1.1498, 0, 1.415, 0, -1.1498, 0, 0.82471, -1050, 0, 250)
+sink = 3.4
+
+[node name="drift_block_a_597" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.19504, 0, 0.4022, 0, 0.447, 0, -0.4022, 0, 0.19504, -1019, 0, 303)
+sink = 1.07
+
+[node name="drift_block_c_598" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.5262, 0, 1.0023, 0, 1.132, 0, -1.0023, 0, 0.5262, -997, 0, 207)
+sink = 2.72
+
+[node name="drift_block_b_599" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.62474, 0, 0.64784, 0, 0.9, 0, -0.64784, 0, 0.62474, -990, 0, 155)
+sink = 2.16
+
+[node name="lancet_a_600" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.24866, 0, 0.73086, 0, 0.772, 0, -0.73086, 0, 0.24866, 210, 0, -1170)
+sink = 4.63
+
+[node name="split_tor_b_601" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.040792, 0, 0.40797, 0, 0.41, 0, -0.40797, 0, 0.040792, 222, 0, -1159)
+sink = 4.1
+
+[node name="split_tor_a_602" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.063479, 0, 0.52921, 0, 0.533, 0, -0.52921, 0, 0.063479, 209, 0, -1137)
+sink = 5.33
+
+[node name="lancet_c_603" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.14983, 0, 0.38272, 0, 0.411, 0, -0.38272, 0, 0.14983, 241, 0, -1222)
+sink = 2.47
+
+[node name="lancet_a_604" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.025592, 0, 0.22153, 0, 0.223, 0, -0.22153, 0, 0.025592, 219, 0, -1185)
+sink = 1.34
+
+[node name="split_tor_a_605" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.31044, 0, 0.79665, 0, 0.855, 0, -0.79665, 0, 0.31044, 1130, 0, -410)
+sink = 8.55
+
+[node name="drift_block_d_606" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.045577, 0, 0.24378, 0, 0.248, 0, -0.24378, 0, 0.045577, 1163, 0, -458)
+sink = 0.6
+
+[node name="lancet_a_607" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.19472, 0, 0.29564, 0, 0.354, 0, -0.29564, 0, 0.19472, 1135, 0, -434)
+sink = 2.13
+
+[node name="drift_block_a_608" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.75302, 0, 1.0499, 0, 1.292, 0, -1.0499, 0, 0.75302, 1010, 0, -430)
+sink = 3.1
+
+[node name="drift_block_d_609" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.29036, 0, 0.44338, 0, 0.53, 0, -0.44338, 0, 0.29036, 977, 0, -440)
+sink = 1.27
+
+[node name="drift_block_d_610" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.42377, 0, 0.58455, 0, 0.722, 0, -0.58455, 0, 0.42377, 1029, 0, -396)
+sink = 1.73
+
+[node name="drift_block_a_611" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.35778, 0, 0.71106, 0, 0.796, 0, -0.71106, 0, 0.35778, -451, 0, 387)
+sink = 1.91
+
+[node name="lancet_a_612" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.27196, 0, 0.54714, 0, 0.611, 0, -0.54714, 0, 0.27196, -456, 0, 480)
+sink = 3.67
+
+[node name="drift_block_d_613" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.35385, 0, 0.54405, 0, 0.649, 0, -0.54405, 0, 0.35385, -457, 0, 512)
+sink = 1.56
+
+[node name="drift_block_a_614" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.31677, 0, 0.61637, 0, 0.693, 0, -0.61637, 0, 0.31677, -426, 0, -518)
+sink = 1.66
+
+[node name="drift_block_c_615" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.3342, 0, 0.5115, 0, 0.611, 0, -0.5115, 0, 0.3342, -476, 0, -378)
+sink = 1.47
+
+[node name="split_tor_c_616" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.49195, 0, 1.2958, 0, 1.386, 0, -1.2958, 0, 0.49195, 260, 0, -970)
+sink = 13.86
+
+[node name="split_tor_c_617" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.6373, 0, 1.0649, 0, 1.241, 0, -1.0649, 0, 0.6373, 1680, 0, -450)
+sink = 12.41
+
+[node name="drift_block_d_618" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.37086, 0, 0.90604, 0, 0.979, 0, -0.90604, 0, 0.37086, 1638, 0, -453)
+sink = 2.35
+
+[node name="lancet_b_619" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.33632, 0, 0.84342, 0, 0.908, 0, -0.84342, 0, 0.33632, 1652, 0, -383)
+sink = 5.45
+
+[node name="lancet_b_620" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.16119, 0, 0.45849, 0, 0.486, 0, -0.45849, 0, 0.16119, 1675, 0, -483)
+sink = 2.92
+
+[node name="split_tor_c_621" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.42044, 0, 0.67943, 0, 0.799, 0, -0.67943, 0, 0.42044, 360, 0, 1490)
+sink = 7.99
+
+[node name="drift_block_c_622" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.12802, 0, 0.27021, 0, 0.299, 0, -0.27021, 0, 0.12802, 312, 0, 1554)
+sink = 0.72
+
+[node name="lancet_b_623" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.20208, 0, 0.36247, 0, 0.415, 0, -0.36247, 0, 0.20208, 369, 0, 1552)
+sink = 2.49
+
+[node name="split_tor_a_624" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.18203, 0, 0.28717, 0, 0.34, 0, -0.28717, 0, 0.18203, 387, 0, 1523)
+sink = 3.4
+
+[node name="lancet_b_625" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.48049, 0, 0.63463, 0, 0.796, 0, -0.63463, 0, 0.48049, 127, 0, -1251)
+sink = 4.78
+
+[node name="drift_block_d_626" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.73011, 0, 0.60938, 0, 0.951, 0, -0.60938, 0, 0.73011, 98, 0, -1173)
+sink = 2.28
+
+[node name="drift_block_a_627" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.41129, 0, 0.4146, 0, 0.584, 0, -0.4146, 0, 0.41129, 142, 0, -1226)
+sink = 1.4
+
+[node name="drift_block_b_628" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.44139, 0, 0.70527, 0, 0.832, 0, -0.70527, 0, 0.44139, 37, 0, -1130)
+sink = 2
+
+[node name="split_tor_a_629" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.37135, 0, 1.3996, 0, 1.448, 0, -1.3996, 0, 0.37135, 390, 0, -1490)
+sink = 14.48
+
+[node name="drift_block_b_630" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.34111, 0, 0.53916, 0, 0.638, 0, -0.53916, 0, 0.34111, 321, 0, -1442)
+sink = 1.53
+
+[node name="drift_block_a_631" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.2817, 0, 0.94073, 0, 0.982, 0, -0.94073, 0, 0.2817, 374, 0, -1430)
+sink = 2.36
+
+[node name="lancet_b_632" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.71316, 0, 1.0869, 0, 1.3, 0, -1.0869, 0, 0.71316, 150, 0, -160)
+sink = 7.8
+
+[node name="split_tor_d_633" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.31574, 0, 0.50785, 0, 0.598, 0, -0.50785, 0, 0.31574, 208, 0, -263)
+sink = 5.98
+
+[node name="drift_block_d_634" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.16277, 0, 0.36976, 0, 0.404, 0, -0.36976, 0, 0.16277, 128, 0, -155)
+sink = 0.97
+
+[node name="keel_a_635" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.56702, 0, 1.162, 0, 1.293, 0, -1.162, 0, 0.56702, 620, 0, -1220)
+sink = 20.69
+
+[node name="drift_block_a_636" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.47648, 0, 0.78583, 0, 0.919, 0, -0.78583, 0, 0.47648, 290, 0, -410)
+sink = 2.21
+
+[node name="drift_block_c_637" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.21532, 0, 0.23672, 0, 0.32, 0, -0.23672, 0, 0.21532, 280, 0, -354)
+sink = 0.77
+
+[node name="drift_block_c_638" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18725, 0, 0.28259, 0, 0.339, 0, -0.28259, 0, 0.18725, 363, 0, -457)
+sink = 0.81
+
+[node name="drift_block_a_639" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.20554, 0, 0.32791, 0, 0.387, 0, -0.32791, 0, 0.20554, 255, 0, -343)
+sink = 0.93
+
+[node name="drift_block_a_640" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.15473, 0, 0.36452, 0, 0.396, 0, -0.36452, 0, 0.15473, 234, 0, -366)
+sink = 0.95
+
+[node name="drift_block_c_641" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18272, 0, 0.73668, 0, 0.759, 0, -0.73668, 0, 0.18272, -850, 0, -800)
+sink = 1.82
+
+[node name="drift_block_b_642" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.091965, 0, 0.29709, 0, 0.311, 0, -0.29709, 0, -0.091965, -873, 0, -714)
+sink = 0.75
+
+[node name="drift_block_b_643" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.079638, 0, 0.45914, 0, 0.466, 0, -0.45914, 0, 0.079638, -838, 0, -783)
+sink = 1.12
+
+[node name="keel_a_644" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.40889, 0, 0.71309, 0, 0.822, 0, -0.71309, 0, 0.40889, 740, 0, 0)
+sink = 13.15
+
+[node name="drift_block_d_645" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.18532, 0, 0.27787, 0, 0.334, 0, -0.27787, 0, 0.18532, 709, 0, 64)
+sink = 0.8
+
+[node name="drift_block_a_646" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.36044, 0, 0.49212, 0, 0.61, 0, -0.49212, 0, 0.36044, 715, 0, -59)
+sink = 1.46
+
+[node name="split_tor_b_647" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.17342, 0, 0.16735, 0, 0.241, 0, -0.16735, 0, 0.17342, 736, 0, 61)
+sink = 2.41
+
+[node name="drift_block_c_648" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.71931, 0, 0.97671, 0, 1.213, 0, -0.97671, 0, 0.71931, 10, 0, 460)
+sink = 2.91
+
+[node name="drift_block_a_649" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.45953, 0, 0.83831, 0, 0.956, 0, -0.83831, 0, 0.45953, 39, 0, 415)
+sink = 2.29
+
+[node name="drift_block_b_650" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.3861, 0, 0.71319, 0, 0.811, 0, -0.71319, 0, 0.3861, -32, 0, 461)
+sink = 1.95
+
+[node name="split_tor_a_651" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.50794, 0, 0.71738, 0, 0.879, 0, -0.71738, 0, 0.50794, 100, 0, 1240)
+sink = 8.79
+
+[node name="lancet_a_652" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.13808, 0, 0.23897, 0, 0.276, 0, -0.23897, 0, 0.13808, 126, 0, 1182)
+sink = 1.65
+
+[node name="lancet_a_653" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.33702, 0, 0.46711, 0, 0.576, 0, -0.46711, 0, 0.33702, 74, 0, 1249)
+sink = 3.46
+
+[node name="lancet_c_654" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.46223, 0, 0.54025, 0, 0.711, 0, -0.54025, 0, 0.46223, 59, 0, 1236)
+sink = 4.27
+
+[node name="drift_block_b_655" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.23412, 0, 0.29549, 0, 0.377, 0, -0.29549, 0, 0.23412, 102, 0, 1287)
+sink = 0.91
+
+[node name="keel_a_656" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.036878, 0, 0.98231, 0, 0.983, 0, -0.98231, 0, 0.036878, 1780, 0, -170)
+sink = 15.72
+
+[node name="lancet_a_657" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.045519, 0, 0.62735, 0, 0.629, 0, -0.62735, 0, 0.045519, 1810, 0, -266)
+sink = 3.77
+
+[node name="drift_block_d_658" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.042234, 0, 0.68269, 0, 0.684, 0, -0.68269, 0, 0.042234, 1723, 0, -98)
+sink = 1.64
+
+[node name="drift_block_d_659" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.0021258, 0, 0.34799, 0, 0.348, 0, -0.34799, 0, 0.0021258, 1857, 0, -228)
+sink = 0.84
+
+[node name="split_tor_d_660" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.32621, 0, 0.5726, 0, 0.659, 0, -0.5726, 0, 0.32621, -268, 0, 1299)
+sink = 6.59
+
+[node name="split_tor_d_661" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.26953, 0, 0.31424, 0, 0.414, 0, -0.31424, 0, 0.26953, 1563, 0, 210)
+sink = 4.14
+
+[node name="lancet_a_662" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.64542, 0, 0.85217, 0, 1.069, 0, -0.85217, 0, 0.64542, 1455, 0, 345)
+sink = 6.41
+
+[node name="drift_block_c_663" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.81647, 0, 0.37865, 0, 0.9, 0, -0.37865, 0, 0.81647, 1556, 0, 382)
+sink = 2.16
+
+[node name="split_tor_c_664" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.46328, 0, 0.87944, 0, 0.994, 0, -0.87944, 0, 0.46328, 1370, 0, 580)
+sink = 9.94
+
+[node name="lancet_a_665" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.13158, 0, 0.24375, 0, 0.277, 0, -0.24375, 0, 0.13158, 1405, 0, 518)
+sink = 1.66
+
+[node name="lancet_a_666" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.19633, 0, 0.27759, 0, 0.34, 0, -0.27759, 0, 0.19633, 1416, 0, 543)
+sink = 2.04
+
+[node name="drift_block_a_667" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.17597, 0, 0.35699, 0, 0.398, 0, -0.35699, 0, 0.17597, 1351, 0, 631)
+sink = 0.95
+
+[node name="drift_block_b_668" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.39505, 0, 0.69796, 0, 0.802, 0, -0.69796, 0, 0.39505, 1429, 0, 578)
+sink = 1.93
+
+[node name="keel_a_669" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.19439, 0, 0.50273, 0, 0.539, 0, -0.50273, 0, 0.19439, -510, 0, 350)
+sink = 8.62
+
+[node name="drift_block_d_670" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.090862, 0, 0.33282, 0, 0.345, 0, -0.33282, 0, 0.090862, -548, 0, 395)
+sink = 0.83
+
+[node name="drift_block_a_671" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.64112, 0, 0.71454, 0, 0.96, 0, -0.71454, 0, 0.64112, -110, 0, -90)
+sink = 2.3
+
+[node name="drift_block_d_672" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.42005, 0, 0.38382, 0, 0.569, 0, -0.38382, 0, 0.42005, -143, 0, -102)
+sink = 1.37
+
+[node name="drift_block_b_673" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.52793, 0, 0.45201, 0, 0.695, 0, -0.45201, 0, 0.52793, -145, 0, -78)
+sink = 1.67
+
+[node name="drift_block_c_674" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.53757, 0, 0.32659, 0, 0.629, 0, -0.32659, 0, 0.53757, -18, 0, -208)
+sink = 1.51
+
+[node name="lancet_c_675" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.095959, 0, 0.65299, 0, 0.66, 0, -0.65299, 0, 0.095959, 943, 0, -1147)
+sink = 3.96
+
+[node name="drift_block_c_676" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.25837, 0, 0.58553, 0, 0.64, 0, -0.58553, 0, 0.25837, 917, 0, -1099)
+sink = 1.54
+
+[node name="lancet_a_677" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.3543, 0, 0.90083, 0, 0.968, 0, -0.90083, 0, 0.3543, -1310, 0, -580)
+sink = 5.81
+
+[node name="lancet_a_678" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.1164, 0, 0.28624, 0, 0.309, 0, -0.28624, 0, 0.1164, -1359, 0, -600)
+sink = 1.85
+
+[node name="lancet_c_679" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.21712, 0, 0.7627, 0, 0.793, 0, -0.7627, 0, 0.21712, 1260, 0, 140)
+sink = 4.76
+
+[node name="split_tor_c_680" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.15407, 0, 0.59745, 0, 0.617, 0, -0.59745, 0, 0.15407, 1260, 0, 82)
+sink = 6.17
+
+[node name="drift_block_b_681" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.036684, 0, 0.48562, 0, 0.487, 0, -0.48562, 0, 0.036684, 1286, 0, 115)
+sink = 1.17
+
+[node name="drift_block_a_682" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.15691, 0, 0.54902, 0, 0.571, 0, -0.54902, 0, 0.15691, 1275, 0, 123)
+sink = 1.37
+
+[node name="drift_block_c_683" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.10969, 0, 0.49192, 0, 0.504, 0, -0.49192, 0, 0.10969, 1249, 0, 119)
+sink = 1.21
+
+[node name="drift_block_c_684" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.52287, 0, 1.3213, 0, 1.421, 0, -1.3213, 0, 0.52287, 110, 0, -1600)
+sink = 3.41
+
+[node name="drift_block_d_685" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.21003, 0, 0.80402, 0, 0.831, 0, -0.80402, 0, 0.21003, 74, 0, -1569)
+sink = 1.99
+
+[node name="drift_block_a_686" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.47988, 0, 0.8222, 0, 0.952, 0, -0.8222, 0, 0.47988, 129, 0, -1653)
+sink = 2.28
+
+[node name="drift_block_d_687" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.30165, 0, 0.849, 0, 0.901, 0, -0.849, 0, 0.30165, 77, 0, -1644)
+sink = 2.16
+
+[node name="drift_block_a_688" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.32379, 0, 0.52756, 0, 0.619, 0, -0.52756, 0, 0.32379, 847, 0, -463)
+sink = 1.48
+
+[node name="drift_block_b_689" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.24984, 0, 0.83753, 0, 0.874, 0, -0.83753, 0, 0.24984, 832, 0, -425)
+sink = 2.1
+
+[node name="lancet_a_690" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.26615, 0, 0.46985, 0, 0.54, 0, -0.46985, 0, 0.26615, 739, 0, -329)
+sink = 3.24
+
+[node name="lancet_a_691" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.23358, 0, 0.87848, 0, 0.909, 0, -0.87848, 0, 0.23358, 841, 0, -488)
+sink = 5.46
+
+[node name="split_tor_b_692" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.23744, 0, 0.92811, 0, 0.958, 0, -0.92811, 0, 0.23744, 805, 0, -330)
+sink = 9.58
+
+[node name="lancet_a_693" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.13345, 0, 0.40877, 0, 0.43, 0, -0.40877, 0, 0.13345, 755, 0, -316)
+sink = 2.58
+
+[node name="keel_a_694" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.95529, 0, 1.0042, 0, 1.386, 0, -1.0042, 0, 0.95529, -1870, 0, 0)
+sink = 22.17
+
+[node name="drift_block_a_695" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.87825, 0, 0.50481, 0, 1.013, 0, -0.50481, 0, 0.87825, -1856, 0, -84)
+sink = 2.43
+
+[node name="drift_block_c_696" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.98914, 0, 0.53594, 0, 1.125, 0, -0.53594, 0, 0.98914, -1823, 0, -65)
+sink = 2.7
+
+[node name="drift_block_b_697" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.25098, 0, 0.36018, 0, 0.439, 0, -0.36018, 0, 0.25098, 270, 0, 1327)
+sink = 1.05
+
+[node name="drift_block_c_698" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.29509, 0, 0.72094, 0, 0.779, 0, -0.72094, 0, 0.29509, -1370, 0, -300)
+sink = 1.87
+
+[node name="drift_block_a_699" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.22514, 0, 0.47759, 0, 0.528, 0, -0.47759, 0, 0.22514, -1410, 0, -298)
+sink = 1.27
+
+[node name="drift_block_c_700" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.22674, 0, 0.363, 0, 0.428, 0, -0.363, 0, 0.22674, -1424, 0, -306)
+sink = 1.03
+
+[node name="drift_block_a_701" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.33241, 0, 0.48986, 0, 0.592, 0, -0.48986, 0, 0.33241, -1364, 0, -268)
+sink = 1.42
+
+[node name="drift_block_b_702" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21203, 0, 0.53663, 0, 0.577, 0, -0.53663, 0, 0.21203, -1333, 0, -314)
+sink = 1.39
+
+[node name="drift_block_c_703" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.4754, 0, 1.1528, 0, 1.247, 0, -1.1528, 0, 0.4754, 1530, 0, 100)
+sink = 2.99
+
+[node name="drift_block_a_704" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.4122, 0, 0.66689, 0, 0.784, 0, -0.66689, 0, 0.4122, 1481, 0, 221)
+sink = 1.88
+
+[node name="drift_block_c_705" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39219, 0, 0.68232, 0, 0.787, 0, -0.68232, 0, 0.39219, 1500, 0, 122)
+sink = 1.89
+
+[node name="drift_block_b_706" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.39717, 0, 0.56912, 0, 0.694, 0, -0.56912, 0, 0.39717, 1579, 0, 80)
+sink = 1.67
+
+[node name="lancet_a_707" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.29594, 0, 0.89957, 0, 0.947, 0, -0.89957, 0, 0.29594, -250, 0, 830)
+sink = 5.68
+
+[node name="drift_block_c_708" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.075197, 0, 0.52969, 0, 0.535, 0, -0.52969, 0, 0.075197, -272, 0, 886)
+sink = 1.29
+
+[node name="keel_a_709" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.52331, 0, 0.87786, 0, 1.022, 0, -0.87786, 0, 0.52331, 100, 0, -510)
+sink = 16.36
+
+[node name="split_tor_a_710" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.39648, 0, 0.95388, 0, 1.033, 0, -0.95388, 0, 0.39648, 520, 0, 740)
+sink = 10.33
+
+[node name="lancet_b_711" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.17848, 0, 0.26681, 0, 0.321, 0, -0.26681, 0, 0.17848, 540, 0, 766)
+sink = 1.93
+
+[node name="lancet_a_712" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.091353, 0, 0.56466, 0, 0.572, 0, -0.56466, 0, 0.091353, 511, 0, 797)
+sink = 3.43
+
+[node name="split_tor_b_713" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.45284, 0, 0.69678, 0, 0.831, 0, -0.69678, 0, 0.45284, 537, 0, 702)
+sink = 8.31
+
+[node name="lancet_c_714" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.17562, 0, 0.3727, 0, 0.412, 0, -0.3727, 0, 0.17562, 518, 0, 783)
+sink = 2.47
+
+[node name="split_tor_a_715" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.043637, 0, 1.0241, 0, 1.025, 0, -1.0241, 0, 0.043637, 600, 0, 20)
+sink = 10.25
+
+[node name="drift_block_a_716" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.096617, 0, 0.84147, 0, 0.847, 0, -0.84147, 0, 0.096617, 609, 0, 49)
+sink = 2.03
+
+[node name="drift_block_c_717" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(-0.017479, 0, 0.47668, 0, 0.477, 0, -0.47668, 0, -0.017479, 604, 0, 66)
+sink = 1.15
+
+[node name="drift_block_b_718" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.047263, 0, 0.58108, 0, 0.583, 0, -0.58108, 0, 0.047263, 570, 0, 83)
+sink = 1.4
+
+[node name="split_tor_d_719" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.45517, 0, 0.30517, 0, 0.548, 0, -0.30517, 0, 0.45517, -283, 0, 1386)
+sink = 5.48
+
+[node name="lancet_c_720" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.24455, 0, 1.3632, 0, 1.385, 0, -1.3632, 0, 0.24455, 720, 0, -1460)
+sink = 8.31
+
+[node name="drift_block_c_721" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.12064, 0, 0.3635, 0, 0.383, 0, -0.3635, 0, 0.12064, 743, 0, -1453)
+sink = 0.92
+
+[node name="drift_block_d_722" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.14829, 0, 0.55969, 0, 0.579, 0, -0.55969, 0, 0.14829, 689, 0, -1440)
+sink = 1.39
+
+[node name="drift_block_c_723" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.13889, 0, 0.87201, 0, 0.883, 0, -0.87201, 0, 0.13889, 684, 0, -1394)
+sink = 2.12
+
+[node name="drift_block_b_724" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.24003, 0, 0.82999, 0, 0.864, 0, -0.82999, 0, 0.24003, 651, 0, -1316)
+sink = 2.07
+
+[node name="lancet_a_725" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(-0.0084456, 0, 0.52593, 0, 0.526, 0, -0.52593, 0, -0.0084456, 689, 0, -1420)
+sink = 3.15
+
+[node name="lancet_a_726" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.39384, 0, 0.79477, 0, 0.887, 0, -0.79477, 0, 0.39384, 676, 0, -1334)
+sink = 5.32
+
+[node name="keel_a_727" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.99844, 0, 0.83098, 0, 1.299, 0, -0.83098, 0, 0.99844, 930, 0, 430)
+sink = 20.78
+
+[node name="lancet_b_728" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.70519, 0, 0.63207, 0, 0.947, 0, -0.63207, 0, 0.70519, 1017, 0, 379)
+sink = 5.68
+
+[node name="drift_block_c_729" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.20036, 0, 1.0073, 0, 1.027, 0, -1.0073, 0, 0.20036, -650, 0, -1160)
+sink = 2.47
+
+[node name="drift_block_d_730" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.13408, 0, 0.42012, 0, 0.441, 0, -0.42012, 0, 0.13408, -672, 0, -1095)
+sink = 1.06
+
+[node name="drift_block_b_731" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.089284, 0, 0.45635, 0, 0.465, 0, -0.45635, 0, 0.089284, -612, 0, -1277)
+sink = 1.12
+
+[node name="split_tor_b_732" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.13931, 0, 0.52172, 0, 0.54, 0, -0.52172, 0, 0.13931, 481, 0, -142)
+sink = 5.4
+
+[node name="split_tor_b_733" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(-0.037416, 0, 0.35302, 0, 0.355, 0, -0.35302, 0, -0.037416, 532, 0, -257)
+sink = 3.55
+
+[node name="drift_block_d_734" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.40006, 0, 0.78044, 0, 0.877, 0, -0.78044, 0, 0.40006, 480, 0, -79)
+sink = 2.11
+
+[node name="lancet_c_735" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.33205, 0, 0.46329, 0, 0.57, 0, -0.46329, 0, 0.33205, 191, 0, -804)
+sink = 3.42
+
+[node name="drift_block_c_736" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.48762, 0, 0.34961, 0, 0.6, 0, -0.34961, 0, 0.48762, 210, 0, -752)
+sink = 1.44
+
+[node name="drift_block_d_737" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.14761, 0, 0.1867, 0, 0.238, 0, -0.1867, 0, 0.14761, -549, 0, -1204)
+sink = 0.57
+
+[node name="drift_block_d_738" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.13661, 0, 0.54308, 0, 0.56, 0, -0.54308, 0, 0.13661, -476, 0, -1283)
+sink = 1.34
+
+[node name="drift_block_c_739" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.15683, 0, 0.17902, 0, 0.238, 0, -0.17902, 0, 0.15683, -605, 0, -1219)
+sink = 0.57
+
+[node name="lancet_c_740" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.17194, 0, 0.70534, 0, 0.726, 0, -0.70534, 0, 0.17194, 1440, 0, 800)
+sink = 4.36
+
+[node name="drift_block_a_741" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.25272, 0, 0.54418, 0, 0.6, 0, -0.54418, 0, 0.25272, 1388, 0, 904)
+sink = 1.44
+
+[node name="lancet_b_742" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(-0.0021389, 0, 0.28499, 0, 0.285, 0, -0.28499, 0, -0.0021389, 1481, 0, 782)
+sink = 1.71
+
+[node name="lancet_b_743" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.00043982, 0, 0.21, 0, 0.21, 0, -0.21, 0, 0.00043982, 1432, 0, 828)
+sink = 1.26
+
+[node name="drift_block_a_744" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.1833, 0, 0.25248, 0, 0.312, 0, -0.25248, 0, 0.1833, -550, 0, 206)
+sink = 0.75
+
+[node name="split_tor_b_745" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.20995, 0, 0.30709, 0, 0.372, 0, -0.30709, 0, 0.20995, -546, 0, 235)
+sink = 3.72
+
+[node name="split_tor_a_746" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.079634, 0, 1.1192, 0, 1.122, 0, -1.1192, 0, 0.079634, -430, 0, -330)
+sink = 11.22
+
+[node name="split_tor_b_747" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.016681, 0, 0.80983, 0, 0.81, 0, -0.80983, 0, 0.016681, -434, 0, -279)
+sink = 8.1
+
+[node name="lancet_a_748" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.11685, 0, 0.68003, 0, 0.69, 0, -0.68003, 0, 0.11685, -396, 0, -303)
+sink = 4.14
+
+[node name="drift_block_d_749" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.012987, 0, 0.47082, 0, 0.471, 0, -0.47082, 0, 0.012987, -356, 0, -375)
+sink = 1.13
+
+[node name="split_tor_a_750" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.41721, 0, 0.55709, 0, 0.696, 0, -0.55709, 0, 0.41721, -1650, 0, 50)
+sink = 6.96
+
+[node name="lancet_a_751" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.21869, 0, 0.41602, 0, 0.47, 0, -0.41602, 0, 0.21869, -1635, 0, 33)
+sink = 2.82
+
+[node name="split_tor_d_752" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.1359, 0, 0.23099, 0, 0.268, 0, -0.23099, 0, 0.1359, -1679, 0, 90)
+sink = 2.68
+
+[node name="drift_block_c_753" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23349, 0, 0.4858, 0, 0.539, 0, -0.4858, 0, 0.23349, -1670, 0, 28)
+sink = 1.29
+
+[node name="split_tor_d_754" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.38343, 0, 0.27868, 0, 0.474, 0, -0.27868, 0, 0.38343, -1700, 0, 115)
+sink = 4.74
+
+[node name="drift_block_a_755" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(-0.015276, 0, 1.1989, 0, 1.199, 0, -1.1989, 0, -0.015276, 590, 0, -970)
+sink = 2.88
+
+[node name="drift_block_d_756" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(-0.071191, 0, 0.43522, 0, 0.441, 0, -0.43522, 0, -0.071191, 575, 0, -922)
+sink = 1.06
+
+[node name="drift_block_c_757" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.03415, 0, 0.49583, 0, 0.497, 0, -0.49583, 0, 0.03415, 537, 0, -931)
+sink = 1.19
+
+[node name="drift_block_a_758" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.41565, 0, 0.61345, 0, 0.741, 0, -0.61345, 0, 0.41565, -270, 0, -870)
+sink = 1.78
+
+[node name="drift_block_d_759" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.27445, 0, 0.29236, 0, 0.401, 0, -0.29236, 0, 0.27445, -258, 0, -881)
+sink = 0.96
+
+[node name="drift_block_b_760" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.17531, 0, 0.2677, 0, 0.32, 0, -0.2677, 0, 0.17531, -292, 0, -825)
+sink = 0.77
+
+[node name="drift_block_b_761" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.42869, 0, 0.4269, 0, 0.605, 0, -0.4269, 0, 0.42869, -270, 0, -831)
+sink = 1.45
+
+[node name="drift_block_b_762" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.42946, 0, 0.34839, 0, 0.553, 0, -0.34839, 0, 0.42946, -282, 0, -847)
+sink = 1.33
+
+[node name="split_tor_d_763" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.58586, 0, 0.69894, 0, 0.912, 0, -0.69894, 0, 0.58586, 295, 0, 1166)
+sink = 9.12
+
+[node name="drift_block_d_764" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.1888, 0, 0.26576, 0, 0.326, 0, -0.26576, 0, 0.1888, 328, 0, 1091)
+sink = 0.78
+
+[node name="drift_block_a_765" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.17675, 0, 0.1961, 0, 0.264, 0, -0.1961, 0, 0.17675, -1564, 0, 252)
+sink = 0.63
+
+[node name="drift_block_a_766" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.19311, 0, 0.24251, 0, 0.31, 0, -0.24251, 0, 0.19311, -1538, 0, 166)
+sink = 0.74
+
+[node name="split_tor_a_767" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.4886, 0, 1.0862, 0, 1.191, 0, -1.0862, 0, 0.4886, 310, 0, 1450)
+sink = 11.91
+
+[node name="drift_block_c_768" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.13637, 0, 0.48, 0, 0.499, 0, -0.48, 0, 0.13637, 235, 0, 1565)
+sink = 1.2
+
+[node name="drift_block_a_769" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.37436, 0, 0.85242, 0, 0.931, 0, -0.85242, 0, 0.37436, 190, 0, 1586)
+sink = 2.23
+
+[node name="keel_a_770" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.50199, 0, 0.937, 0, 1.063, 0, -0.937, 0, 0.50199, -330, 0, -1190)
+sink = 17.01
+
+[node name="drift_block_a_771" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.12672, 0, 0.2971, 0, 0.323, 0, -0.2971, 0, 0.12672, -343, 0, -1131)
+sink = 0.78
+
+[node name="drift_block_c_772" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.48664, 0, 0.59414, 0, 0.768, 0, -0.59414, 0, 0.48664, -340, 0, -1110)
+sink = 1.84
+
+[node name="split_tor_a_773" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.42615, 0, 1.3241, 0, 1.391, 0, -1.3241, 0, 0.42615, -1610, 0, 70)
+sink = 13.91
+
+[node name="drift_block_c_774" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.38749, 0, 1.0997, 0, 1.166, 0, -1.0997, 0, 0.38749, -1558, 0, 16)
+sink = 2.8
+
+[node name="drift_block_a_775" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(-0.027604, 0, 0.58535, 0, 0.586, 0, -0.58535, 0, -0.027604, -1553, 0, -21)
+sink = 1.41
+
+[node name="lancet_b_776" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.26645, 0, 0.62018, 0, 0.675, 0, -0.62018, 0, 0.26645, 710, 0, -980)
+sink = 4.05
+
+[node name="drift_block_c_777" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23134, 0, 0.45227, 0, 0.508, 0, -0.45227, 0, 0.23134, 724, 0, -1014)
+sink = 1.22
+
+[node name="split_tor_b_778" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.26501, 0, 0.49446, 0, 0.561, 0, -0.49446, 0, 0.26501, 765, 0, -1010)
+sink = 5.61
+
+[node name="drift_block_a_779" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.61292, 0, 0.90256, 0, 1.091, 0, -0.90256, 0, 0.61292, -1160, 0, 440)
+sink = 2.62
+
+[node name="drift_block_c_780" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.46297, 0, 0.61527, 0, 0.77, 0, -0.61527, 0, 0.46297, -1146, 0, 396)
+sink = 1.85
+
+[node name="drift_block_d_781" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.35809, 0, 0.76758, 0, 0.847, 0, -0.76758, 0, 0.35809, -1146, 0, 501)
+sink = 2.03
+
+[node name="drift_block_d_782" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.31114, 0, 0.81353, 0, 0.871, 0, -0.81353, 0, 0.31114, -1154, 0, 485)
+sink = 2.09
+
+[node name="drift_block_d_783" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.31212, 0, 0.47336, 0, 0.567, 0, -0.47336, 0, 0.31212, -1152, 0, 419)
+sink = 1.36
+
+[node name="drift_block_c_784" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39432, 0, 0.66835, 0, 0.776, 0, -0.66835, 0, 0.39432, 86, 0, -1796)
+sink = 1.86
+
+[node name="drift_block_c_785" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18776, 0, 0.3701, 0, 0.415, 0, -0.3701, 0, 0.18776, 80, 0, -1838)
+sink = 1
+
+[node name="drift_block_d_786" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.28241, 0, 0.24214, 0, 0.372, 0, -0.24214, 0, 0.28241, 110, 0, -1829)
+sink = 0.89
+
+[node name="drift_block_c_787" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.236, 0, 0.2692, 0, 0.358, 0, -0.2692, 0, 0.236, 83, 0, -1817)
+sink = 0.86
+
+[node name="lancet_a_788" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.48675, 0, 0.49187, 0, 0.692, 0, -0.49187, 0, 0.48675, 404, 0, 1165)
+sink = 4.15
+
+[node name="drift_block_c_789" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.58209, 0, 0.91089, 0, 1.081, 0, -0.91089, 0, 0.58209, -230, 0, -1460)
+sink = 2.59
+
+[node name="drift_block_c_790" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.20368, 0, 0.34426, 0, 0.4, 0, -0.34426, 0, 0.20368, -196, 0, -1482)
+sink = 0.96
+
+[node name="drift_block_b_791" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.54338, 0, 0.51259, 0, 0.747, 0, -0.51259, 0, 0.54338, -253, 0, -1418)
+sink = 1.79
+
+[node name="split_tor_c_792" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.33883, 0, 0.61253, 0, 0.7, 0, -0.61253, 0, 0.33883, -1630, 0, 500)
+sink = 7
+
+[node name="split_tor_d_793" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.13768, 0, 0.34128, 0, 0.368, 0, -0.34128, 0, 0.13768, -1588, 0, 475)
+sink = 3.68
+
+[node name="drift_block_d_794" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.16862, 0, 0.36493, 0, 0.402, 0, -0.36493, 0, 0.16862, -1602, 0, 493)
+sink = 0.97
+
+[node name="split_tor_a_795" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.1392, 0, 0.25896, 0, 0.294, 0, -0.25896, 0, 0.1392, -1632, 0, 436)
+sink = 2.94
+
+[node name="lancet_a_796" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.10547, 0, 0.21558, 0, 0.24, 0, -0.21558, 0, 0.10547, -1614, 0, 468)
+sink = 1.44
+
+[node name="lancet_c_797" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.061578, 0, 0.28748, 0, 0.294, 0, -0.28748, 0, 0.061578, -1574, 0, 363)
+sink = 1.76
+
+[node name="drift_block_c_798" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23037, 0, 0.49833, 0, 0.549, 0, -0.49833, 0, 0.23037, -114, 0, 1224)
+sink = 1.32
+
+[node name="lancet_a_799" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.17407, 0, 0.25167, 0, 0.306, 0, -0.25167, 0, 0.17407, -88, 0, 1184)
+sink = 1.84
+
+[node name="lancet_b_800" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.35542, 0, 0.62616, 0, 0.72, 0, -0.62616, 0, 0.35542, -42, 0, 1186)
+sink = 4.32
+
+[node name="drift_block_c_801" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.50633, 0, 0.669, 0, 0.839, 0, -0.669, 0, 0.50633, -100, 0, -870)
+sink = 2.01
+
+[node name="drift_block_c_802" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.19215, 0, 0.14213, 0, 0.239, 0, -0.14213, 0, 0.19215, -138, 0, -752)
+sink = 0.57
+
+[node name="drift_block_c_803" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.28535, 0, 0.47136, 0, 0.551, 0, -0.47136, 0, 0.28535, -65, 0, -911)
+sink = 1.32
+
+[node name="drift_block_a_804" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.30594, 0, 0.63627, 0, 0.706, 0, -0.63627, 0, 0.30594, -1360, 0, -320)
+sink = 1.69
+
+[node name="drift_block_b_805" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21816, 0, 0.43987, 0, 0.491, 0, -0.43987, 0, 0.21816, -1303, 0, -424)
+sink = 1.18
+
+[node name="drift_block_b_806" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.14872, 0, 0.35728, 0, 0.387, 0, -0.35728, 0, 0.14872, -1397, 0, -310)
+sink = 0.93
+
+[node name="drift_block_b_807" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.12922, 0, 0.32096, 0, 0.346, 0, -0.32096, 0, 0.12922, -1366, 0, -363)
+sink = 0.83
+
+[node name="drift_block_b_808" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.23379, 0, 0.52314, 0, 0.573, 0, -0.52314, 0, 0.23379, -1311, 0, -384)
+sink = 1.37
+
+[node name="split_tor_c_809" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.73908, 0, 1.0949, 0, 1.321, 0, -1.0949, 0, 0.73908, 1760, 0, 490)
+sink = 13.21
+
+[node name="drift_block_d_810" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.22947, 0, 0.40329, 0, 0.464, 0, -0.40329, 0, 0.22947, 1741, 0, 528)
+sink = 1.11
+
+[node name="lancet_b_811" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.41059, 0, 0.73167, 0, 0.839, 0, -0.73167, 0, 0.41059, 944, 0, -1331)
+sink = 5.03
+
+[node name="drift_block_c_812" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.13139, 0, 0.75363, 0, 0.765, 0, -0.75363, 0, 0.13139, 969, 0, -1351)
+sink = 1.84
+
+[node name="drift_block_b_813" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.023289, 0, 0.84968, 0, 0.85, 0, -0.84968, 0, 0.023289, 952, 0, -1265)
+sink = 2.04
+
+[node name="split_tor_c_814" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.36785, 0, 0.90726, 0, 0.979, 0, -0.90726, 0, 0.36785, 1770, 0, -440)
+sink = 9.79
+
+[node name="split_tor_a_815" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.28039, 0, 0.70854, 0, 0.762, 0, -0.70854, 0, 0.28039, 1747, 0, -403)
+sink = 7.62
+
+[node name="drift_block_c_816" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.48682, 0, 0.71984, 0, 0.869, 0, -0.71984, 0, 0.48682, -320, 0, -290)
+sink = 2.09
+
+[node name="drift_block_d_817" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.11404, 0, 0.22247, 0, 0.25, 0, -0.22247, 0, 0.11404, -354, 0, -277)
+sink = 0.6
+
+[node name="drift_block_c_818" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18861, 0, 0.35161, 0, 0.399, 0, -0.35161, 0, 0.18861, -359, 0, -253)
+sink = 0.96
+
+[node name="drift_block_c_819" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.16123, 0, 0.87934, 0, 0.894, 0, -0.87934, 0, 0.16123, -200, 0, -10)
+sink = 2.15
+
+[node name="drift_block_b_820" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.1724, 0, 0.65158, 0, 0.674, 0, -0.65158, 0, -0.1724, -227, 0, -8)
+sink = 1.62
+
+[node name="drift_block_b_821" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.14476, 0, 0.35243, 0, 0.381, 0, -0.35243, 0, 0.14476, -192, 0, -109)
+sink = 0.92
+
+[node name="split_tor_c_822" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.88002, 0, 0.77858, 0, 1.175, 0, -0.77858, 0, 0.88002, -680, 0, -1390)
+sink = 11.75
+
+[node name="drift_block_c_823" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.65684, 0, 0.29975, 0, 0.722, 0, -0.29975, 0, 0.65684, -686, 0, -1356)
+sink = 1.73
+
+[node name="lancet_c_824" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.61887, 0, 0.56353, 0, 0.837, 0, -0.56353, 0, 0.61887, -759, 0, -1349)
+sink = 5.02
+
+[node name="split_tor_c_825" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.53564, 0, 0.51348, 0, 0.742, 0, -0.51348, 0, 0.53564, -727, 0, -1321)
+sink = 7.42
+
+[node name="lancet_b_826" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.75767, 0, 0.5797, 0, 0.954, 0, -0.5797, 0, 0.75767, -687, 0, -1456)
+sink = 5.72
+
+[node name="split_tor_c_827" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.3292, 0, 0.70823, 0, 0.781, 0, -0.70823, 0, 0.3292, 330, 0, -1000)
+sink = 7.81
+
+[node name="lancet_c_828" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.11644, 0, 0.30128, 0, 0.323, 0, -0.30128, 0, 0.11644, 360, 0, -1100)
+sink = 1.94
+
+[node name="lancet_c_829" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.065494, 0, 0.25471, 0, 0.263, 0, -0.25471, 0, 0.065494, 301, 0, -973)
+sink = 1.58
+
+[node name="split_tor_a_830" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.26629, 0, 0.5085, 0, 0.574, 0, -0.5085, 0, 0.26629, 326, 0, -1074)
+sink = 5.74
+
+[node name="lancet_c_831" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.17812, 0, 0.3615, 0, 0.403, 0, -0.3615, 0, 0.17812, 295, 0, -955)
+sink = 2.42
+
+[node name="keel_a_832" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.91019, 0, 1.0847, 0, 1.416, 0, -1.0847, 0, 0.91019, 1600, 0, 660)
+sink = 22.66
+
+[node name="split_tor_a_833" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.22359, 0, 0.97468, 0, 1, 0, -0.97468, 0, 0.22359, 1200, 0, 800)
+sink = 10
+
+[node name="lancet_b_834" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.035725, 0, 0.637, 0, 0.638, 0, -0.637, 0, 0.035725, 1256, 0, 824)
+sink = 3.83
+
+[node name="drift_block_b_835" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21799, 0, 0.59215, 0, 0.631, 0, -0.59215, 0, 0.21799, 1268, 0, 757)
+sink = 1.51
+
+[node name="split_tor_c_836" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.31864, 0, 0.70537, 0, 0.774, 0, -0.70537, 0, 0.31864, 920, 0, -230)
+sink = 7.74
+
+[node name="drift_block_b_837" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.23912, 0, 0.54811, 0, 0.598, 0, -0.54811, 0, 0.23912, 904, 0, -189)
+sink = 1.44
+
+[node name="drift_block_d_838" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.093612, 0, 0.306, 0, 0.32, 0, -0.306, 0, 0.093612, 873, 0, -160)
+sink = 0.77
+
+[node name="keel_a_839" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.48999, 0, 1.1173, 0, 1.22, 0, -1.1173, 0, 0.48999, 1600, 0, -80)
+sink = 19.52
+
+[node name="drift_block_b_840" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.42143, 0, 0.57016, 0, 0.709, 0, -0.57016, 0, 0.42143, 1633, 0, -134)
+sink = 1.7
+
+[node name="drift_block_b_841" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21394, 0, 0.34506, 0, 0.406, 0, -0.34506, 0, 0.21394, 1509, 0, -42)
+sink = 0.97
+
+[node name="lancet_b_842" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.50409, 0, 1.305, 0, 1.399, 0, -1.305, 0, 0.50409, 170, 0, -1550)
+sink = 8.4
+
+[node name="split_tor_c_843" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.3022, 0, 1.0971, 0, 1.138, 0, -1.0971, 0, 0.3022, 231, 0, -1529)
+sink = 11.38
+
+[node name="split_tor_b_844" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.07028, 0, 0.40901, 0, 0.415, 0, -0.40901, 0, 0.07028, 195, 0, -1580)
+sink = 4.15
+
+[node name="drift_block_c_845" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.40341, 0, 0.7139, 0, 0.82, 0, -0.7139, 0, 0.40341, -784, 0, -1382)
+sink = 1.97
+
+[node name="split_tor_a_846" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.095448, 0, 0.71062, 0, 0.717, 0, -0.71062, 0, 0.095448, -726, 0, -1410)
+sink = 7.17
+
+[node name="drift_block_b_847" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.055742, 0, 0.46265, 0, 0.466, 0, -0.46265, 0, 0.055742, -808, 0, -1373)
+sink = 1.12
+
+[node name="lancet_a_848" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.32859, 0, 0.85825, 0, 0.919, 0, -0.85825, 0, 0.32859, -1580, 0, 10)
+sink = 5.51
+
+[node name="split_tor_d_849" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.23963, 0, 0.40665, 0, 0.472, 0, -0.40665, 0, 0.23963, -1613, 0, -8)
+sink = 4.72
+
+[node name="split_tor_a_850" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.51761, 0, 0.99772, 0, 1.124, 0, -0.99772, 0, 0.51761, -1100, 0, -40)
+sink = 11.24
+
+[node name="lancet_c_851" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.39623, 0, 0.46115, 0, 0.608, 0, -0.46115, 0, 0.39623, -1123, 0, -16)
+sink = 3.65
+
+[node name="lancet_b_852" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.42821, 0, 0.73426, 0, 0.85, 0, -0.73426, 0, 0.42821, -1149, 0, 31)
+sink = 5.1
+
+[node name="split_tor_a_853" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.50593, 0, 0.78867, 0, 0.937, 0, -0.78867, 0, 0.50593, -1500, 0, -680)
+sink = 9.37
+
+[node name="drift_block_d_854" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.31358, 0, 0.6802, 0, 0.749, 0, -0.6802, 0, 0.31358, -1496, 0, -711)
+sink = 1.8
+
+[node name="lancet_a_855" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.19748, 0, 0.74114, 0, 0.767, 0, -0.74114, 0, 0.19748, 789, 0, 354)
+sink = 4.6
+
+[node name="drift_block_b_856" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.12586, 0, 0.41953, 0, 0.438, 0, -0.41953, 0, 0.12586, 806, 0, 327)
+sink = 1.05
+
+[node name="lancet_b_857" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.13076, 0, 0.38542, 0, 0.407, 0, -0.38542, 0, 0.13076, 838, 0, 381)
+sink = 2.44
+
+[node name="lancet_b_858" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.016026, 0, 0.28755, 0, 0.288, 0, -0.28755, 0, 0.016026, 887, 0, 227)
+sink = 1.73
+
+[node name="lancet_c_859" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(-0.073602, 0, 0.78154, 0, 0.785, 0, -0.78154, 0, -0.073602, 910, 0, 262)
+sink = 4.71
+
+[node name="lancet_b_860" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.25287, 0, 0.48165, 0, 0.544, 0, -0.48165, 0, 0.25287, 887, 0, 305)
+sink = 3.26
+
+[node name="drift_block_a_861" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.43198, 0, 1.0507, 0, 1.136, 0, -1.0507, 0, 0.43198, 960, 0, -580)
+sink = 2.73
+
+[node name="drift_block_b_862" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.17255, 0, 0.71652, 0, 0.737, 0, -0.71652, 0, 0.17255, 976, 0, -525)
+sink = 1.77
+
+[node name="drift_block_a_863" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.53168, 0, 0.67468, 0, 0.859, 0, -0.67468, 0, 0.53168, 965, 0, -701)
+sink = 2.06
+
+[node name="drift_block_a_864" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.26043, 0, 0.63248, 0, 0.684, 0, -0.63248, 0, 0.26043, 912, 0, -480)
+sink = 1.64
+
+[node name="drift_block_c_865" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.062186, 0, 0.43154, 0, 0.436, 0, -0.43154, 0, 0.062186, 944, 0, -594)
+sink = 1.05
+
+[node name="split_tor_a_866" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.61708, 0, 0.7354, 0, 0.96, 0, -0.7354, 0, 0.61708, 1090, 0, -70)
+sink = 9.6
+
+[node name="lancet_b_867" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.42298, 0, 0.55524, 0, 0.698, 0, -0.55524, 0, 0.42298, 1138, 0, -150)
+sink = 4.19
+
+[node name="split_tor_d_868" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.21378, 0, 0.31174, 0, 0.378, 0, -0.31174, 0, 0.21378, 1104, 0, -127)
+sink = 3.78
+
+[node name="drift_block_c_869" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.6192, 0, 1.0326, 0, 1.204, 0, -1.0326, 0, 0.6192, 950, 0, 280)
+sink = 2.89
+
+[node name="drift_block_b_870" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.38873, 0, 0.48556, 0, 0.622, 0, -0.48556, 0, 0.38873, 894, 0, 343)
+sink = 1.49
+
+[node name="drift_block_d_871" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.41144, 0, 0.57618, 0, 0.708, 0, -0.57618, 0, 0.41144, 975, 0, 198)
+sink = 1.7
+
+[node name="drift_block_c_872" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.25232, 0, 0.57617, 0, 0.629, 0, -0.57617, 0, 0.25232, 963, 0, 265)
+sink = 1.51
+
+[node name="drift_block_b_873" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.47992, 0, 0.43243, 0, 0.646, 0, -0.43243, 0, 0.47992, 959, 0, 320)
+sink = 1.55
+
+[node name="lancet_b_874" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.31256, 0, 0.76782, 0, 0.829, 0, -0.76782, 0, 0.31256, -1830, 0, 97)
+sink = 4.97
+
+[node name="lancet_b_875" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.21213, 0, 0.98031, 0, 1.003, 0, -0.98031, 0, 0.21213, -1855, 0, 72)
+sink = 6.02
+
+[node name="lancet_b_876" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.62442, 0, 0.34002, 0, 0.711, 0, -0.34002, 0, 0.62442, 770, 0, -1040)
+sink = 4.27
+
+[node name="drift_block_d_877" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.40596, 0, 0.2447, 0, 0.474, 0, -0.2447, 0, 0.40596, 794, 0, -1093)
+sink = 1.14
+
+[node name="lancet_c_878" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.31308, 0, 0.097812, 0, 0.328, 0, -0.097812, 0, 0.31308, 846, 0, -1046)
+sink = 1.97
+
+[node name="drift_block_a_879" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.44162, 0, 0.19312, 0, 0.482, 0, -0.19312, 0, 0.44162, 767, 0, -987)
+sink = 1.16
+
+[node name="split_tor_c_880" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.83125, 0, 0.95221, 0, 1.264, 0, -0.95221, 0, 0.83125, 240, 0, -770)
+sink = 12.64
+
+[node name="split_tor_a_881" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.8083, 0, 0.64803, 0, 1.036, 0, -0.64803, 0, 0.8083, 173, 0, -709)
+sink = 10.36
+
+[node name="drift_block_a_882" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.51198, 0, 0.61211, 0, 0.798, 0, -0.61211, 0, 0.51198, 296, 0, -784)
+sink = 1.91
+
+[node name="drift_block_a_883" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.20758, 0, 1.0975, 0, 1.117, 0, -1.0975, 0, 0.20758, -390, 0, -790)
+sink = 2.68
+
+[node name="drift_block_a_884" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.11932, 0, 0.68367, 0, 0.694, 0, -0.68367, 0, 0.11932, -433, 0, -661)
+sink = 1.67
+
+[node name="drift_block_d_885" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.10552, 0, 0.5051, 0, 0.516, 0, -0.5051, 0, 0.10552, -407, 0, -762)
+sink = 1.24
+
+[node name="drift_block_d_886" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.22054, 0, 0.86018, 0, 0.888, 0, -0.86018, 0, 0.22054, -314, 0, -857)
+sink = 2.13
+
+[node name="split_tor_a_887" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.29287, 0, 0.73371, 0, 0.79, 0, -0.73371, 0, 0.29287, -100, 0, 780)
+sink = 7.9
+
+[node name="drift_block_b_888" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.056501, 0, 0.47666, 0, 0.48, 0, -0.47666, 0, 0.056501, -91, 0, 740)
+sink = 1.15
+
+[node name="drift_block_d_889" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.076079, 0, 0.31185, 0, 0.321, 0, -0.31185, 0, 0.076079, -82, 0, 733)
+sink = 0.77
+
+[node name="drift_block_c_890" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.30698, 0, 0.56727, 0, 0.645, 0, -0.56727, 0, 0.30698, -54, 0, 828)
+sink = 1.55
+
+[node name="drift_block_c_891" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.26933, 0, 1.1807, 0, 1.211, 0, -1.1807, 0, 0.26933, -240, 0, 10)
+sink = 2.91
+
+[node name="drift_block_b_892" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.089544, 0, 0.94376, 0, 0.948, 0, -0.94376, 0, 0.089544, -241, 0, 62)
+sink = 2.27
+
+[node name="drift_block_a_893" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.055122, 0, 0.43149, 0, 0.435, 0, -0.43149, 0, 0.055122, -221, 0, 5)
+sink = 1.04
+
+[node name="lancet_c_894" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.058531, 0, 0.27279, 0, 0.279, 0, -0.27279, 0, 0.058531, 376, 0, 1465)
+sink = 1.67
+
+[node name="drift_block_a_895" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.10726, 0, 0.19665, 0, 0.224, 0, -0.19665, 0, 0.10726, 315, 0, 1515)
+sink = 0.54
+
+[node name="lancet_c_896" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.18301, 0, 0.25515, 0, 0.314, 0, -0.25515, 0, 0.18301, 409, 0, 1384)
+sink = 1.89
+
+[node name="drift_block_a_897" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.22534, 0, 1.0511, 0, 1.075, 0, -1.0511, 0, 0.22534, -1410, 0, 550)
+sink = 2.58
+
+[node name="drift_block_a_898" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.15945, 0, 0.34383, 0, 0.379, 0, -0.34383, 0, 0.15945, -1389, 0, 517)
+sink = 0.91
+
+[node name="drift_block_b_899" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.21342, 0, 0.87021, 0, 0.896, 0, -0.87021, 0, 0.21342, -1439, 0, 600)
+sink = 2.15
+
+[node name="drift_block_b_900" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.22697, 0, 0.53809, 0, 0.584, 0, -0.53809, 0, 0.22697, -1390, 0, 471)
+sink = 1.4
+
+[node name="drift_block_b_901" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(-0.016425, 0, 0.4437, 0, 0.444, 0, -0.4437, 0, -0.016425, -1393, 0, 534)
+sink = 1.07
+
+[node name="drift_block_c_902" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.24327, 0, 0.50662, 0, 0.562, 0, -0.50662, 0, 0.24327, -1280, 0, 550)
+sink = 1.35
+
+[node name="drift_block_c_903" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.18348, 0, 0.40541, 0, 0.445, 0, -0.40541, 0, 0.18348, -1325, 0, 583)
+sink = 1.07
+
+[node name="drift_block_b_904" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.10662, 0, 0.19927, 0, 0.226, 0, -0.19927, 0, 0.10662, -1193, 0, 446)
+sink = 0.54
+
+[node name="drift_block_d_905" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.085965, 0, 0.26332, 0, 0.277, 0, -0.26332, 0, 0.085965, -1251, 0, 490)
+sink = 0.66
+
+[node name="lancet_c_906" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.71197, 0, 1.0781, 0, 1.292, 0, -1.0781, 0, 0.71197, 530, 0, 1620)
+sink = 7.75
+
+[node name="drift_block_d_907" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.052482, 0, 0.42376, 0, 0.427, 0, -0.42376, 0, 0.052482, 486, 0, 1625)
+sink = 1.02
+
+[node name="split_tor_d_908" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.63047, 0, 0.80436, 0, 1.022, 0, -0.80436, 0, 0.63047, 531, 0, 1558)
+sink = 10.22
+
+[node name="keel_a_909" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.2347, 0, 0.63928, 0, 0.681, 0, -0.63928, 0, 0.2347, -1040, 0, -1130)
+sink = 10.9
+
+[node name="split_tor_b_910" parent="." instance=ExtResource("split_tor_b")]
+transform = Transform3D(0.11647, 0, 0.18072, 0, 0.215, 0, -0.18072, 0, 0.11647, -1107, 0, -1080)
+sink = 2.15
+
+[node name="drift_block_c_911" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.14091, 0, 0.53371, 0, 0.552, 0, -0.53371, 0, 0.14091, -1049, 0, -1095)
+sink = 1.32
+
+[node name="drift_block_a_912" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.00028588, 0, 0.234, 0, 0.234, 0, -0.234, 0, 0.00028588, -1038, 0, -1182)
+sink = 0.56
+
+[node name="keel_a_913" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.28661, 0, 0.64739, 0, 0.708, 0, -0.64739, 0, 0.28661, -1810, 0, -210)
+sink = 11.32
+
+[node name="drift_block_d_914" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.30786, 0, 0.37734, 0, 0.487, 0, -0.37734, 0, 0.30786, -1863, 0, -134)
+sink = 1.17
+
+[node name="lancet_a_915" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.08312, 0, 0.35438, 0, 0.364, 0, -0.35438, 0, 0.08312, -1782, 0, -240)
+sink = 2.18
+
+[node name="drift_block_a_916" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.13397, 0, 0.2873, 0, 0.317, 0, -0.2873, 0, 0.13397, -1437, 0, 537)
+sink = 0.76
+
+[node name="drift_block_d_917" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.23268, 0, 0.80088, 0, 0.834, 0, -0.80088, 0, 0.23268, -1408, 0, 487)
+sink = 2
+
+[node name="drift_block_a_918" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.28886, 0, 0.39208, 0, 0.487, 0, -0.39208, 0, 0.28886, -1566, 0, 614)
+sink = 1.17
+
+[node name="lancet_c_919" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.35564, 0, 0.99325, 0, 1.055, 0, -0.99325, 0, 0.35564, 350, 0, 1110)
+sink = 6.33
+
+[node name="drift_block_d_920" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.18892, 0, 0.82156, 0, 0.843, 0, -0.82156, 0, 0.18892, 325, 0, 1068)
+sink = 2.02
+
+[node name="drift_block_b_921" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.27674, 0, 0.50402, 0, 0.575, 0, -0.50402, 0, 0.27674, -858, 0, 391)
+sink = 1.38
+
+[node name="drift_block_b_922" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.1548, 0, 0.22365, 0, 0.272, 0, -0.22365, 0, 0.1548, 188, 0, -421)
+sink = 0.65
+
+[node name="split_tor_d_923" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.15781, 0, 0.24449, 0, 0.291, 0, -0.24449, 0, 0.15781, 278, 0, -533)
+sink = 2.91
+
+[node name="drift_block_b_924" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.35778, 0, 0.51612, 0, 0.628, 0, -0.51612, 0, 0.35778, 282, 0, -551)
+sink = 1.51
+
+[node name="drift_block_b_925" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.10933, 0, 0.58589, 0, 0.596, 0, -0.58589, 0, 0.10933, -430, 0, -239)
+sink = 1.43
+
+[node name="lancet_c_926" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.16598, 0, 0.48012, 0, 0.508, 0, -0.48012, 0, 0.16598, -444, 0, -239)
+sink = 3.05
+
+[node name="drift_block_c_927" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.11054, 0, 0.22535, 0, 0.251, 0, -0.22535, 0, 0.11054, -406, 0, -304)
+sink = 0.6
+
+[node name="split_tor_d_928" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.47794, 0, 0.39021, 0, 0.617, 0, -0.39021, 0, 0.47794, 1380, 0, -223)
+sink = 6.17
+
+[node name="lancet_a_929" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.19801, 0, 0.37492, 0, 0.424, 0, -0.37492, 0, 0.19801, 953, 0, -1321)
+sink = 2.54
+
+[node name="lancet_a_930" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.28352, 0, 0.46779, 0, 0.547, 0, -0.46779, 0, 0.28352, 1000, 0, -1340)
+sink = 3.28
+
+[node name="lancet_b_931" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.11929, 0, 0.25663, 0, 0.283, 0, -0.25663, 0, 0.11929, 1054, 0, -1398)
+sink = 1.7
+
+[node name="drift_block_d_932" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.24918, 0, 0.80847, 0, 0.846, 0, -0.80847, 0, 0.24918, -873, 0, -736)
+sink = 2.03
+
+[node name="drift_block_c_933" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(-0.032705, 0, 0.32536, 0, 0.327, 0, -0.32536, 0, -0.032705, -882, 0, -688)
+sink = 0.78
+
+[node name="drift_block_b_934" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.025819, 0, 0.36108, 0, 0.362, 0, -0.36108, 0, 0.025819, -836, 0, -805)
+sink = 0.87
+
+[node name="drift_block_b_935" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.41299, 0, 0.72111, 0, 0.831, 0, -0.72111, 0, 0.41299, -811, 0, -792)
+sink = 2
+
+[node name="drift_block_a_936" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.23115, 0, 0.76901, 0, 0.803, 0, -0.76901, 0, 0.23115, -610, 0, -890)
+sink = 1.93
+
+[node name="drift_block_c_937" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23927, 0, 0.45152, 0, 0.511, 0, -0.45152, 0, 0.23927, -569, 0, -915)
+sink = 1.23
+
+[node name="drift_block_a_938" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.096341, 0, 0.25864, 0, 0.276, 0, -0.25864, 0, 0.096341, -642, 0, -834)
+sink = 0.66
+
+[node name="drift_block_b_939" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.061645, 0, 0.30381, 0, 0.31, 0, -0.30381, 0, 0.061645, -627, 0, -880)
+sink = 0.74
+
+[node name="drift_block_b_940" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.2306, 0, 0.23044, 0, 0.326, 0, -0.23044, 0, 0.2306, -634, 0, -855)
+sink = 0.78
+
+[node name="drift_block_b_941" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.17395, 0, 0.5344, 0, 0.562, 0, -0.5344, 0, 0.17395, -634, 0, -791)
+sink = 1.35
+
+[node name="keel_a_942" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.90907, 0, 0.8739, 0, 1.261, 0, -0.8739, 0, 0.90907, 800, 0, -250)
+sink = 20.18
+
+[node name="drift_block_c_943" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.23596, 0, 0.48572, 0, 0.54, 0, -0.48572, 0, 0.23596, 758, 0, -148)
+sink = 1.3
+
+[node name="lancet_a_944" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.33371, 0, 0.41432, 0, 0.532, 0, -0.41432, 0, 0.33371, 831, 0, -315)
+sink = 3.19
+
+[node name="lancet_c_945" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.21584, 0, 0.50262, 0, 0.547, 0, -0.50262, 0, 0.21584, 712, 0, -88)
+sink = 3.28
+
+[node name="lancet_a_946" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.90293, 0, 0.83818, 0, 1.232, 0, -0.83818, 0, 0.90293, -1430, 0, 40)
+sink = 7.39
+
+[node name="split_tor_a_947" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.63648, 0, 0.51541, 0, 0.819, 0, -0.51541, 0, 0.63648, -1435, 0, 71)
+sink = 8.19
+
+[node name="drift_block_c_948" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.39171, 0, 0.57531, 0, 0.696, 0, -0.57531, 0, 0.39171, -1357, 0, -67)
+sink = 1.67
+
+[node name="drift_block_b_949" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.36447, 0, 0.60348, 0, 0.705, 0, -0.60348, 0, 0.36447, -1440, 0, 25)
+sink = 1.69
+
+[node name="split_tor_a_950" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.9188, 0, 0.92814, 0, 1.306, 0, -0.92814, 0, 0.9188, -1570, 0, -70)
+sink = 13.06
+
+[node name="drift_block_d_951" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.22567, 0, 0.30822, 0, 0.382, 0, -0.30822, 0, 0.22567, -1603, 0, -46)
+sink = 0.92
+
+[node name="lancet_a_952" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.4936, 0, 0.60007, 0, 0.777, 0, -0.60007, 0, 0.4936, -1528, 0, -134)
+sink = 4.66
+
+[node name="drift_block_d_953" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.60291, 0, 0.2968, 0, 0.672, 0, -0.2968, 0, 0.60291, -1567, 0, -34)
+sink = 1.61
+
+[node name="lancet_a_954" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.080166, 0, 1.0891, 0, 1.092, 0, -1.0891, 0, 0.080166, -830, 0, -1180)
+sink = 6.55
+
+[node name="drift_block_b_955" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.23167, 0, 0.73432, 0, 0.77, 0, -0.73432, 0, 0.23167, -850, 0, -1159)
+sink = 1.85
+
+[node name="split_tor_d_956" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.11555, 0, 0.26817, 0, 0.292, 0, -0.26817, 0, 0.11555, -1742, 0, -293)
+sink = 2.92
+
+[node name="drift_block_c_957" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.20932, 0, 0.60586, 0, 0.641, 0, -0.60586, 0, 0.20932, -709, 0, -43)
+sink = 1.54
+
+[node name="drift_block_c_958" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.20062, 0, 0.40504, 0, 0.452, 0, -0.40504, 0, 0.20062, -713, 0, -87)
+sink = 1.08
+
+[node name="drift_block_b_959" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.24671, 0, 0.39298, 0, 0.464, 0, -0.39298, 0, 0.24671, -763, 0, -60)
+sink = 1.11
+
+[node name="drift_block_a_960" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.17103, 0, 0.50587, 0, 0.534, 0, -0.50587, 0, 0.17103, -691, 0, -107)
+sink = 1.28
+
+[node name="split_tor_c_961" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.24634, 0, 0.99393, 0, 1.024, 0, -0.99393, 0, 0.24634, -620, 0, -1470)
+sink = 10.24
+
+[node name="lancet_a_962" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.089889, 0, 0.37127, 0, 0.382, 0, -0.37127, 0, 0.089889, -585, 0, -1479)
+sink = 2.29
+
+[node name="split_tor_d_963" parent="." instance=ExtResource("split_tor_d")]
+transform = Transform3D(0.028219, 0, 0.38798, 0, 0.389, 0, -0.38798, 0, 0.028219, -637, 0, -1444)
+sink = 3.89
+
+[node name="drift_block_c_964" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.26433, 0, 1.0265, 0, 1.06, 0, -1.0265, 0, 0.26433, 310, 0, 140)
+sink = 2.54
+
+[node name="drift_block_d_965" parent="." instance=ExtResource("drift_block_d")]
+transform = Transform3D(0.087392, 0, 0.45468, 0, 0.463, 0, -0.45468, 0, 0.087392, 368, 0, 83)
+sink = 1.11
+
+[node name="drift_block_b_966" parent="." instance=ExtResource("drift_block_b")]
+transform = Transform3D(0.136, 0, 0.78734, 0, 0.799, 0, -0.78734, 0, 0.136, 290, 0, 211)
+sink = 1.92
+
+[node name="drift_block_a_967" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.38866, 0, 0.63324, 0, 0.743, 0, -0.63324, 0, 0.38866, 337, 0, 137)
+sink = 1.78
+
+[node name="split_tor_a_968" parent="." instance=ExtResource("split_tor_a")]
+transform = Transform3D(0.76535, 0, 0.81359, 0, 1.117, 0, -0.81359, 0, 0.76535, 720, 0, 960)
+sink = 11.17
+
+[node name="drift_block_c_969" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.49599, 0, 0.44895, 0, 0.669, 0, -0.44895, 0, 0.49599, 736, 0, 874)
+sink = 1.61
+
+[node name="drift_block_a_970" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.48312, 0, 0.96815, 0, 1.082, 0, -0.96815, 0, 0.48312, 460, 0, -80)
+sink = 2.6
+
+[node name="drift_block_c_971" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.37463, 0, 0.71477, 0, 0.807, 0, -0.71477, 0, 0.37463, 436, 0, -26)
+sink = 1.94
+
+[node name="drift_block_c_972" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.27155, 0, 0.67653, 0, 0.729, 0, -0.67653, 0, 0.27155, 435, 0, 13)
+sink = 1.75
+
+[node name="lancet_a_973" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.7576, 0, 0.65118, 0, 0.999, 0, -0.65118, 0, 0.7576, 740, 0, -1180)
+sink = 5.99
+
+[node name="split_tor_c_974" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.38133, 0, 0.23515, 0, 0.448, 0, -0.23515, 0, 0.38133, 733, 0, -1123)
+sink = 4.48
+
+[node name="drift_block_a_975" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.33426, 0, 0.48982, 0, 0.593, 0, -0.48982, 0, 0.33426, 695, 0, -1099)
+sink = 1.42
+
+[node name="drift_block_c_976" parent="." instance=ExtResource("drift_block_c")]
+transform = Transform3D(0.34022, 0, 0.50269, 0, 0.607, 0, -0.50269, 0, 0.34022, 689, 0, -1147)
+sink = 1.46
+
+[node name="lancet_c_977" parent="." instance=ExtResource("lancet_c")]
+transform = Transform3D(0.5087, 0, 0.21687, 0, 0.553, 0, -0.21687, 0, 0.5087, 724, 0, -1189)
+sink = 3.32
+
+[node name="keel_a_978" parent="." instance=ExtResource("keel_a")]
+transform = Transform3D(0.47028, 0, 0.61222, 0, 0.772, 0, -0.61222, 0, 0.47028, -1030, 0, -240)
+sink = 12.36
+
+[node name="lancet_b_979" parent="." instance=ExtResource("lancet_b")]
+transform = Transform3D(0.51579, 0, 0.35119, 0, 0.624, 0, -0.35119, 0, 0.51579, -1100, 0, -113)
+sink = 3.75
+
+[node name="split_tor_c_980" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.6544, 0, 1.0356, 0, 1.225, 0, -1.0356, 0, 0.6544, -350, 0, 1360)
+sink = 12.25
+
+[node name="drift_block_a_981" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.5866, 0, 0.81604, 0, 1.005, 0, -0.81604, 0, 0.5866, -327, 0, 1287)
+sink = 2.41
+
+[node name="split_tor_c_982" parent="." instance=ExtResource("split_tor_c")]
+transform = Transform3D(0.27561, 0, 0.61069, 0, 0.67, 0, -0.61069, 0, 0.27561, -310, 0, 1316)
+sink = 6.7
+
+[node name="lancet_a_983" parent="." instance=ExtResource("lancet_a")]
+transform = Transform3D(0.4075, 0, 0.62367, 0, 0.745, 0, -0.62367, 0, 0.4075, -365, 0, 1417)
+sink = 4.47
+
+[node name="drift_block_a_984" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.31624, 0, 0.63903, 0, 0.713, 0, -0.63903, 0, 0.31624, 514, 0, 546)
+sink = 1.71
+
+[node name="drift_block_a_985" parent="." instance=ExtResource("drift_block_a")]
+transform = Transform3D(0.44339, 0, 0.50363, 0, 0.671, 0, -0.50363, 0, 0.44339, 489, 0, 653)
+sink = 1.61
+
+[node name="beach_wreck_986" parent="." instance=ExtResource("beach_wreck")]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, -1302, 0, 729)

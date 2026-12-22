@@ -2,8 +2,8 @@ class_name ZoneReadables
 extends Node3D
 
 # The things in the zone a player can read: one ReadableSign per entry of
-# ZoneLayout.READABLES (the town's notice board, the signpost outside each
-# gate), stood where zone_town.gd draws its shape. Kept apart from the
+# ZoneLayout.READABLES (Coldrun's notice board, a signpost at each parting of
+# the roads), stood where zone_town.gd draws its shape. Kept apart from the
 # dressing nodes on purpose: a sign's click box is a collision shape, and
 # nothing under Town or Landmarks may be one (invariant L2).
 

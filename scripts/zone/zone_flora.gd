@@ -2,9 +2,10 @@
 class_name ZoneFlora
 extends Node3D
 
-# The zone's trees, bushes, boulders and bones: scattered at load from
-# data/zone_layout.gd's SCATTER regions, the same on every client (each region
-# is seeded by its name), standing on the TerrainMesh's ground. Every kind has
+# The zone's trees, bushes, boulders and bones: scattered at load over each kind
+# of ground (ZoneGround.KINDS) and along the roads (ZoneLayout.SCATTER), the same
+# on every client (each kind and region is seeded by its name), standing on the
+# TerrainMesh's ground. Every kind has
 # a few variants, models made in Blender (tools/blender/, loaded through
 # SceneryModels), each drawn many times: the things of one variant in a
 # CELL-metre square are one MultiMesh, so 25,000 trees are a few hundred draw
@@ -58,7 +59,6 @@ const LEVELS := {
 	# A fallen person is small in the grass, a beast's ribs stand out of it.
 	"skeleton": [["near", 55.0, 200.0, Vector2(0, 55)], ["far", 450.0, 400.0, Vector2(55, 120)]],
 	"bones": [["near", 90.0, 200.0, Vector2(0, 90)], ["far", 520.0, 400.0, Vector2(90, 200)]],
-	"crag": [["near", 320.0, 400.0, Vector2(0, 320)], ["far", 2600.0, 400.0, Vector2.ZERO]],
 }
 # A level starts fading in this share of its distance early
 # (scenery.gdshaderinc's LOD_FADE).
@@ -69,8 +69,6 @@ const PINE_GREEN := Color(0.14, 0.27, 0.17)
 const LEAF_GREEN := Color(0.28, 0.40, 0.17)
 const DARK_LEAF := Color(0.14, 0.20, 0.15)
 const BONE := Color(0.84, 0.81, 0.70)
-# How bright a crag is drawn, lowest to highest, so two side by side differ.
-const CRAG_TINT := Vector2(0.98, 1.16)
 
 # What grows. `model` is the folder its variants are in and `variants` which of
 # them it draws; `scale` is the range of sizes; `near` is how far the model is
@@ -98,11 +96,6 @@ const KINDS := {
 		"near": 460.0, "sink": 0.05, "bake": "merge"},
 	"boulder": {"model": "boulder", "levels": "boulder", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "scale": Vector2(0.5, 2.0),
 		"near": 1000.0, "sink": 0.25, "tumble": true, "bake": "merge"},
-	# The large rocks (tools/blender/gen_rocks.py's crags, 4.5 to 14 m high at scale 1):
-	# stood by hand from ZoneLayout.ROCKS, never scattered, each with its own
-	# variant, turn and size, and seen from across the zone.
-	"crag": {"model": "crag", "levels": "crag", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.8, 1.25),
-		"near": 2600.0, "sink": 0.5, "bake": "merge", "stood": true},
 	"bones": {"model": "bones", "levels": "bones", "variants": [1, 2, 3, 4, 5, 6], "scale": Vector2(0.85, 1.15),
 		"near": 520.0, "sink": 0.05, "lies": 1.5, "bake": "pieces"},
 	"skeleton": {"model": "skeleton", "levels": "skeleton", "variants": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
@@ -115,7 +108,6 @@ const KINDS := {
 var _meshes: Dictionary = {}
 var _block_grid: Dictionary = {}
 var _curves: Array = []
-var _grown_fields: Array[Rect2] = []
 # Where everything was planted (world positions), for tools/check_zone_scenery.gd:
 # a MultiMesh cannot be read back under the headless renderer.
 var _planted := PackedVector3Array()
@@ -148,9 +140,10 @@ func build() -> void:
 	# One list of placements per (cell, kind).
 	var buckets: Dictionary = {}
 	var planted := 0
+	for kind in ZoneGround.KINDS.size():
+		planted += _scatter(ground_region(kind), terrain, clump, buckets)
 	for region in ZoneLayout.SCATTER:
 		planted += _scatter(region, terrain, clump, buckets)
-	planted += _stand_rocks(terrain, buckets)
 	planted += _stand_town_trees(terrain, buckets)
 	for key in buckets:
 		_emit(key, buckets[key], terrain)
@@ -178,22 +171,30 @@ func _build_block_grid() -> void:
 			var lo := Vector2(minf(a.x, b.x) - reach, minf(a.y, b.y) - reach)
 			var hi := Vector2(maxf(a.x, b.x) + reach, maxf(a.y, b.y) + reach)
 			_note_block(lo, hi, [a, b, reach])
-	for site_name in ZoneLayout.SITES:
-		var at: Vector2 = ZoneLayout.SITES[site_name]
-		var r: float = ZoneLayout.SITE_CLEARINGS.get(site_name, ZoneLayout.SITE_CLEARING)
-		_note_block(at - Vector2(r, r), at + Vector2(r, r), [at, r])
+	for place: Dictionary in ZoneLayout.PLACES:
+		for at: Vector2 in place["spawns"]:
+			_note_circle(at, ZoneLayout.HOME_CLEARING)
+	# Nothing grows through a ready-made asset.
+	for asset: Array in _assets():
+		_note_circle(asset[0], asset[1])
 	for extra in ZoneLayout.EXTRA_CLEARINGS:
-		var at: Vector2 = extra[0]
-		var r: float = extra[1]
+		_note_circle(extra[0], extra[1])
+
+
+# The ready-made assets of the zone beside this node: [where on the map, how far
+# it keeps its ground clear]. Read off their nodes, which are placed before
+# anything of theirs is built.
+func _assets() -> Array:
+	var out := []
+	for place in get_parent().find_children("*", "PlacedAsset", true, false):
+		var asset := place as PlacedAsset
+		out.append([asset.map_point(), ZoneAssets.clearing(asset.asset) * asset.global_basis.get_scale().x])
+	return out
+
+
+func _note_circle(at: Vector2, r: float) -> void:
+	if r > 0.0:
 		_note_block(at - Vector2(r, r), at + Vector2(r, r), [at, r])
-	# Nothing grows through a rock stood by hand.
-	for rock in ZoneLayout.ROCKS:
-		var at: Vector2 = rock["at"]
-		var r := SceneryModels.footprint_radius("crag", int(rock["variant"])) * float(rock.get("scale", 1.0))
-		_note_block(at - Vector2(r, r), at + Vector2(r, r), [at, r])
-	_grown_fields.clear()
-	for field in ZoneLayout.FIELDS:
-		_grown_fields.append((field["rect"] as Rect2).grow(6.0))
 
 
 func _note_block(lo: Vector2, hi: Vector2, entry: Array) -> void:
@@ -206,19 +207,14 @@ func _note_block(lo: Vector2, hi: Vector2, entry: Array) -> void:
 
 
 # Whether nothing of the flora grows at `p` (a map point): the town, the
-# mountains past the edge, the fields, the roads, the clearings and the rocks
-# stood by hand. The grass (zone_grass.gd) keeps to the same ground.
+# mountains past the edge, the roads, the clearings and the
+# ready-made assets. The grass (zone_grass.gd) keeps to the same ground.
 func is_blocked(p: Vector2) -> bool:
-	if p.length_squared() < ZoneLayout.TOWN_CLEARING * ZoneLayout.TOWN_CLEARING:
-		return true
 	if ZoneLayout.in_coldrun(p):
 		return true
 	# Nothing grows on the mountains: the wood and the plain stop at the edge.
 	if not ZoneLayout.inside(p):
 		return true
-	for rect in _grown_fields:
-		if rect.has_point(p):
-			return true
 	var entries = _block_grid.get(Vector2i(int(floor(p.x / BLOCK_CELL)), int(floor(p.y / BLOCK_CELL))))
 	if entries == null:
 		return false
@@ -237,14 +233,27 @@ func is_blocked(p: Vector2) -> bool:
 
 # --- Scattering ----------------------------------------------------------
 
+# A kind of ground as a region to scatter over: the squares round its grid
+# points inside the zone's edge ("cells", their middles).
+static func ground_region(kind: int) -> Dictionary:
+	var info: Dictionary = ZoneGround.KINDS[kind]
+	var cells := PackedVector2Array()
+	if float(info["per_hectare"]) > 0.0:
+		for p in ZoneGround.points_of(kind):
+			if ZoneLayout.inside(p):
+				cells.append(p)
+	return {"name": info["name"], "cells": cells, "per_hectare": info["per_hectare"], "clumping": info["clumping"], "kinds": info["grows"]}
+
+
 # Plants one region into `buckets`; returns how many things it planted. A
-# region is a rect, a circle, or (with "per_km") a strip along every road,
-# "offset" metres (a range) past each verge.
+# region is a rect, a circle, a kind of ground (`ground_region`), or (with
+# "per_km") a strip along every road, "offset" metres (a range) past each verge.
 func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, buckets: Dictionary) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(region["name"])
 	var is_rect := region.has("rect")
 	var along_roads := region.has("per_km")
+	var cells: PackedVector2Array = region.get("cells", PackedVector2Array())
 	var rect: Rect2 = region.get("rect", Rect2())
 	var center: Vector2 = region.get("center", Vector2.ZERO)
 	var radius: float = region.get("radius", 0.0)
@@ -260,6 +269,8 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		count = int(road_total / 1000.0 * float(region["per_km"]))
 	else:
 		var area := rect.get_area() if is_rect else PI * radius * radius
+		if region.has("cells"):
+			area = cells.size() * ZoneGround.CELL * ZoneGround.CELL
 		count = int(area / 10000.0 * float(region["per_hectare"]))
 	var clumping: float = region.get("clumping", 0.0)
 	# The kinds as a running total of their weights, to pick one by a throw.
@@ -275,6 +286,8 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		var p: Vector2
 		if along_roads:
 			p = _beside_road(rng.randf() * road_total, rng.randf() < 0.5, rng.randf(), region["offset"], road_lengths)
+		elif region.has("cells"):
+			p = cells[rng.randi_range(0, cells.size() - 1)] + Vector2(rng.randf() - 0.5, rng.randf() - 0.5) * ZoneGround.CELL
 		elif is_rect:
 			p = rect.position + Vector2(rng.randf() * rect.size.x, rng.randf() * rect.size.y)
 		else:
@@ -330,34 +343,6 @@ func _scatter(region: Dictionary, terrain: TerrainMesh, clump: FastNoiseLite, bu
 		bucket["tint"].append(Color(tint + warm, tint, tint - warm))
 		planted += 1
 	return planted
-
-
-# The rocks stood by hand (ZoneLayout.ROCKS): each a crag variant at a map
-# point, with its turn (a map yaw, degrees) and its size. They go into the same
-# batches as everything scattered, so the obstacle bake and the tools read them
-# the same way.
-func _stand_rocks(terrain: TerrainMesh, buckets: Dictionary) -> int:
-	var info: Dictionary = KINDS["crag"]
-	var stood := 0
-	for rock in ZoneLayout.ROCKS:
-		var w := ZoneLayout.to_world_xz(rock["at"])
-		var s: float = rock.get("scale", 1.0)
-		var basis := Basis(Vector3.UP, ZoneLayout.yaw_to_world(deg_to_rad(float(rock.get("yaw", 0.0))))).scaled(Vector3(s, s, s))
-		var ground := terrain.height_at(w.x, w.y) - float(info["sink"]) * s - float(rock.get("sink", 0.0))
-		var cell := Vector2i(int(floor(w.x / CELL)), int(floor(w.y / CELL)))
-		var key := "%d,%d,crag" % [cell.x, cell.y]
-		if not buckets.has(key):
-			buckets[key] = {"cell": cell, "kind": "crag", "variants": {}}
-		var by_variant: Dictionary = buckets[key]["variants"]
-		var variant: int = rock["variant"]
-		if not by_variant.has(variant):
-			by_variant[variant] = {"xf": [], "tint": PackedColorArray()}
-		# A steady tint from where it stands, so two crags side by side differ.
-		var tint := CRAG_TINT.x + float(posmod(spot_hash(w), 1000)) / 1000.0 * (CRAG_TINT.y - CRAG_TINT.x)
-		by_variant[variant]["xf"].append(Transform3D(basis, Vector3(w.x, ground, w.y)))
-		by_variant[variant]["tint"].append(Color(tint + 0.01, tint, tint - 0.015))
-		stood += 1
-	return stood
 
 
 # The trees of Coldrun's gardens (ZoneTown.manifest()'s "trees", which

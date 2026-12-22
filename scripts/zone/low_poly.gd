@@ -262,10 +262,17 @@ func stand_in_end() -> void:
 # The solids a big model brings with it (data/piece_solids.gd), at `xf`.
 func add_solids(piece: String, xf: Transform3D) -> void:
 	for corners: Array in PieceSolids.SOLIDS[piece]:
-		_begin_volume()
+		var at := PackedVector3Array()
 		for i in range(0, corners.size(), 3):
-			_capture.append(xf * Vector3(corners[i], corners[i + 1], corners[i + 2]))
-		_end_volume(SLAB_SIGHT)
+			at.append(xf * Vector3(corners[i], corners[i + 1], corners[i + 2]))
+		add_solid(at)
+
+
+# One solid by its corners, already where it stands.
+func add_solid(corners: PackedVector3Array) -> void:
+	_begin_volume()
+	_capture = corners
+	_end_volume(SLAB_SIGHT)
 
 
 # Every piece standing in (see `_models`).

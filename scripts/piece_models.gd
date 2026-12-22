@@ -20,7 +20,9 @@ const ROCK := "rock"
 const WEB := "_web"
 const ROCK_DIR := "res://assets/textures/scenery"
 # Pictures whose models carry their own shade and moss in their vertex colours.
-const SHADED := [ROCK, "dens", "mound", "copse", "copse_web"]
+const SHADED := [ROCK, "dens", "mound", "copse", "copse_web", "old_stone", "stone_night_tile", "stone_bone_tile", "stone_dark_tile",
+	"stone_moss_tile", "boards_tarred", "boards_grey", "oak_strakes", "old_gilt", "paint_compact", "iron", "hemp",
+	"flood_schist", "raft_granite", "ledge_sward"]
 # Pieces close together are drawn in one go: one batch per model and square of
 # this side (metres).
 const BATCH := 60.0
@@ -36,11 +38,16 @@ const RANGES := {
 	"mound_heart": 2600.0, "swelling_": 900.0, "plague_": 900.0, "dead_tree_sick": 1600.0, "seep_": 260.0, "burrow": 1100.0,
 	"web_": 500.0, "cocoon_": 600.0, "egg_sacs_": 400.0,
 	"rat_warrens": 900.0, "wolf_rocks": 1600.0, "bat_cave": 2600.0, "sable_crag": 3200.0, "rotfang_": 2200.0,
-	 "wagon_wreck": 700.0, "litter_": 90.0,
+	 "wagon_wreck": 700.0, "wraith_gate": 0.0, "gate_shard": 1600.0, "ossuary_spine": 0.0, "rib_": 0.0, "barrow_mouth": 0.0,
+	"crypt_": 1600.0, "apse_pair": 1600.0, "sarcophagus": 500.0, "fallen_column": 700.0, "pass_stone_": 2600.0, "brazier_": 900.0,
+	"waystone_": 400.0, "sun_marker": 900.0, "eye_bow": 1600.0, "split_stern": 1600.0, "lost_spar": 1100.0, "port_rail": 700.0, "whale_": 900.0,
+	 "litter_": 90.0, "split_tor": 0.0, "lancet": 0.0, "drift_block": 1800.0, "keel": 0.0,
 }
 # A piece with a plain "far" mesh beside its "near" one changes to it here.
 const FAR_FROM := 110.0
 const FAR_FADE := 10.0
+# The great rocks change further off, being seen larger: by the start of the name.
+const FAR_FROMS := {"split_tor": 420.0, "lancet": 420.0, "drift_block": 240.0, "keel": 700.0}
 
 static var _meshes: Dictionary = {}
 static var _materials: Dictionary = {}
@@ -132,10 +139,18 @@ static func glass() -> StandardMaterial3D:
 
 
 static func range_of(piece: String) -> float:
-	for start: String in RANGES:
+	return _by_start(RANGES, piece, RANGE)
+
+
+static func far_from(piece: String) -> float:
+	return _by_start(FAR_FROMS, piece, FAR_FROM)
+
+
+static func _by_start(table: Dictionary, piece: String, otherwise: float) -> float:
+	for start: String in table:
 		if piece.begins_with(start):
-			return RANGES[start]
-	return RANGE
+			return table[start]
+	return otherwise
 
 
 # Draws every [piece, transform] of `placed` under `parent`.
@@ -159,19 +174,26 @@ static func draw(parent: Node3D, placed: Array) -> void:
 		var far := far_mesh(key[0])
 		var node := _batch(m, all, middle)
 		node.name = "Pieces_%s_%d_%d" % key
-		node.visibility_range_end = range_of(key[0]) if far == null else FAR_FROM
+		node.visibility_range_end = range_of(key[0]) if far == null else far_from(key[0])
 		parent.add_child(node)
 		if far != null:
 			node.visibility_range_end_margin = FAR_FADE
 			var beyond := _batch(far, all, middle)
 			beyond.name = "Far_%s_%d_%d" % key
-			beyond.visibility_range_begin = FAR_FROM
+			beyond.visibility_range_begin = far_from(key[0])
 			beyond.visibility_range_begin_margin = FAR_FADE
 			beyond.visibility_range_end = range_of(key[0])
 			parent.add_child(beyond)
 
 
-static func _batch(m: Mesh, all: Array, middle: Vector3) -> MultiMeshInstance3D:
+# One piece is a plain mesh, which the renderer draws together with every other
+# of its mesh wherever it stands; several close together are one MultiMesh.
+static func _batch(m: Mesh, all: Array, middle: Vector3) -> GeometryInstance3D:
+	if all.size() == 1:
+		var single := MeshInstance3D.new()
+		single.mesh = m
+		single.transform = all[0]
+		return single
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = m

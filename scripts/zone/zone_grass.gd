@@ -8,8 +8,8 @@ extends Node3D
 # grown again comes back as it was. The grass never touches ZoneFlora's dice,
 # so no tree moves for it.
 #
-# Where it grows and how thick is data/zone_layout.gd's (GRASS_PER_M2,
-# GRASS_PATCHES); it keeps off the ground the flora keeps off
+# How thick it grows is data/zone_layout.gd's (GRASS_PER_M2) and what each kind
+# of ground keeps of that ZoneGround's; it keeps off the ground the flora keeps off
 # (ZoneFlora.is_blocked). Drawn only: grass blocks nothing, hides no body worth
 # hiding, and is not in the obstacle data. Nothing grows while there is no
 # camera (headless tools call grow_cell themselves).
@@ -50,8 +50,6 @@ const WOOD_SHADE := 0.62
 # How dry the ground must be before straw grows on it, and to grow nothing else.
 const STRAW_FROM := 0.15
 const STRAW_FULL := 0.85
-# The ground patches that are a wood's floor (ZoneLayout.GROUND_PATCHES).
-const WOODS := ["the Greywood", "the Spider Copse"]
 # Flowers come in drifts: where this noise (metres a wave) runs over FLOWER_FROM.
 const FLOWER_WAVE := 26.0
 const FLOWER_FROM := 0.60
@@ -66,10 +64,6 @@ const TINT_TOP := 110.0
 const HIGH_SHARE := 0.5
 const ROCK_FROM := 0.80
 const ROCK_FULL := 0.60
-# A camp's worn ground (ZoneLayout.SITE_GROUND) keeps this much grass, fading
-# in over this share of its radius.
-const WORN_SHARE := 0.08
-const WORN_FEATHER := 0.3
 
 @export var terrain_path := NodePath("../TerrainMesh")
 @export var flora_path := NodePath("../Flora")
@@ -164,15 +158,15 @@ func grow_cell(cell: Vector2i) -> Node3D:
 	return _hang(job)
 
 
-# The start of a square's work: its dice, the patches that reach it, how many
-# throws are left, and what has grown so far ("plants": a plant, "model:variant",
+# The start of a square's work: its dice, how many throws are left, and what has
+# grown so far ("plants": a plant, "model:variant",
 # to its MultiMesh buffer; "tufts").
 func _begin(cell: Vector2i) -> Dictionary:
 	_make_noises()
 	var mid := _middle(cell)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("grass %d,%d" % [cell.x, cell.y])
-	return {"cell": cell, "rng": rng, "patches": _patches_near(mid),
+	return {"cell": cell, "rng": rng,
 		"origin": Vector3(mid.x, _terrain.height_at(mid.x, mid.y), mid.y),
 		"left": int(CELL * CELL * ZoneLayout.GRASS_PER_M2),
 		"plants": {}, "tufts": PackedVector3Array()}
@@ -182,7 +176,6 @@ func _begin(cell: Vector2i) -> Dictionary:
 func _work(job: Dictionary, throws: int) -> bool:
 	var cell: Vector2i = job["cell"]
 	var rng: RandomNumberGenerator = job["rng"]
-	var patches: Array = job["patches"]
 	var origin: Vector3 = job["origin"]
 	var by_plant: Dictionary = job["plants"]
 	var tufts: PackedVector3Array = job["tufts"]
@@ -198,12 +191,12 @@ func _work(job: Dictionary, throws: int) -> bool:
 		var s := rng.randf_range(SCALE.x, SCALE.y)
 		var tint := rng.randf_range(0.82, 1.1)
 		var p := ZoneLayout.to_map_xz(w)
-		var share := _share(p, patches)
+		var share := ZoneGround.grass_at(p)
 		# Thick in the middle of a drift, thin and low at its edge, none
 		# between drifts.
 		var drift := _drift(w)
 		share.x *= drift
-		# The patch and the drift alone already say no: skip reading the ground.
+		# The kind of ground and the drift alone already say no: skip reading the ground.
 		if keep >= share.x:
 			continue
 		s *= lerpf(0.6, 1.08, drift)
@@ -219,7 +212,7 @@ func _work(job: Dictionary, throws: int) -> bool:
 			continue
 		share.y = maxf(share.y, high)
 		var y := ground - SINK * s
-		var wood := _in_wood(p)
+		var wood := ZoneGround.in_wood(p)
 		var plant := _pick(pick, w, share.y, wood)
 		if not by_plant.has(plant):
 			by_plant[plant] = PackedFloat32Array()
@@ -308,61 +301,3 @@ static func _drift(w: Vector2) -> float:
 	# The noise is symmetric about 0 and mostly within 0.45 of it.
 	var n := _thickness.get_noise_2d(w.x, w.y) / 0.9 + 0.5
 	return smoothstep(1.0 - ZoneLayout.GRASS_DRIFT, 1.0 - ZoneLayout.GRASS_DRIFT + 0.22, n)
-
-
-static func _in_wood(p: Vector2) -> bool:
-	for patch in ZoneLayout.GROUND_PATCHES:
-		if patch["name"] not in WOODS:
-			continue
-		if patch.has("rect") and (patch["rect"] as Rect2).has_point(p):
-			return true
-		if patch.has("center") and p.distance_to(patch["center"]) < float(patch["radius"]):
-			return true
-	return false
-
-
-# The grass patches that may reach a square whose middle is `mid` (world x, z),
-# and the camps' worn ground: each as [the patch (a rect, or a center and a
-# radius), its share, whether it is dry, its feather].
-func _patches_near(mid: Vector2) -> Array:
-	var p := ZoneLayout.to_map_xz(mid)
-	var reach := CELL * 0.75
-	var out: Array = []
-	for patch in ZoneLayout.GROUND_PATCHES:
-		var rule = ZoneLayout.GRASS_PATCHES.get(patch["name"])
-		if rule == null:
-			continue
-		var feather: float = patch["feather"]
-		if patch.has("rect"):
-			if not (patch["rect"] as Rect2).grow(reach).has_point(p):
-				continue
-		elif p.distance_to(patch["center"]) > float(patch["radius"]) + reach:
-			continue
-		out.append([patch, float(rule[0]), bool(rule[1]), feather])
-	for site_name in ZoneLayout.SITE_GROUND:
-		var at: Vector2 = ZoneLayout.SITES[site_name]
-		var radius: float = ZoneLayout.SITE_GROUND[site_name][0]
-		if p.distance_to(at) <= radius + reach:
-			out.append([{"center": at, "radius": radius}, WORN_SHARE, false, radius * WORN_FEATHER])
-	return out
-
-
-# How much grass a map point keeps (x, 0 to 1) and how dry it is (y).
-static func _share(p: Vector2, patches: Array) -> Vector2:
-	var share := 1.0
-	var dry := 0.0
-	for entry in patches:
-		var patch: Dictionary = entry[0]
-		var inside: float
-		if patch.has("rect"):
-			var r: Rect2 = patch["rect"]
-			inside = minf(minf(p.x - r.position.x, r.end.x - p.x), minf(p.y - r.position.y, r.end.y - p.y))
-		else:
-			inside = float(patch["radius"]) - p.distance_to(patch["center"])
-		if inside <= 0.0:
-			continue
-		var w := clampf(inside / maxf(entry[3], 0.001), 0.0, 1.0)
-		share = lerpf(share, entry[1], w)
-		if entry[2]:
-			dry = maxf(dry, w)
-	return Vector2(share, dry)

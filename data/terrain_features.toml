@@ -1,463 +1,28 @@
-# The starting zone's relief as data: the 4 km plate of the composition
-# sketches (docs/design/starting_area_comp_sketches.html, 2026-11-13).
-# tools/author_terrain.gd composes these into the TerrainMesh's heights in
-# scenes/world.tscn, reports the slope under every camp spawn and NPC and who
-# can walk where, and paints the ground texture from data/zone_layout.gd;
-# tools/export_terrain.gd then writes the server's terrain.toml from the scene.
-# Coordinates are map points, x east and z north, metres (in the world north
-# is -Z: ZoneLayout.to_world); heights are above the floor at y = 0, and
-# nothing is composed below it.
+# What the zone's ground is composed of (tools/author_terrain.gd writes the
+# TerrainMesh's heights in scenes/world.tscn from it, after a report;
+# tools/export_terrain.gd then writes the server's terrain.toml from the scene).
+# Coordinates are map points, x east and z north, metres (in the world north is
+# -Z: ZoneLayout.to_world).
 #
-# Composition, at every grid vertex, in this order:
-#   1. start at 0;
-#   2. every hill adds its height times a smoothstep of how far inside it the
-#      vertex is (full height inside flat_radius; a negative height digs);
-#   3. every ring adds its height along a circle (a rim round a hollow, since
-#      nothing digs below the floor);
-#   4. every ridge adds a flat-topped wall: its height inside, falling to 0
-#      over face_width at its edge, with a crown and some crest noise on top;
-#   5. every scarp adds a tilted block with a cliff along one edge, and every
-#      butte a flat-topped rock with faces all round (and a causeway up it);
-#   6. every plateau raises the vertex to its top inside its rect, and along a
-#      ramp outside an edge;
-#   7. every cut lowers the vertex to its floor, its walls rising at
-#      wall_slope outside its half width;
-#   8. every noise adds rolling ground on top of all that, masked away from
-#      the town (and, for the foothills, towards the plate's edge), its
-#      height varied across the map by its own broad noise;
-#   9. every lake sets its bed and its level shore outright (water is level,
-#      so it is set after the rolling ground), leaving high ground over it;
-#  10. the mountains rise outside the walkable edge (see [[mountains]]);
-#  11. the result is floored at 0 and rounded to 0.0001 m.
+# The ground inside the zone's edge is a file, one height for every grid
+# vertex: the valley the art agent designed (docs/design/valley.md), brought in
+# by tools/import_valley.py. The mountains round it are made here.
 #
 # A slope steeper than 55 degrees is no floor (a body slides off it) and one
 # steeper than 60 is a face (the server refuses a step up it). At 10 m cells a
-# face is a rise of more than 17.4 m from one grid row to the next, which is
-# why the ridge's faces are as wide and as high as they are.
+# face is a rise of more than 17.4 m from one grid row to the next.
 
 grid_size = 400         # 400 x 400 cells of 10 m: the 4 km plate
 cell_size = 10.0
-# The town and its walls stand on level ground at town_level out to this far
-# from the origin (the town's rise below lifts it, so the Coldrun runs by it
-# lower down; nothing is dug below the floor at 0).
-town_flat_radius = 90.0
-town_level = 10.0
-
-# --- The town's rise ------------------------------------------------------------
-
-# The town stands on a low rise, town_level over sea level, so the Coldrun can
-# run past its west wall lower down and into the Town Mere south-west of it
-# (the town was the lowest ground in the zone, at the floor, where nothing can
-# be dug lower; 2026-12-14). Level out to flat_radius, easing to nothing by
-# radius.
-[[hill]]
-name = "the town's rise"
-center = [0.0, 0.0]
-radius = 450.0
-flat_radius = 100.0
-height = 10.0
-
-# --- The western hills ------------------------------------------------------
-
-# The broad massif the Sunken Barrow is dug into; the Ossuary stands on its
-# crest. About 13 degrees at its steepest.
-[[hill]]
-name = "the western hills"
-center = [-1550.0, 0.0]
-radius = 700.0
-height = 110.0
-
-[[hill]]
-name = "the Ossuary crest"
-center = [-1760.0, 100.0]
-radius = 260.0
-height = 28.0
-
-# The pit "dug to hold something": 45 m deep with a floor 180 m across, its
-# walls about 32 to 40 degrees (floors), so the barrow's dead climb out after
-# a player. The zombies stand at its middle, the Undying at its west end.
-[[hill]]
-name = "the Sunken Barrow"
-center = [-1480.0, -60.0]
-radius = 200.0
-flat_radius = 90.0
-height = -45.0
-
-# --- North of the town --------------------------------------------------------
-
-# The bandits' lookout. Its radius keeps it clear of the ridge's foot (z = 790):
-# the knoll that met the old ridge lifted its face into a slope people climbed.
-[[hill]]
-name = "the bandit knoll"
-center = [-600.0, 640.0]
-radius = 140.0
-height = 22.0
-
-# Bat Hollow: a hollow on the plain needs ground round it to be lower than, so
-# it is a ring 9 m high with the plain's own level inside it.
-[[ring]]
-name = "Bat Hollow's rim"
-center = [-130.0, 540.0]
-radius = 75.0
-width = 45.0
-height = 9.0
-
-# The Greywood ridge: a wall 62 m high and 220 m through, 2.6 km long, between
-# the town's side and the wood's. Its line z = 900 is a grid row and its faces
-# are 30 m wide, so each face is three rows of 20.7 m: 64 degrees. Nobody
-# stands on its crest.
-[[ridge]]
-name = "the Greywood ridge"
-from = [-1300.0, 900.0]
-to = [1300.0, 900.0]
-half_width = 110.0
-face_width = 30.0
-height = 62.0
-crown = 8.0
-crest_noise = 14.0
-
-# The Broken Crypt's bowl in the wood: a ring 18 m high round the crypt.
-[[ring]]
-name = "the crypt's bowl"
-center = [20.0, 1250.0]
-radius = 150.0
-width = 70.0
-height = 18.0
-
-# The wood's floor climbs north towards the mountains.
-[[hill]]
-name = "the Greywood rise"
-center = [0.0, 2100.0]
-radius = 900.0
-height = 70.0
-
-[[hill]]
-name = "the western wood's rise"
-center = [-1150.0, 1700.0]
-radius = 500.0
-height = 40.0
-
-[[hill]]
-name = "the eastern wood's rise"
-center = [1200.0, 1600.0]
-radius = 450.0
-height = 35.0
-
-# --- East, south --------------------------------------------------------------
-
-[[hill]]
-name = "the spiders' rise"
-center = [1130.0, 40.0]
-radius = 240.0
-height = 20.0
-
-[[hill]]
-name = "the festering mound"
-center = [640.0, -620.0]
-radius = 130.0
-height = 10.0
-
-[[hill]]
-name = "the old rocks"
-center = [40.0, -780.0]
-radius = 180.0
-height = 25.0
-
-# The gnolls' high ground: a shelf 30 m up with a top 260 m across.
-[[hill]]
-name = "the war camp's shelf"
-center = [20.0, -1520.0]
-radius = 310.0
-flat_radius = 130.0
-height = 30.0
-
-# --- The north-east meadows: broken ground (the sample of 2026-12-01) -----------
-
-# Cliffs, a lookout and water in the open country between the Shallow Graves,
-# the Spider Copse and the ridge. A cliff made of ground needs a rise of more
-# than 17.4 m from one grid row to the next, so nothing here is lower than
-# about 18 m where it is meant to stop a walker; lower rock is scenery
-# (data/zone_layout.gd).
-
-# The Long Scar: a block of the meadow tilted up along its south edge, the
-# cliff facing south over the tarn, 21 to 31 m high along its length, the high
-# ground falling away north towards the ridge (about 9 degrees). Its two ends
-# fade into banks, the ways up and round.
-[[scarp]]
-name = "the Long Scar"
-from = [640.0, 548.0]
-to = [1100.0, 572.0]
-height = 26.0
-vary = 0.2
-back = 170.0
-taper = 100.0
-bend = 16.0
-
-# Watch Rock: a butte 22 m high with a top 60 m across, faces all round and one
-# causeway up its north-east side (about 20 degrees): a lookout over the east
-# road and the meadows.
-[[butte]]
-name = "Watch Rock"
-center = [600.0, 330.0]
-radius = 30.0
-height = 22.0
-wobble = 0.18
-ramp_bearing = 40.0
-ramp_length = 60.0
-ramp_width = 30.0
-
-# --- Broken ground across the rest of the zone (2026-12-01) ---------------------
-
-# The same pieces carried across the map: cliffs of 18 to 30 m and flat-topped
-# rocks, none within 450 m of the town (a level 1 dies of a fall from about
-# 16 m) and none on a camp's own ground. Large rocks stand along their feet and
-# in the open country between (data/zone_layout.gd ROCKS).
-
-# The Giant's Steps: two tilted blocks one behind the other in the north-west
-# meadows, their cliffs facing south-west over the barrow track. The lower is
-# 18 to 24 m, the upper 20 to 26 m; each tread falls back to the meadow before
-# the next riser, and the ends of both fade into banks.
-[[scarp]]
-name = "the Giant's Steps, the lower"
-from = [-1180.0, 600.0]
-to = [-900.0, 420.0]
-height = 21.0
-vary = 0.12
-back = 110.0
-taper = 70.0
-bend = 10.0
-
-[[scarp]]
-name = "the Giant's Steps, the upper"
-from = [-1131.0, 676.0]
-to = [-851.0, 496.0]
-height = 23.0
-vary = 0.13
-back = 150.0
-taper = 80.0
-bend = 12.0
-
-# The Anvil: a mesa in the south-west, 25 m high with a top about 100 m across
-# and one causeway up its south-west side (about 18 degrees), out of sight of
-# the town's side.
-[[butte]]
-name = "the Anvil"
-center = [-830.0, -520.0]
-radius = 50.0
-height = 25.0
-wobble = 0.2
-ramp_bearing = 205.0
-ramp_length = 78.0
-ramp_width = 30.0
-
-# The Barrow Scar: a bench on the western hills' flank south of the bone
-# fields, its cliff facing east over the plain, 20 to 28 m. The hill goes on
-# climbing behind it.
-[[scarp]]
-name = "the Barrow Scar"
-from = [-1205.0, -650.0]
-to = [-1170.0, -330.0]
-height = 24.0
-vary = 0.16
-back = 150.0
-taper = 80.0
-bend = 14.0
-
-# The Sour Shelf: high ground under the southern mountains, its cliff facing
-# north towards the Festering Mound, 18 to 24 m.
-[[scarp]]
-name = "the Sour Shelf"
-from = [760.0, -840.0]
-to = [330.0, -885.0]
-height = 21.0
-vary = 0.14
-back = 110.0
-taper = 90.0
-bend = 14.0
-
-# The Greywood Stair: a step in the western wood's floor, its cliff facing
-# south-east through the trees, 19 to 27 m.
-[[scarp]]
-name = "the Greywood Stair"
-from = [-1090.0, 1215.0]
-to = [-690.0, 1330.0]
-height = 23.0
-vary = 0.16
-back = 130.0
-taper = 90.0
-bend = 14.0
-
-# The Crow's Stack: a rock in the eastern wood standing over the pines, 28 m
-# high with a top about 80 m across and a causeway up its north side: the one
-# place to see across the Greywood from.
-[[butte]]
-name = "the Crow's Stack"
-center = [800.0, 1270.0]
-radius = 40.0
-height = 28.0
-wobble = 0.2
-ramp_bearing = 15.0
-ramp_length = 84.0
-ramp_width = 30.0
-
-# --- The rolling ground ---------------------------------------------------------
-
-# Nothing in four kilometres is level except the town: rolling ground
-# everywhere, laid over every other feature (the plateau and the pass ride on
-# it, so the cliff and the pass keep their shapes), in three sizes the user
-# chose on 2026-11-16: swells about 12 m high, rolls about 25 m and broad rises
-# about 35 m, so a crest usually hides what is past it (sight lines of one or
-# two swells, about the 120 to 240 m the server draws players and mobs at).
-# Each layer's height varies across the map by its own broad noise, from
-# (1 - vary) to (1 + vary) times its amplitude, so one stretch is meadow and
-# the next is hill country. The noise uses about half of its 0 to 1 range in
-# practice, so a layer's typical crest-to-trough is about its amplitude times
-# the variation there. calm_radius to full_radius is the fade from the town's
-# flat ground (calm_radius past town_flat_radius, so no triangle that reaches
-# into the town has a raised corner).
-[[noise]]
-name = "the swells"
-seed = 11
-wavelength = 280.0
-octaves = 3
-amplitude = 12.0
-vary = 0.5
-vary_seed = 111
-vary_wavelength = 1100.0
-calm_radius = 170.0
-full_radius = 420.0
-
-[[noise]]
-name = "the rolls"
-seed = 23
-wavelength = 650.0
-amplitude = 25.0
-vary = 0.5
-vary_seed = 123
-vary_wavelength = 1700.0
-calm_radius = 250.0
-full_radius = 700.0
-
-[[noise]]
-name = "the broad rises"
-seed = 29
-wavelength = 1300.0
-amplitude = 35.0
-vary = 0.4
-vary_seed = 129
-vary_wavelength = 2500.0
-calm_radius = 320.0
-full_radius = 900.0
-
-# Rolling ground towards the plate's sides, so the far ends of the arms climb
-# to the mountains' feet. edge_from to edge_to is the fade in, measured as the
-# larger of |x| and |z|.
-[[noise]]
-name = "the foothills"
-seed = 37
-wavelength = 300.0
-amplitude = 42.0
-edge_from = 1520.0
-edge_to = 1930.0
-
-# --- The Wraith Gate ------------------------------------------------------------
-
-# The plateau: 60 m up, its west edge the one real cliff (60 m over one cell;
-# a fall from its lip kills), the north and south edges 120 m ramps (27
-# degrees), its east side running into the mountains.
-[[plateau]]
-name = "the Wraith Gate plateau"
-rect = [1450.0, -450.0, 2000.0, 350.0]
-height = 60.0
-ramps = { west = 0.0, south = 120.0, north = 120.0, east = 0.0 }
-
-# --- The pass ---------------------------------------------------------------------
-
-# The way north through the ridge: a floor 60 m wide between walls that rise
-# at 72 degrees. The cut is made before the rolling ground is laid on, with
-# its floor at the plain's level (0), and runs from the plain south of the
-# ridge (z = 770) to the ridge's north foot (z = 1010), so its rounded ends lie
-# on level base ground: the floor then follows the rolling ground and meets
-# the road at each mouth without a step. (Run 20 m further north, its end
-# reached into the crypt's bowl rim and cut a bank there; at floor 6 the floor
-# dropped off the ridge's north foot; the server's compiled-terrain test walks
-# the line through the pass and fails on a step.)
-[[cut]]
-name = "the pass"
-from = [0.0, 770.0]
-to = [0.0, 1010.0]
-half_width = 30.0
-floor = 0.0
-wall_slope = 3.0
-
-# --- Water ---------------------------------------------------------------------------
-
-# Scar Tarn: a lake under the Long Scar, its water level at 19 m (29 until
-# 2026-12-14, lowered so Coldrun Mere drains into it), six metres
-# deep over a bed 80 m across, the shore about 150 m across. Set last, after
-# the rolling ground, so the shore is level; ground more than keep_above over
-# the shore is left alone, so the Scar's cliff runs down into the water. The
-# client draws the water from data/zone_layout.gd WATERS, which repeats the
-# centre, the level and the radius.
-[[lake]]
-name = "Scar Tarn"
-center = [890.0, 478.0]
-level = 19.0
-depth = 6.0
-bed_radius = 40.0
-radius = 75.0
-blend = 50.0
-wobble = 0.2
-keep_above = 12.0
-
-# Coldrun Mere, in the low ground at the ridge's foot north-east of Scar Tarn,
-# where the Eastrun ends; the Merebeck drains it round the Long Scar's east end
-# into Scar Tarn.
-[[lake]]
-name = "Coldrun Mere"
-center = [1160.0, 732.0]
-level = 22.5
-depth = 4.0
-bed_radius = 16.0
-radius = 32.0
-blend = 30.0
-wobble = 0.15
-keep_above = 8.0
-
-# The Meeting Pool, north-west of the town: the Coldrun comes down to it from
-# the pass and the Tarnrun from Scar Tarn; the Lower Coldrun leaves it.
-[[lake]]
-name = "the Meeting Pool"
-center = [-60.0, 350.0]
-level = 6.0
-depth = 3.0
-bed_radius = 15.0
-radius = 30.0
-blend = 25.0
-wobble = 0.15
-keep_above = 8.0
-
-# The Town Mere, south-west of the town below its rise, where the Lower Coldrun
-# ends: its bed on the floor.
-[[lake]]
-name = "the Town Mere"
-center = [-110.0, -275.0]
-level = 4.0
-depth = 4.0
-bed_radius = 22.0
-radius = 45.0
-blend = 30.0
-wobble = 0.15
-keep_above = 8.0
+ground_file = "res://data/valley/ground.f32"
 
 # --- Coldrun, the harbour town under the Anvil ------------------------------------
 #
 # The town stands on three terraces stepping down the slope under the Anvil to
 # the quay (docs/design/harbour_town_plan.md), with a basin dredged in front of
-# the quay. A [[terrace]] sets the ground outright to its level inside its rect
-# ([x0, z0, x1, z1], map coordinates, edges included) and eases it back into
-# the ground round it over `blend` metres (tools/author_terrain.gd
-# terrace_height). The rects meet along grid rows, so each step between two
+# the quay. A [[terrace]] is a rect ([x0, z0, x1, z1], map coordinates, edges
+# included) the ground file holds at one level; tools/author_terrain.gd's report
+# fails when it does not. The rects meet along grid rows, so each step between two
 # terraces is one row of triangles (a bank the town covers with a retaining
 # wall: tools/blender/build_coldrun.py); their levels are the town's levels
 # there, LOCKSTEP by hand with build_coldrun.py (QUAY_Z, MARKET_Z, UPPER_Z,
@@ -466,19 +31,16 @@ keep_above = 8.0
 name = "the waterfront"
 rect = [-912.0, -800.0, -728.0, -760.0]
 level = 2.5
-blend = 25.0
 
 [[terrace]]
 name = "the market"
 rect = [-912.0, -750.0, -728.0, -710.0]
 level = 8.0
-blend = 25.0
 
 [[terrace]]
 name = "the upper town"
 rect = [-912.0, -700.0, -728.0, -650.0]
 level = 15.0
-blend = 30.0
 
 # The shipyard's hard outside the Shore Gate: a shelf of beach raised out of
 # the sea for the shed and the timber stacks (build_coldrun.py
@@ -487,181 +49,56 @@ blend = 30.0
 name = "the shipyard hard"
 rect = [-972.0, -792.0, -932.0, -776.0]
 level = 0.8
-blend = 10.0
 
 [[terrace]]
 name = "the harbour basin"
 rect = [-900.0, -878.0, -745.0, -810.0]
 level = -4.0
-blend = 20.0
 
 # --- The sea ----------------------------------------------------------------------
 
 # A sea (docs/design/coast_and_ocean.md) is still water over an outline instead
-# of a circle. "bay" is the ground the author shapes as the sea's (flat, x then
-# z of each corner, map coordinates): inside it the ground is the beach and the
-# bed, by its distance from the nearest basin land along the profile
-# ("profile_d" metres from the land, "profile_h" the height there, eased
-# between; the waterline wobbled by shore_wobble over shore_wavelength); past
-# bed_from metres the bed carries bed_noise of noise; inside the open sea
-# (data/zone_layout.gd SEAS "open_sea") it falls open_drop metres deeper over
-# open_run. The land within coast_run metres of the bay is eased down to the
-# dune height at the shore, its scarps and buttes keeping their whole height.
-# The bay counts as inside the walkable edge: the mountains rise from it where
-# the basin does not meet it, the headlands' faces into the water. The water
-# itself is data/zone_layout.gd SEAS (its outline is this bay grown 45 m out)
-# and the server's data/waters.toml.
+# of a circle. "bay" is the ground that is the sea's own (flat, x then z of each
+# corner, map coordinates): the beach and the bed, held by the ground file. It
+# counts as inside the walkable edge: the mountains rise from it where the land
+# does not meet it, the headlands' faces into the water. The bed is no deeper
+# than max_depth short of the open sea. The water itself is data/zone_layout.gd
+# SEAS (its outline is this bay grown 45 m out) and the server's
+# data/waters.toml.
 
-# The Sundered Bay, in the zone's south-west corner where the mountains stood:
-# a beach along the basin's southern edge, the headlands by the war camp's vale
-# and under the barrow hills, the bay floor about 15 m down, the open sea
-# falling to about 35 m toward the plate's south and west edges.
+# The Sundered Bay, in the zone's south-west corner: a beach along the land's
+# southern edge, the headlands either side, the bay floor about 15 m down, the
+# open sea falling to about 35 m toward the plate's south and west edges.
 [[sea]]
 name = "the Sundered Bay"
 bay = [-540.0, -975.0, -728.0, -818.0, -740.0, -805.0, -790.0, -790.0, -1120.0, -700.0, -1320.0, -718.0, -1500.0, -730.0, -1690.0, -625.0, -1760.0, -760.0, -1790.0, -1000.0, -1810.0, -1250.0, -1830.0, -1500.0, -1880.0, -1600.0, -2200.0, -1650.0, -2200.0, -2200.0, -700.0, -2200.0, -720.0, -1900.0, -700.0, -1600.0, -690.0, -1300.0, -660.0, -1100.0]
-profile_d = [10.0, 32.0, 55.0, 100.0, 380.0]
-profile_h = [1.2, 0.0, -1.6, -4.5, -15.0]
-shore_wobble = 18.0
-shore_wavelength = 170.0
-bed_from = 100.0
-bed_noise = 2.0
-bed_wavelength = 110.0
-open_drop = 20.0
-open_run = 300.0
 max_depth = 20.0
-coast_run = 250.0
-dune = 1.2
-
-# --- Rivers ------------------------------------------------------------------------
-#
-# A river (docs/design/rivers_and_currents.md) runs along a line of points from
-# its source down: "points" is flat (x then z of each, map coordinates),
-# "levels" the surface at each point (never rising), "speeds" the current
-# mid-stream there (m/s, 1.3 at most), "depths" the bed under the surface there
-# (under 1.3 is a ford, waded; at the foot of a steep reach 2 or more, a pool
-# that catches a fall). The author cuts the channel through the ground across
-# its width (the bed over the middle half, rising to the bank, `freeboard`
-# over the level, at the edge) and blends the bank back into the ground over
-# `blend`. It ends in still water at that water's level. The client draws and
-# predicts it from data/zone_layout.gd RIVERS; the server carries swimmers by
-# data/waters.toml; tools/check_water_lockstep.gd holds the three together.
-
-# The Eastrun: from a spring at the eastern range's foot, across the meadow
-# and through a rise, down a short chute to Coldrun Mere. A ford in the middle
-# lets walkers (and wandering animals) cross: the mere's north shore meets the
-# ridge's foot, so without it the ground east of the river would be cut off.
-[[river]]
-name = "the Eastrun"
-width = 24.0
-freeboard = 0.6
-blend = 20.0
-points = [1530.0, 590.0, 1490.0, 625.0, 1445.0, 662.0, 1395.0, 688.0, 1335.0, 698.0, 1280.0, 694.0, 1240.0, 692.0, 1213.0, 704.0, 1180.0, 718.0]
-levels = [32.6, 31.6, 30.8, 29.2, 28.4, 27.6, 26.6, 23.4, 22.5]
-speeds = [1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 1.0, 1.2, 0.8]
-depths = [2.4, 2.4, 2.4, 2.4, 0.9, 2.4, 2.4, 3.0, 3.0]
-
-# The Coldrun: from a spring under the north door down through the Greywood,
-# through the pass in a gorge (blend 8: walls of rock) and in rapids down to
-# the Meeting Pool north of the town.
-[[river]]
-name = "the Coldrun"
-width = 24.0
-freeboard = 0.6
-blend = 20.0
-points = [-70.0, 1830.0, -72.8, 1793.4, -75.6, 1756.9, -81.3, 1718.1, -88.8, 1689.4, -98.8, 1662.5, -111.3, 1637.5, -126.9, 1612.5, -145.6, 1587.5, -167.5, 1562.5, -192.5, 1537.5, -215.0, 1511.3, -235.0, 1483.8, -252.5, 1455.0, -267.5, 1425.0, -278.1, 1394.4, -284.4, 1363.1, -286.3, 1331.3, -283.8, 1298.8, -278.1, 1266.9, -269.4, 1235.6, -257.5, 1205.0, -242.5, 1175.0, -225.0, 1148.1, -205.0, 1124.4, -182.5, 1103.8, -157.5, 1086.3, -132.4, 1070.6, -107.1, 1056.9, -81.8, 1045.0, -56.3, 1035.0, -37.1, 1013.1, -24.4, 979.4, -18.0, 933.8, -18.0, 905.0, -18.0, 876.3, -17.9, 828.8, -17.6, 791.3, -17.3, 763.8, -16.8, 746.3, -16.0, 728.1, -15.0, 709.4, -13.8, 690.0, -12.3, 670.0, -11.1, 650.0, -10.4, 630.0, -10.0, 610.0, -10.0, 590.0, -10.9, 570.0, -12.8, 550.0, -15.6, 530.0, -19.4, 510.0, -23.8, 490.6, -28.8, 471.9, -34.4, 453.8, -40.6, 436.3, -45.9, 419.4, -50.3, 403.1, -54.4, 383.8, -60.0, 350.0]
-levels = [100.4, 96.0, 94.7, 93.4, 90.9, 84.2, 78.1, 73.1, 66.6, 59.9, 55.7, 51.3, 48.8, 45.7, 41.7, 39.0, 36.2, 34.9, 34.6, 34.3, 34.1, 33.9, 33.6, 33.4, 33.2, 33.0, 32.8, 32.6, 32.4, 32.2, 32.0, 31.8, 31.6, 31.3, 31.1, 30.9, 30.6, 30.3, 30.1, 30.0, 29.9, 29.8, 29.6, 29.5, 29.3, 29.2, 29.1, 28.9, 28.8, 26.2, 23.6, 21.3, 19.2, 17.1, 15.2, 13.1, 11.1, 9.6, 6.0, 6.0]
-speeds = [0.5, 1.1, 0.7, 0.7, 0.9, 1.2, 1.2, 1.2, 1.2, 1.2, 1.1, 1.1, 0.9, 1.0, 1.1, 0.9, 0.9, 0.7, 0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.1, 1.2, 1.1, 1.0, 1.0, 1.0, 1.0, 1.1, 1.0, 1.2, 0.5]
-depths = [2.4, 3.0, 2.4, 2.4, 2.4, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.4, 2.4, 3.0, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 2.4, 3.0, 2.4]
-blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
-
-# The Merebeck: out of Coldrun Mere south-west into Scar Tarn.
-[[river]]
-name = "the Merebeck"
-width = 20.0
-freeboard = 0.6
-blend = 20.0
-points = [1150.0, 712.0, 1147.2, 677.1, 1145.3, 657.9, 1143.4, 642.6, 1141.3, 627.5, 1138.8, 612.5, 1135.6, 598.1, 1131.9, 584.4, 1127.5, 571.3, 1122.5, 558.8, 1115.9, 547.5, 1107.8, 537.5, 1098.1, 528.8, 1086.9, 521.3, 1074.1, 514.5, 1059.7, 508.5, 1043.8, 503.3, 1026.3, 498.8, 1008.8, 494.9, 991.3, 491.8, 969.4, 488.9, 930.0, 485.0]
-levels = [22.5, 22.4, 22.3, 22.2, 22.2, 22.2, 22.1, 22.1, 22.1, 22.0, 22.0, 21.9, 21.9, 21.9, 21.8, 21.8, 21.8, 21.7, 21.7, 21.6, 19.0, 19.0]
-speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.1, 0.5]
-depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0, 2.4]
-blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0]
-
-# The Tarnrun: out of Scar Tarn west in a cut below the tarn, then across the
-# meadows to the Meeting Pool; the north road fords it at map (85, 340).
-[[river]]
-name = "the Tarnrun"
-width = 20.0
-freeboard = 0.6
-blend = 20.0
-points = [830.0, 468.0, 804.7, 452.3, 790.3, 443.5, 778.4, 436.5, 766.3, 429.5, 753.8, 422.5, 739.7, 416.6, 724.1, 411.9, 706.9, 408.3, 688.1, 405.8, 669.1, 404.0, 649.7, 403.0, 630.0, 402.8, 610.0, 403.3, 591.3, 403.9, 573.8, 404.6, 557.5, 405.5, 542.5, 406.5, 525.0, 407.4, 505.0, 408.1, 482.5, 408.8, 457.5, 409.3, 433.1, 408.4, 409.4, 406.1, 386.3, 402.5, 363.8, 397.5, 340.6, 391.9, 316.9, 385.6, 292.5, 378.8, 267.5, 371.3, 242.5, 364.4, 217.5, 358.1, 192.5, 352.5, 167.5, 347.5, 143.1, 343.8, 119.4, 341.3, 96.3, 340.0, 73.8, 340.0, 50.6, 340.6, 26.9, 341.9, -3.8, 344.4, -31.9, 347.2, -60.0, 350.0]
-levels = [19.0, 18.9, 18.8, 18.7, 18.7, 18.6, 18.5, 18.4, 18.4, 18.3, 18.2, 18.1, 18.0, 17.9, 17.8, 17.7, 17.7, 17.6, 17.5, 17.4, 17.3, 17.2, 17.1, 17.0, 16.6, 14.7, 13.4, 11.5, 9.5, 8.6, 7.7, 7.6, 7.5, 7.4, 7.3, 7.2, 6.5, 6.1, 6.1, 6.1, 6.1, 6.1, 6.0]
-speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.9, 0.8, 0.9, 0.9, 0.7, 0.7, 0.5, 0.5, 0.5, 0.5, 0.5, 0.7, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5]
-depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 1.0, 1.0, 2.4, 2.4, 2.4, 2.4, 2.4]
-blends = [20.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
-
-# The Lower Coldrun: out of the Meeting Pool past the town's west wall into
-# the Town Mere; the barrow track fords it at map (-125, -20).
-[[river]]
-name = "the Lower Coldrun"
-width = 20.0
-freeboard = 0.6
-blend = 20.0
-points = [-60.0, 350.0, -74.1, 319.1, -88.1, 288.1, -101.6, 253.1, -109.7, 224.4, -115.6, 195.0, -119.4, 165.0, -122.2, 135.0, -124.1, 105.0, -125.0, 75.0, -125.0, 45.0, -124.4, 16.3, -123.1, -11.3, -121.3, -37.5, -118.8, -62.5, -116.6, -86.3, -114.7, -108.8, -113.1, -130.0, -111.9, -150.0, -110.9, -170.9, -110.3, -192.8, -110.0, -221.6, -110.0, -248.3, -110.0, -275.0]
-levels = [6.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.9, 4.8, 4.8, 4.8, 4.8, 4.1, 4.1, 4.0]
-speeds = [0.5, 0.6, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.5, 0.5]
-depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 1.0, 1.0, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4]
-blends = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
-
-# The Mere Outflow: out of the Town Mere south-west through a valley in the
-# rise south of the town (blend 45: slopes, not walls) and down the coast to
-# the Sundered Bay, where the Coldrun's water reaches the sea.
-[[river]]
-name = "the Mere Outflow"
-width = 20.0
-freeboard = 0.6
-blend = 20.0
-points = [-110.0, -275.0, -140.0, -335.0, -170.0, -395.0, -195.0, -460.0, -240.0, -515.0, -300.0, -565.0, -365.0, -615.0, -430.0, -665.0, -500.0, -715.0, -565.0, -765.0, -630.0, -815.0, -695.0, -865.0, -760.0, -915.0]
-levels = [4.0, 3.8, 3.6, 3.4, 3.1, 2.8, 2.5, 2.1, 1.7, 1.2, 0.7, 0.3, 0.0]
-speeds = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6, 0.6, 0.5, 0.5]
-depths = [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3.0]
-blends = [20.0, 20.0, 20.0, 30.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 30.0, 20.0, 20.0]
 
 # --- The mountains ------------------------------------------------------------------
 
-# Everything outside the walkable edge (data/zone_layout.gd BASINS, with the
-# ridges' own footprints counted as inside so a ridge keeps its shape) is
-# mountain, so nobody walks out of the zone. A grid vertex is inside or it is
-# not; an outside vertex is `d` metres from the nearest inside one (never less
-# than a cell) and is raised by face_rise x d up the cliff at the foot. The
-# first guard_depth metres always rise that way: 30 m in the first 10, about
-# 72 degrees, so every triangle with a corner on each side of the edge is a
-# face whatever the ground under it does. Above that the cliff's height varies
-# along the edge (cliff_height, cliff_vary of it either way over stretches
-# cliff_wavelength long, plus buttresses buttress_height from top to bottom
-# buttress_wavelength apart), so the foot is no even wall: about 30 to 85 m.
-# In stretches (talus_cover of its noise, talus_wavelength long) scree up to
-# talus_height lies at the foot, carried under the cliff and falling away
-# inside the edge over talus_run metres, a walkable apron; none within
-# talus_clear metres of a road's door. Behind the cliff the flank climbs
-# towards flank_height (steep at the foot and easing, over flank_run metres),
-# the range standing taller and lower along its length by range_noise in
-# ranges range_wavelength long, with crags crag_wavelength apart that grow in
-# over crag_fade metres. Nothing behind the foot is ever walked on, so only
-# its look matters.
+# Everything outside the walkable edge (data/zone_layout.gd BASINS) is mountain,
+# so nobody walks out of the zone. A grid vertex is inside or it is not; an
+# outside vertex stands on the ground beside the edge carried on under it, and
+# `d` metres from the nearest inside vertex it is raised by face_rise x d up the
+# cliff at the foot. The first guard_depth metres always rise that way: 30 m in
+# the first 10, about 72 degrees, so every triangle with a corner on each side
+# of the edge is a face. Above that the cliff's height varies along the edge
+# (cliff_height, cliff_vary of it either way over stretches cliff_wavelength
+# long, plus buttresses buttress_height from top to bottom buttress_wavelength
+# apart), so the foot is no even wall: about 30 to 85 m. Behind the cliff the
+# flank climbs towards flank_height (steep at the foot and easing, over
+# flank_run metres), the range standing taller and lower along its length by
+# range_noise in ranges range_wavelength long, with crags crag_wavelength apart
+# that grow in over crag_fade metres; max_height is the most all of it adds.
+# Nothing behind the foot is ever walked on, so only its look matters.
 [[mountains]]
 face_rise = 3.0
-face_depth = 20.0
 guard_depth = 10.0
 cliff_height = 55.0
 cliff_vary = 0.45
 cliff_wavelength = 320.0
 buttress_height = 20.0
 buttress_wavelength = 70.0
-talus_height = 20.0
-talus_cover = 0.4
-talus_wavelength = 450.0
-talus_run = 70.0
-talus_clear = 150.0
 flank_height = 230.0
 flank_run = 190.0
 range_noise = 0.45
@@ -670,45 +107,3 @@ crag_height = 120.0
 crag_wavelength = 260.0
 crag_fade = 160.0
 max_height = 440.0
-
-# --- Ground the report holds ---------------------------------------------------------
-
-# Places nobody may be able to walk to: the report fails if a walk from the
-# town reaches one.
-[[unreachable]]
-name = "the ridge's crest, west"
-point = [-700.0, 900.0]
-
-[[unreachable]]
-name = "the ridge's crest, east"
-point = [700.0, 900.0]
-
-[[unreachable]]
-name = "the ridge's crest above the pass"
-point = [60.0, 900.0]
-
-# The mountains (the report also fails on any walked triangle wholly outside
-# the edge; these name a few places to read in its output).
-[[unreachable]]
-name = "the mountains behind the ridge's east end"
-point = [1500.0, 900.0]
-
-[[unreachable]]
-name = "the mountains between the east arm and the war camp's vale"
-point = [900.0, -1400.0]
-
-[[unreachable]]
-name = "the mountains north-east of the Greywood"
-point = [1500.0, 1600.0]
-
-[[unreachable]]
-name = "the western headland's mountains, between the barrow hills and the plate's edge"
-point = [-1920.0, -1000.0]
-
-[[unreachable]]
-name = "the eastern headland's mountains, between the Sundered Bay and the war camp's vale"
-point = [-540.0, -1350.0]
-
-[[unreachable]]
-name = "the mountains behind the north door"
-point = [0.0, 1960.0]

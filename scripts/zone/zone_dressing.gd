@@ -30,6 +30,12 @@ const EDITOR_NIGHT := 1.0
 
 @export var terrain_path := NodePath("../TerrainMesh")
 
+# Where the pieces' own map points lie on the map: the whole map, unless a
+# ready-made asset is built about its own middle (zone_assets.gd), and the
+# turn of that frame (radians, counterclockwise on the map).
+var frame := Transform2D.IDENTITY
+var frame_turn := 0.0
+
 var _terrain: TerrainMesh
 # [light, base energy, phase] for every flickering light.
 var _flames: Array = []
@@ -57,7 +63,8 @@ func _ready() -> void:
 	# In the editor the pieces are built to be looked at, and hold still.
 	if Engine.is_editor_hint():
 		set_process(false)
-	_terrain = get_node_or_null(terrain_path) as TerrainMesh
+	if _terrain == null:
+		_terrain = get_node_or_null(terrain_path) as TerrainMesh
 	if _terrain == null:
 		push_warning("%s: no TerrainMesh at %s; nothing built." % [name, terrain_path])
 		return
@@ -70,7 +77,29 @@ func _ready() -> void:
 	# they never do.
 	var debug_log := get_node_or_null("/root/DebugLog")
 	if debug_log != null:
-		debug_log.info("%s: %d pieces, %d ms" % [name, get_child_count(), Time.get_ticks_msec() - started])
+		if not has_meta("quiet"):
+			debug_log.info("%s: %d pieces, %d ms" % [name, get_child_count(), Time.get_ticks_msec() - started])
+
+
+# Every node of a built zone that holds set pieces: the town, the landmarks and
+# each ready-made asset (the "Assets" node's children, PlacedAsset).
+static func all_in(world: Node) -> Array[ZoneDressing]:
+	var found: Array[ZoneDressing] = []
+	for named in ["Town", "Landmarks"]:
+		var node := world.get_node_or_null(named) as ZoneDressing
+		if node != null:
+			found.append(node)
+	var assets := world.get_node_or_null("Assets")
+	if assets != null:
+		for placed in assets.get_children():
+			if placed is PlacedAsset and placed.built != null:
+				found.append(placed.built)
+	return found
+
+
+# What the tools call this node (a ready-made asset by its own name).
+func said_name() -> String:
+	return String(name)
 
 
 # The subclass builds its pieces here.
@@ -118,19 +147,19 @@ func _process(delta: float) -> void:
 
 # The ground's height at a map point.
 func ground(p: Vector2) -> float:
-	var q := ZoneLayout.to_world_xz(p)
+	var q := ZoneLayout.to_world_xz(frame * p)
 	return _terrain.height_at(q.x, q.y)
 
 
 # A map point standing on the ground, `lift` metres up (a world position).
 func on_ground(p: Vector2, lift: float = 0.0) -> Vector3:
-	return ZoneLayout.to_world(p, ground(p) + lift)
+	return ZoneLayout.to_world(frame * p, ground(p) + lift)
 
 
 # A transform on the ground at a map point, its front (-z) turned `yaw`
 # radians on the map (see ZoneLayout.yaw_to_world).
 func stand(p: Vector2, yaw: float = 0.0, lift: float = 0.0) -> Transform3D:
-	return LowPoly.at(on_ground(p, lift), ZoneLayout.yaw_to_world(yaw))
+	return LowPoly.at(on_ground(p, lift), ZoneLayout.yaw_to_world(yaw) + frame_turn)
 
 
 # The turn that lays a thing `radius` metres across along the ground at a map

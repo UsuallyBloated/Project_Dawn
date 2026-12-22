@@ -31,7 +31,6 @@ const SNAP := 0.001
 # (the solids that start under this height, on a thing of scale 1) and its
 # crown (the rest), each the outline of its solids taken together.
 const FLORA_SPLIT := 1.0
-const DRESSING_NODES := ["Town", "Landmarks"]
 
 
 # The zone's obstacle file from a built world scene. Returns a dictionary:
@@ -43,12 +42,12 @@ static func bake(world: Node) -> Dictionary:
 		return {"error": "the scene has no TerrainMesh"}
 	var floats := PackedFloat32Array()
 	var stats := {"count": 0, "walk": 0, "sight": 0, "sources": {}}
-	for dressing_name in DRESSING_NODES:
-		if world.get_node_or_null(dressing_name) as ZoneDressing == null:
-			return {"error": "the scene has no %s node" % dressing_name}
+	var dressing := ZoneDressing.all_in(world)
+	if dressing.size() < 2:
+		return {"error": "the scene has no Town or no Landmarks node"}
 	var floors := standable_floors(world)
-	for dressing_name in DRESSING_NODES:
-		var node := world.get_node(dressing_name) as ZoneDressing
+	for node in dressing:
+		var dressing_name := node.said_name()
 		var xf := node.global_transform
 		for v in node.volumes():
 			var standable: bool = v.size() > 2 and v[2]
@@ -217,10 +216,7 @@ static func standable_floors(world: Node) -> Floors:
 	var floors := Floors.new()
 	var terrain := world.get_node_or_null("TerrainMesh") as TerrainMesh
 	var pending: Array = []
-	for dressing_name in DRESSING_NODES:
-		var node := world.get_node_or_null(dressing_name) as ZoneDressing
-		if node == null:
-			continue
+	for node in ZoneDressing.all_in(world):
 		var xf := node.global_transform
 		for v in node.volumes():
 			var base := INF
@@ -264,10 +260,7 @@ static func standable_floors(world: Node) -> Floors:
 # (tools/check_standables.gd, tools/check_tor_climb.gd).
 static func built_standable(world: Node) -> Dictionary:
 	var out := {}
-	for dressing_name in DRESSING_NODES:
-		var node := world.get_node_or_null(dressing_name) as ZoneDressing
-		if node == null:
-			continue
+	for node in ZoneDressing.all_in(world):
 		var xf := node.global_transform
 		for v in node.volumes():
 			if not (v.size() > 2 and v[2]):
