@@ -6490,6 +6490,21 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   obstacles=43475 prisms (28711 walk, 36129 sight), hash 811767f1ccde`, `ledger check mismatches=0`. No
   migration, no SQL, no wire change. **Left, the user's:** the redeploy and the zip to every tester in
   the same hour (0.9.2 and older are refused at login from then); then `harbour_pieces_checklist.md`.
+- [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
+  "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
+  (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
+  `68fa8fa`; local, not merged, pushed or exported), **pending the owner's word, the zip and redeploy
+  together, and `camps_checklist.md`** (session note `session_2026_12_20_camps.md`). Astra's gnoll camps,
+  dens (the bat cave, the wolves' lair and Rotfang's lair walked into), bandit outpost, Festering Mound
+  and Spider Copse; big pieces stop bodies with their own solids (`LowPoly.add_solids`,
+  `data/piece_solids.gd`). Obstacles 44,273 prisms, hash `947a3fb798c4`; minimum client **0.9.4** on
+  both sides; no migration, no wire change. Server 592 unit and 226 world tests, all 27 client checks and
+  46 probes green.
+- [ ] **The UI, with Astra** *(owner, 2026-12-21: "I also want to have Astra work on our UI. Keep me in
+  the loop.")*. Round one, a style study (three directions as full-screen mock-ups, nine-slice parts, 8
+  item and 4 spell icons), started 2026-12-21 in `astra/ui`; the owner picks a direction before any real
+  pieces are made. Also asked the same day: "the topology of the zone could use some interesting
+  changes"; proposed a relief map and three paintings from Astra first, waiting on the owner's go.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go

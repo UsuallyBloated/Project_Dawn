@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 30 of 67 made
+## Progress: 36 of 67 made
 
 ## The next group (set 2026-12-19, in this order)
 
@@ -40,7 +40,7 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 | A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **In the game: zip `b33c792`, 2026-12-19.** Client only: each is drawn where its old box still stops a body |
 | B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **In the game: zip `b33c792`, 2026-12-19.** The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
 | C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | **Parked by the owner, 2026-12-20**, after a third Human and three designs (`astra/human3`: "Feet and hands look awful"). When he is taken up again, start from the owner's own body, `Project_Dawn_Source/models/characters/human/human.blend` (1.79 m, flat planes, 1,442 triangles), not from drawings; hair, beard and brows always separate pieces |
-| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | Started 2026-12-20: the two gnoll camps (one set of parts for both) and the dens |
+| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | Made 2026-12-21, on `feat/camps` (local; not merged or exported): `docs/session_notes/session_2026_12_20_camps.md` |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
 
 Only new solids need a server redeploy; a piece made to the size of what it replaces does not. After this group: the
@@ -101,12 +101,12 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 |---|---|---|---|---|---|
 | 33 | The Bonepile | Rough | [x] | [ ] | [x] |
 | 34 | The Shallow Graves: markers, broken wall, lych gate | Rough | [x] | [ ] | [x] |
-| 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [ ] | [ ] | [ ] |
-| 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [ ] | [ ] | [ ] |
-| 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [ ] | [ ] | [ ] |
-| 38 | The Festering Mound | Rough | [ ] | [ ] | [ ] |
-| 39 | The Spider Copse: webs, cocoons, the Crawler's burrow | Rough | [ ] | [ ] | [ ] |
-| 40 | The gnoll war camp and Greth's tent | Rough | [ ] | [ ] | [ ] |
+| 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [x] | [ ] | [ ] |
+| 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [x] | [ ] | [ ] |
+| 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [x] | [ ] | [ ] |
+| 38 | The Festering Mound | Rough | [x] | [ ] | [ ] |
+| 39 | The Spider Copse: webs, cocoons, the Crawler's burrow | Rough | [x] | [ ] | [ ] |
+| 40 | The gnoll war camp and Greth's tent | Rough | [x] | [ ] | [ ] |
 
 ### The landmarks
 
@@ -194,3 +194,4 @@ One line a piece, newest last: what was made, what the check found, where the pi
 - **22.** **The Ancient Crawler**, 2026-12-19, two versions. 3.81 m across, 4,760 triangles, one leg a healed stump; the second made the shell old bark and sank the eyes. `astra/crawler/renders_v2`.
 - **23.** **The Undying**, 2026-12-19, two versions. 2.45 m, chain with bones of its own, the Cursed Femur; the second remade the head, skin, spikes and feet. `astra/undying/renders_v2`.
 - **2 to 4 and 10 to 23 in the game**, 2026-12-19 (client `b33607c`): `docs/session_notes/session_2026_12_19_creature_models.md`.
+- **35 to 40.** **The camps, dens and lairs**, 2026-12-20 and 21. One set of gnoll parts for both camps (hide tents, stakes, totems, lookouts, Greth's tent, the wagon); the dens as rocks Astra designed with its own solids, three of them caves a body walks into; the bandit outpost (two rounds: colours, the loot pile, the cookfire); the Festering Mound and the Spider Copse with the Crawler's burrow (two rounds: earth, seeps, cocoons, stones). `astra/gnoll_camps`, `astra/dens`, `astra/bandit_outpost`, `astra/mound_and_copse`.
