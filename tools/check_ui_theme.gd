@@ -41,7 +41,10 @@ func _initialize() -> void:
 		var named := _named_variations()
 		_check(named.size() >= 6, "scripts and scenes name variations (%d kinds)" % named.size())
 		for v: String in named:
-			_check(on_disk.get_type_variation_base(v) != &"", "the theme defines %s (named in %s)" % [v, ", ".join(named[v])])
+			# A variation of a control, or a type that only carries icons (the
+			# empty-slot marks).
+			var defined := on_disk.get_type_variation_base(v) != &"" or not on_disk.get_icon_list(v).is_empty()
+			_check(defined, "the theme defines %s (named in %s)" % [v, ", ".join(named[v])])
 
 	var p: Dictionary = kit["palette"]
 	_check(UITheme.C_TEXT.is_equal_approx(Color(String(p["body_text"]))), "UITheme.C_TEXT is the manifest's body text")

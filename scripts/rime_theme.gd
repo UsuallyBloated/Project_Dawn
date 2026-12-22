@@ -31,6 +31,8 @@ const VALUE_SCALE_RANGE := Vector2(0.7, 1.35)
 # kit's own margins (which end where the marks do): a button fitted to its
 # label would otherwise have the label touching them.
 const BUTTON_LABEL_PAD := 10.0
+# How wide the column of a number field's two arrows is (the arrows are 12).
+const SPIN_ARROWS_WIDTH := 22
 
 # Recoloured pieces by name, while a tint is on; texture() prefers them.
 static var _tinted: Dictionary = {}
@@ -140,6 +142,25 @@ static func build(kit: Dictionary) -> Theme:
 	_variation(t, "SlotCell", "Panel", {"panel": kit_box(kit, "slot_empty")})
 	_variation(t, "SlotCellHover", "Panel", {"panel": kit_box(kit, "slot_hovered")})
 	_variation(t, "SlotCellSelected", "Panel", {"panel": kit_box(kit, "slot_selected")})
+	# What an empty equipment slot wears: one mark per slot, by the slot's name
+	# (get_theme_icon("head", "SlotMark")), so the marks turn with the UI.
+	for piece: String in kit["pieces"]:
+		if kit["pieces"][piece]["kind"] == "mark":
+			t.set_icon(piece.trim_prefix("mark_"), "SlotMark", texture(kit, piece))
+	t.set_icon("resize_grip", "Glyph", texture(kit, "resize_grip"))
+	# A list's row (UIRow): plain, striped, under the mouse, chosen; and the
+	# small frame its picture sits in. All four share the chosen row's margins,
+	# so a row's words never move as its state changes.
+	var row_margins: Array = kit["pieces"]["row_selected"]["content_margins"]
+	var plain_row := StyleBoxEmpty.new()
+	_set_content_margins(plain_row, row_margins)
+	_variation(t, "RowPlain", "PanelContainer", {"panel": plain_row})
+	_variation(t, "RowStripe", "PanelContainer", {"panel": _set_content_margins(kit_box(kit, "row_stripe"), row_margins)})
+	_variation(t, "RowHover", "PanelContainer", {"panel": _set_content_margins(kit_box(kit, "row_hover"), row_margins)})
+	_variation(t, "RowSelected", "PanelContainer", {"panel": kit_box(kit, "row_selected")})
+	_variation(t, "RowPicture", "Panel", {"panel": kit_box(kit, "paperdoll_slot")})
+	# The sunk panel a portrait, an emblem or a set of bars sits in.
+	_variation(t, "PortraitWell", "PanelContainer", {"panel": kit_box(kit, "portrait_well")})
 	_variation(t, "NumberTab", "PanelContainer", {"panel": kit_box(kit, "number_tab")})
 	_variation(t, "BuffFrame", "Panel", {"panel": kit_box(kit, "buff_frame")})
 	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
@@ -155,6 +176,10 @@ static func build(kit: Dictionary) -> Theme:
 	t.set_type_variation("TitleLabel", "Label")
 	t.set_color("font_color", "TitleLabel", title)
 	t.set_font_size("font_size", "TitleLabel", int(sizes["title"]))
+	# The character's name, on their own window.
+	t.set_type_variation("NameLabel", "Label")
+	t.set_color("font_color", "NameLabel", title)
+	t.set_font_size("font_size", "NameLabel", int(sizes["character"]))
 	t.set_type_variation("CoinsLabel", "Label")
 	t.set_color("font_color", "CoinsLabel", _col(kit, "accent"))
 	t.set_type_variation("DimLabel", "Label")
@@ -253,6 +278,15 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_placeholder_color", type, dim)
 		t.set_color("caret_color", type, title)
 		t.set_color("selection_color", type, _col(kit, "selection"))
+	# A number field's arrows: the kit's own, lit under the mouse. The field
+	# draws its box; the arrows' column has none.
+	for way in ["up", "down"]:
+		t.set_icon(way, "SpinBox", texture(kit, "spin_" + way))
+		t.set_icon(way + "_hover", "SpinBox", texture(kit, "spin_%s_hover" % way))
+		t.set_icon(way + "_pressed", "SpinBox", texture(kit, "spin_%s_hover" % way))
+		t.set_icon(way + "_disabled", "SpinBox", texture(kit, "spin_" + way))
+	t.set_constant("buttons_width", "SpinBox", SPIN_ARROWS_WIDTH)
+	t.set_constant("set_min_buttons_width_from_icons", "SpinBox", 0)
 	# A line with no field of its own: it sits in a frame that is one already
 	# (the chat entry).
 	_variation(t, "BareLine", "LineEdit", {"normal": StyleBoxEmpty.new(), "focus": StyleBoxEmpty.new(), "read_only": StyleBoxEmpty.new()})
@@ -312,6 +346,28 @@ static func _scroll_box(kit: Dictionary, piece: String, upright: bool, is_track:
 
 
 # `box` with `pad` more room at each end of what it holds.
+# The kit's two mouse pointers, in the UI's colour: the arrow, and the hand
+# over anything that can be pressed. Nothing to do with no screen (a headless
+# check run).
+static func apply_pointers(kit: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for pair in [["cursor_arrow", Input.CURSOR_ARROW], ["cursor_hand", Input.CURSOR_POINTING_HAND]]:
+		var piece: Dictionary = kit["pieces"].get(pair[0], {})
+		if piece.is_empty():
+			continue
+		var spot: Array = piece.get("hotspot", [0, 0])
+		Input.set_custom_mouse_cursor(texture(kit, pair[0]), pair[1], Vector2(spot[0], spot[1]))
+
+
+static func _set_content_margins(box: StyleBox, margins: Array) -> StyleBox:
+	box.content_margin_left = margins[0]
+	box.content_margin_top = margins[1]
+	box.content_margin_right = margins[2]
+	box.content_margin_bottom = margins[3]
+	return box
+
+
 static func _padded(box: StyleBoxTexture, pad: float) -> StyleBoxTexture:
 	box.content_margin_left += pad
 	box.content_margin_right += pad

@@ -137,9 +137,8 @@ mouse wheel can also scroll all the way into first-person (`ZOOM_MIN` is 0).
 ### Windows
 | Action | Default | Id |
 |---|---|---|
-| Character Window | `C` | `toggle_character` |
+| Character Window (stats, skills, factions and the equipment slots; the separate Paperdoll window and its `P` key went on 2026-12-21) | `C` | `toggle_character` |
 | Inventory Window | `I` | `toggle_inventory` |
-| Paperdoll Window | `P` | `toggle_paperdoll` |
 | Tradeskill Window | `K` | `toggle_crafting` |
 | Spellbook | `B` | `toggle_spell_book` |
 | Quest Journal | `J` | `toggle_quest_journal` |

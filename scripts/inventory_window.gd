@@ -204,10 +204,10 @@ func _input(event: InputEvent) -> void:
 	for cell in _base_cells:
 		if cell.get_global_rect().has_point(mp):
 			return
-	# Track 16.0 bug 3 — Node-level _input fires before paperdoll's
-	# Control-level _gui_input, which equips from the hand.
-	var paperdoll := _find_paperdoll_window()
-	if paperdoll != null and paperdoll.visible and paperdoll.get_global_rect().has_point(mp):
+	# This Node-level _input fires before the Character window's own
+	# _gui_input, which wears what the hand holds: leave the click to it.
+	var worn := _find_character_window()
+	if worn != null and worn.visible and worn.get_global_rect().has_point(mp):
 		return
 	if _trash_cell != null and _trash_cell.get_global_rect().has_point(mp):
 		_show_delete_confirm()
@@ -215,18 +215,19 @@ func _input(event: InputEvent) -> void:
 	# A world click while holding is a ground drop (Inventory.request_ground_drop
 	# via player.gd), so anything else falls through untouched.
 
-func _find_paperdoll_window() -> Control:
+# The Character window, whose equipment slots take what the hand holds.
+func _find_character_window() -> Control:
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return null
-	return _scan_for_paperdoll(root)
+	return _scan_for_character_window(root)
 
-func _scan_for_paperdoll(node: Node) -> Control:
+func _scan_for_character_window(node: Node) -> Control:
 	var s: Script = node.get_script() as Script
-	if s != null and s.resource_path.ends_with("paperdoll_window.gd"):
+	if s != null and s.resource_path.ends_with("character_window.gd"):
 		return node as Control
 	for c in node.get_children():
-		var found: Control = _scan_for_paperdoll(c)
+		var found: Control = _scan_for_character_window(c)
 		if found != null:
 			return found
 	return null

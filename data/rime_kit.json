@@ -2216,6 +2216,572 @@
         12,
         12
       ]
+    },
+    "mark_ammo": {
+      "file": "mark_ammo.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_chest": {
+      "file": "mark_chest.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "cursor_arrow": {
+      "file": "cursor_arrow.png",
+      "kind": "glyph",
+      "size": [
+        32,
+        32
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        32,
+        32
+      ],
+      "hotspot": [
+        2,
+        2
+      ],
+      "from_glyphs": true
+    },
+    "cursor_hand": {
+      "file": "cursor_hand.png",
+      "kind": "glyph",
+      "size": [
+        32,
+        32
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        32,
+        32
+      ],
+      "hotspot": [
+        10,
+        2
+      ],
+      "from_glyphs": true
+    },
+    "mark_feet": {
+      "file": "mark_feet.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_hands": {
+      "file": "mark_hands.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_head": {
+      "file": "mark_head.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_legs": {
+      "file": "mark_legs.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_neck": {
+      "file": "mark_neck.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "mark_offhand": {
+      "file": "mark_offhand.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "resize_grip": {
+      "file": "resize_grip.png",
+      "kind": "glyph",
+      "size": [
+        14,
+        14
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        14,
+        14
+      ],
+      "from_glyphs": true
+    },
+    "mark_ring": {
+      "file": "mark_ring.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
+    },
+    "row_hover": {
+      "file": "row_hover.png",
+      "kind": "glyph",
+      "size": [
+        144,
+        44
+      ],
+      "nine_slice_margins": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        8,
+        4,
+        8,
+        4
+      ],
+      "edges": {
+        "left": "stretch",
+        "top": "stretch",
+        "right": "stretch",
+        "bottom": "stretch"
+      },
+      "minimum_size": [
+        144,
+        44
+      ],
+      "from_glyphs": true
+    },
+    "spin_down": {
+      "file": "spin_down.png",
+      "kind": "glyph",
+      "size": [
+        12,
+        8
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        12,
+        8
+      ],
+      "from_glyphs": true
+    },
+    "spin_down_hover": {
+      "file": "spin_down_hover.png",
+      "kind": "glyph",
+      "size": [
+        12,
+        8
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        12,
+        8
+      ],
+      "from_glyphs": true
+    },
+    "spin_up": {
+      "file": "spin_up.png",
+      "kind": "glyph",
+      "size": [
+        12,
+        8
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        12,
+        8
+      ],
+      "from_glyphs": true
+    },
+    "spin_up_hover": {
+      "file": "spin_up_hover.png",
+      "kind": "glyph",
+      "size": [
+        12,
+        8
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        12,
+        8
+      ],
+      "from_glyphs": true
+    },
+    "mark_weapon": {
+      "file": "mark_weapon.png",
+      "kind": "mark",
+      "size": [
+        64,
+        64
+      ],
+      "nine_slice_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "content_margins": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "edges": {
+        "left": "fixed",
+        "top": "fixed",
+        "right": "fixed",
+        "bottom": "fixed"
+      },
+      "minimum_size": [
+        64,
+        64
+      ],
+      "from_glyphs": true
     }
   }
 }

@@ -13,6 +13,8 @@ const INSET := 6.0
 const FRAME := &"SlotCell"
 const FRAME_HOVER := &"SlotCellHover"
 const FRAME_SELECTED := &"SlotCellSelected"
+# The theme type the empty-slot marks are icons of.
+const MARKS := &"SlotMark"
 const COOLDOWN_SHADE := Color(0.0, 0.0, 0.0, 0.66)
 const PROGRESS_FILL := Color(0.45, 0.62, 0.95, 0.5)
 const LOCKED_ALPHA := 0.35
@@ -24,6 +26,8 @@ const RARITY_WASH := {
 }
 
 var _rarity: ColorRect
+var _mark: TextureRect
+var _mark_name: StringName = &""
 var _icon: TextureRect
 var _name: Label
 var _count: Label
@@ -46,6 +50,15 @@ func _init() -> void:
 	_inset(_rarity)
 	_rarity.visible = false
 	add_child(_rarity)
+
+	# What an empty slot is for (the head, a ring): a faint mark from the
+	# theme, gone as soon as the slot holds something.
+	_mark = TextureRect.new()
+	_inset(_mark)
+	_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_mark.visible = false
+	add_child(_mark)
 
 	_icon = TextureRect.new()
 	_inset(_icon)
@@ -137,6 +150,29 @@ func show_entry(picture: Texture2D, entry_name: String = "") -> void:
 	_icon.texture = picture
 	_name.text = entry_name
 	_name.visible = picture == null and entry_name != ""
+	_show_mark()
+
+# The mark an empty slot wears, by the equipment slot's name ("head"): the
+# theme's SlotMark icon of that name, so it turns with the UI colour.
+func set_empty_mark(slot_mark: StringName) -> void:
+	_mark_name = slot_mark
+	_load_mark()
+
+# Whether the slot is showing its empty mark now (the probes read this).
+func shows_mark() -> bool:
+	return _mark.visible
+
+func _load_mark() -> void:
+	var known := _mark_name != &"" and has_theme_icon(_mark_name, MARKS)
+	_mark.texture = get_theme_icon(_mark_name, MARKS) if known else null
+	_show_mark()
+
+func _show_mark() -> void:
+	_mark.visible = _mark.texture != null and _icon.texture == null and not _name.visible
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _mark != null:
+		_load_mark()
 
 # An item stack ({item, count}, or null for an empty slot), as the inventory,
 # a bag and the bank hold them: the item's picture (its name where it has

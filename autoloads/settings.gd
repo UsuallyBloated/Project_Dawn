@@ -18,7 +18,6 @@ const RESOLUTIONS: Array[Vector2i] = [
 const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{id = "toggle_character",  label = "Character Window",  category = "Windows",  default_key = KEY_C},
 	{id = "toggle_inventory",  label = "Inventory Window",  category = "Windows",  default_key = KEY_I},
-	{id = "toggle_paperdoll",  label = "Paperdoll Window",  category = "Windows",  default_key = KEY_P},
 	{id = "toggle_crafting",   label = "Tradeskill Window", category = "Windows",  default_key = KEY_K},
 	{id = "toggle_spell_book",    label = "Spellbook",         category = "Windows",  default_key = KEY_B},
 	{id = "toggle_quest_journal", label = "Quest Journal",     category = "Windows",  default_key = KEY_J},
@@ -106,9 +105,15 @@ func apply_all() -> void:
 # place; its change signal repaints every Control at once. As painted and never
 # changed, nothing needs doing.
 var _ui_color_applied := ""
+# The mouse pointers are the kit's too, and are set once even when the colour
+# is the painted one.
+var _pointers_applied := false
 
 func apply_ui_color() -> void:
 	if ui_color == _ui_color_applied:
+		if not _pointers_applied:
+			RimeTheme.apply_pointers(RimeTheme.load_kit())
+			_pointers_applied = true
 		return
 	var kit := RimeTheme.load_kit()
 	var target := RimeTheme.base_color(kit) if ui_color == "" else Color.from_string(ui_color, RimeTheme.base_color(kit))
@@ -119,6 +124,8 @@ func apply_ui_color() -> void:
 		project.clear()
 		project.merge_with(theme)
 	UITheme.apply_kit(kit)
+	RimeTheme.apply_pointers(kit)
+	_pointers_applied = true
 	_ui_color_applied = ui_color
 
 # ── Audio ─────────────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -32,6 +32,7 @@ var _bars := false
 var _bags := false
 var _chat := false
 var _bank := false
+var _character := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -88,6 +89,8 @@ func _initialize() -> void:
 			_chat = true
 		elif args[i] == "--bank":
 			_bank = true
+		elif args[i] == "--character":
+			_character = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -171,6 +174,11 @@ func _run() -> void:
 		return
 	if _bank:
 		await _shoot_bank(hud)
+		quit(0)
+		return
+
+	if _character:
+		await _shoot_character(hud)
 		quit(0)
 		return
 
@@ -378,3 +386,49 @@ func _shoot_bank(hud: CanvasLayer) -> void:
 	items.call("_toggle_bag", false, 2, _item("Small Pouch"))
 	await process_frame
 	await _shoot("ui_bank.png")
+
+
+# The Character window three times, one for each page, on a level 14 Cleric
+# who wears most of a kit, has trained a little and is known to four factions:
+# <dir>/ui_character.png.
+func _shoot_character(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	stats.player_name = "Sigrid"
+	stats.call("apply_character", "Human", "Cleric", 14)
+	stats.hp = stats.max_hp * 0.87
+	stats.mp = stats.max_mp * 0.64
+	stats.xp = int(stats.xp_to_next * 0.46)
+	stats.xp_changed.emit(stats.xp, stats.xp_to_next)
+	stats.character_applied.emit()
+	var equipment: Node = root.get_node("/root/Equipment")
+	var slots: Array = equipment.SLOTS
+	for worn in [["weapon", "Trainee's Club"], ["chest", "Ragged Shirt"], ["legs", "Ragged Pants"],
+			["neck", "Hunter's Medal"], ["ring", "Tarnished Silver Ring"], ["ammo", "Arrow Bundle"]]:
+		var item := _item(worn[1])
+		if item != null:
+			equipment.call("apply_remote_equip", slots.find(worn[0]), item, 17 if worn[0] == "ammo" else 1)
+	root.get_node("/root/WeaponSkills").call("apply_remote_snapshot", {"1h_blunt": 38, "hand_to_hand": 9})
+	root.get_node("/root/ArmorSkills").call("apply_remote_snapshot", {"defense": 31})
+	root.get_node("/root/CastingSkills").call("apply_remote_snapshot", {"alteration": 62, "evocation": 23, "abjuration": 38, "meditate": 70})
+	root.get_node("/root/UtilitySkills").call("apply_remote_snapshot", {"swimming": 31})
+	var alignment: Node = root.get_node("/root/Alignment")
+	alignment.call("_on_server_faction", "town", "Coldrun", 620.0, 6)
+	alignment.call("_on_server_faction", "watch", "The Watch", 140.0, 5)
+	alignment.call("_on_server_faction", "gnolls", "Gnoll Clans", -640.0, 1)
+	alignment.call("_on_server_faction", "bandits", "Greywood Bandits", -210.0, 3)
+	var first := _window(hud, "character_window.gd")
+	first.visible = true
+	await process_frame
+	first.position = Vector2(60, 220)
+	var x := first.position.x + first.size.x + 40.0
+	for page in [1, 2]:
+		var more: Control = (load("res://scenes/character_window.tscn") as PackedScene).instantiate()
+		hud.add_child(more)
+		await process_frame
+		more.visible = true
+		more.get_node("Frame/Body/VBox/Pages").set("current", page)
+		await process_frame
+		more.position = Vector2(x, 220)
+		x += more.size.x + 40.0
+	await process_frame
+	await _shoot("ui_character.png")

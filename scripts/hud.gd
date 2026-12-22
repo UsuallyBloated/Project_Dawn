@@ -32,7 +32,6 @@ const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
 @onready var mana_bar: ProgressBar = $Panel/Frame/Bars/ManaBar
 @onready var character_window: Panel = $CharacterWindow
 @onready var inventory_window: Panel = $InventoryWindow
-@onready var paperdoll_window: Panel = $PaperdollWindow
 @onready var target_frame: Panel = $TargetFrame
 @onready var target_name_label: Label = $TargetFrame/Frame/Header/NameLabel
 @onready var target_level_label: Label = $TargetFrame/Frame/Header/LevelLabel
@@ -179,7 +178,7 @@ func _ready() -> void:
 	_mp_label.text  = "%d / %d" % [int(PlayerStats.mp),      int(PlayerStats.max_mp)]
 	_sta_label.text = "%d / %d" % [int(PlayerStats.stamina), int(PlayerStats.max_stamina)]
 
-	for w in [character_window, inventory_window, paperdoll_window]:
+	for w in [character_window, inventory_window]:
 		_watch_window(w)
 
 	_build_xp_bar()
@@ -717,8 +716,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			character_window.visible = !character_window.visible
 		elif event.is_action("toggle_inventory"):
 			inventory_window.visible = !inventory_window.visible
-		elif event.is_action("toggle_paperdoll"):
-			paperdoll_window.visible = !paperdoll_window.visible
 		elif event.is_action("toggle_crafting"):
 			_crafting_window.visible = !_crafting_window.visible
 		elif event.is_action("toggle_spell_book"):

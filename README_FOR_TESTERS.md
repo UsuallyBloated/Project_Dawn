@@ -230,7 +230,7 @@ This is the single biggest thing to know before you play.
 | **Q** | Toggle auto-attack |
 | **Enter** | Open chat input |
 | **/** | Open chat input with the slash already typed, ready for a command |
-| **C / I / P / K / B / J** | Character / Inventory / Paperdoll / Tradeskill / Spellbook / Quest Journal |
+| **C / I / K / B / J** | Character (with what you wear) / Inventory / Tradeskill / Spellbook / Quest Journal |
 | **Esc** | Options menu |
 
 Rebindable in **Options > Keybinds**, except Enter, Numpad Enter, the slash key and Escape,

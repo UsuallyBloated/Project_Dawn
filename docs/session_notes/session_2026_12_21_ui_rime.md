@@ -52,6 +52,10 @@ follows the UI colour.
 | `CoinRow` (`scripts/coin_row.gd`) | The purse: four coins and their counts, never reduced. |
 | `DraggablePanel.fit_content`, `show_tooltip_beside` | A window sized to what it holds; a tooltip beside its slot and inside the screen. |
 | `Icons` (`scripts/icons.gd`) | The picture for an item, spell, skill or buff by name. |
+| `TabRow`, `TabPages` (`scripts/tab_row.gd`, `tab_pages.gd`) | Equal-width tabs in the kit's plates; a container whose children are the pages, as wide and tall as its biggest page, so a window fitted to it never jumps when the page changes. |
+| `UIRow`, `UIRowList` (`scripts/ui_row.gd`, `ui_row_list.gd`) | One list row for every list: a picture in a small frame, a name, a second line, a word at the right, an optional bar; plain, striped, under the mouse, chosen. A reading row (a stat, a skill) is shorter and lets the window drag. The list scrolls, keeps room for its scroll bar, and holds one chosen row. |
+| `Glyphs` (`scripts/glyphs.gd`) and the theme's `SlotMark` icons | A class's emblem and a status mark by name; the mark an empty equipment slot wears (`UISlot.set_empty_mark`). |
+| `DraggablePanel.fit_content` follows its content | Some controls only know their full size a frame after they are built, so a window fitted once could come out too small. The fit now listens to its content and is taken again when the window is shown; a window the player has dragged larger keeps their size. `centre_when_first_shown()` and `item_tooltip_text()` are there too. |
 
 ## 4. Icons
 
@@ -71,19 +75,37 @@ Until now no item, spell or skill had ever had an icon.
 | Hotbar and spell bar | 52 px slots with pictures, key tabs, a page row ("Page 1 of 10") with fitted buttons. |
 | Inventory and bags (vault bags too) | The title rail, a 4 by 2 grid of slots with pictures and counts, the purse as coins, Stack all and the trash can; an open bag's slot is lit. |
 
-`tools/shot_windows.gd` gained `--target`, `--bars` and `--bags`, which shoot these with sample
-contents and no server.
+| Chat windows | The kit's chat frame, the window's name on a plate, tabs in the kit's plates, a real scroll bar, and the entry always drawn at the foot with the channel beside it (it takes the keyboard on Enter or `/`, and a click). A window saved for the old thin frame is grown once. |
+| Bank | Title rail; the banker's name; two pages. Coins: both purses as coins (a right click on a coin moves that whole stack), one amount per coin with Deposit and Withdraw, and the exchange in one row. Items: where a deposit goes as two tabs, then both vaults as slots with pictures; a banked bag's slot is lit while its window is open. |
+| Character (the character sheet and the paperdoll, now one window) | The name, race, class and level; the ten equipment slots either side of a well that holds the class emblem and HP, mana, stamina and XP bars; three pages: Stats (two striped columns), Skills (a row per skill the class trains, with a bar toward its cap) and Factions (the alignment, then every faction the server has told of, coloured by regard). The Paperdoll window, its scene, script and `P` key are gone. |
+
+`tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank` and
+`--character`, which shoot these with sample contents and no server.
+
+**Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
+emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
+like), the list row's hover, spin arrows, a resize grip and two mouse pointers.
+`tools/install_glyphs.py` puts the ones that are part of the frame into the kit (so the UI colour
+turns them) and the rest into `assets/ui/glyphs/`; `tools/check_glyphs.gd` holds a glyph for
+every class and equipment slot. In use so far: the slot marks, the class emblem on the Character
+window, the spin arrows, the list row's hover and the pointers. Still to use: the status marks
+(pet panel, hunger panel, group panel) and the resize grip.
+
+**Screenshots without a window.** The screenshot tool needs a real window, and an ordinary run
+opened one over whatever was on screen and took the keyboard. `tools/run_hidden.ps1` starts the
+windowed Godot hidden: the picture is drawn at full size and nothing appears. Every screenshot run
+goes through it now.
 
 ## 6. Verification
 
-After each window: all client checks (28 with the icon check) and all 45 probes green against
+After each window: all client checks (29 with the icon and glyph checks) and all probes (47 with
+the chat line and Character window probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-Chat, bank, paperdoll, character sheet, vendor, loot, trade, quest journal, spell book, options,
-dialogue, group and pet panels, buff bars, cast and breath bars, hunger panel, track and inspect
+Vendor, loot, trade, quest journal, spell book, options, dialogue, group and pet panels, buff bars, cast and breath bars, hunger panel, track and inspect
 windows, the disconnect notice, the Test Panel, the console, login and character creation. Buff
 icons still show letters, not the spell pictures. No playtest sheet yet: it comes when the set is
 whole.
