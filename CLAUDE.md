@@ -6511,6 +6511,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Inter. Round two, the kit (every frame, button, slot and bar as nine-slice images from a generator,
   with `kit.json` giving margins, palette and font), started the same day; icons for every item and
   spell next; then Claude builds the theme and the windows.
+  **Built into the game on `feat/ui-rime`** (worktree `F:\Projects\Project_Dawn-ui`, local): the kit and
+  Inter (OFL, licence beside it) in `assets/ui/`, `tools/author_rime_theme.gd` builds
+  `assets/ui/themes/rime_iron.tres` from the manifest, `UITheme` reads the manifest's colours,
+  `tools/check_ui_theme.gd` holds the three together (a planted wrong margin fails it). **The ten flat
+  themes and the picker REMOVED (owner, 2026-12-21: "yes, remove the old themes and the picker")**: their
+  palettes, generator, check, probe and Options row; the window geometry fixture re-recorded for the new
+  font. Left: each window still draws its own flat boxes (about 90 places in 19 scripts and 24 scenes),
+  so the look arrives window by window as each is rebuilt to Astra's layout (frames, hotbar, inventory
+  and bags, chat first). Icons for 181 items, 159 spells and 32 skills are with Astra.
 - [ ] **The lie of the land: verticality and gigantic objects** *(owner, 2026-12-21: "more verticality
   and more gigantic objects that would break line of sight in every direction", the level changes to
   "match the theme of the current zone")*. `tools/draw_relief_map.gd` draws the zone from above with
