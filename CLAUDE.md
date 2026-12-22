@@ -6273,6 +6273,25 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   inside the Character window (not built yet); closed roads v4, the launcher's painting, old
   stone v4 and the three terrain proposals were sent as pictures ("Show me"), undecided; no
   Astra runs "until we know what we are making". Then `ui_rime_checklist.md` (104 rows).
+  **The three pieces BUILT 2026-12-22 on `feat/ui-rime`, local (not merged, pushed or exported;
+  the `5b42839` zip does not have them), pending the user's word, the next zip and the sheet (109
+  rows now)** (client `d31892f`, `01ee768`, `f080a48`, `54022e3`, `6394214`; session note section
+  10). A grip at the right end of each chat window's entry sizes the window from its bottom right
+  corner. On New Character the class is chosen from a grid of the eighteen emblems, nine by two,
+  in place of the drop-down: a click or the arrow keys choose, the chosen one is lit and named,
+  and what is sent is built from the lit cell (the server still decides what a character may be).
+  The inventory is the Character window's right-hand column (the entry "Combine character,
+  equipment, and inventory into one window", below). Client only: no server, wire or minimum
+  client change. All 30 checks and 59 probes pass on the branch; twenty-three planted faults each
+  caught. **A second read by other agents was started and read nothing** (it stopped at once on
+  the plan's usage limit; not started again, the user's call), so the second read was my own,
+  which is not an independent one: it found five things, all fixed with a check and a planted
+  fault each (Tab and the arrow keys changing the class on the way through the grid; a chat
+  window's size saved only on a clean quit; a plain click on a grip writing the settings file; a
+  bag opening past the screen's edge). The fix commits `a6a3df0` and `67e61df` and the theme code
+  still have had no second reader. **Calls made in the build, the user's to overrule:** `C` and
+  `I` both open the one window; the purse is a column; the grid is nine by two and Enter on it
+  creates the character; a bag opens at the window's right first and its left second.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -6297,8 +6316,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   "Character, Equipment and Inventory to be combined to a single window"; never filed until the
   2026-09-29 audit)*. Belongs to the theming/layout pass; a design call on the layout first.
   **Half done by Rime Iron (2026-12-21): the paperdoll is inside the Character window. Yes again
-  2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.** Not
-  built yet.
+  2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.**
+  **BUILT 2026-12-22 on `feat/ui-rime`, local, pending the merge, the next zip and the playtest**
+  (client `01ee768`; `ui_rime_checklist.md` section 4, 12 rows; session note
+  `session_2026_12_21_ui_rime.md` section 10.3). The inventory window is gone; what it held is
+  the Character window's right-hand column (`scripts/inventory_panel.gd`, `InventoryPanel`):
+  the eight base slots, the purse as a column, Stack all and the trash can. `C` and `I` both
+  open and close the one window (611 by 682; it was 452 by 682). Every click rule is the old
+  window's, unchanged: moves go through the server's cursor slot and the client changes nothing
+  by itself. A bag still opens as a window of its own, beside the Character window: at its
+  right, at its left where the screen ends, and on the screen when neither side has room (it
+  used to open at the right always, past the screen's edge when the inventory stood there);
+  closing the window closes its bags. `probe_character_window.gd` (50 checks), eleven planted
+  faults each caught. Client only.
 - [ ] **ESC-menu UI scale slider** *(user 2026-05-05; audit 2026-09-29)*. The two code-level
   dials now exist (`LOGIN_UI_SCALE` in login.gd, `GAME_UI_SCALE` in hud.gd); expose the game
   one as a slider persisted in `GameSettings`. Also from the same notes: window backgrounds

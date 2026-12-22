@@ -467,15 +467,14 @@ this machine's `debug.log` again, as any launch does; the probes, run with `-s`,
 
 ## 7. Not done yet
 
-On the new-character view the class is still a drop-down of
-eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
+A drop-down's own list
 still marks the chosen item with the engine's round dot (the kit has no such piece). The playtest
-sheet is `docs/playtest_notes/ui_rime_checklist.md` (104 rows, the whole set, written 12-22). Every
+sheet is `docs/playtest_notes/ui_rime_checklist.md` (109 rows, the whole set, written 12-22). Every
 window has had a review pass and its fixes; the theme machinery (`rime_theme.gd`,
-`ui_theme.gd`, `icons.gd`, `glyphs.gd`) has had one reader and no second. The chat windows have
-no grip yet. (2026-12-22: the user said yes to the emblem grid, the grip and the inventory
-inside the Character window, and the twenty unused `UITheme` names were deleted on their word:
-section 9.)
+`ui_theme.gd`, `icons.gd`, `glyphs.gd`) has had one reader and no second. (2026-12-22: the
+twenty unused `UITheme` names were deleted on the user's word, section 9; the class emblem
+grid, the chat grip and the inventory inside the Character window, which this list used to
+name, are built: section 10.)
 
 ## 8. Astra, the same night: the closed roads (not in the game)
 
@@ -543,3 +542,136 @@ remaining allowance "Not until we know what we are making" (no runs).
 - **Not done:** the three pieces the user said yes to; a second reader for the theme code, for
   the second review's fixes (`a6a3df0`) and for the tooltip change (`67e61df`), which were
   checked by probes and planted faults only; `ui_rime_checklist.md` (104 rows) is unrun.
+
+## 10. The three pieces the user said yes to (2026-12-22, morning)
+
+All three are on `feat/ui-rime`, client only, local: not merged, pushed or exported. No server
+change, nothing on the wire, no minimum client raise. The `5b42839` zip does not have them.
+
+### 10.1 A grip on the chat windows (`d31892f`)
+
+A chat window could be sized only by its edges, which nothing shows. A `ResizeGrip` (the three
+strokes the debug console has) now sits at the right end of each chat window's entry row and
+sizes the window from its bottom right corner, down to what its tabs and entry need. It takes
+its own press, so a press on it does not open the line for typing. `probe_chat_line.gd` (29
+checks) drags it both ways with real mouse events. The layout record was re-recorded on
+purpose: the line is 20 px narrower and the grip is new, nothing else moved.
+
+**A chat window's size was saved only on a clean quit (older than the branch; fixed in
+`54022e3`).** A dragged window's place was saved when the mouse let go; a sized window's
+size was not, by edge or by grip, so it lasted only until the game was closed by its window's
+X. `ChatWindow` now reports the end of a resize (`resize_ended`) and the manager saves the
+layout then. Only a resize that changed the window is reported (a plain click on an edge or on
+the grip begins and ends one too, and would have written the settings file each time). Three
+more checks in `probe_chat_line.gd` (32); three planted faults each caught.
+
+### 10.2 A class emblem grid on New Character (`d31892f`)
+
+The class was a drop-down of eighteen names with one small emblem beside it. It is now the
+eighteen emblems as a grid, nine across and two down (`UISlot` cells of 44 px): a click chooses
+a class, the chosen cell is lit, its name stands beside "Class" and its description under the
+grid, and the mouse over a cell names it. With the grid clicked the arrow keys walk it and the
+class follows; Enter there creates the character. What is sent to the server is built in one
+place (`login.gd` `create_request`) from the cell that is lit, so the lit class and the class
+asked for cannot differ. `probe_launcher.gd` clicks every cell and walks the grid.
+The server decides what a character may be, as before (`CREATION_RACES`, `PLAYABLE_CLASSES`).
+
+**Tab changed the class (found reading it again the same morning, fixed in `f080a48`).** A
+cell takes the class when it takes the keyboard, and Tab went cell by cell, so tabbing on from a
+chosen class to Create left the LAST class chosen, and Shift+Tab back to the name left the
+first. The lit cell said so, but nobody tabbing to a button looks back at the grid. The grid is
+one stop for Tab now, as a group of radio buttons is: Tab from any cell goes to Create and
+Shift+Tab to the race, and Tab into the grid from either side lands on the class already
+chosen. The arrows come in the same way: Down from the race and Up from Create or Cancel land
+on the chosen class, where they used to land on whichever cell stood nearest (Up from Create
+chose the Paladin). Five more checks in `probe_launcher.gd` (93), held on the top row's last
+cell so the nearest cell to a button is another class; with the fixes taken out the probe reads
+the class as Blood Mage after one Tab and Paladin after Up from Create.
+
+### 10.3 The inventory inside the Character window (`01ee768`)
+
+The user asked for this three times (2026-05-02, 05-05 and 12-22). The inventory window is gone;
+what it held is the right-hand column of the Character window (`scripts/inventory_panel.gd`,
+`scenes/inventory_panel.tscn`, class `InventoryPanel`): a caption, the eight base slots two
+across, the purse as a column of four coins, Stack all and the trash can. The window is 611 by
+682 (it was 452 by 682; the height did not change).
+
+- **One window, two keys.** `C` and `I` both open and close it (`hud.gd`); the HUD has no
+  inventory window of its own. In Options, Keybinds, the rows read Character Window and
+  Inventory.
+- **Nothing about a move changed.** The column's click rules are the old window's, line for
+  line: a left click lifts into the server's cursor slot or places from it, a right click uses,
+  equips, opens a bag or (bank open) deposits, and the trash can asks about the held stack
+  through `Inventory.ask_about_held`. The client still changes nothing by itself.
+- **The window hands itself to the column once** (`InventoryPanel.attach`): a slot's tooltip is
+  the window's own, a bag opens beside the window, and closing the window closes the bags. A
+  component cannot add the tooltip to its window from its own `_ready` (the engine refuses a
+  child added to a parent that is still setting up), which is why the window does it.
+- **A bag opens on the screen whichever edge the window stands at.** It opens at the window's
+  right, at its left where the screen ends, and is kept on the screen when there is room on
+  neither side (`_bag_place`). The old rule was "at the right, always", so a bag opened past
+  the screen's edge when the inventory stood at the right: a right click that seemed to do
+  nothing. Older than the branch, and likelier now that the window is wide.
+- **`CoinRow` can stand as a column** (`stack_vertically`); it extends `BoxContainer` now (an
+  `HBoxContainer` cannot be turned).
+
+Held by `probe_character_window.gd` (50 checks, 27 before): one inventory column and it is this
+window's, `I` closes and opens the window, a carried stack shows with its count, the purse
+follows the wallet and is a column, the mouse over an item shows the window's tooltip on the
+screen and it goes when the mouse leaves, a right click on a bag opens it beside the window with
+its slot lit, closing the window closes the bag, a bag opens at the left with the window at the
+right edge and on the screen with room on neither side, an emptied slot's bag window goes, and
+every piece of the column lies inside the window. Eleven faults planted one at a time are each
+caught (the window never handing itself over; the `I` key dead; a bag always at the right; no
+clamp; bags left open; the purse a row; a slot not refreshed; an open bag's slot unlit; the
+tooltip left up; the purse not following; a second window in the HUD).
+
+The layout record was re-recorded on purpose: the inventory window's 136 lines are gone, the
+Character window's lines moved under the new column box, and one row of the keybind list is
+narrower. All 30 checks and 59 probes pass on the branch.
+
+### 10.4 Found on the way
+
+- A first label for the `I` key's row ("Inventory (Character Window)") made the keybind list 89
+  px wider; the layout record showed it. It reads "Inventory".
+- `shot_windows.gd --character` named a node path that the new column box moved and threw a
+  script error; fixed, and its three windows stand closer so they fit the screen. Its
+  all-windows picture had the quest journal lying on the wider Character window; the windows
+  are placed clear of it.
+- A probe that types a variable as a class which uses the autoloads (`BagWindow`) logs a
+  compile error before the autoloads exist and then runs anyway; the probe's variables are
+  untyped.
+
+### 10.5 A second reader that read nothing, and my own second read
+
+A read-only review by other agents (three reviewers, a verifier each: the combined window; the
+grid and the grip; the two fix commits `a6a3df0` and `67e61df`, which have never had a second
+reader) was started at 08:00 and **read nothing**: all three reviewers stopped at once on the
+plan's five-hour usage limit, having spent about 0.9 million tokens loading their instructions.
+Two mistakes of mine: the limit reset at 08:10, not 08:00 as I had assumed, and the agents were
+of the kind that loads the whole of `CLAUDE.md` (652 KB) before reading a line (the review of
+the night before used the kind that does not, and cost the same for six agents and seventeen
+real findings). It was not started again; that is the user's call.
+
+So the second read of the three new pieces was my own, which is not an independent one. It
+found five things, all fixed with a check each and a planted fault each:
+
+| Found | Where | Fix |
+|---|---|---|
+| Tab walked the class grid cell by cell and changed the class on the way to Create | `login.gd` | `f080a48` |
+| An arrow key coming into the grid chose the cell nearest (Up from Create: the Paladin) | `login.gd` | `6394214` |
+| A chat window's new size was saved only on a clean quit | `chat_window.gd`, `chat_window_manager.gd` | `54022e3` |
+| A plain click on a chat window's edge or grip would have written the settings file | `chat_window.gd` | `6394214` |
+| A bag opened past the screen's edge with the window at the right | `inventory_panel.gd` | `01ee768` |
+
+The old inventory window's script was compared with the column's line by line (`git diff -M`):
+the only differences are the ones section 10.3 lists. The merchant's Sell list was read again
+for the rule that a chosen row is the stack chosen: it re-finds a stack by where it lies (place
+and slot), which is unique. **Not read by anyone but their author:** the rest of `a6a3df0` and
+`67e61df`, and the theme code.
+
+### 10.6 Calls made, the user's to overrule
+
+`C` and `I` both open the one window (the `I` key could have been dropped); the purse is a
+column of four numbers with the coin's name on the mouse-over; the class grid is nine by two;
+Enter on the grid creates the character; a bag opens at the right first and the left second.
