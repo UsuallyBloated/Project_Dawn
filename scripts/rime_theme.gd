@@ -1,0 +1,254 @@
+class_name RimeTheme
+
+# Rime Iron, the game's one UI (chosen 2026-12-21), built from the art agent's
+# kit: the pieces in assets/ui/rime/ and their manifest data/rime_kit.json
+# (nine-slice margins, content margins, which edges tile, the palette, the
+# font sizes). build() maps every Control type the game uses to its pieces,
+# under the type variations the windows name. tools/author_rime_theme.gd saves
+# it as the project theme (assets/ui/themes/rime_iron.tres);
+# tools/check_ui_theme.gd builds it again and compares.
+#
+# The player's UI colour (Options, Interface) recolours the same kit: tinted()
+# turns every piece that carries the UI's own colour to the chosen hue (the
+# painted bars, coins and the trash can keep theirs, since their colour means
+# something) and the palette's text and accent colours with it, and build()
+# makes the theme from that. One theme, any colour; nothing is stored but the
+# colour.
+
+const KIT := "res://data/rime_kit.json"
+const PIECES := "res://assets/ui/rime/%s"
+const FONT := "res://assets/ui/fonts/Inter.woff2"
+# The kit's own colour: a pick of this colour changes nothing.
+const BASE_COLOR_ROLE := "button"
+# Pieces whose colour means something keep it.
+const KEEP_COLOUR := ["hp_fill", "mana_fill", "stamina_fill", "xp_fill", "breath_fill", "group_fill",
+	"currency_platinum", "currency_gold", "currency_silver", "currency_copper", "trash", "timer_warning", "timer_good"]
+# Palette roles that keep their colour (warnings, the good news).
+const KEEP_ROLE := ["warning", "good"]
+# How far a pick may lighten or darken the kit, so text keeps its contrast.
+const VALUE_SCALE_RANGE := Vector2(0.7, 1.35)
+
+# Recoloured pieces by name, while a tint is on; texture() prefers them.
+static var _tinted: Dictionary = {}
+
+
+static func load_kit() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(KIT))
+
+
+static func base_color(kit: Dictionary) -> Color:
+	return Color(String(kit["palette"][BASE_COLOR_ROLE]))
+
+
+# The kit turned to `target`: every piece not in KEEP_COLOUR and every palette
+# role not in KEEP_ROLE has its hue turned by the difference between the
+# target's hue and the base colour's, its saturation and brightness scaled by
+# theirs. Returns the kit with the new palette, and from then on texture()
+# hands out the recoloured pieces. A target equal to the base clears the tint.
+static func tinted(kit: Dictionary, target: Color) -> Dictionary:
+	_tinted.clear()
+	var base := base_color(kit)
+	if target.is_equal_approx(base):
+		return kit
+	var shift := target.h - base.h
+	var sat_scale := target.s / maxf(base.s, 0.01)
+	var val_scale := clampf(target.v / maxf(base.v, 0.01), VALUE_SCALE_RANGE.x, VALUE_SCALE_RANGE.y)
+	var out := kit.duplicate(true)
+	for role: String in out["palette"]:
+		if role in KEEP_ROLE:
+			continue
+		out["palette"][role] = "#" + _turn(Color(String(out["palette"][role])), shift, sat_scale, val_scale).to_html(false)
+	for piece: String in kit["pieces"]:
+		if piece in KEEP_COLOUR:
+			continue
+		var img := (load(PIECES % kit["pieces"][piece]["file"]) as Texture2D).get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0:
+					img.set_pixel(x, y, _turn(c, shift, sat_scale, val_scale))
+		_tinted[piece] = ImageTexture.create_from_image(img)
+	return out
+
+
+static func _turn(c: Color, shift: float, sat_scale: float, val_scale: float) -> Color:
+	var t := Color.from_hsv(fposmod(c.h + shift, 1.0), clampf(c.s * sat_scale, 0.0, 1.0), clampf(c.v * val_scale, 0.0, 1.0), c.a)
+	return t
+
+
+static func texture(kit: Dictionary, piece: String) -> Texture2D:
+	if _tinted.has(piece):
+		return _tinted[piece]
+	var tex := load(PIECES % kit["pieces"][piece]["file"]) as Texture2D
+	if tex == null:
+		push_error("RimeTheme: missing kit piece " + piece)
+	return tex
+
+
+# A kit piece as a nine-slice box with the manifest's margins: edges marked
+# "tile" repeat (fitted to a whole number of tiles), the rest stretch.
+static func kit_box(kit: Dictionary, piece: String) -> StyleBoxTexture:
+	var p: Dictionary = kit["pieces"][piece]
+	var b := StyleBoxTexture.new()
+	b.texture = texture(kit, piece)
+	var m: Array = p["nine_slice_margins"]
+	b.texture_margin_left = m[0]
+	b.texture_margin_top = m[1]
+	b.texture_margin_right = m[2]
+	b.texture_margin_bottom = m[3]
+	var c: Array = p["content_margins"]
+	b.content_margin_left = c[0]
+	b.content_margin_top = c[1]
+	b.content_margin_right = c[2]
+	b.content_margin_bottom = c[3]
+	var edges: Dictionary = p.get("edges", {})
+	if edges.get("top", "stretch") == "tile":
+		b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	if edges.get("left", "stretch") == "tile":
+		b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	return b
+
+
+# The whole theme from a kit (the shipped one, or tinted()'s).
+static func build(kit: Dictionary) -> Theme:
+	var t := Theme.new()
+	var font := load(FONT) as FontFile
+	if font == null:
+		printerr("cannot load " + FONT)
+		return null
+	t.default_font = font
+	var sizes: Dictionary = kit["font"]["sizes"]
+	t.default_font_size = int(sizes["body"])
+	var text := _col(kit, "body_text")
+	var title := _col(kit, "title")
+	var dim := _col(kit, "dim_text")
+
+	# Windows and panels.
+	for type in ["Panel", "PanelContainer"]:
+		t.set_stylebox("panel", type, kit_box(kit, "window"))
+	_variation(t, "WindowPanel", "Panel", {"panel": kit_box(kit, "window")})
+	_variation(t, "SectionPanel", "PanelContainer", {"panel": kit_box(kit, "inner_section")})
+	_variation(t, "SpeechPanel", "PanelContainer", {"panel": kit_box(kit, "dialogue_speech")})
+	_variation(t, "Tooltip", "PanelContainer", {"panel": kit_box(kit, "tooltip")})
+	t.set_stylebox("panel", "TooltipPanel", kit_box(kit, "tooltip"))
+	t.set_color("font_color", "TooltipLabel", text)
+	_variation(t, "SlotCell", "Panel", {"panel": kit_box(kit, "slot_empty")})
+	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
+	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
+
+	# Text.
+	t.set_color("font_color", "Label", text)
+	t.set_type_variation("TitleLabel", "Label")
+	t.set_color("font_color", "TitleLabel", title)
+	t.set_font_size("font_size", "TitleLabel", int(sizes["title"]))
+	t.set_type_variation("CoinsLabel", "Label")
+	t.set_color("font_color", "CoinsLabel", _col(kit, "accent"))
+	t.set_type_variation("DimLabel", "Label")
+	t.set_color("font_color", "DimLabel", dim)
+	t.set_color("default_color", "RichTextLabel", text)
+	t.set_color("font_color", "ItemList", text)
+	t.set_color("font_selected_color", "ItemList", title)
+	t.set_stylebox("panel", "ItemList", kit_box(kit, "field_normal"))
+	t.set_stylebox("selected", "ItemList", kit_box(kit, "row_selected"))
+	t.set_stylebox("selected_focus", "ItemList", kit_box(kit, "row_selected"))
+
+	# Buttons: the full size and a small one.
+	for pair in [["Button", "button_"], ["SmallButton", "small_button_"]]:
+		var type: String = pair[0]
+		var p: String = pair[1]
+		if type != "Button":
+			t.set_type_variation(type, "Button")
+		t.set_stylebox("normal", type, kit_box(kit, p + "normal"))
+		t.set_stylebox("hover", type, kit_box(kit, p + "hover"))
+		t.set_stylebox("pressed", type, kit_box(kit, p + "pressed"))
+		t.set_stylebox("hover_pressed", type, kit_box(kit, p + "pressed"))
+		t.set_stylebox("disabled", type, kit_box(kit, p + "disabled"))
+		t.set_stylebox("focus", type, kit_box(kit, p + "focus"))
+		t.set_color("font_color", type, _col(kit, "control_text"))
+		t.set_color("font_hover_color", type, title)
+		t.set_color("font_pressed_color", type, title)
+		t.set_color("font_hover_pressed_color", type, title)
+		t.set_color("font_focus_color", type, _col(kit, "control_text"))
+		t.set_color("font_disabled_color", type, _col(kit, "disabled_text"))
+	t.set_font_size("font_size", "SmallButton", int(sizes["small"]))
+	for type in ["OptionButton", "MenuButton"]:
+		for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+			t.set_stylebox(s, type, kit_box(kit, "button_" + s if s != "focus" else "button_focus"))
+		t.set_color("font_color", type, _col(kit, "control_text"))
+		t.set_color("font_hover_color", type, title)
+	t.set_icon("arrow", "OptionButton", texture(kit, "dropdown_arrow"))
+
+	# Check boxes: the box is the icon, the row has no frame of its own.
+	for type in ["CheckBox", "CheckButton"]:
+		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			t.set_stylebox(s, type, StyleBoxEmpty.new())
+		t.set_color("font_color", type, text)
+		t.set_color("font_hover_color", type, title)
+		t.set_color("font_pressed_color", type, text)
+	t.set_icon("checked", "CheckBox", texture(kit, "checkbox_checked"))
+	t.set_icon("unchecked", "CheckBox", texture(kit, "checkbox_unchecked"))
+	t.set_icon("checked_disabled", "CheckBox", texture(kit, "checkbox_checked_disabled"))
+	t.set_icon("unchecked_disabled", "CheckBox", texture(kit, "checkbox_unchecked_disabled"))
+
+	# Tabs.
+	for type in ["TabBar", "TabContainer"]:
+		t.set_stylebox("tab_selected", type, kit_box(kit, "tab_selected"))
+		t.set_stylebox("tab_unselected", type, kit_box(kit, "tab_unselected"))
+		t.set_stylebox("tab_hovered", type, kit_box(kit, "tab_hovered"))
+		t.set_stylebox("tab_disabled", type, kit_box(kit, "tab_unselected"))
+		t.set_color("font_selected_color", type, _col(kit, "control_text"))
+		t.set_color("font_unselected_color", type, dim)
+		t.set_color("font_hovered_color", type, title)
+	t.set_stylebox("panel", "TabContainer", kit_box(kit, "tab_panel"))
+	t.set_stylebox("tabbar_background", "TabContainer", StyleBoxEmpty.new())
+
+	# Fields.
+	for type in ["LineEdit", "TextEdit", "SpinBox"]:
+		t.set_stylebox("normal", type, kit_box(kit, "field_normal"))
+		t.set_stylebox("focus", type, kit_box(kit, "field_focused"))
+		t.set_stylebox("read_only", type, kit_box(kit, "field_read_only"))
+		t.set_color("font_color", type, text)
+		t.set_color("font_placeholder_color", type, dim)
+		t.set_color("caret_color", type, title)
+		t.set_color("selection_color", type, _col(kit, "selection"))
+	_variation(t, "ChatEntry", "LineEdit", {"normal": kit_box(kit, "chat_entry"), "focus": kit_box(kit, "chat_entry")})
+
+	# Scroll bars and sliders.
+	for type in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", type, kit_box(kit, "scroll_track"))
+		t.set_stylebox("scroll_focus", type, kit_box(kit, "scroll_track"))
+		t.set_stylebox("grabber", type, kit_box(kit, "scroll_grabber_normal"))
+		t.set_stylebox("grabber_highlight", type, kit_box(kit, "scroll_grabber_hover"))
+		t.set_stylebox("grabber_pressed", type, kit_box(kit, "scroll_grabber_pressed"))
+	t.set_stylebox("slider", "HSlider", kit_box(kit, "slider_track"))
+	t.set_stylebox("grabber_area", "HSlider", kit_box(kit, "slider_fill"))
+	t.set_stylebox("grabber_area_highlight", "HSlider", kit_box(kit, "slider_fill"))
+	t.set_icon("grabber", "HSlider", texture(kit, "slider_grabber_normal"))
+	t.set_icon("grabber_highlight", "HSlider", texture(kit, "slider_grabber_highlighted"))
+
+	# Bars: the track is the theme's; each bar's fill is picked in code
+	# (UITheme.style_bar) from the kit's coloured fills.
+	t.set_stylebox("background", "ProgressBar", kit_box(kit, "bar_empty"))
+	t.set_stylebox("fill", "ProgressBar", kit_box(kit, "cast_fill"))
+	t.set_color("font_color", "ProgressBar", text)
+
+	# Menus and separators.
+	t.set_stylebox("panel", "PopupMenu", kit_box(kit, "popup_menu"))
+	t.set_stylebox("hover", "PopupMenu", kit_box(kit, "row_selected"))
+	t.set_color("font_color", "PopupMenu", text)
+	t.set_color("font_hover_color", "PopupMenu", title)
+	var line := StyleBoxLine.new()
+	line.color = _col(kit, "rule")
+	line.thickness = 2
+	t.set_stylebox("separator", "HSeparator", line)
+	return t
+
+static func _col(kit: Dictionary, role: String) -> Color:
+	return Color(String(kit["palette"][role]))
+
+
+static func _variation(t: Theme, type: String, base: String, styles: Dictionary) -> void:
+	t.set_type_variation(type, base)
+	for s in styles:
+		t.set_stylebox(s, type, styles[s])

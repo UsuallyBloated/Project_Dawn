@@ -10,7 +10,6 @@ extends SceneTree
 # the manifest's. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/check_ui_theme.gd
 
-const AUTHOR := preload("res://tools/author_rime_theme.gd")
 const THEME_PATH := "res://assets/ui/themes/rime_iron.tres"
 const SEARCH_DIRS := ["res://scripts", "res://autoloads", "res://scenes"]
 
@@ -24,17 +23,17 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	var kit := AUTHOR.load_kit()
+	var kit := RimeTheme.load_kit()
 	_check(ProjectSettings.get_setting("gui/theme/custom", "") == THEME_PATH, "project.godot's theme is Rime Iron")
 
 	var missing: Array[String] = []
 	for piece: String in kit["pieces"]:
-		if not ResourceLoader.exists(AUTHOR.PIECES % kit["pieces"][piece]["file"]):
+		if not ResourceLoader.exists(RimeTheme.PIECES % kit["pieces"][piece]["file"]):
 			missing.append(piece)
 	_check(missing.is_empty(), "every kit piece is in assets/ui/rime (%d)%s" % [kit["pieces"].size(), "" if missing.is_empty() else "; missing: " + ", ".join(missing)])
 
 	var on_disk := load(THEME_PATH) as Theme
-	var fresh := AUTHOR.build(kit)
+	var fresh := RimeTheme.build(kit)
 	_check(on_disk != null and fresh != null, "the theme loads and builds")
 	if on_disk != null and fresh != null:
 		var diffs := _differences(fresh, on_disk)

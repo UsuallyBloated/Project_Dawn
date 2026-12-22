@@ -35,6 +35,7 @@ var _ft_master_cb: CheckBox = null
 var _ft_damage_cb: CheckBox = null
 var _ft_heals_cb:  CheckBox = null
 var _ft_misses_cb: CheckBox = null
+var _ui_color_btn: ColorPickerButton = null
 var _ft_xp_cb:     CheckBox = null
 
 func _ready() -> void:
@@ -156,6 +157,24 @@ func _build_interface_tab() -> void:
 	_ft_master_cb.toggled.connect(func(on: bool) -> void:
 		for cb: CheckBox in sub_cbs:
 			cb.disabled = not on)
+
+	# The UI colour: Rime Iron recoloured to any hue (GameSettings.ui_color),
+	# picked on a colour wheel; Reset brings back the painted blue.
+	var color_row := _make_row("UI Colour")
+	_ui_color_btn = ColorPickerButton.new()
+	_ui_color_btn.edit_alpha = false
+	_ui_color_btn.custom_minimum_size = Vector2(120.0, 32.0)
+	var picker := _ui_color_btn.get_picker()
+	picker.picker_shape = ColorPicker.SHAPE_HSV_WHEEL
+	picker.presets_visible = false
+	picker.sampler_visible = false
+	color_row.add_child(_ui_color_btn)
+	var reset := Button.new()
+	reset.text = "Reset"
+	reset.theme_type_variation = &"SmallButton"
+	reset.pressed.connect(func() -> void: _ui_color_btn.color = RimeTheme.base_color(RimeTheme.load_kit()))
+	color_row.add_child(reset)
+	vbox.add_child(color_row)
 
 func _make_sub_checkbox(label: String, parent: VBoxContainer) -> CheckBox:
 	var cb := CheckBox.new()
@@ -328,6 +347,8 @@ func _load_from_settings() -> void:
 	_ft_heals_cb.button_pressed  = GameSettings.floating_text_heals
 	_ft_misses_cb.button_pressed = GameSettings.floating_text_misses
 	_ft_xp_cb.button_pressed     = GameSettings.floating_text_xp
+	var base := RimeTheme.base_color(RimeTheme.load_kit())
+	_ui_color_btn.color = base if GameSettings.ui_color == "" else Color.from_string(GameSettings.ui_color, base)
 	for cb: CheckBox in [_ft_damage_cb, _ft_heals_cb, _ft_misses_cb, _ft_xp_cb]:
 		cb.disabled = not GameSettings.floating_text_enabled
 	for id: String in _keybind_btns:
@@ -346,5 +367,7 @@ func _on_apply() -> void:
 	GameSettings.floating_text_heals   = _ft_heals_cb.button_pressed
 	GameSettings.floating_text_misses  = _ft_misses_cb.button_pressed
 	GameSettings.floating_text_xp      = _ft_xp_cb.button_pressed
+	var base := RimeTheme.base_color(RimeTheme.load_kit())
+	GameSettings.ui_color = "" if _ui_color_btn.color.is_equal_approx(base) else "#" + _ui_color_btn.color.to_html(false)
 	GameSettings.apply_all()
 	GameSettings.save_settings()

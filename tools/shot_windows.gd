@@ -4,16 +4,18 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
-# alone, <dir>/ui_login.png.
+# alone, <dir>/ui_login.png. `--color` shows the UI in that UI colour (as the
+# Options picker sets it); the dev box's own setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
 const SCREEN := Vector2i(1920, 1080)
 
 var _out := ""
 var _all := false
+var _color := ""
 var _login := false
 
 func _initialize() -> void:
@@ -23,6 +25,8 @@ func _initialize() -> void:
 			_out = args[i + 1]
 		elif args[i] == "--all":
 			_all = true
+		elif args[i] == "--color" and i + 1 < args.size():
+			_color = args[i + 1]
 		elif args[i] == "--login":
 			_login = true
 	if _out == "":
@@ -66,6 +70,12 @@ func _run() -> void:
 	back.color = Color(0.22, 0.26, 0.24)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(back)
+	if _color != "":
+		var settings: Node = root.get_node("/root/GameSettings")
+		var saved: String = settings.ui_color
+		settings.ui_color = _color
+		settings.apply_ui_color()
+		settings.ui_color = saved
 	# `--login`: the login screen alone (it reads UITheme for its whole look),
 	# as ui_login_<id>.png; no server, so it shows the form before any connect.
 	if _login:

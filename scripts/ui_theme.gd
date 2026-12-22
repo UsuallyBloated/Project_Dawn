@@ -12,8 +12,8 @@ class_name UITheme
 # SmallButton, ChatEntry).
 
 const KIT_PATH := "res://data/rime_kit.json"
-const KIT_PIECES := "res://assets/ui/rime/%s"
 static var _KIT: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT_PATH))
+# The kit in force: the shipped one, or the player's colour of it (apply_kit).
 static var _DEFAULTS: Dictionary = _runtime_colors(_KIT["palette"])
 
 # Brass, three weights, and the body text
@@ -66,6 +66,52 @@ static var C_BAR_MANA    : Color = Color(String(_KIT["bar_colors"]["mana"]))
 static var C_BAR_XP      : Color = Color(String(_KIT["bar_colors"]["xp"]))
 static var C_BAR_BG      : Color = Color(String(_KIT["palette"]["well"]), 0.9)
 
+# Take the colours of `kit` (RimeTheme.tinted's, when the player picks a UI
+# colour): the code's colour names, the bars and the pieces style_bar draws.
+# Pieces already built keep their colours until they are next built.
+static func apply_kit(kit: Dictionary) -> void:
+	_KIT = kit
+	var colors := _runtime_colors(kit["palette"])
+	for key: String in colors:
+		set_static_colour(key, colors[key])
+
+
+static func set_static_colour(key: String, value: Color) -> void:
+	match key:
+		"C_BORDER": C_BORDER = value
+		"C_GOLDEN_BORDER": C_GOLDEN_BORDER = value
+		"C_TITLE": C_TITLE = value
+		"C_TEXT": C_TEXT = value
+		"C_WINDOW_BG": C_WINDOW_BG = value
+		"C_SCREEN_BG": C_SCREEN_BG = value
+		"C_PANEL_BG": C_PANEL_BG = value
+		"C_SLOT_BG": C_SLOT_BG = value
+		"C_TOOLTIP": C_TOOLTIP = value
+		"C_SELECTED": C_SELECTED = value
+		"C_BTN_NORM": C_BTN_NORM = value
+		"C_BTN_HOVER": C_BTN_HOVER = value
+		"C_BTN_LOCKED_BG": C_BTN_LOCKED_BG = value
+		"C_BTN_LOCKED_BORDER": C_BTN_LOCKED_BORDER = value
+		"C_BTN_LOCKED_TEXT": C_BTN_LOCKED_TEXT = value
+		"C_CONFIRM_BG": C_CONFIRM_BG = value
+		"C_CONFIRM_BG_HOVER": C_CONFIRM_BG_HOVER = value
+		"C_CONFIRM_BG_DISABLED": C_CONFIRM_BG_DISABLED = value
+		"C_CONFIRM_BORDER_DISABLED": C_CONFIRM_BORDER_DISABLED = value
+		"C_NEUTRAL": C_NEUTRAL = value
+		"C_COINS": C_COINS = value
+
+
+# A kit piece's picture in the colour in force (a TextureRect showing a rune,
+# say, so it follows the player's UI colour like the theme does).
+static func kit_texture(piece: String) -> Texture2D:
+	return RimeTheme.texture(_KIT, piece)
+
+
+# The palette in force, by role (the fade and other drawn pieces read it).
+static func palette_colour(role: String) -> Color:
+	return Color(String(_KIT["palette"][role]))
+
+
 # The code's colour names from the kit's palette roles: the field and the
 # rails of a window, the button plate, the text weights; the in-between states
 # are mixes of those.
@@ -96,40 +142,15 @@ static func _runtime_colors(p: Dictionary) -> Dictionary:
 		"C_COINS": c.call("accent"),
 	}
 
-# A kit piece as a nine-slice box with the manifest's margins: edges marked
-# "tile" repeat (fitted to a whole number of tiles), the rest stretch. The one
-# place a piece becomes a box: tools/author_rime_theme.gd builds the theme with
-# it too.
-static func kit_box(kit: Dictionary, piece: String) -> StyleBoxTexture:
-	var p: Dictionary = kit["pieces"][piece]
-	var b := StyleBoxTexture.new()
-	b.texture = load(KIT_PIECES % p["file"]) as Texture2D
-	var m: Array = p["nine_slice_margins"]
-	b.texture_margin_left = m[0]
-	b.texture_margin_top = m[1]
-	b.texture_margin_right = m[2]
-	b.texture_margin_bottom = m[3]
-	var c: Array = p["content_margins"]
-	b.content_margin_left = c[0]
-	b.content_margin_top = c[1]
-	b.content_margin_right = c[2]
-	b.content_margin_bottom = c[3]
-	var edges: Dictionary = p.get("edges", {})
-	if edges.get("top", "stretch") == "tile":
-		b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	if edges.get("left", "stretch") == "tile":
-		b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	return b
-
 # A bar in the kit's look: the painted track, and inside it the painted fill
 # whose colour is `color` (the kit has one fill for each of HP, mana, stamina,
 # XP, cast and breath; any other colour tints the cast fill). The fill is drawn
 # inside the track's content margins by negative expand margins, since a
 # ProgressBar draws its fill over the whole height.
 static func style_bar(bar: ProgressBar, color: Color, with_label: bool = true) -> Label:
-	var bg := kit_box(_KIT, "bar_empty")
+	var bg := RimeTheme.kit_box(_KIT, "bar_empty")
 	bar.add_theme_stylebox_override("background", bg)
-	var fill := kit_box(_KIT, _fill_piece(color))
+	var fill := RimeTheme.kit_box(_KIT, _fill_piece(color))
 	if _fill_piece(color) == "cast_fill" and not color.is_equal_approx(Color(String(_KIT["bar_colors"]["cast"]))):
 		fill.modulate_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6)
 	fill.expand_margin_left = -bg.content_margin_left

@@ -76,6 +76,10 @@ var floating_text_damage:  bool = true
 var floating_text_heals:   bool = true
 var floating_text_misses:  bool = true
 var floating_text_xp:      bool = false
+# The UI colour (Options, Interface): "" for Rime Iron as painted, else an html
+# colour the kit is recoloured to (RimeTheme.tinted).
+var ui_color: String = ""
+
 # Keybinds: action_id -> Key enum value
 var keybinds: Dictionary = {}
 
@@ -91,6 +95,31 @@ func apply_all() -> void:
 	apply_audio()
 	apply_graphics()
 	apply_keybinds()
+	apply_ui_color()
+
+# ── UI colour ────────────────────────────────────────────────────────────────
+
+# The project theme (gui/theme/custom, Rime Iron as painted) is what every
+# Control falls back to: the HUD sits under CanvasLayers, which break theme
+# inheritance from the root window. So a colour is applied by building the
+# theme again from the recoloured kit and pouring it into that resource in
+# place; its change signal repaints every Control at once. As painted and never
+# changed, nothing needs doing.
+var _ui_color_applied := ""
+
+func apply_ui_color() -> void:
+	if ui_color == _ui_color_applied:
+		return
+	var kit := RimeTheme.load_kit()
+	var target := RimeTheme.base_color(kit) if ui_color == "" else Color.from_string(ui_color, RimeTheme.base_color(kit))
+	kit = RimeTheme.tinted(kit, target)
+	var theme := RimeTheme.build(kit)
+	var project := ThemeDB.get_project_theme()
+	if theme != null and project != null:
+		project.clear()
+		project.merge_with(theme)
+	UITheme.apply_kit(kit)
+	_ui_color_applied = ui_color
 
 # ── Audio ─────────────────────────────────────────────────────────────────────
 
@@ -176,6 +205,7 @@ func save_settings() -> void:
 	cfg.set_value("interface", "floating_text_heals",   floating_text_heals)
 	cfg.set_value("interface", "floating_text_misses",  floating_text_misses)
 	cfg.set_value("interface", "floating_text_xp",      floating_text_xp)
+	cfg.set_value("interface", "ui_color",              ui_color)
 	for action: Dictionary in REBINDABLE_ACTIONS:
 		cfg.set_value("keybinds", action.id, keybinds.get(action.id, action.default_key))
 	cfg.set_value("chat", "windows", chat_windows)
@@ -201,6 +231,7 @@ func load_settings() -> void:
 	floating_text_heals   = cfg.get_value("interface", "floating_text_heals",   true)
 	floating_text_misses  = cfg.get_value("interface", "floating_text_misses",  true)
 	floating_text_xp      = cfg.get_value("interface", "floating_text_xp",      false)
+	ui_color              = str(cfg.get_value("interface", "ui_color", ""))
 	var sanitized := false
 	for action: Dictionary in REBINDABLE_ACTIONS:
 		var saved: int = cfg.get_value("keybinds", action.id, action.default_key)

@@ -182,6 +182,10 @@ func _ready() -> void:
 	_build_xp_bar()
 	_refresh_player_name_label()
 	PlayerStats.character_applied.connect(_refresh_player_name_label)
+	# The rune follows the UI colour: retaken whenever the theme changes.
+	var rune: TextureRect = $Panel/Frame/Header/Rune
+	rune.texture = UITheme.kit_texture("rune")
+	rune.theme_changed.connect(func() -> void: rune.texture = UITheme.kit_texture("rune"))
 	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_player_name_label())
 	_build_portrait()
 	_refresh_portrait()

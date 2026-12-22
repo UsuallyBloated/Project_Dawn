@@ -13,6 +13,18 @@ class_name DraggablePanel
 
 const MODAL_OVERLAY_GROUP := "modal_overlay"
 
+# The fade (owner, 2026-12-21: "fade to a slightly darker or light blue... to
+# give a little character"): a window's field runs from a lighter shade of the
+# UI colour at the top to a deeper one at the bottom, drawn over the frame's
+# field and under everything in the window, inset so the painted rails and
+# corners stay clear. The shades are the palette's in force, so the fade
+# follows the player's UI colour.
+const FADE_INSET := 16.0
+const FADE_TOP_ROLE := "header"
+const FADE_BOTTOM_ROLE := "well"
+const FADE_TOP_ALPHA := 0.55
+const FADE_BOTTOM_ALPHA := 0.5
+
 const RESIZE_MARGIN := 6
 const MIN_SIZE := Vector2(120.0, 60.0)
 
@@ -35,6 +47,18 @@ func _notification(what: int) -> void:
 		DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)
 	elif what == NOTIFICATION_ENTER_TREE:
 		_last_visible = visible
+	elif what == NOTIFICATION_THEME_CHANGED:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ONE * FADE_INSET, size - Vector2.ONE * FADE_INSET * 2.0)
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var top := Color(UITheme.palette_colour(FADE_TOP_ROLE), FADE_TOP_ALPHA)
+	var bottom := Color(UITheme.palette_colour(FADE_BOTTOM_ROLE), FADE_BOTTOM_ALPHA)
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([top, top, bottom, bottom]))
 
 # A window that opens lands on top. The signal also fires when an ancestor
 # shows or hides, which is not this window opening: only a change of its own
