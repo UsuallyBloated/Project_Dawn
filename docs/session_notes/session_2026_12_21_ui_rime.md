@@ -481,7 +481,10 @@ name, are built: section 10.)
 Kept here because no other note has it. While the UI was rebuilt, Astra worked on piece 47 of
 `docs/design/world_art_list.md` (the three closed roads) in
 `Project_Dawn_Source/astra/closed_roads/`: the east road's rockslide and the north road's fallen
-trees. The gnolls' barricade at the south door is not made, so the row is not ticked.
+trees. *(Corrected 2026-12-22: this line said the gnolls' barricade at the south door was not made.
+It was, in the first round, with the beach wreck, `export/jaw_*.glb` and `eye_bow.glb`, and both
+matched their paintings; the user has not judged them. The row is not ticked because none of the
+four is in the game.)*
 
 - **v2 and v3** kept the game's old collision outlines ("no solids moved") and stayed boxy: the
   outlines were the placeholder boxes, so anything built to them is a box with a skin.
@@ -675,3 +678,34 @@ and slot), which is unique. **Not read by anyone but their author:** the rest of
 `C` and `I` both open the one window (the `I` key could have been dropped); the purse is a
 column of four numbers with the coin's name on the mouse-over; the class grid is nine by two;
 Enter on the grid creates the character; a bag opens at the right first and the left second.
+
+## 11. Experience is never a number (2026-12-22, midday)
+
+The user: "I don't want numbers assigned to the XP bar. Players won't see experience by number,
+instead they will see "You gained experience." Or "You gained party experience."" An old comment
+in `combat_log.gd` said the same ("no number per playtest feedback"), and the numbers had come
+back since, so this time a check holds it.
+
+| Where | Before | Now |
+|---|---|---|
+| Player frame | the bar and `251617 / 547000` | the bar alone, run out over the room the number had |
+| Character window | the bar, a percent, and the count under the mouse | the bar alone, the same way |
+| Chat, a kill | "You gained 263 experience!" / "You gained 263 party experience." | "You gained experience." / "You gained party experience." |
+| Chat, a quest's reward | "You gained 300 quest experience!" | "You gained experience.", in a group too |
+| Chat, a death | "You lost 89 experience points." | "You lost experience." |
+| Floating text (Options, off by default) | "+263 XP" | "+XP" |
+
+The quest line replaces a wording the user asked for in July ("You gained X quest experience!"):
+two sentences are the whole set now, and a quest's reward is never called party experience. The
+resurrection offer still names the share of the lost experience it gives back (it describes the
+spell), and the GM Test Panel keeps its grant buttons. Client only: the server still sends the
+amounts, which the bar needs, so a modified client could print them; that is not an exploit.
+
+Held by `tools/check_experience_unnumbered.gd` (in `check_all.ps1`, now 31 checks): the server's
+own message with numbers found nowhere else, alone, in a group, as a quest's reward in a group and
+as a death, and every text in the client read for the amount, the total, what is left and the
+percent. Seven faults planted one at a time are each caught. The layout record was re-recorded on
+purpose: only the two XP rows and the columns beside them moved (the label column by a pixel).
+
+**Known, older, left alone:** the wire does not say why experience came, so what a resurrection
+gives back, or a GM's grant, reads "party" to a player in a group.

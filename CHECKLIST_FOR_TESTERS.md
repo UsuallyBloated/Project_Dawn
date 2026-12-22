@@ -33,7 +33,7 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 
 - [ ] **5. Right-click Aldric the Guard (in the upper town, up the stairs north of the market, standing by the Charter Gate)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, at his shop on the north side of the market, has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
 - [ ] **6. Go to the wolves: leave by the Charter Gate and climb the slopes north of the harbour road to where `/loc` reads about -424, 706; about a minute's run (`/loc` prints north, west, height, as EverQuest did: the first number grows going north and the second going west, measured from the Old Watch in the middle of the zone, so Coldrun's market is about -739, 822 and the wolves are some 300 m north and 100 m east of it). Left-click a Grey Wolf and type `/con`** → a line on how the fight reads, such as "Looks like an even fight." notes:
-- [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a gem on the spell bar, stand, then Alt+1 casts it** → the wolf dies and you get an XP line. notes:
+- [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a gem on the spell bar, stand, then Alt+1 casts it** → the wolf dies and the chat says "You gained experience." (never how much: the XP bar shows it). notes:
 - [ ] **8. Right-click the wolf's corpse and press Take all** → the drops land in your bags (I) and any coin in your purse. notes:
 - [ ] **9. Kill five, then right-click Aldric again and turn it in** → XP, and a Tarnished Silver Ring. Right-click the ring in your bags → it goes on, and AGI on your character sheet (C) rises by 1. notes:
 - [ ] **10. Buy a Bread Loaf (4 copper) and a Water Flask (3) from Brom: right-click him, Buy tab, pick the item, press Buy** → the coin leaves, the items arrive, and the hunger and thirst bars sit under your character bar. Keep some in your bags all night; the game eats and drinks from them on its own. notes:
@@ -41,7 +41,7 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 ## 3. Together
 
 - [ ] **11. `/invite Name` (or target them and press Invite on the group panel)** → you are told "You invite Name to join your group." and their group panel reads "Group: invited"; they press Follow or type `/accept` → both of you see each other's health, mana and stamina bars, and each other's level and class beside the name (like "12 WAR"). notes:
-- [ ] **12. Kill something as a group** → each of you gets an XP line. With `/autosplit on`, looted coin splits across the group. notes:
+- [ ] **12. Kill something as a group** → each of you reads "You gained party experience." With `/autosplit on`, looted coin splits across the group. notes:
 - [ ] **13. `/g hello`, then `/tell Name hi`** → the group line reaches the group, the tell reaches only them, and their `/r` answers you. notes:
 - [ ] **14. Jump where a friend can see you, up close and from far off** → they see the hop, as far away as they can see your body at all. notes:
 - [ ] **15. Trade: left-click an item in your bags to pick it up, then left-click your friend** → a trade window on both screens; each of you adds items or coin, both press Accept → the goods swap, nothing lost and nothing doubled. notes:

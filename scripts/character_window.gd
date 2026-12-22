@@ -50,14 +50,13 @@ const THREATENING_LEVEL := 1
 @onready var _left: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Left
 @onready var _right: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Right
 @onready var _emblem: TextureRect = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Emblem
-@onready var _hp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/HPBar
-@onready var _mp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/MPBar
-@onready var _st_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/STBar
-@onready var _xp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPBar
-@onready var _hp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_HP
-@onready var _mp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_MP
-@onready var _st_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_ST
-@onready var _xp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/V_XP
+@onready var _hp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/HPBar
+@onready var _mp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/MPBar
+@onready var _st_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/STBar
+@onready var _xp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPRow/XPBar
+@onready var _hp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_HP
+@onready var _mp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_MP
+@onready var _st_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_ST
 @onready var _stats_page: GridContainer = $Frame/Body/Cols/VBox/Pages/Stats
 @onready var _skills_scroll: ScrollContainer = $Frame/Body/Cols/VBox/Pages/Skills
 @onready var _skills_list: VBoxContainer = $Frame/Body/Cols/VBox/Pages/Skills/List
@@ -146,13 +145,9 @@ func _refresh_vitals() -> void:
 	_show_vital(_hp_bar, _hp_value, PlayerStats.hp, PlayerStats.max_hp)
 	_show_vital(_mp_bar, _mp_value, PlayerStats.mp, PlayerStats.max_mp)
 	_show_vital(_st_bar, _st_value, PlayerStats.stamina, PlayerStats.max_stamina)
-	var next := maxi(PlayerStats.xp_to_next, 1)
-	_xp_bar.max_value = next
+	# Experience is a bar and never a number (CombatLog has the rule).
+	_xp_bar.max_value = maxi(PlayerStats.xp_to_next, 1)
 	_xp_bar.value = PlayerStats.xp
-	# Whole percents, rounded down: 100% is a level, never shown short of one.
-	_xp_value.text = "%d%%" % int(floor(100.0 * PlayerStats.xp / next))
-	_xp_value.tooltip_text = "%d of %d experience to level %d" % [PlayerStats.xp, PlayerStats.xp_to_next, PlayerStats.level + 1]
-	_xp_value.mouse_filter = Control.MOUSE_FILTER_PASS
 
 func _show_vital(bar: ProgressBar, value: Label, current: float, maximum: float) -> void:
 	bar.max_value = maxf(maximum, 1.0)

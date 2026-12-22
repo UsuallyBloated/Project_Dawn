@@ -14,7 +14,8 @@ rough edges are real and the point of this build is to find them.
 > now in the Character window (**C**), and **I opens that same window**, because your inventory
 > is now the column down its right side (a bag still opens as a small window of its own, beside
 > it). A few buttons have new names (a loot window's **Take
-> all**, a group invitation's **Follow**). **Esc > Options > Interface > UI Colour** recolours
+> all**, a group invitation's **Follow**). **Experience is a bar and never a number**: the chat
+> says only "You gained experience.", or "You gained party experience." in a group. **Esc > Options > Interface > UI Colour** recolours
 > the whole UI if blue is not your colour. A label that is cut off, a window that opens on top
 > of another, or a key that does something it should not: those are what we want to hear about.
 >

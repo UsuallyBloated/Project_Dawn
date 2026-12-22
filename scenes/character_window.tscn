@@ -106,20 +106,26 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Vitals" type="GridContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox"]
+[node name="Vitals" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Rows" type="GridContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 7
 columns = 3
 
-[node name="L_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
+custom_minimum_size = Vector2(38, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "HP"
 
-[node name="HPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="HPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -127,20 +133,21 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_HP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
+custom_minimum_size = Vector2(38, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "Mana"
 
-[node name="MPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="MPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -148,20 +155,21 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_MP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="L_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
+custom_minimum_size = Vector2(38, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "Stam"
 
-[node name="STBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="STBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -169,33 +177,32 @@ size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
 
-[node name="V_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="V_ST" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows"]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "0 / 0"
 horizontal_alignment = 2
 
-[node name="L_XP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="XPRow" type="HBoxContainer" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="L_XP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPRow"]
+custom_minimum_size = Vector2(38, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "XP"
 
-[node name="XPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
+[node name="XPBar" type="ProgressBar" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPRow"]
 custom_minimum_size = Vector2(70, 15)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
-
-[node name="V_XP" type="Label" parent="Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals"]
-custom_minimum_size = Vector2(84, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "0%"
-horizontal_alignment = 2
 
 [node name="Right" type="VBoxContainer" parent="Frame/Body/Cols/VBox/Worn"]
 layout_mode = 2

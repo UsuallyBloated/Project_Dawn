@@ -44,10 +44,13 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **On the Enter World screen press Quit** (start the game again after) → the game closes; the character is not in the world. notes:
 
 ## 2. The HUD at rest
-- [ ] **Enter the world and touch nothing** → down the left edge: the player frame (name, level, HP, mana, stamina and XP rows, each a bar with its numbers), the hunger plate under it; the clock at the top right (a sun by day, a moon by night); two bars of slots at the bottom; the chat window. No piece lies on another. notes:
+- [ ] **Enter the world and touch nothing** → down the left edge: the player frame (name and level; HP, mana and stamina, each a bar with its numbers; XP, a longer bar with no number), the hunger plate under it; the clock at the top right (a sun by day, a moon by night); two bars of slots at the bottom; the chat window. No piece lies on another. notes:
 - [ ] **Drag each piece by its body** (the player frame, the hunger plate, the hotbars, the chat window; the clock does not move) → it moves and stays where it is put; none can be dragged off the screen. notes:
 - [ ] **Hotbar** → every slot is a framed square with its key in a tab; a spell or skill on a slot shows its picture; the page row reads "Page 1 of 10" and its two buttons step the page. notes:
 - [ ] **Target a creature, then fight it** → the target frame shows its name, level and a hit point bar; once it has a target of its own (you), that target is a row at the frame's foot. The frame is exactly as big as what it shows. notes:
+- [ ] **Kill a creature alone** → the chat says "You gained experience." with no number, and the XP bar moves in the player frame and in the Character window (C), with no number or percent beside either, nor with the mouse over them. notes:
+- [ ] **Turn in a quest** → "You gained experience.", the same line, in a group too. notes:
+- [ ] **Die once** (a level a creature can take it from) → "You lost experience.", no number, and both bars drop. notes:
 - [ ] **Cast a buff on yourself** → an icon with the spell's picture appears beside the player frame with its time under it (minutes from a minute up); the mouse over it names it. notes:
 - [ ] **Cast a spell with a cast time** → a small plate a little below the middle of the screen names the spell over a filling bar, and goes when the cast ends. notes:
 - [ ] **Press Enter, type a line, press Enter** → the chat entry at the foot of the chat window takes the keyboard with the channel shown beside it; the line is said. Then W, A, S, D move the character at once (the field has let go of the keyboard). notes:
@@ -108,6 +111,7 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 
 ## 10. Group, pet and inspect (two seats)
 - [ ] **Invite the other seat and form a group** → the group plate: "Group", the loot rule as a mark, a row per member with a crown on the leader, the level and class ("12 WAR") and three slim bars; Invite and Leave. notes:
+- [ ] **Kill a creature while grouped, both within 200 m of it** → each of you reads "You gained party experience.", with no number, and each XP bar moves. notes:
 - [ ] **Summon or own a pet** → a plate under the group's: the pet's name and level, a hit point bar, and five commands as marked buttons whose words show under the mouse. Each command works. notes:
 - [ ] **Right click the other player (within 20 m)** → the Inspect window: their name and ten slots laid out as on the Character window, each naming what it holds; a piece's tooltip under the mouse. notes:
 - [ ] **/track** → a list of what is alive within 60 m, nearest first (name, level, metres), refreshed every two seconds, opening against the screen's right edge. notes:

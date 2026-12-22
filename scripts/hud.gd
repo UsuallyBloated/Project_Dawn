@@ -82,7 +82,6 @@ var _hp_label: Label = null
 var _mp_label: Label = null
 var _sta_label: Label = null
 var _xp_bar: ProgressBar = null
-var _xp_label: Label = null
 @onready var _player_name_label: Label = $Panel/Frame/Header/PlayerNameLabel
 @onready var _player_level_label: Label = $Panel/Frame/Header/LevelLabel
 
@@ -362,20 +361,18 @@ func _fit_target_frame() -> void:
 
 # ── XP bar ────────────────────────────────────────────────────────────────────
 
+# The bar alone: experience is never shown as a number (CombatLog has the rule).
 func _build_xp_bar() -> void:
-	_xp_bar = $Panel/Frame/Bars/XPBar
+	_xp_bar = $Panel/Frame/XPRow/XPBar
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = PlayerStats.xp_to_next
 	_xp_bar.value = PlayerStats.xp
 	UITheme.style_bar(_xp_bar, UITheme.C_BAR_XP, false)
-	_xp_label = $Panel/Frame/Bars/XPValue
-	_xp_label.text = "%d / %d" % [PlayerStats.xp, PlayerStats.xp_to_next]
 	PlayerStats.xp_changed.connect(_on_xp_changed)
 
 func _on_xp_changed(current_xp: int, xp_to_next: int) -> void:
 	_xp_bar.max_value = xp_to_next
 	_xp_bar.value = current_xp
-	_xp_label.text = "%d / %d" % [current_xp, xp_to_next]
 
 # ── Player name label ─────────────────────────────────────────────────────────
 

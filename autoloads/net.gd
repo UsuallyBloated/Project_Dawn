@@ -1458,7 +1458,7 @@ func _on_xp_gained(amount: int, current: int, to_next: int) -> void:
 	# the level_up signal. A negative amount is a death penalty.
 	PlayerStats.apply_remote_xp(amount, current, to_next)
 	if amount < 0:
-		CombatLog.add_line("You lost %d experience points." % -amount, CombatLog.MsgType.DAMAGE_IN)
+		CombatLog.add_line("You lost experience.", CombatLog.MsgType.DAMAGE_IN)
 
 # PD_W0024 — journal seed on EnterWorld: rebuild the quest journal from the
 # server's authoritative active + completed sets. This is what makes the
