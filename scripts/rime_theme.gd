@@ -375,7 +375,6 @@ static func _scroll_box(kit: Dictionary, piece: String, upright: bool, is_track:
 	return b
 
 
-# `box` with `pad` more room at each end of what it holds.
 # The kit's two mouse pointers, in the UI's colour: the arrow, and the hand
 # over anything that can be pressed. Nothing to do with no screen (a headless
 # check run).
@@ -398,6 +397,7 @@ static func _set_content_margins(box: StyleBox, margins: Array) -> StyleBox:
 	return box
 
 
+# `box` with `pad` more room at each end of what it holds.
 static func _padded(box: StyleBoxTexture, pad: float) -> StyleBoxTexture:
 	box.content_margin_left += pad
 	box.content_margin_right += pad

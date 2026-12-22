@@ -16,24 +16,27 @@ static var _KIT: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KI
 # The kit in force: the shipped one, or the player's colour of it (apply_kit).
 static var _DEFAULTS: Dictionary = _runtime_colors(_KIT["palette"])
 
-# Brass, three weights, and the body text
-static var C_BORDER       : Color = _DEFAULTS["C_BORDER"]  # dim brass: hairlines, slot cells, sections
-static var C_GOLDEN_BORDER : Color = _DEFAULTS["C_GOLDEN_BORDER"]  # brass: the band round a window, a lit button
-static var C_TITLE        : Color = _DEFAULTS["C_TITLE"]  # bright brass: titles
-static var C_TEXT         : Color = _DEFAULTS["C_TEXT"]  # candle amber
+# The names below are older than Rime Iron (they were named for brass and
+# wood); each now reads the kit's palette role given in _runtime_colors.
 
-# Wood, three depths
-static var C_WINDOW_BG  : Color = _DEFAULTS["C_WINDOW_BG"]  # a window's field, deep walnut
+# The frame's lines, three weights, and the body text
+static var C_BORDER       : Color = _DEFAULTS["C_BORDER"]  # the rail: hairlines, slot cells, sections
+static var C_GOLDEN_BORDER : Color = _DEFAULTS["C_GOLDEN_BORDER"]  # steel: the band round a window, a lit button
+static var C_TITLE        : Color = _DEFAULTS["C_TITLE"]  # titles
+static var C_TEXT         : Color = _DEFAULTS["C_TEXT"]  # body text
+
+# The fields, three depths
+static var C_WINDOW_BG  : Color = _DEFAULTS["C_WINDOW_BG"]  # a window's field
 static var C_SCREEN_BG  : Color = _DEFAULTS["C_SCREEN_BG"]         # character creation full-screen
 static var C_PANEL_BG   : Color = _DEFAULTS["C_PANEL_BG"]         # raised section panels
 
-# Slot cells (inventory grid, equipment frames): oiled dark wood
+# Slot cells (inventory grid, equipment frames)
 static var C_SLOT_BG : Color = _DEFAULTS["C_SLOT_BG"]
 
 # Tooltip / overlay
 static var C_TOOLTIP : Color = _DEFAULTS["C_TOOLTIP"]
 
-# Buttons (brass plates) and the selected state
+# Buttons and the selected state
 static var C_SELECTED  : Color = _DEFAULTS["C_SELECTED"]
 static var C_BTN_NORM  : Color = _DEFAULTS["C_BTN_NORM"]
 static var C_BTN_HOVER : Color = _DEFAULTS["C_BTN_HOVER"]
@@ -224,7 +227,7 @@ static func make_glyph_button(mark: Texture2D, tip: String) -> Button:
 	button.add_child(picture)
 	return button
 
-# A standard button: the theme's brass plate, at the standard size.
+# A standard button: the theme's plate, at the standard size.
 static func make_button(label_text: String) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
