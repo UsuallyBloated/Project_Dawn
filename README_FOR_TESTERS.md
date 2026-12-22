@@ -104,7 +104,8 @@ you are asked for it while chasing a bug.
 
 ## First connection
 
-You land on a **login screen**.
+You land on a **login screen**: the form is in a panel at the right, and the build you are
+running is named in the bottom-right corner.
 
 1. **Server**: it defaults to `127.0.0.1:8765`, which is wrong for you. Replace it with:
 
@@ -114,17 +115,21 @@ You land on a **login screen**.
 
    It is remembered after the first time.
 2. **Register** with a username and password. This creates your account and logs you
-   straight in. Use **Login** on later visits.
+   straight in. Use **Log In** on later visits.
 3. **Create a character.** Names accept **letters, apostrophes and backticks only**, 2 to 24
    characters. Digits, spaces and punctuation are rejected.
-4. Pick a race and class, create, then hit **Play**. Every character is born wearing a
-   ragged shirt, ragged pants and a trainee's weapon of its class: NO DROP, worth nothing
-   to a merchant, and back on your body when you loot your corpse.
-5. You land on a screen showing `Connected. Click Enter World to begin.` Click
-   **Enter World**.
+4. Pick a race and class (each shows a line about itself as you choose), press **Create**,
+   then choose the character in the list and press **Play**; a double click on the
+   character plays it too. Every character is born wearing a ragged shirt, ragged pants
+   and a trainee's weapon of its class: NO DROP, worth nothing to a merchant, and back on
+   your body when you loot your corpse.
+5. You land on a screen that shows your character and `Connected. Press Enter World to
+   begin.` Press **Enter World**.
 
-> **Enter World** is the only button on that screen. (Older builds also had `Host Game`,
-> `Join Game`, `Test Room` and `Delete Save`; they are gone.)
+> **Delete** on the character list asks before it deletes. On the Enter World screen the
+> only other button is **Quit**; there is no way back to the character list without
+> starting the game again. (Older builds also had `Host Game`, `Join Game`, `Test Room`
+> and `Delete Save`; they are gone.)
 
 ---
 

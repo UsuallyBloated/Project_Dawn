@@ -1,29 +1,28 @@
 extends Control
 
-# Login / character-select screen. Three views (Login -> CharSelect ->
-# CharCreate) built programmatically and toggled by visibility.
+# The launcher: login, character select and character creation, three views
+# in one framed panel at the right of the screen, over the launcher's
+# backdrop. The frame is scenes/login.tscn; this script owns the flow.
 #
-# Phase 2: this is the standalone launcher folded into the game client, so a
-# tester runs ONE executable. Two things changed in the port:
-#   * Race/class come from `CharacterData` (the client's canonical lists)
-#     instead of the launcher's hand-copied duplicate, which could drift.
+# This is the standalone launcher folded into the game client, so a tester
+# runs ONE executable:
+#   * Race and class come from `CharacterData` (the client's canonical
+#     lists), with each one's description under its drop-down.
 #   * On Play the renet ConnectToken is handed to `Net` IN PROCESS
 #     (`Net.start_with_token`) instead of being written to a tempfile and
-#     passed to a second executable over CLI args. That removes the tempfile
-#     entirely and keeps the session token out of the command line, which is
-#     readable by any other process.
+#     passed to a second executable over CLI args. That keeps the session
+#     token out of the command line, which any other process can read.
 #
 # After a successful handoff we change to the LOBBY scene rather than straight
-# into the world: the lobby already owns the ConnectOk -> `apply_character`
-# step (which must run before the world loads, or the character arrives with no
-# class and default stats) and the Enter World button. Reusing it keeps that
-# playtested path intact.
+# into the world: the lobby owns the ConnectOk -> `apply_character` step
+# (which must run before the world loads, or the character arrives with no
+# class and default stats) and the Enter World button.
 #
-# The UI is built in code because it is a direct port of working launcher code;
-# rebuilding it as a .tscn would risk the flow for no functional gain. New HUD
-# work should still prefer scenes (see CLAUDE.md code style).
+# The server decides everything here (the account, the list, whether a name
+# is taken): the screen sends what was typed and shows what comes back.
 
 const CONFIG_PATH := "user://login.cfg"
+const TOOL_CONFIG_PATH := "user://login_tool_run.cfg"
 const DEFAULT_AUTH_HOST := "127.0.0.1:8765"
 const LOBBY_SCENE := "res://scenes/lobby.tscn"
 
@@ -40,10 +39,25 @@ const STARTUP_WINDOW_SIZE := Vector2i(1280, 720)
 # loads (user call, 2026-09-23). Turn this dial without touching the HUD.
 const LOGIN_UI_SCALE := 1.6
 
-# Width of the centered login/char-select/char-create panel. Proportioned
-# from the Monsters & Memories launcher reference (2026-09-23): a generous
-# panel in a compact window, not a page-wide sprawl and not a narrow card.
-const VIEW_PANEL_WIDTH := 640.0
+# What the title rail reads on each view.
+const TITLE_LOGIN := "Log In"
+const TITLE_SELECT := "Characters"
+const TITLE_CREATE := "New Character"
+# The character list shows this many rows before it scrolls.
+const LIST_ROWS := 5
+# Room kept under the views for two lines of status, so the panel does not
+# change size when a message appears.
+const STATUS_LINES := 2
+# How many frames the panel may wait for its first layout.
+const LAYOUT_FRAMES := 4
+# Two presses on one character within this long are a double click: Play.
+const DOUBLE_CLICK_MS := 400
+# The question asked before a character is deleted.
+const DELETE_TITLE := "Delete Character"
+const DELETE_ASK := "Delete %s?"
+const DELETE_NOTE := "Level %d %s %s. The character is removed from your account."
+const DELETE_YES := "Delete"
+const DELETE_NO := "Keep"
 
 # Session state
 var _session_token := ""
@@ -59,38 +73,51 @@ var _pending_msg: Dictionary = {}
 var _password_pending := ""  # held during Register -> auto-Login
 var _play_pending := false   # Play clicked, awaiting WorldConnectToken
 
-# View roots
-var _login_view: Control
-var _char_select_view: Control
-var _char_create_view: Control
+@onready var _header: WindowHeader = $Panel/Frame/Header
+@onready var _views: Control = $Panel/Frame/Body/VBox/Views
+@onready var _status: Label = $Panel/Frame/Body/VBox/Status
+@onready var _prompt: ModalPrompt = $Prompt
 
-# Login widgets
-var _server_input: LineEdit
-var _username_input: LineEdit
-var _password_input: LineEdit
-var _login_status: Label
+@onready var _login_view: Control = $Panel/Frame/Body/VBox/Views/LoginView
+@onready var _server_input: LineEdit = $Panel/Frame/Body/VBox/Views/LoginView/Server
+@onready var _username_input: LineEdit = $Panel/Frame/Body/VBox/Views/LoginView/Username
+@onready var _password_input: LineEdit = $Panel/Frame/Body/VBox/Views/LoginView/Password
+@onready var _login_btn: Button = $Panel/Frame/Body/VBox/Views/LoginView/Buttons/LoginBtn
+@onready var _register_btn: Button = $Panel/Frame/Body/VBox/Views/LoginView/Buttons/RegisterBtn
 
-# CharSelect widgets
-var _welcome_label: Label
-var _char_list: ItemList
-var _select_status: Label
-var _play_btn: Button
-var _delete_btn: Button
+@onready var _char_select_view: Control = $Panel/Frame/Body/VBox/Views/SelectView
+@onready var _welcome_label: Label = $Panel/Frame/Body/VBox/Views/SelectView/Welcome
+@onready var _char_list: UIRowList = $Panel/Frame/Body/VBox/Views/SelectView/List
+@onready var _no_characters: Label = $Panel/Frame/Body/VBox/Views/SelectView/Empty
+@onready var _play_btn: Button = $Panel/Frame/Body/VBox/Views/SelectView/Buttons/PlayBtn
+@onready var _create_btn: Button = $Panel/Frame/Body/VBox/Views/SelectView/Buttons/CreateBtn
+@onready var _delete_btn: Button = $Panel/Frame/Body/VBox/Views/SelectView/Buttons/DeleteBtn
+@onready var _logout_btn: Button = $Panel/Frame/Body/VBox/Views/SelectView/Buttons/LogoutBtn
 
-# CharCreate widgets
-var _name_input: LineEdit
-var _race_dropdown: OptionButton
-var _class_dropdown: OptionButton
-var _create_status: Label
+@onready var _char_create_view: Control = $Panel/Frame/Body/VBox/Views/CreateView
+@onready var _name_input: LineEdit = $Panel/Frame/Body/VBox/Views/CreateView/Name
+@onready var _race_dropdown: OptionButton = $Panel/Frame/Body/VBox/Views/CreateView/Race
+@onready var _race_note: Label = $Panel/Frame/Body/VBox/Views/CreateView/RaceNote
+@onready var _class_dropdown: OptionButton = $Panel/Frame/Body/VBox/Views/CreateView/ClassRow/Class
+@onready var _class_emblem: TextureRect = $Panel/Frame/Body/VBox/Views/CreateView/ClassRow/Emblem
+@onready var _class_note: Label = $Panel/Frame/Body/VBox/Views/CreateView/ClassNote
+@onready var _confirm_create_btn: Button = $Panel/Frame/Body/VBox/Views/CreateView/Buttons/CreateBtn
+@onready var _cancel_create_btn: Button = $Panel/Frame/Body/VBox/Views/CreateView/Buttons/CancelBtn
+
+# The view that is up, and the height the two character views share (0 until
+# the panel has been laid out once).
+var _current_view: Control
+var _character_views_height := 0.0
+# The row last pressed in the character list and when, to tell a double click.
+var _last_pressed_row := -1
+var _last_pressed_ms := 0
 
 # ─── Lifecycle ───────────────────────────────────────────────────────
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_apply_startup_window_size()
-	# Before the launcher-handoff early return below, so no entry path can produce a
-	# login screen without a visible build identity.
-	_build_build_stamp_footer()
+	# (The build's stamp is the backdrop's, so it is on screen on every path
+	# through here, the hand-over below included.)
 	# Backward compatibility: the standalone launcher is retired, but if someone
 	# still runs it, it starts a world session from CLI args in Net's _ready
 	# before this scene loads. Showing a login form on top of a live session
@@ -102,11 +129,12 @@ func _ready() -> void:
 	AuthClient.disconnected.connect(_on_ws_disconnected)
 	AuthClient.connection_failed.connect(_on_ws_failed)
 	AuthClient.message_received.connect(_on_message)
-	_build_login_view()
-	_build_char_select_view()
-	_build_char_create_view()
+	_wire_login_view()
+	_wire_char_select_view()
+	_wire_char_create_view()
 	_load_config()
 	_show_login()
+	_steady_the_panel()
 
 func _load_config() -> void:
 	var cfg := ConfigFile.new()
@@ -114,279 +142,169 @@ func _load_config() -> void:
 	_server_input.text = cfg.get_value("server", "host", DEFAULT_AUTH_HOST) if ok else DEFAULT_AUTH_HOST
 	_username_input.text = cfg.get_value("login", "last_username", "") if ok else ""
 
+# A tool run (a probe that plays a login through, a screenshot) reads the
+# player's file as the game does and never writes it.
 func _save_config() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("server", "host", _server_input.text.strip_edges())
 	cfg.set_value("login", "last_username", _username_input.text.strip_edges())
-	cfg.save(CONFIG_PATH)
+	cfg.save(TOOL_CONFIG_PATH if GameSettings.is_tool_run() else CONFIG_PATH)
 
-# ─── View construction ───────────────────────────────────────────────
+# ─── The views ──────────────────────────────────────────────────────
 
-func _make_view() -> Control:
-	# A compact centered panel instead of a form stretched across the whole
-	# window (2026-09-23, Monsters-and-Memories-style reference): the outer
-	# CenterContainer fills the window, the panel hugs its content at a fixed
-	# width, and callers keep adding their VBox to the returned
-	# MarginContainer exactly as before. The margin container stays the
-	# view handle the _show_* functions toggle, so its visibility is
-	# mirrored up to the whole chain (otherwise three empty panels would
-	# stay painted behind the active view).
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var panel := PanelContainer.new()
-	# The frame wears the theme's window box: with no style of its own it showed
-	# the engine's grey under every palette (dark text on a dark field under
-	# parchment, 2026-11-18).
-	panel.theme_type_variation = &"WindowPanel"
-	panel.custom_minimum_size = Vector2(VIEW_PANEL_WIDTH, 0)
-	center.add_child(panel)
-	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 24)
-	m.add_theme_constant_override("margin_right", 24)
-	m.add_theme_constant_override("margin_top", 24)
-	m.add_theme_constant_override("margin_bottom", 24)
-	panel.add_child(m)
-	m.visibility_changed.connect(func() -> void: center.visible = m.visible)
-	return m
-
-func _make_label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	return l
-
-# The build stamp, pinned bottom-right of the login screen. Added to the scene
-# root rather than to a view, so it survives switching between login, character
-# select and create. This is the surface that makes a tester's screenshot
-# self-identifying: "which build are you on" stops being a question.
-func _build_build_stamp_footer() -> void:
-	var l := Label.new()
-	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
-	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	l.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	# Purely decorative, so it must never intercept a click meant for the form.
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if BuildInfo.is_trustworthy() and BuildInfo.is_debug_export():
-		# A debug export runs the debug engine; the game files are the same, but
-		# testers should never hold one, so it is marked as loudly as a footer
-		# allows: "-debug" after the sha, in amber (UNSTAMPED keeps the red).
-		l.text = BuildInfo.short()
-		l.modulate = Color(1, 0.75, 0.3)
-	elif BuildInfo.is_trustworthy():
-		l.text = BuildInfo.short()
-		l.modulate = Color(1, 1, 1, 0.45)
-	else:
-		# A build that cannot identify itself is a real problem, not a cosmetic
-		# one: it means the export plugin did not run, and every stamp we would
-		# otherwise trust for triage is absent. Shout rather than show a blank.
-		l.text = "UNSTAMPED BUILD"
-		l.modulate = Color(1, 0.35, 0.35)
-	add_child(l)
-
-func _make_status() -> Label:
-	var l := Label.new()
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_vertical = SIZE_EXPAND_FILL
-	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	return l
-
-func _make_spacer(height: int = 12) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, height)
-	return c
-
-func _build_login_view() -> void:
-	_login_view = _make_view()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_login_view.add_child(v)
-
-	var title := Label.new()
-	title.text = "Project Dawn"
-	title.add_theme_font_size_override("font_size", 48)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	v.add_child(_make_spacer(24))
-
-	v.add_child(_make_label("Server"))
-	_server_input = LineEdit.new()
-	_server_input.custom_minimum_size = Vector2(0, 36)
-	_server_input.placeholder_text = "host:port"
-	v.add_child(_server_input)
-
-	v.add_child(_make_label("Username"))
-	_username_input = LineEdit.new()
-	_username_input.custom_minimum_size = Vector2(0, 36)
-	# Shown only while the box is empty: a first launch on a machine (the last
-	# username is remembered after that).
-	_username_input.placeholder_text = "Enter your user name"
-	v.add_child(_username_input)
-
-	v.add_child(_make_label("Password"))
-	_password_input = LineEdit.new()
-	_password_input.custom_minimum_size = Vector2(0, 36)
-	_password_input.secret = true
+func _wire_login_view() -> void:
+	_username_input.text_submitted.connect(func(_text: String) -> void: _password_input.grab_focus())
 	_password_input.text_submitted.connect(_on_password_submitted)
-	v.add_child(_password_input)
+	_login_btn.pressed.connect(_on_login_pressed)
+	_register_btn.pressed.connect(_on_register_pressed)
 
-	v.add_child(_make_spacer())
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	v.add_child(hb)
-	var login_btn := Button.new()
-	login_btn.custom_minimum_size = Vector2(120, 40)
-	login_btn.text = "Log In"
-	login_btn.pressed.connect(_on_login_pressed)
-	hb.add_child(login_btn)
-	var register_btn := Button.new()
-	register_btn.custom_minimum_size = Vector2(120, 40)
-	register_btn.text = "Register"
-	register_btn.pressed.connect(_on_register_pressed)
-	hb.add_child(register_btn)
-
-	_login_status = _make_status()
-	v.add_child(_login_status)
-
-func _build_char_select_view() -> void:
-	_char_select_view = _make_view()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_char_select_view.add_child(v)
-
-	_welcome_label = Label.new()
-	_welcome_label.add_theme_font_size_override("font_size", 24)
-	v.add_child(_welcome_label)
-
-	v.add_child(_make_label("Characters"))
-	_char_list = ItemList.new()
-	_char_list.custom_minimum_size = Vector2(0, 240)
-	_char_list.size_flags_vertical = SIZE_EXPAND_FILL
-	_char_list.item_selected.connect(_on_char_selected)
-	_char_list.item_activated.connect(_on_char_activated)
-	v.add_child(_char_list)
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	v.add_child(hb)
-	_play_btn = Button.new()
-	_play_btn.text = "Play"
-	_play_btn.disabled = true
+func _wire_char_select_view() -> void:
+	_char_list.set_visible_rows(LIST_ROWS)
+	_no_characters.custom_minimum_size.y = _char_list.custom_minimum_size.y
+	_char_list.row_chosen.connect(_on_char_selected)
+	_char_list.row_pressed.connect(_on_char_row_pressed)
 	_play_btn.pressed.connect(_on_play_pressed)
-	hb.add_child(_play_btn)
-	var create_btn := Button.new()
-	create_btn.text = "Create"
-	create_btn.pressed.connect(_on_create_pressed)
-	hb.add_child(create_btn)
-	_delete_btn = Button.new()
-	_delete_btn.text = "Delete"
-	_delete_btn.disabled = true
+	_create_btn.pressed.connect(_on_create_pressed)
 	_delete_btn.pressed.connect(_on_delete_pressed)
-	hb.add_child(_delete_btn)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
-	hb.add_child(spacer)
-	var logout_btn := Button.new()
-	logout_btn.text = "Logout"
-	logout_btn.pressed.connect(_on_logout_pressed)
-	hb.add_child(logout_btn)
+	_logout_btn.pressed.connect(_on_logout_pressed)
 
-	_select_status = _make_status()
-	v.add_child(_select_status)
-
-func _build_char_create_view() -> void:
-	_char_create_view = _make_view()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_char_create_view.add_child(v)
-
-	var title := Label.new()
-	title.text = "Create Character"
-	title.add_theme_font_size_override("font_size", 24)
-	v.add_child(title)
-	v.add_child(_make_spacer(8))
-
-	v.add_child(_make_label("Name"))
-	_name_input = LineEdit.new()
-	# The server accepts letters, apostrophes and backticks only (2-24 chars) —
-	# digits and spaces are rejected. Say so up front instead of letting the
-	# tester find out through a server error.
-	_name_input.placeholder_text = "Letters only, no digits or spaces"
-	v.add_child(_name_input)
-
-	v.add_child(_make_label("Race"))
-	_race_dropdown = OptionButton.new()
+func _wire_char_create_view() -> void:
 	for r in CharacterData.RACES:
 		_race_dropdown.add_item(r)
-	v.add_child(_race_dropdown)
-
-	v.add_child(_make_label("Class"))
-	_class_dropdown = OptionButton.new()
 	for c in CharacterData.CLASSES:
 		_class_dropdown.add_item(c)
-	v.add_child(_class_dropdown)
+	_race_dropdown.item_selected.connect(func(_index: int) -> void: _show_create_notes())
+	_class_dropdown.item_selected.connect(func(_index: int) -> void: _show_create_notes())
+	_name_input.text_submitted.connect(func(_text: String) -> void: _on_confirm_create_pressed())
+	_confirm_create_btn.pressed.connect(_on_confirm_create_pressed)
+	_cancel_create_btn.pressed.connect(_on_cancel_create_pressed)
 
-	v.add_child(_make_spacer())
+# The panel keeps one width whatever view is up, and the two character views
+# keep one height (the list takes the room the new character's notes need),
+# so going between them moves nothing; the login view is as tall as its form.
+# Each note keeps the height of the longest description it will ever hold, so
+# choosing a race moves nothing either. The notes wrap at the width the
+# layout gives them, which is known once the panel has been laid out; it
+# stays unseen for that one frame.
+func _steady_the_panel() -> void:
+	var shown := panel()
+	shown.modulate.a = 0.0
+	for i in LAYOUT_FRAMES:
+		await get_tree().process_frame
+		if _views.size.x > 0.0:
+			break
+	var widest := 0.0
+	for view: Control in _all_views():
+		widest = maxf(widest, view.get_combined_minimum_size().x)
+	_views.custom_minimum_size.x = widest
+	var wrap_width := maxf(_views.size.x, widest)
+	_race_note.custom_minimum_size.y = _tallest_note(_race_note, CharacterData.RACES.map(_race_text), wrap_width)
+	_class_note.custom_minimum_size.y = _tallest_note(_class_note, CharacterData.CLASSES.map(_class_text), wrap_width)
+	_status.custom_minimum_size.y = _lines_height(_status, STATUS_LINES)
+	_character_views_height = maxf(_char_select_view.get_combined_minimum_size().y,
+		_char_create_view.get_combined_minimum_size().y)
+	_show_view(_current_view, _header.title)
+	shown.modulate.a = 1.0
 
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	v.add_child(hb)
-	var create_btn := Button.new()
-	create_btn.text = "Create"
-	create_btn.pressed.connect(_on_confirm_create_pressed)
-	hb.add_child(create_btn)
-	var cancel_btn := Button.new()
-	cancel_btn.text = "Cancel"
-	cancel_btn.pressed.connect(_on_cancel_create_pressed)
-	hb.add_child(cancel_btn)
+func _all_views() -> Array[Control]:
+	return [_login_view, _char_select_view, _char_create_view]
 
-	_create_status = _make_status()
-	v.add_child(_create_status)
+# How tall a label is with this many lines of its own type.
+func _lines_height(label: Label, lines: int) -> float:
+	var font := label.get_theme_font("font")
+	var line := font.get_height(label.get_theme_font_size("font_size"))
+	return line * lines + label.get_theme_constant("line_spacing") * maxi(lines - 1, 0)
+
+# The height the tallest of these texts needs in a label this wide.
+func _tallest_note(label: Label, texts: Array, width: float) -> float:
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var line := font.get_height(font_size)
+	var most := 1
+	for text: String in texts:
+		var height := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+		most = maxi(most, int(ceil(height / line - 0.01)))
+	return _lines_height(label, most)
+
+func _race_text(race: String) -> String:
+	return String(CharacterData.RACE_DATA.get(race, {}).get("desc", ""))
+
+func _class_text(cls: String) -> String:
+	return String(CharacterData.CLASS_DATA.get(cls, {}).get("desc", ""))
+
+# The chosen race's and class's descriptions, and the class's emblem.
+func _show_create_notes() -> void:
+	var race: String = CharacterData.RACES[_race_dropdown.selected]
+	var cls: String = CharacterData.CLASSES[_class_dropdown.selected]
+	_race_note.text = _race_text(race)
+	_class_note.text = _class_text(cls)
+	_class_emblem.texture = Glyphs.class_emblem(cls)
 
 # ─── View switching ──────────────────────────────────────────────────
 
+func _show_view(view: Control, title: String) -> void:
+	_current_view = view
+	for each: Control in _all_views():
+		each.visible = each == view
+	_views.custom_minimum_size.y = 0.0 if view == _login_view else _character_views_height
+	_header.title = title
+
 func _show_login() -> void:
-	_login_view.show()
-	_char_select_view.hide()
-	_char_create_view.hide()
+	_show_view(_login_view, TITLE_LOGIN)
+	# The name is remembered between launches, so the password is what is
+	# usually typed next.
+	(_password_input if _username_input.text != "" else _username_input).grab_focus()
 
 func _show_char_select() -> void:
-	_login_view.hide()
-	_char_select_view.show()
-	_char_create_view.hide()
+	_show_view(_char_select_view, TITLE_SELECT)
 	_refresh_char_list()
 
 func _show_char_create() -> void:
-	_login_view.hide()
-	_char_select_view.hide()
-	_char_create_view.show()
+	_show_view(_char_create_view, TITLE_CREATE)
 	_name_input.text = ""
 	_race_dropdown.selected = 0
 	_class_dropdown.selected = 0
-	_create_status.text = ""
+	_show_create_notes()
+	_set_status("")
+	_name_input.grab_focus()
 
+# A row per character: the class's emblem, the name, and under it the level,
+# race and class; the zone the character is in at the right, when the server
+# names one. The character chosen before stays chosen while it still exists;
+# with none chosen the first is, so one press of Play is enough for the
+# usual case of one character.
 func _refresh_char_list() -> void:
 	_welcome_label.text = "Welcome, %s" % _username
-	_char_list.clear()
-	for ch in _characters:
-		var lvl: int = int(ch.get("level", 1))
-		var zone_str := ""
+	var rows: Array = []
+	var chosen := -1
+	for i in _characters.size():
+		var ch: Dictionary = _characters[i]
 		var zone_v: Variant = ch.get("zone", null)
-		if zone_v != null and typeof(zone_v) == TYPE_STRING and zone_v != "":
-			zone_str = "  [%s]" % zone_v
-		var line := "%s - Lvl %d %s %s%s" % [ch["name"], lvl, ch["race"], ch["class"], zone_str]
-		_char_list.add_item(line)
-	_selected_char_id = -1
-	_play_btn.disabled = true
-	_delete_btn.disabled = true
+		rows.append({
+			"picture": Glyphs.class_emblem(str(ch["class"])),
+			"text": str(ch["name"]),
+			"note": "Level %d %s %s" % [int(ch.get("level", 1)), ch["race"], ch["class"]],
+			"right": str(zone_v) if zone_v != null and typeof(zone_v) == TYPE_STRING else "",
+		})
+		if int(ch["id"]) == _selected_char_id:
+			chosen = i
+	if chosen < 0 and not rows.is_empty():
+		chosen = 0
+	_char_list.set_rows(rows)
+	_char_list.selected = chosen
+	_char_list.visible = not rows.is_empty()
+	_no_characters.visible = rows.is_empty()
+	_last_pressed_row = -1
+	_on_char_selected(chosen)
 
-func _set_status(text: String) -> void:
-	_login_status.text = text
-	_select_status.text = text
-	_create_status.text = text
+# The line under the views: what the launcher is doing, or (as a warning)
+# what went wrong.
+func _set_status(text: String, warning: bool = false) -> void:
+	_status.text = text
+	if warning:
+		_status.add_theme_color_override("font_color", UITheme.palette_colour("warning"))
+	else:
+		_status.remove_theme_color_override("font_color")
 
 # ─── Connection orchestration ────────────────────────────────────────
 
@@ -397,11 +315,11 @@ func _send_or_queue(msg: Dictionary) -> void:
 	_pending_msg = msg
 	var host := _server_input.text.strip_edges()
 	if host == "":
-		_set_status("Server host required")
+		_set_status("Server host required", true)
 		return
 	_set_status("Connecting to %s..." % host)
 	if not AuthClient.connect_to("ws://%s" % host):
-		_set_status("Failed to start connection")
+		_set_status("Failed to start connection", true)
 
 func _on_ws_connected() -> void:
 	if _pending_msg.is_empty():
@@ -415,12 +333,12 @@ func _on_ws_disconnected(_was_open: bool) -> void:
 		# Server dropped us mid-session; bounce back to login.
 		_session_token = ""
 		_characters.clear()
-		_set_status("Connection lost. Please log in again.")
+		_set_status("Connection lost. Please log in again.", true)
 		_show_login()
 
 func _on_ws_failed(reason: String) -> void:
 	_pending_msg = {}
-	_set_status("Connection failed: %s" % reason)
+	_set_status("Connection failed: %s" % reason, true)
 
 func _on_message(msg: Dictionary) -> void:
 	var t: String = str(msg.get("type", ""))
@@ -452,9 +370,11 @@ func _on_message(msg: Dictionary) -> void:
 			_refresh_char_list()
 		NetProtocol.AUTH_CHAR_CREATED:
 			AuthClient.send_msg(NetProtocol.make_char_list(_session_token))
+			_set_status("")
 			_show_char_select()
 		NetProtocol.AUTH_CHAR_DELETED:
 			AuthClient.send_msg(NetProtocol.make_char_list(_session_token))
+			_set_status("")
 		NetProtocol.AUTH_LOGOUT_OK:
 			_session_token = ""
 			_characters.clear()
@@ -470,9 +390,9 @@ func _on_message(msg: Dictionary) -> void:
 				# RequestWorldToken failed — re-enable Play so user can retry.
 				_play_pending = false
 				_play_btn.disabled = (_selected_char_id < 0)
-			_set_status("Error (%s): %s" % [code, emsg])
+			_set_status("Error (%s): %s" % [code, emsg], true)
 		_:
-			_set_status("Unknown message: %s" % t)
+			_set_status("Unknown message: %s" % t, true)
 
 # ─── Button handlers ─────────────────────────────────────────────────
 
@@ -480,7 +400,7 @@ func _on_login_pressed() -> void:
 	var u := _username_input.text.strip_edges()
 	var p := _password_input.text
 	if u == "" or p == "":
-		_set_status("Username and password required")
+		_set_status("Username and password required", true)
 		return
 	_password_pending = ""
 	_send_or_queue(NetProtocol.make_login(u, p))
@@ -489,7 +409,7 @@ func _on_register_pressed() -> void:
 	var u := _username_input.text.strip_edges()
 	var p := _password_input.text
 	if u == "" or p == "":
-		_set_status("Username and password required")
+		_set_status("Username and password required", true)
 		return
 	_password_pending = p  # held for auto-Login on RegisterOk
 	_send_or_queue(NetProtocol.make_register(u, p))
@@ -515,30 +435,60 @@ func _on_create_pressed() -> void:
 func _on_confirm_create_pressed() -> void:
 	var char_name := _name_input.text.strip_edges()
 	if char_name == "":
-		_create_status.text = "Name required"
+		_set_status("Name required", true)
 		return
 	var race: String = CharacterData.RACES[_race_dropdown.selected]
 	var cls: String = CharacterData.CLASSES[_class_dropdown.selected]
 	AuthClient.send_msg(NetProtocol.make_char_create(_session_token, char_name, race, cls))
 
 func _on_cancel_create_pressed() -> void:
+	_set_status("")
 	_show_char_select()
 
+# Delete asks first: the screen dims until the question is answered, and Keep
+# (or Escape) sends nothing. It used to send the delete on the one press.
 func _on_delete_pressed() -> void:
-	if _selected_char_id < 0:
+	var ch := _selected_character()
+	if ch.is_empty():
 		return
-	AuthClient.send_msg(NetProtocol.make_char_delete(_session_token, _selected_char_id))
+	var char_id := int(ch["id"])
+	_prompt.ask(DELETE_TITLE, DELETE_ASK % ch["name"], DELETE_YES, DELETE_NO,
+		_send_delete.bind(char_id, str(ch["name"])), Callable(),
+		DELETE_NOTE % [int(ch.get("level", 1)), ch["race"], ch["class"]])
+
+func _send_delete(char_id: int, char_name: String) -> void:
+	_set_status("Deleting %s..." % char_name)
+	AuthClient.send_msg(NetProtocol.make_char_delete(_session_token, char_id))
+
+# The character the list has chosen, or {} with none.
+func _selected_character() -> Dictionary:
+	for ch in _characters:
+		if int(ch["id"]) == _selected_char_id:
+			return ch
+	return {}
 
 func _on_char_selected(idx: int) -> void:
 	if idx < 0 or idx >= _characters.size():
+		_selected_char_id = -1
+		_play_btn.disabled = true
+		_delete_btn.disabled = true
 		return
 	_selected_char_id = int(_characters[idx]["id"])
-	_play_btn.disabled = false
+	_play_btn.disabled = _play_pending
 	_delete_btn.disabled = false
 
-func _on_char_activated(idx: int) -> void:
-	_on_char_selected(idx)
-	_on_play_pressed()
+# A second press on the same character soon after the first is Play.
+func _on_char_row_pressed(idx: int, button: MouseButton) -> void:
+	if button != MOUSE_BUTTON_LEFT:
+		return
+	var now := Time.get_ticks_msec()
+	if idx == _last_pressed_row and now - _last_pressed_ms <= DOUBLE_CLICK_MS:
+		_last_pressed_row = -1
+		_on_char_selected(idx)
+		_on_play_pressed()
+		return
+	_last_pressed_row = idx
+	_last_pressed_ms = now
 
 func _on_play_pressed() -> void:
 	if _selected_char_id < 0 or _play_pending:
@@ -563,18 +513,18 @@ func _handle_world_connect_token(msg: Dictionary) -> void:
 	var token_arr: Variant = msg.get("token_bytes", null)
 	var token_bytes := NetProtocol.decode_world_token_bytes(token_arr)
 	if token_bytes.is_empty():
-		_set_status("Server returned empty world token.")
+		_set_status("Server returned empty world token.", true)
 		return
 
 	var endpoint := str(msg.get("world_endpoint", _world_endpoint))
 	if endpoint == "":
-		_set_status("Server omitted world_endpoint in WorldConnectToken.")
+		_set_status("Server omitted world_endpoint in WorldConnectToken.", true)
 		return
 
 	if not Net.start_with_token(
 			token_bytes, _session_token, _selected_char_id,
 			endpoint, NetProtocol.CLIENT_VERSION):
-		_set_status("Could not start the world connection. Press Play to retry.")
+		_set_status("Could not start the world connection. Press Play to retry.", true)
 		return
 
 	get_tree().change_scene_to_file(LOBBY_SCENE)
@@ -593,3 +543,24 @@ func _apply_startup_window_size() -> void:
 	win.size = STARTUP_WINDOW_SIZE
 	var screen_rect := DisplayServer.screen_get_usable_rect(win.current_screen)
 	win.position = screen_rect.position + (screen_rect.size - win.size) / 2
+
+# ─── For the probes ───────────────────────────────────────────────────
+
+# The view that is up, by its title; the status line; the panel.
+func shown_title() -> String:
+	return _header.title
+
+func shown_status() -> String:
+	return _status.text
+
+func panel() -> Control:
+	return $Panel as Control
+
+func character_list() -> UIRowList:
+	return _char_list
+
+func delete_prompt() -> ModalPrompt:
+	return _prompt
+
+func create_notes() -> Array:
+	return [_race_note.text, _class_note.text]

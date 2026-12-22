@@ -109,6 +109,8 @@ Until now no item, spell or skill had ever had an icon.
 | Drop and destroy questions | The engine's pop-up dialogs are gone. Both are asked through the HUD's `ModalPrompt`: "Drop 3 x Bread Loaf on the ground?" with "Anyone who finds it may pick it up." and Drop / Keep; "Destroy 3 x Bread Loaf?" with "It is gone for good." and Destroy / Keep (it said Delete). |
 | Disconnect notice | The dim, and in its middle the window frame: the title on the rail, the reason, the relogin hint at 14 px (it was 12), Quit. |
 | What rides the mouse | An item in hand and a carried skill are each a slot with the picture and the count, beside the pointer; they were names in 12 px text. |
+| Launcher: log in, characters, new character | One framed panel at the right of the screen over the launcher's backdrop, its title naming the view. Log In: server, user name, hidden password, Log In and Register. Characters: a row per character (the class's emblem, the name, "Level 14 Dwarf Warrior", the zone when the server names one), the first already chosen; Play, Create, Delete, Log Out; a double click plays. New Character: the name, the race and the class as drop-downs, each with its own description under it and the class's emblem beside it. One status line under the views, in the warning colour when it is an error. The panel is one width on all three and one height on the two character views. |
+| Lobby (Enter World) | The same backdrop and frame: the class's emblem in a well, the name, "Level 14 Dwarf Warrior", the status, Enter World (it takes the keyboard, so Enter goes in) and Quit. A refused or dropped connection is said in the warning colour with the live wait, and under it the word to start the game again. |
 
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
 `--character`, `--vendor`, `--reading`, `--hud`, `--tools` and `--overlays`, which shoot these
@@ -182,6 +184,36 @@ beneath). Faults found on the way, all fixed:
 - The death screen was a red wash over everything, the chat and the windows included. The wash
   is under them now.
 
+**The launcher.** The login screen, the character list, character creation and the lobby were the
+last screens built in code with plain labels on a bare background. They are two scenes now
+(`scenes/login.tscn`, `scenes/lobby.tscn`) on one backdrop piece (`scenes/launcher_backdrop.tscn`,
+`LauncherBackdrop`): the painting of the game where the build has one
+(`assets/ui/login/backdrop.png`, asked of Astra; a night sky with first light until it is there), a
+scrim that darkens the panel's side, the game's logo at the top left (a painted wordmark replaces
+it when the build has one) and the build's stamp at the bottom right of every launcher screen. The
+launcher runs at its own scale in a 1280 by 720 window, so its canvas is 1200 by 675; the panels
+are 500 wide and at most 552 tall there. `tools/probe_launcher.gd` (66 checks) plays a login
+through with the messages a server would send; `tools/shot_windows.gd --login` takes the nine
+pictures and prints whether each panel fits its canvas (only a windowed run has real text sizes).
+What changed for a player, and the faults found:
+
+- **Delete asks first.** The character list's Delete sent the delete on the one press. It asks
+  through a `ModalPrompt` now ("Delete Brannock?", who it is, Delete / Keep; Escape is Keep).
+- The first character is chosen when the list opens, so the usual case is one press of Play; the
+  chosen character stays chosen when the list comes again (after a create or a delete).
+- The race and class descriptions in `data/character_data.gd` have been unseen since the offline
+  character screen went (2026-11-01). They are shown again; three carried a dash and now carry a
+  colon. They are the old flavour lines and nobody has read them against the game as it is now.
+- The name field's hint said "Letters only, no digits or spaces"; the server also takes an
+  apostrophe and a backtick, and wants 2 to 24 characters. The hint says so.
+- "Logout" is "Log Out", "Create Character" is "New Character", and the lobby's line is
+  "Connected. Press Enter World to begin."
+- The lobby had no way out but the window's X. It has Quit, which leaves as the game's own Quit
+  does (the character has not entered the world from the lobby, and the server lets nothing act on
+  one that has not: read in `tick/enemy_ai.rs`).
+- A tool run that played a login through would have written the dev box's own remembered server
+  and user name (`user://login.cfg`). It writes a scratch file instead, as the settings do.
+
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
 like), the list row's hover, spin arrows, a resize grip and two mouse pointers.
@@ -202,8 +234,8 @@ goes through it now.
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (51 with the chat line, Character window, reading windows, HUD pieces, utility windows
-and overlays probes) green against
+probes (52 with the chat line, Character window, reading windows, HUD pieces, utility windows,
+overlays and launcher probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
@@ -211,5 +243,6 @@ layout changed by design); the pictures looked at.
 
 The chat windows' three pop-up dialogs (rename, filters, display) and the hotbar's macro editor,
 which are still the engine's own windows; the right-click menus (the theme draws them, nobody
-has looked at them closely); the Test Panel, the console, login, the lobby and character
-creation. No playtest sheet yet: it comes when the set is whole.
+has looked at them closely); the Test Panel and the console. On the new-character view the class
+is still a drop-down of eighteen names; a grid of the class emblems would use the room better. No
+playtest sheet yet: it comes when the set is whole.

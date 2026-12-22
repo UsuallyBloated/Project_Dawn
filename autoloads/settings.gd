@@ -223,11 +223,17 @@ func save_settings() -> void:
 	cfg.set_value("chat", "windows", chat_windows)
 	cfg.save(save_path())
 
-# The file a save goes to: the player's, or the scratch file in a tool run
-# (the main loop is then the tool's own script; in the game it has none).
+# The file a save goes to: the player's, or the scratch file in a tool run.
 func save_path() -> String:
+	return TOOL_SAVE_PATH if is_tool_run() else SAVE_PATH
+
+# Whether this run was started with a script of its own (godot -s tools/...):
+# the main loop is then that script; in the game it has none. Anything that
+# remembers something for the player between launches asks this before it
+# writes (the login screen's last server and user name do).
+func is_tool_run() -> bool:
 	var loop := Engine.get_main_loop()
-	return TOOL_SAVE_PATH if loop != null and loop.get_script() != null else SAVE_PATH
+	return loop != null and loop.get_script() != null
 
 func is_reserved_key(keycode: int) -> bool:
 	return keycode in RESERVED_KEYS

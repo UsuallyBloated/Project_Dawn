@@ -141,6 +141,74 @@ func _shoot(file: String) -> void:
 	var err := img.save_png(path)
 	print("%s %s" % ["wrote" if err == OK else "FAILED to write", path])
 
+# `--login`: the launcher's screens at the size and scale the launcher itself
+# runs at (it sets both when it loads). There is no server here, so the
+# character views are shown with made-up characters: ui_login.png,
+# ui_login_connecting.png, ui_login_characters.png, ui_login_delete.png,
+# ui_login_create.png, ui_login_create_classes.png (the class list open),
+# then the lobby: ui_lobby_connecting.png, ui_lobby.png, ui_lobby_refused.png.
+# A windowed run has real text sizes (a headless one has not), so this is
+# also where each panel is held to the launcher's own canvas: a line per
+# picture says whether its panel fits.
+func _shoot_launcher() -> void:
+	var login: Control = (load("res://scenes/login.tscn") as PackedScene).instantiate()
+	root.add_child(login)
+	for i in 6:
+		await process_frame
+	# Not whatever this machine last logged in as.
+	login._server_input.text = "127.0.0.1:8765"
+	login._username_input.text = "tester"
+	await _shoot_panel(login, "ui_login.png")
+	login._set_status("Connecting to 127.0.0.1:8765...")
+	await _shoot_panel(login, "ui_login_connecting.png")
+	login._set_status("")
+	login._username = "Tester"
+	login._characters = [
+		{"id": 11, "name": "Brannock", "race": "Dwarf", "class": "Warrior", "level": 14, "zone": "Coldrun"},
+		{"id": 12, "name": "Mirelle", "race": "Elf", "class": "Enchanter", "level": 20},
+		{"id": 13, "name": "Fennric", "race": "Wood Elf", "class": "Beast Master", "level": 7},
+	]
+	login._show_char_select()
+	await _shoot_panel(login, "ui_login_characters.png")
+	login._on_delete_pressed()
+	await _shoot_panel(login, "ui_login_delete.png")
+	login.delete_prompt().withdraw()
+	login._show_char_create()
+	login._name_input.text = "Sorrel"
+	login._race_dropdown.selected = 15
+	login._class_dropdown.selected = 2
+	login._show_create_notes()
+	login._set_status("Error (NameTaken): that name is already in use", true)
+	await _shoot_panel(login, "ui_login_create.png")
+	login._class_dropdown.show_popup()
+	await _shoot_panel(login, "ui_login_create_classes.png")
+	login.queue_free()
+	await process_frame
+	# The lobby: waiting for the world, ready to enter, and refused with a
+	# relogin time (Net is told what a server would have told it).
+	var net: Node = root.get_node("/root/Net")
+	var lobby: Control = (load("res://scenes/lobby.tscn") as PackedScene).instantiate()
+	root.add_child(lobby)
+	await _shoot_panel(lobby, "ui_lobby_connecting.png")
+	net._own_name = "Brannock"
+	net._own_race = "Dwarf"
+	net._own_class = "Warrior"
+	net._own_level = 14
+	lobby._on_app_connected(1)
+	await _shoot_panel(lobby, "ui_lobby.png")
+	net._kick_retry_at_msec = Time.get_ticks_msec() + 27000
+	lobby._on_app_disconnected("That character is still in the world. You can try again in about 27s.")
+	await _shoot_panel(lobby, "ui_lobby_refused.png")
+	net._kick_retry_at_msec = 0
+
+# A launcher picture, with whether the screen's panel lies inside the canvas.
+func _shoot_panel(screen: Control, file: String) -> void:
+	await _shoot(file)
+	var panel: Control = screen.panel()
+	var canvas := screen.get_viewport_rect()
+	var fits := canvas.encloses(panel.get_global_rect())
+	print("%s  %s: the panel is %s on a canvas of %s" % ["FITS  " if fits else "DOES NOT FIT", file, panel.size, canvas.size])
+
 func _run() -> void:
 	DisplayServer.window_set_size(SCREEN)
 	root.size = SCREEN
@@ -176,10 +244,7 @@ func _run() -> void:
 	# `--login`: the login screen alone (it reads UITheme for its whole look),
 	# as ui_login_<id>.png; no server, so it shows the form before any connect.
 	if _login:
-		var login_scene := load("res://scenes/login.tscn") as PackedScene
-		var login := login_scene.instantiate()
-		root.add_child(login)
-		await _shoot("ui_login.png")
+		await _shoot_launcher()
 		quit(0)
 		return
 	var hud: CanvasLayer = (load(HUD_SCENE) as PackedScene).instantiate()
