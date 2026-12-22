@@ -35,6 +35,7 @@ var _bank := false
 var _character := false
 var _vendor := false
 var _reading := false
+var _hud := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -97,6 +98,8 @@ func _initialize() -> void:
 			_vendor = true
 		elif args[i] == "--reading":
 			_reading = true
+		elif args[i] == "--hud":
+			_hud = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -195,6 +198,11 @@ func _run() -> void:
 
 	if _reading:
 		await _shoot_reading(hud)
+		quit(0)
+		return
+
+	if _hud:
+		await _shoot_hud(hud)
 		quit(0)
 		return
 
@@ -573,3 +581,78 @@ func _shoot_reading(hud: CanvasLayer) -> void:
 	for i in 3:
 		await process_frame
 	await _shoot("ui_reading_2.png")
+
+
+const FAKE_PET := """
+extends Node
+var pet_name := "Bonewalker"
+var level := 21
+var max_hp := 180.0
+var hp := 122.0
+"""
+
+# The HUD's standing pieces, each with something in it, where the HUD puts
+# them by itself: the player frame, the hunger plate, a group of three and a
+# pet down the left; buffs and what holds the player back beside the player
+# frame; a targeted player with buffs; a cast under way and the air bar
+# (<dir>/ui_hud.png). Nothing is placed by the tool: the picture is also the
+# look of the default layout.
+func _shoot_hud(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	var net: Node = root.get_node("/root/Net")
+	var buffs: Node = root.get_node("/root/BuffManager")
+	var groups: Node = root.get_node("/root/GroupManager")
+	stats.player_name = "Sigrid"
+	stats.call("apply_character", "Human", "Cleric", 14)
+	stats.character_applied.emit()
+	net.set("_player_id", 7)
+	await process_frame
+
+	# The snapshot first: the buff book drops what the server does not list,
+	# and the buffs here are put in by hand after it.
+	net.world_buff_snapshot.emit(7, PackedStringArray(["Snare", "Slow"]), PackedFloat32Array([42.0, 18.0]))
+	buffs.call("add_speed_buff", 1.3, 520.0, "Spirit of Wolf")
+	buffs.call("add_hot", 4.0, 14.0, "Regrowth")
+	buffs.call("add_absorb", 60.0, "Rune")
+	buffs.call("add_haste_buff", 0.3, 300.0, "Haste")
+	buffs.call("add_mp_regen_buff", 2.0, 1500.0, "Clarity")
+	buffs.call("add_water_breathing", 1620.0, "Enduring Breath")
+	net.world_hunger.emit(9000.0, 1200.0, 14400.0, 1.0)
+	net.world_breath.emit(23.0, 30.0, false)
+
+	net.world_group_roster.emit(1, 7, PackedInt64Array([7, 9, 11]), PackedStringArray(["Sigrid", "Orm", "Hale"]),
+		0, PackedInt32Array([14, 12, 9]), PackedStringArray(["Cleric", "Warrior", "Necromancer"]))
+	var bars := {7: [238.0, 238.0, 190.0, 275.0, 126.0, 126.0], 9: [212.0, 480.0, 20.0, 20.0, 60.0, 150.0], 11: [96.0, 120.0, 240.0, 260.0, 80.0, 90.0]}
+	for member: Dictionary in groups.members:
+		var b: Array = bars[int(member["peer_id"])]
+		member["hp"] = b[0]; member["max_hp"] = b[1]
+		member["mp"] = b[2]; member["max_mp"] = b[3]
+		member["sta"] = b[4]; member["max_sta"] = b[5]
+	groups.group_updated.emit(false)
+
+	var pet_script := GDScript.new()
+	pet_script.source_code = FAKE_PET
+	pet_script.reload()
+	var pet := Node.new()
+	pet.set_script(pet_script)
+	root.add_child(pet)
+	root.get_node("/root/PetManager").pet_summoned.emit(pet)
+	root.get_node("/root/PetManager").pet_hp_changed.emit(122.0, 180.0)
+
+	var target := _fake_target("remote_players", {
+		"mob_name": "Orm", "hp": 212.0, "max_hp": 480.0, "mp": 20.0, "max_mp": 20.0,
+		"stamina": 60.0, "max_stamina": 150.0,
+		"buff_names": PackedStringArray(["Valor", "Spirit of Wolf", "Regrowth", "Haste"]),
+		"buff_durations": PackedFloat32Array([540.0, 38.0, 12.0, 99999.0])})
+	hud.call("_on_target_changed", target)
+
+	var cast: Control = _window(hud, "hud_cast_bar.gd")
+	var spell: Resource = root.get_node("/root/Spells").get("available")[4]
+	cast.call("_on_casting_started", spell)
+	cast.call("_process", float(spell.get("cast_time")) * 0.6)
+	cast.set_process(false)
+	for piece in ["hud_hunger_panel.gd", "hud_group_panel.gd"]:
+		_window(hud, piece).visible = true
+	for i in 4:
+		await process_frame
+	await _shoot("ui_hud.png")

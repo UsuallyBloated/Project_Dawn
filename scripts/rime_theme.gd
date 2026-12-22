@@ -164,6 +164,10 @@ static func build(kit: Dictionary) -> Theme:
 	_variation(t, "NumberTab", "PanelContainer", {"panel": kit_box(kit, "number_tab")})
 	_variation(t, "BuffFrame", "Panel", {"panel": kit_box(kit, "buff_frame")})
 	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
+	# The small pieces of the HUD: a plate for a bar or a short panel (the
+	# cast bar, the group), and no frame at all for a strip of icons.
+	_variation(t, "HudPlate", "Panel", {"panel": kit_box(kit, "tooltip")})
+	_variation(t, "BarePanel", "Panel", {"panel": StyleBoxEmpty.new()})
 	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
 	# A chat window: its frame, the plate its name sits on, its entry.
 	_variation(t, "ChatFrame", "Panel", {"panel": kit_box(kit, "chat")})

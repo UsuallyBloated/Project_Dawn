@@ -10,6 +10,13 @@ extends SceneTree
 #          text is cutting it;
 #   SIZE   no text is under 14 px (the kit's smallest);
 #   KIT    no control wears a hand-made flat box in place of the theme's.
+# And one rule for the HUD's standing pieces (the player and target frames,
+# the hunger, group and pet plates, the buff and debuff strips, the cast and
+# breath bars):
+#   APART  at the spots they are given when the HUD starts, on a 1920 by 1080
+#          screen, no two of them overlap (a strip is taken at a full row of
+#          eight icons). The old HUD started with the group panel and the
+#          buff bar lying on the player frame.
 # A window not yet rebuilt is listed and not judged, and the list may only
 # shrink: NOT_YET names them, and a window missing from it must pass.
 #
@@ -23,9 +30,20 @@ const BOX_NAMES := ["panel", "normal", "hover", "pressed", "disabled", "focus", 
 # when its window is rebuilt; never add one.
 const NOT_YET := [
 	"crafting_window.gd", "inspect_window.gd", "options_screen.gd", "track_window.gd",
-	"hud_group_panel.gd", "hud_pet_panel.gd", "hud_hunger_panel.gd",
-	"hud_cast_bar.gd", "hud_breath_bar.gd", "hud_buff_bar.gd", "hud_debuff_bar.gd",
 ]
+# The strips of icons have no frame and no box to hang out of: nothing to
+# judge but that they stand clear of the other pieces.
+const STRIPS := ["hud_buff_bar.gd", "hud_debuff_bar.gd"]
+
+# The standing pieces, by script file; the two frames in hud.tscn are plain
+# DraggablePanels and go by node name.
+const STANDING := [
+	"hud_hunger_panel.gd", "hud_group_panel.gd", "hud_pet_panel.gd",
+	"hud_buff_bar.gd", "hud_debuff_bar.gd", "hud_cast_bar.gd", "hud_breath_bar.gd",
+]
+const STANDING_NODES := ["Panel", "TargetFrame"]
+const STRIP_ICONS := 8
+const STRIP_GAP := 4.0
 
 var _fails := 0
 var _judged := 0
@@ -68,6 +86,8 @@ func _run() -> void:
 	for window: DraggablePanel in windows:
 		var file := _file(window)
 		var frame := window.get_node_or_null("Frame") as Control
+		if file in STRIPS:
+			continue
 		if frame == null:
 			if file in NOT_YET:
 				waiting.append(file)
@@ -84,9 +104,33 @@ func _run() -> void:
 		_judged += 1
 		_judge(window, frame, file)
 		window.visible = false
+	_judge_apart(windows)
 	print("%d windows judged, %d waiting to be rebuilt (%s)" % [_judged, waiting.size(), ", ".join(waiting)])
 	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
 	quit(1 if _fails > 0 else 0)
+
+# APART: the standing pieces where the HUD put them.
+func _judge_apart(windows: Array) -> void:
+	var rects := {}
+	for window: DraggablePanel in windows:
+		var file := _file(window)
+		if file in STRIPS:
+			var row := Vector2(STRIP_ICONS * BuffIcon.SIZE + (STRIP_ICONS - 1) * STRIP_GAP, BuffIcon.ROW_HEIGHT)
+			rects[file] = Rect2(window.global_position, row)
+		elif file in STANDING:
+			rects[file] = window.get_global_rect()
+		elif String(window.name) in STANDING_NODES:
+			rects[String(window.name)] = window.get_global_rect()
+	var wanted := STANDING.size() + STANDING_NODES.size()
+	if rects.size() != wanted:
+		_fail("APART found %d of the HUD's %d standing pieces (%s)" % [rects.size(), wanted, ", ".join(rects.keys())])
+	var names: Array = rects.keys()
+	for i in names.size():
+		for j in range(i + 1, names.size()):
+			var a: Rect2 = rects[names[i]]
+			var b: Rect2 = rects[names[j]]
+			if a.intersects(b):
+				_fail("APART %s %s lies on %s %s" % [names[i], a, names[j], b])
 
 func _judge(window: DraggablePanel, frame: Control, file: String) -> void:
 	# The frame fills the window less its inset (its four offsets), so the

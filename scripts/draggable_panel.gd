@@ -25,6 +25,13 @@ const FADE_BOTTOM_ROLE := "well"
 const FADE_TOP_ALPHA := 0.55
 const FADE_BOTTOM_ALPHA := 0.5
 
+# A small HUD piece (a bar's plate, a strip of icons) is too small for the
+# fade and turns it off in its scene.
+@export var draws_fade := true
+# A piece that is always exactly as big as what it holds (a strip of icons, a
+# bar's plate) has no edges to drag: its scene turns resizing off.
+@export var resizable := true
+
 const RESIZE_MARGIN := 6
 const MIN_SIZE := Vector2(120.0, 60.0)
 
@@ -37,6 +44,7 @@ var _resizing := false
 # The box the window is fitted to (fit_content), and whether the player has
 # since dragged an edge: their size is kept, down to what the contents need.
 var _fitted: Control = null
+var _fit_inset := 0.0
 var _player_sized := false
 var _centre_pending := false
 var _resize_dir := Vector2.ZERO
@@ -57,6 +65,8 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
+	if not draws_fade:
+		return
 	var r := Rect2(Vector2.ONE * FADE_INSET, size - Vector2.ONE * FADE_INSET * 2.0)
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return
@@ -130,6 +140,8 @@ func _stop_interaction() -> void:
 
 func _get_resize_dir(mouse_local: Vector2) -> Vector2:
 	var dir := Vector2.ZERO
+	if not resizable:
+		return dir
 	if mouse_local.x < RESIZE_MARGIN:
 		dir.x = -1
 	elif mouse_local.x > size.x - RESIZE_MARGIN:
@@ -216,6 +228,9 @@ func _do_resize() -> void:
 # its body a little further in, clear of the frame's own rail.
 const FRAME_INSET := 15.0
 const BODY_INSET := 9.0
+# A small HUD plate (the HudPlate frame): what it holds sits this far inside
+# its edge on every side, clear of the plate's rail.
+const PLATE_INSET := 13.0
 # The widest a tooltip's lines run before they wrap.
 const TOOLTIP_WRAP_WIDTH := 320.0
 
@@ -226,7 +241,10 @@ const TOOLTIP_WRAP_WIDTH := 320.0
 # taken again whenever the content's needs change and whenever the window is
 # shown. The player can drag the window larger, never smaller than its
 # contents; a window they have not resized is exactly as large as it needs.
-func fit_content(content: Control) -> void:
+# `inset` is the room kept round the content on every side: the kit frame's
+# for a window, less for a small plate, none for a strip with no frame.
+func fit_content(content: Control, inset: float = FRAME_INSET) -> void:
+	_fit_inset = inset
 	if _fitted == null:
 		_fitted = content
 		content.minimum_size_changed.connect(_refit)
@@ -235,7 +253,7 @@ func fit_content(content: Control) -> void:
 func _refit() -> void:
 	if _fitted == null:
 		return
-	var needs := _fitted.get_combined_minimum_size() + Vector2.ONE * FRAME_INSET * 2.0
+	var needs := _fitted.get_combined_minimum_size() + Vector2.ONE * _fit_inset * 2.0
 	custom_minimum_size = needs
 	size = size.max(needs) if _player_sized else needs
 

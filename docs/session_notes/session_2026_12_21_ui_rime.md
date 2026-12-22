@@ -55,6 +55,9 @@ follows the UI colour.
 | `TabRow`, `TabPages` (`scripts/tab_row.gd`, `tab_pages.gd`) | Equal-width tabs in the kit's plates; a container whose children are the pages, as wide and tall as its biggest page, so a window fitted to it never jumps when the page changes. |
 | `UIRow`, `UIRowList` (`scripts/ui_row.gd`, `ui_row_list.gd`) | One list row for every list: a picture in a small frame, a name, a second line, a word at the right, an optional bar; plain, striped, under the mouse, chosen. A reading row (a stat, a skill) is shorter and lets the window drag. The list scrolls, keeps room for its scroll bar, and holds one chosen row. |
 | `Glyphs` (`scripts/glyphs.gd`) and the theme's `SlotMark` icons | A class's emblem and a status mark by name; the mark an empty equipment slot wears (`UISlot.set_empty_mark`). |
+| `BuffIcon` (`scripts/buff_icon.gd`) | One buff or debuff for every strip: the kit's buff frame with the spell's or skill's picture (a status mark for a state with no spell, initials for neither), the time left under it (minutes from a minute up), the name as the tooltip, a tint and a warning-coloured time for harm. |
+| `HudPlate`, `BarePanel`; `DraggablePanel.draws_fade`, `resizable`, `fit_content(content, inset)` | The small pieces of the HUD: a lit plate for a bar or a short panel, no frame at all for a strip of icons; a piece can turn off the window fade and the edge resize, and fit its content with a smaller inset (`PLATE_INSET`) or none. |
+| `UITheme.style_slim_bar`, `make_glyph_button` | A 13 px bar on the kit's thin track (a group member's); a small button that wears a mark at 22 px with its words as the tooltip (a pet command). |
 | `DraggablePanel.fit_content` follows its content | Some controls only know their full size a frame after they are built, so a window fitted once could come out too small. The fit now listens to its content and is taken again when the window is shown; a window the player has dragged larger keeps their size. `centre_when_first_shown()` and `item_tooltip_text()` are there too. |
 
 ## 4. Icons
@@ -79,6 +82,11 @@ Until now no item, spell or skill had ever had an icon.
 | Bank | Title rail; the banker's name; two pages. Coins: both purses as coins (a right click on a coin moves that whole stack), one amount per coin with Deposit and Withdraw, and the exchange in one row. Items: where a deposit goes as two tabs, then both vaults as slots with pictures; a banked bag's slot is lit while its window is open. |
 | Character (the character sheet and the paperdoll, now one window) | The name, race, class and level; the ten equipment slots either side of a well that holds the class emblem and HP, mana, stamina and XP bars; three pages: Stats (two striped columns), Skills (a row per skill the class trains, with a bar toward its cap) and Factions (the alignment, then every faction the server has told of, coloured by regard). The Paperdoll window, its scene, script and `P` key are gone. |
 | Merchant | The merchant's name and trade; Buy and Sell as tabs over one list of rows (a picture, a name, the price of one; a row too dear to buy is faint); the chosen row's description; one line to deal on (how many, what it comes to, the button); the purse as coins; the line that says what was asked. The first user of `UIRowList`. |
+| Cast bar, breath bar | A small lit plate each: the name (the spell, or the seconds of air) over the kit's own cast or breath fill. Where they stood, 64 px tall. |
+| Buffs, and what holds the player back | Two strips of `BuffIcon`s with no frame, beside the player frame: buffs above, the spells that control (in the harm tint) under them. Each strip is exactly as big as its icons and hidden while it has none, so an empty strip takes no click meant for the world. |
+| Hunger | A plate under the player frame and as wide: a bread mark and a water mark, each beside its bar; the bar's fill is green fed, amber hungry, red out. |
+| Group | A plate: "Group" and the loot rule as a mark; a row per member with a crown on the leader, the level and class, and three slim bars; Invite and Leave. Alone it is the head and Invite. |
+| Pet | A plate under the group's: the name and level, a hit point bar, and the five commands as marked buttons with their words as tooltips. |
 | Spell book | Spells and Skills as tabs (only the kinds the class has; it opens on Spells), one list of rows with each one's picture and cost, and under it the chosen one: its picture, school and cast time, what it does, its mana, range and recast. A line at the foot says what a click does next (sit to memorize; click a gem; click a hotbar slot). |
 | Quest journal | Active and Completed as tabs; a row per quest with a mark for its state, its zone under its name and "Ready" at the right; the chosen quest's text and objectives as ticked or unticked boxes; Abandon. |
 | Loot | Whose remains they are, the coins as coins, a row per stack with its picture and count; a right click on a row, or Take, asks the server for it; Take all. |
@@ -86,7 +94,18 @@ Until now no item, spell or skill had ever had an icon.
 | Dialogue (and every sign) | The speaker's name on the title rail and their trade under it; the speech in the kit's speech panel, as tall as its text up to 340 px and scrolled past that; the responses as numbered buttons. |
 
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
-`--character`, `--vendor` and `--reading`, which shoot these with sample contents and no server.
+`--character`, `--vendor`, `--reading` and `--hud`, which shoot these with sample contents and no
+server.
+
+**The HUD starts with nothing on top of anything.** The old HUD's default spots overlapped, and had
+since before this branch: the group panel and the pet panel lay on the player frame, the buff bar
+lay across its lower half once the frame grew an XP row, and the debuff bar sat under the chat
+window. `hud.gd` now places the standing pieces once the player frame has its size
+(`_place_hud_pieces`): down the left edge the player frame, the hunger plate, the group and the
+pet; to the player frame's right the buffs and under them the debuffs. The fit check's new APART
+rule fails if any two of the nine standing pieces overlap at those spots on a 1920 by 1080
+screen. At a UI scale above about 125% the buff row meets the target frame; each piece drags.
+`tools/probe_hud_pieces.gd` (42 checks) holds what the pieces show.
 
 **A check that nothing hangs out of a window.** The old UI's faults were buttons outside their
 windows and words cut short, so `tools/check_window_fit.gd` (in `check_all.ps1`) now holds every
@@ -104,6 +123,9 @@ not yet rebuilt are named in its `NOT_YET` list, which only shrinks. `tools/prob
   `tools/shot_dialogue.gd` now measures the text as laid out on screen: all ten sign pages fit.
 - The spell book opened on Skills for a class with both, because the skill list happened to be
   filled first. It opens on Spells until the player clicks a tab, and that click is kept.
+- The hunger panel had thrown a script error on every update since the bars moved to the kit's
+  painted fills (it recoloured a flat box that was no longer there), so its bars never changed
+  colour and the log filled. No probe covered it; `probe_hud_pieces.gd` does now.
 
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
@@ -122,14 +144,13 @@ goes through it now.
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (48 with the chat line, Character window and reading windows probes) green against
+probes (49 with the chat line, Character window, reading windows and HUD pieces probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-Options, group and pet panels, buff and debuff bars, cast and breath bars, hunger panel, track,
-inspect and crafting windows, the disconnect notice, the death screen, the Test Panel, the
-console, login and character creation. Buff
-icons still show letters, not the spell pictures. No playtest sheet yet: it comes when the set is
+Options, the track, inspect and crafting windows, the disconnect notice, the death screen, the
+level-up popup, the HUD's code-built labels, pop-up dialogs, the Test Panel, the console, login,
+the lobby and character creation. No playtest sheet yet: it comes when the set is
 whole.

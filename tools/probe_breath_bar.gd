@@ -35,8 +35,8 @@ func _run() -> void:
 	var bar: Control = load(BAR_SCENE).instantiate()
 	root.add_child(bar)
 	await process_frame
-	var label: Label = bar.get_node("Label")
-	var progress: ProgressBar = bar.get_node("Progress")
+	var label: Label = bar.get_node("Frame/Label")
+	var progress: ProgressBar = bar.get_node("Frame/Progress")
 
 	_check(not bar.visible, "the bar is hidden until the server speaks")
 	net.world_breath.emit(30.0, 30.0, false)

@@ -22,6 +22,7 @@ extends SceneTree
 
 const FIXTURE := "res://tools/fixtures/window_geometry.txt"
 const HUD_SCENE := "res://scenes/hud.tscn"
+const STRIP_PLAYER_ID := 7
 const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
 const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 const SCREEN := Vector2i(1920, 1080)
@@ -202,6 +203,17 @@ func _run() -> void:
 
 	var windows := _find_windows(hud, hotbar, test_panel)
 	_check(windows.size() >= 20, "found the windows (%d)" % windows.size())
+
+	# The two strips of icons take no room while they are empty, so they are
+	# recorded holding icons: what holds the player back by the server's
+	# snapshot, then two buffs put in by hand (the buff book drops what a
+	# snapshot does not list).
+	var net: Node = root.get_node("/root/Net")
+	net.set("_player_id", STRIP_PLAYER_ID)
+	net.world_buff_snapshot.emit(STRIP_PLAYER_ID, PackedStringArray(["Snare", "Slow"]), PackedFloat32Array([400.0, 300.0]))
+	var buff_book: Node = root.get_node("/root/BuffManager")
+	buff_book.call("add_speed_buff", 1.3, 600.0, "Spirit of Wolf")
+	buff_book.call("add_haste_buff", 0.3, 600.0, "Haste")
 
 	# Every window shown, so hidden-by-default ones are laid out too; a frame
 	# for the containers to settle.

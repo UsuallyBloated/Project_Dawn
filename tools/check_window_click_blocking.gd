@@ -23,6 +23,7 @@ const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 const SCREEN := Vector2i(1920, 1080)
 const GRID := 16.0   # px between the probe points over a window
 const WATCHDOG_SECS := 240.0
+const STRIP_PLAYER_ID := 7
 
 var _fails := 0
 var _sentinel: Control
@@ -197,6 +198,18 @@ func _run() -> void:
 	var test_panel: CanvasLayer = load(TEST_PANEL_SCRIPT).new()
 	root.add_child(test_panel)
 	await process_frame
+	await process_frame
+
+	# The two strips of icons take no room while they are empty (an empty
+	# strip must not take a click meant for the world), so each is scanned
+	# holding icons: what holds the player back by the server's snapshot, then
+	# buffs put in by hand (the buff book drops what a snapshot does not list).
+	var net: Node = root.get_node("/root/Net")
+	net.set("_player_id", STRIP_PLAYER_ID)
+	net.world_buff_snapshot.emit(STRIP_PLAYER_ID, PackedStringArray(["Snare", "Slow"]), PackedFloat32Array([400.0, 300.0]))
+	var buff_book: Node = root.get_node("/root/BuffManager")
+	buff_book.call("add_speed_buff", 1.3, 600.0, "Spirit of Wolf")
+	buff_book.call("add_haste_buff", 0.3, 600.0, "Haste")
 	await process_frame
 
 	# Sanity: the sentinel is the world. A point with nothing over it.

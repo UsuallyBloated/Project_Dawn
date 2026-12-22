@@ -4,8 +4,8 @@
 # of the seconds a full breath lasts). Shown while the air is short of full,
 # hidden when it is full again. Nothing tires a swimmer with its head out, the
 # open sea included (2026-12-17, EverQuest's and Monsters and Memories' rule),
-# so the wire's fatigue flag is ignored. Centred under the cast bar; draggable
-# like the other HUD panels.
+# so the wire's fatigue flag is ignored. A small plate centred under the cast
+# bar (scenes/hud_breath_bar.tscn); draggable like the other HUD pieces.
 extends DraggablePanel
 
 # The bar runs towards the server's number at this share of a full breath a
@@ -13,18 +13,16 @@ extends DraggablePanel
 const FOLLOW_RATE := 4.0
 # A breath this close to full is full (the last send before it fills).
 const FULL_SLACK_SECS := 0.05
-const C_AIR := Color(0.25, 0.62, 0.86)
-const C_DROWNING := Color(0.85, 0.16, 0.12)
 
-@onready var _label: Label = $Label
-@onready var _progress: ProgressBar = $Progress
+@onready var _label: Label = $Frame/Label
+@onready var _progress: ProgressBar = $Frame/Progress
 var _air: float = 0.0
 var _full: float = 0.0
 var _shown: float = 1.0
 
 
 func _ready() -> void:
-	UITheme.style_bar(_progress, C_AIR, false)
+	UITheme.style_bar(_progress, UITheme.C_BAR_BREATH, false)
 	Net.world_breath.connect(_on_breath)
 	set_process(false)
 
@@ -56,4 +54,7 @@ func _paint() -> void:
 	_progress.value = _shown
 	var out := _air <= 0.0
 	_label.text = "Drowning!" if out else "Air  %d s" % int(ceil(_air))
-	_label.modulate = C_DROWNING if out else Color.WHITE
+	if out:
+		_label.add_theme_color_override("font_color", UITheme.palette_colour("warning"))
+	else:
+		_label.remove_theme_color_override("font_color")

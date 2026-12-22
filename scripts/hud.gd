@@ -12,8 +12,8 @@ const _HudBuffBarScene      := preload("res://scenes/hud_buff_bar.tscn")
 const _HudDebuffBarScene    := preload("res://scenes/hud_debuff_bar.tscn")
 const _HudPetPanelScene     := preload("res://scenes/hud_pet_panel.tscn")
 const _HudHungerPanelScene  := preload("res://scenes/hud_hunger_panel.tscn")
-# The hunger window sits this far below the player's information bar.
-const HUNGER_PANEL_GAP := 4.0
+# The gap between the HUD's standing pieces at their default spots.
+const HUD_PIECE_GAP := 6.0
 # The GM flight line ("Flying N m/s") at the top centre while a flight lasts.
 const FLIGHT_LABEL_TOP := 8.0
 const FLIGHT_LABEL_COLOR := Color(0.55, 0.80, 1.0)
@@ -71,20 +71,6 @@ var _xp_label: Label = null
 
 var _window_stack: Array = []
 var _tracked_target = null
-# Target-frame buff icon row (small versions of the main buff-bar panels),
-# created lazily under the BuffsLabel's parent and rebuilt on each refresh.
-# Buff-name → border color, matching the main buff bar's per-type colors
-# (gold stat / blue clarity / yellow haste / green speed / orange shield).
-# Unknown names (HoTs etc.) fall back to a green default.
-const _TARGET_BUFF_COLORS := {
-	"Bless": Color(0.95, 0.80, 0.35), "Valor": Color(0.95, 0.80, 0.35),
-	"Brilliance": Color(0.95, 0.80, 0.35), "Strength": Color(0.95, 0.80, 0.35),
-	"Spirit of the Bear": Color(0.95, 0.80, 0.35), "Gift of Insight": Color(0.95, 0.80, 0.35),
-	"Clarity": Color(0.30, 0.50, 1.00), "Breeze": Color(0.30, 0.50, 1.00),
-	"Haste": Color(0.95, 0.85, 0.10),
-	"Spirit of Wolf": Color(0.40, 0.85, 0.40),
-	"Thorns": Color(0.85, 0.40, 0.20), "Spellshield": Color(0.85, 0.40, 0.20),
-}
 var _player: Node3D = null
 var _options_screen: Panel = null
 var _crafting_window: Panel = null
@@ -95,6 +81,8 @@ var _group_panel = null
 var _pet_panel = null
 var _chat_commands = null
 var _hunger_panel: Control = null
+var _buff_bar: Control = null
+var _debuff_bar: Control = null
 # GM flight: the line at the top of the screen while it lasts, so the state
 # is never a guess. Built on the first takeoff.
 var _flight_label: Label = null
@@ -216,11 +204,11 @@ func _build_components() -> void:
 	# The air left under water, under the cast bar; hidden while full.
 	add_child(_HudBreathBarScene.instantiate())
 
-	var buff_bar := _HudBuffBarScene.instantiate()
-	add_child(buff_bar)
+	_buff_bar = _HudBuffBarScene.instantiate()
+	add_child(_buff_bar)
 
-	var debuff_bar := _HudDebuffBarScene.instantiate()
-	add_child(debuff_bar)
+	_debuff_bar = _HudDebuffBarScene.instantiate()
+	add_child(_debuff_bar)
 
 	_group_panel = _HudGroupPanelScene.instantiate()
 	add_child(_group_panel)
@@ -229,11 +217,11 @@ func _build_components() -> void:
 	add_child(_pet_panel)
 
 	# The hunger window (food design section 8), by default directly below
-	# the player's information bar and as wide as it. Placed deferred, once
-	# the bar's containers have their final size (the XP row grows it).
+	# the player frame and as wide as it.
 	_hunger_panel = _HudHungerPanelScene.instantiate()
 	add_child(_hunger_panel)
-	_place_hunger_panel.call_deferred()
+	# Placed deferred, once the player frame's containers have their size.
+	_place_hud_pieces.call_deferred()
 
 	_track_window = _TrackWindowScene.instantiate()
 	add_child(_track_window)
@@ -281,15 +269,27 @@ func _build_components() -> void:
 	_group_panel.layout_changed.connect(_reposition_pet_panel)
 	_reposition_pet_panel()
 
-func _place_hunger_panel() -> void:
+# The HUD's standing pieces at their default spots, where none lies on
+# another: down the left edge the player frame, the hunger plate, the group
+# and the pet; to the player frame's right the buffs, and under them what is
+# holding the player back. Each is the player's to drag from there.
+# tools/check_window_fit.gd holds the no-overlap rule.
+func _place_hud_pieces() -> void:
 	var info: Control = $Panel
-	_hunger_panel.position = Vector2(info.position.x, info.position.y + info.size.y + HUNGER_PANEL_GAP)
+	var left := info.position.x
+	_hunger_panel.position = Vector2(left, info.position.y + info.size.y + HUD_PIECE_GAP)
 	_hunger_panel.size.x = info.size.x
+	_group_panel.position = Vector2(left, _hunger_panel.position.y + _hunger_panel.size.y + HUD_PIECE_GAP)
+	_pet_panel.position.x = left
+	_reposition_pet_panel()
+	_buff_bar.position = Vector2(left + info.size.x + HUD_PIECE_GAP, info.position.y)
+	_debuff_bar.position = _buff_bar.position + Vector2(0.0, BuffIcon.ROW_HEIGHT + HUD_PIECE_GAP)
 
+# The pet's plate keeps under the group's as the group grows and shrinks.
 func _reposition_pet_panel() -> void:
 	if _pet_panel == null or _group_panel == null:
 		return
-	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + 8.0
+	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + HUD_PIECE_GAP
 
 func _build_tot_frame() -> void:
 	_tot_frame = $TargetFrame/Frame/Info/ToT
@@ -1052,13 +1052,13 @@ func _show_target_cast_bar(spell_name: String) -> void:
 func _on_target_buffs_changed() -> void:
 	_refresh_target_buffs_label()
 
-# Render the target's buffs as a small icon row (wrapping HFlowContainer)
-# — the same colored-border panel style as the main buff bar, scaled down
-# to fit the target frame. Works for any target exposing the buff snapshot
-# surface (peer or pet).
+# The target's buffs as a row of icons (BuffIcon, the same one the player's
+# own strips use), for any target that carries the server's buff snapshot (a
+# player or a pet).
 func _refresh_target_buffs_label() -> void:
 	var container := _target_buff_icons
 	for child in container.get_children():
+		container.remove_child(child)
 		child.queue_free()
 	if not is_instance_valid(_tracked_target) or not _tracked_target.has_method("apply_buff_snapshot"):
 		container.visible = false
@@ -1069,69 +1069,11 @@ func _refresh_target_buffs_label() -> void:
 		container.visible = false
 		return
 	for i in names.size():
-		var d: float = durations[i] if i < durations.size() else 0.0
-		container.add_child(_make_target_buff_icon(names[i], d))
+		var icon := BuffIcon.new()
+		icon.show_buff(names[i])
+		icon.set_time(durations[i] if i < durations.size() else 0.0)
+		container.add_child(icon)
 	container.visible = true
-
-func _buff_icon_color(buff_name: String) -> Color:
-	return _TARGET_BUFF_COLORS.get(buff_name, Color(0.45, 0.65, 0.45))
-
-# Short label that fits a 30px icon AND stays distinguishable. Multi-word
-# buffs become initials of their significant words ("Spirit of the Bear" →
-# "SB", "Spirit of Wolf" → "SW") so similar names don't collapse to the
-# same 4-char prefix; single-word buffs use their first 4 characters. The
-# full name is on the icon's tooltip.
-func _buff_abbrev(buff_name: String) -> String:
-	var base := buff_name
-	var rk := base.find(" Rk.")
-	if rk != -1:
-		base = base.substr(0, rk)
-	var significant: Array = []
-	for w in base.split(" ", false):
-		if (w as String).to_lower() in ["of", "the", "a", "an"]:
-			continue
-		significant.append(w)
-	if significant.size() >= 2:
-		var s := ""
-		for w in significant:
-			s += (w as String).substr(0, 1).to_upper()
-		return s
-	return base.left(4)
-
-# One buff on the target frame: the kit's buff frame, the buff's short name in
-# its own colour and, when it is timed, the seconds left. The full name is the
-# tooltip. (Spell icons take the letters' place when they are installed.)
-func _make_target_buff_icon(buff_name: String, remaining: float) -> Panel:
-	var icon := Panel.new()
-	icon.custom_minimum_size = Vector2(38.0, 38.0)
-	icon.mouse_filter = Control.MOUSE_FILTER_STOP
-	icon.tooltip_text = buff_name
-	icon.theme_type_variation = &"BuffFrame"
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", -3)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.add_child(vbox)
-	var name_lbl := Label.new()
-	name_lbl.text = _buff_abbrev(buff_name)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 12)
-	name_lbl.add_theme_color_override("font_color", _buff_icon_color(buff_name).lightened(0.35))
-	name_lbl.clip_text = true
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(name_lbl)
-	# Timed buffs get a countdown; infinite-duration sentinels (Lich) show
-	# just the name.
-	if remaining > 0.0 and remaining < 99999.0:
-		var t_lbl := Label.new()
-		t_lbl.text = "%ds" % int(ceil(remaining))
-		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_lbl.add_theme_font_size_override("font_size", 11)
-		t_lbl.theme_type_variation = &"DimLabel"
-		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_child(t_lbl)
-	return icon
 
 func _on_target_hp_changed(current: float, maximum: float) -> void:
 	target_hp_bar.max_value = maximum

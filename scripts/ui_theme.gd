@@ -64,6 +64,8 @@ static var C_BAR_HP      : Color = Color(String(_KIT["bar_colors"]["hp"]))
 static var C_BAR_STAMINA : Color = Color(String(_KIT["bar_colors"]["stamina"]))
 static var C_BAR_MANA    : Color = Color(String(_KIT["bar_colors"]["mana"]))
 static var C_BAR_XP      : Color = Color(String(_KIT["bar_colors"]["xp"]))
+static var C_BAR_CAST    : Color = Color(String(_KIT["bar_colors"]["cast"]))
+static var C_BAR_BREATH  : Color = Color(String(_KIT["bar_colors"]["breath"]))
 static var C_BAR_BG      : Color = Color(String(_KIT["palette"]["well"]), 0.9)
 
 # Take the colours of `kit` (RimeTheme.tinted's, when the player picks a UI
@@ -173,12 +175,54 @@ static func style_bar(bar: ProgressBar, color: Color, with_label: bool = true) -
 	bar.add_child(lbl)
 	return lbl
 
+# A slim bar (a group member's): the kit's thin track, 13 px tall, with the
+# fill of that colour drawn inside it. Hit points take the kit's own slim
+# fill; the other colours' fills are drawn at the track's inner height.
+const SLIM_BAR_HEIGHT := 13.0
+
+static func style_slim_bar(bar: ProgressBar, color: Color) -> void:
+	var bg := RimeTheme.kit_box(_KIT, "group_empty")
+	bar.custom_minimum_size.y = SLIM_BAR_HEIGHT
+	bar.add_theme_stylebox_override("background", bg)
+	var piece := "group_fill" if color.is_equal_approx(C_BAR_HP) else _fill_piece(color)
+	var fill := RimeTheme.kit_box(_KIT, piece)
+	fill.expand_margin_left = -bg.content_margin_left
+	fill.expand_margin_top = -bg.content_margin_top
+	fill.expand_margin_right = -bg.content_margin_right
+	fill.expand_margin_bottom = -bg.content_margin_bottom
+	bar.add_theme_stylebox_override("fill", fill)
+
 # The kit's fill piece for a bar colour: the one whose colour it is.
 static func _fill_piece(color: Color) -> String:
 	for key in ["hp", "mana", "stamina", "xp", "cast", "breath"]:
 		if color.is_equal_approx(Color(String(_KIT["bar_colors"][key]))):
 			return key + "_fill"
 	return "cast_fill"
+
+# A small button that wears a mark in place of words (a pet command, a tool):
+# the kit's small plate with the mark drawn at GLYPH_BUTTON_MARK in its
+# middle, whatever the plate's own margins, and the words as its tooltip.
+const GLYPH_BUTTON_SIZE := Vector2(38.0, 34.0)
+const GLYPH_BUTTON_MARK := 22.0
+
+static func make_glyph_button(mark: Texture2D, tip: String) -> Button:
+	var button := Button.new()
+	button.theme_type_variation = &"SmallButton"
+	button.custom_minimum_size = GLYPH_BUTTON_SIZE
+	button.tooltip_text = tip
+	button.focus_mode = Control.FOCUS_NONE
+	var picture := TextureRect.new()
+	picture.texture = mark
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.set_anchors_preset(Control.PRESET_CENTER)
+	picture.offset_left = -GLYPH_BUTTON_MARK * 0.5
+	picture.offset_top = -GLYPH_BUTTON_MARK * 0.5
+	picture.offset_right = GLYPH_BUTTON_MARK * 0.5
+	picture.offset_bottom = GLYPH_BUTTON_MARK * 0.5
+	button.add_child(picture)
+	return button
 
 # A standard button: the theme's brass plate, at the standard size.
 static func make_button(label_text: String) -> Button:
