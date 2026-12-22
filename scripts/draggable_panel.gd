@@ -34,6 +34,11 @@ var _drag_offset := Vector2.ZERO
 var _anchors_reset := false
 
 var _resizing := false
+# The box the window is fitted to (fit_content), and whether the player has
+# since dragged an edge: their size is kept, down to what the contents need.
+var _fitted: Control = null
+var _player_sized := false
+var _centre_pending := false
 var _resize_dir := Vector2.ZERO
 var _resize_start_mouse := Vector2.ZERO
 var _resize_start_pos := Vector2.ZERO
@@ -69,6 +74,10 @@ func _on_draggable_visibility_changed() -> void:
 		return
 	_last_visible = visible
 	if visible and is_inside_tree():
+		_refit()
+		if _centre_pending:
+			_centre_pending = false
+			centre_on_screen()
 		raise_to_front.call_deferred()
 
 # To the front of the siblings, which is both the draw order and the order
@@ -175,6 +184,7 @@ func _do_drag() -> void:
 	position = new_pos
 
 func _do_resize() -> void:
+	_player_sized = true
 	var delta := get_global_mouse_position() - _resize_start_mouse
 	var vp := get_viewport_rect().size
 	var new_pos := _resize_start_pos
@@ -206,17 +216,52 @@ func _do_resize() -> void:
 # its body a little further in, clear of the frame's own rail.
 const FRAME_INSET := 15.0
 const BODY_INSET := 9.0
+# The widest a tooltip's lines run before they wrap.
+const TOOLTIP_WRAP_WIDTH := 320.0
 
-# Sizes the window to what it holds: `content` is the box that fills the
-# window but for the frame's inset. The window can be dragged wider, never
-# smaller than its contents.
+# Sizes the window to what it holds, and keeps it so: `content` is the box
+# that fills the window but for the frame's inset. Some controls only know
+# their full size a frame after they are built (a drop-down list's widest
+# entry), and a hidden window is told of no change at all, so the fit is
+# taken again whenever the content's needs change and whenever the window is
+# shown. The player can drag the window larger, never smaller than its
+# contents; a window they have not resized is exactly as large as it needs.
 func fit_content(content: Control) -> void:
-	custom_minimum_size = content.get_combined_minimum_size() + Vector2.ONE * FRAME_INSET * 2.0
-	size = custom_minimum_size
+	if _fitted == null:
+		_fitted = content
+		content.minimum_size_changed.connect(_refit)
+	_refit()
+
+func _refit() -> void:
+	if _fitted == null:
+		return
+	var needs := _fitted.get_combined_minimum_size() + Vector2.ONE * FRAME_INSET * 2.0
+	custom_minimum_size = needs
+	size = size.max(needs) if _player_sized else needs
+
+# Puts the window in the middle of the screen.
+func centre_on_screen() -> void:
+	position = ((get_viewport_rect().size - size) * 0.5).round()
+
+# For a window that starts hidden: the first time it is shown, however that
+# comes about, it opens in the middle of the screen at its fitted size. From
+# then on it stays where the player leaves it.
+func centre_when_first_shown() -> void:
+	_centre_pending = true
 
 # Shows the window's tooltip beside `anchor`: to its right, or to its left
-# where the screen ends, and never off the screen.
+# where the screen ends, and never off the screen. A long line (an item's
+# description) is wrapped at TOOLTIP_WRAP_WIDTH and a short tooltip stays as
+# narrow as its words.
 func show_tooltip_beside(tip: Control, anchor: Control) -> void:
+	var label := tip.get_child(0) as Label if tip.get_child_count() > 0 else null
+	if label != null:
+		var font := label.get_theme_font("font")
+		var font_size := label.get_theme_font_size("font_size")
+		var unwrapped := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+		var wraps := unwrapped > TOOLTIP_WRAP_WIDTH
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
+		label.custom_minimum_size = Vector2(TOOLTIP_WRAP_WIDTH if wraps else 0.0, 0.0)
 	tip.visible = true
 	tip.reset_size()
 	var screen: Vector2 = get_viewport_rect().size
@@ -260,6 +305,20 @@ func make_tooltip() -> Array:
 	panel.add_child(label)
 	add_child(panel)
 	return [panel, label]
+
+# What an item's tooltip says, the same in every window that shows items: its
+# name, what it is, its description and its stats; `hint` is a last line
+# saying what a click does where the item sits.
+func item_tooltip_text(item: ItemData, hint: String = "") -> String:
+	var lines: Array[String] = [item.item_name]
+	if item.type == ItemData.Type.BAG:
+		lines.append("%d slot bag" % item.bag_num_slots)
+	if item.description != "":
+		lines.append(item.description)
+	_append_stat_lines(item, lines)
+	if hint != "":
+		lines.append(hint)
+	return "\n".join(lines)
 
 func _append_stat_lines(item: ItemData, lines: Array) -> void:
 	# EverQuest showed the tag at the top of the item: it vanishes thirty

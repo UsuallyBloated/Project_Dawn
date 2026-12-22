@@ -27,6 +27,10 @@ const KEEP_COLOUR := ["hp_fill", "mana_fill", "stamina_fill", "xp_fill", "breath
 const KEEP_ROLE := ["warning", "good"]
 # How far a pick may lighten or darken the kit, so text keeps its contrast.
 const VALUE_SCALE_RANGE := Vector2(0.7, 1.35)
+# Air between a full-size button's end marks and its label, on top of the
+# kit's own margins (which end where the marks do): a button fitted to its
+# label would otherwise have the label touching them.
+const BUTTON_LABEL_PAD := 10.0
 
 # Recoloured pieces by name, while a tint is on; texture() prefers them.
 static var _tinted: Dictionary = {}
@@ -168,12 +172,13 @@ static func build(kit: Dictionary) -> Theme:
 		var p: String = pair[1]
 		if type != "Button":
 			t.set_type_variation(type, "Button")
-		t.set_stylebox("normal", type, kit_box(kit, p + "normal"))
-		t.set_stylebox("hover", type, kit_box(kit, p + "hover"))
-		t.set_stylebox("pressed", type, kit_box(kit, p + "pressed"))
-		t.set_stylebox("hover_pressed", type, kit_box(kit, p + "pressed"))
-		t.set_stylebox("disabled", type, kit_box(kit, p + "disabled"))
-		t.set_stylebox("focus", type, kit_box(kit, p + "focus"))
+		var pad := BUTTON_LABEL_PAD if type == "Button" else 0.0
+		t.set_stylebox("normal", type, _padded(kit_box(kit, p + "normal"), pad))
+		t.set_stylebox("hover", type, _padded(kit_box(kit, p + "hover"), pad))
+		t.set_stylebox("pressed", type, _padded(kit_box(kit, p + "pressed"), pad))
+		t.set_stylebox("hover_pressed", type, _padded(kit_box(kit, p + "pressed"), pad))
+		t.set_stylebox("disabled", type, _padded(kit_box(kit, p + "disabled"), pad))
+		t.set_stylebox("focus", type, _padded(kit_box(kit, p + "focus"), pad))
 		t.set_color("font_color", type, _col(kit, "control_text"))
 		t.set_color("font_hover_color", type, title)
 		t.set_color("font_pressed_color", type, title)
@@ -181,22 +186,25 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_focus_color", type, _col(kit, "control_text"))
 		t.set_color("font_disabled_color", type, _col(kit, "disabled_text"))
 	t.set_font_size("font_size", "SmallButton", int(sizes["small"]))
-	# A chat window's tabs: the one showing, and the others.
-	for pair in [["ChatTab", "tab_unselected", "tab_hovered"], ["ChatTabActive", "tab_selected", "tab_selected"]]:
-		var tab: String = pair[0]
-		t.set_type_variation(tab, "Button")
-		t.set_stylebox("normal", tab, kit_box(kit, pair[1]))
-		t.set_stylebox("hover", tab, kit_box(kit, pair[2]))
-		t.set_stylebox("pressed", tab, kit_box(kit, "tab_selected"))
-		t.set_stylebox("hover_pressed", tab, kit_box(kit, "tab_selected"))
-		t.set_stylebox("disabled", tab, kit_box(kit, pair[1]))
-		t.set_stylebox("focus", tab, StyleBoxEmpty.new())
-		t.set_font_size("font_size", tab, int(sizes["small"]))
-		t.set_color("font_color", tab, _col(kit, "control_text") if tab == "ChatTabActive" else dim)
-		t.set_color("font_hover_color", tab, title)
-		t.set_color("font_pressed_color", tab, title)
-		t.set_color("font_hover_pressed_color", tab, title)
-		t.set_color("font_focus_color", tab, _col(kit, "control_text") if tab == "ChatTabActive" else dim)
+	# Tabs as buttons, the one showing and the others: a chat window's (small
+	# type) and a window's pages (TabRow).
+	for spec in [["ChatTab", "ChatTabActive", "small"], ["PageTab", "PageTabActive", "numbers"]]:
+		for active: bool in [false, true]:
+			var tab: String = spec[1] if active else spec[0]
+			var rest := "tab_selected" if active else "tab_unselected"
+			t.set_type_variation(tab, "Button")
+			t.set_stylebox("normal", tab, kit_box(kit, rest))
+			t.set_stylebox("hover", tab, kit_box(kit, "tab_selected" if active else "tab_hovered"))
+			t.set_stylebox("pressed", tab, kit_box(kit, "tab_selected"))
+			t.set_stylebox("hover_pressed", tab, kit_box(kit, "tab_selected"))
+			t.set_stylebox("disabled", tab, kit_box(kit, rest))
+			t.set_stylebox("focus", tab, StyleBoxEmpty.new())
+			t.set_font_size("font_size", tab, int(sizes[spec[2]]))
+			t.set_color("font_color", tab, _col(kit, "control_text") if active else dim)
+			t.set_color("font_hover_color", tab, title)
+			t.set_color("font_pressed_color", tab, title)
+			t.set_color("font_hover_pressed_color", tab, title)
+			t.set_color("font_focus_color", tab, _col(kit, "control_text") if active else dim)
 	# A window's close button: the kit's three pictures, no text.
 	t.set_type_variation("CloseButton", "Button")
 	t.set_stylebox("normal", "CloseButton", kit_box(kit, "close_normal"))
@@ -207,7 +215,7 @@ static func build(kit: Dictionary) -> Theme:
 	t.set_stylebox("focus", "CloseButton", StyleBoxEmpty.new())
 	for type in ["OptionButton", "MenuButton"]:
 		for s in ["normal", "hover", "pressed", "disabled", "focus"]:
-			t.set_stylebox(s, type, kit_box(kit, "button_" + s if s != "focus" else "button_focus"))
+			t.set_stylebox(s, type, _padded(kit_box(kit, "button_" + s if s != "focus" else "button_focus"), BUTTON_LABEL_PAD))
 		t.set_color("font_color", type, _col(kit, "control_text"))
 		t.set_color("font_hover_color", type, title)
 	t.set_icon("arrow", "OptionButton", texture(kit, "dropdown_arrow"))
@@ -301,6 +309,13 @@ static func _scroll_box(kit: Dictionary, piece: String, upright: bool, is_track:
 		b.set_content_margin(SIDE_TOP if upright else SIDE_LEFT, along)
 		b.set_content_margin(SIDE_BOTTOM if upright else SIDE_RIGHT, along)
 	return b
+
+
+# `box` with `pad` more room at each end of what it holds.
+static func _padded(box: StyleBoxTexture, pad: float) -> StyleBoxTexture:
+	box.content_margin_left += pad
+	box.content_margin_right += pad
+	return box
 
 
 static func _col(kit: Dictionary, role: String) -> Color:

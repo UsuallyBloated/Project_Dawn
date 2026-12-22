@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -15,8 +15,10 @@ extends SceneTree
 # <dir>/ui_bags.png; with `--chat`, a chat window of three tabs and one on its
 # own with its line open, <dir>/ui_chat.png (made by the tool on a layer of
 # its own; the dev box's chat windows are hidden and its saved layout is not
-# touched). `--color` shows the UI in that UI colour (as the Options picker
-# sets it); the dev box's own setting is put back after.
+# touched); with `--bank`, the bank's two pages side by side with coin and
+# items in them and a banked pouch open, <dir>/ui_bank.png. `--color` shows
+# the UI in that UI colour (as the Options picker sets it); the dev box's own
+# setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
 const SCREEN := Vector2i(1920, 1080)
@@ -29,6 +31,7 @@ var _target := false
 var _bars := false
 var _bags := false
 var _chat := false
+var _bank := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -83,6 +86,8 @@ func _initialize() -> void:
 			_bags = true
 		elif args[i] == "--chat":
 			_chat = true
+		elif args[i] == "--bank":
+			_bank = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -162,6 +167,10 @@ func _run() -> void:
 		return
 	if _chat:
 		await _shoot_chat()
+		quit(0)
+		return
+	if _bank:
+		await _shoot_bank(hud)
 		quit(0)
 		return
 
@@ -335,3 +344,37 @@ func _shoot_chat() -> void:
 	tells.call("show_input", "/tell Ylva on my way")
 	await process_frame
 	await _shoot("ui_chat.png")
+
+# The bank's two pages at once: the HUD's own bank window on Coins, and a
+# second instance on Items with a few things banked and a pouch open. Filled
+# through the banker's own snapshot handlers, as the server fills them.
+func _shoot_bank(hud: CanvasLayer) -> void:
+	var banker: Node = root.get_node("/root/BankerManager")
+	var stats: Node = root.get_node("/root/PlayerStats")
+	stats.platinum = 2; stats.gold = 34; stats.silver = 16; stats.copper = 82
+	stats.coins_changed.emit(2, 34, 16, 82)
+	banker.call("_on_bank_snapshot", 14, 120, 0, 4310)
+	var bread := _item("Bread Loaf").resource_path
+	var pouch := _item("Small Pouch").resource_path
+	var potion := _item("Minor Healing Potion").resource_path
+	var sword := _item("Iron Short Sword").resource_path
+	var signet := _item("Shadow Signet").resource_path
+	banker.call("_on_bank_item_snapshot", false,
+		PackedInt32Array([0, 1, 2, 6]), PackedStringArray([bread, sword, pouch, signet]), PackedInt32Array([18, 1, 1, 1]),
+		PackedInt32Array([2, 2]), PackedInt32Array([0, 1]), PackedStringArray([potion, bread]), PackedInt32Array([2, 4]))
+	banker.call("_on_bank_item_snapshot", true,
+		PackedInt32Array([0]), PackedStringArray([potion]), PackedInt32Array([5]),
+		PackedInt32Array(), PackedInt32Array(), PackedStringArray(), PackedInt32Array())
+	var coins := _window(hud, "bank_window.gd")
+	coins.call("open_for", "Thalia Mourne")
+	coins.position = Vector2(60, 200)
+	var items: Control = (load("res://scenes/bank_window.tscn") as PackedScene).instantiate()
+	hud.add_child(items)
+	await process_frame
+	items.call("open_for", "Thalia Mourne")
+	items.get_node("Frame/Body/VBox/Pages").set("current", 1)
+	items.position = Vector2(coins.position.x + coins.size.x + 40.0, 200)
+	await process_frame
+	items.call("_toggle_bag", false, 2, _item("Small Pouch"))
+	await process_frame
+	await _shoot("ui_bank.png")

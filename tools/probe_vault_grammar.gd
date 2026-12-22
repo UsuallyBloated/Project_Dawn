@@ -144,9 +144,17 @@ func _run() -> void:
 	bank.open_for("Thalia Mourne")
 	await process_frame
 	_check(banker.bank_is_open, "the bank is open")
-	var cell: Panel = bank._personal_cells[2]
-	_check(cell.tooltip_text.contains("Right-click to open"), "a banked bag's tooltip says how to open it (%s)" % cell.tooltip_text)
-	_check((bank._personal_cells[0] as Panel).tooltip_text.contains("Right-click to withdraw"), "a stack's says how to withdraw it")
+	var bag_tip: String = bank.vault_tooltip_text(false, 2)
+	_check(bag_tip.begins_with(pouch.item_name) and bag_tip.contains("Right-click to open"),
+		"a banked bag's tooltip names it and says how to open it (%s)" % bag_tip.replace("\n", " / "))
+	var stack_tip: String = bank.vault_tooltip_text(false, 0)
+	_check(stack_tip.begins_with(bread.item_name) and stack_tip.contains("Right-click to withdraw"),
+		"a stack's names it and says how to withdraw it (%s)" % stack_tip.replace("\n", " / "))
+	_check(bank.vault_tooltip_text(false, 1) == "", "an empty slot has no tooltip")
+	var bag_cell: UISlot = bank._personal_cells[2]
+	var stack_cell: UISlot = bank._personal_cells[0]
+	_check(bag_cell.has_picture() and bag_cell.shown_count() == "", "a banked bag is drawn with its picture and no number")
+	_check(stack_cell.has_picture() and stack_cell.shown_count() == "7", "a banked stack with its picture and its count (%s)" % stack_cell.shown_count())
 
 	n = asked.size()
 	bank._on_vault_cell_input(_click(MOUSE_BUTTON_LEFT), false, 0)

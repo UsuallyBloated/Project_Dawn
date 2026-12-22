@@ -33,8 +33,7 @@ func _ready() -> void:
 	# size from _build_ui has settled. DraggablePanel lets the player move
 	# it from there.
 	await get_tree().process_frame
-	var vp_size := get_viewport_rect().size
-	position = ((vp_size - size) * 0.5).round()
+	centre_on_screen()
 
 func _build_ui() -> void:
 	_stack_btn.pressed.connect(Inventory.stack_all)
@@ -101,14 +100,7 @@ func _on_cell_hover(index: int) -> void:
 	if slot == null:
 		_tooltip.visible = false
 		return
-	var item: ItemData = slot["item"]
-	var lines: Array[String] = [item.item_name]
-	if item.type == ItemData.Type.BAG:
-		lines.append("%d slot bag" % item.bag_num_slots)
-	if item.description != "":
-		lines.append(item.description)
-	_append_stat_lines(item, lines)
-	_tooltip_label.text = "\n".join(lines)
+	_tooltip_label.text = item_tooltip_text(slot["item"])
 	show_tooltip_beside(_tooltip, _base_cells[index])
 
 func _on_cell_input(event: InputEvent, index: int) -> void:

@@ -110,7 +110,11 @@ static func _box_key(t: Theme, item: String, type: String) -> String:
 static func _named_variations() -> Dictionary:
 	var named := {}
 	var rx := RegEx.new()
-	rx.compile("theme_type_variation = &\"([A-Za-z0-9_]+)\"")
+	# Every StringName written in capitals: a variation set directly
+	# (theme_type_variation = &"WindowPanel") or through a constant
+	# (const FRAME := &"SlotCell"). Nothing else in the UI's scripts and scenes
+	# is written that way (input actions and groups are lower case).
+	rx.compile("&\"([A-Z][A-Za-z0-9]+)\"")
 	for dir_path: String in SEARCH_DIRS:
 		_scan(dir_path, rx, named)
 	return named

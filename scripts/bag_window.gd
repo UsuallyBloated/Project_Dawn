@@ -90,10 +90,7 @@ func _on_slot_hover(index: int) -> void:
 	if slot == null:
 		_tooltip.visible = false
 		return
-	var item: ItemData = slot["item"]
-	var lines := [item.item_name, item.description]
-	_append_stat_lines(item, lines)
-	_tooltip_label.text = "\n".join(lines)
+	_tooltip_label.text = item_tooltip_text(slot["item"])
 	show_tooltip_beside(_tooltip, _slot_cells[index])
 
 func _on_slot_input(event: InputEvent, index: int) -> void:
