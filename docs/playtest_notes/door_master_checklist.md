@@ -16,6 +16,15 @@ them do; say which one failed.
 **Not in this sheet:** `town_rebuild_checklist.md` (you are running it now: finish it as part 0),
 and `public_hosting_checklist.md` (it waits on the cutover, which is not on the road to the door).
 
+**The zone changed under this sheet (2026-12-17 and 2026-12-22).** The town moved to Coldrun on the
+coast, and then everything round it became the valley (`docs/design/valley.md`). So these cannot be
+run as written, and `coldrun_town_checklist.md`, `valley_checklist.md`, `camps_checklist.md` and
+`harbour_pieces_checklist.md` stand in for them: part 0, E3, E8 and E10. Rows elsewhere in part E
+that name an old place (Scar Tarn, the Greywood, a lookout tor, the ridge) want any place of the same
+kind: a tarn, the pinewoods, a great rock, a hillside. Windows are the new ones
+(`ui_rime_checklist.md`). The build to play on is the newest deploy line in the To-Do, not the one
+below.
+
 **The build:** the R720 on server `30c4783` (the coast, live since December 16 18:52 UTC) and
 the zip `13d83f0` (the coast and the new water ripples; `25ada02` still logs in but draws the old
 ripples). The build was frozen on December 12, and two zone changes landed since on purpose: the
