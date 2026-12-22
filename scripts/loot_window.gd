@@ -26,6 +26,11 @@ const RARITY_ROLE := {
 const OPEN_OFFSET := Vector2(-80.0, -60.0)
 
 var bag
+# The stack chosen for the Take button, known by what it is and how many,
+# never by its row: the server sends the bag again whenever anyone takes from
+# it, and every row under a taken one moves up.
+var _chosen_item: ItemData = null
+var _chosen_count := 0
 @onready var _frame: Control = $Frame
 @onready var _header: WindowHeader = $Frame/Header
 @onready var _whose: Label = $Frame/Body/VBox/Whose
@@ -43,7 +48,7 @@ func _ready() -> void:
 	bag.items_changed.connect(refresh)
 	_header.close_pressed.connect(func() -> void: visible = false)
 	_list.set_visible_rows(VISIBLE_ROWS)
-	_list.row_chosen.connect(func(_index: int) -> void: _take_btn.disabled = false)
+	_list.row_chosen.connect(_on_row_chosen)
 	_list.row_pressed.connect(_on_row_pressed)
 	_take_btn.pressed.connect(func() -> void: _take(_list.selected))
 	_take_all_btn.pressed.connect(_take_all)
@@ -71,6 +76,11 @@ func refresh() -> void:
 			"color": RARITY_ROLE.get(item.rarity, Color.TRANSPARENT),
 		})
 	_list.set_rows(entries)
+	# The chosen stack is found again; once it is taken nothing is chosen
+	# (the row that moved into its place is a different stack).
+	_list.selected = _row_of_chosen()
+	if _list.selected < 0:
+		_chosen_item = null
 	_take_btn.disabled = _list.selected < 0
 	_take_all_btn.disabled = entries.is_empty() and not bag.has_coins()
 
@@ -81,6 +91,45 @@ func row_text(index: int) -> String:
 
 func row_count() -> int:
 	return _list.row_count()
+
+# The row chosen now, or -1 (the probes read this).
+func chosen_row() -> int:
+	return _list.selected
+
+# Choose a row as a left click on it does (the probes call this).
+func choose_row(index: int) -> void:
+	_list.selected = index
+	_on_row_chosen(index)
+
+func take_is_offered() -> bool:
+	return not _take_btn.disabled
+
+func _on_row_chosen(index: int) -> void:
+	if index < 0 or index >= bag.items.size():
+		_chosen_item = null
+	else:
+		_chosen_item = bag.items[index]["item"]
+		_chosen_count = int(bag.items[index]["count"])
+	_take_btn.disabled = _chosen_item == null
+
+# The row the chosen stack lies on now: its own row while that still holds
+# it, else the first row that does, else -1.
+func _row_of_chosen() -> int:
+	if _chosen_item == null:
+		return -1
+	var at := _list.selected
+	if at >= 0 and at < bag.items.size() and _is_chosen(bag.items[at]):
+		return at
+	for i in bag.items.size():
+		if _is_chosen(bag.items[i]):
+			return i
+	return -1
+
+func _is_chosen(entry: Dictionary) -> bool:
+	var item: ItemData = entry["item"]
+	var same := item == _chosen_item \
+		or (item.resource_path != "" and item.resource_path == _chosen_item.resource_path)
+	return same and int(entry["count"]) == _chosen_count
 
 func _on_row_pressed(index: int, button: MouseButton) -> void:
 	if button == MOUSE_BUTTON_RIGHT:

@@ -6195,7 +6195,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rebuilding the windows", and "a color selector ... that allowed someone to change the color of
   their UI")*. **BUILT 2026-12-21 and 12-22 on `feat/ui-rime` (worktree
   `F:\Projects\Project_Dawn-ui`, client only, local: not merged, pushed or exported), pending the
-  user's word to merge, the next zip and `ui_rime_checklist.md` (84 rows)** (session note
+  user's word to merge, the next zip and `ui_rime_checklist.md` (102 rows)** (session note
   `session_2026_12_21_ui_rime.md`). Astra's kit (72 nine-slice pictures, 372 icons, 71 glyphs) and
   one theme built from its manifest (`RimeTheme`, `tools/author_rime_theme.gd`,
   `check_ui_theme.gd`); one UI turned to any colour by a wheel in Options, Interface (the bars,
@@ -6210,7 +6210,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   server says. **Held by:** `check_window_fit.gd` (every window and every tab page: nothing
   outside its window, no cut words, no text under 14 px, no hand-made boxes, first opening on the
   screen; and the HUD's pieces apart at start), `check_icons.gd`, `check_glyphs.gd`, the click
-  check, the geometry fixture, and a probe per group of windows (30 checks and 56 probes green on
+  check, the geometry fixture, and a probe per group of windows (30 checks and 59 probes green on
   the branch). **Faults found and fixed on the way, older than the branch:** after a character
   was created, Play entered the one chosen before; a Server field edited with a socket open sent
   the name and password to the old server; a text field kept the keyboard after Enter, so the
@@ -6219,14 +6219,34 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`ToolRun` now keeps tool runs out of the player's files); the hunger panel threw an error on
   every update; the HUD's default spots overlapped; the level banner cheered a level lost to a
   death; a window sized from its left edge past its least size slid across the screen; the Test
-  Panel said "Granted" before the server had answered, and with no connection. **Calls made in
+  Panel said "Granted" before the server had answered, and with no connection. **Two review
+  passes over every window (2026-12-22; 40 findings, all fixed, each held by a probe check that
+  fails with its fix taken out).** Older than the branch: the merchant's chosen Sell row moved
+  to another item when the list changed, and Sell sold that one; Drop and Destroy acted on
+  whatever the hand held when answered, not what the question named; a click on a window lying
+  over the trash cell asked to destroy the held item; a trade's Accept kept the keyboard, so
+  Space accepted an offer since changed; the target frame stayed up after its target despawned;
+  a hotbar slot kept its cooldown shade through a page turn; the pet plate jumped back under
+  the group plate after the player had dragged it; Follow stayed up after it was pressed, and
+  a second press invited the player's target; a key waited for in Options was bound and saved
+  from the next key typed anywhere. Made by the rebuild and caught before any merge: a clicked
+  button kept the keyboard, so Space (Jump) pressed it again (Buy, Abandon, Take); a number
+  typed at the bank and not entered was ignored (Exchange sent the old one); a number box's
+  arrows left the player unable to walk; a loot window's chosen row moved when another player
+  took a stack; a loot window lay over the Drop question. The rules that hold these: in the
+  world only a text field being typed in holds the keyboard (`hud.gd`,
+  `probe_keyboard_rules.gd`); a chosen row is the thing chosen, not its place; a question about
+  the held item is for that stack (`Inventory.ask_about_held`); the question and the
+  disconnect notice have layers of their own over every layer of the UI; a target that leaves
+  the world is no longer the target (`Combat`, `probe_target_leaves.gd`). **Calls made in
   the build, the user's to overrule:** the inventory stays its own window (the 2026-05 ask was
   character, equipment and inventory in one); the trash can's question says Destroy (it said
   Delete); "Log Out", "New Character", "Resting", "Making camp: N"; Escape closes the console
-  only when it is the window on top. **Not done:** a review pass over the windows built before
-  12-22 (the two commits of 12-22 had one: seventeen findings, all fixed); a class emblem grid on
-  New Character; a grip on the chat windows; whether the launcher's painting is liked is the
-  user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  only when it is the window on top. **Not done:** a review of the theme machinery
+  (`rime_theme.gd`, `ui_theme.gd`, `icons.gd`, `glyphs.gd`), the one part no review read; a
+  class emblem grid on New Character; a grip on the chat windows; tooltips do not wrap (a spell
+  gem's is as wide as its longest line); whether the launcher's painting is liked is the user's
+  word. Exploit lens: client only; the Test Panel still only sends dev commands the server
   gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
   400 ms guard kept as a second lock.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh

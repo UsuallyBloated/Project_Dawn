@@ -118,11 +118,22 @@ func _stop_child_outside(w: Control, avoid: Rect2) -> Control:
 	return null
 
 func _hud_window(script_file: String) -> Control:
-	for child in _hud.get_children():
+	for child in _hud_pieces(_hud):
 		var s = child.get_script()
 		if s != null and s.resource_path.get_file() == script_file:
 			return child
 	return null
+
+# The HUD's pieces: its children, and the children of a bare layer it holds
+# (the disconnect notice and the modal question each have one).
+static func _hud_pieces(hud: Node) -> Array:
+	var found: Array = []
+	for child in hud.get_children():
+		if child is CanvasLayer and child.get_script() == null:
+			found.append_array(child.get_children())
+		else:
+			found.append(child)
+	return found
 
 # ── The scan of one window ───────────────────────────────────────────────────
 # Middle button: the picking is the same for every button, and a middle press

@@ -200,6 +200,14 @@ func shown_count() -> String:
 func has_picture() -> bool:
 	return _icon.texture != null
 
+# Whether a cooldown's shade is on the slot, and how solid its picture is
+# drawn (the probes read these too).
+func is_cooling() -> bool:
+	return _shade.visible
+
+func picture_alpha() -> float:
+	return _icon.modulate.a
+
 # A stack's size; one (or none) shows no number.
 func set_count(count: int) -> void:
 	_count.text = str(count) if count > 1 else ""

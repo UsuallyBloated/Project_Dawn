@@ -107,6 +107,24 @@ func _run() -> void:
 	_check(vendor._sell_items.size() == 1 and vendor._sell_items[0]["location"] == "base",
 		"a held item with no vendor value is left off the list")
 
+	# The chosen row is its stack, not its place in the list: the list is
+	# made again whenever what is carried changes, and an item lifted into
+	# the hand heads it and moves every other row down one.
+	var sword := load("res://data/loot/items/iron_short_sword.tres") as ItemData
+	inv.cursor_slot = null
+	inv.base_slots[4] = {"item": sword, "count": 1}
+	vendor._populate_list()
+	vendor.choose_row(1)
+	_check(vendor._chosen().get("item") == sword, "the sword's row is chosen (%s)" % vendor.row_text(1))
+	inv.cursor_slot = {"item": bread, "count": 3}
+	vendor._populate_list()
+	_check(vendor._selected_index == 2 and vendor._chosen().get("item") == sword,
+		"with loaves lifted into the hand the sword is still what is chosen, a row lower (row %d, %s)" % [vendor._selected_index, vendor._chosen().get("item")])
+	inv.base_slots[4] = null
+	vendor._populate_list()
+	_check(vendor._selected_index == -1 and vendor._chosen().is_empty(),
+		"once the sword is gone nothing is chosen: Sell never falls to the stack that took its row (row %d)" % vendor._selected_index)
+
 	inv.cursor_slot = null
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")

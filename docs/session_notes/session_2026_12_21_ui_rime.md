@@ -349,6 +349,72 @@ kit's colours and a warning keeps one amber whatever colour the UI is turned to.
 - `tools/probe_debug_console.gd` (28 checks; five fail with three faults planted). The click
   check scans the console like any window; its special cases are gone.
 
+**A review of the windows built before 12-22, and its fixes (2026-12-22).** Six read-only
+reviewers went through the eighteen older window scripts in three groups, each finding then put
+to a second reader to refute (24 findings, 23 held; notes kept in the session's scratch folder).
+Not covered: the theme machinery (`rime_theme.gd`, `ui_theme.gd`, `icons.gd`, `glyphs.gd`). All 23
+are fixed, each with a probe check that fails when the fix is taken out (30 faults planted, each
+caught).
+- **The keyboard is the player's** (`hud.gd`, two rules for every control in the world's
+  viewport, whichever layer it is on). A button, tick box, slider or drop-down that was clicked
+  kept the focus, and Space (Jump) or Enter then pressed it again: the merchant's Buy bought
+  another, the journal's Abandon dropped the quest chosen next, a loot window's Take took the
+  next row, a trade's Accept accepted an offer the partner had since changed. Such a control
+  now lets go when the click that focused it is over (not sooner: a button gives up its press
+  when it loses the focus), and at once when it was handed the focus without a click; a
+  drop-down lets go when its menu closes. Second rule: a number typed into a box and not entered
+  is taken when anything else is pressed. The bank's Deposit, Withdraw and Exchange take no
+  focus, so the box never knew it was done with: Exchange sent the 100 the box held while it
+  read 5000. (The box itself takes a typed number a frame late, so the rule applies it on the
+  press.) Found while proving these, a third of the same family: a press on a number box's
+  arrow hands the box's field the focus as if it were being typed in, and the body takes no
+  movement keys while a text field has it, so after an arrow the player stood rooted; the field
+  lets go when the arrow is let go, and an arrow pressed after a number was typed steps from the
+  number typed. `tools/probe_keyboard_rules.gd`, 26 checks.
+- **A chosen row is the thing chosen, not its place.** The merchant's Sell list and a loot
+  window kept the chosen row by its number through a rebuild, so lifting an item into the hand,
+  or another player taking a stack, moved the choice to a different item and Sell or Take acted
+  on that one. Both find the chosen stack again, and choose nothing when it is gone.
+- **A question about the held item is for that item.** Drop and Destroy named the stack in hand
+  when asked and acted on whatever the hand held when answered. Both are asked through
+  `Inventory.ask_about_held`: the question comes down the moment the hand no longer holds what
+  it named, and a Yes that arrives anyway does nothing.
+- **The trash cell is pressed like any cell.** The inventory tested the cell's rectangle from its
+  own `_input`, so a click on a window lying over the cell asked to destroy the held item, and
+  a click there while a question was up was swallowed. It is the cell's own press now; the
+  rectangle tests and the search for the Character window are gone.
+- **The question and the disconnect notice have layers of their own** (50 and 60: over the HUD,
+  the loot windows' layer 5 and the Test Panel's 10, under the held item's 100). A loot window
+  used to lie over the Drop question. The tools that looked for the two among the HUD's children
+  look one level down.
+- **The target frame goes when its target leaves the world.** A despawn only frees the node and
+  nothing cleared the target, so the frame kept the name and bars of something gone. `Combat`
+  clears the target when its node leaves the tree, and no longer takes a freed target for "no
+  target already". `Targeting` keeps the id of a target that despawned for a second, so a charm's
+  replacement that arrives a frame after the despawn still takes the target.
+- Smaller: targeting a pet left the last target's "target's target" row up (it then showed the
+  player's own health); the target's buff icons were made again every frame, so none lived long
+  enough to show its tooltip (they keep their places and take their times now); the pet plate
+  jumped back under the group plate at every change to the group, even after the player had
+  dragged it (`DraggablePanel.moved_by_player`); Follow stayed on the group plate after it was
+  pressed, and a second press invited the player's target; a hotbar slot kept the last cooldown
+  shade through a page turn, and an emptied gem kept its shade; a spell memorized into the gem
+  that already held it left the gem half faded; a tooltip clamped to the screen's edge lay over
+  the slot it described and took the mouse from it (tooltips never take the mouse now, and go to
+  the slot's other side); a staged spell's row lost its light on a change of tab, and the click
+  meant to choose it un-staged it; the book's hint did not follow the player sitting or
+  standing; a key being waited for in Options was still waited for after a click elsewhere, and
+  the next key typed anywhere was bound and saved; Armor on the Stats page did not follow the
+  armor skills.
+- New probes `probe_keyboard_rules.gd`, `probe_hotbar_slots.gd` and `probe_target_leaves.gd`
+  (the real `Combat` and `Targeting`: a target that leaves, and a charm's replacement in the
+  same frame, a frame late, and the three cases where it must not take the target); new checks in
+  `probe_overlays.gd`, `probe_reading_windows.gd`, `probe_utility_windows.gd`,
+  `probe_hud_pieces.gd`, `probe_character_window.gd` and `probe_held_item_bank_vendor.gd`. The playtest sheet gained
+  sections 17 and 18 (102 rows).
+- Seen and left: a spell gem's tooltip is as wide as its longest line (815 px for one long
+  description); tooltips do not wrap.
+
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
@@ -362,6 +428,7 @@ layout changed by design); the pictures looked at.
 On the new-character view the class is still a drop-down of
 eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
 still marks the chosen item with the engine's round dot (the kit has no such piece). The playtest
-sheet is `docs/playtest_notes/ui_rime_checklist.md` (84 rows, the whole set, written 12-22). The
-whole branch has not had a review pass; the two commits of 2026-12-22 have (above), and the
-earlier windows should before a merge. The chat windows have no grip yet.
+sheet is `docs/playtest_notes/ui_rime_checklist.md` (102 rows, the whole set, written 12-22). Every
+window has now had a review pass and its fixes; the theme machinery (`rime_theme.gd`,
+`ui_theme.gd`, `icons.gd`, `glyphs.gd`) has not. The chat windows have no grip yet, and tooltips
+do not wrap.

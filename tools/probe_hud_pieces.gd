@@ -82,6 +82,33 @@ func _piece(hud: Node, file: String) -> Control:
 			return child
 	return null
 
+# The mouse, as the window and the engine both read it: the event goes to the
+# GUI, and Input is told where the mouse is (a headless run has no real one,
+# and a window being dragged asks where the mouse is).
+func _mouse_to(p: Vector2) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = p
+	mv.global_position = p
+	Input.parse_input_event(mv)
+	Input.flush_buffered_events()
+	root.push_input(mv, true)
+
+func _mouse_button(p: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = p
+	ev.global_position = p
+	root.push_input(ev, true)
+
+# Press at `from`, move to `to` in a few steps, let go.
+func _drag(from: Vector2, to: Vector2) -> void:
+	_mouse_to(from)
+	_mouse_button(from, true)
+	for step in [0.25, 0.5, 0.75, 1.0]:
+		_mouse_to(from.lerp(to, step))
+	_mouse_button(to, false)
+
 func _scripted(source: String, base: Node) -> Node:
 	var script := GDScript.new()
 	script.source_code = source
@@ -230,12 +257,34 @@ func _run() -> void:
 		_check(every_marked, "each command wears its mark")
 		_check(pet_plate.position.y >= group.position.y + group.size.y, "the pet plate keeps under the group plate as it grows (%d under %d)" % [
 			int(pet_plate.position.y), int(group.position.y + group.size.y)])
+		# Dragged by the player, it stays where it was put: it used to jump
+		# back under the group plate whenever that changed.
+		var grab: Vector2 = pet_plate.global_position + Vector2(pet_plate.size.x * 0.5, 8.0)
+		_drag(grab, grab + Vector2(420.0, 80.0))
+		await process_frame
+		var put: Vector2 = pet_plate.position
+		_check(put.x > 300.0, "the pet plate drags (to %s)" % put)
+		groups.group_updated.emit(true)
+		for i in 3:
+			await process_frame
+		_check(pet_plate.position.is_equal_approx(put),
+			"and stays where the player put it when the group plate changes (%s, put at %s)" % [pet_plate.position, put])
 		pets.pet_dismissed.emit()
 		_check(not pet_plate.visible, "and goes when the pet does")
 		net.world_group_roster.emit(1, MY_ID, PackedInt64Array(), PackedStringArray(), 0, PackedInt32Array(), PackedStringArray())
 		for i in 3:
 			await process_frame
 		_check(group.shown_members().is_empty() and absf(group.size.y - solo_height) < 0.5, "the group over, the plate is its head and Invite again")
+
+		# An invitation answered stops being offered at once, before any
+		# roster comes: a second press of Follow used to invite the target.
+		net.world_group_invited.emit(9, "Orm")
+		await process_frame
+		_check(group.shown_buttons().has("Follow"), "an invitation turns the button to Follow (%s)" % ", ".join(group.shown_buttons()))
+		groups.accept_invite()
+		await process_frame
+		_check(not group.shown_buttons().has("Follow") and group.shown_buttons().has("Invite"),
+			"answered, the plate offers Invite again at once (%s)" % ", ".join(group.shown_buttons()))
 
 	# ── The target frame's buffs ────────────────────────────────────────────
 	var target := _scripted(FAKE_TARGET, Node3D.new())
@@ -252,6 +301,44 @@ func _run() -> void:
 			names.append("%s %s" % [child.buff_name, child.shown_time()])
 	_check(all_icons and names == PackedStringArray(["Valor 9m", "Spirit of Wolf 38s"]),
 		"the target frame's buffs are the same icons (%s)" % ", ".join(names))
+	# A target says its buffs changed on every frame a timed one runs. The
+	# icons keep their places and take their times; made again each frame,
+	# none lived long enough to show its tooltip.
+	var first_icon: Node = row.get_child(0)
+	target.buff_durations = PackedFloat32Array([470.0, 37.0])
+	target.buffs_changed.emit()
+	_check(row.get_child(0) == first_icon and first_icon.shown_time() == "8m" and not first_icon.is_queued_for_deletion(),
+		"with only the times changed the icons stay as they are and show the new times (\"%s\")" % first_icon.shown_time())
+	target.buff_names = PackedStringArray(["Spirit of Wolf"])
+	target.buff_durations = PackedFloat32Array([36.0])
+	target.buffs_changed.emit()
+	_check(row.get_child_count() == 1 and row.get_child(0).buff_name == "Spirit of Wolf",
+		"and are made again when the buffs themselves change (%d icon)" % row.get_child_count())
+
+	# The row for the target's own target goes when a pet is targeted next.
+	var tot: Control = hud.get_node("TargetFrame/Frame/Info/ToT")
+	target.target_id = MY_ID
+	hud._on_target_changed(target)
+	_check(tot.visible, "a target that has the player targeted shows it in its frame")
+	var pet_target := _scripted(FAKE_PET, Node3D.new())
+	pet_target.add_to_group("remote_pets")
+	root.add_child(pet_target)
+	hud._on_target_changed(pet_target)
+	_check(not tot.visible, "a pet targeted next shows no such row (it stayed, under the pet's name)")
+	hud._on_target_changed(null)
+
+	# The frame goes when its target leaves the world: a despawn only frees
+	# the node, and nothing else said the target was gone.
+	var combat = root.get_node("/root/Combat")
+	var frame: Control = hud.get_node("TargetFrame")
+	combat.set_target(target)
+	await process_frame
+	_check(frame.visible and combat.current_target == target, "a target chosen is shown in the target frame")
+	target.queue_free()
+	for i in 3:
+		await process_frame
+	_check(combat.current_target == null and not frame.visible,
+		"when the target leaves the world the frame goes with it (frame shown: %s)" % frame.visible)
 
 	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
 	quit(1 if _fails > 0 else 0)

@@ -364,6 +364,21 @@ func _options(hud: Node, settings: Node) -> void:
 	var read := saved.load(settings.save_path())
 	_check(read == OK and int(saved.get_value("keybinds", "jump", KEY_NONE)) == KEY_H,
 		"and is saved then, without Apply")
+	# A press anywhere else ends the wait: the next key typed is not a
+	# binding (it used to be taken, bound and saved, wherever it was typed).
+	var jump_now: int = settings.keybinds["jump"]
+	sit.button_pressed = true
+	_click(options.get_global_rect().position + Vector2(options.size.x * 0.5, 30.0))
+	_check(not options.is_listening() and not sit.button_pressed and sit.text == OS.get_keycode_string(sit_key),
+		"a press anywhere else on the UI ends the wait (\"%s\")" % sit.text)
+	# (A key no action and no window is on, so the press does nothing else.)
+	_key(KEY_PAUSE)
+	_check(settings.keybinds["toggle_sit"] == sit_key and settings.keybinds["jump"] == jump_now,
+		"and the next key typed binds nothing")
+	sit.button_pressed = true
+	options.show_page(0)
+	_check(not options.is_listening(), "a change of page ends a wait")
+	options.show_page(3)
 	sit.button_pressed = true
 	options.visible = false
 	_check(not options.is_listening(), "closing the window ends a wait")

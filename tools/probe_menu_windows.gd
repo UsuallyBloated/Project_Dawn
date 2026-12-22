@@ -51,11 +51,22 @@ func _initialize() -> void:
 		quit(1))
 
 func _piece(hud: Node, file: String) -> Node:
-	for child in hud.get_children():
+	for child in _hud_pieces(hud):
 		var s := child.get_script() as Script
 		if s != null and s.resource_path.get_file() == file:
 			return child
 	return null
+
+# The HUD's pieces: its children, and the children of a bare layer it holds
+# (the disconnect notice and the modal question each have one).
+static func _hud_pieces(hud: Node) -> Array:
+	var found: Array = []
+	for child in hud.get_children():
+		if child is CanvasLayer and child.get_script() == null:
+			found.append_array(child.get_children())
+		else:
+			found.append(child)
+	return found
 
 func _frames(count: int) -> void:
 	for i in count:

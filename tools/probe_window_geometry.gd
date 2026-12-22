@@ -77,7 +77,14 @@ func _find_windows(hud: CanvasLayer, hotbar: CanvasLayer, test_panel: CanvasLaye
 		layers.append([chat_mgr, "chat"])
 	for layer in layers:
 		var bare := [0]
+		var pieces: Array = []
 		for child in (layer[0] as Node).get_children():
+			# A piece on a layer of its own (the disconnect notice).
+			if child is CanvasLayer and child.get_script() == null:
+				pieces.append_array(child.get_children())
+			else:
+				pieces.append(child)
+		for child in pieces:
 			if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() in ["hud_disconnect_notice.gd"]):
 				windows.append([child, "%s/%s" % [layer[1], _label(child, bare)]])
 	return windows

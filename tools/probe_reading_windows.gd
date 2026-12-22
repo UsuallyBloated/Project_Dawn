@@ -108,6 +108,38 @@ func _run() -> void:
 			"a press on a skill picks it up for the hotbar (\"%s\", hint \"%s\")" % [skill, book.shown_hint()])
 		book.press_row(0)
 		_check(hotkeys.carried_skill == null, "a second press puts the skill down")
+
+		# What is staged stays lit through a change of tab and a rebuild: a
+		# click on its row puts it down, so it has to be seen to be staged.
+		var tabs: Node = book.get_node("Frame/Body/VBox/Mode")
+		tabs.tab_chosen.emit(0)
+		var staged: SpellData = spells.available[1]
+		memorize.set_candidate(staged)
+		tabs.tab_chosen.emit(1)
+		_check(book.chosen_row() == -1, "on the Skills tab a staged spell lights no row")
+		tabs.tab_chosen.emit(0)
+		_check(book.chosen_row() == 1 and book.shown_entry() == staged.spell_name and book.shown_hint() == "Now click a gem on the spell bar.",
+			"back on Spells the staged spell's row is lit and read (row %d, \"%s\")" % [book.chosen_row(), book.shown_entry()])
+		spells.spells_changed.emit()
+		_check(book.chosen_row() == 1, "and stays lit when the spell list changes (row %d)" % book.chosen_row())
+		memorize.clear()
+
+		# The hint follows the player sitting down and standing up.
+		var body: Node = (load("res://scenes/player.tscn") as PackedScene).instantiate()
+		root.add_child(body)
+		await process_frame
+		book.visible = false
+		book.visible = true
+		body.set("state", body.PlayerState.SITTING)
+		body.emit_signal("state_changed", body.PlayerState.SITTING)
+		_check(book.shown_hint() == "Click a spell, then a gem on the spell bar, to memorize it.",
+			"with the player seated the hint says what to click (\"%s\")" % book.shown_hint())
+		body.set("state", body.PlayerState.STANDING)
+		body.emit_signal("state_changed", body.PlayerState.STANDING)
+		_check(book.shown_hint() == "Sit down to memorize a spell.",
+			"and when the player stands it says to sit again (\"%s\")" % book.shown_hint())
+		body.queue_free()
+		await process_frame
 		book.visible = false
 
 	# ── The quest journal ───────────────────────────────────────────────────
@@ -152,6 +184,25 @@ func _run() -> void:
 	bag.set("items", [{"item": _item("iron_short_sword.tres"), "count": 1}])
 	bag.emit_signal("items_changed")
 	_check(loot.row_count() == 1 and loot.row_text(0) == "Iron Short Sword", "and follows the bag when the server takes a stack out")
+	# The stack chosen for Take is known by what it is, not by its row.
+	bag.set("items", [
+		{"item": _item("gnoll_tooth.tres"), "count": 2},
+		{"item": _item("iron_short_sword.tres"), "count": 1},
+		{"item": _item("bread_loaf.tres"), "count": 4},
+	])
+	bag.emit_signal("items_changed")
+	loot.choose_row(1)
+	bag.set("items", [
+		{"item": _item("iron_short_sword.tres"), "count": 1},
+		{"item": _item("bread_loaf.tres"), "count": 4},
+	])
+	bag.emit_signal("items_changed")
+	_check(loot.chosen_row() == 0 and loot.take_is_offered(),
+		"the chosen stack stays chosen when a stack above it is taken (row %d)" % loot.chosen_row())
+	bag.set("items", [{"item": _item("bread_loaf.tres"), "count": 4}])
+	bag.emit_signal("items_changed")
+	_check(loot.chosen_row() == -1 and not loot.take_is_offered(),
+		"and once it is taken nothing is chosen: Take never falls to the stack that took its row (row %d)" % loot.chosen_row())
 	bag.queue_free()
 	await process_frame
 	await process_frame

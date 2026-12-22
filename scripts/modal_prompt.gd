@@ -9,9 +9,12 @@ extends ColorRect
 # else in the game and sat outside the HUD: a click on one was invisible to
 # the check that tells a click on the UI from a click on the world, so the
 # click that answered a drop prompt was read as a second drop. This one is a
-# HUD piece like any window, so the dim itself is what the click lands on.
+# piece of the UI like any window, so the dim itself is what the click lands
+# on.
 #
-# The HUD holds one; whoever needs an answer finds it by GROUP and asks.
+# The HUD holds one, on a layer of its own over every other layer of the UI
+# (a loot window, which has its own layer, used to lie over the question);
+# whoever needs an answer finds it by GROUP and asks.
 
 const GROUP := "modal_prompt"
 

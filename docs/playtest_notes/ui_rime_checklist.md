@@ -136,5 +136,29 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **Escape, repeatedly, with a skill carried, a cast running and two windows open** → the carried skill is put down first, then the cast stops, then the windows close from the top one down, then Options opens. notes:
 - [ ] **Play a normal ten minutes** (fight, loot, sell, bank) → nothing is cut, overlapping or unreadable that this sheet did not ask about. notes:
 
+## 17. The keyboard stays yours
+Space is Jump and Enter opens the chat line. A button that had been clicked used to keep the
+keyboard, so either key pressed it again.
+- [ ] **At the merchant buy one loaf with the Buy button, then press Space** → you jump; nothing more is bought. The same after Sell, the journal's Abandon, a loot window's Take and a trade's Accept. notes:
+- [ ] **Click any button, tick box, slider or drop-down in any window, then press W** → you walk: nothing but a text field holds the keyboard, and a text field gives it back on Enter or Escape. notes:
+- [ ] **At the bank type 5 into the deposit box and click Deposit without pressing Enter** → 5 are deposited (it used to send the number the box held before). The same for Withdraw, Exchange and the merchant's quantity. notes:
+- [ ] **Click the up arrow of a number box (the merchant's quantity, a bank amount), then press W** → the number goes up by one and you walk; the box does not hold the keyboard. notes:
+- [ ] **In Options, Keybinds: click a key button so it reads "Press a key", then click another page or anywhere else** → the wait ends and the button shows its key again; the next key you type binds nothing. notes:
+
+## 18. Fixes from the second review
+- [ ] **On the Sell tab choose a stack, then lift a different item out of your bags into your hand** → the stack you chose is still the one lit, a row lower, and Sell sells it. Lift the chosen stack itself and nothing is chosen. notes:
+- [ ] **Two players loot one body: choose the last row, and have the other take the first** (two seats) → your item stays chosen as the rows move up; if the other takes it, nothing is chosen and Take is grey. notes:
+- [ ] **Hold an item, drag the bank over the inventory's trash cell and click the bank there** → the bank takes the click and no Destroy question comes. With nothing over it, a click on the trash cell asks. notes:
+- [ ] **With a loot window open, hold an item and click the ground** → the Drop question is in front of the loot window, and the loot window is dimmed with the rest. notes:
+- [ ] **Target a creature and wait for it to go** (kill it and let the body go, or a GM's Despawn All Enemies) → the target frame goes with it. notes:
+- [ ] **Target a player who has you targeted, then target a pet** (two seats) → the small row for the target's own target goes; it does not stay and show your own health. notes:
+- [ ] **Hover a buff icon in the target frame of a buffed player or pet** → after a moment its tooltip shows the buff's whole name. notes:
+- [ ] **Drag the pet plate somewhere, then have someone join or leave your group** → the pet plate stays where you put it. notes:
+- [ ] **Accept a group invitation with Follow** → the button goes back to Invite at once. notes:
+- [ ] **Use a skill with a cooldown and turn the hotbar's page while it runs** → the slot on the other page has no shade; turn back and the shade is there with the time left. notes:
+- [ ] **Drag the hotbar to the top of the screen and hover a slot; drag the spell gems to the left edge and hover a gem** → the tooltip is under the slot, or to the gem's right, never over it. notes:
+- [ ] **Seated, memorize a spell into the gem that already holds it** → when it finishes the gem is drawn whole, not half faded. notes:
+- [ ] **Seated, click a spell in the book, then the Skills tab, then Spells again** → the staged spell's row is still lit. Stand with the book open and the hint says to sit down; sit and it says what to click. notes:
+
 ## Notes / observations
 -

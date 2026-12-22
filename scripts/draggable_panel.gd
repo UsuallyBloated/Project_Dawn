@@ -7,8 +7,11 @@ class_name DraggablePanel
 # top while its clicks go to whatever sits later in the tree: that was the bank
 # window on 2026-10-26. So no window sets z_index; a window moves to the front
 # of its siblings when it opens and when anything in it is pressed, and drawing
-# and picking agree. A visible modal overlay (the disconnect notice, in
-# MODAL_OVERLAY_GROUP) stays above every window regardless.
+# and picking agree. A visible modal overlay (in MODAL_OVERLAY_GROUP) that
+# shares the windows' parent stays above every window regardless; in the game
+# the two there are, the disconnect notice and the question that must be
+# answered first, have layers of their own over every layer of the UI
+# (hud.gd, _add_above_everything), which a raise cannot reach.
 # `tools/check_window_click_blocking.gd` holds the rule.
 
 const MODAL_OVERLAY_GROUP := "modal_overlay"
@@ -50,6 +53,7 @@ var _resizing := false
 var _fitted: Control = null
 var _fit_inset := 0.0
 var _player_sized := false
+var _player_moved := false
 var _centre_pending := false
 # The frame the window was centred on its first showing; -1 once it has
 # settled or the player has moved it (see _refit).
@@ -223,7 +227,13 @@ func _start_resize(dir: Vector2) -> void:
 	_resize_start_size = size
 	_update_cursor(dir)
 
+# True once the player has dragged the window: whoever places it by rule
+# (the pet's plate under the group's) leaves it where the player put it.
+func moved_by_player() -> bool:
+	return _player_moved
+
 func _do_drag() -> void:
+	_player_moved = true
 	var new_pos := get_global_mouse_position() - _drag_offset
 	var vp := get_viewport_rect().size
 	new_pos.x = clampf(new_pos.x, 0.0, vp.x - size.x)
@@ -373,6 +383,10 @@ func apply_style(bg: Color = UITheme.C_WINDOW_BG,
 func make_tooltip() -> Array:
 	var panel := PanelContainer.new()
 	panel.visible = false
+	# A tooltip is only looked at: it never takes the mouse, or one that lies
+	# over the thing it describes would take the mouse from it (the thing
+	# then hides the tooltip, and the two flicker).
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.z_index = 20
 	panel.theme_type_variation = &"Tooltip"
 	var label := Label.new()

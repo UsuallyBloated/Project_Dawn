@@ -204,14 +204,30 @@ func _ready() -> void:
 	_build_components()
 	_connect_player_state()
 
+# The layers of the two pieces that cover the whole UI: over the HUD, hotbar
+# and chat (1), the loot windows (Loot, 5) and the GM's Test Panel (10), and
+# under what the mouse carries (the held item and a carried skill, 100),
+# which a question about the held item must not hide.
+const MODAL_LAYER := 50
+const NOTICE_LAYER := 60
+
+func _add_above_everything(piece: Control, layer_index: int) -> void:
+	var holder := CanvasLayer.new()
+	holder.layer = layer_index
+	holder.name = "%sLayer" % piece.name
+	add_child(holder)
+	holder.add_child(piece)
+
 func _build_components() -> void:
 	# The death view is a layer of its own under every other 2D piece.
 	add_child(_HudDeathScreenScene.instantiate())
 
-	add_child(_HudDisconnectNoticeScene.instantiate())
-	# The one question that must be answered first (drop, destroy); whoever
-	# asks finds it by its group.
-	add_child(_ModalPromptScene.instantiate())
+	# The disconnect notice, and the one question that must be answered first
+	# (drop, destroy; whoever asks finds it by its group). Each covers the
+	# whole UI, so each has a layer of its own above every other one: a loot
+	# window open on its own layer used to lie over the question.
+	_add_above_everything(_HudDisconnectNoticeScene.instantiate(), NOTICE_LAYER)
+	_add_above_everything(_ModalPromptScene.instantiate(), MODAL_LAYER)
 	_build_res_prompt()
 
 	var cast_bar := _HudCastBarScene.instantiate()
@@ -317,9 +333,11 @@ func _place_hud_pieces() -> void:
 	_buff_bar.position = Vector2(left + info.size.x + HUD_PIECE_GAP, info.position.y)
 	_debuff_bar.position = _buff_bar.position + Vector2(0.0, BuffIcon.ROW_HEIGHT + HUD_PIECE_GAP)
 
-# The pet's plate keeps under the group's as the group grows and shrinks.
+# The pet's plate keeps under the group's as the group grows and shrinks,
+# until the player drags it somewhere of their own: from then it stays where
+# it was put (it used to jump back under the group at every change to it).
 func _reposition_pet_panel() -> void:
-	if _pet_panel == null or _group_panel == null:
+	if _pet_panel == null or _group_panel == null or _pet_panel.moved_by_player():
 		return
 	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + HUD_PIECE_GAP
 
@@ -591,6 +609,51 @@ func _process(delta: float) -> void:
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 
+# The left mouse button, as every press and release passes here before the
+# UI sees it: the two keyboard rules below hang on it.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_left_down = event.pressed
+	if event.pressed:
+		_take_typed_number()
+		# A press on a number box itself, not on its field, is on its arrows.
+		_arrow_box = get_viewport().gui_get_hovered_control() as SpinBox
+		return
+	if _focus_to_drop != null:
+		var control := _focus_to_drop
+		_focus_to_drop = null
+		if is_instance_valid(control) and control.has_focus():
+			# After the click has done its work (the button acts on release).
+			control.release_focus.call_deferred()
+	if _arrow_box != null:
+		# The arrows hand the box's field the focus, as if it were being
+		# typed in, and the body takes no movement keys while a text field
+		# has it: after a press on an arrow the player stood rooted.
+		var field := _arrow_box.get_line_edit() if is_instance_valid(_arrow_box) else null
+		_arrow_box = null
+		if field != null and field.has_focus():
+			field.release_focus.call_deferred()
+
+# A number typed into a box and not entered is taken when anything but the
+# box is pressed. A box takes what was typed only on Enter or when its field
+# is left, and a button that takes no focus leaves the field where it is: the
+# bank's Exchange sent the 100 the box held while it read 5000.
+func _take_typed_number() -> void:
+	var field := get_viewport().gui_get_focus_owner() as LineEdit
+	if field == null or not field.is_editing() or not (field.get_parent() is SpinBox):
+		return
+	var pressed := get_viewport().gui_get_hovered_control()
+	if pressed == field:
+		return
+	# Taken here and now: left to itself the box takes it a frame after its
+	# field is left, which is after a quick click's button has read it.
+	(field.get_parent() as SpinBox).apply()
+	# A press on the box's own arrows steps from the number typed (the box
+	# would step from the one it held before); the field stays with the box.
+	if pressed != field.get_parent():
+		field.release_focus()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
@@ -664,21 +727,60 @@ func _unhandled_input(event: InputEvent) -> void:
 # to the back of its siblings when it opens or is clicked. (They used to be
 # stacked with z_index, which moved only the drawing; the clicks went to the
 # window underneath.)
-# A text field that is done with lets go of the keyboard. A field keeps the
-# focus after Enter or Escape ends its editing, and the body takes no
-# movement keys while any text field has it (player.gd), so after a name or
-# a number was typed into a window the player stood rooted, with Enter going
-# back into the field, until they clicked somewhere else. Every text field
-# in the world's viewport is watched from the first time it takes the focus;
-# the chat line, which closes itself, is none the worse for it.
+# In the world the keyboard is the player's. Two rules keep it so, for every
+# control in the world's viewport, whichever layer or window it is in.
+#
+# Only what is typed in or read holds the keyboard: a text field, or a log
+# whose lines are selected and copied. A button, a tick or a slider takes the
+# focus when it is clicked, and kept it: Space, which is also Jump, then
+# pressed the button again, so the merchant's Buy bought another, the
+# journal's Abandon dropped whichever quest was chosen next, and a trade's
+# Accept accepted an offer the partner had since changed. Such a control lets
+# go as soon as the click that gave it the focus is over (sooner would undo
+# the click: a button gives up a press when it loses the focus).
+#
+# And a text field that is done with lets go too. A field keeps the focus
+# after Enter or Escape ends its editing, and the body takes no movement keys
+# while any text field has it (player.gd), so after a name or a number was
+# typed into a window the player stood rooted, with Enter going back into the
+# field, until they clicked somewhere else. Every text field is watched from
+# the first time it takes the focus; the chat line, which closes itself, is
+# none the worse for it.
 var _fields_watched := {}   # LineEdit instance id -> true
+var _menus_watched := {}    # drop-down instance id -> true
+var _left_down := false
+var _focus_to_drop: Control = null
+var _arrow_box: SpinBox = null   # the number box whose arrow is held down
 
 func _on_gui_focus_changed(control: Control) -> void:
+	if not (control is LineEdit or control is TextEdit or control is RichTextLabel):
+		if control is OptionButton or control is MenuButton:
+			_watch_menu(control)
+		if _left_down or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_focus_to_drop = control
+		else:
+			control.release_focus.call_deferred()
+		return
 	var field := control as LineEdit
 	if field == null or _fields_watched.has(field.get_instance_id()):
 		return
 	_fields_watched[field.get_instance_id()] = true
 	field.editing_toggled.connect(_on_field_editing_toggled.bind(field))
+
+# A drop-down opens its menu on the press, and the menu is a window of its
+# own that takes the mouse's release: it never passes _input here. The button
+# lets go when its menu closes instead. (A colour button opens its picker on
+# the release, so it has let go by then like any button.)
+func _watch_menu(button: Control) -> void:
+	if _menus_watched.has(button.get_instance_id()):
+		return
+	_menus_watched[button.get_instance_id()] = true
+	var menu: PopupMenu = button.call("get_popup")
+	menu.popup_hide.connect(func() -> void:
+		_left_down = false
+		_focus_to_drop = null
+		if is_instance_valid(button) and button.has_focus():
+			button.release_focus.call_deferred())
 
 func _on_field_editing_toggled(editing: bool, field: LineEdit) -> void:
 	# Still holding the focus with its editing over: Enter or Escape. (A field
@@ -887,6 +989,9 @@ func _on_target_changed(enemy) -> void:
 		if enemy.has_signal("buffs_changed"):
 			enemy.buffs_changed.connect(_on_target_buffs_changed)
 		_refresh_target_buffs_label()
+		# A pet names no target of its own: the row of the last target's
+		# target goes (it stayed, and then showed the player's own health).
+		_refresh_tot()
 		return
 	if not enemy.is_in_group("enemies"):
 		# Friendly NPC target frame. Each NPC type exposes its own name/subtitle
@@ -1004,25 +1109,34 @@ func _on_target_buffs_changed() -> void:
 # The target's buffs as a row of icons (BuffIcon, the same one the player's
 # own strips use), for any target that carries the server's buff snapshot (a
 # player or a pet).
+#
+# A target with a timed buff says its buffs changed on every frame (the time
+# left counts down), so the icons are made again only when the buffs
+# themselves change; otherwise each keeps its place and is given its time.
+# Made again every frame, no icon lived long enough to show its tooltip, the
+# only place a buff's whole name is.
 func _refresh_target_buffs_label() -> void:
 	var container := _target_buff_icons
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()
-	if not is_instance_valid(_tracked_target) or not _tracked_target.has_method("apply_buff_snapshot"):
-		container.visible = false
-		return
-	var names: PackedStringArray = _tracked_target.buff_names
-	var durations: PackedFloat32Array = _tracked_target.buff_durations
-	if names.is_empty():
-		container.visible = false
-		return
+	var names := PackedStringArray()
+	var durations := PackedFloat32Array()
+	if is_instance_valid(_tracked_target) and _tracked_target.has_method("apply_buff_snapshot"):
+		names = _tracked_target.buff_names
+		durations = _tracked_target.buff_durations
+	var shown := container.get_children()
+	var same := shown.size() == names.size()
 	for i in names.size():
-		var icon := BuffIcon.new()
-		icon.show_buff(names[i])
-		icon.set_time(durations[i] if i < durations.size() else 0.0)
-		container.add_child(icon)
-	container.visible = true
+		same = same and (shown[i] as BuffIcon).buff_name == names[i]
+	if not same:
+		for child in shown:
+			container.remove_child(child)
+			child.queue_free()
+		for buff in names:
+			var icon := BuffIcon.new()
+			icon.show_buff(buff)
+			container.add_child(icon)
+	for i in names.size():
+		(container.get_child(i) as BuffIcon).set_time(durations[i] if i < durations.size() else 0.0)
+	container.visible = not names.is_empty()
 
 func _on_target_hp_changed(current: float, maximum: float) -> void:
 	target_hp_bar.max_value = maximum

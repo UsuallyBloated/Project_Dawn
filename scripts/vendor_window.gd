@@ -83,6 +83,7 @@ func _set_mode(m: Mode) -> void:
 
 func _populate_list() -> void:
 	var entries := []
+	var kept := {}
 	if _mode == Mode.BUY:
 		var purse := PlayerStats.total_copper()
 		for iname in _stock:
@@ -98,6 +99,12 @@ func _populate_list() -> void:
 				"dimmed": item.vendor_price > purse,
 			})
 	else:
+		# The rows are made again whenever what is carried changes, and a
+		# stack is known by where it lies, not by its row: the chosen one is
+		# found again below (lifting an item into the hand puts it on the
+		# first row and moves every other row down one).
+		if _selected_index >= 0 and _selected_index < _sell_items.size():
+			kept = _sell_items[_selected_index]
 		_collect_sell_items()
 		for slot: Dictionary in _sell_items:
 			var item: ItemData = slot["item"]
@@ -109,11 +116,31 @@ func _populate_list() -> void:
 			@warning_ignore("integer_division")
 			entries.append({"text": label, "picture": _picture(item), "right": _price_text(item.vendor_price / 2)})
 	_list.set_rows(entries)
+	if not kept.is_empty():
+		var now := _sell_index_of(kept)
+		if now < 0:
+			# Sold, moved or lifted: nothing is chosen, never the stack that
+			# took its row (Sell would have sold that one).
+			_choose(-1)
+		else:
+			_selected_index = now
+			_list.selected = now
+			_refresh_detail()
+		return
 	# A sale takes its row away: what was chosen is no longer there.
 	if _selected_index >= entries.size() or _list.selected != _selected_index:
 		_choose(-1)
 	else:
 		_refresh_detail()
+
+# Where a stack that was listed is listed now: the same item in the same
+# place, or -1 when it is no longer there.
+func _sell_index_of(stack: Dictionary) -> int:
+	for i in _sell_items.size():
+		var entry: Dictionary = _sell_items[i]
+		if entry["location"] == stack["location"] and entry["slot_idx"] == stack["slot_idx"] and entry["item"] == stack["item"]:
+			return i
+	return -1
 
 # What can be sold, each with where it lies, so the server is told the very
 # slot: the item in hand first (it sells from the cursor), then the base slots

@@ -9,6 +9,9 @@ const FRAME_INSET := Vector2(22.0, 16.0)
 const EDGE_GAP    := 10.0
 # The page row above the hotbar's slots (two small buttons and the page).
 const PAGE_ROW_H  := 32.0
+# A tooltip's gap from the slot it describes, and from the screen's edge.
+const TIP_GAP     := 8.0
+const TIP_EDGE    := 4.0
 
 const KEY_LABELS       := ["1","2","3","4","5","6","7","8","9","0"]
 const KEY_LABELS_SPELL := ["A+1","A+2","A+3","A+4","A+5","A+6","A+7","A+8","A+9","A+0"]
@@ -292,6 +295,10 @@ func _update_hotkey_slot(i: int) -> void:
 			slot.show_entry(null, sd["label"])
 		_:
 			slot.show_entry(null)
+	# The shade belongs to what the slot showed before. A cooldown still
+	# running for what it shows now draws itself again on its next tick; one
+	# that ran out on another page never would have cleared this.
+	slot.set_cooldown(0.0, 0.0)
 
 func _refresh_spell_slots() -> void:
 	# Track 16.1 — spell bar is now a player-configurable memorize bar.
@@ -308,6 +315,8 @@ func _refresh_spell_slots() -> void:
 		else:
 			slot.show_entry(null)
 		slot.set_picture_alpha(1.0)
+		# As for a hotbar slot: an emptied gem keeps no shade.
+		slot.set_cooldown(0.0, 0.0)
 		# A slot above the level cap is dimmed and says when it opens.
 		var locked: bool = sp == null and not SpellBar.is_slot_unlocked(i)
 		slot.set_locked("Lv %d" % SpellBar.unlock_level_for_slot(i) if locked else "")
@@ -390,9 +399,12 @@ func _on_memorize_cancelled(_reason: String) -> void:
 	_refresh_spell_slots()
 
 func _on_memorize_completed(_spell: SpellData, _slot: int) -> void:
-	# SpellBar.set_slot already fired slot_changed → _refresh_spell_slots,
-	# so the picture now reflects the saved spell. Just hide the fill.
+	# The gem was painted with the spell being memorized, half shown. The
+	# server's answer repaints it only when the gem's spell changes, so a
+	# spell memorized into the gem that already held it (or a refusal) left
+	# it half shown: it is drawn again here from what the bar really holds.
 	_clear_memorize_fill()
+	_refresh_spell_slots()
 
 func _clear_memorize_fill() -> void:
 	for slot: UISlot in _spell_slots:
@@ -512,18 +524,23 @@ func _on_spell_hover(index: int) -> void:
 	_show_tooltip(_spell_slots[index])
 
 # The tooltip sits clear of the slot it describes and inside the screen:
-# above a hotbar slot, to the left of a spell-bar slot.
+# above a hotbar slot, to the left of a spell-bar slot; where the screen's
+# edge leaves no room there, on the slot's other side, never over it.
 func _show_tooltip(slot: UISlot) -> void:
 	_tooltip_panel.visible = true
 	_tooltip_panel.reset_size()
 	var tip: Vector2 = _tooltip_panel.size
 	var at: Vector2 = slot.global_position
 	var screen: Vector2 = slot.get_viewport_rect().size
-	var pos := Vector2(at.x, at.y - tip.y - 8.0)
+	var pos := Vector2(at.x, at.y - tip.y - TIP_GAP)
 	if slot.get_parent() is VBoxContainer and slot in _spell_slots:
-		pos = Vector2(at.x - tip.x - 8.0, at.y)
-	pos.x = clampf(pos.x, 4.0, maxf(screen.x - tip.x - 4.0, 4.0))
-	pos.y = clampf(pos.y, 4.0, maxf(screen.y - tip.y - 4.0, 4.0))
+		pos = Vector2(at.x - tip.x - TIP_GAP, at.y)
+		if pos.x < TIP_EDGE:
+			pos.x = at.x + slot.size.x + TIP_GAP
+	elif pos.y < TIP_EDGE:
+		pos.y = at.y + slot.size.y + TIP_GAP
+	pos.x = clampf(pos.x, TIP_EDGE, maxf(screen.x - tip.x - TIP_EDGE, TIP_EDGE))
+	pos.y = clampf(pos.y, TIP_EDGE, maxf(screen.y - tip.y - TIP_EDGE, TIP_EDGE))
 	_tooltip_panel.global_position = pos
 
 func _find_spell(spell_name: String) -> SpellData:

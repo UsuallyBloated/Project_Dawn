@@ -220,6 +220,15 @@ func _input(event: InputEvent) -> void:
 	super._input(event)
 	if _listening_action.is_empty():
 		return
+	# A press anywhere but on the waiting button ends the wait: the player
+	# has gone on to something else (another page, the chat line), and the
+	# next key typed there is not a binding. (The wheel is a mouse button to
+	# the engine; scrolling the list of keys ends nothing.)
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		if get_viewport().gui_get_hovered_control() != _listening_btn:
+			_cancel_listening()
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	var keycode: int = (event as InputEventKey).keycode
@@ -325,6 +334,7 @@ func shown_pages() -> PackedStringArray:
 # Shows a page by its place, as a click on its tab does.
 func show_page(index: int) -> void:
 	_pages.current = index
+	_cancel_listening()
 
 func shown_page() -> String:
 	var page := _pages.current_page()

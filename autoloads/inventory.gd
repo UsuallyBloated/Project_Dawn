@@ -50,6 +50,7 @@ func _ready() -> void:
 	# (loot, MoveItem, drop) arrive as InventoryDelta.
 	Net.world_inventory_snapshot.connect(_on_inventory_snapshot)
 	Net.world_inventory_delta.connect(_on_inventory_delta)
+	cursor_changed.connect(_withdraw_stale_question)
 
 # Track 13.2 / 14.3 — apply a server-authoritative snapshot. Wipes
 # the current base_slots / bag_contents and rebuilds from the wire
@@ -515,10 +516,55 @@ func request_ground_drop() -> void:
 		return
 	var n: int = cursor_slot["count"]
 	var nm: String = cursor_slot["item"].item_name
-	prompt.ask(DROP_TITLE, (DROP_STACK % [n, nm]) if n > 1 else (DROP_ONE % nm),
-		DROP_YES, DROP_NO, _confirm_ground_drop, Callable(), DROP_NOTE)
+	ask_about_held(DROP_TITLE, (DROP_STACK % [n, nm]) if n > 1 else (DROP_ONE % nm),
+		DROP_YES, DROP_NO, DROP_NOTE, _confirm_ground_drop)
 
 func _confirm_ground_drop() -> void:
 	if cursor_slot == null:
 		return
 	Net.broadcast_drop_item(NetProtocol.INV_LOCATION_CURSOR, 0, cursor_slot["count"])
+
+# ── A question about what the hand holds ─────────────────────────────────────
+# Drop and Destroy each ask about the item in hand, and name it and its
+# count. The answer is for that stack only. The hand can change while the
+# question is up (a trade commits, the server places or swaps the stack, a
+# death strips it), so the question comes down the moment the hand no longer
+# holds what it named, and a Yes that arrives anyway does nothing: "Destroy
+# Bread Loaf?" can never destroy the sword that took the loaf's place.
+
+# What the open question was asked about: "item", "count" and the question's
+# own "text"; empty when no such question is up.
+var _asked := {}
+
+# Asks about the stack in hand through the HUD's modal prompt. `act` runs on
+# Yes, and only while the hand still holds that stack.
+func ask_about_held(title: String, text: String, yes_label: String, no_label: String,
+		note: String, act: Callable) -> void:
+	var prompt := ModalPrompt.find(get_tree())
+	if prompt == null or prompt.is_asking() or cursor_slot == null:
+		return
+	_asked = {"item": cursor_slot["item"], "count": int(cursor_slot["count"]), "text": text}
+	prompt.ask(title, text, yes_label, no_label,
+		func() -> void:
+			var asked := _asked
+			_asked = {}
+			if _hand_holds(asked):
+				act.call(),
+		func() -> void: _asked = {},
+		note)
+
+func _hand_holds(asked: Dictionary) -> bool:
+	return not asked.is_empty() and cursor_slot != null \
+		and cursor_slot["item"] == asked["item"] and int(cursor_slot["count"]) == int(asked["count"])
+
+# The hand changed: a question about what it held is taken down unanswered.
+func _withdraw_stale_question() -> void:
+	if _asked.is_empty() or _hand_holds(_asked):
+		return
+	var text := String(_asked["text"])
+	_asked = {}
+	var prompt := ModalPrompt.find(get_tree())
+	# Only the question asked here: the prompt may since have been closed and
+	# asked something else.
+	if prompt != null and prompt.is_asking() and prompt.question().shown_text() == text:
+		prompt.withdraw()

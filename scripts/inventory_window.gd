@@ -58,6 +58,7 @@ func _build_ui() -> void:
 	_trash_cell = UISlot.new()
 	_trash_cell.show_entry(UITheme.kit_texture("trash"))
 	_trash_cell.tooltip_text = "Click here while holding an item to destroy it"
+	_trash_cell.gui_input.connect(_on_trash_input)
 	_bottom_row.add_child(_trash_cell)
 	var tip := make_tooltip()
 	_tooltip = tip[0]
@@ -194,60 +195,31 @@ func _on_visibility_changed() -> void:
 			if win != null:
 				win.visible = false
 
-func _input(event: InputEvent) -> void:
-	super._input(event)
-	# PD_W0027 — a held server-cursor item can reach the Trash cell (the
-	# full-bags escape hatch).
-	if not visible or Inventory.cursor_slot == null:
-		return
+# A left press on the trash cell while holding an item (the full-bags escape
+# hatch). It is the cell's own press, so the engine has already decided the
+# cell is what the mouse is on: a window lying over the cell, or a question
+# already up, takes the click instead. (This used to test the cell's
+# rectangle from the window's _input, which fired for a click on anything
+# drawn over the cell and swallowed it.)
+func _on_trash_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
-	var mp := get_viewport().get_mouse_position()
-	for win in _bag_windows:
-		if win != null and win.visible and win.get_global_rect().has_point(mp):
-			return
-	for cell in _base_cells:
-		if cell.get_global_rect().has_point(mp):
-			return
-	# This Node-level _input fires before the Character window's own
-	# _gui_input, which wears what the hand holds: leave the click to it.
-	var worn := _find_character_window()
-	if worn != null and worn.visible and worn.get_global_rect().has_point(mp):
+	if Inventory.cursor_slot == null:
 		return
-	if _trash_cell != null and _trash_cell.get_global_rect().has_point(mp):
-		_show_delete_confirm()
-		get_viewport().set_input_as_handled()
-	# A world click while holding is a ground drop (Inventory.request_ground_drop
-	# via player.gd), so anything else falls through untouched.
-
-# The Character window, whose equipment slots take what the hand holds.
-func _find_character_window() -> Control:
-	var root: Node = get_tree().current_scene
-	if root == null:
-		return null
-	return _scan_for_character_window(root)
-
-func _scan_for_character_window(node: Node) -> Control:
-	var s: Script = node.get_script() as Script
-	if s != null and s.resource_path.ends_with("character_window.gd"):
-		return node as Control
-	for c in node.get_children():
-		var found: Control = _scan_for_character_window(c)
-		if found != null:
-			return found
-	return null
+	_show_delete_confirm()
+	_trash_cell.accept_event()
 
 # The trash cell's question, asked through the HUD's modal prompt: the screen
 # dims until it is answered, and Keep (or Escape) leaves the item in hand.
+# It is about the stack in hand as it is now (Inventory.ask_about_held).
 func _show_delete_confirm() -> void:
-	var prompt := ModalPrompt.find(get_tree())
-	if prompt == null or prompt.is_asking():
+	if Inventory.cursor_slot == null:
 		return
 	var del_item: ItemData = Inventory.cursor_slot["item"]
 	var del_count: int = Inventory.cursor_slot["count"]
 	var text := (DESTROY_STACK % [del_count, del_item.item_name]) if del_count > 1 \
 		else (DESTROY_ONE % del_item.item_name)
-	prompt.ask(DESTROY_TITLE, text, DESTROY_YES, DESTROY_NO, _confirm_trash_delete, Callable(), DESTROY_NOTE)
+	Inventory.ask_about_held(DESTROY_TITLE, text, DESTROY_YES, DESTROY_NO, DESTROY_NOTE, _confirm_trash_delete)
 
 # Track 15.1 — trash cell confirm: DestroyItem on the held stack, and the
 # server's cursor delta clears the hand.

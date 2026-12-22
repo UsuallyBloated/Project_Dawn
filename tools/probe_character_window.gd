@@ -25,6 +25,7 @@ const WATCHDOG_SECS := 60.0
 const CLUB := "res://data/loot/items/trainees_club.tres"
 const SWORD := "res://data/loot/items/iron_short_sword.tres"
 const ARROWS := "res://data/loot/items/arrow_bundle.tres"
+const VEST := "res://data/loot/items/iron_chain_vest.tres"
 # The frame's own inset in the window (DraggablePanel.FRAME_INSET).
 const FRAME_INSET := 15.0
 
@@ -148,6 +149,18 @@ func _run() -> void:
 	_check(window.shown_stat("strength") == str(stats.strength) and window.shown_stat("wisdom") == str(stats.wisdom),
 		"the Stats page shows the character's own numbers (STR %s, WIS %s)" % [window.shown_stat("strength"), window.shown_stat("wisdom")])
 	_check(window.shown_stat("armor") == str(equipment.get_armor_class()), "the armor is what is worn (%s)" % window.shown_stat("armor"))
+	# Armor is each worn piece scaled by its armor skill, so it follows the
+	# skill: a rise used to show on the Skills page and not in this number.
+	var armor_skills = root.get_node("/root/ArmorSkills")
+	equipment.apply_remote_equip(equipment.SLOTS.find("chest"), load(VEST), 1)
+	await process_frame
+	armor_skills.apply_remote_score("chain", 0)
+	var unskilled: String = window.shown_stat("armor")
+	armor_skills.apply_remote_score("chain", armor_skills.get_cap("chain"))
+	_check(window.shown_stat("armor") == str(equipment.get_armor_class()) and window.shown_stat("armor") != unskilled,
+		"the armor follows the armor skill as it rises (%s unskilled, %s at the cap)" % [unskilled, window.shown_stat("armor")])
+	equipment.apply_remote_unequip(equipment.SLOTS.find("chest"))
+	await process_frame
 	@warning_ignore("integer_division")
 	var bonus: int = stats.strength / 5
 	_check(window.shown_stat("attack") == "%d - %d" % [club.weapon_damage_min + bonus, club.weapon_damage_max + bonus],

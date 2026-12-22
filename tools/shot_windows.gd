@@ -121,9 +121,12 @@ func _initialize() -> void:
 
 func _window(hud: Node, script_file: String) -> Control:
 	for child in hud.get_children():
-		var s = child.get_script()
-		if s != null and s.resource_path.get_file() == script_file:
-			return child
+		# A piece on a layer of its own (the disconnect notice, the question).
+		var pieces: Array = child.get_children() if child is CanvasLayer and child.get_script() == null else [child]
+		for piece in pieces:
+			var s = piece.get_script()
+			if s != null and s.resource_path.get_file() == script_file:
+				return piece
 	return null
 
 func _place(hud: Node, script_file: String, at: Vector2) -> void:

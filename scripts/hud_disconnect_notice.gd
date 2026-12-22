@@ -24,9 +24,10 @@ const RELOGIN_HINT := "Your character stays in the world for a short while after
 # The frame is scenes/hud_disconnect_notice.tscn: a full-screen dim (anchors
 # and offsets both, so it has a real size under a CanvasLayer) that swallows
 # clicks, with the window frame in its middle: the title on the rail, the
-# reason, the relogin hint and Quit. It moves to the front of the tree when
-# it shows (see _on_disconnected), which is both the draw order and the order
-# clicks are picked in.
+# reason, the relogin hint and Quit. The HUD gives it a layer of its own
+# over every other layer of the UI; hosted beside windows instead (a tool
+# run), it moves to the front of them when it shows (see _on_disconnected),
+# which is both the draw order and the order clicks are picked in.
 func _ready() -> void:
 	# A window raised while the notice is up goes back beneath it.
 	add_to_group(DraggablePanel.MODAL_OVERLAY_GROUP)

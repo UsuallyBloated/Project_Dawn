@@ -94,6 +94,10 @@ func _ready() -> void:
 	PlayerStats.character_applied.connect(_refresh_all)
 	Equipment.equipment_changed.connect(_on_equipment_changed)
 	Encumbrance.encumbrance_changed.connect(func(_w: float, _c: float) -> void: _refresh_stats())
+	# Armor on the Stats page is each worn piece scaled by its armor skill, so
+	# it follows those skills as well as what is worn.
+	ArmorSkills.skill_advanced.connect(func(_skill: String, _value: int, _cap: int) -> void: _refresh_stats())
+	ArmorSkills.snapshot_applied.connect(_refresh_stats)
 	Alignment.alignment_changed.connect(func(_tier: String, _score: int) -> void: _refresh_factions())
 	Alignment.faction_changed.connect(func(_id: String, _n: String, _s: float, _l: int) -> void: _refresh_factions())
 	_refresh_all()

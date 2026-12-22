@@ -33,6 +33,25 @@ const HUD_SCENE := "res://scenes/hud.tscn"
 const SCREEN := Vector2i(1920, 1080)
 const WATCHDOG_SECS := 60.0
 const BREAD := "res://data/loot/items/bread_loaf.tres"
+const SWORD := "res://data/loot/items/iron_short_sword.tres"
+# The layers the question must lie between: over the GM's Test Panel, under
+# what the mouse carries.
+const TEST_PANEL_LAYER := 10
+const HELD_LAYER := 100
+# A body's bag as the loot window reads it (RemoteLootBag's fields).
+const FAKE_BAG := """
+extends Node
+signal items_changed
+var items: Array = []
+var coin_platinum := 0
+var coin_gold := 0
+var coin_silver := 0
+var coin_copper := 0
+var bag_id := 9001
+var creature_name := "Gnoll Raider"
+func has_coins() -> bool:
+	return false
+"""
 const SMALLEST_TEXT := 14
 # Open ground: a point no HUD piece covers.
 const CLEAR := Vector2(1500.0, 700.0)
@@ -51,11 +70,22 @@ func _initialize() -> void:
 		quit(1))
 
 func _piece(hud: Node, file: String) -> Node:
-	for child in hud.get_children():
+	for child in _hud_pieces(hud):
 		var s := child.get_script() as Script
 		if s != null and s.resource_path.get_file() == file:
 			return child
 	return null
+
+# The HUD's pieces: its children, and the children of a bare layer it holds
+# (the disconnect notice and the modal question each have one).
+static func _hud_pieces(hud: Node) -> Array:
+	var found: Array = []
+	for child in hud.get_children():
+		if child is CanvasLayer and child.get_script() == null:
+			found.append_array(child.get_children())
+		else:
+			found.append(child)
+	return found
 
 func _key(keycode: Key) -> void:
 	for pressed in [true, false]:
@@ -73,6 +103,17 @@ func _hover(p: Vector2) -> Control:
 	mv.global_position = p
 	root.push_input(mv, true)
 	return root.gui_get_hovered_control()
+
+# A left click at `p`: the mouse moved there, pressed and let go.
+func _click(p: Vector2) -> void:
+	_hover(p)
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = p
+		ev.global_position = p
+		root.push_input(ev, true)
 
 # Every Control under `node` that would take a click.
 func _click_takers(node: Node, found: Array) -> void:
@@ -290,6 +331,85 @@ func _run() -> void:
 		_check(String(question.call("shown_note")) != "", "and says it cannot be undone (\"%s\")" % question.call("shown_note"))
 		modal.call("withdraw")
 		_check(not modal.call("is_asking") and _hover(CLEAR) == null, "withdrawn, the world is the world's again")
+
+		# A question about the held item is for the stack it named, and no
+		# other: the hand can change while the question is up.
+		var sword := load(SWORD) as ItemData
+		var acted := [0]
+		var count_it := func() -> void: acted[0] += 1
+		inv.cursor_slot = {"item": bread, "count": 3}
+		inv.call("ask_about_held", "Destroy Item", "Destroy 3 x Bread Loaf?", "Destroy", "Keep", "", count_it)
+		inv.cursor_slot = {"item": sword, "count": 1}
+		question.call("answer", true)
+		_check(acted[0] == 0, "a Yes that comes after the hand changed does nothing: the sword now held is not the loaf asked about")
+		inv.cursor_slot = {"item": bread, "count": 3}
+		inv.call("ask_about_held", "Destroy Item", "Destroy 3 x Bread Loaf?", "Destroy", "Keep", "", count_it)
+		inv.cursor_slot = {"item": sword, "count": 1}
+		inv.emit_signal("cursor_changed")
+		_check(not modal.call("is_asking"), "the question comes down when the hand no longer holds what it named")
+		inv.cursor_slot = {"item": bread, "count": 3}
+		inv.call("ask_about_held", "Destroy Item", "Destroy 3 x Bread Loaf?", "Destroy", "Keep", "", count_it)
+		inv.emit_signal("cursor_changed")
+		_check(modal.call("is_asking"), "the same stack stated again leaves the question up")
+		question.call("answer", true)
+		_check(acted[0] == 1 and not modal.call("is_asking"), "and Yes acts while the hand still holds it (acted %d time)" % acted[0])
+
+		# The trash cell is pressed like any cell: a window lying over it
+		# takes the click (it used to be found by its rectangle alone).
+		bag_window.visible = true
+		await process_frame
+		await process_frame
+		var trash: Control = bag_window.get("_trash_cell")
+		var at := trash.get_global_rect().get_center()
+		_click(at)
+		await process_frame
+		_check(modal.call("is_asking") and question.call("shown_text") == "Destroy 3 x Bread Loaf?",
+			"a press on the trash cell while holding asks the question (\"%s\")" % question.call("shown_text"))
+		modal.call("withdraw")
+		if bank != null:
+			bank.visible = true
+			await process_frame
+			bank.position = at - bank.size * 0.5
+			await process_frame
+			await process_frame
+			_click(at)
+			await process_frame
+			_check(not modal.call("is_asking"), "a press on a window lying over the trash cell is that window's: nothing is asked")
+			modal.call("withdraw")
+			bank.visible = false
+		bag_window.visible = false
+
+		# The question lies over every layer of the UI: a loot window, which
+		# has a layer of its own above the HUD's, is under it too.
+		var modal_layer := modal.get_parent() as CanvasLayer
+		_check(modal_layer != null and modal_layer.layer > TEST_PANEL_LAYER and modal_layer.layer < HELD_LAYER,
+			"the question has a layer over the Test Panel's and under the held item's (%s)" % (str(modal_layer.layer) if modal_layer != null else "none"))
+		var notice_layer := notice.get_parent() as CanvasLayer if notice != null else null
+		_check(notice_layer != null and modal_layer != null and notice_layer.layer > modal_layer.layer and notice_layer.layer < HELD_LAYER,
+			"and the disconnect notice one over the question's")
+		var fake := GDScript.new()
+		fake.source_code = FAKE_BAG
+		fake.reload()
+		var body := Node.new()
+		body.set_script(fake)
+		body.set("items", [{"item": bread, "count": 2}])
+		root.add_child(body)
+		var loot_book: Node = root.get_node("/root/Loot")
+		loot_book.call("show_window", body)
+		for i in 4:
+			await process_frame
+		var loot_window: Control = null
+		for child in (loot_book.get("_ui_layer") as Node).get_children():
+			loot_window = child as Control
+		await create_timer(0.5).timeout
+		inv.call("request_ground_drop")
+		await process_frame
+		var over_loot: Control = _hover(loot_window.get_global_rect().get_center()) if loot_window != null else null
+		_check(modal.call("is_asking") and over_loot != null and (over_loot == modal or modal.is_ancestor_of(over_loot)),
+			"a loot window open on its own layer is under the question (the click went to %s)" % over_loot)
+		modal.call("withdraw")
+		body.queue_free()
+		await process_frame
 
 	# ── The death view ───────────────────────────────────────────────────────
 	var death: CanvasLayer = _piece(hud, "hud_death_screen.gd") as CanvasLayer

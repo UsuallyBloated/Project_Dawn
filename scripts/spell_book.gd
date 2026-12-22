@@ -117,8 +117,13 @@ func _set_kind(kind: int) -> void:
 				"picture": Icons.skill(skill.skill_name),
 				"right": "%d ST" % int(skill.stamina_cost) if skill.stamina_cost > 0.0 else "",
 			})
-	_list.selected = -1
 	_list.set_rows(entries)
+	# What is staged stays lit through a rebuild and a change of tab. A click
+	# on its row puts it down, so it has to be seen to be staged: unlit, the
+	# click meant to choose it un-staged it, and the gem clicked next cast the
+	# spell already in it.
+	var staged: Variant = Memorize.candidate if kind == Kind.SPELLS else SocialHotkeys.carried_skill
+	_list.selected = _listed.find(staged) if staged != null else -1
 	_sync_staged()
 
 # The rows as text (the probes read these).
@@ -138,6 +143,10 @@ func shown_kinds() -> PackedStringArray:
 	for k in _kinds:
 		names.append(KIND_NAMES[k])
 	return names
+
+# The row lit now, or -1 (the probes read this).
+func chosen_row() -> int:
+	return _list.selected
 
 # Press a row as a left click on it does (the probes call this).
 func press_row(index: int) -> void:
@@ -240,4 +249,22 @@ func _on_visibility_changed() -> void:
 	if not visible:
 		Memorize.clear()
 	else:
+		_watch_player()
 		_refresh_hint()
+
+# The hint says to sit or what to click, so it follows the player sitting
+# down and standing up while the book is open. The player's body is found the
+# first time the book is shown with one in the world.
+var _player_watched: PlayerCharacter = null
+
+func _watch_player() -> void:
+	if is_instance_valid(_player_watched):
+		return
+	for n in get_tree().get_nodes_in_group("player"):
+		if n is PlayerCharacter:
+			_player_watched = n
+			n.state_changed.connect(_on_player_state_changed)
+			return
+
+func _on_player_state_changed(_state: int) -> void:
+	_refresh_hint()
