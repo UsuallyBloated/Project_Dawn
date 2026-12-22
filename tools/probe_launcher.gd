@@ -264,6 +264,19 @@ func _run() -> void:
 	await process_frame
 	_check(login.chosen_class() == classes[1 + login._class_grid.columns],
 		"and Down the class in the row below (%s)" % login.chosen_class())
+	# The grid is one stop for Tab: tabbing through the view never changes
+	# the class.
+	var held: int = 1 + login._class_grid.columns
+	var tab_on: Control = cells[held].find_next_valid_focus()
+	var tab_back: Control = cells[held].find_prev_valid_focus()
+	_check(tab_on == login._confirm_create_btn and tab_back == login._race_dropdown,
+		"Tab from a class goes on to Create and Shift+Tab back to the race, not to the next class (%s, %s)" % [tab_on.name, tab_back.name])
+	_check(login._race_dropdown.find_next_valid_focus() == cells[held] and login._confirm_create_btn.find_prev_valid_focus() == cells[held],
+		"and Tab into the grid, from either side, lands on the class already chosen")
+	_key(KEY_TAB)
+	await process_frame
+	_check(root.gui_get_focus_owner() == login._confirm_create_btn and login.chosen_class() == classes[held],
+		"pressed, Tab leaves the grid with the class still chosen (%s)" % login.chosen_class())
 	_check(steady, "choosing a race or a class moves nothing")
 	_check(login._race_dropdown.item_count == races.size() and cells.size() == classes.size(),
 		"the lists are the game's own races and classes (%d, %d)" % [login._race_dropdown.item_count, cells.size()])

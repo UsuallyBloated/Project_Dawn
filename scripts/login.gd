@@ -201,6 +201,12 @@ func _wire_char_create_view() -> void:
 # a cell chooses it, and so do the arrow keys once the grid has the keyboard
 # (Tab reaches it after the race). The chosen cell is lit and its class is
 # named beside the caption; Enter on the grid is Create, as in the name field.
+# The grid is one stop for Tab, as a group of radio buttons is: Tab from any
+# cell goes on to Create and Shift+Tab back to the race, and Tab into the
+# grid lands on the class already chosen (choose_class), so tabbing through
+# the view never changes the class. (A cell takes the class when it takes
+# the keyboard, so Tab walking cell by cell would have left the last one
+# chosen on the way to Create, and the first on the way back to the name.)
 func _build_class_grid() -> void:
 	for i in CharacterData.CLASSES.size():
 		var cls: String = CharacterData.CLASSES[i]
@@ -214,6 +220,9 @@ func _build_class_grid() -> void:
 		cell.focus_entered.connect(choose_class.bind(i))
 		_class_grid.add_child(cell)
 		_class_cells.append(cell)
+	for cell in _class_cells:
+		cell.focus_next = cell.get_path_to(_confirm_create_btn)
+		cell.focus_previous = cell.get_path_to(_race_dropdown)
 
 func _on_class_cell_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -227,6 +236,8 @@ func choose_class(index: int) -> void:
 	_class_index = index
 	for i in _class_cells.size():
 		_class_cells[i].set_selected(i == index)
+	_race_dropdown.focus_next = _race_dropdown.get_path_to(_class_cells[index])
+	_confirm_create_btn.focus_previous = _confirm_create_btn.get_path_to(_class_cells[index])
 	_show_create_notes()
 
 # The class chosen, and the grid's cells in the order of the game's classes.
