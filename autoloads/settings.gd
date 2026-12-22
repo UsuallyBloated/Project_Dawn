@@ -1,6 +1,11 @@
 extends Node
 
 const SAVE_PATH := "user://settings.cfg"
+# Where a run started with a script of its own saves (godot -s tools/...,
+# every check and probe). Such a run reads the player's settings as the game
+# does and must never write them: a test that binds a key or moves a chat
+# window would otherwise leave that in the player's own file.
+const TOOL_SAVE_PATH := "user://settings_tool_run.cfg"
 
 # Reserved keys cannot be rebound: they're hardcoded for chat (Enter, and
 # "/", which opens the chat line with the slash typed) and menu navigation
@@ -216,7 +221,13 @@ func save_settings() -> void:
 	for action: Dictionary in REBINDABLE_ACTIONS:
 		cfg.set_value("keybinds", action.id, keybinds.get(action.id, action.default_key))
 	cfg.set_value("chat", "windows", chat_windows)
-	cfg.save(SAVE_PATH)
+	cfg.save(save_path())
+
+# The file a save goes to: the player's, or the scratch file in a tool run
+# (the main loop is then the tool's own script; in the game it has none).
+func save_path() -> String:
+	var loop := Engine.get_main_loop()
+	return TOOL_SAVE_PATH if loop != null and loop.get_script() != null else SAVE_PATH
 
 func is_reserved_key(keycode: int) -> bool:
 	return keycode in RESERVED_KEYS

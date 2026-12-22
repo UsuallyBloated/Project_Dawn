@@ -24,6 +24,11 @@ var selected: int = -1:
 		for i in _rows.size():
 			_rows[i].set_selected(i == selected)
 
+# A list that is only read (what is nearby): shorter rows that take no
+# presses, so nothing in it is chosen and a drag on it moves the window. Set
+# before the first rows are.
+var reading := false
+
 var _box: VBoxContainer
 var _rows: Array[UIRow] = []
 
@@ -39,11 +44,13 @@ func _init() -> void:
 
 # The list's height, in rows; more rows than this scroll.
 func set_visible_rows(count: int) -> void:
-	custom_minimum_size.y = count * UIRow.HEIGHT + maxi(count - 1, 0) * GAP
+	var each := UIRow.READING_HEIGHT if reading else UIRow.HEIGHT
+	custom_minimum_size.y = count * each + maxi(count - 1, 0) * GAP
 
 # The rows, top to bottom. Each is a Dictionary: "text" (the name), and any of
-# "picture" (Texture2D), "right" (the word at the right), "note" (a second
-# line), "dimmed" (bool), "color" (the name's colour). Rows are reused, so
+# "picture" (Texture2D), "right" (the word at the right), "mid" (a quieter
+# word left of it, "mid_width" wide at least), "note" (a second line),
+# "dimmed" (bool), "color" (the name's colour). Rows are reused, so
 # the list keeps its scroll place; the chosen row stays chosen while it still
 # exists.
 func set_rows(entries: Array) -> void:
@@ -54,6 +61,8 @@ func set_rows(entries: Array) -> void:
 	while _rows.size() < entries.size():
 		var index := _rows.size()
 		var made := UIRow.new()
+		if reading:
+			made.set_reading()
 		made.pressed.connect(_on_row_pressed.bind(index))
 		made.mouse_entered.connect(func(): row_hovered.emit(index))
 		made.mouse_exited.connect(func(): row_hovered.emit(-1))
@@ -63,6 +72,7 @@ func set_rows(entries: Array) -> void:
 		var entry: Dictionary = entries[i]
 		var r := _rows[i]
 		r.show_row(entry.get("picture"), String(entry.get("text", "")), String(entry.get("right", "")), String(entry.get("note", "")))
+		r.set_mid(String(entry.get("mid", "")), float(entry.get("mid_width", 0.0)))
 		r.set_striped(i % 2 == 1)
 		r.set_dimmed(bool(entry.get("dimmed", false)))
 		r.set_text_color(entry.get("color", Color.TRANSPARENT))
@@ -84,6 +94,8 @@ func row(index: int) -> UIRow:
 	return _rows[index] if index >= 0 and index < _rows.size() else null
 
 func _on_row_pressed(button: MouseButton, index: int) -> void:
+	if reading:
+		return
 	if button == MOUSE_BUTTON_LEFT and index != selected:
 		selected = index
 		row_chosen.emit(index)

@@ -53,7 +53,8 @@ follows the UI colour.
 | `DraggablePanel.fit_content`, `show_tooltip_beside` | A window sized to what it holds; a tooltip beside its slot and inside the screen. |
 | `Icons` (`scripts/icons.gd`) | The picture for an item, spell, skill or buff by name. |
 | `TabRow`, `TabPages` (`scripts/tab_row.gd`, `tab_pages.gd`) | Equal-width tabs in the kit's plates; a container whose children are the pages, as wide and tall as its biggest page, so a window fitted to it never jumps when the page changes. |
-| `UIRow`, `UIRowList` (`scripts/ui_row.gd`, `ui_row_list.gd`) | One list row for every list: a picture in a small frame, a name, a second line, a word at the right, an optional bar; plain, striped, under the mouse, chosen. A reading row (a stat, a skill) is shorter and lets the window drag. The list scrolls, keeps room for its scroll bar, and holds one chosen row. |
+| `UIRow`, `UIRowList` (`scripts/ui_row.gd`, `ui_row_list.gd`) | One list row for every list: a picture in a small frame, a name, a second line, a word at the right with an optional quieter word left of it, an optional bar; plain, striped, under the mouse, chosen. Every row is 46 px, with or without a second line. A reading row (a stat, a skill) is shorter and lets the window drag. The list scrolls, keeps room for its scroll bar, and holds one chosen row; a list set to `reading` is rows of the shorter kind and chooses nothing. |
+| `Paperdoll` (`scripts/paperdoll.gd`) | The ten equipment slots' order (five down each side) and their names, for the Character window and the Inspect window alike. |
 | `Glyphs` (`scripts/glyphs.gd`) and the theme's `SlotMark` icons | A class's emblem and a status mark by name; the mark an empty equipment slot wears (`UISlot.set_empty_mark`). |
 | `BuffIcon` (`scripts/buff_icon.gd`) | One buff or debuff for every strip: the kit's buff frame with the spell's or skill's picture (a status mark for a state with no spell, initials for neither), the time left under it (minutes from a minute up), the name as the tooltip, a tint and a warning-coloured time for harm. |
 | `HudPlate`, `BarePanel`; `DraggablePanel.draws_fade`, `resizable`, `fit_content(content, inset)` | The small pieces of the HUD: a lit plate for a bar or a short panel, no frame at all for a strip of icons; a piece can turn off the window fade and the edge resize, and fit its content with a smaller inset (`PLATE_INSET`) or none. |
@@ -92,10 +93,14 @@ Until now no item, spell or skill had ever had an icon.
 | Loot | Whose remains they are, the coins as coins, a row per stack with its picture and count; a right click on a row, or Take, asks the server for it; Take all. |
 | Trade | Who the trade is with; each side's eight slots with pictures and a word that says whether that side has accepted; your coins as four amounts beside their coins, theirs as a purse; Accept and Cancel. Still only a view of what the server says. |
 | Dialogue (and every sign) | The speaker's name on the title rail and their trade under it; the speech in the kit's speech panel, as tall as its text up to 340 px and scrolled past that; the responses as numbered buttons. |
+| Track | A list of what is alive within 60 m, nearest first: the name, the level and the metres, read again every two seconds, with a count under it. Rows are read, not chosen. It first opens against the screen's right edge. |
+| Inspect | The other player's name and their ten slots laid out as on the Character window, each slot with what it is and the piece's name beside it, the piece's tooltip under the mouse. It is the same size whoever is looked at. A piece this build has no file for is named from its path. |
+| Tradeskills | The tradeskill as a drop-down with the skill's bar and "12 / 200" beside it; the recipes as rows (what each makes, the skill it wants; faint when out of reach); the chosen recipe's page: what it makes, what it takes against what is carried (green or red), its tool, where it is made; Combine and the answer beside it. The page scrolls, so the window keeps its size. |
+| Options | Four pages as tabs (Graphics, Audio, Interface, Keybinds) over Report a Bug, Quit Game and Apply. Keybinds is a scrolled list by kind, each action with a button showing its key; the button stays down while it waits for one. The colour picker's button is a framed swatch. |
 
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
-`--character`, `--vendor`, `--reading` and `--hud`, which shoot these with sample contents and no
-server.
+`--character`, `--vendor`, `--reading`, `--hud` and `--tools`, which shoot these with sample
+contents and no server.
 
 **The HUD starts with nothing on top of anything.** The old HUD's default spots overlapped, and had
 since before this branch: the group panel and the pet panel lay on the player frame, the buff bar
@@ -111,9 +116,11 @@ screen. At a UI scale above about 125% the buff row meets the target frame; each
 windows and words cut short, so `tools/check_window_fit.gd` (in `check_all.ps1`) now holds every
 rebuilt window to four rules on the real HUD: the window is as big as what it holds needs and
 everything in it lies inside it; no button is narrower than its words and no label cuts its text;
-no text is under 14 px; no control wears a hand-made flat box in place of the theme's. Windows
-not yet rebuilt are named in its `NOT_YET` list, which only shrinks. `tools/probe_reading_windows.gd`
-(27 checks) holds what the five windows above do. Three faults these found, all fixed:
+no text is under 14 px; no control wears a hand-made flat box in place of the theme's. Every
+window of the HUD is on the frame now, so the check's list of windows still waiting is gone and
+a window with no frame fails. `tools/probe_reading_windows.gd` (27 checks) holds what the five
+reading windows do, and `tools/probe_utility_windows.gd` (54 checks) the track, inspect,
+tradeskill and options windows. The faults these found, all fixed:
 
 - The player frame was 4 px shorter than its four rows need (it was sized for three before the XP
   row); it is 174 px tall now.
@@ -126,15 +133,30 @@ not yet rebuilt are named in its `NOT_YET` list, which only shrinks. `tools/prob
 - The hunger panel had thrown a script error on every update since the bars moved to the kit's
   painted fills (it recoloured a flat box that was no longer there), so its bars never changed
   colour and the log filled. No probe covered it; `probe_hud_pieces.gd` does now.
+- The Options window could not be dragged, and a click on it did not bring it to the front: its
+  own key handler replaced the window's input handler outright (Godot 4 calls only the most
+  derived one). It calls the window's first now, and the probe clicks it to the front.
+- A key bound in Options took effect at once but was only saved by Apply, so a player who bound
+  a key and closed the window lost it at the next launch. A key is saved when it is bound.
+- Options kept a change that was never applied on its pages until the game closed, so the pages
+  could show what was not in force. They show what is in force each time the window opens.
+- A list row with a second line was 2 px taller than the list reckoned, so a list of eight such
+  rows cut its eighth (the recipes showed it; the quest journal's rows are the same kind). Every
+  row is 46 px.
+- Every check and probe wrote the dev box's own `settings.cfg` when it saved (that is how a test
+  run once grew a saved chat window). A run started with a script of its own now saves to
+  `user://settings_tool_run.cfg` (`GameSettings.save_path()`); it still reads the player's file,
+  and the probe checks the player's file is not written.
 
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
 like), the list row's hover, spin arrows, a resize grip and two mouse pointers.
 `tools/install_glyphs.py` puts the ones that are part of the frame into the kit (so the UI colour
 turns them) and the rest into `assets/ui/glyphs/`; `tools/check_glyphs.gd` holds a glyph for
-every class and equipment slot. In use so far: the slot marks, the class emblem on the Character
-window, the spin arrows, the list row's hover and the pointers. Still to use: the status marks
-(pet panel, hunger panel, group panel) and the resize grip.
+every class and equipment slot. In use: the slot marks (Character and Inspect windows), the class
+emblem on the Character window, the spin arrows, the list row's hover, the pointers, and the
+status marks on the pet panel (its five commands), the hunger panel (bread and water), the group
+panel (the leader's crown, the loot rule) and the quest journal. Still to use: the resize grip.
 
 **Screenshots without a window.** The screenshot tool needs a real window, and an ordinary run
 opened one over whatever was on screen and took the keyboard. `tools/run_hidden.ps1` starts the
@@ -144,13 +166,13 @@ goes through it now.
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (49 with the chat line, Character window, reading windows and HUD pieces probes) green against
+probes (50 with the chat line, Character window, reading windows, HUD pieces and utility windows
+probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-Options, the track, inspect and crafting windows, the disconnect notice, the death screen, the
-level-up popup, the HUD's code-built labels, pop-up dialogs, the Test Panel, the console, login,
-the lobby and character creation. No playtest sheet yet: it comes when the set is
-whole.
+The disconnect notice, the death screen, the level-up popup, the HUD's code-built labels, pop-up
+dialogs, the Test Panel, the console, login, the lobby and character creation. No playtest sheet
+yet: it comes when the set is whole.

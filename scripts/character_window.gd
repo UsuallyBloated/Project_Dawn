@@ -10,13 +10,6 @@ extends DraggablePanel
 # from the autoloads that hold it; a click on a slot asks Equipment, which
 # asks the server.
 
-# The equipment slots, top to bottom, left and right of the well.
-const LEFT_SLOTS := ["head", "chest", "hands", "legs", "feet"]
-const RIGHT_SLOTS := ["neck", "ring", "weapon", "offhand", "ammo"]
-const SLOT_NAMES := {
-	"head": "Head", "neck": "Neck", "chest": "Chest", "hands": "Hands", "ring": "Ring",
-	"legs": "Legs", "feet": "Feet", "weapon": "Main hand", "offhand": "Off hand", "ammo": "Ammunition",
-}
 const HINT_UNEQUIP := "Right-click to unequip"
 const NO_VALUE := "-"
 
@@ -161,7 +154,8 @@ func _show_vital(bar: ProgressBar, value: Label, current: float, maximum: float)
 # ── Equipment ────────────────────────────────────────────────────────────────
 
 func _build_slots() -> void:
-	for pair in [[_left, LEFT_SLOTS], [_right, RIGHT_SLOTS]]:
+	# Paperdoll has the slots' order and names (the Inspect window's too).
+	for pair in [[_left, Paperdoll.LEFT], [_right, Paperdoll.RIGHT]]:
 		for slot_name: String in pair[1]:
 			var cell := UISlot.new()
 			cell.set_empty_mark(slot_name)
@@ -195,7 +189,7 @@ func _refresh_slot(slot_name: String) -> void:
 func slot_tooltip_text(slot_name: String) -> String:
 	var item: ItemData = Equipment.equipped.get(slot_name)
 	if item == null:
-		return "%s (empty)" % SLOT_NAMES.get(slot_name, slot_name)
+		return "%s (empty)" % Paperdoll.title(slot_name)
 	return item_tooltip_text(item, HINT_UNEQUIP)
 
 func _on_slot_hover(slot_name: String) -> void:

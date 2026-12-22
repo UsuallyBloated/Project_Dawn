@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -36,6 +36,7 @@ var _character := false
 var _vendor := false
 var _reading := false
 var _hud := false
+var _tools := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -100,6 +101,8 @@ func _initialize() -> void:
 			_reading = true
 		elif args[i] == "--hud":
 			_hud = true
+		elif args[i] == "--tools":
+			_tools = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -203,6 +206,11 @@ func _run() -> void:
 
 	if _hud:
 		await _shoot_hud(hud)
+		quit(0)
+		return
+
+	if _tools:
+		await _shoot_tools(hud)
 		quit(0)
 		return
 
@@ -656,3 +664,76 @@ func _shoot_hud(hud: CanvasLayer) -> void:
 	for i in 4:
 		await process_frame
 	await _shoot("ui_hud.png")
+
+# A creature as the track window reads one (RemoteEnemy's fields).
+const FAKE_CREATURE := """
+extends Node3D
+var mob_name := ""
+var level := 1
+var is_dead := false
+"""
+
+# `--tools`: the four windows a player opens now and then. One shot of the
+# track window (creatures stood round a stand-in body) and the inspect window
+# as the server answers it, <dir>/ui_tools.png; the tradeskill window on a
+# recipe, <dir>/ui_tradeskills.png; then the options window on each of its
+# pages, <dir>/ui_options_<page>.png. Nothing is applied or saved.
+func _shoot_tools(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	stats.player_name = "Sigrid"
+	stats.call("apply_character", "Human", "Cleric", 14)
+	stats.character_applied.emit()
+	await process_frame
+
+	var me := Node3D.new()
+	me.add_to_group("player")
+	root.add_child(me)
+	var creature := GDScript.new()
+	creature.source_code = FAKE_CREATURE
+	creature.reload()
+	for row in [["Wild Boar", 3, 9.0], ["Plague Rat", 1, 14.2], ["Decrepit Skeleton", 2, 22.6],
+			["Giant Spider", 7, 31.0], ["Plagued Zombie", 5, 44.4], ["Greth Bonecrusher", 12, 57.0], ["Cave Bat", 6, 75.0]]:
+		var c := Node3D.new()
+		c.set_script(creature)
+		c.set("mob_name", row[0])
+		c.set("level", row[1])
+		c.add_to_group("enemies")
+		root.add_child(c)
+		c.global_position = Vector3(float(row[2]), 0.0, 0.0)
+	var track := _window(hud, "track_window.gd")
+	track.call("toggle")
+	await process_frame
+	track.position = Vector2(50, 150)
+
+	var inspect := _window(hud, "inspect_window.gd")
+	inspect.call("open_for", 7, "Bob")
+	var items := "res://data/loot/items/"
+	root.get_node("/root/Net").world_inspect_result.emit(7, "Bob",
+		PackedInt32Array([0, 2, 3, 4, 5, 7, 9]),
+		PackedStringArray([items + "bonecrushers_war_axe.tres", items + "iron_chain_coif.tres",
+			items + "iron_chain_vest.tres", items + "leather_leggings.tres", items + "scouts_leather_boots.tres",
+			items + "rough_sapphire_ring.tres", items + "arrow_bundle.tres"]))
+	await process_frame
+	inspect.position = Vector2(track.position.x + track.size.x + 30.0, 150)
+
+	await _shoot("ui_tools.png")
+
+	track.visible = false
+	inspect.visible = false
+	var craft := _window(hud, "crafting_window.gd")
+	craft.visible = true
+	await process_frame
+	craft.position = Vector2(60, 150)
+	craft.call("choose_recipe", 2)
+	await process_frame
+	await _shoot("ui_tradeskills.png")
+	craft.visible = false
+	var options := _window(hud, "options_screen.gd")
+	options.visible = true
+	await process_frame
+	options.position = Vector2(60, 150)
+	var pages: PackedStringArray = options.call("shown_pages")
+	for i in pages.size():
+		options.call("show_page", i)
+		await process_frame
+		await _shoot("ui_options_%s.png" % pages[i].to_lower())

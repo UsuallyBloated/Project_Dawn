@@ -233,8 +233,9 @@ This is the single biggest thing to know before you play.
 | **C / I / K / B / J** | Character (with what you wear) / Inventory / Tradeskill / Spellbook / Quest Journal |
 | **Esc** | Options menu |
 
-Rebindable in **Options > Keybinds**, except Enter, Numpad Enter, the slash key and Escape,
-which the chat and menu systems own.
+Rebindable in **Options > Keybinds** (click an action's button, then press the new key; it is
+kept from then on, with no Apply), except Enter, Numpad Enter, the slash key and Escape, which
+the chat and menu systems own.
 
 ---
 

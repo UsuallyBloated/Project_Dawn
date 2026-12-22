@@ -9,11 +9,15 @@ extends PanelContainer
 
 signal pressed(button: MouseButton)
 
-const HEIGHT := 44.0
+# Tall enough for a name with a second line under it, so a row is the same
+# height with or without one and a list set to show eight rows shows eight.
+const HEIGHT := 46.0
 # A row that is only read (a stat and its value, a skill and its score).
 const READING_HEIGHT := 30.0
 const BAR_SIZE := Vector2(96.0, 15.0)
 const PICTURE := 34.0
+# Between the name and the line under it (the two overlap their empty edges).
+const TWO_LINE_GAP := -2
 const PLAIN := &"RowPlain"
 const STRIPE := &"RowStripe"
 const HOVER := &"RowHover"
@@ -25,6 +29,7 @@ var _icon: TextureRect
 var _text: Label
 var _note: Label
 var _right: Label
+var _mid: Label
 var _bar: ProgressBar
 var _striped := false
 var _selected := false
@@ -63,7 +68,7 @@ func _init() -> void:
 
 	# The name, and under it an optional second line in the dim colour.
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
+	words.add_theme_constant_override("separation", TWO_LINE_GAP)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,6 +94,16 @@ func _init() -> void:
 	_bar.visible = false
 	UITheme.style_bar(_bar, UITheme.C_BAR_XP, false)
 	row.add_child(_bar)
+
+	# A quieter word left of the one at the right (a creature's level beside
+	# how far off it is); not there until set_mid.
+	_mid = Label.new()
+	_mid.theme_type_variation = &"DimLabel"
+	_mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_mid.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mid.visible = false
+	row.add_child(_mid)
 
 	_right = Label.new()
 	_right.theme_type_variation = &"CoinsLabel"
@@ -118,6 +133,16 @@ func shown_right() -> String:
 
 func shown_note() -> String:
 	return _note.text
+
+# The quieter word left of the one at the right ("" takes it away), kept at
+# least `width` wide so a column of them lines up.
+func set_mid(text: String, width: float = 0.0) -> void:
+	_mid.text = text
+	_mid.visible = text != ""
+	_mid.custom_minimum_size.x = width
+
+func shown_mid() -> String:
+	return _mid.text
 
 func has_picture() -> bool:
 	return _icon.texture != null
@@ -168,6 +193,7 @@ func set_dimmed(dimmed: bool) -> void:
 	_frame.modulate.a = alpha
 	_text.modulate.a = alpha
 	_note.modulate.a = alpha
+	_mid.modulate.a = alpha
 	_right.modulate.a = alpha
 
 # The name in a colour of its own (a quest ready to hand in, an item's

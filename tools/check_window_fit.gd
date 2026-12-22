@@ -17,8 +17,8 @@ extends SceneTree
 #          screen, no two of them overlap (a strip is taken at a full row of
 #          eight icons). The old HUD started with the group panel and the
 #          buff bar lying on the player frame.
-# A window not yet rebuilt is listed and not judged, and the list may only
-# shrink: NOT_YET names them, and a window missing from it must pass.
+# Every window of the HUD is on the frame now, so every one is judged: one
+# with no `Frame` child fails.
 #
 #   godot --headless --path . -s tools/check_window_fit.gd
 
@@ -26,11 +26,6 @@ const HUD_SCENE := "res://scenes/hud.tscn"
 const SCREEN := Vector2i(1920, 1080)
 const SMALLEST_TEXT := 14
 const BOX_NAMES := ["panel", "normal", "hover", "pressed", "disabled", "focus", "fill", "background"]
-# Windows and bars still on the old layout, by script file. Take a name out
-# when its window is rebuilt; never add one.
-const NOT_YET := [
-	"crafting_window.gd", "inspect_window.gd", "options_screen.gd", "track_window.gd",
-]
 # The strips of icons have no frame and no box to hang out of: nothing to
 # judge but that they stand clear of the other pieces.
 const STRIPS := ["hud_buff_bar.gd", "hud_debuff_bar.gd"]
@@ -82,20 +77,14 @@ func _run() -> void:
 	await process_frame
 	var windows: Array = []
 	_windows(hud, windows)
-	var waiting := PackedStringArray()
 	for window: DraggablePanel in windows:
 		var file := _file(window)
 		var frame := window.get_node_or_null("Frame") as Control
 		if file in STRIPS:
 			continue
 		if frame == null:
-			if file in NOT_YET:
-				waiting.append(file)
-			else:
-				_fail("%s has no Frame: a window is on the Rime Iron frame, or named in NOT_YET" % file)
+			_fail("%s has no Frame: every window is built on the Rime Iron frame" % file)
 			continue
-		if file in NOT_YET:
-			_fail("%s is rebuilt: take it out of NOT_YET" % file)
 		for w: DraggablePanel in windows:
 			w.visible = false
 		window.visible = true
@@ -105,7 +94,7 @@ func _run() -> void:
 		_judge(window, frame, file)
 		window.visible = false
 	_judge_apart(windows)
-	print("%d windows judged, %d waiting to be rebuilt (%s)" % [_judged, waiting.size(), ", ".join(waiting)])
+	print("%d windows judged" % _judged)
 	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
 	quit(1 if _fails > 0 else 0)
 

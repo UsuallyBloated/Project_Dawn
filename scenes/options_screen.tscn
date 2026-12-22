@@ -1,64 +1,103 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/options_screen.gd" id="1_options"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="2_header"]
+[ext_resource type="Script" path="res://scripts/tab_pages.gd" id="3_pages"]
 
 [node name="OptionsScreen" type="Panel"]
 visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -250.0
-offset_right = 320.0
-offset_bottom = 250.0
 theme_type_variation = &"WindowPanel"
 script = ExtResource("1_options")
 
-[node name="Title" type="Label" parent="."]
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 12.0
-offset_bottom = 38.0
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 18
-text = "OPTIONS"
-horizontal_alignment = 1
-
-[node name="Tabs" type="TabContainer" parent="."]
-offset_left = 10.0
-offset_top = 48.0
-offset_right = 630.0
-offset_bottom = 440.0
-theme_type_variation = &"SectionPanel"
-
-[node name="BtnRow" type="HBoxContainer" parent="."]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -460.0
-offset_top = -52.0
-offset_right = -12.0
-offset_bottom = -12.0
-theme_override_constants/separation = 10
-alignment = 2
+offset_left = 15.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = -15.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="BugBtn" type="Button" parent="BtnRow"]
-custom_minimum_size = Vector2(96, 34)
+[node name="Header" type="Control" parent="Frame"]
+layout_mode = 2
+script = ExtResource("2_header")
+title = "Options"
+
+[node name="Body" type="MarginContainer" parent="Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 9
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Pages" type="Container" parent="Frame/Body/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_pages")
+
+[node name="Graphics" type="VBoxContainer" parent="Frame/Body/VBox/Pages"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Audio" type="VBoxContainer" parent="Frame/Body/VBox/Pages"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Interface" type="VBoxContainer" parent="Frame/Body/VBox/Pages"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Keybinds" type="ScrollContainer" parent="Frame/Body/VBox/Pages"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 4
+
+[node name="List" type="VBoxContainer" parent="Frame/Body/VBox/Pages/Keybinds"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 4
+
+[node name="Rule" type="HSeparator" parent="Frame/Body/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Body/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="BugBtn" type="Button" parent="Frame/Body/VBox/Buttons"]
+layout_mode = 2
+focus_mode = 0
 tooltip_text = "Opens Discord. Attach debug.log from %APPDATA%\\Godot\\app_userdata\\Project_Dawn\\"
 text = "Report a Bug"
 
-[node name="QuitBtn" type="Button" parent="BtnRow"]
-custom_minimum_size = Vector2(96, 34)
+[node name="QuitBtn" type="Button" parent="Frame/Body/VBox/Buttons"]
+layout_mode = 2
+focus_mode = 0
 text = "Quit Game"
 
-[node name="ApplyBtn" type="Button" parent="BtnRow"]
-custom_minimum_size = Vector2(96, 34)
-text = "Apply"
+[node name="Gap" type="Control" parent="Frame/Body/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="CloseBtn" type="Button" parent="BtnRow"]
-custom_minimum_size = Vector2(96, 34)
-text = "Close"
+[node name="ApplyBtn" type="Button" parent="Frame/Body/VBox/Buttons"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Apply"

@@ -248,6 +248,10 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_color", type, _col(kit, "control_text"))
 		t.set_color("font_hover_color", type, title)
 	t.set_icon("arrow", "OptionButton", texture(kit, "dropdown_arrow"))
+	# The colour picker's button is a swatch in a slot's frame, not a plate:
+	# the colour it shows is the whole of it.
+	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+		t.set_stylebox(s, "ColorPickerButton", kit_box(kit, "slot_hovered" if s == "hover" else "paperdoll_slot"))
 
 	# Check boxes: the box is the icon, the row has no frame of its own.
 	for type in ["CheckBox", "CheckButton"]:
