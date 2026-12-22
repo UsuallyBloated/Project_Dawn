@@ -1,7 +1,7 @@
 class_name UITheme
 
-# The colours the runtime code paints with (bars, states, rarities, the
-# character creation screen), all from Rime Iron, the one UI (chosen by the
+# The colours the runtime code paints with (bars, states and the few frame
+# colours drawn in code), all from Rime Iron, the one UI (chosen by the
 # owner 2026-12-21; the ten flat themes and their picker were removed the same
 # day). The palette and the bar colours are read from the art agent's manifest,
 # data/rime_kit.json, the same file tools/author_rime_theme.gd builds the
@@ -19,46 +19,20 @@ static var _DEFAULTS: Dictionary = _runtime_colors(_KIT["palette"])
 # The names below are older than Rime Iron (they were named for brass and
 # wood); each now reads the kit's palette role given in _runtime_colors.
 
-# The frame's lines, three weights, and the body text
-static var C_BORDER       : Color = _DEFAULTS["C_BORDER"]  # the rail: hairlines, slot cells, sections
+# The band round a window, the title and the body text
 static var C_GOLDEN_BORDER : Color = _DEFAULTS["C_GOLDEN_BORDER"]  # steel: the band round a window, a lit button
 static var C_TITLE        : Color = _DEFAULTS["C_TITLE"]  # titles
 static var C_TEXT         : Color = _DEFAULTS["C_TEXT"]  # body text
 
-# The fields, three depths
-static var C_WINDOW_BG  : Color = _DEFAULTS["C_WINDOW_BG"]  # a window's field
-static var C_SCREEN_BG  : Color = _DEFAULTS["C_SCREEN_BG"]         # character creation full-screen
-static var C_PANEL_BG   : Color = _DEFAULTS["C_PANEL_BG"]         # raised section panels
-
-# Slot cells (inventory grid, equipment frames)
-static var C_SLOT_BG : Color = _DEFAULTS["C_SLOT_BG"]
-
-# Tooltip / overlay
-static var C_TOOLTIP : Color = _DEFAULTS["C_TOOLTIP"]
-
-# Buttons and the selected state
-static var C_SELECTED  : Color = _DEFAULTS["C_SELECTED"]
-static var C_BTN_NORM  : Color = _DEFAULTS["C_BTN_NORM"]
-static var C_BTN_HOVER : Color = _DEFAULTS["C_BTN_HOVER"]
-
-# Character creation: locked (unavailable) race/class buttons
-static var C_BTN_LOCKED_BG     : Color = _DEFAULTS["C_BTN_LOCKED_BG"]
-static var C_BTN_LOCKED_BORDER : Color = _DEFAULTS["C_BTN_LOCKED_BORDER"]
-static var C_BTN_LOCKED_TEXT   : Color = _DEFAULTS["C_BTN_LOCKED_TEXT"]
-
-# Character creation: "Begin Adventure" confirm button states
-static var C_CONFIRM_BG          : Color = _DEFAULTS["C_CONFIRM_BG"]
-static var C_CONFIRM_BG_HOVER    : Color = _DEFAULTS["C_CONFIRM_BG_HOVER"]
-static var C_CONFIRM_BG_DISABLED : Color = _DEFAULTS["C_CONFIRM_BG_DISABLED"]
-static var C_CONFIRM_BORDER_DISABLED : Color = _DEFAULTS["C_CONFIRM_BORDER_DISABLED"]
+# A window's field
+static var C_WINDOW_BG  : Color = _DEFAULTS["C_WINDOW_BG"]
 
 # Stat delta colours
 const C_POSITIVE := Color(0.40, 0.90, 0.40)
 const C_NEGATIVE := Color(0.90, 0.35, 0.35)
 static var C_NEUTRAL: Color = _DEFAULTS["C_NEUTRAL"]
 
-# Currency & encumbrance
-static var C_COINS: Color = _DEFAULTS["C_COINS"]  # wallet text (vendor + inventory windows)
+# Encumbrance
 const C_ENCUMBERED := Color(0.95, 0.85, 0.30)  # weight over capacity — movement slowed
 const C_OVERLOADED := Color(0.95, 0.30, 0.25)  # weight ≥ 2× capacity — stamina regen stopped
 
@@ -69,7 +43,6 @@ static var C_BAR_MANA    : Color = Color(String(_KIT["bar_colors"]["mana"]))
 static var C_BAR_XP      : Color = Color(String(_KIT["bar_colors"]["xp"]))
 static var C_BAR_CAST    : Color = Color(String(_KIT["bar_colors"]["cast"]))
 static var C_BAR_BREATH  : Color = Color(String(_KIT["bar_colors"]["breath"]))
-static var C_BAR_BG      : Color = Color(String(_KIT["palette"]["well"]), 0.9)
 
 # Take the colours of `kit` (RimeTheme.tinted's, when the player picks a UI
 # colour): the code's colour names, the bars and the pieces style_bar draws.
@@ -83,27 +56,11 @@ static func apply_kit(kit: Dictionary) -> void:
 
 static func set_static_colour(key: String, value: Color) -> void:
 	match key:
-		"C_BORDER": C_BORDER = value
 		"C_GOLDEN_BORDER": C_GOLDEN_BORDER = value
 		"C_TITLE": C_TITLE = value
 		"C_TEXT": C_TEXT = value
 		"C_WINDOW_BG": C_WINDOW_BG = value
-		"C_SCREEN_BG": C_SCREEN_BG = value
-		"C_PANEL_BG": C_PANEL_BG = value
-		"C_SLOT_BG": C_SLOT_BG = value
-		"C_TOOLTIP": C_TOOLTIP = value
-		"C_SELECTED": C_SELECTED = value
-		"C_BTN_NORM": C_BTN_NORM = value
-		"C_BTN_HOVER": C_BTN_HOVER = value
-		"C_BTN_LOCKED_BG": C_BTN_LOCKED_BG = value
-		"C_BTN_LOCKED_BORDER": C_BTN_LOCKED_BORDER = value
-		"C_BTN_LOCKED_TEXT": C_BTN_LOCKED_TEXT = value
-		"C_CONFIRM_BG": C_CONFIRM_BG = value
-		"C_CONFIRM_BG_HOVER": C_CONFIRM_BG_HOVER = value
-		"C_CONFIRM_BG_DISABLED": C_CONFIRM_BG_DISABLED = value
-		"C_CONFIRM_BORDER_DISABLED": C_CONFIRM_BORDER_DISABLED = value
 		"C_NEUTRAL": C_NEUTRAL = value
-		"C_COINS": C_COINS = value
 
 
 # A kit piece's picture in the colour in force (a TextureRect showing a rune,
@@ -117,34 +74,17 @@ static func palette_colour(role: String) -> Color:
 	return Color(String(_KIT["palette"][role]))
 
 
-# The code's colour names from the kit's palette roles: the field and the
-# rails of a window, the button plate, the text weights; the in-between states
-# are mixes of those.
+# The code's colour names from the kit's palette roles: a window's field and
+# band, and the text weights.
 static func _runtime_colors(p: Dictionary) -> Dictionary:
 	var c := func(role: String) -> Color: return Color(String(p[role]))
 	var window: Color = c.call("panel")
 	return {
-		"C_BORDER": c.call("rail"),
 		"C_GOLDEN_BORDER": c.call("steel"),
 		"C_TITLE": c.call("title"),
 		"C_TEXT": c.call("body_text"),
 		"C_WINDOW_BG": window,
-		"C_SCREEN_BG": c.call("well"),
-		"C_PANEL_BG": c.call("header"),
-		"C_SLOT_BG": c.call("well"),
-		"C_TOOLTIP": Color(window, 0.97),
-		"C_SELECTED": c.call("selection"),
-		"C_BTN_NORM": c.call("button"),
-		"C_BTN_HOVER": (c.call("button") as Color).lerp(c.call("accent"), 0.2),
-		"C_BTN_LOCKED_BG": (c.call("button") as Color).lerp(window, 0.6),
-		"C_BTN_LOCKED_BORDER": (c.call("rail") as Color).lerp(window, 0.5),
-		"C_BTN_LOCKED_TEXT": c.call("disabled_text"),
-		"C_CONFIRM_BG": (c.call("button") as Color).lerp(c.call("accent"), 0.25),
-		"C_CONFIRM_BG_HOVER": (c.call("button") as Color).lerp(c.call("accent"), 0.4),
-		"C_CONFIRM_BG_DISABLED": (c.call("button") as Color).lerp(window, 0.6),
-		"C_CONFIRM_BORDER_DISABLED": (c.call("rail") as Color).lerp(window, 0.5),
 		"C_NEUTRAL": c.call("dim_text"),
-		"C_COINS": c.call("accent"),
 	}
 
 # A bar in the kit's look: the painted track, and inside it the painted fill
@@ -226,24 +166,3 @@ static func make_glyph_button(mark: Texture2D, tip: String) -> Button:
 	picture.offset_bottom = GLYPH_BUTTON_MARK * 0.5
 	button.add_child(picture)
 	return button
-
-# A standard button: the theme's plate, at the standard size.
-static func make_button(label_text: String) -> Button:
-	var btn := Button.new()
-	btn.text = label_text
-	btn.custom_minimum_size = Vector2(96.0, 34.0)
-	return btn
-
-static func make_stylebox(bg: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = C_GOLDEN_BORDER
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(3)
-	return s
-
-static func set_all_margins(node: MarginContainer, px: int) -> void:
-	node.add_theme_constant_override("margin_top",    px)
-	node.add_theme_constant_override("margin_left",   px)
-	node.add_theme_constant_override("margin_right",  px)
-	node.add_theme_constant_override("margin_bottom", px)

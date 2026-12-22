@@ -8,15 +8,22 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **Coldrun build (late December 2026).** New this time: **the town has moved to the coast.**
+> **New-look build (December 22, 2026).** New this time: **every window, bar and button has
+> been redrawn** in dark iron and frost blue, and the launcher has a painting behind it. The
+> keys are the same, with one change: **P no longer opens anything**, because what you wear is
+> now in the Character window (**C**). A few buttons have new names (a loot window's **Take
+> all**, a group invitation's **Follow**). **Esc > Options > Interface > UI Colour** recolours
+> the whole UI if blue is not your colour. A label that is cut off, a window that opens on top
+> of another, or a key that does something it should not: those are what we want to hear about.
+>
+> **Coldrun build (late December 2026).** New then: **the town has moved to the coast.**
 > New characters arrive in **Coldrun**, a walled harbour town on the Sundered Bay under the
 > Anvil (`/loc` about -735, 820): a market on a terrace, the upper town and a chapel above
 > it, a quay and a harbour below, fisher cottages on stilts, a shipyard outside the Shore
 > Gate. Everyone who serves you lives there now. The old crossroads town is **the Old
 > Watch** (`/loc` 0, 0), a tower and waystation on the roads; a character made before this
 > build is still bound there until it binds again in Coldrun. The harbour road joins the
-> two. The newbie camps moved with the town. The previous build is refused at login; this
-> one is needed.
+> two. The newbie camps moved with the town.
 >
 > **December 16, 2026 build.** New then: **the coast**. About a kilometre south-west of
 > the town the land runs down to **the Sundered Bay** (`/loc` about -735, 1000): a sand beach
@@ -142,7 +149,7 @@ This is the single biggest thing to know before you play.
   You respawn with nothing, at your bind point (the town until a Soul Binder or your own
   Bind Affinity moves it).
 - **You have to go and get it.** Walk back to your corpse and loot it. Only you can loot
-  your own corpse. **Loot All puts your gear back on** where it was worn; anything whose
+  your own corpse. **Take all puts your gear back on** where it was worn; anything whose
   slot is already taken goes to your bags.
 - **Corpses last 7 days**, so you can log off and do the corpse run tomorrow.
 - **You lose XP**, and enough deaths can drop you a level. There is a floor and a grace
