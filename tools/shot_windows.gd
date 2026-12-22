@@ -158,7 +158,8 @@ func _shoot(file: String) -> void:
 # runs at (it sets both when it loads). There is no server here, so the
 # character views are shown with made-up characters: ui_login.png,
 # ui_login_connecting.png, ui_login_characters.png, ui_login_delete.png,
-# ui_login_create.png, ui_login_create_classes.png (the class list open),
+# ui_login_create.png (a class chosen on the grid), ui_login_create_races.png
+# (the race list open),
 # then the lobby: ui_lobby_connecting.png, ui_lobby.png, ui_lobby_refused.png.
 # A windowed run has real text sizes (a headless one has not), so this is
 # also where each panel is held to the launcher's own canvas: a line per
