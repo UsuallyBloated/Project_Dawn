@@ -28,7 +28,7 @@ server redeploy together.
 
 The order is the working order: roughest first, weighted by how early a new player meets it.
 
-## Progress: 36 of 67 made
+## Progress: 43 of 67 made, 6 retired with the old map; past the list, the valley and its great rocks, the House of Names, the UI and the sky (2026-12-21 and 22)
 
 ## The next group (set 2026-12-19, in this order)
 
@@ -101,36 +101,36 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 |---|---|---|---|---|---|
 | 33 | The Bonepile | Rough | [x] | [ ] | [x] |
 | 34 | The Shallow Graves: markers, broken wall, lych gate | Rough | [x] | [ ] | [x] |
-| 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [x] | [ ] | [ ] |
-| 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [x] | [ ] | [ ] |
-| 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [x] | [ ] | [ ] |
-| 38 | The Festering Mound | Rough | [x] | [ ] | [ ] |
-| 39 | The Spider Copse: webs, cocoons, the Crawler's burrow | Rough | [x] | [ ] | [ ] |
-| 40 | The gnoll war camp and Greth's tent | Rough | [x] | [ ] | [ ] |
+| 35 | The dens: rat burrows, wolf rocks, bat cave, Sable's crag, Rotfang's rocks | Rough | [x] | [ ] | [x] |
+| 36 | The gnoll raider camp, its fire and the wrecked wagon | Rough | [x] | [ ] | [x] |
+| 37 | The bandit outpost: lookout, lean-tos, tents | Rough | [x] | [ ] | [x] |
+| 38 | The Festering Mound | Rough | [x] | [ ] | [x] |
+| 39 | The Spider Copse: webs, cocoons, the Crawler's burrow | Rough | [x] | [ ] | [x] |
+| 40 | The gnoll war camp and Greth's tent | Rough | [x] | [ ] | [x] |
 
 ### The landmarks
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 41 | The Broken Crypt | Rough | [ ] | [ ] | [ ] |
-| 42 | The Sunken Barrow: ward stones and the glowing door | Rough | [ ] | [ ] | [ ] |
-| 43 | The Ossuary | Rough | [ ] | [ ] | [ ] |
-| 44 | The Wraith Gate | Rough | [ ] | [ ] | [ ] |
-| 45 | The Greywood pass: old stones and braziers | Rough | [ ] | [ ] | [ ] |
-| 46 | The overlook's waystones | Rough | [ ] | [ ] | [ ] |
-| 47 | The three closed roads: rockslide, fallen trees, gnoll barricade | Rough | [ ] | [ ] | [ ] |
-| 48 | The beach: the wreck and the driftwood | Rough | [ ] | [ ] | [ ] |
-| 49 | The lookout tors and the Great Tor: stone textures (the climb stays as it is) | Rough | [ ] | [ ] | [ ] |
-| 50 | The Tarn Bridge and the Eastrun Bridge, in stone | Rough | [ ] | [ ] | [ ] |
-| 51 | The Barrow Bridge, covered timber | Rough | [ ] | [ ] | [ ] |
+| 41 | The Broken Crypt | Rough | [x] | [x] | [x] |
+| 42 | The Sunken Barrow: ward stones and the glowing door | Rough | [x] | [x] | [x] |
+| 43 | The Ossuary | Rough | [x] | [x] | [x] |
+| 44 | The Wraith Gate | Rough | [x] | [x] | [x] |
+| 45 | The Greywood pass: old stones and braziers | Rough | [x] | [x] | [x] |
+| 46 | The overlook's waystones | Rough | [x] | [x] | [x] |
+| 47 | The three closed roads: rockslide, fallen trees, gnoll barricade (drawn four times; the owner, 2026-12-22: "skip the closed roads for now. might be interesting later though.") | Not in the zone | [ ] | [ ] | [ ] |
+| 48 | The beach: the wreck (the driftwood is still our own) | Rough | [x] | [x] | [x] |
+| 49 | ~~The lookout tors and the Great Tor: stone textures (the climb stays as it is)~~ | Gone with the old map | - | - | - |
+| 50 | ~~The Tarn Bridge and the Eastrun Bridge, in stone~~ | Gone with the old map | - | - | - |
+| 51 | ~~The Barrow Bridge, covered timber~~ | Gone with the old map | - | - | - |
 
 ### The Old Watch and the farms
 
 | # | Piece | Now | Made | Liked | In game |
 |---|---|---|---|---|---|
-| 52 | The Old Watch: tower, palisade, yard | Rough | [ ] | [ ] | [ ] |
-| 53 | The farms: barn, shed, fences, sheaves, scarecrow | Rough | [ ] | [ ] | [ ] |
-| 54 | The windmill | Rough | [ ] | [ ] | [ ] |
+| 52 | ~~The Old Watch: tower, palisade, yard~~ | Gone with the old map | - | - | - |
+| 53 | ~~The farms: barn, shed, fences, sheaves, scarecrow~~ | Gone with the old map | - | - | - |
+| 54 | ~~The windmill~~ | Gone with the old map | - | - | - |
 
 ### Coldrun
 
@@ -157,8 +157,8 @@ The owner's own Blender bodies decide the shapes, so each race is started with t
 
 ## Not on this list
 
-- **The sky and the water's surface** are drawn by shader code, which is Claude's work. The new
-  sky is waiting on the owner (`sky_and_solar_system.md`).
+- **The sky** is Astra's palette and painted clouds, moon and galaxy over Claude's shader, in the
+  game since 2026-12-22 (`sky_and_solar_system.md` section 3e). **The water's surface** is shader code.
 - **Icons, window art, portraits, worn armour and held weapons** are not standing in the world. They are in
   `art_assets_checklist.md`.
 - **The mining veins and crafting stations** were taken out of the world in September and come back

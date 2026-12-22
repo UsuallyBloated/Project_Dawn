@@ -4809,6 +4809,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   32174 sight), hash 46f73ed1402d`, the `water` line, nobody online at the stop, `saved=0
   unsaved=0`, one corpse loaded, the ledger's sweep `carried=230 deleted=230`, `ledger check
   mismatches=0`). The zip to send is `495dd42`; `b0a93c5` still logs in.
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -5150,6 +5152,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   at (-600, 640), 150 m clear of the ridge's foot, every triangle of the ridge's faces is a
   face (the author's walk report holds the crest unreachable), and the boot line reads `hash
   35a3f1a15f4f`.
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **NPC placeholder capsules sit half in the ground** *(user, 2026-11-06, part A of the master
   sheet, with a screenshot: "This isnt an issue now, but i want to make sure it wont be an issue
   when they get models")*. Verified: `dialogue_npc.tscn`, `vendor_npc.tscn` and `banker_npc.tscn`
@@ -5287,6 +5291,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   mismatches=0`). The zip to send is `6d5fabb`; `495dd42` is refused at login from now on. The
   same morning the backup folder on the host was closed to all but the `projectdawn` group, the
   operator added to it (the hosting branch's runbook step, done early).
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
@@ -5721,6 +5727,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   by its height. The day number comes from the wall clock aligned to the server's hour, no wire
   change. Night costs about 0.17 ms a frame more on the dev machine, day a little less. All 26
   client checks pass on the branch. Waits on the user's eye and calls.
+  **Repainted by Astra and SHIPPED 2026-12-22 with the valley** (user: "The sky will need to be
+  reworked by astra."; `docs/design/sky_and_solar_system.md` section 3e): Astra's palette by the sun's
+  height, painted cloud in two layers, the moon's face and the galaxy, over this machinery. Pending
+  the redeploy's zip and `valley_checklist.md` section 6. Still the user's: the calendar's epoch,
+  whether an eclipse means anything, the Marches' night.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
@@ -6626,11 +6637,37 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   obstacles=43475 prisms (28711 walk, 36129 sight), hash 811767f1ccde`, `ledger check mismatches=0`. No
   migration, no SQL, no wire change. **Left, the user's:** the redeploy and the zip to every tester in
   the same hour (0.9.2 and older are refused at login from then); then `harbour_pieces_checklist.md`.
+- [ ] **The valley: the zone redesigned by Astra, the House of Names round the portal, Astra's sky**
+  *(user, 2026-12-22: "I would like Astra to redesign the map. I like the Spillway look, but i think we
+  are carrying over too much of the old map's geometry. ... Ideally placing assets is as simple as
+  placing 3D premade assets"; the same size, the beach wreck kept, no closed roads for now; "The sky
+  will need to be reworked by astra."; "When you are done here I would like to get everything uploaded
+  and redeployed")*. **BUILT, MERGED, PUSHED AND EXPORTED 2026-12-22 with the camps, dens and lairs and
+  the sky, pending the R720 redeploy and the playtest** (`valley_checklist.md`, `camps_checklist.md`;
+  design `docs/design/valley.md`; session note `session_2026_12_22_valley.md`). The outline, the
+  mountains, the bay and Coldrun are as they were; everything between is new: Astra's ground, about 900
+  great rocks (13 to 88 m as made), one river from the snow to the sea with two rapids and a ford, five
+  tarns, three roads and two tracks, thirty-three places, the camps moved into sixteen of them with
+  their creatures and levels unchanged, every quest, notice and signpost rewritten to match. **The House
+  of Names** (Astra's first idea for the portal) stands round the gate past a slate bridge. **Placing an
+  asset is moving a node**: `assets/placeable/` into `scenes/zone/valley.tscn`, then
+  `export_obstacles.gd` (`docs/reference/placing_assets.md`). The old map's places are gone (the Old
+  Watch, the lookout tors, the Great Tor, the three bridges, the ridge and its pass, the Wraith Gate
+  plateau), so the older terrain sheets' rows that name them cannot be run. **Found on the way:** about
+  4,000 faces of leaning or half-buried rock did not stop a body (the bake looked under a solid's middle
+  only); fixed and held by the scenery check and the server's proofs. Minimum client **0.10.0** on both
+  sides; no wire change, no migration, no SQL. Server `b4c4df5` (593 unit and 226 world tests, fmt,
+  clippy), client `cfb46e4` (29 checks, 60 probes). The zip `builds/ProjectDawn-alpha-cfb46e4.zip` (162,634,170
+  bytes, a release export, the DLL unchanged) replaces `3b09f59` and every zip before it. On a copy of
+  the dev database the boot read `build="b4c4df5" min_client=0.10.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash a45ef5341205 obstacles=44490 prisms (34774 walk, 41711 sight), hash c3b0578b0361`, `ledger check mismatches=0`. **Left, the user's:** the
+  redeploy and the zip to every tester in the same hour (0.9.3 and older are refused at login from
+  then). **Open:** portal idea 2 or another (idea 1 is built); the weather, unanswered; the closed
+  roads, later.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
-  `68fa8fa`; local, not merged, pushed or exported), **pending the owner's word, the zip and redeploy
-  together, and `camps_checklist.md`** (session note `session_2026_12_20_camps.md`). Astra's gnoll camps,
+  `68fa8fa`; local, not merged, pushed or exported), **shipped with the valley (2026-12-22, the entry
+  above); pending the redeploy and `camps_checklist.md`** (session note `session_2026_12_20_camps.md`). Astra's gnoll camps,
   dens (the bat cave, the wolves' lair and Rotfang's lair walked into), bandit outpost, Festering Mound
   and Spider Copse; big pieces stop bodies with their own solids (`LowPoly.add_solids`,
   `data/piece_solids.gd`). Obstacles 44,273 prisms, hash `947a3fb798c4`; minimum client **0.9.4** on
@@ -6663,6 +6700,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the older people's ruins gone colossal) with eye-level renders and a visibility measure from four
   spots. The owner picks one; it ships as new ground and solids, a raised minimum client, a zip and a
   redeploy together.
+  **Answered 2026-12-22 by the valley** (the entry above): none of the three as painted; the Spillway's
+  look, designed again from nothing.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
