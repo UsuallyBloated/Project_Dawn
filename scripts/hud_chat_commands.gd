@@ -149,7 +149,11 @@ func _cmd_sit(_text: String, _lower: String) -> void:
 		_player.sit()
 
 func _cmd_stand(_text: String, _lower: String) -> void:
-	if is_instance_valid(_player):
+	if not is_instance_valid(_player):
+		return
+	if _player.has_method("is_in_seat") and _player.is_in_seat():
+		_player.rise_from_seat()   # as the sit key does
+	else:
 		_player.stand()
 
 # The sit-gated logout. The server decides the gate and runs the countdown;
@@ -440,11 +444,13 @@ func _cmd_disembark(_text: String, _lower: String) -> void:
 	else:
 		CombatLog.add_line("You are not aboard anything.", CombatLog.MsgType.INFO)
 
-# Vehicles: `/board` takes a seat aboard the nearest vehicle in reach (the
-# server picks which: the helm for its owner, a passenger seat for anyone
-# else); `/board <n>` and `/board helm` ask for a seat by number (1 is the
-# helm). From aboard, `/seat <n>` (or `/board <n>`) moves to another free seat
-# of the same vehicle. The server decides every one of them and says why not.
+# Vehicles: `/board` goes aboard the nearest vehicle in reach (the server
+# picks where: the helm for its owner, a passenger seat or, on a ship with a
+# deck, the deck for anyone else); `/board <n>` and `/board helm` ask for a seat
+# by number (1 is the helm). From aboard, `/seat <n>` (or `/board <n>`) moves to
+# another free seat of the same vehicle; on a deck a bare `/seat` takes the
+# nearest, and `/seat deck` gets up out of one. The server decides every one of
+# them and says why not.
 func _cmd_board(_text: String, lower: String) -> void:
 	if not is_instance_valid(_player) or PlayerDeath.refuse_if_dead():
 		return
@@ -454,17 +460,20 @@ func _cmd_board(_text: String, lower: String) -> void:
 	if asked_seat:
 		if words[1] == "helm":
 			seat = VehicleDefinitions.HELM
+		elif words[1] == "deck":
+			seat = VehicleDefinitions.ON_DECK
 		elif words[1].is_valid_int() and int(words[1]) >= 1:
-			# Never the wire's "any seat" (255) out of a number: a number that
-			# large names a seat no vehicle has, and is told so.
-			seat = mini(int(words[1]) - 1, VehicleDefinitions.ANY_SEAT - 1)
+			# Never one of the wire's own words (254 the deck, 255 any seat) out
+			# of a number: a number that large names a seat no vehicle has, and
+			# is told so.
+			seat = mini(int(words[1]) - 1, VehicleDefinitions.ON_DECK - 1)
 		else:
-			CombatLog.add_line("Usage: %s [seat number | helm]" % words[0], CombatLog.MsgType.INFO)
+			CombatLog.add_line("Usage: %s [seat number | helm | deck]" % words[0], CombatLog.MsgType.INFO)
 			return
 	var vehicle: RemoteVehicle = null
 	if _player.has_method("is_aboard") and _player.is_aboard():
 		vehicle = RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
-		if not asked_seat:
+		if not asked_seat and not _player.is_on_deck():
 			# Bare, from a seat: say where this body sits.
 			var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
 			CombatLog.add_line("You are aboard the %s, in seat %d%s." % [

@@ -243,8 +243,14 @@ signal world_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw:
 signal world_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int)
 # Which vehicle and seat a player is in (seat 0 is the helm); `vehicle` is 0
 # when they are on foot again. For this character too. Aboard, a player has
-# no position of their own: they are where their seat is.
-signal world_player_aboard(id: int, vehicle: int, seat: int)
+# no position of their own: they are where their seat is, or, for the seat
+# VehicleDefinitions.ON_DECK, on their feet on its deck at `deck_pos` facing
+# `deck_yaw`, both in the vehicle's own frame.
+signal world_player_aboard(id: int, vehicle: int, seat: int, deck_pos: Vector3, deck_yaw: float)
+# Where a player on a vehicle's deck is, in the vehicle's frame. For this
+# character every tick, `sequence` the last Move the server took into it; for
+# anyone else when it changes, `sequence` rising.
+signal world_passenger_position(id: int, vehicle: int, deck_pos: Vector3, deck_yaw: float, sequence: int)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -435,6 +441,11 @@ func _ready() -> void:
 	else:
 		DebugLog.error("Net: gdext_net.dll predates vehicles (no vehicle_spawn signal); "
 			+ "nothing can be boarded. Rebuild the DLL with addons/gdext_net/build.ps1.")
+	if has_signal("passenger_position"):
+		connect("passenger_position", _on_passenger_position)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates decks (no passenger_position signal); "
+			+ "nobody will be seen to walk on one. Rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -584,16 +595,28 @@ func is_gm() -> bool:
 # the body's facing (PD_W0029), which the server relays to peers as sent.
 # `crouching` (PD_W0033) is read by the server into the pose other players
 # are told (the pose relay) and into nothing else.
+# `frame` (PD_W0035) is what this body stands on: the ground, a seat, or a
+# deck, whose Moves are in the vehicle's own frame, facing and all. One made
+# for another place than the server has the body in asks for nothing.
 # Returns the Move's sequence number (the one the server echoes on the Position
 # it fans for it), or -1 when nothing was sent. A GM in flight keys its
 # prediction by it (scripts/fly_reconciler.gd).
+const FRAME_WORLD := 0
+const FRAME_SEAT := 1
+const FRAME_DECK := 2
+
 func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0,
-		crouching: bool = false) -> int:
+		crouching: bool = false, frame: int = FRAME_WORLD) -> int:
 	if _state != State.CONNECTED_APP:
 		return -1
 	_move_sequence += 1
-	send_move(_move_sequence, direction, jumping, yaw, crouching)
+	send_move(_move_sequence, direction, jumping, yaw, crouching, frame)
+	move_sent.emit(_move_sequence, direction, jumping, yaw, crouching, frame)
 	return _move_sequence
+
+# A Move left for the server, as the wire was told it: what the headless probes
+# read (`vehicle_request_sent` below is the same idea).
+signal move_sent(sequence: int, direction: Vector3, jumping: bool, yaw: float, crouching: bool, frame: int)
 
 # Track 6: Sit / Stand intents — server uses them to scale regen rates
 # server-side. Movement auto-stands on either side, so a dropped Stand
@@ -1416,12 +1439,16 @@ func _on_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: flo
 func _on_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int) -> void:
 	world_vehicle_position.emit(id, pos, yaw, sequence, driver_ack)
 
-func _on_player_aboard(id: int, vehicle: int, seat: int) -> void:
-	world_player_aboard.emit(id, vehicle, seat)
+func _on_player_aboard(id: int, vehicle: int, seat: int, deck_pos: Vector3, deck_yaw: float) -> void:
+	world_player_aboard.emit(id, vehicle, seat, deck_pos, deck_yaw)
+
+func _on_passenger_position(id: int, vehicle: int, deck_pos: Vector3, deck_yaw: float, sequence: int) -> void:
+	world_passenger_position.emit(id, vehicle, deck_pos, deck_yaw, sequence)
 
 # Take a seat aboard vehicle `vehicle`: `seat` is a seat's number (0 the
 # helm) or VehicleDefinitions.ANY_SEAT for the server's pick; sent while
-# aboard that vehicle it is a move to another free seat. The server answers
+# aboard that vehicle it is a move to another free seat, or, with
+# VehicleDefinitions.ON_DECK, up out of one onto its deck. The server answers
 # with `player_aboard` or a line saying why not. By name: an older DLL costs
 # the boarding, not the client.
 func board(vehicle: int, seat: int) -> bool:

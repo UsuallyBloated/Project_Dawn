@@ -110,8 +110,10 @@ func click_target(mouse_pos: Vector2) -> void:
 	var end := origin + camera.project_ray_normal(mouse_pos) * 100.0
 	var params := PhysicsRayQueryParameters3D.create(origin, end)
 	# Everything but the camera's blockers (zone_camera_blockers.gd): a click
-	# reaches what it reached before the camera learned to stop at walls.
-	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
+	# reaches what it reached before the camera learned to stop at walls. And
+	# not a vehicle's boxes: a vehicle is no target, and somebody on its deck
+	# or behind it is.
+	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER & ~RemoteVehicle.CLICK_LAYER
 	params.collide_with_areas = true
 	var result := space.intersect_ray(params)
 	if result.is_empty():
@@ -241,9 +243,9 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	var dist: float = obj.global_position.distance_to(player.global_position)
 
 	if obj is VehicleClickBox:
-		# A vehicle: ask for a seat. The server picks which (the helm for its
-		# owner, a passenger seat for anyone else) and decides whether.
-		RemoteVehicleManager.request_board(obj.vehicle, VehicleDefinitions.ANY_SEAT)
+		# A vehicle: aboard it, or to another place on it. The server picks
+		# the seat and decides whether.
+		RemoteVehicleManager.interact(obj)
 		return true
 
 	if obj is MiningNode:

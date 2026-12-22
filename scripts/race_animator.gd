@@ -66,6 +66,12 @@ extends Node
 # notes' `ride`) sits astride the saddle the mount is drawn with, its top
 # `ride_seat` under his soles, still or leaning in while the mount carries him;
 # nothing on foot plays meanwhile (no gait, seat, jump or turning steps).
+# Carried is told the same way (`set_carrier`): aboard a ship the body's own
+# movement is its movement over the deck, so everything read here is read in
+# the ship's frame. Standing on the deck of one that flies he stands, and his
+# feet go by the steps he takes. Held in a place (a seat, the wheel) he neither
+# steps nor turns, wherever the ship or his player's view goes. Riding is the
+# exception: it is the mount's way over the ground that he leans into.
 # Dying is told the same way (`died`, `revived`): the model falls and lies on
 # its death's last pose, and does nothing else until the body lives again.
 # Killed where it sits it falls back from the seat: the death is taken up
@@ -289,6 +295,8 @@ const NOTHING: int = -2
 
 var _player: AnimationPlayer
 var _body: Node3D                 # whose movement is read
+var _carrier: Node3D              # what carries it (a ship), or null on the ground
+var _held_there: bool = false     # aboard, held in one place: no movement of its own
 # The gaits, slowest first: { clip: StringName, ground_speed: float, from_speed: float,
 # jumps: Array, ways: Array }. A gait's jumps are its own leaps, each { clip: StringName,
 # leaves_at: float, lands_at: float }: the shares of the gait's cycle the leap
@@ -559,10 +567,48 @@ func _ready() -> void:
 	_body = _find_body()
 	if _feet != null:
 		_feet.body = _body
-	_last_pos = _body.global_position
+	_read_from_here()
+	_stand_afresh(0.0)
+
+
+## What carries the body: a ship whose deck it is on, or null for the ground.
+## From here its movement is its movement in that frame; the change itself is no
+## movement. `held` is a body kept in one place aboard (a seat, the wheel).
+func set_carrier(carrier: Node3D, held: bool = false) -> void:
+	if carrier == _carrier and held == _held_there:
+		return
+	_carrier = carrier
+	_held_there = held
+	if _body == null:
+		return
+	_read_from_here()
+	_vel = Vector2.ZERO
+	_drift = Vector2.ZERO
+	_speed = 0.0
+	_rise = 0.0
+
+
+# Where the body is and how it is turned, as its movement is read: in the world,
+# in the frame of what carries it, or nowhere at all for one held in its place.
+func _seen() -> Transform3D:
+	if _riding:
+		return _body.global_transform
+	if _held_there:
+		return Transform3D.IDENTITY
+	if not _carried():
+		return _body.global_transform
+	return _carrier.global_transform.affine_inverse() * _body.global_transform
+
+
+func _carried() -> bool:
+	return is_instance_valid(_carrier) and _carrier.is_inside_tree()
+
+
+# The body's place and facing now are where its next movement is read from.
+func _read_from_here() -> void:
+	_last_pos = _seen().origin
 	_last_facing = _facing()
 	_geared_facing = _last_facing
-	_stand_afresh(0.0)
 
 
 # The gearing of a turn on the spot: the clip is moved on, this frame, by as
@@ -597,7 +643,8 @@ func _find_body() -> Node3D:
 
 
 func _physics_process(delta: float) -> void:
-	var here: Vector3 = _body.global_position
+	var seen: Transform3D = _seen()
+	var here: Vector3 = seen.origin
 	var step := Vector2(here.x - _last_pos.x, here.z - _last_pos.z)
 	var risen: float = here.y - _last_pos.y
 	_last_pos = here
@@ -612,14 +659,14 @@ func _physics_process(delta: float) -> void:
 	_speed = _vel.length()
 	_rise = lerpf(_rise, risen / delta, settle)
 	# the body faces its -Z with its left at -X
-	var ahead: Vector3 = -_body.global_basis.z
-	var left: Vector3 = -_body.global_basis.x
+	var ahead: Vector3 = -seen.basis.z
+	var left: Vector3 = -seen.basis.x
 	var own := Vector2(step.dot(Vector2(left.x, left.z)), step.dot(Vector2(ahead.x, ahead.z)))
 	_drift = _drift.lerp(own / delta, settle)
 	_heading = _heading_now()
 	if _feet != null:
 		# the feet go on the ground only with the body on them
-		_feet.wanted = not (_dead or _swimming or _seated or _airborne or _riding)
+		_feet.wanted = not (_dead or _swimming or _seated or _airborne or _riding or _held_there or _carried())
 	if _combat_hold > 0.0:
 		_combat_hold -= delta
 		if _combat_hold <= 0.0:
@@ -1044,6 +1091,8 @@ func set_riding(riding: bool) -> void:
 	_player.speed_scale = 1.0
 	if _dead:
 		return
+	if _body != null and (_held_there or _carried()):
+		_read_from_here()   # astride he is read over the ground, and off it aboard
 	if riding:
 		_ride_carried = false
 		_player.play(_ride_still, RIDE_BLEND)
@@ -1358,7 +1407,7 @@ func _way_clip(index: int, turned: float) -> StringName:
 
 # The way the body faces, in radians round its upright (more is to its left).
 func _facing() -> float:
-	var back: Vector3 = _body.global_basis.z
+	var back: Vector3 = _seen().basis.z
 	return atan2(back.x, back.z)
 
 

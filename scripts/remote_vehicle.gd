@@ -2,9 +2,11 @@ class_name RemoteVehicle
 extends Node3D
 
 # A vehicle as this client draws it (docs/design/vehicles.md): a server entity
-# with seats. The server decides where it is; this node draws it there, and
-# puts everyone aboard it in their seat each frame (the server sends no
-# Position for a seated body: a seat is a place on the vehicle).
+# with seats, and for a big one a deck people walk about on. The server
+# decides where it is; this node draws it there, and puts everyone aboard it in
+# their place each frame (the server sends no Position for anyone aboard: a
+# seat is a place on the vehicle, and so is a spot on its deck). So nothing the
+# vehicle does moves anybody on it, on any screen.
 #
 # Two ways its pose is set:
 #   - Anyone else's vehicle, and a vehicle the local player only rides, is
@@ -16,14 +18,16 @@ extends Node3D
 #     helm answers the keys at once; the server's positions correct the
 #     prediction instead of the picture.
 #
-# Not a physics body, and nothing here stops anything: the hull rule is the
-# server's (scripts/vehicle_step.gd predicts it). The one collider is a click
-# box, an Area3D on a layer of its own, so a right-click on the vehicle boards
-# it (autoloads/targeting.gd) and nothing else ever reads it.
+# Not a physics body, and nothing here stops anybody: the hull rule and the
+# deck's are the server's (scripts/vehicle_step.gd and deck_walk.gd predict
+# them). Its colliders are click boxes, Area3Ds on a layer of their own, so a
+# right-click on the vehicle boards it (autoloads/targeting.gd) and nothing
+# else ever reads them, and, for a kind with walls to walk in behind, what the
+# camera stops at (the zone's camera blockers do the same for its buildings).
 
 # Render this far behind the newest snapshot (2 server ticks), and keep this
 # many snapshots.
-const INTERP_LAG := 0.1
+const INTERP_LAG := DeckTrack.LAG
 const BUFFER_CAPACITY := 5
 # The click box's physics layer (layer 7): no body, area or camera arm reads
 # it; a click's ray reads every layer but the camera blockers'.
@@ -33,6 +37,18 @@ const CLICK_LAYER := 64
 const CLICK_OVER_SEAT := 0.3
 const CLICK_MIN_HEIGHT := 0.5
 const CLICK_MAX_HEIGHT := 1.2
+# A kind with a deck has the hull's box up to the deck and more on it: one
+# round each seat (from the bench's foot to over the lap of whoever sits
+# there), one from the wheel to whoever stands at the helm, and one at the rail
+# by each gangway. Sizes, and where each one's middle is from its place.
+const SEAT_BOX := Vector3(0.85, 0.9, 0.8)
+const SEAT_BOX_AT := Vector3(0.0, 0.0, 0.0)
+const HELM_BOX := Vector3(1.0, 1.4, 1.3)
+const HELM_BOX_AT := Vector3(0.0, 0.7, -0.5)
+const GANGWAY_BOX := Vector3(0.9, 1.3, 1.3)
+const GANGWAY_BOX_AT := Vector3(0.0, 0.65, 0.0)
+# What stands this tall on a deck is a wall the camera stops at.
+const CAMERA_WALL := 2.0
 
 var vehicle_id: int = -1
 var kind_id: String = ""
@@ -49,7 +65,9 @@ var driven := false
 
 var _snapshots: Array[Dictionary] = []
 var _last_seq: int = -1
-var _click: VehicleClickBox = null
+# Each seat's box, by its number (a kind with a deck): out of a click's way
+# while somebody sits there.
+var _seat_boxes: Array[VehicleClickBox] = []
 var _model: VehicleModel = null
 # Where the vehicle was drawn last frame (the model is told how fast it goes).
 var _drawn_at := Vector3.ZERO
@@ -70,26 +88,99 @@ func _ready() -> void:
 	add_to_group("remote_vehicles")
 	_model = VehicleModel.build(kind_id)
 	add_child(_model)
-	_click = VehicleClickBox.new()
-	_click.vehicle = self
-	_click.collision_layer = CLICK_LAYER
-	_click.collision_mask = 0
-	_click.monitoring = false
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = _click_size()
-	shape.shape = box
-	shape.position = Vector3(0.0, box.size.y * 0.5, 0.0)
-	_click.add_child(shape)
-	add_child(_click)
+	var hull := _click_size()
+	_click_box(hull, Vector3(0.0, hull.y * 0.5, 0.0))
+	if VehicleDefinitions.has_deck(kind):
+		_add_deck_boxes()
+		_add_camera_walls()
+		RemoteVehicleManager.aboard_changed.connect(_on_aboard_changed)
+		_note_seats()
 	global_position = server_pos
 	rotation.y = server_yaw
 	_drawn_at = server_pos
 
 
-# The click box: as wide and as long as the hull's circles reach, and as tall
-# as the lower part of the vehicle.
+func _click_box(size: Vector3, at: Vector3) -> VehicleClickBox:
+	var box := VehicleClickBox.new()
+	box.vehicle = self
+	box.collision_layer = CLICK_LAYER
+	box.collision_mask = 0
+	box.monitoring = false
+	var shape := CollisionShape3D.new()
+	var sides := BoxShape3D.new()
+	sides.size = size
+	shape.shape = sides
+	shape.position = at
+	box.add_child(shape)
+	add_child(box)
+	return box
+
+
+# A box at each seat and each gangway of the deck.
+func _add_deck_boxes() -> void:
+	for n in VehicleDefinitions.seat_count(kind):
+		var at := VehicleDefinitions.seat_local(kind, n)
+		var helm: bool = n == VehicleDefinitions.HELM
+		var box := _click_box(HELM_BOX if helm else SEAT_BOX, at + (HELM_BOX_AT if helm else SEAT_BOX_AT))
+		box.seat = n
+		_seat_boxes.append(box)
+	var deck := VehicleDefinitions.deck_of(kind)
+	for g in deck["gangways"]:
+		# (At the rail: between where one stands and where one steps down.)
+		var rail := Vector3(g[0] + signf(g[2] - g[0]) * 0.5, deck["floor"], g[1])
+		_click_box(GANGWAY_BOX, rail + GANGWAY_BOX_AT).ashore = true
+
+
+# The deck's walls and what is over it, on the camera's own layer
+# (zone_camera_blockers.gd): inside a cabin the camera stays in it, and under
+# the gas bag it does not end up in that. A static body, which is where its
+# node is the moment it is put there, so it never trails the ship.
+func _add_camera_walls() -> void:
+	var body := StaticBody3D.new()
+	body.name = "CameraWalls"
+	body.collision_layer = ZoneCameraBlockers.LAYER
+	body.collision_mask = 0
+	var deck := VehicleDefinitions.deck_of(kind)
+	for b in deck["boxes"]:
+		if float(b[5]) - float(deck["floor"]) <= CAMERA_WALL:
+			continue
+		var sides := BoxShape3D.new()
+		sides.size = Vector3(b[2] - b[0], b[5] - b[4], b[3] - b[1])
+		_add_shape(body, sides, Transform3D(Basis.IDENTITY,
+			Vector3(b[0] + b[2], b[4] + b[5], b[1] + b[3]) * 0.5))
+	for solid in VehicleModel.camera_shapes(kind_id):
+		_add_shape(body, solid[0], solid[1])
+	add_child(body)
+
+
+func _add_shape(body: CollisionObject3D, sides: Shape3D, at: Transform3D) -> void:
+	var shape := CollisionShape3D.new()
+	shape.shape = sides
+	shape.transform = at
+	body.add_child(shape)
+
+
+func _on_aboard_changed(_player_id: int, _vehicle: int, _seat: int) -> void:
+	_note_seats()
+
+
+# A seat somebody is in is not clicked (they are).
+func _note_seats() -> void:
+	var riders: Dictionary = RemoteVehicleManager.riders_of(vehicle_id)
+	for n in _seat_boxes.size():
+		_seat_boxes[n].collision_layer = 0 if riders.has(n) else CLICK_LAYER
+
+
+# The hull's click box: as wide and as long as the hull's circles reach, and as
+# tall as the lower part of the vehicle. Under a deck, the deck's own size and
+# up to its floor (the circles hold off walls from the gas bag too).
 func _click_size() -> Vector3:
+	if VehicleDefinitions.has_deck(kind):
+		var deck := VehicleDefinitions.deck_of(kind)
+		var half := Vector2.ZERO
+		for c in deck["outline"]:
+			half = half.max(Vector2(absf(c[0]), absf(c[1])))
+		return Vector3(half.x * 2.0, deck["floor"], half.y * 2.0)
 	var half_x := ZoneObstacles.BODY_RADIUS
 	var half_z := ZoneObstacles.BODY_RADIUS
 	var low_seat := INF
@@ -190,31 +281,53 @@ func _note_way(delta: float) -> void:
 	_model.way = clampf(flat / flat_out, 0.0, 1.0) if flat_out > 0.0 else 0.0
 
 
-# Everyone aboard, put in their seat as the vehicle is drawn now: the local
+# Everyone aboard, put in their place as the vehicle is drawn now: the local
 # player's body, and every other player's that this client can see.
 func place_riders() -> void:
 	var riders: Dictionary = RemoteVehicleManager.riders_of(vehicle_id)
-	if riders.is_empty():
-		return
-	var me := Net.get_player_id()
 	for seat in riders:
-		var id: int = riders[seat]
-		var body: Node3D = null
-		if id == me:
-			body = get_tree().get_first_node_in_group("player") as Node3D
-		else:
-			body = RemotePlayerManager.get_by_id(id) as Node3D
-		if body == null or not is_instance_valid(body):
+		var body := _body_of(riders[seat])
+		if body == null:
 			continue
 		body.global_position = seat_world(seat)
-		# Everyone aboard is drawn facing the way the vehicle heads. Another
-		# player's body is turned; the local body keeps its own facing (the
-		# camera rides it, and at the helm it is what the vehicle turns
-		# toward), so only what is drawn of it is turned.
-		if id != me:
+		# Everyone seated is drawn facing the way the vehicle heads. The local
+		# body turns itself (`carry`): the camera rides it, and at the helm it
+		# is what the vehicle turns toward.
+		if body.has_method("carry"):
+			body.carry(rotation.y)
+		else:
 			body.rotation.y = rotation.y
-		elif body.has_method("set_seat_facing"):
-			body.set_seat_facing(rotation.y)
+	var now := RemoteVehicleManager.deck_clock()
+	for id in RemoteVehicleManager.walkers_of(vehicle_id):
+		var body := _body_of(id)
+		if body == null:
+			continue
+		if body.has_method("carry"):
+			body.global_position = _place_world(body.deck_place())
+			body.carry(rotation.y)
+			continue
+		var track: DeckTrack = RemoteVehicleManager.track_of(id)
+		if track == null:
+			continue
+		var at := track.place(now)
+		body.global_position = _place_world(at)
+		body.rotation.y = rotation.y + track.facing(now)
+		body.set("deck_height", at.y)
+
+
+# The body of a player aboard, if this client has one: its own, or another's.
+func _body_of(id: int) -> Node3D:
+	var body: Node3D = null
+	if id == Net.get_player_id():
+		body = get_tree().get_first_node_in_group("player") as Node3D
+	else:
+		body = RemotePlayerManager.get_by_id(id) as Node3D
+	return body if body != null and is_instance_valid(body) else null
+
+
+# Where a place on the vehicle (its own frame) is, as it is drawn now.
+func _place_world(place: Vector3) -> Vector3:
+	return VehicleDefinitions.place_world(place, global_position, rotation.y)
 
 
 # Where a body in seat `n` is, as the vehicle is drawn now.

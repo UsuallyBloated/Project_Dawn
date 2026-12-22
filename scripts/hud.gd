@@ -24,6 +24,7 @@ const NOTICE_CAMP := "Making camp: %d"
 const NOTICE_FLYING := "Flying %d m/s"
 const NOTICE_HELM := "At the helm of the %s"
 const NOTICE_ABOARD := "Aboard the %s"
+const NOTICE_DECK := "On the deck of the %s"
 const NOTICE_ENCUMBERED := "Encumbered  %.1f / %.1f"
 const NOTICE_OVERLOADED := "Overloaded  %.1f / %.1f"
 const MARK_RESTING := "sitting"
@@ -583,7 +584,8 @@ func _on_flight_changed(flying: bool, speed: float) -> void:
 		_notices.hide_notice(HudNotices.FLIGHT)
 
 # Vehicles (docs/design/vehicles.md): which vehicle the body is aboard, and
-# whether it holds the helm. The body's own state, which follows the server's.
+# whether it holds the helm or walks the deck. The body's own state, which
+# follows the server's.
 # It takes the flight's plate: a GM in flight is never aboard anything.
 func _on_aboard_changed(aboard: bool) -> void:
 	if not aboard or not is_instance_valid(_player):
@@ -592,8 +594,12 @@ func _on_aboard_changed(aboard: bool) -> void:
 	var vehicle := RemoteVehicleManager.get_vehicle(_player.aboard_vehicle)
 	var vehicle_name := vehicle.display_name() if vehicle != null else "vehicle"
 	var afloat := vehicle != null and VehicleDefinitions.is_boat(vehicle.kind)
-	_notices.show_notice(HudNotices.FLIGHT, MARK_AFLOAT if afloat else MARK_FLYING,
-		(NOTICE_HELM if _player.is_at_helm() else NOTICE_ABOARD) % vehicle_name)
+	var where := NOTICE_ABOARD
+	if _player.is_at_helm():
+		where = NOTICE_HELM
+	elif _player.is_on_deck():
+		where = NOTICE_DECK
+	_notices.show_notice(HudNotices.FLIGHT, MARK_AFLOAT if afloat else MARK_FLYING, where % vehicle_name)
 
 # ── Process ───────────────────────────────────────────────────────────────────
 

@@ -40,6 +40,7 @@ $serverPaths = @{
     "check_character_lockstep.gd"    = "$serverSrc/char_data.rs"
     "check_compass.gd"               = $serverData
     "check_constant_lockstep.gd"     = $serverSrc
+    "check_deck_step.gd"             = "$serverData/deck_step_fixtures.txt"
     "check_discipline_lockstep.gd"   = "$serverSrc/world/skills.rs"
     "check_faction_lockstep.gd"      = "$serverData/factions.toml"
     "check_invariants.gd"            = ""

@@ -278,36 +278,50 @@ func set_pose(new_pose: String) -> void:
 	if not is_dead:
 		_draw_pose()
 
+# The pose as the server told it; in a seat aboard a vehicle, that seat's (one
+# stands at a ship's wheel, and sits astride a griffon where the model can).
+func _pose_to_draw() -> String:
+	var seat_pose := RemoteVehicleManager.seat_pose_of(char_id)
+	if seat_pose == "":
+		return pose
+	if seat_pose == "riding" and (_race_anim == null or not _race_anim.draws_pose("riding")):
+		return "sitting"
+	return seat_pose
+
 func _draw_pose() -> void:
-	var clipped: bool = _race_anim != null and _race_anim.draws_pose(pose)
-	PoseCapsule.apply($Visual, "standing" if clipped else pose, _visual_base_y)
+	var now_pose := _pose_to_draw()
+	var clipped: bool = _race_anim != null and _race_anim.draws_pose(now_pose)
+	PoseCapsule.apply($Visual, "standing" if clipped else now_pose, _visual_base_y)
 	if _race_anim == null:
 		return
-	var lying: bool = clipped and pose == "lying"
+	var lying: bool = clipped and now_pose == "lying"
 	if lying != _feigning:
 		_feigning = lying
 		if lying:
 			_race_anim.died()
 		else:
 			_race_anim.revived()
-	_race_anim.set_swimming(clipped and pose == "swimming")
-	_race_anim.set_crouched(clipped and pose == "crouching")
-	_race_anim.set_seated(clipped and pose == "sitting",
+	_race_anim.set_swimming(clipped and now_pose == "swimming")
+	_race_anim.set_crouched(clipped and now_pose == "crouching")
+	_race_anim.set_riding(clipped and now_pose == "riding")
+	_race_anim.set_seated(clipped and now_pose == "sitting",
 			Time.get_ticks_msec() - _born_msec < SEAT_AT_ONCE_MS)
 
 # One physics step: aboard a vehicle the vehicle's node places the body, so
-# there is nothing to interpolate and no jump to follow (`_sync_aboard`).
+# there is nothing to interpolate (`_sync_aboard`). On its deck a jump is
+# followed by how the body rises over the deck, whatever the ship does; in a
+# seat there is none.
 func _physics_process(delta: float) -> void:
 	if _sync_aboard():
-		_have_last_y = false
+		if RemoteVehicleManager.is_on_deck(char_id):
+			_follow_jump(delta, deck_height)
 		return
 	super(delta)
-	_follow_jump(delta)
+	_follow_jump(delta, global_position.y)
 
 # The race model's jump, from how the body moves: begun when the body rises
 # after a cue, ended when it has come down and stopped (or after JUMP_GIVE_UP).
-func _follow_jump(delta: float) -> void:
-	var y := global_position.y
+func _follow_jump(delta: float, y: float) -> void:
 	var up := (y - _last_y) / delta if _have_last_y and delta > 0.0 else 0.0
 	_last_y = y
 	_have_last_y = true
@@ -331,23 +345,36 @@ func _follow_jump(delta: float) -> void:
 		_race_anim.landed()
 
 # Vehicles (docs/design/vehicles.md): aboard one, this player has no position
-# of their own. They are where their seat is, and the vehicle's node puts the
-# body there each frame (RemoteVehicle.place_riders); the server sends no
-# Position for them, and tells their pose as sitting. So the interpolation
-# stands down while RemoteVehicleManager has them aboard, and starts over when
-# they are on foot again: the Positions resume from wherever the server set
-# the body down, and the first of them is taken whole.
-var _was_aboard := false
+# of their own. They are where their seat is, or where they stand on its deck,
+# and the vehicle's node puts the body there each frame
+# (RemoteVehicle.place_riders); the server sends no Position for them. So the
+# interpolation stands down while RemoteVehicleManager has them aboard, and
+# starts over when they are on foot again: the Positions resume from wherever
+# the server set the body down, and the first of them is taken whole.
+var _was_aboard := 0
+var _was_seat := -1
+# How high on the deck the body is drawn (set with its place).
+var deck_height := 0.0
 
-# Whether this player is aboard a vehicle now. On the change either way the
-# interpolation starts over, before anything else is done with it.
+# Whether this player is aboard a vehicle now. On a change of place the
+# interpolation starts over, before anything else is done with it, and the
+# model is told what carries it, so its feet go by its steps on a deck and not
+# by the ship's way over the ground.
 func _sync_aboard() -> bool:
-	var aboard := RemoteVehicleManager.is_aboard(char_id)
-	if aboard != _was_aboard:
-		_was_aboard = aboard
+	var vehicle := RemoteVehicleManager.vehicle_of(char_id)
+	var seat := RemoteVehicleManager.seat_of(char_id)
+	if vehicle != _was_aboard or seat != _was_seat:
+		_was_aboard = vehicle
+		_was_seat = seat
 		_snapshots.clear()
 		_last_seq = -1
-	return aboard
+		_have_last_y = false
+		if _race_anim:
+			_race_anim.set_carrier(RemoteVehicleManager.get_vehicle(vehicle),
+					vehicle != 0 and seat != VehicleDefinitions.ON_DECK)
+		if not is_dead:
+			_draw_pose()
+	return vehicle != 0
 
 func on_position_update(pos: Vector3, yaw: float, sequence: int) -> void:
 	if _sync_aboard():

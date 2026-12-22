@@ -109,14 +109,24 @@ var _fly_vel := Vector3.ZERO
 var _last_jump_tap_at: float = -1.0
 signal flight_changed(flying: bool, speed: float)
 # Vehicles (docs/design/vehicles.md): the vehicle this body is aboard (0 on
-# foot) and its seat (-1 on foot), as the server says (RemoteVehicleManager
-# relays its `player_aboard`). Aboard, the body is where its seat is: the
-# vehicle's node puts it there each frame. At the helm (seat 0) this body's
-# keys fly the vehicle, predicted by `_driver` over `_vehicle_world`.
+# foot) and its seat (-1 on foot, ON_DECK on a ship's deck), as the server says
+# (RemoteVehicleManager relays its `player_aboard`). Aboard, the body is where
+# its seat is, or where it has walked to on the deck: the vehicle's node puts
+# it there each frame. At the helm (seat 0) this body's keys fly the vehicle,
+# predicted by `_driver` over `_vehicle_world`. On a deck they walk it about,
+# predicted by `_walker` in the deck's own frame.
 var aboard_vehicle := 0
 var aboard_seat := -1
 var _driver: VehicleDriver = null
 var _vehicle_world: VehicleStep.World = null
+var _walker: DeckWalker = null
+# The way the vehicle was drawn heading when it last carried this body (NAN
+# before it has).
+var _carried_heading := NAN
+# A walking key gets a passenger up out of a seat on a deck: one pressed since
+# the seat was taken, not the one still held from walking to it.
+var _keys_let_go := false
+var _up_asked_at := -INF
 var _disembark_asked_at := -INF
 # A one-seat vehicle held down onto the floor asked to land already: it asks
 # once for each time it is held down there, not for as long as the key is held.
@@ -205,6 +215,9 @@ var _on_deck := false
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
+# How many server ticks went by up to the last Move that was due: more than one
+# when a frame took longer than a tick.
+var _ticks_due := 1
 # The direction the body last worked out for its Move: on foot each physics
 # step's (sent or not: one goes out per server tick), aboard a vehicle the one
 # that went out. Kept so the probes can read the body's own Moves
@@ -294,6 +307,7 @@ func _ready() -> void:
 	Spells.spell_cast.connect(_on_cast_released_model)
 	RemoteVehicleManager.aboard_changed.connect(_on_aboard_changed)
 	RemoteVehicleManager.vehicle_moved.connect(_on_vehicle_moved)
+	RemoteVehicleManager.walked.connect(_on_walked)
 	# A body made while its character is already aboard takes its seat at once.
 	var me := Net.get_player_id()
 	if RemoteVehicleManager.is_aboard(me):
@@ -358,10 +372,11 @@ func sit() -> void:
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
 
-# Nobody sits down aboard a vehicle: a seat is a seat already (the server
-# refuses it with the same line).
+# Nobody sits down in a vehicle's seat: it is a seat already (the server
+# refuses it with the same line). On a deck a body sits as it does on the
+# ground.
 func _refuse_sit_aboard() -> bool:
-	if not is_aboard():
+	if not is_in_seat():
 		return false
 	CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
 	return true
@@ -502,16 +517,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_last_jump_tap_at = now
 		if event.is_action("toggle_crouch"):
-			if is_aboard():
+			if is_in_seat():
 				pass  # a seat is a seat
 			elif state == PlayerState.STANDING:
 				_enter_state(PlayerState.CROUCHING)
 			elif state == PlayerState.CROUCHING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
-			if is_aboard():
-				# Standing up out of a seat is getting off.
-				request_disembark()
+			if is_in_seat():
+				# Standing up out of a seat is getting off, or up onto the deck.
+				rise_from_seat()
 			elif state == PlayerState.STANDING:
 				_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
@@ -895,6 +910,7 @@ func _move_due(delta: float) -> bool:
 	_move_send_accum += delta
 	if _move_send_accum < MOVE_SEND_INTERVAL:
 		return false
+	_ticks_due = int(_move_send_accum / MOVE_SEND_INTERVAL)
 	_move_send_accum = fmod(_move_send_accum, MOVE_SEND_INTERVAL)
 	return true
 
@@ -906,7 +922,9 @@ func _move_due(delta: float) -> bool:
 # judder on any display faster than the physics rate.
 func _process(delta: float) -> void:
 	if not PlayerDeath.is_dead:
-		if is_aboard():
+		if is_on_deck():
+			_deck_tick(delta, _text_focused)
+		elif is_aboard():
 			_aboard_tick(delta, _text_focused)
 		elif is_flying:
 			_fly_tick(delta, _text_focused)
@@ -918,9 +936,14 @@ func _process(delta: float) -> void:
 func own_pose() -> String:
 	if PlayerDeath.is_dead:
 		return "standing"
-	if is_aboard():
-		# A seat is a seat on every screen (the pose relay says the same).
-		return "sitting"
+	if is_in_seat():
+		# A seat is a seat on every screen (the pose relay says the same), but
+		# for the ones one stands at or sits astride. On a deck a body stands,
+		# crouches and sits as it does on the ground, below.
+		var seat_pose := RemoteVehicleManager.seat_pose_of(Net.get_player_id())
+		if seat_pose == "riding" and not (_race_anim and _race_anim.draws_pose("riding")):
+			return "sitting"
+		return seat_pose if seat_pose != "" else "sitting"
 	if is_flying:
 		return "flying"
 	if is_swimming:
@@ -934,14 +957,17 @@ func own_pose() -> String:
 
 func _draw_own_pose() -> void:
 	var now_pose := own_pose()
-	# A pose the race model has clips for is its animator's (it is told the
-	# seat and the crouch in `_enter_state`): the visual stays as it stands.
-	if _race_anim and _race_anim.draws_pose(now_pose):
-		now_pose = "standing"
 	if now_pose == _own_pose_drawn:
 		return
 	_own_pose_drawn = now_pose
-	PoseCapsule.apply(visual, now_pose, _visual_base_y)
+	# A pose the race model has clips for is its animator's, and the visual
+	# stays as it stands. On foot the animator was told of the seat and the
+	# crouch as they were taken (`_enter_state`); a vehicle's seats are told here.
+	var clipped: bool = _race_anim != null and _race_anim.draws_pose(now_pose)
+	if _race_anim:
+		_race_anim.set_riding(clipped and now_pose == "riding")
+		_race_anim.set_seated(clipped and now_pose == "sitting")
+	PoseCapsule.apply(visual, "standing" if clipped else now_pose, _visual_base_y)
 
 # Whether this body may take to the air: a GM account (display gating; the
 # server's gate is the rule), alive, in the world and past the first Position.
@@ -966,9 +992,16 @@ func is_aboard() -> bool:
 func is_at_helm() -> bool:
 	return aboard_vehicle != 0 and aboard_seat == VehicleDefinitions.HELM
 
-# The server's word on who sits where: this body took a seat, moved to
-# another, or is on foot again. Another player's seat is their own body's
-# business and the vehicle's.
+# On its feet on a ship's deck, or in one of its seats (the helm among them).
+func is_on_deck() -> bool:
+	return aboard_vehicle != 0 and aboard_seat == VehicleDefinitions.ON_DECK
+
+func is_in_seat() -> bool:
+	return aboard_vehicle != 0 and aboard_seat != VehicleDefinitions.ON_DECK
+
+# The server's word on who is where aboard: this body came aboard, took
+# another place, or is on foot again. Another player's place is their own
+# body's business and the vehicle's.
 func _on_aboard_changed(id: int, vehicle_id: int, seat: int) -> void:
 	if id != Net.get_player_id():
 		return
@@ -978,13 +1011,33 @@ func _on_aboard_changed(id: int, vehicle_id: int, seat: int) -> void:
 	var boarding := not is_aboard()
 	if seat != VehicleDefinitions.HELM or vehicle_id != aboard_vehicle:
 		_release_helm()
+	if vehicle_id != aboard_vehicle:
+		_carried_heading = NAN
 	aboard_vehicle = vehicle_id
 	aboard_seat = seat
 	if boarding:
 		_settle_into_seat()
+	_take_place()
 	aboard_changed.emit(true)
 
-# The body takes a seat: whatever it was doing on foot stops. The server has
+# The body's place aboard: a seat, or its own feet on the deck from where the
+# server has it stand.
+func _take_place() -> void:
+	_walker = null
+	_keys_let_go = false
+	_jump_pending = false
+	_cancel_jump_windup()
+	if is_on_deck():
+		var deck := DeckWalk.of(VehicleDefinitions.kind(RemoteVehicleManager.kind_id_of(aboard_vehicle)))
+		var track := RemoteVehicleManager.track_of(Net.get_player_id())
+		if deck != null and track != null:
+			_walker = DeckWalker.new(deck, track.newest())
+	elif state != PlayerState.STANDING:
+		_enter_state(PlayerState.STANDING)
+	if _race_anim:
+		_race_anim.set_carrier(RemoteVehicleManager.get_vehicle(aboard_vehicle), not is_on_deck())
+
+# The body comes aboard: whatever it was doing on foot stops. The server has
 # done the same on its side (every mob forgot it, its song stopped, its pet
 # stood down).
 func _settle_into_seat() -> void:
@@ -1010,7 +1063,13 @@ func _leave_seat() -> void:
 	_release_helm()
 	aboard_vehicle = 0
 	aboard_seat = -1
+	_walker = null
+	_carried_heading = NAN
 	_landing_asked = false
+	_jump_pending = false
+	_cancel_jump_windup()
+	if _race_anim:
+		_race_anim.set_carrier(null)
 	velocity = Vector3.ZERO
 	visual.rotation.y = 0.0
 	_server_pos_target = global_position
@@ -1027,12 +1086,30 @@ func _release_helm() -> void:
 	if vehicle != null:
 		vehicle.set_driven(false)
 
-# Called by the vehicle this body is aboard, each frame: what is drawn of the
-# body faces the way the vehicle heads, as every other player sees it. The
-# body itself keeps its own facing: the camera rides it, and at the helm it
-# is what the vehicle turns toward.
-func set_seat_facing(heading: float) -> void:
-	visual.rotation.y = wrapf(heading - rotation.y, -PI, PI)
+# Called by the vehicle this body is aboard, each frame, with the way it is
+# drawn heading. A passenger, and anyone on the deck, is turned with it, and
+# the camera that rides the body too: a ship that comes about does not leave
+# its people looking over the side. At the helm the body keeps its own facing,
+# which is what the vehicle turns toward. What is drawn of a body in a seat
+# faces the way the vehicle heads, as every other player sees it.
+func carry(heading: float) -> void:
+	if not is_nan(_carried_heading) and not is_at_helm():
+		rotation.y = wrapf(rotation.y + wrapf(heading - _carried_heading, -PI, PI), -PI, PI)
+	_carried_heading = heading
+	visual.rotation.y = 0.0 if is_on_deck() else wrapf(heading - rotation.y, -PI, PI)
+
+# Where on the deck this body is drawn now, in the deck's frame (the vehicle's
+# node asks, each frame, and puts it there).
+func deck_place() -> Vector3:
+	if _walker != null:
+		return _walker.drawn(_move_send_accum / MOVE_SEND_INTERVAL)
+	var track := RemoteVehicleManager.track_of(Net.get_player_id())
+	return track.newest() if track != null else Vector3.ZERO
+
+# Where the server has this body on the deck, once it had taken a Move of its.
+func _on_walked(deck_pos: Vector3, sequence: int) -> void:
+	if _walker != null:
+		_walker.observe(sequence, deck_pos)
 
 # Ask the server to let this body off its vehicle (it sets a body down only
 # from a vehicle low over ground a foot reaches). A held key asks at most
@@ -1048,15 +1125,36 @@ func request_disembark() -> bool:
 	Net.disembark()
 	return true
 
+# Up out of a seat: onto the deck of a vehicle that has one, wherever it is;
+# off any other. A held key asks at most every DISEMBARK_ASK_SECS.
+func rise_from_seat() -> void:
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if vehicle == null or not VehicleDefinitions.has_deck(vehicle.kind):
+		request_disembark()
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _up_asked_at < DISEMBARK_ASK_SECS:
+		return
+	_up_asked_at = now
+	RemoteVehicleManager.request_board(vehicle, VehicleDefinitions.ON_DECK)
+
+# Whether a key that would walk this body is held.
+func _walking_key_held() -> bool:
+	for action in ["move_forward", "move_backward", "move_left", "move_right", "jump"]:
+		if Input.is_action_pressed(action):
+			return true
+	return false
+
 # The driven vehicle's newest position from the server: the helm's prediction
 # is held to it (scripts/vehicle_driver.gd).
 func _on_vehicle_moved(vehicle_id: int, pos: Vector3, yaw: float, driver_ack: int) -> void:
 	if _driver != null and vehicle_id == aboard_vehicle:
 		_driver.observe(driver_ack, pos, yaw)
 
-# One rendered frame aboard. The vehicle's node puts this body in its seat
-# (RemoteVehicle.place_riders); in a passenger seat that is all. At the helm
-# this body's keys fly the vehicle: WASD in the body's facing, jump up,
+# One rendered frame in a seat. The vehicle's node puts this body in it
+# (RemoteVehicle.place_riders); in a passenger seat that is all, but that on a
+# vehicle with a deck a walking key gets the body up onto it. At the helm this
+# body's keys fly the vehicle: WASD in the body's facing, jump up,
 # fly_down down, at the kind's speed with no boost, the heading following the
 # facing at the kind's turn rate. A boat has no up or down: WASD rows it. The
 # server moves it; this predicts the server's own step and is brought to its
@@ -1099,11 +1197,16 @@ func _aboard_tick(delta: float, chat_focused: bool) -> void:
 			_apply_camera_pivot()
 	else:
 		_release_helm()
+		if vehicle != null and not chat_focused and not is_at_helm() and VehicleDefinitions.has_deck(vehicle.kind):
+			if not _walking_key_held():
+				_keys_let_go = true
+			elif _keys_let_go:
+				rise_from_seat()
 
 	if Net.is_app_ready() and _move_due(delta):
 		# A passenger's Move carries its facing and no direction.
 		_move_dir = _driver.plan(wish) if _driver != null else Vector3.ZERO
-		var seq := Net.send_movement(_move_dir, false, rotation.y)
+		var seq := Net.send_movement(_move_dir, false, rotation.y, false, Net.FRAME_SEAT)
 		if _driver != null and seq >= 0:
 			_driver.record(_vehicle_world, seq, _move_dir, rotation.y)
 
@@ -1120,6 +1223,68 @@ func _aboard_tick(delta: float, chat_focused: bool) -> void:
 		_landing_asked = false
 	elif not _landing_asked:
 		_landing_asked = request_disembark()
+
+# One rendered frame on a ship's deck: on foot as on the ground (the run, the
+# crouch, sitting down, the jump with its wind-up), but across the deck and in
+# its frame, so nothing the ship does moves this body over it. The server walks
+# the body (`world/decks.rs`), one step for each Move; `_walker` takes the same
+# step as each goes out and is brought to the server's word. The ship's node
+# puts the body where `deck_place` says on the ship as she is drawn.
+func _deck_tick(delta: float, chat_focused: bool) -> void:
+	var ship := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if ship == null or _walker == null:
+		return
+	# The way the keys ask for, in the body's own frame.
+	var wish := Vector3.ZERO
+	if not chat_focused:
+		if Input.is_action_pressed("move_forward"):
+			wish.z -= 1.0
+		if Input.is_action_pressed("move_backward"):
+			wish.z += 1.0
+			_autorun = false
+		if Input.is_action_pressed("move_left"):
+			wish.x -= 1.0
+		if Input.is_action_pressed("move_right"):
+			wish.x += 1.0
+	if _autorun or (is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		wish.z -= 1.0
+	wish = wish.normalized()
+	var jumping := not chat_focused and Input.is_action_pressed("jump")
+	if state == PlayerState.SITTING and (wish != Vector3.ZERO or jumping):
+		_enter_state(PlayerState.STANDING)
+
+	# The jump, as on the ground: a standing one bends the knees first, and the
+	# word of it leaves with the Move that begins it.
+	if _walker.airborne():
+		_cancel_jump_windup()
+	elif _jump_windup < 0.0 and jumping and not _jump_pending:
+		_jump_windup = _race_anim.wind_up() if _race_anim else 0.0
+		if _jump_windup <= 0.0:
+			_leave_ground(delta)
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if _jump_windup <= 0.0 or wish != Vector3.ZERO:
+			_leave_ground(delta)
+
+	if not is_look_active and (is_camera_active or wish != Vector3.ZERO):
+		var recenter := 1.0 - exp(-CAM_YAW_RECENTER_RATE * delta)
+		_cam_yaw = lerp_angle(_cam_yaw, 0.0, recenter)
+		_apply_camera_pivot()
+
+	if Net.is_app_ready() and _move_due(delta):
+		# Which way across the deck, and how much of a run; and the facing,
+		# on the deck too.
+		var facing := wrapf(rotation.y - ship.rotation.y, -PI, PI)
+		_move_dir = wish.rotated(Vector3.UP, facing) * (CROUCH_SPEED / SPEED if is_crouching else 1.0)
+		var seq := Net.send_movement(_move_dir, _jump_pending, facing, is_crouching, Net.FRAME_DECK)
+		if seq >= 0:
+			var run := SPEED * BuffManager.get_speed_mult() * Encumbrance.get_speed_mult()
+			_walker.take(seq, _move_dir, run, _jump_pending, _ticks_due - 1)
+		_jump_pending = false
+	_walker.settle(delta)
+	# Down again after a jump (the animator ignores this on any other frame).
+	if _race_anim and not _walker.airborne() and not _jump_pending:
+		_race_anim.landed()
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies

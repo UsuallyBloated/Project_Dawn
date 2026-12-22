@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_name = "Airship Bell"
+description = "A ship's bell of dark bronze with a cord to ring it by. Right-click to call down an airship: a deck for twelve to walk about on, a cabin, and a wheel at the stern. Bring it in low and others may come aboard by either gangway (right-click it, or /board). Not in a fight. Right-click a seat or the wheel to take it, and a gangway to step ashore; right-click the bell again to send the ship away."
+type = 10
+rarity = 3
+stack_size = 1
+is_mount = true
+mount_name = "Airship"
+vehicle_kind = "airship"
+vendor_price = 12000
+weight = 1.0

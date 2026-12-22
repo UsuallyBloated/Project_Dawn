@@ -67,10 +67,10 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC }
 @export var mount_speed_mult: float = 1.6   # speed multiplier while mounted
 @export var mount_name: String = ""         # display label, e.g. "Brown Steed"
 # Vehicles (docs/design/vehicles.md): the kind of vehicle this item is the
-# deed of ("griffon", "ornithopter", "gyrocopter"; "" for every other item), a
-# row of data/vehicle_definitions.gd. Used, the deed summons its vehicle under
-# its holder or puts it away; it is never consumed. In the server's
-# items.toml (tools/check_item_lockstep.gd).
+# deed of, the id of a row of data/vehicle_definitions.gd ("" for every other
+# item). Used, the deed summons its vehicle under its holder or puts it away;
+# it is never consumed. In the server's items.toml
+# (tools/check_item_lockstep.gd).
 @export var vehicle_kind: String = ""
 
 # On-hit proc effect (WEAPON type only). proc_chance 0 = disabled.

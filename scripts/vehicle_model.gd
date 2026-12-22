@@ -20,8 +20,17 @@ extends Node3D
 #                  the bow, benches for six, a tiller and a lantern at the
 #                  stern, two oars that pull while it is under way. Its base
 #                  rides the kind's draft under the water.
+#   "airship"      a ship under a gas bag, with a deck to walk about on
+#                  (scripts/airship_model.gd).
 
-const KINDS: Array[String] = ["ornithopter", "griffon", "gyrocopter", "rowboat"]
+const KINDS: Array[String] = ["ornithopter", "griffon", "gyrocopter", "rowboat", "airship"]
+# How somebody in a seat is drawn where it is not simply sitting: astride a
+# griffon ("riding", for a race whose model can), on their feet at a ship's
+# wheel ("standing").
+const SEAT_POSES := {
+	"griffon": {0: "riding"},
+	"airship": {0: "standing"},
+}
 
 # How fast the wings beat (beats a second) and how far (radians each way), and
 # how fast the propeller and the rotors turn (radians a second).
@@ -31,6 +40,8 @@ const ORNITHOPTER_BEAT_SWING := 0.35
 const GRIFFON_BEAT_SWING := 0.6
 const PROPELLER_SPIN := 30.0
 const ROTOR_SPIN := 14.0
+# The top of the griffon's saddle, over its rider's soles.
+const GRIFFON_SADDLE := -0.06
 const TAIL_ROTOR_SPIN := 40.0
 # The rowboat's oars: strokes a second flat out, how far the blades sweep
 # fore and aft of the oarlock (radians), how fast they take up the stroke and
@@ -63,7 +74,7 @@ const LANTERN_GLOW := Color(1.0, 0.80, 0.42)
 var kind := ""
 # How fast the vehicle is going across the ground, as a share of its kind's
 # speed (0 at rest, 1 flat out). Whoever draws the vehicle sets it each frame
-# (scripts/remote_vehicle.gd); only the boat reads it.
+# (scripts/remote_vehicle.gd); the boat's oars and the airship's screws read it.
 var way := 0.0
 var _oars: Array[Node3D] = []
 var _oar_sides: Array[float] = []
@@ -80,12 +91,23 @@ var _wing_sides: Array[float] = []
 var _propeller: Node3D = null
 var _rotor: Node3D = null
 var _tail_rotor: Node3D = null
+var _airship: AirshipModel = null
 var _beat_hz := 1.0
 var _beat_swing := 0.0
 var _t := 0.0
 # The node the parts hang from. The griffon and the ornithopter are modelled
 # round their rider's feet, so theirs is lifted to the seat's height.
 var _body: Node3D = null
+
+# How somebody in seat `seat` of the kind `kind_id` is drawn: a pose of the
+# pose relay's (PoseCapsule.POSES) or "riding".
+static func seat_pose(kind_id: String, seat: int) -> String:
+	return SEAT_POSES.get(kind_id, {}).get(seat, "sitting")
+
+# What a kind has over its deck that the camera stops at, besides the deck's
+# own walls (scripts/remote_vehicle.gd): [Shape3D, Transform3D] each.
+static func camera_shapes(kind_id: String) -> Array:
+	return AirshipModel.camera_shapes() if kind_id == "airship" else []
 
 # A model of the vehicle kind `new_kind`; an unknown kind draws the
 # ornithopter, so a newer server's vehicle still shows something.
@@ -107,6 +129,9 @@ func _ready() -> void:
 			_build_gyrocopter()
 		"rowboat":
 			_build_rowboat()
+		"airship":
+			_airship = AirshipModel.new()
+			_body.add_child(_airship)
 		_:
 			_body.position.y = _helm_height("ornithopter")
 			_build_ornithopter()
@@ -124,6 +149,8 @@ func _process(delta: float) -> void:
 		_tail_rotor.rotation.x += TAIL_ROTOR_SPIN * delta
 	if not _oars.is_empty():
 		_row(delta)
+	if _airship != null:
+		_airship.way = way
 
 # The oars: at rest they lie level over the water; under way the blades go
 # forward in the air and come back through the water, faster the faster the
@@ -210,6 +237,10 @@ func _build_griffon() -> void:
 	_part(_sphere(0.28), FEATHER_WHITE, Vector3(0.0, 0.18, -1.15))
 	var beak := _part(_cylinder(0.0, 0.1, 0.32), BEAK, Vector3(0.0, 0.12, -1.47))
 	beak.rotation.x = -PI / 2.0 - 0.3
+	# The saddle on its back: its top is where a riding body's is (the Gnome's
+	# notes, `ride_seat`: a hand under the soles).
+	_part(_box(Vector3(0.42, 0.14, 0.55)), WOOD, Vector3(0.0, GRIFFON_SADDLE - 0.07, 0.02))
+	_part(_box(Vector3(0.36, 0.12, 0.08)), DARK_WOOD, Vector3(0.0, GRIFFON_SADDLE + 0.04, 0.3))
 	# Four legs hanging under it, and a tail.
 	for x in [-0.28, 0.28]:
 		for z in [-0.35, 0.75]:

@@ -5,9 +5,9 @@ extends SceneTree
 # them:
 #
 #   - each kind's model has its parts, no collider and something that moves;
-#     the rowboat's lies inside its hull, between the hull's base and its
-#     top, and its oars pull only while it is under way, back through the
-#     water and forward through the air;
+#     the rowboat's and the airship's lie inside their hulls, between the
+#     hull's base and its top, and the rowboat's oars pull only while it is
+#     under way, back through the water and forward through the air;
 #   - a vehicle_spawn draws a vehicle, with a click box nothing else reads;
 #   - nothing boards a vehicle but the server's word (player_aboard), and
 #     what the client can see for itself is refused before it is sent (out of
@@ -72,6 +72,14 @@ func _colliders_under(n: Node) -> int:
 		count += _colliders_under(c)
 	return count
 
+func _meshes_under(n: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_meshes_under(c))
+	return out
+
 func _on_request(what: String, vehicle: int, seat: int) -> void:
 	_requests.append([what, vehicle, seat])
 
@@ -124,13 +132,48 @@ func _run() -> void:
 			# A boat's oars pull while it is under way.
 			mover = m._oars[0]
 			m.way = 1.0
+		elif m._airship != null:
+			mover = m._airship._screws[0]
 		var r0: Vector3 = mover.rotation if mover != null else Vector3.ZERO
 		await _frames(10)
-		_check(m._body.get_child_count() > 6, "the %s model has its parts (%d)" % [kind, m._body.get_child_count()])
+		var parts := _meshes_under(m).size()
+		_check(parts > 6, "the %s model has its parts (%d)" % [kind, parts])
 		_check(_colliders_under(m) == 0, "the %s model has no collider" % kind)
-		_check(mover != null and not mover.rotation.is_equal_approx(r0), "the %s moves (its wings, its rotor or its oars)" % kind)
+		_check(mover != null and not mover.rotation.is_equal_approx(r0),
+			"the %s moves (its wings, its rotor, its oars or its screws)" % kind)
 		m.queue_free()
 	_check(VehicleModel.build("zeppelin").kind == "ornithopter", "an unknown kind draws the ornithopter")
+
+	# The airship's: every point of it inside its hull's circles, the bag and
+	# the bowsprit too, so nothing drawn goes through a wall the hull was held
+	# at; and as tall as the kind is taken to be.
+	var airship: Dictionary = VehicleDefinitions.kind("airship")
+	var ship_model := VehicleModel.build("airship")
+	root.add_child(ship_model)
+	await _frames(2)
+	var out := -INF
+	var out_at := Vector3.ZERO
+	var low_y := INF
+	var high_y := -INF
+	var points := 0
+	for mi: MeshInstance3D in _meshes_under(ship_model):
+		var place: Transform3D = ship_model.global_transform.affine_inverse() * mi.global_transform
+		for p: Vector3 in mi.mesh.get_faces():
+			var at := place * p
+			points += 1
+			low_y = minf(low_y, at.y)
+			high_y = maxf(high_y, at.y)
+			var gap := INF
+			for c in airship["hull"]:
+				gap = minf(gap, Vector2(at.x - float(c[0]), at.z - float(c[1])).length() - float(c[2]))
+			if gap > out:
+				out = gap
+				out_at = at
+	_check(points > 3000 and out <= 0.001, "the airship's model lies inside its hull (%d points, the furthest out %.2f m within, at %s)"
+		% [points, -out, out_at])
+	_check(low_y >= -0.001 and high_y <= float(airship["top"]) + 0.001 and high_y > float(airship["top"]) - 0.6,
+		"stands on its hull's base and under its top (%.2f to %.2f of %.2f)" % [low_y, high_y, float(airship["top"])])
+	ship_model.queue_free()
 
 	# The rowboat's model: inside its kind's hull, between the hull's base
 	# and its top (the oars reach out over the water, as oars do).

@@ -2,10 +2,11 @@ extends SceneTree
 # Compares the client's VehicleDefinitions (data/vehicle_definitions.gd) with
 # the server's data/vehicles.toml: every kind on both sides, in the same
 # order, and every number of each (speed, turn rate, top, boarding reach, park
-# time, each hull circle, each seat). The client draws a vehicle, seats the
-# bodies aboard it and predicts its driver's step from these numbers, so a
-# kind changed on one side alone shows riders beside their seats and pulls a
-# driven vehicle back every tick. Also holds every deed item
+# time, each hull circle, each seat, and all of its deck). The client draws a
+# vehicle, seats the bodies aboard it, predicts its driver's step and walks its
+# own body about the deck from these numbers, so a kind changed on one side
+# alone shows riders beside their seats and pulls a driven vehicle or a walking
+# body back every tick. Also holds every deed item
 # (data/loot/items/*.tres with a `vehicle_kind`) to a kind in the table.
 #
 # Exits 0 when they agree, 1 on any drift, 2 when the TOML cannot be read.
@@ -21,6 +22,10 @@ const NUMBER_KEYS := ["speed", "turn_rate", "top", "boarding_reach", "park_secs"
 # Written on a boat's row alone, on both sides or neither.
 const OPTIONAL_NUMBER_KEYS := ["draft"]
 const LIST_KEYS := ["hull", "seats"]
+# A kind people walk about on has a deck, on both sides or neither.
+const DECK := "deck"
+const DECK_NUMBER_KEYS := ["floor", "capacity"]
+const DECK_LIST_KEYS := ["outline", "gangways", "boxes", "posts"]
 
 
 func _initialize() -> void:
@@ -41,6 +46,7 @@ func _initialize() -> void:
 	var client: Array = VehicleDefinitions.ALL
 	if client.size() != server.size():
 		problems.append("the client has %d kinds, the server %d" % [client.size(), server.size()])
+	var decks := 0
 	for i in mini(client.size(), server.size()):
 		var c: Dictionary = client[i]
 		var s: Dictionary = server[i]
@@ -61,11 +67,16 @@ func _initialize() -> void:
 			var why := _lists_differ(c.get(key), s.get(key))
 			if why != "":
 				problems.append("%s: %s %s" % [id, key, why])
+		if c.has(DECK) != s.has(DECK):
+			problems.append("%s: has a deck on one side alone" % id)
+		elif c.has(DECK):
+			decks += 1
+			_compare_decks(id, c[DECK], s[DECK], problems)
 		for key in c:
-			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS):
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS or key == DECK):
 				problems.append("%s: the client row has a key the check does not know, %s" % [id, key])
 		for key in s:
-			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS):
+			if not (key in TEXT_KEYS or key in NUMBER_KEYS or key in OPTIONAL_NUMBER_KEYS or key in LIST_KEYS or key == DECK):
 				problems.append("%s: the server row has a key the check does not know, %s" % [id, key])
 
 	# Every deed names a kind this build can draw, and every kind has a deed.
@@ -92,7 +103,7 @@ func _initialize() -> void:
 			if not deed_kinds.has(String(k["id"])):
 				problems.append("no deed item summons the %s" % k["id"])
 
-	print("Vehicle lockstep: client %d kinds, server %d, %d deeds (%s)" % [client.size(), server.size(), deed_kinds.size(), toml_path])
+	print("Vehicle lockstep: client %d kinds, server %d, %d with a deck, %d deeds (%s)" % [client.size(), server.size(), decks, deed_kinds.size(), toml_path])
 	for p in problems:
 		print("  " + p)
 	if problems.is_empty():
@@ -100,7 +111,21 @@ func _initialize() -> void:
 	quit(1 if not problems.is_empty() else 0)
 
 
-# "" when two lists of number triples agree, else what differs.
+func _compare_decks(id: String, c: Dictionary, s: Dictionary, problems: Array[String]) -> void:
+	for key in DECK_NUMBER_KEYS:
+		if not c.has(key) or not s.has(key) or absf(float(c[key]) - float(s[key])) > TOLERANCE:
+			problems.append("%s: its deck's %s is %s here, %s on the server" % [id, key, c.get(key), s.get(key)])
+	for key in DECK_LIST_KEYS:
+		var why := _lists_differ(c.get(key, []), s.get(key, []))
+		if why != "":
+			problems.append("%s: its deck's %s %s" % [id, key, why])
+	for row in [c, s]:
+		for key in row:
+			if not (key in DECK_NUMBER_KEYS or key in DECK_LIST_KEYS):
+				problems.append("%s: its deck has a key the check does not know, %s" % [id, key])
+
+
+# "" when two lists of number lists agree, else what differs.
 func _lists_differ(a: Variant, b: Variant) -> String:
 	if not (a is Array and b is Array):
 		return "is missing on one side"
@@ -120,8 +145,9 @@ func _lists_differ(a: Variant, b: Variant) -> String:
 
 
 # Just enough TOML for vehicles.toml: the `key = value` lines of each
-# `[[vehicle]]` block, a value being a quoted string, a number, or an inline
-# array of number arrays (which is JSON as it stands). Rows in file order.
+# `[[vehicle]]` block and of the `[vehicle.deck]` under it, a value being a
+# quoted string, a number, or an array of number arrays, which may run over
+# several lines with a comment on each. Rows in file order.
 func _parse_vehicles_toml(path: String, problems: Array[String]) -> Array:
 	var out: Array = []
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -129,18 +155,20 @@ func _parse_vehicles_toml(path: String, problems: Array[String]) -> Array:
 		problems.append("cannot open the file (error %d)" % FileAccess.get_open_error())
 		return out
 	var row: Dictionary = {}
-	var in_vehicle := false
 	while not f.eof_reached():
-		var line := f.get_line().strip_edges()
-		if line == "" or line.begins_with("#"):
+		var line := _bare(f.get_line())
+		if line == "":
 			continue
-		if line.begins_with("["):
-			if in_vehicle and not row.is_empty():
-				out.append(row)
-			in_vehicle = line == "[[vehicle]]"
+		if line == "[[vehicle]]":
 			row = {}
+			out.append(row)
 			continue
-		if not in_vehicle:
+		if line == "[vehicle.deck]" and not out.is_empty():
+			row = {}
+			(out[-1] as Dictionary)[DECK] = row
+			continue
+		if line.begins_with("[") or out.is_empty():
+			problems.append("cannot read the line %s" % line)
 			continue
 		var eq := line.find("=")
 		if eq < 0:
@@ -150,7 +178,10 @@ func _parse_vehicles_toml(path: String, problems: Array[String]) -> Array:
 		if value.begins_with("\""):
 			row[key] = value.trim_prefix("\"").trim_suffix("\"")
 		elif value.begins_with("["):
-			var parsed: Variant = JSON.parse_string(value)
+			while value.count("[") > value.count("]") and not f.eof_reached():
+				value += _bare(f.get_line())
+			# (TOML allows a comma after the last entry; JSON does not.)
+			var parsed: Variant = JSON.parse_string(value.replace(",]", "]"))
 			if parsed == null:
 				problems.append("%s: cannot read %s" % [key, value])
 			else:
@@ -159,6 +190,10 @@ func _parse_vehicles_toml(path: String, problems: Array[String]) -> Array:
 			row[key] = value.to_float()
 		else:
 			problems.append("%s: cannot read %s" % [key, value])
-	if in_vehicle and not row.is_empty():
-		out.append(row)
 	return out
+
+
+# A line without its comment. (No text in the file holds a #.)
+func _bare(line: String) -> String:
+	var at := line.find("#")
+	return (line if at < 0 else line.left(at)).strip_edges()

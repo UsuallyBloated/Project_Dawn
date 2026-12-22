@@ -317,10 +317,11 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 
 
 # A solid drawn face by face (`outward_tri`, `outward_quad`) between these two:
-# every triangle between them is one solid, as a box's are.
-func solid_begin() -> void:
+# every triangle between them is one solid, as a box's are. `long` is the way
+# its longest side runs, which wood's grain follows.
+func solid_begin(long: Vector3 = Vector3.UP) -> void:
 	_begin_volume()
-	_lay_loose()
+	_lay_paint(Transform3D.IDENTITY, long)
 
 
 func solid_end(sight_scale: float = 1.0) -> void:

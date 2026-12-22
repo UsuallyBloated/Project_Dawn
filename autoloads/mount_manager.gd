@@ -3,7 +3,7 @@ extends Node
 # Mounts and vehicle deeds. Two kinds of item carry `is_mount`:
 #
 #   - A vehicle's deed (docs/design/vehicles.md): an item with a
-#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter", "rowboat"),
+#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter", "rowboat", "airship"),
 #     right-clicked in the inventory. It is used, not eaten: the server
 #     summons the vehicle where its owner stands and seats them at the helm
 #     (never in a fight, while falling or held; a flier never while

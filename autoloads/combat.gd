@@ -64,7 +64,7 @@ func is_player_aboard() -> bool:
 # Seated as /camp asks (the server's `seated_for_camp`): sitting on the
 # ground, or in a seat aboard a vehicle.
 func is_player_seated_for_camp() -> bool:
-	return is_player_seated() or is_player_aboard()
+	return is_player_seated() or (is_instance_valid(_player) and _player.is_in_seat())
 
 # Said the line during this flight or this ride already (the dead gate's
 # rule: once, not a line per press).
