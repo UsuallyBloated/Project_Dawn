@@ -5,7 +5,7 @@ extends SceneTree
 # and holds them to the rules they are built under:
 #
 #   GROUND     the terrain is the chunks its grid makes, one collider each.
-#   COLLIDES   nothing under Flora, Town or Landmarks is a physics body or a
+#   COLLIDES   nothing under Flora, Town, Landmarks or Assets is a physics body or a
 #              collision shape. What stops a body at a tree or a wall is the
 #              zone's obstacle data and the rule the server runs too
 #              (scripts/zone/zone_obstacles.gd, invariant L2); a physics shape
@@ -19,11 +19,14 @@ extends SceneTree
 #              variant grows somewhere.
 #   GRASS      a square of grass (zone_grass.gd) grows the same tufts every
 #              time, on the ground, off the roads and the town, no thicker
-#              than GRASS_PER_M2, thinner under the Greywood than on the plain.
+#              than GRASS_PER_M2, thinner under a dark wood than in a meadow.
 #   PICTURES   every picture the scenery is painted with is imported with its
 #              mipmaps: without them a wood is a shimmer of single leaves.
 #   PIECES     every set piece the layout names was built, and every crate, lamp
-#              or sign with a model of its own is drawn (piece_models.gd).
+#              or sign with a model of its own is drawn (piece_models.gd). Every
+#              ready-made asset of scenes/zone/valley.tscn stands inside the
+#              edge, is built and has something to stop a body, and every place
+#              on the map has one of them.
 #   BUDGET     lights, smoke columns, triangles and draw batches stay inside
 #              what a modest machine draws.
 #
@@ -34,36 +37,37 @@ extends SceneTree
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
-const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks"]
-# The Old Watch's pieces, the signs, the farms and the mill; Coldrun's parts
-# (one "Coldrun_<part>" each) are read from its manifest.
-const TOWN_PIECES := [
-	"OldWatch", "OldWatchYard", "Windows", "Farms", "Barn", "Mill", "MillSails",
-]
-const LANDMARK_PIECES := [
-	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
-	"Doors", "Overlook",
-]
-# Set pieces that are nothing but models: the Bonepile, the Shallow Graves, the
-# roads' milestones, the quay, the camps and dens. One model each stands for the rest.
-const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["bat_cave", "mound_heart", "burrow", "watch_tower", "tent_a", "greth_tent", "wagon_wreck", "stake_a", "lookout", "bone_mound_a", "lych_gate", "milestone_one"]}
-const FLORA_MIN := 15000
+const DRESSING_NODES := ["Flora", "Grass", "Town", "Landmarks", "Assets"]
+# Coldrun's parts (one "Coldrun_<part>" each) are read from its manifest.
+const LANDMARK_PIECES := ["Driftwood"]
+# Pieces that are nothing but models: the quay's clutter, the roads' milestones,
+# the beach's boats. One model each stands for the rest.
+const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["milestone_one", "boat_upturned_tar"]}
+const FLORA_MIN := 12000
 const FLORA_MAX := 70000
 # (28 since the town's walk-in buildings: a room under a roof needs a light of
 # its own; 40 since Coldrun, the harbour town, whose lamps, windows and fires
-# are 24 of them. A light is dropped past 190 m, so no view holds them all.)
-const MAX_LIGHTS := 40
+# are 24 of them; 60 since the camps' fires are painted ones, 2026-12-20. A
+# light is dropped past 190 m, so no view holds them all.)
+const MAX_LIGHTS := 60
 const MAX_SMOKE := 16
 # (320,000 since Coldrun's Blender parts, 220,000 of it, each dropped past its
 # own view range.)
 const MAX_SET_PIECE_TRIANGLES := 320000
-# (5,500 since the painted models: up to three levels of detail each, of which a
-# view draws a few hundred; tools/bench_zone.gd counts them.)
-const MAX_FLORA_BATCHES := 5500
+# The ready-made assets (the great rocks, the camps, the ruins), as they are
+# drawn from FROM_AFAR metres off, all of them at once: a view looks one way
+# and holds a third of it.
+const FROM_AFAR := 600.0
+const MAX_ASSET_TRIANGLES_AFAR := 900000
+# (Up to three levels of detail each, of which a view draws a few hundred:
+# tools/bench_zone.gd counts them. 8,000 since the valley, whose woods and stony
+# ground lie all over the zone, 2026-12-22: 1.4 to 2.3 ms a frame there.)
+const MAX_FLORA_BATCHES := 8000
 # A planted thing may sit this far under the ground (its sink) or over it.
 const GROUND_SLACK := 1.5
 
 var _fails := 0
+var _counted: Dictionary = {}
 
 
 func _check(ok: bool, what: String) -> void:
@@ -153,31 +157,15 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	var on_rim := 0
 	var on_road := 0
 	var off_ground := 0
-	# The rocks stood by hand (ZoneLayout.ROCKS, the only crags) are each sunk
-	# on purpose: its kind's sink for its size, and any sink of its own. Found
-	# by where they stand.
-	var crag_sink: float = ZoneFlora.KINDS["crag"]["sink"]
-	var rock_depth := {}
-	for rock in ZoneLayout.ROCKS:
-		var w := ZoneLayout.to_world_xz(rock["at"])
-		rock_depth[Vector2i(roundi(w.x * 10.0), roundi(w.y * 10.0))] = 			crag_sink * float(rock.get("scale", 1.0)) + float(rock.get("sink", 0.0))
-	# Coldrun's own garden trees (its manifest) are planted in the town on
-	# purpose.
-	var town_trees := {}
-	for tree in ZoneTown.manifest().get("trees", []):
-		town_trees[Vector2i(roundi(float(tree["pos"][0])), roundi(float(tree["pos"][2])))] = true
-	var kinds := flora.placed_kinds()
+	var town_trees := _town_trees()
 	for i in first.size():
 		var p := first[i]
 		var flat := ZoneLayout.to_map(p)
-		if (flat.length() < ZoneLayout.TOWN_CLEARING or ZoneLayout.in_coldrun(flat)) and not town_trees.has(Vector2i(roundi(p.x), roundi(p.z))):
+		if ZoneLayout.in_coldrun(flat) and not town_trees.has(Vector2i(roundi(p.x), roundi(p.z))):
 			in_town += 1
 		if not ZoneLayout.inside(flat):
 			on_rim += 1
-		var meant := terrain.height_at(p.x, p.z)
-		if kinds[i].begins_with("crag#"):
-			meant -= float(rock_depth.get(Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0)), INF))
-		if absf(p.y - meant) > GROUND_SLACK:
+		if absf(p.y - terrain.height_at(p.x, p.z)) > GROUND_SLACK:
 			off_ground += 1
 		# The roads are checked on every eighth thing: the test walks every
 		# road segment, and 40,000 of those is a minute.
@@ -189,12 +177,21 @@ func _check_scatter(world: Node, terrain: TerrainMesh) -> void:
 	_check(off_ground == 0, "SCATTER everything stands on the ground (%d do not)" % off_ground)
 
 
+# Coldrun's own garden trees (its manifest), planted in the town on purpose.
+func _town_trees() -> Dictionary:
+	var out := {}
+	for tree in ZoneTown.manifest().get("trees", []):
+		out[Vector2i(roundi(float(tree["pos"][0])), roundi(float(tree["pos"][2])))] = true
+	return out
+
+
 func _check_variants(world: Node) -> void:
 	var flora := world.get_node_or_null("Flora") as ZoneFlora
 	if flora == null:
 		return
 	var kinds := flora.placed_kinds()
 	var points := flora.planted()
+	var town_trees := _town_trees()
 	var unknown := 0
 	var seen: Dictionary = {}
 	var per_cell: Dictionary = {}
@@ -205,11 +202,14 @@ func _check_variants(world: Node) -> void:
 			unknown += 1
 			continue
 		seen[kinds[i]] = true
-		# A kind stood by hand (the crags) names each thing's variant itself, and a
-		# mixed one (the skeletons) draws all its variants in every cell;
+		# A kind stood by hand and Coldrun's garden trees name each thing's variant
+		# themselves, and a mixed one (the skeletons) draws all its variants in
+		# every cell;
 		# the cap is on what the scatter may draw per cell, and the batch
 		# budget below still counts every batch.
 		if ZoneFlora.KINDS[kind].get("stood", false) or ZoneFlora.KINDS[kind].get("mixed", false):
+			continue
+		if town_trees.has(Vector2i(roundi(points[i].x), roundi(points[i].z))):
 			continue
 		var cell := Vector2i(int(floor(points[i].x / ZoneFlora.CELL)), int(floor(points[i].z / ZoneFlora.CELL)))
 		var key := "%s %s" % [cell, kind]
@@ -248,7 +248,7 @@ func _check_pictures() -> void:
 	_check(pictures > 0 and bare.is_empty(), "PICTURES all %d have their mipmaps%s" % [pictures, "" if bare.is_empty() else "; not " + ", ".join(bare)])
 
 
-# Squares of grass on open plain, in the Greywood, and under every road's
+# Squares of grass in the open, in the dark woods, and under every road's
 # middle: grown twice and held to the rules.
 func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 	var grass := world.get_node_or_null("Grass") as ZoneGrass
@@ -256,8 +256,9 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 	if grass == null or flora == null:
 		_check(false, "GRASS world.tscn has a Grass node")
 		return
-	var plain := [Vector2(300, -300), Vector2(-700, 300), Vector2(900, -1000), Vector2(-400, -900)]
-	var wood := [Vector2(0, 1400), Vector2(-900, 1500), Vector2(900, 1300), Vector2(400, 1700)]
+	# Found on the design's own map of its grounds, four each, well apart.
+	var plain := _spots(["meadow", "plain"], 4)
+	var wood := _spots(["dark_wood"], 4)
 	var spots: Array = plain + wood
 	for curve in ZoneLayout.road_curves():
 		var pts: PackedVector2Array = curve["points"]
@@ -305,7 +306,7 @@ func _check_grass(world: Node, terrain: TerrainMesh) -> void:
 		plain_total += counts[i]
 		wood_total += counts[plain.size() + i]
 	_check(differ == 0, "GRASS a square grows the same tufts every time (%d differ)" % differ)
-	_check(plain_total > 0 and wood_total < plain_total, "GRASS the plain grows grass, the Greywood less (%d against %d tufts)" % [plain_total, wood_total])
+	_check(plain_total > 0 and wood_total < plain_total, "GRASS a meadow grows grass, a dark wood less (%d against %d tufts)" % [plain_total, wood_total])
 	_check(undrawn == 0, "GRASS every tuft a square planned is in one of its batches (%d squares fall short)" % undrawn)
 	_check(too_thick == 0, "GRASS no square holds more than %d tufts (%d do)" % [per_square, too_thick])
 	_check(off_ground == 0, "GRASS every tuft stands on the ground (%d do not)" % off_ground)
@@ -322,7 +323,7 @@ func _flora_points(flora: ZoneFlora) -> PackedVector3Array:
 
 
 func _check_pieces(world: Node) -> void:
-	for pair in [["Town", TOWN_PIECES], ["Landmarks", LANDMARK_PIECES]]:
+	for pair in [["Town", []], ["Landmarks", LANDMARK_PIECES]]:
 		var node := world.get_node_or_null(pair[0])
 		if node == null:
 			continue
@@ -344,13 +345,61 @@ func _check_pieces(world: Node) -> void:
 		var wanted := (node as ZoneDressing).models().size()
 		var drawn := 0
 		for n in node.get_children():
-			if n is MultiMeshInstance3D and n.name.begins_with("Pieces_"):
-				drawn += (n as MultiMeshInstance3D).multimesh.instance_count
+			if n is GeometryInstance3D and n.name.begins_with("Pieces_"):
+				drawn += (n as MultiMeshInstance3D).multimesh.instance_count if n is MultiMeshInstance3D else 1
 		_check(wanted > 0 and drawn == wanted, "PIECES %s draws all %d of its models (%d)" % [pair[0], wanted, drawn])
-	for site_name in ZoneLayout.SITES:
-		var at: Vector2 = ZoneLayout.SITES[site_name]
-		if not ZoneLayout.inside(at):
-			_check(false, "PIECES the site %s is inside the edge" % site_name)
+	_check_assets(world)
+
+
+func _check_assets(world: Node) -> void:
+	var assets := world.get_node_or_null("Assets")
+	if assets == null:
+		return
+	var standing := 0
+	var wrong: Array[String] = []
+	var points: Array[Vector2] = []
+	for n in assets.get_children():
+		var placed := n as PlacedAsset
+		if placed == null:
+			continue
+		standing += 1
+		points.append(placed.map_point())
+		if placed.built == null or placed.built.get_child_count() == 0:
+			wrong.append("%s is not built" % placed.name)
+		elif placed.built.volumes().is_empty() and placed.built.models().is_empty():
+			wrong.append("%s has nothing solid" % placed.name)
+		if not ZoneLayout.inside(placed.map_point()):
+			wrong.append("%s stands outside the edge" % placed.name)
+	_check(standing > 0 and wrong.is_empty(), "PIECES all %d ready-made assets are built, solid and inside the edge%s" % [standing, "" if wrong.is_empty() else "; %d are not: %s" % [wrong.size(), ", ".join(wrong.slice(0, 6))]])
+	var bare: Array[String] = []
+	for place in ZoneLayout.PLACES:
+		var found := false
+		for p in points:
+			if p.distance_to(place["at"]) <= float(place["radius"]):
+				found = true
+				break
+		if not found:
+			bare.append(place["name"])
+	_check(bare.is_empty(), "PIECES every place on the map has something standing at it%s" % ("" if bare.is_empty() else "; nothing at " + ", ".join(bare)))
+
+
+# Middles of ground of these kinds, 40 m of it every way, `wanted` of them, at least 250 m apart, found in the design's grid row by row.
+func _spots(of: Array, wanted: int) -> Array:
+	var out: Array = []
+	for j in range(6, 395, 3):
+		for i in range(6, 395, 3):
+			if out.size() == wanted:
+				return out
+			var p := Vector2(i * 10.0 - 2000.0, 2000.0 - j * 10.0)
+			var clear := ZoneLayout.inside(p) and not ZoneLayout.in_coldrun(p)
+			for q: Vector2 in out:
+				clear = clear and p.distance_to(q) > 250.0
+			for dy in [-40.0, 0.0, 40.0]:
+				for dx in [-40.0, 0.0, 40.0]:
+					clear = clear and ZoneGround.KINDS[ZoneGround.kind_at(p + Vector2(dx, dy))]["name"] in of
+			if clear:
+				out.append(p)
+	return out
 
 
 func _check_budget(world: Node) -> void:
@@ -358,11 +407,15 @@ func _check_budget(world: Node) -> void:
 	var smoke := 0
 	var triangles := 0
 	var batches := 0
+	var afar := 0
 	for dressing in DRESSING_NODES:
 		var node := world.get_node_or_null(dressing)
 		if node == null:
 			continue
 		for n in _descendants(node):
+			if dressing == "Assets" and n is GeometryInstance3D and not n is CPUParticles3D:
+				afar += _drawn_from(n as GeometryInstance3D, FROM_AFAR)
+				continue
 			if n is Light3D:
 				lights += 1
 			elif n is CPUParticles3D or n is GPUParticles3D:
@@ -374,7 +427,27 @@ func _check_budget(world: Node) -> void:
 	_check(lights <= MAX_LIGHTS, "BUDGET %d lights (at most %d)" % [lights, MAX_LIGHTS])
 	_check(smoke <= MAX_SMOKE, "BUDGET %d smoke columns (at most %d)" % [smoke, MAX_SMOKE])
 	_check(triangles <= MAX_SET_PIECE_TRIANGLES, "BUDGET %d triangles in the town and the set pieces (at most %d)" % [triangles, MAX_SET_PIECE_TRIANGLES])
+	_check(afar <= MAX_ASSET_TRIANGLES_AFAR, "BUDGET %d triangles in the ready-made assets from %d m (at most %d)" % [afar, FROM_AFAR, MAX_ASSET_TRIANGLES_AFAR])
 	_check(batches <= MAX_FLORA_BATCHES, "BUDGET %d flora batches (at most %d)" % [batches, MAX_FLORA_BATCHES])
+
+
+# The triangles a mesh is drawn with from `away` metres off: none past the end
+# of its range or before its beginning.
+func _drawn_from(n: GeometryInstance3D, away: float) -> int:
+	if away < n.visibility_range_begin or (n.visibility_range_end > 0.0 and away > n.visibility_range_end):
+		return 0
+	if n is MultiMeshInstance3D:
+		var many := (n as MultiMeshInstance3D).multimesh
+		return many.instance_count * _triangles(many.mesh)
+	return _triangles((n as MeshInstance3D).mesh) if n is MeshInstance3D else 0
+
+
+func _triangles(mesh: Mesh) -> int:
+	if mesh == null:
+		return 0
+	if not _counted.has(mesh):
+		_counted[mesh] = mesh.get_faces().size() / 3
+	return _counted[mesh]
 
 
 func _descendants(node: Node) -> Array[Node]:

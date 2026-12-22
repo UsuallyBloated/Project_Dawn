@@ -55,12 +55,12 @@ const ALL: Dictionary = {
 	"rat_infestation": {
 		"id": "rat_infestation",
 		"name": "Rat Infestation",
-		"description": "Rats have gotten into the provisioner's storage cellar and spoiled half the supplies. Clear them out before the problem spreads.",
-		"zone": "Coldrun",
+		"description": "Rats have gotten into the provisioner's storage cellar and spoiled half the supplies. Kill them where they breed, before the problem spreads.",
+		"zone": "The Riddle",
 		"level_req": 1,
 		"reward_tier": "trivial",
 		"objectives": [
-			{"text": "Kill plague rats at the Rat Warrens", "type": "kill", "target": "Plague Rat", "count_needed": 8}
+			{"text": "Kill plague rats at the Riddle", "type": "kill", "target": "Plague Rat", "count_needed": 8}
 		],
 		"item_rewards": [],
 		"giver_npc": "Brom",
@@ -70,8 +70,8 @@ const ALL: Dictionary = {
 	"gnoll_raiders": {
 		"id": "gnoll_raiders",
 		"name": "Drive Back the Raiders",
-		"description": "Gnoll war parties have been raiding supply routes east of the Old Watch. Brom needs someone to hit them hard enough to buy the caravans some breathing room.",
-		"zone": "Gnoll Flats",
+		"description": "Gnoll war parties have been raiding the Charter Road from the high ground above it. Brom needs someone to hit them hard enough to buy the caravans some breathing room.",
+		"zone": "Hide Rack",
 		"level_req": 3,
 		"reward_tier": "standard",
 		"objectives": [
@@ -96,7 +96,7 @@ const ALL: Dictionary = {
 		"id": "rotfang_hunt",
 		"name": "Hunt the Beast",
 		"description": "Rotfang the Feared has killed three hunters this month. The garrison will pay well for proof of its death. Bring back Rotfang's Fang.",
-		"zone": "Coldrun Wilds",
+		"zone": "Red Jaw",
 		"level_req": 5,
 		"reward_tier": "named",
 		"objectives": [
@@ -151,12 +151,12 @@ const ALL: Dictionary = {
 	"road_toll": {
 		"id": "road_toll",
 		"name": "Road Toll",
-		"description": "Bandits in the northwest hills have started taxing everything that moves. Brom wants the road toll collected back, in kind.",
+		"description": "Bandits at Tithe Bend have started taxing everything that moves on the Lantern Road. Brom wants the road toll collected back, in kind.",
 		"zone": "Coldrun Wilds",
 		"level_req": 5,
 		"reward_tier": "standard",
 		"objectives": [
-			{"text": "Kill bandits in the northwest hills", "type": "kill", "target": "Bandit", "count_needed": 6}
+			{"text": "Kill bandits at Tithe Bend", "type": "kill", "target": "Bandit", "count_needed": 6}
 		],
 		"item_rewards": [
 			{
@@ -176,12 +176,12 @@ const ALL: Dictionary = {
 	"silk_harvest": {
 		"id": "silk_harvest",
 		"name": "The Silk Harvest",
-		"description": "Giant spiders have webbed through the eastern trees, and their silk is worth more than the risk — to someone else. Brom pays for dead spiders.",
+		"description": "Giant spiders have webbed up the Spindle, a hollow in the eastern rocks, and their silk is worth more than the risk — to someone else. Brom pays for dead spiders.",
 		"zone": "Coldrun Wilds",
 		"level_req": 7,
 		"reward_tier": "hard",
 		"objectives": [
-			{"text": "Kill giant spiders in the eastern copse", "type": "kill", "target": "Spider", "count_needed": 10}
+			{"text": "Kill giant spiders at the Spindle", "type": "kill", "target": "Spider", "count_needed": 10}
 		],
 		"item_rewards": [
 			{
@@ -201,12 +201,12 @@ const ALL: Dictionary = {
 	"champions_crypt": {
 		"id": "champions_crypt",
 		"name": "Champion's Crypt",
-		"description": "Armoured dead patrol the broken crypt beyond the ridge — soldiers of some war nobody remembers. Aldric wants to know they can be put down.",
-		"zone": "The Broken Crypt",
+		"description": "Armoured dead patrol the Roll of Honour, above the Walk of Names — the last guard of a drowned people. Aldric wants to know they can be put down.",
+		"zone": "Roll of Honour",
 		"level_req": 9,
 		"reward_tier": "hard",
 		"objectives": [
-			{"text": "Destroy skeleton champions in the crypt", "type": "kill", "target": "Skeleton Champion", "count_needed": 6}
+			{"text": "Destroy skeleton champions at the Roll of Honour", "type": "kill", "target": "Skeleton Champion", "count_needed": 6}
 		],
 		"item_rewards": [
 			{
@@ -226,8 +226,8 @@ const ALL: Dictionary = {
 	"the_undying": {
 		"id": "the_undying",
 		"name": "The Undying",
-		"description": "The barrow in the western hills was dug to hold something that does not die. It is awake. Aldric will give you the garrison's best for ending it.",
-		"zone": "The Sunken Barrow",
+		"description": "The First Interment, a king's barrow in the north-east, was dug to hold something that does not die. It is awake. Aldric will give you the garrison's best for ending it.",
+		"zone": "First Interment",
 		"level_req": 12,
 		"reward_tier": "named",
 		"objectives": [

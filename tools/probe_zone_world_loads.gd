@@ -14,16 +14,16 @@ const WORLD_SCENE := "res://scenes/world.tscn"
 const STAND_TOLERANCE := 0.08
 # Where the body is dropped (map points, east and north), and what the place is.
 const DROPS := [
-	[Vector2(60, 60), "a chunk's middle, by the Old Watch"],
-	[Vector2(-400, 400), "the seam where four chunks meet"],
-	[Vector2(-400, 0), "a seam on the west road"],
-	[Vector2(1700, 0), "the Wraith Gate plateau"],
-	[Vector2(-1722, 70), "the western hills' crest, outside the Ossuary's dais"],
-	[Vector2(-1480, -60), "the Sunken Barrow's floor"],
-	[Vector2(0, 900), "the pass's floor"],
+	[Vector2(-560, -520), "a chunk's middle, by the Charter Road"],
+	[Vector2(-400, -400), "the seam where four chunks meet"],
+	[Vector2(0, -580), "a seam in the ground, at x 0"],
+	[Vector2(1100, 1050), "the House of Names' lower court"],
+	[Vector2(1100, 1212), "its upper court, before the gate"],
+	[Vector2(-1250, -330), "Drift Chapel's yard"],
+	[Vector2(380, 760), "the Walk of Names"],
 	# Clear of the camp's pieces: since 2026-12-11 a body dropped on one stands
 	# on its top, and this asks about the ground.
-	[Vector2(30, -1500), "the war camp's shelf"],
+	[Vector2(98, -1800), "the Wool Road's end"],
 ]
 
 var _fails: int = 0

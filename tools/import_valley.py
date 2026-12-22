@@ -45,6 +45,9 @@ VARIANTS = {"split_tor": "abcd", "lancet": "abc", "drift_block": "abcd", "keel":
 # Depths of our own in place of the design's: the bridge's deck a hand above the
 # road at both its ends (as drawn it stood a metre over it, a step nobody takes).
 SINKS = {"slate_span": -12.24}
+# Set down again where they belong: a drift block the design had put just past the
+# walkable edge (by its number in the list).
+MOVED = {211: [1868, -92]}
 # What stands outside the design: the wreck on the bay's beach (made to be laid
 # where the first one lay, 2026-12-15).
 KEPT_ASSETS = [{"asset": "beach_wreck", "at": [-1302, -729], "yaw": 20.0, "scale": 1.0}]
@@ -260,6 +263,7 @@ def write_assets(layout):
     out += ['[ext_resource type="PackedScene" path="res://assets/placeable/%s.tscn" id="%s"]' % (k, k) for k in kinds]
     out += ["", '[node name="Assets" type="Node3D"]', 'script = ExtResource("places")', ""]
     for asset, n, a in rows:
+        a = dict(a, at=MOVED.get(n, a["at"]))
         t, s = math.radians(a["yaw"]), a["scale"]
         c, d = math.cos(t) * s, math.sin(t) * s
         out.append('[node name="%s_%03d" parent="." instance=ExtResource("%s")]' % (asset, n, asset))

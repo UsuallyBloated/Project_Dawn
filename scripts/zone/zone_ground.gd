@@ -40,9 +40,9 @@ const KINDS := [
 	{"name": "bog", "paint": Color(0.24, 0.25, 0.16), "strength": 0.8, "surface": [Color(0.55, 0.45, 0), Color(0, 0, 0)], "grass": [0.6, 0.5],
 		"per_hectare": 9.0, "clumping": 0.5, "grows": {"dead_tree": 2.0, "bush": 3.0, "scrub": 2.0}},
 	{"name": "bone_ground", "paint": ZoneLayout.COLOR_BONE_DUST, "strength": 0.72, "surface": [Color(0.35, 0, 0), Color(0.65, 0, 0)], "grass": [0.2, 0.8],
-		"per_hectare": 17.0, "clumping": 0.3, "grows": {"bones": 4.0, "skeleton": 2.4, "dead_tree": 0.8, "boulder": 0.6}},
+		"per_hectare": 26.0, "clumping": 0.3, "grows": {"bones": 4.0, "skeleton": 4.4, "dead_tree": 0.8, "boulder": 0.6}},
 	{"name": "sick_ground", "paint": ZoneLayout.COLOR_SICK_GROUND, "strength": 0.88, "surface": [Color(0.3, 0.7, 0), Color(0, 0, 0)], "grass": [0.0, 0.0],
-		"per_hectare": 6.0, "clumping": 0.2, "grows": {"dead_tree": 2.0, "skeleton": 1.0}},
+		"per_hectare": 9.0, "clumping": 0.2, "grows": {"dead_tree": 2.0, "skeleton": 2.0}},
 	{"name": "trodden", "paint": ZoneLayout.COLOR_CAMP_DIRT, "strength": 0.72, "surface": [Color(1, 0, 0), Color(0, 0, 0)], "grass": [0.08, 0.3], "per_hectare": 0.0, "clumping": 0.0, "grows": {}},
 	{"name": "old_paving", "paint": ZoneLayout.COLOR_COBBLE, "strength": 0.6, "surface": [Color(0, 0, 0), Color(1, 0, 0)], "grass": [0.25, 0.3], "per_hectare": 0.0, "clumping": 0.0, "grows": {}},
 ]

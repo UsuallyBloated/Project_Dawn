@@ -23,8 +23,8 @@ extends SceneTree
 #             model exported without its material names comes out grey.
 #             The streets are the street shader (town_cobble.gdshader).
 #   NIGHT     Coldrun's windows and lamps are lit by night and dark by day,
-#             its fires burn through both, and the Old Watch's lanterns and
-#             windows follow the same clock.
+#             its fires burn through both, and the lanterns out in
+#             the zone follow the same clock.
 #
 # That a body can WALK from the arrival point to each of the town's people and
 # back, up and down the stairs between the terraces, is the server's test
@@ -283,19 +283,13 @@ func _check_night(world: Node) -> void:
 	if town == null:
 		_check(false, "NIGHT world.tscn has a Town node")
 		return
-	var windows := town.get_node_or_null("Windows") as MeshInstance3D
-	if windows == null:
-		_check(false, "NIGHT the Old Watch built its windows")
-		return
 	var glass := ZoneTown._material_for("glass") as StandardMaterial3D
 	town._apply_night(1.0)
 	var lit_night := _lit(town)
 	var glass_night := glass.emission_energy_multiplier
-	var window_night: float = (windows.material_override as ShaderMaterial).get_shader_parameter("energy")
 	town._apply_night(0.0)
 	var lit_day := _lit(town)
 	var glass_day := glass.emission_energy_multiplier
-	var window_day: float = (windows.material_override as ShaderMaterial).get_shader_parameter("energy")
 	_check(lit_night - lit_day >= 8, "NIGHT the lamps' lights are lit at night and out by day (%d lights at night, %d by day)" % [lit_night, lit_day])
 	_check(lit_day >= 3, "NIGHT the fires burn by day (%d lights)" % lit_day)
 	_check(glass_night > 1.0 and glass_day < 0.3, "NIGHT Coldrun's windows are lit at night (%.1f) and dark glass by day (%.1f)" % [glass_night, glass_day])
@@ -306,7 +300,6 @@ func _check_night(world: Node) -> void:
 			if mesh.surface_get_material(s) == glass:
 				panes += 1
 	_check(panes == 4, "NIGHT all four lamps' panes are that same glass (%d)" % panes)
-	_check(window_night > 1.0 and window_day < 0.3, "NIGHT the Old Watch's windows are lit at night (%.1f) and dark by day (%.1f)" % [window_night, window_day])
 
 
 func _lit(town: Node) -> int:

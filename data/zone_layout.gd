@@ -199,7 +199,7 @@ const BRIDGES := []
 const SCATTER := [
 	# (What each kind of ground grows is ZoneGround.KINDS.) Now and then a fallen
 	# traveller lies beside a road.
-	{"name": "the roadside dead", "per_km": 1.6, "offset": Vector2(1.0, 9.0),
+	{"name": "the roadside dead", "per_km": 3.0, "offset": Vector2(1.0, 9.0),
 		"kinds": {"skeleton": 1.0}},
 ]
 
@@ -483,7 +483,7 @@ static var _outlines: Array[PackedVector2Array] = []
 
 
 # A basin's edge as a closed polygon: its corners rounded (Chaikin's corner
-# cutting, its two ends kept, so the side along the ridge's foot stays straight).
+# cutting, its two ends kept, so a side along a straight foot stays straight).
 static func basin_outline(basin: Dictionary) -> PackedVector2Array:
 	return _cut_corners(PackedVector2Array(basin["points"]), BASIN_ROUNDING)
 

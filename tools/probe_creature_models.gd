@@ -12,9 +12,9 @@ extends SceneTree
 #   - a click on its head finds the creature, and a name with no model keeps
 #     the capsule.
 # Exits 1 on any miss. Run:
-#   godot --headless --path . -s tools/probe_creature_models.gd
+#   godot --headless --path . -s tools/probe_creature_models.gd [-- <server checkout>]
 
-const SERVER := "F:/Projects/server/crates/projectdawn-server/"
+const SERVER := "F:/Projects/server"
 const CAPSULES := ["Bandit Scout"]
 const STEP := 1.0 / 60.0
 # How far a model's lowest point may be from the ground (a share of its height).
@@ -42,10 +42,15 @@ func _run() -> void:
 	quit(1 if _fails else 0)
 
 
+func _server_root() -> String:
+	var args := OS.get_cmdline_user_args()
+	return ("%s/crates/projectdawn-server/" % (args[0].trim_suffix("/") if args.size() > 0 else SERVER))
+
+
 func _names_in(path: String, pattern: String) -> Array[String]:
 	var out: Array[String] = []
 	var re := RegEx.create_from_string(pattern)
-	for found in re.search_all(FileAccess.get_file_as_string(SERVER + path)):
+	for found in re.search_all(FileAccess.get_file_as_string(_server_root() + path)):
 		if not out.has(found.get_string(1)):
 			out.append(found.get_string(1))
 	return out

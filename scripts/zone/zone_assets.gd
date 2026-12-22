@@ -35,6 +35,7 @@ const CLEARINGS := {
 }
 # The light in a sheet (the portal, the barrow's door): [colour, energy, the
 # light it throws: energy, reach].
+const VEIL := preload("res://assets/materials/gate_veil.gdshader")
 const SHEETS := {"wraith_gate": [Color(0.45, 0.92, 1.0), 2.2, 5.0, 46.0], "sunken_barrow": [Color(0.62, 1.0, 0.38), 1.8, 3.2, 26.0]}
 
 # Told apart from another of the same asset (its dice).
@@ -141,7 +142,10 @@ func _set_of_parts(made: Dictionary) -> void:
 		for c: Array in corners:
 			at.append(ZoneLayout.to_world(frame * (Vector2(c[0], c[1]) * size), foot + float(c[2]) * size))
 		glow.sheet(at[0], at[1], at[2], at[3], look[0])
-		add_glow(glow, _asset + "Light", look[1])
+		var veil := ShaderMaterial.new()
+		veil.shader = VEIL
+		veil.set_shader_parameter("energy", look[1])
+		add_glow(glow, _asset + "Light", look[1]).material_override = veil
 		add_light(ZoneLayout.to_world(frame * middle, foot + float(corners[2][2]) * 0.45 * size), look[0], look[2], look[3] * size)
 	for l: Array in made["lights"]:
 		add_light(on_ground(Vector2(l[0], l[1]) * size, float(l[2]) * size), look[0], look[2], look[3] * size)

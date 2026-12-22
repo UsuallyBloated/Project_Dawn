@@ -33,8 +33,9 @@ const BUSY_SLICE_USEC := 5000
 const BUSY_FROM := 10
 # The throws made between two looks at the clock.
 const THROWS_A_LOOK := 24
-# A square draws at most this many different plants.
-const VARIANTS_PER_CELL := 10
+# A square draws at most this many different plants: all there are, where a wood's
+# edge, dry ground and flowers meet in one.
+const VARIANTS_PER_CELL := 12
 # What grows on each kind of ground: [the model, its variant, its share of the
 # throws]. Grass 1 to 3 is meadow grass, 4 goes to seed, 5 clover, 6 daisies,
 # 7 buttercups and cornflowers, 8 straw, 9 sedge.

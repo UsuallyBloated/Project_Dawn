@@ -25,6 +25,12 @@ const SIGHT_MIN_WIDTH := 0.3
 const SIGHT_MIN_HEIGHT := 0.3
 # An outline smaller than this (square metres) is no solid at all.
 const MIN_AREA := 0.0004
+# Two outlines that cross by less than this only touch (square metres).
+const CROSSING_AREA := 0.04
+# A solid wider than this (metres) is judged by the ground all round it, at
+# points this far apart.
+const WIDE := 0.8
+const WIDE_STEP := 1.0
 # Everything is rounded to a millimetre before it is written.
 const SNAP := 0.001
 # A bush or a rock ("merge", see flora_groups) is at most two prisms: its foot
@@ -142,18 +148,13 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	var hull := convex_hull(flat)
 	if hull.size() < 3 or area(hull) < MIN_AREA:
 		return
-	var mid := Vector2.ZERO
-	for c in hull:
-		mid += c
-	mid /= hull.size()
-	var origin := terrain.global_position
-	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
+	var grounds := grounds_under(hull, terrain)
 	var flags := 0
 	if standable:
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
-	elif stands_in_way(base, top, floor_under(hull, base, top, ground, floors)):
+	elif is_wall(hull, base, top, grounds, floors):
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
-	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, ground) >= SIGHT_MIN_HEIGHT:
+	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, lowest(grounds)) >= SIGHT_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_SIGHT
 	if flags == 0:
 		return
@@ -232,20 +233,14 @@ static func standable_floors(world: Node) -> Floors:
 			if v.size() > 2 and v[2]:
 				floors.add(hull, snappedf(top, SNAP))
 			elif terrain != null and area(hull) >= MIN_AREA:
-				var mid := Vector2.ZERO
-				for c in hull:
-					mid += c
-				mid /= hull.size()
-				var origin := terrain.global_position
-				var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
-				pending.append([hull, base, top, ground])
+				pending.append([hull, base, top, grounds_under(hull, terrain)])
 	pending.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
 	var found := true
 	while found:
 		found = false
 		var left: Array = []
 		for s in pending:
-			if stands_in_way(s[1], s[2], floor_under(s[0], s[1], s[2], s[3], floors)):
+			if is_wall(s[0], s[1], s[2], s[3], floors):
 				floors.add(s[0], snappedf(s[2], SNAP))
 				found = true
 			else:
@@ -290,7 +285,7 @@ static func built_key(top: float, mid: Vector2) -> String:
 # The floor a solid with outline `hull`, underside `base` and top `top` rests
 # on: the highest floor that lies at least WALK_MIN_HEIGHT under its top and
 # meets it from above (the floor holds the solid's middle or one of its
-# corners, or the solid holds one of the floor's), or the ground at its middle
+# corners, the solid holds one of the floor's, or the two cross), or the ground at its middle
 # when that is higher or there is none. A spire set on a dais rests on the
 # dais, not on the hillside under it; a merlon rests on its wall, a crate on
 # the crate under it, a roof on the thin walls round its room, and an arch's
@@ -326,9 +321,57 @@ static func floor_under(hull: PackedVector2Array, base: float, top: float, groun
 				if span.has_point(c) and Geometry2D.is_point_in_polygon(c, hull):
 					under = true
 					break
+		# Two outlines that cross with no corner of either in the other (a
+		# leaning slab over its neighbour's shoulder).
+		if not under and box.intersection(span).get_area() > CROSSING_AREA:
+			for shared in Geometry2D.intersect_polygons(hull, outline):
+				if area(shared) > CROSSING_AREA:
+					under = true
+					break
 		if under:
 			best = f_top
 	return best
+
+
+# The ground's height under a solid: at its middle, and for one wider than WIDE
+# also all round its outline, since a great rock sunk in a hillside
+# is buried at its middle and a cliff on its downhill side.
+static func grounds_under(hull: PackedVector2Array, terrain: TerrainMesh) -> PackedFloat32Array:
+	var mid := Vector2.ZERO
+	var span := Rect2(hull[0], Vector2.ZERO)
+	for c in hull:
+		mid += c
+		span = span.expand(c)
+	mid /= hull.size()
+	var points := PackedVector2Array([mid])
+	if minf(span.size.x, span.size.y) > WIDE:
+		for i in hull.size():
+			var next := hull[(i + 1) % hull.size()]
+			var steps := ceili(hull[i].distance_to(next) / WIDE_STEP)
+			for s in steps:
+				points.append(hull[i].lerp(next, float(s) / steps))
+	var origin := terrain.global_position
+	var out := PackedFloat32Array()
+	for p in points:
+		out.append(origin.y + terrain.height_at(p.x - origin.x, p.y - origin.z))
+	return out
+
+
+static func lowest(heights: PackedFloat32Array) -> float:
+	var y := INF
+	for h in heights:
+		y = minf(y, h)
+	return y
+
+
+# Whether a solid stands in a body's way anywhere under it: `stands_in_way` from
+# the floor it rests on, at each of the grounds under it.
+static func is_wall(hull: PackedVector2Array, base: float, top: float, grounds: PackedFloat32Array, floors: Floors) -> bool:
+	var rests_on := floor_under(hull, base, top, -INF, floors)
+	for ground in grounds:
+		if stands_in_way(base, top, maxf(ground, rests_on)):
+			return true
+	return false
 
 
 # Whether a solid from `base` to `top` over the floor it rests on stands in a

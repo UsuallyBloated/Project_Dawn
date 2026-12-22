@@ -65,10 +65,9 @@ func _initialize() -> void:
 		for i in pts.size() - 1:
 			_line(img, pts[i], pts[i + 1], ROAD_COLOR, 1)
 	var lines := ["# %s: %d x %d px, north up, %.1f m a pixel; ground %.0f to %.0f m" % [out.get_file(), _px, _px, m, lowest, highest]]
-	var places := ZoneLayout.SITES.duplicate()
-	places["Coldrun"] = ZoneLayout.COLDRUN_ARRIVAL
-	places["the Old Watch"] = Vector2.ZERO
-	places["Wraith Gate arch"] = ZoneLayout.WRAITH_GATE_ARCH
+	var places := {"Coldrun": ZoneLayout.COLDRUN_ARRIVAL}
+	for place: Dictionary in ZoneLayout.PLACES:
+		places[place["name"]] = place["at"]
 	for water: Dictionary in ZoneLayout.WATERS:
 		places[water["name"]] = water["center"]
 	for place: String in places:
