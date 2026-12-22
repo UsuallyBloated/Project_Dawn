@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3 uid="uid://iklppu4mgln8"]
+[gd_scene load_steps=6 format=3 uid="uid://iklppu4mgln8"]
 
 [ext_resource type="Script" uid="uid://bu5np1ege144v" path="res://scripts/login.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/launcher_backdrop.tscn" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="3_header"]
+[ext_resource type="Script" path="res://scripts/ui_row_list.gd" id="4_list"]
+[ext_resource type="PackedScene" path="res://scenes/modal_prompt.tscn" id="5_prompt"]
 
 [node name="Login" type="Control"]
 layout_mode = 3
@@ -10,3 +14,236 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+
+[node name="Backdrop" parent="." instance=ExtResource("2_backdrop")]
+layout_mode = 1
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_right = -40.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Frame" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Control" parent="Panel/Frame"]
+layout_mode = 2
+script = ExtResource("3_header")
+closable = false
+
+[node name="Body" type="MarginContainer" parent="Panel/Frame"]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Frame/Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Views" type="VBoxContainer" parent="Panel/Frame/Body/VBox"]
+layout_mode = 2
+
+[node name="LoginView" type="VBoxContainer" parent="Panel/Frame/Body/VBox/Views"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ServerCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Server"
+
+[node name="Server" type="LineEdit" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+placeholder_text = "host:port"
+
+[node name="UsernameCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Username"
+
+[node name="Username" type="LineEdit" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+placeholder_text = "Enter your user name"
+
+[node name="PasswordCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Password"
+
+[node name="Password" type="LineEdit" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+secret = true
+
+[node name="Gap" type="Control" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/LoginView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LoginBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/LoginView/Buttons"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Log In"
+
+[node name="RegisterBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/LoginView/Buttons"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Register"
+
+[node name="SelectView" type="VBoxContainer" parent="Panel/Frame/Body/VBox/Views"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Welcome" type="Label" parent="Panel/Frame/Body/VBox/Views/SelectView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+
+[node name="List" type="ScrollContainer" parent="Panel/Frame/Body/VBox/Views/SelectView"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("4_list")
+
+[node name="Empty" type="Label" parent="Panel/Frame/Body/VBox/Views/SelectView"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DimLabel"
+text = "No characters yet. Create one to begin."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/SelectView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/SelectView/Buttons"]
+layout_mode = 2
+disabled = true
+text = "Play"
+
+[node name="CreateBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/SelectView/Buttons"]
+layout_mode = 2
+text = "Create"
+
+[node name="DeleteBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/SelectView/Buttons"]
+layout_mode = 2
+disabled = true
+text = "Delete"
+
+[node name="Gap" type="Control" parent="Panel/Frame/Body/VBox/Views/SelectView/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LogoutBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/SelectView/Buttons"]
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Log Out"
+
+[node name="CreateView" type="VBoxContainer" parent="Panel/Frame/Body/VBox/Views"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="NameCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Name"
+
+[node name="Name" type="LineEdit" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+placeholder_text = "2 to 24 letters; ' and ` are allowed"
+max_length = 24
+
+[node name="RaceCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Race"
+
+[node name="Race" type="OptionButton" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+
+[node name="RaceNote" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="ClassRow" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClassCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+text = "Class"
+
+[node name="ClassName" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Warrior"
+
+[node name="ClassGrid" type="GridContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 9
+
+[node name="ClassNote" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Gap" type="Control" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CreateBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/CreateView/Buttons"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Create"
+
+[node name="CancelBtn" type="Button" parent="Panel/Frame/Body/VBox/Views/CreateView/Buttons"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Cancel"
+
+[node name="Status" type="Label" parent="Panel/Frame/Body/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 2
+autowrap_mode = 3
+
+[node name="Prompt" parent="." instance=ExtResource("5_prompt")]
+layout_mode = 1

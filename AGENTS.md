@@ -58,6 +58,13 @@ Read it before any character work; it wins over this summary.
 
 ## Models
 
+- **More than three of a kind: build the tool first** (the owner, 2026-12-21: "EFFICIENCY!"). When a
+  job needs more than three of something (houses, tents, crates, spires, ruins), first write a
+  generator that makes one from a short description: a layout, a size, a few numbers and a seed.
+  Then make each one with it. Example: houses from a floor plan (rooms, doors, storeys, roof
+  pitch, material), never houses modelled one by one. Keep the generator and the list of what it
+  was asked to make (a `.toml` or `.json` of rows) beside the models, so the set can be rebuilt,
+  changed for all at once, or added to later. Say in your answer which generator made what.
 - **Budget:** 2,000 triangles for a character's bare body, counted as the game draws them.
   Build with four-sided faces where you can. For anything else, propose a number first; the
   scenery already in the game is the guide (a rock is about 55 triangles).

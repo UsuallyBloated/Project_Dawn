@@ -100,14 +100,26 @@ func _ready() -> void:
 	PlayerDeath.player_died.connect(_on_player_died)
 
 func set_target(node) -> void:
-	if current_target == node:
+	# A freed object compares equal to null, so a target that was freed is
+	# not "already no target": it still has to be cleared and everyone told.
+	var was_freed: bool = typeof(current_target) == TYPE_OBJECT and not is_instance_valid(current_target)
+	if current_target == node and not (node == null and was_freed):
 		return
-	if is_instance_valid(current_target) and current_target.has_method("set_targeted"):
-		current_target.set_targeted(false)
+	if is_instance_valid(current_target):
+		if current_target.has_method("set_targeted"):
+			current_target.set_targeted(false)
+		if current_target.tree_exiting.is_connected(_on_target_leaving):
+			current_target.tree_exiting.disconnect(_on_target_leaving)
 	current_target = node
 	if node != null and is_instance_valid(node):
 		if node.has_method("set_targeted"):
 			node.set_targeted(true)
+		# A target that leaves the world (a despawn, a body looted empty, a
+		# player gone out of view) is no longer the target. A despawn only
+		# frees the node, so nothing else said so, and the target frame kept
+		# its name and bars.
+		if not node.tree_exiting.is_connected(_on_target_leaving):
+			node.tree_exiting.connect(_on_target_leaving)
 		# Subscribe to death so the timer stops when the target dies
 		# even if the player keeps auto-attack engaged. RemotePlayer
 		# is included here so the targeting bookkeeping still fires;
@@ -135,6 +147,9 @@ func set_target(node) -> void:
 	# Tell the server, so the players who can see us draw our target in
 	# their target-of-target frame. 0 means no target.
 	Net.broadcast_set_target(target_server_id(current_target))
+
+func _on_target_leaving() -> void:
+	set_target(null)
 
 func _target_display_name(node) -> String:
 	if node == null:

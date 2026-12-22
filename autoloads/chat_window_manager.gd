@@ -4,17 +4,22 @@ extends CanvasLayer
 # CombatLog used to be — CombatLog is now a pure broker emitting
 # `line_added` and this manager fans output into N ChatWindow nodes.
 #
-# Layout (positions, sizes, names) persists through GameSettings.
-# Chunk 1 of the multi-window chat plan: framework + create/rename/delete.
-# Per-window filters and per-window display settings are deferred.
+# Layout (positions, sizes, names, filters, look) persists through
+# GameSettings. A window's right-click menu makes a new window, opens the
+# window's settings (one window for its name, what it shows and how it
+# looks: scripts/chat_settings_window.gd, which the HUD owns) or deletes it.
 
 signal active_window_changed(id: int)
+# The menu's "Settings..." was chosen on this window.
+signal settings_requested(window: ChatWindow)
+# A window was deleted (its settings, if open, go with it).
+signal window_deleted(id: int)
 
 const _ChatWindowScript := preload("res://scripts/chat_window.gd")
 
 const DEFAULT_POS  := Vector2(10, 540)
-const DEFAULT_SIZE := Vector2(300, 168)
-const MIN_SIZE     := Vector2(180, 100)
+const DEFAULT_SIZE := Vector2(460, 236)
+const MIN_SIZE     := Vector2(280, 176)
 
 # Cascade offset applied to each newly-created window so they don't all
 # stack at the same coordinates.
@@ -32,22 +37,8 @@ var _active_window_id: int = 0
 var _groups: Dictionary = {}
 var _next_group_seq: int = 1
 
-var _rename_dialog: AcceptDialog = null
-var _rename_line_edit: LineEdit = null
-var _rename_target_id: int = 0
 var _context_menu: PopupMenu = null
 var _context_target_id: int = 0
-var _filters_dialog: AcceptDialog = null
-var _filters_checkboxes: Dictionary = {}  # filter_key -> CheckBox
-var _filters_target_id: int = 0
-var _display_dialog: AcceptDialog = null
-var _display_bg_slider: HSlider = null
-var _display_bg_label: Label = null
-var _display_font_slider: HSlider = null
-var _display_font_label: Label = null
-var _display_size_spin: SpinBox = null
-var _display_channel_option: OptionButton = null
-var _display_target_id: int = 0
 
 func _ready() -> void:
 	# Match the legacy CombatLog behaviour: hidden until the local
@@ -55,9 +46,6 @@ func _ready() -> void:
 	# Otherwise the chat would render over the lobby / Enter World
 	# screen and catch pre-world signal noise.
 	visible = false
-	_build_rename_dialog()
-	_build_filters_dialog()
-	_build_display_dialog()
 	_build_context_menu()
 	_restore_or_seed_windows()
 	CombatLog.show_chat_input_requested.connect(_on_show_chat_input)
@@ -112,6 +100,7 @@ func _wire_window_signals(w: ChatWindow) -> void:
 	w.focus_requested.connect(_on_window_focus_requested)
 	w.text_submitted.connect(_on_window_text_submitted)
 	w.drag_ended.connect(_on_window_drag_ended)
+	w.resize_ended.connect(_on_window_resize_ended)
 	w.tab_activated.connect(_on_tab_activated)
 	w.tab_dragged_out.connect(_on_tab_dragged_out)
 
@@ -131,6 +120,7 @@ func delete_window(id: int) -> void:
 	if _active_window_id == id:
 		_set_active(_windows[0].window_id if not _windows.is_empty() else 0)
 	_save_layout()
+	window_deleted.emit(id)
 
 func rename_window(id: int, new_name: String) -> void:
 	var w: ChatWindow = _windows_by_id.get(id, null)
@@ -298,6 +288,11 @@ func _on_window_drag_ended(source_id: int, drop_pos: Vector2) -> void:
 		# Plain reposition — persist so the new position survives quit.
 		_save_layout()
 
+# A window was sized by an edge or its grip: saved at once, as a new place
+# is, so the size survives a quit that is not clean (the window's X).
+func _on_window_resize_ended(_id: int) -> void:
+	_save_layout()
+
 func _on_tab_activated(target_id: int) -> void:
 	var target_w: ChatWindow = _windows_by_id.get(target_id, null)
 	if target_w == null:
@@ -316,16 +311,14 @@ func _on_tab_dragged_out(member_id: int, drop_pos: Vector2) -> void:
 
 # ── Right-click context menu ─────────────────────────────────────────────────
 
-const _MENU_ID_NEW     := 1
-const _MENU_ID_RENAME  := 2
-const _MENU_ID_FILTERS := 3
-const _MENU_ID_DISPLAY := 4
-const _MENU_ID_DELETE  := 5
+const _MENU_ID_NEW      := 1
+const _MENU_ID_SETTINGS := 2
+const _MENU_ID_DELETE   := 5
 
-# Filter dialog layout. Each entry is [group_label, rows] where rows is
-# an array of [filter_key, display_label]. filter_key matches one of
-# ChatWindow.FILTER_KEYS.
-const _FILTER_GROUPS := [
+# The kinds of line a window can show, as the settings window lays them out:
+# [column name, rows], each row [filter key, its words]. A filter key is one
+# of ChatWindow.FILTER_KEYS.
+const FILTER_GROUPS := [
 	["Combat", [
 		["damage_out",     "Damage Dealt"],
 		["damage_in",      "Damage Taken"],
@@ -352,11 +345,9 @@ const _FILTER_GROUPS := [
 
 func _build_context_menu() -> void:
 	_context_menu = PopupMenu.new()
-	_context_menu.add_item("New Window", _MENU_ID_NEW)
-	_context_menu.add_item("Rename...",  _MENU_ID_RENAME)
-	_context_menu.add_item("Filters...", _MENU_ID_FILTERS)
-	_context_menu.add_item("Display...", _MENU_ID_DISPLAY)
-	_context_menu.add_item("Delete",     _MENU_ID_DELETE)
+	_context_menu.add_item("New Window",  _MENU_ID_NEW)
+	_context_menu.add_item("Settings...", _MENU_ID_SETTINGS)
+	_context_menu.add_item("Delete",      _MENU_ID_DELETE)
 	_context_menu.id_pressed.connect(_on_context_menu_selected)
 	add_child(_context_menu)
 
@@ -372,210 +363,31 @@ func _on_context_menu_selected(menu_id: int) -> void:
 	match menu_id:
 		_MENU_ID_NEW:
 			new_window()
-		_MENU_ID_RENAME:
-			_open_rename_dialog(_context_target_id)
-		_MENU_ID_FILTERS:
-			_open_filters_dialog(_context_target_id)
-		_MENU_ID_DISPLAY:
-			_open_display_dialog(_context_target_id)
+		_MENU_ID_SETTINGS:
+			var w: ChatWindow = _windows_by_id.get(_context_target_id, null)
+			if w != null:
+				settings_requested.emit(w)
 		_MENU_ID_DELETE:
 			delete_window(_context_target_id)
 
-# ── Rename dialog ────────────────────────────────────────────────────────────
-
-func _build_rename_dialog() -> void:
-	_rename_dialog = AcceptDialog.new()
-	_rename_dialog.title = "Rename Chat Window"
-	_rename_dialog.dialog_hide_on_ok = true
-	_rename_dialog.min_size = Vector2i(280, 100)
-	_rename_line_edit = LineEdit.new()
-	_rename_line_edit.placeholder_text = "Window name"
-	_rename_line_edit.custom_minimum_size = Vector2(240, 0)
-	_rename_dialog.add_child(_rename_line_edit)
-	_rename_dialog.register_text_enter(_rename_line_edit)
-	_rename_dialog.confirmed.connect(_on_rename_confirmed)
-	add_child(_rename_dialog)
-
-func _open_rename_dialog(id: int) -> void:
+# What the settings window hands back on Apply: the window's name, the kinds
+# of line it shows and how it looks ("name", "filters", "bg_alpha",
+# "font_alpha", "font_size", "default_channel"). The chat window itself
+# bounds every number, so nothing here trusts the caller's.
+func apply_settings(id: int, settings: Dictionary) -> void:
 	var w: ChatWindow = _windows_by_id.get(id, null)
 	if w == null:
 		return
-	_rename_target_id = id
-	_rename_line_edit.text = w.window_name
-	_rename_dialog.popup_centered()
-	_rename_line_edit.grab_focus()
-	_rename_line_edit.select_all()
-
-func _on_rename_confirmed() -> void:
-	var new_name := _rename_line_edit.text.strip_edges()
-	if new_name.is_empty():
-		return
-	rename_window(_rename_target_id, new_name)
-
-# ── Filters dialog ───────────────────────────────────────────────────────────
-
-func _build_filters_dialog() -> void:
-	_filters_dialog = AcceptDialog.new()
-	_filters_dialog.title = "Chat Window Filters"
-	_filters_dialog.dialog_hide_on_ok = true
-	_filters_dialog.min_size = Vector2i(280, 400)
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	_filters_dialog.add_child(vbox)
-
-	var toggle_row := HBoxContainer.new()
-	toggle_row.add_theme_constant_override("separation", 8)
-	var enable_btn := Button.new()
-	enable_btn.text = "Enable All"
-	enable_btn.pressed.connect(_on_filters_enable_all)
-	toggle_row.add_child(enable_btn)
-	var disable_btn := Button.new()
-	disable_btn.text = "Disable All"
-	disable_btn.pressed.connect(_on_filters_disable_all)
-	toggle_row.add_child(disable_btn)
-	vbox.add_child(toggle_row)
-
-	for group_any in _FILTER_GROUPS:
-		var group: Array = group_any
-		var header := Label.new()
-		header.text = String(group[0])
-		header.add_theme_font_size_override("font_size", 13)
-		header.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
-		vbox.add_child(header)
-		var rows: Array = group[1]
-		for row_any in rows:
-			var row: Array = row_any
-			var key := String(row[0])
-			var cb := CheckBox.new()
-			cb.text = String(row[1])
-			vbox.add_child(cb)
-			_filters_checkboxes[key] = cb
-	_filters_dialog.confirmed.connect(_on_filters_confirmed)
-	add_child(_filters_dialog)
-
-func _open_filters_dialog(id: int) -> void:
-	var w: ChatWindow = _windows_by_id.get(id, null)
-	if w == null:
-		return
-	_filters_target_id = id
-	for key in _filters_checkboxes:
-		var cb: CheckBox = _filters_checkboxes[key]
-		cb.button_pressed = bool(w.filters.get(key, true))
-	_filters_dialog.popup_centered()
-
-func _on_filters_confirmed() -> void:
-	var w: ChatWindow = _windows_by_id.get(_filters_target_id, null)
-	if w == null:
-		return
-	var new_filters: Dictionary = {}
-	for key in _filters_checkboxes:
-		var cb: CheckBox = _filters_checkboxes[key]
-		new_filters[key] = cb.button_pressed
-	w.set_filters(new_filters)
+	var new_name := String(settings.get("name", w.window_name)).strip_edges()
+	if new_name != "" and new_name != w.window_name:
+		rename_window(id, new_name)
+	if settings.has("filters"):
+		w.set_filters(settings["filters"])
+	w.set_display_settings(settings)
 	_save_layout()
 
-func _on_filters_enable_all() -> void:
-	for cb in _filters_checkboxes.values():
-		cb.button_pressed = true
-
-func _on_filters_disable_all() -> void:
-	for cb in _filters_checkboxes.values():
-		cb.button_pressed = false
-
-# ── Display dialog ───────────────────────────────────────────────────────────
-
-func _build_display_dialog() -> void:
-	_display_dialog = AcceptDialog.new()
-	_display_dialog.title = "Chat Window Display"
-	_display_dialog.dialog_hide_on_ok = true
-	_display_dialog.min_size = Vector2i(320, 220)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
-	_display_dialog.add_child(grid)
-
-	_display_bg_slider = _build_slider_row(grid, "Window Opacity:", 0, 100)
-	_display_bg_label = _attach_value_label(_display_bg_slider)
-	_display_font_slider = _build_slider_row(grid, "Font Opacity:",
-			ChatWindow.FONT_ALPHA_MIN, 100)
-	_display_font_label = _attach_value_label(_display_font_slider)
-
-	grid.add_child(_build_label("Font Size:"))
-	_display_size_spin = SpinBox.new()
-	_display_size_spin.min_value = ChatWindow.FONT_SIZE_MIN
-	_display_size_spin.max_value = ChatWindow.FONT_SIZE_MAX
-	_display_size_spin.step = 1
-	grid.add_child(_display_size_spin)
-
-	grid.add_child(_build_label("Default Channel:"))
-	_display_channel_option = OptionButton.new()
-	for key in ChatWindow.CHANNEL_KEYS:
-		_display_channel_option.add_item(
-				String(ChatWindow.CHANNEL_LABELS.get(key, key)))
-	grid.add_child(_display_channel_option)
-
-	_display_dialog.confirmed.connect(_on_display_confirmed)
-	add_child(_display_dialog)
-
-func _build_label(text: String) -> Label:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
-	return lbl
-
-func _build_slider_row(grid: GridContainer, label_text: String,
-		min_v: int, max_v: int) -> HSlider:
-	grid.add_child(_build_label(label_text))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var slider := HSlider.new()
-	slider.min_value = min_v
-	slider.max_value = max_v
-	slider.step = 1
-	slider.custom_minimum_size = Vector2(160, 0)
-	row.add_child(slider)
-	grid.add_child(row)
-	return slider
-
-func _attach_value_label(slider: HSlider) -> Label:
-	var lbl := Label.new()
-	lbl.custom_minimum_size = Vector2(32, 0)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	slider.get_parent().add_child(lbl)
-	slider.value_changed.connect(func(v: float) -> void:
-		lbl.text = "%d" % int(v))
-	return lbl
-
-func _open_display_dialog(id: int) -> void:
-	var w: ChatWindow = _windows_by_id.get(id, null)
-	if w == null:
-		return
-	_display_target_id = id
-	_display_bg_slider.value = w.bg_alpha
-	_display_bg_label.text = "%d" % w.bg_alpha
-	_display_font_slider.value = w.font_alpha
-	_display_font_label.text = "%d" % w.font_alpha
-	_display_size_spin.value = w.font_size
-	var ch_idx := ChatWindow.CHANNEL_KEYS.find(w.default_channel)
-	_display_channel_option.selected = ch_idx if ch_idx >= 0 else 0
-	_display_dialog.popup_centered()
-
-func _on_display_confirmed() -> void:
-	var w: ChatWindow = _windows_by_id.get(_display_target_id, null)
-	if w == null:
-		return
-	var selected_idx := _display_channel_option.selected
-	var channel := ""
-	if selected_idx >= 0 and selected_idx < ChatWindow.CHANNEL_KEYS.size():
-		channel = ChatWindow.CHANNEL_KEYS[selected_idx]
-	w.set_display_settings({
-		"bg_alpha":        int(_display_bg_slider.value),
-		"font_alpha":      int(_display_font_slider.value),
-		"font_size":       int(_display_size_spin.value),
-		"default_channel": channel,
-	})
-	_save_layout()
+func window_count() -> int:
+	return _windows.size()
 
 # ── Chat input routing ───────────────────────────────────────────────────────
 #
@@ -604,6 +416,23 @@ func _on_window_text_submitted(_id: int, text: String) -> void:
 
 # ── Persistence ──────────────────────────────────────────────────────────────
 
+# A saved window's layout as this frame takes it. Every size is held to the
+# minimum; and a window saved for the thin frame of before Rime Iron (no
+# "frame" number, or a lower one) is grown once to this frame's default size
+# and type size. Saved again it carries the frame's number
+# (ChatWindow.get_layout), and from then on it is left as the player sets it.
+static func layout_for_this_frame(saved: Dictionary) -> Dictionary:
+	var d := saved.duplicate()
+	var w := maxf(MIN_SIZE.x, float(saved.get("w", DEFAULT_SIZE.x)))
+	var h := maxf(MIN_SIZE.y, float(saved.get("h", DEFAULT_SIZE.y)))
+	if int(saved.get("frame", 1)) < ChatWindow.LAYOUT_FRAME:
+		w = maxf(w, DEFAULT_SIZE.x)
+		h = maxf(h, DEFAULT_SIZE.y)
+		d["font_size"] = maxi(int(saved.get("font_size", ChatWindow.FONT_SIZE_DEFAULT)), ChatWindow.FONT_SIZE_DEFAULT)
+	d["w"] = w
+	d["h"] = h
+	return d
+
 func _restore_or_seed_windows() -> void:
 	var layouts: Array = GameSettings.chat_windows
 	if layouts.is_empty():
@@ -621,17 +450,14 @@ func _restore_or_seed_windows() -> void:
 	# first member encountered.
 	var saved_active_per_group: Dictionary = {}
 	for d_any in layouts:
-		var d: Dictionary = d_any
+		var d: Dictionary = layout_for_this_frame(d_any)
 		var w := _ChatWindowScript.new()
 		var id := int(d.get("id", _next_window_id))
 		w.window_id = id
 		w.group_id = int(d.get("group_id", id))
 		if bool(d.get("is_active_tab", false)):
 			saved_active_per_group[w.group_id] = id
-		var size_v := Vector2(
-			maxf(MIN_SIZE.x, float(d.get("w", DEFAULT_SIZE.x))),
-			maxf(MIN_SIZE.y, float(d.get("h", DEFAULT_SIZE.y))),
-		)
+		var size_v := Vector2(float(d["w"]), float(d["h"]))
 		var pos_v := Vector2(
 			clampf(float(d.get("x", DEFAULT_POS.x)), 0.0, maxf(0.0, vp_size.x - size_v.x)),
 			clampf(float(d.get("y", DEFAULT_POS.y)), 0.0, maxf(0.0, vp_size.y - size_v.y)),

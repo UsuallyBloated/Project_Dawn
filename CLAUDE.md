@@ -183,7 +183,9 @@ read `debug.log`, and it keeps working even if file IO is broken (it reads
 - **Color-coded by level:** ERROR (red), WARN (yellow), COMBAT (blue), info (gray).
 - **The loop:** instrument the suspect path with `DebugLog.info/warn/error/combat(msg)`,
   run the game, and watch it live in the console. Lines also persist to `debug.log`
-  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading.
+  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading. A tool run
+  (`godot -s tools/...`: every check, probe and screenshot) writes `debug_tool_run.log`
+  instead, so running a check never starts the player's log over.
 - Especially valuable here because it's a client/server game — there's no easy debugger
   across the wire, so logging the live path is often the only window into a bug.
 
@@ -6184,6 +6186,126 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `check_ui_theme_lockstep.gd` fails on a stale or structurally drifted theme file, a missing
   variation in any theme, or `UITheme` off the table; `probe_ui_theme_picker.gd` covers the
   switch. All ten shots went to the user; which to keep, retune or drop is theirs.
+  **Superseded 2026-12-21 by Rime Iron (the entry directly below):** the ten themes and the
+  picker are removed on `feat/ui-rime`.
+- [ ] **The UI rebuilt from scratch: Rime Iron** *(user, 2026-12-21: "we can keep using our theme
+  as inspiration but it really does look like dog shit. some buttons dont fit in the windows and
+  generaly lacks depth. You can have it start from scratch", then "Go with Rime Iron" (Astra's
+  direction B of three), "yes, remove the old themes and the picker", "go ahead and start
+  rebuilding the windows", and "a color selector ... that allowed someone to change the color of
+  their UI")*. **BUILT 2026-12-21 and 12-22 on `feat/ui-rime` (worktree
+  `F:\Projects\Project_Dawn-ui`, client only, local: not merged, pushed or exported), pending the
+  user's word to merge, the next zip and `ui_rime_checklist.md` (104 rows)** (session note
+  `session_2026_12_21_ui_rime.md`). Astra's kit (72 nine-slice pictures, 372 icons, 71 glyphs) and
+  one theme built from its manifest (`RimeTheme`, `tools/author_rime_theme.gd`,
+  `check_ui_theme.gd`); one UI turned to any colour by a wheel in Options, Interface (the bars,
+  coins and warning colours keep theirs); and every screen rebuilt on shared pieces (`UISlot`,
+  `WindowHeader`, `TabPages`, `UIRowList`, `CoinRow`, `QuestionWindow`, `ModalPrompt`,
+  `BuffIcon`, `HudNotices`, `ResizeGrip`): the HUD's standing pieces, every window, the death
+  view and level banner, the drop, destroy and delete questions (the engine's pop-ups are gone),
+  the launcher (with Astra's painting of Coldrun and the game's name), the chat settings and
+  socials, the GM Test Panel (a tabbed window) and the debug console (a resizable window). The
+  character sheet and the paperdoll are one Character window (the `P` key is gone). No server,
+  wire or lockstep change, and no minimum client raise: every window still only shows what the
+  server says. **Held by:** `check_window_fit.gd` (every window and every tab page: nothing
+  outside its window, no cut words, no text under 14 px, no hand-made boxes, first opening on the
+  screen; and the HUD's pieces apart at start), `check_icons.gd`, `check_glyphs.gd`, the click
+  check, the geometry fixture, and a probe per group of windows (30 checks and 59 probes green on
+  the branch). **Faults found and fixed on the way, older than the branch:** after a character
+  was created, Play entered the one chosen before; a Server field edited with a socket open sent
+  the name and password to the old server; a text field kept the keyboard after Enter, so the
+  body would not move until a click elsewhere; a key bound in Options was only saved by Apply;
+  every check and probe started the player's `debug.log` over and wrote their saved settings
+  (`ToolRun` now keeps tool runs out of the player's files); the hunger panel threw an error on
+  every update; the HUD's default spots overlapped; the level banner cheered a level lost to a
+  death; a window sized from its left edge past its least size slid across the screen; the Test
+  Panel said "Granted" before the server had answered, and with no connection. **Two review
+  passes over every window (2026-12-22; 40 findings, all fixed, each held by a probe check that
+  fails with its fix taken out).** Older than the branch: the merchant's chosen Sell row moved
+  to another item when the list changed, and Sell sold that one; Drop and Destroy acted on
+  whatever the hand held when answered, not what the question named; a click on a window lying
+  over the trash cell asked to destroy the held item; a trade's Accept kept the keyboard, so
+  Space accepted an offer since changed; the target frame stayed up after its target despawned;
+  a hotbar slot kept its cooldown shade through a page turn; the pet plate jumped back under
+  the group plate after the player had dragged it; Follow stayed up after it was pressed, and
+  a second press invited the player's target; a key waited for in Options was bound and saved
+  from the next key typed anywhere. Made by the rebuild and caught before any merge: a clicked
+  button kept the keyboard, so Space (Jump) pressed it again (Buy, Abandon, Take); a number
+  typed at the bank and not entered was ignored (Exchange sent the old one); a number box's
+  arrows left the player unable to walk; a loot window's chosen row moved when another player
+  took a stack; a loot window lay over the Drop question. The rules that hold these: in the
+  world only a text field being typed in holds the keyboard (`hud.gd`,
+  `probe_keyboard_rules.gd`); a chosen row is the thing chosen, not its place; a question about
+  the held item is for that stack (`Inventory.ask_about_held`); the question and the
+  disconnect notice have layers of their own over every layer of the UI; a target that leaves
+  the world is no longer the target (`Combat`, `probe_target_leaves.gd`). **Calls made in
+  the build, the user's to overrule:** the inventory stays its own window (the 2026-05 ask was
+  character, equipment and inventory in one); the trash can's question says Destroy (it said
+  Delete); "Log Out", "New Character", "Resting", "Making camp: N"; Escape closes the console
+  only when it is the window on top. **The theme code read and tooltips that wrap
+  (2026-12-22, early morning):** `rime_theme.gd`, `ui_theme.gd`, `icons.gd` and `glyphs.gd`, the
+  one part no review had read, were read by one reader with no second; nothing was found wrong in
+  what they do, and twenty names in `UITheme` that nothing reads any more (three functions and
+  seventeen colours, listed in the session note) are left for the user's word. Tooltips: the
+  hotbar's never wrapped (one line 815 px wide for a long description), and a window's first long
+  tooltip after a short one stood 593 px tall for words that need 154 (a label that wraps its own
+  text learns its height a frame late); `DraggablePanel.wrap_tooltip` now puts the breaks into
+  the text at 320 px for both, held by three checks in `probe_hotbar_slots.gd` (16), each proven
+  with a planted fault. A scratch release export of `67e61df` (never for sending) carries the
+  three `.json` files the UI reads at start, boots to the login screen with no error, and passes
+  the wire-layer check, four probes and the window fit check from inside it. **Not done then:** a
+  class emblem grid on New Character; a grip on the chat windows; a second reader for the theme
+  code. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
+  400 ms guard kept as a second lock.
+  **MERGED, PUSHED AND EXPORTED 2026-12-22 (user: "merge the UI and export the zip"), pending
+  the playtest.** The twenty unused `UITheme` names were deleted first on the user's word ("Ok")
+  and the testers' README and checklist in the zip name the new UI (the P key gone, Take all,
+  Follow; rows 29c to 29h); client `5b42839`. The deploy branch fast-forwarded to `feat/ui-rime`
+  and pushed by name; on the deploy checkout all 30 checks against server `2c2af02` and all 59
+  probes. The zip `builds/ProjectDawn-alpha-5b42839.zip` (122,734,667 bytes, stamped `5b42839`,
+  a release export, the DLL unchanged) replaces `b33c792`; unpacked, it passes the wire-layer
+  check and eleven more checks and probes from inside and boots clean twice (as a new player,
+  and with a copy of this machine's saved settings; `APPDATA` pointed at a scratch folder keeps
+  such a boot off the player's own files). Client only: no redeploy of its own, the minimum
+  client unchanged (0.9.3), so it needs the server at `2c2af02` as `b33c792` did. **The user's
+  answers the same morning:** yes to the class emblem grid, the chat grip and the inventory
+  inside the Character window (not built yet); closed roads v4, the launcher's painting, old
+  stone v4 and the three terrain proposals were sent as pictures ("Show me"), undecided; no
+  Astra runs "until we know what we are making". Then `ui_rime_checklist.md` (104 rows).
+  **The three pieces BUILT 2026-12-22 on `feat/ui-rime`** (shipped the same day, below; client `d31892f`, `01ee768`, `f080a48`, `54022e3`, `6394214`; session note section
+  10). A grip at the right end of each chat window's entry sizes the window from its bottom right
+  corner. On New Character the class is chosen from a grid of the eighteen emblems, nine by two,
+  in place of the drop-down: a click or the arrow keys choose, the chosen one is lit and named,
+  and what is sent is built from the lit cell (the server still decides what a character may be).
+  The inventory is the Character window's right-hand column (the entry "Combine character,
+  equipment, and inventory into one window", below). Client only: no server, wire or minimum
+  client change. All 30 checks and 59 probes pass on the branch; twenty-three planted faults each
+  caught. **A second read by other agents was started and read nothing** (it stopped at once on
+  the plan's usage limit; not started again, the user's call), so the second read was my own,
+  which is not an independent one: it found five things, all fixed with a check and a planted
+  fault each (Tab and the arrow keys changing the class on the way through the grid; a chat
+  window's size saved only on a clean quit; a plain click on a grip writing the settings file; a
+  bag opening past the screen's edge). The fix commits `a6a3df0` and `67e61df` and the theme code
+  still have had no second reader. **Calls made in the build, the user's to overrule:** `C` and
+  `I` both open the one window; the purse is a column; the grid is nine by two and Enter on it
+  creates the character; a bag opens at the window's right first and its left second.
+  **Experience is never a number, BUILT 2026-12-22** (user: "I don't want numbers assigned to the
+  XP bar. Players won't see experience by number, instead they will see "You gained experience." Or
+  "You gained party experience.""; client `3b09f59`; session note section 11): the player frame and
+  the Character window show experience as a bar with no count, percent or tooltip; a kill in a group
+  reads "party", a quest's reward never does (it replaces July's "quest experience" line), a death
+  says "You lost experience.", the optional floating text reads "+XP". The resurrection offer keeps
+  its percent and the Test Panel its grant buttons. `tools/check_experience_unnumbered.gd` holds it
+  (in `check_all.ps1`; seven planted faults each caught). Known, older: the wire does not say why
+  experience came, so a resurrection's refund reads "party" to a player in a group.
+  **ALL OF IT MERGED, PUSHED AND EXPORTED 2026-12-22 midday (user: "Make the change on the UI
+  branch. If we need to merge and push again, that is fine."), pending the playtest.** Client
+  `3b09f59`; on the deploy checkout all 31 checks against server `2c2af02` and all 59 probes. The
+  zip `builds/ProjectDawn-alpha-3b09f59.zip` (122,751,981 bytes, stamped `3b09f59`, a release
+  export, the DLL unchanged) replaces `5b42839`; unpacked, it passes fourteen checks and probes from
+  inside and boots clean. Client only: no redeploy of its own, the minimum client unchanged (0.9.3),
+  so it needs the server at `2c2af02`. Then `ui_rime_checklist.md` (113 rows).
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -6207,6 +6329,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-05-02 "paperdoll, character, inventory combined to one window?" and 2026-05-05
   "Character, Equipment and Inventory to be combined to a single window"; never filed until the
   2026-09-29 audit)*. Belongs to the theming/layout pass; a design call on the layout first.
+  **Half done by Rime Iron (2026-12-21): the paperdoll is inside the Character window. Yes again
+  2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.**
+  **BUILT, MERGED AND EXPORTED 2026-12-22, pending the playtest** (client `01ee768`, in the
+  `3b09f59` zip; `ui_rime_checklist.md` section 4, 12 rows; session note
+  `session_2026_12_21_ui_rime.md` section 10.3). The inventory window is gone; what it held is
+  the Character window's right-hand column (`scripts/inventory_panel.gd`, `InventoryPanel`):
+  the eight base slots, the purse as a column, Stack all and the trash can. `C` and `I` both
+  open and close the one window (611 by 682; it was 452 by 682). Every click rule is the old
+  window's, unchanged: moves go through the server's cursor slot and the client changes nothing
+  by itself. A bag still opens as a window of its own, beside the Character window: at its
+  right, at its left where the screen ends, and on the screen when neither side has room (it
+  used to open at the right always, past the screen's edge when the inventory stood there);
+  closing the window closes its bags. `probe_character_window.gd` (50 checks), eleven planted
+  faults each caught. Client only.
 - [ ] **ESC-menu UI scale slider** *(user 2026-05-05; audit 2026-09-29)*. The two code-level
   dials now exist (`LOGIN_UI_SCALE` in login.gd, `GAME_UI_SCALE` in hud.gd); expose the game
   one as a slider persisted in `GameSettings`. Also from the same notes: window backgrounds

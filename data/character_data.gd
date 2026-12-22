@@ -131,12 +131,12 @@ const CLASS_DATA: Dictionary = {
 		"stamina_bonus": 0.0
 	},
 	"Wizard": {
-		"desc": "Scholars of the arcane. The broadest spell knowledge of any class, but their spell book is finite — a Wizard who runs dry is a liability.",
+		"desc": "Scholars of the arcane. The broadest spell knowledge of any class, but their spell book is finite: a Wizard who runs dry is a liability.",
 		"bonuses": {"intelligence": 18, "wisdom": 5},
 		"stamina_bonus": 0.0
 	},
 	"Sorcerer": {
-		"desc": "Born to power, not trained to it. Innate magic flows without the limits of preparation — fewer spells known, but always available.",
+		"desc": "Born to power, not trained to it. Innate magic flows without the limits of preparation: fewer spells known, but always available.",
 		"bonuses": {"intelligence": 10, "charisma": 15, "wisdom": 5},
 		"stamina_bonus": 0.0
 	},
@@ -201,7 +201,7 @@ const CLASS_DATA: Dictionary = {
 		"stamina_bonus": 20.0
 	},
 	"Monk": {
-		"desc": "Unarmed masters of discipline. No armor, no weapons — only speed, technique, and unbreakable focus.",
+		"desc": "Unarmed masters of discipline. No armor, no weapons: only speed, technique, and unbreakable focus.",
 		"bonuses": {"strength": 8, "dexterity": 8, "agility": 8},
 		"stamina_bonus": 30.0
 	},

@@ -118,6 +118,7 @@ func _load_skills() -> void:
 	for d in SkillDefinitions.ALL:
 		var s := SkillData.new()
 		s.skill_name = d["name"]
+		s.icon = Icons.skill(s.skill_name)
 		s.description = d["desc"]
 		s.cooldown = d["cooldown"]
 		s.stamina_cost = d["stamina_cost"]

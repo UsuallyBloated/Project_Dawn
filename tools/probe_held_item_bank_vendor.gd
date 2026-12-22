@@ -94,18 +94,36 @@ func _run() -> void:
 	var first = vendor._sell_items[0]
 	_check(first["location"] == NetProtocol.INV_LOCATION_CURSOR and first["slot_idx"] == 0 and first["count"] == 3,
 		"and head it, from the cursor (%s)" % [first])
-	_check(vendor._list_btns[0].text == "In hand: Bread Loaf (3)", "labelled as in hand (%s)" % vendor._list_btns[0].text)
+	_check(vendor.row_text(0) == "In hand: Bread Loaf (3)", "labelled as in hand (%s)" % vendor.row_text(0))
 	_check(vendor._sell_items[1]["location"] == "base", "the bags follow")
 
-	vendor._on_list_btn_pressed(0)
+	vendor.choose_row(0)
 	vendor._do_sell()
-	_check(vendor._result_lbl.text == "Offered Bread Loaf to the merchant.",
-		"selling the held entry describes the request (%s)" % vendor._result_lbl.text)
+	_check(vendor.shown_result() == "Offered Bread Loaf to the merchant.",
+		"selling the held entry describes the request (%s)" % vendor.shown_result())
 
 	inv.cursor_slot = {"item": conjured, "count": 4}
 	vendor._populate_list()
 	_check(vendor._sell_items.size() == 1 and vendor._sell_items[0]["location"] == "base",
 		"a held item with no vendor value is left off the list")
+
+	# The chosen row is its stack, not its place in the list: the list is
+	# made again whenever what is carried changes, and an item lifted into
+	# the hand heads it and moves every other row down one.
+	var sword := load("res://data/loot/items/iron_short_sword.tres") as ItemData
+	inv.cursor_slot = null
+	inv.base_slots[4] = {"item": sword, "count": 1}
+	vendor._populate_list()
+	vendor.choose_row(1)
+	_check(vendor._chosen().get("item") == sword, "the sword's row is chosen (%s)" % vendor.row_text(1))
+	inv.cursor_slot = {"item": bread, "count": 3}
+	vendor._populate_list()
+	_check(vendor._selected_index == 2 and vendor._chosen().get("item") == sword,
+		"with loaves lifted into the hand the sword is still what is chosen, a row lower (row %d, %s)" % [vendor._selected_index, vendor._chosen().get("item")])
+	inv.base_slots[4] = null
+	vendor._populate_list()
+	_check(vendor._selected_index == -1 and vendor._chosen().is_empty(),
+		"once the sword is gone nothing is chosen: Sell never falls to the stack that took its row (row %d)" % vendor._selected_index)
 
 	inv.cursor_slot = null
 	print("")

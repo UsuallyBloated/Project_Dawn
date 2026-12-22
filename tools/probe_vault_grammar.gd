@@ -144,9 +144,17 @@ func _run() -> void:
 	bank.open_for("Thalia Mourne")
 	await process_frame
 	_check(banker.bank_is_open, "the bank is open")
-	var cell: Panel = bank._personal_cells[2]
-	_check(cell.tooltip_text.contains("Right-click to open"), "a banked bag's tooltip says how to open it (%s)" % cell.tooltip_text)
-	_check((bank._personal_cells[0] as Panel).tooltip_text.contains("Right-click to withdraw"), "a stack's says how to withdraw it")
+	var bag_tip: String = bank.vault_tooltip_text(false, 2)
+	_check(bag_tip.begins_with(pouch.item_name) and bag_tip.contains("Right-click to open"),
+		"a banked bag's tooltip names it and says how to open it (%s)" % bag_tip.replace("\n", " / "))
+	var stack_tip: String = bank.vault_tooltip_text(false, 0)
+	_check(stack_tip.begins_with(bread.item_name) and stack_tip.contains("Right-click to withdraw"),
+		"a stack's names it and says how to withdraw it (%s)" % stack_tip.replace("\n", " / "))
+	_check(bank.vault_tooltip_text(false, 1) == "", "an empty slot has no tooltip")
+	var bag_cell: UISlot = bank._personal_cells[2]
+	var stack_cell: UISlot = bank._personal_cells[0]
+	_check(bag_cell.has_picture() and bag_cell.shown_count() == "", "a banked bag is drawn with its picture and no number")
+	_check(stack_cell.has_picture() and stack_cell.shown_count() == "7", "a banked stack with its picture and its count (%s)" % stack_cell.shown_count())
 
 	n = asked.size()
 	bank._on_vault_cell_input(_click(MOUSE_BUTTON_LEFT), false, 0)
@@ -161,9 +169,9 @@ func _run() -> void:
 	_check(bag_win is DraggablePanel and bag_win.get_parent() == hud and bag_win.z_index == 0,
 		"its window is a window of its own beside the bank's")
 	_check(bag_win._slot_cells.size() == pouch.bag_num_slots, "with a cell for each of the bag's slots")
-	var shown: Label = bag_win._find_meta_child(bag_win._slot_cells[0], "is_name")
-	var shown_count: Label = bag_win._find_meta_child(bag_win._slot_cells[0], "is_count")
-	_check(shown.text == "Minor Healing Potion" and shown_count.text == "2", "showing what the bag holds (%s x%s)" % [shown.text, shown_count.text])
+	var first: UISlot = bag_win._slot_cells[0]
+	_check(first.shown_name() == "Minor Healing Potion" and first.shown_count() == "2",
+		"showing what the bag holds (%s x%s)" % [first.shown_name(), first.shown_count()])
 
 	# Clicks inside the banked bag.
 	bag_win._on_slot_input(_click(MOUSE_BUTTON_LEFT), 0)
@@ -184,7 +192,8 @@ func _run() -> void:
 	banker._on_bank_item_snapshot(false,
 		PackedInt32Array([2]), PackedStringArray([POUCH]), PackedInt32Array([1]),
 		PackedInt32Array([2]), PackedInt32Array([0]), PackedStringArray([BREAD]), PackedInt32Array([11]))
-	_check(shown.text == "Bread Loaf" and shown_count.text == "11", "a new snapshot repaints the bag (%s x%s)" % [shown.text, shown_count.text])
+	_check(first.shown_name() == "Bread Loaf" and first.shown_count() == "11",
+		"a new snapshot repaints the bag (%s x%s)" % [first.shown_name(), first.shown_count()])
 	bank.visible = false
 	_check(not bag_win.visible and not banker.bank_is_open, "closing the bank closes its bag windows")
 	bank.visible = true
@@ -199,8 +208,10 @@ func _run() -> void:
 	_check(banker.get_vault_bag(false, 2).is_empty(), "and the mirror forgets the bag's contents")
 
 	# ── A carried bag still opens with the bank open ────────────────────────
-	var inv_win = load("res://scenes/inventory_window.tscn").instantiate()
-	hud.add_child(inv_win)
+	# The inventory is a column of the Character window.
+	var char_win = load("res://scenes/character_window.tscn").instantiate()
+	hud.add_child(char_win)
+	var inv_win = char_win.inventory()
 	await process_frame
 	await process_frame
 	for i in inv.BASE_SLOT_COUNT:

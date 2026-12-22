@@ -15,8 +15,8 @@ Build (type /version in chat and copy the first word): ____________
 
 **Controls you will need.** Right-click (a tap) talks, loots and opens things. Left-click only
 targets. Hold right-click to turn the camera. WASD move, Space jump, Z sit, Q auto-attack, Tab
-cycles targets, Enter opens chat. I bags, C character sheet, B spell book, J quest journal, Esc
-menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is in
+cycles targets, Enter opens chat. C or I the Character window (your inventory is the column at
+its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is in
 `README_FOR_TESTERS.md`.
 
 ---
@@ -33,15 +33,15 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 
 - [ ] **5. Right-click Aldric the Guard (in the upper town, up the stairs north of the market, standing by the Charter Gate)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, at his shop on the north side of the market, has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
 - [ ] **6. Go to the wolves: leave by the Charter Gate and climb the slopes north of the harbour road to where `/loc` reads about -424, 706; about a minute's run (`/loc` prints north, west, height, as EverQuest did: the first number grows going north and the second going west, measured from the Old Watch in the middle of the zone, so Coldrun's market is about -739, 822 and the wolves are some 300 m north and 100 m east of it). Left-click a Grey Wolf and type `/con`** → a line on how the fight reads, such as "Looks like an even fight." notes:
-- [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a Spell Bar slot, stand, then Alt+1 casts it** → the wolf dies and you get an XP line. notes:
-- [ ] **8. Right-click the wolf's corpse and press Loot All** → the drops land in your bags (I) and any coin in your purse. notes:
+- [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a gem on the spell bar, stand, then Alt+1 casts it** → the wolf dies and the chat says "You gained experience." (never how much: the XP bar shows it). notes:
+- [ ] **8. Right-click the wolf's corpse and press Take all** → the drops land in your bags (I) and any coin in your purse. notes:
 - [ ] **9. Kill five, then right-click Aldric again and turn it in** → XP, and a Tarnished Silver Ring. Right-click the ring in your bags → it goes on, and AGI on your character sheet (C) rises by 1. notes:
 - [ ] **10. Buy a Bread Loaf (4 copper) and a Water Flask (3) from Brom: right-click him, Buy tab, pick the item, press Buy** → the coin leaves, the items arrive, and the hunger and thirst bars sit under your character bar. Keep some in your bags all night; the game eats and drinks from them on its own. notes:
 
 ## 3. Together
 
-- [ ] **11. `/invite Name` (or target them and press Invite on the group panel)** → you are told "You invite Name to join your group." and their panel reads GROUP (Invited); they press the button or type `/accept` → both of you see each other's health, mana and stamina bars, and each other's level and class beside the name (like "12 WAR"). notes:
-- [ ] **12. Kill something as a group** → each of you gets an XP line. With `/autosplit on`, looted coin splits across the group. notes:
+- [ ] **11. `/invite Name` (or target them and press Invite on the group panel)** → you are told "You invite Name to join your group." and their group panel reads "Group: invited"; they press Follow or type `/accept` → both of you see each other's health, mana and stamina bars, and each other's level and class beside the name (like "12 WAR"). notes:
+- [ ] **12. Kill something as a group** → each of you reads "You gained party experience." With `/autosplit on`, looted coin splits across the group. notes:
 - [ ] **13. `/g hello`, then `/tell Name hi`** → the group line reaches the group, the tell reaches only them, and their `/r` answers you. notes:
 - [ ] **14. Jump where a friend can see you, up close and from far off** → they see the hop, as far away as they can see your body at all. notes:
 - [ ] **15. Trade: left-click an item in your bags to pick it up, then left-click your friend** → a trade window on both screens; each of you adds items or coin, both press Accept → the goods swap, nothing lost and nothing doubled. notes:
@@ -56,9 +56,9 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 
 ## 5. Die on purpose (once you have a few things in your bags)
 
-- [ ] **20. Pick a fight you cannot win (the whole wolf pack at once, or the bandits at the Bandit Outpost, `/loc` about 618, 598, a long run north)** → YOU HAVE DIED; about five seconds later you stand in Coldrun's market wearing nothing, with a little less XP (or where Sister Maelis bound you, if you asked her; she is at the chapel in the upper town). notes:
+- [ ] **20. Pick a fight you cannot win (the whole wolf pack at once, or the bandits at the Bandit Outpost, `/loc` about 618, 598, a long run north)** → "You have died"; about five seconds later you stand in Coldrun's market wearing nothing, with a little less XP (or where Sister Maelis bound you, if you asked her; she is at the chapel in the upper town). notes:
 - [ ] **21. Run back to where you died (the world is big now, so it is a real run)** → your corpse lies there with your name on it. notes:
-- [ ] **22. Right-click it and press Loot All** → your gear is back ON you (not just in the bags) and your coin is exact to the copper. notes:
+- [ ] **22. Right-click it and press Take all** → your gear is back ON you (not just in the bags) and your coin is exact to the copper. notes:
 - [ ] **23. If a Cleric or Paladin is on: die again and let them resurrect you** → an Accept prompt; you land at your corpse with a quarter of your health, no mana and "You are exhausted."; five minutes later "You feel your strength return." notes:
 
 ## 6. The hills and the water
@@ -102,6 +102,23 @@ a new character dies from about 16 m where a tough one walks away. Cliffs of 18 
 in the meadows now, the nearest some 450 m from the Old Watch; the ridge a kilometre north (the road
 goes through it by a pass) and the Wraith Gate plateau far east (60 m) are the big ones.
 Deep water breaks a fall. Look before you jump.
+
+## 6b. The new look (this build)
+
+Every window, bar and button has been redrawn in dark iron and frost blue, and the launcher
+has a painting behind it. The keys are the same, except that P no longer opens anything (what
+you wear is in the Character window, C) and I opens that same window (your inventory is the
+column at its right).
+
+- [ ] **29c. Open each window with its key: C (I opens the same one), B, J, K, then Esc for Options** → every word fits its button, nothing is cut off, and no window opens on top of another's title. notes:
+- [ ] **29d. Open two or three windows, drag them by their title bars, then press Esc a few times** → each moves with the mouse; Esc closes them from the top one down, and with none left it opens Options. notes:
+- [ ] **29e. Esc, Options, Interface, UI Colour: pick a green, then press Reset beside it** → every window, plate, button and tab turns green at once (the health, mana, stamina and XP bars and the coins keep their own colours); Reset brings the blue back. notes:
+- [ ] **29f. Hold the mouse over a spell gem or a hotbar slot whose spell has a long description** → the tooltip is a block of several short lines beside the slot, not one line across the screen, and never over the slot itself. notes:
+- [ ] **29g. At a merchant buy one loaf with the Buy button, then press Space** → you jump; nothing more is bought. notes:
+- [ ] **29h. Left-click an item you can spare to pick it up, then click the trash can at the foot of the inventory column (C or I)** → a question names the item and how many, with Destroy and Keep; Keep keeps it in your hand. notes:
+- [ ] **29i. Press C, then right-click a bag in the inventory column** → the bag opens as a small window beside the Character window and its slot is lit; drag the Character window to the right edge of the screen and open the bag again: it opens on the left, never off the screen. Close the Character window and the bag closes with it. notes:
+- [ ] **29j. Log out to the character list, press New Character and click a few class emblems** → the one clicked lights up, its name shows beside "Class" and its description under the grid; the character you create is that class. notes:
+- [ ] **29k. Drag the three strokes at the right end of the chat line** → the chat window grows and shrinks from that corner. notes:
 
 ## 7. Leaving
 

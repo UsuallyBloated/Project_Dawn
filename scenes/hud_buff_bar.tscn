@@ -3,20 +3,24 @@
 [ext_resource type="Script" path="res://scripts/hud_buff_bar.gd" id="1_buffs"]
 
 [node name="BuffBar" type="Panel"]
-clip_contents = true
-offset_left = 32.0
-offset_top = 141.0
-offset_right = 342.0
-offset_bottom = 189.0
-theme_type_variation = &"BarStrip"
+visible = false
+offset_left = 372.0
+offset_top = 20.0
+offset_right = 412.0
+offset_bottom = 78.0
+theme_type_variation = &"BarePanel"
 script = ExtResource("1_buffs")
+draws_fade = false
+resizable = false
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="Grid" type="GridContainer" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-theme_override_constants/separation = 4
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 2
+columns = 8
