@@ -33,6 +33,12 @@ const VALUE_SCALE_RANGE := Vector2(0.7, 1.35)
 const BUTTON_LABEL_PAD := 10.0
 # How wide the column of a number field's two arrows is (the arrows are 12).
 const SPIN_ARROWS_WIDTH := 22
+# Words over the world with no plate under them (the death view, a new level):
+# the large line, and the dark edge that keeps both lines readable over snow
+# as over night.
+const BANNER_FONT_SIZE := 46
+const BANNER_OUTLINE := 10
+const BANNER_NOTE_OUTLINE := 6
 
 # Recoloured pieces by name, while a tint is on; texture() prefers them.
 static var _tinted: Dictionary = {}
@@ -168,6 +174,10 @@ static func build(kit: Dictionary) -> Theme:
 	# cast bar, the group), and no frame at all for a strip of icons.
 	_variation(t, "HudPlate", "Panel", {"panel": kit_box(kit, "tooltip")})
 	_variation(t, "BarePanel", "Panel", {"panel": StyleBoxEmpty.new()})
+	# A notice over the world (the clock, "Making camp", "Encumbered"): a
+	# plate one line tall that holds a mark and its words and takes no clicks.
+	# The kit's read-only field is the piece of that height.
+	_variation(t, "NoticePlate", "PanelContainer", {"panel": kit_box(kit, "field_read_only")})
 	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
 	# A chat window: its frame, the plate its name sits on, its entry.
 	_variation(t, "ChatFrame", "Panel", {"panel": kit_box(kit, "chat")})
@@ -188,6 +198,13 @@ static func build(kit: Dictionary) -> Theme:
 	t.set_color("font_color", "CoinsLabel", _col(kit, "accent"))
 	t.set_type_variation("DimLabel", "Label")
 	t.set_color("font_color", "DimLabel", dim)
+	# Words over the world itself: the large line and the line under it.
+	for pair in [["BannerLabel", title, BANNER_FONT_SIZE, BANNER_OUTLINE], ["BannerNote", text, int(sizes["title"]), BANNER_NOTE_OUTLINE]]:
+		t.set_type_variation(pair[0], "Label")
+		t.set_color("font_color", pair[0], pair[1])
+		t.set_font_size("font_size", pair[0], pair[2])
+		t.set_color("font_outline_color", pair[0], _col(kit, "well"))
+		t.set_constant("outline_size", pair[0], pair[3])
 	t.set_color("default_color", "RichTextLabel", text)
 	t.set_color("font_color", "ItemList", text)
 	t.set_color("font_selected_color", "ItemList", title)

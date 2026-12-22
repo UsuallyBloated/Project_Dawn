@@ -89,7 +89,7 @@ func _is_window_root(n: Node) -> bool:
 	if s == null:
 		return false
 	var file: String = s.resource_path.get_file()
-	return file == "debug_console.gd" or file == "hud_disconnect_notice.gd"
+	return file == "debug_console.gd" or file == "hud_disconnect_notice.gd" or file == "modal_prompt.gd"
 
 func _label(n: Node) -> String:
 	if n == null:
@@ -350,6 +350,41 @@ func _run() -> void:
 		await process_frame
 	else:
 		_check(false, "the HUD holds the disconnect notice and the bank")
+
+	# 4b. A question that must be answered first (the drop and destroy
+	# confirms) covers everything too, and goes when it is answered.
+	var modal := _hud_window("modal_prompt.gd")
+	if modal != null and bank != null:
+		bank.visible = true
+		await process_frame
+		modal.call("ask", "Drop Item", "Drop Bread Loaf on the ground?", "Drop", "Keep")
+		await process_frame
+		await process_frame
+		_check(modal.get_global_rect().size == Vector2(SCREEN), "the question's dim fills the screen (%s)" % modal.get_global_rect())
+		var got := _owner_window(_hover(bank.get_global_rect().get_center()))
+		_check(got == modal or (got != null and modal.is_ancestor_of(got)),
+			"with a question up, a click over the bank reaches the question (it went to %s)" % _label(got))
+		var before := _sentinel_hits
+		_hover(clear)
+		_press(clear, MOUSE_BUTTON_LEFT)
+		_check(_sentinel_hits == before and _owner_window(_hover(clear)) == modal,
+			"with a question up, a click on open ground never reaches the world")
+		var journal := _hud_window("quest_journal.gd")
+		if journal != null:
+			journal.visible = true
+			await process_frame
+			await process_frame
+			got = _owner_window(_hover(journal.get_global_rect().get_center()))
+			_check(got == modal or (got != null and modal.is_ancestor_of(got)),
+				"a window opened under the question stays beneath it (the click went to %s)" % _label(got))
+			journal.visible = false
+		modal.call("withdraw")
+		await process_frame
+		_check(_owner_window(_hover(clear)) == _sentinel, "with the question answered, open ground is the world's again")
+		bank.visible = false
+		await process_frame
+	else:
+		_check(false, "the HUD holds the modal prompt and the bank")
 
 	# 5. The debug console blocks its own panel and nothing else.
 	var console := _hud_window("debug_console.gd")

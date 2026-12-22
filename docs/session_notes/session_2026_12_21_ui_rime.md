@@ -59,6 +59,9 @@ follows the UI colour.
 | `BuffIcon` (`scripts/buff_icon.gd`) | One buff or debuff for every strip: the kit's buff frame with the spell's or skill's picture (a status mark for a state with no spell, initials for neither), the time left under it (minutes from a minute up), the name as the tooltip, a tint and a warning-coloured time for harm. |
 | `HudPlate`, `BarePanel`; `DraggablePanel.draws_fade`, `resizable`, `fit_content(content, inset)` | The small pieces of the HUD: a lit plate for a bar or a short panel, no frame at all for a strip of icons; a piece can turn off the window fade and the edge resize, and fit its content with a smaller inset (`PLATE_INSET`) or none. |
 | `UITheme.style_slim_bar`, `make_glyph_button` | A 13 px bar on the kit's thin track (a group member's); a small button that wears a mark at 22 px with its words as the tooltip (a pet command). |
+| `QuestionWindow`, `ModalPrompt` (`scripts/question_window.gd`, `modal_prompt.gd`) | A question with two answers in the window frame (a title, the question, a smaller line, two buttons; the answer that changes nothing is always the right-hand one). On its own it is an ordinary window (a resurrection offer). Inside a `ModalPrompt` the screen behind dims and takes no clicks or keys until it is answered, and Escape answers no (dropping or destroying an item). The HUD holds one modal prompt; whoever asks finds it by its group. |
+| `HudNotices` (`scripts/hud_notices.gd`), the `NoticePlate` variation | The stack of one-line plates above the hotbar that say what state the player is in, each with a status mark; the HUD tells it what is true. The plates take no clicks. |
+| `BannerLabel`, `BannerNote`, `BannerRule` (`scripts/banner_rule.gd`) | Words over the world with no plate under them (the death view, a new level): the large line, the line under it, and the rule between (the kit's rune between two strokes), each with a dark edge. |
 | `DraggablePanel.fit_content` follows its content | Some controls only know their full size a frame after they are built, so a window fitted once could come out too small. The fit now listens to its content and is taken again when the window is shown; a window the player has dragged larger keeps their size. `centre_when_first_shown()` and `item_tooltip_text()` are there too. |
 
 ## 4. Icons
@@ -98,9 +101,20 @@ Until now no item, spell or skill had ever had an icon.
 | Tradeskills | The tradeskill as a drop-down with the skill's bar and "12 / 200" beside it; the recipes as rows (what each makes, the skill it wants; faint when out of reach); the chosen recipe's page: what it makes, what it takes against what is carried (green or red), its tool, where it is made; Combine and the answer beside it. The page scrolls, so the window keeps its size. |
 | Options | Four pages as tabs (Graphics, Audio, Interface, Keybinds) over Report a Bug, Quit Game and Apply. Keybinds is a scrolled list by kind, each action with a button showing its key; the button stays down while it waits for one. The colour picker's button is a framed swatch. |
 
+| Notices | The four lines that used to be labels placed by hand ("Flying 25 m/s", "Encumbered 71.5 / 62.0", "Resting", "Making camp: 27") are one stack of small plates above the hotbar, each with its mark. |
+| Clock | A small plate at the top right: a sun by day, a moon by night, and the game's time. |
+| Death view | The world drains of colour and darkens toward the edges while the HUD keeps its colour (a layer of its own under every other 2D piece, a shader that reads the world behind it); "You have died" under the skull mark, the rule, and a count down to the return to the bind point. |
+| New level | "Level 15" in the large type over the rule and "You have gained a level", rising and fading. |
+| Resurrection offer | A `QuestionWindow`: who offers, what accepting does and the share that comes back, Accept and Decline. Not modal; Escape does not answer it. |
+| Drop and destroy questions | The engine's pop-up dialogs are gone. Both are asked through the HUD's `ModalPrompt`: "Drop 3 x Bread Loaf on the ground?" with "Anyone who finds it may pick it up." and Drop / Keep; "Destroy 3 x Bread Loaf?" with "It is gone for good." and Destroy / Keep (it said Delete). |
+| Disconnect notice | The dim, and in its middle the window frame: the title on the rail, the reason, the relogin hint at 14 px (it was 12), Quit. |
+| What rides the mouse | An item in hand and a carried skill are each a slot with the picture and the count, beside the pointer; they were names in 12 px text. |
+
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
-`--character`, `--vendor`, `--reading`, `--hud` and `--tools`, which shoot these with sample
-contents and no server.
+`--character`, `--vendor`, `--reading`, `--hud`, `--tools` and `--overlays`, which shoot these
+with sample contents and no server, and `--backdrop <png>`, which puts a picture of the game
+where the world would be (the death view drains the world's colour, which a plain backdrop has
+none of).
 
 **The HUD starts with nothing on top of anything.** The old HUD's default spots overlapped, and had
 since before this branch: the group panel and the pet panel lay on the player frame, the buff bar
@@ -148,6 +162,26 @@ tradeskill and options windows. The faults these found, all fixed:
   `user://settings_tool_run.cfg` (`GameSettings.save_path()`); it still reads the player's file,
   and the probe checks the player's file is not written.
 
+**What lies over the world.** The last pieces of the in-game HUD that were still labels and
+engine pop-ups (the table's last eight rows). `tools/probe_overlays.gd` (73 checks) holds what
+they do; `check_window_fit.gd` judges the question windows asking a long question, holds the
+clock and the notices to its text-size and kit rules, and adds them and the hotbar's two bars to
+APART with every notice showing; `check_window_click_blocking.gd` has a section for the modal
+question (a click anywhere lands on its dim, never on the world; a window opened under it stays
+beneath). Faults found on the way, all fixed:
+
+- The banner cheered "LEVEL UP!" whenever the level changed, so a death that took a level away
+  was followed by "LEVEL UP! Level 11". It shows for a level gained and for nothing else.
+- The flight line stood at the top centre of the screen, across the top of the target frame.
+- The weight warning was 11 px and stood under the player frame, where the hunger plate has been
+  since the HUD's pieces were placed.
+- The drop and destroy confirms were the engine's own dialogs: outside the HUD, in the engine's
+  grey, and invisible to the check that tells a click on the UI from a click on the world, which
+  is why a 400 ms guard had to stop the answering click from being read as a second drop. They
+  are HUD pieces now, so the dim itself takes the click; the guard is kept as a second lock.
+- The death screen was a red wash over everything, the chat and the windows included. The wash
+  is under them now.
+
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
 like), the list row's hover, spin arrows, a resize grip and two mouse pointers.
@@ -156,7 +190,9 @@ turns them) and the rest into `assets/ui/glyphs/`; `tools/check_glyphs.gd` holds
 every class and equipment slot. In use: the slot marks (Character and Inspect windows), the class
 emblem on the Character window, the spin arrows, the list row's hover, the pointers, and the
 status marks on the pet panel (its five commands), the hunger panel (bread and water), the group
-panel (the leader's crown, the loot rule) and the quest journal. Still to use: the resize grip.
+panel (the leader's crown, the loot rule), the quest journal, the notices (flying, encumbered,
+overloaded, sitting, camping), the clock (sun, moon) and the death view (dead). Still to use: the
+resize grip.
 
 **Screenshots without a window.** The screenshot tool needs a real window, and an ordinary run
 opened one over whatever was on screen and took the keyboard. `tools/run_hidden.ps1` starts the
@@ -166,13 +202,14 @@ goes through it now.
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (50 with the chat line, Character window, reading windows, HUD pieces and utility windows
-probes) green against
+probes (51 with the chat line, Character window, reading windows, HUD pieces, utility windows
+and overlays probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-The disconnect notice, the death screen, the level-up popup, the HUD's code-built labels, pop-up
-dialogs, the Test Panel, the console, login, the lobby and character creation. No playtest sheet
-yet: it comes when the set is whole.
+The chat windows' three pop-up dialogs (rename, filters, display) and the hotbar's macro editor,
+which are still the engine's own windows; the right-click menus (the theme draws them, nobody
+has looked at them closely); the Test Panel, the console, login, the lobby and character
+creation. No playtest sheet yet: it comes when the set is whole.

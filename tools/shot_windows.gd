@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools | --overlays] [--color <html>] [--backdrop <png>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -37,6 +37,8 @@ var _vendor := false
 var _reading := false
 var _hud := false
 var _tools := false
+var _overlays := false
+var _backdrop := ""
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -103,6 +105,10 @@ func _initialize() -> void:
 			_hud = true
 		elif args[i] == "--tools":
 			_tools = true
+		elif args[i] == "--overlays":
+			_overlays = true
+		elif args[i] == "--backdrop" and i + 1 < args.size():
+			_backdrop = args[i + 1]
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -139,11 +145,28 @@ func _run() -> void:
 	DisplayServer.window_set_size(SCREEN)
 	root.size = SCREEN
 	await process_frame
-	# A plain backdrop in the game's dusk tones, so a translucent field reads.
-	var back := ColorRect.new()
-	back.color = Color(0.22, 0.26, 0.24)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(back)
+	# A plain backdrop in the game's dusk tones, so a translucent field reads;
+	# or, with `--backdrop <png>`, a picture of the game in the world's place
+	# (on a layer under every other, as the world is, so the death view's wash
+	# reads it).
+	var back_layer := CanvasLayer.new()
+	back_layer.layer = -10
+	root.add_child(back_layer)
+	var picture: Image = Image.load_from_file(_backdrop) if _backdrop != "" else null
+	if picture != null:
+		var shown := TextureRect.new()
+		shown.texture = ImageTexture.create_from_image(picture)
+		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shown.stretch_mode = TextureRect.STRETCH_SCALE
+		shown.set_anchors_preset(Control.PRESET_FULL_RECT)
+		shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back_layer.add_child(shown)
+	else:
+		var back := ColorRect.new()
+		back.color = Color(0.22, 0.26, 0.24)
+		back.set_anchors_preset(Control.PRESET_FULL_RECT)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back_layer.add_child(back)
 	if _color != "":
 		var settings: Node = root.get_node("/root/GameSettings")
 		var saved: String = settings.ui_color
@@ -211,6 +234,11 @@ func _run() -> void:
 
 	if _tools:
 		await _shoot_tools(hud)
+		quit(0)
+		return
+
+	if _overlays:
+		await _shoot_overlays(hud)
 		quit(0)
 		return
 
@@ -737,3 +765,73 @@ func _shoot_tools(hud: CanvasLayer) -> void:
 		options.call("show_page", i)
 		await process_frame
 		await _shoot("ui_options_%s.png" % pages[i].to_lower())
+
+
+# `--overlays`: what lies over the world without being a window. Five shots:
+# the clock and every notice above the hotbar with an item in hand
+# (<dir>/ui_notices.png); the drop question, modal, over that
+# (<dir>/ui_drop_question.png); the death view with a resurrection offer
+# (<dir>/ui_death.png); the banner for a new level (<dir>/ui_levelup.png);
+# the disconnect notice (<dir>/ui_disconnect.png). Best over a picture of
+# the game (`--backdrop`): the death view drains the world's colour, which a
+# plain backdrop has none of.
+func _shoot_overlays(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	var net: Node = root.get_node("/root/Net")
+	var inv: Node = root.get_node("/root/Inventory")
+	stats.player_name = "Sigrid"
+	stats.call("apply_character", "Human", "Cleric", 14)
+	stats.character_applied.emit()
+	net.set("_player_id", 7)
+	net.world_hunger.emit(9000.0, 1200.0, 14400.0, 1.0)
+	var hotbar: CanvasLayer = load("res://scripts/hotbar.gd").new()
+	root.add_child(hotbar)
+	await process_frame
+	_window(hud, "hud_hunger_panel.gd").visible = true
+
+	# Every notice at once. The HUD's own handlers put them up; its _process
+	# is stopped so the camp count is not cancelled for want of a seat.
+	hud.set_process(false)
+	var states: Dictionary = load("res://scripts/player.gd").get_script_constant_map()["PlayerState"]
+	hud.call("_on_flight_changed", true, 25.0)
+	hud.call("_on_encumbrance_changed", 71.5, 62.0)
+	hud.call("_on_player_state_changed", states["SITTING"])
+	hud.call("_on_world_camp_update", 27, true)
+	# An item in hand, parked where a mouse might be.
+	inv.set_process(false)
+	inv.cursor_slot = {"item": _item("Bread Loaf"), "count": 3}
+	inv.call("_update_cursor_ghost")
+	(inv.call("held_slot") as Control).position = Vector2(1180.0, 520.0)
+	await _shoot("ui_notices.png")
+
+	inv.call("request_ground_drop")
+	await _shoot("ui_drop_question.png")
+	var modal: Node = hud.get_tree().get_first_node_in_group("modal_prompt")
+	modal.call("withdraw")
+	inv.cursor_slot = null
+	inv.call("_update_cursor_ghost")
+	for key in ["flight", "weight", "posture", "camp"]:
+		hud.get("_notices").call("hide_notice", StringName(key))
+
+	# Dead, with an offer to come back. The view fades in over its own time.
+	stats.call("set_hp", 0.0)
+	hud.call("_on_world_resurrect_offer", 555, "Orm", 75)
+	await create_timer(1.6).timeout
+	await _shoot("ui_death.png")
+	hud.call("_answer_res_offer", false)
+	hud.get("_res_prompt").call("withdraw")
+	root.get_node("/root/PlayerDeath").player_respawned.emit()
+	stats.call("set_hp", 200.0)
+	await create_timer(0.6).timeout
+
+	var levelup: CanvasLayer = load("res://scripts/levelup_popup.gd").new()
+	root.add_child(levelup)
+	await process_frame
+	levelup.call("_show", 15)
+	levelup.set_process(false)
+	await _shoot("ui_levelup.png")
+	levelup.queue_free()
+
+	_window(hud, "hud_disconnect_notice.gd").call("_on_disconnected",
+		"The world is being restarted. Your progress has been saved; please log in again in a minute.")
+	await _shoot("ui_disconnect.png")

@@ -18,7 +18,11 @@ extends SceneTree
 #          eight icons). The old HUD started with the group panel and the
 #          buff bar lying on the player frame.
 # Every window of the HUD is on the frame now, so every one is judged: one
-# with no `Frame` child fails.
+# with no `Frame` child fails. A window that asks a question (QuestionWindow)
+# is judged asking a long one, and one inside an overlay with the overlay up.
+# The plates that take no clicks (the clock, the notices above the hotbar)
+# are held to SIZE and KIT, and to APART with every notice showing: clear of
+# each other, of the standing pieces and of the hotbar's two bars.
 #
 #   godot --headless --path . -s tools/check_window_fit.gd
 
@@ -39,6 +43,11 @@ const STANDING := [
 const STANDING_NODES := ["Panel", "TargetFrame"]
 const STRIP_ICONS := 8
 const STRIP_GAP := 4.0
+# The plates that are not windows, by script file.
+const PLATES := ["hud_notices.gd", "hud_clock.gd"]
+const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
+# The longest question a window is asked to hold.
+const LONG_QUESTION := ["Destroy Item", "Destroy 20 x Gnoll Raider's Rusted Chain Hauberk?", "Destroy", "Keep", "It is gone for good."]
 
 var _fails := 0
 var _judged := 0
@@ -87,19 +96,70 @@ func _run() -> void:
 			continue
 		for w: DraggablePanel in windows:
 			w.visible = false
+		# A window inside an overlay (the modal prompt's question) is laid
+		# out only while the overlay is up.
+		var raised: Array = []
+		var above := window.get_parent()
+		while above != null and above != hud:
+			if above is CanvasItem and not (above as CanvasItem).visible:
+				(above as CanvasItem).visible = true
+				raised.append(above)
+			above = above.get_parent()
+		if window.has_method("ask"):
+			window.call("ask", LONG_QUESTION[0], LONG_QUESTION[1], LONG_QUESTION[2], LONG_QUESTION[3],
+				Callable(), Callable(), LONG_QUESTION[4])
 		window.visible = true
 		for i in 4:
 			await process_frame
 		_judged += 1
 		_judge(window, frame, file)
 		window.visible = false
-	_judge_apart(windows)
+		for overlay: CanvasItem in raised:
+			overlay.visible = false
+	var plates := await _judge_plates(hud)
+	_judge_apart(windows, plates)
 	print("%d windows judged" % _judged)
 	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
 	quit(1 if _fails > 0 else 0)
 
-# APART: the standing pieces where the HUD put them.
-func _judge_apart(windows: Array) -> void:
+# The plates that are not windows: every notice shown at once with its
+# longest line, and the clock. Each is held to SIZE and KIT; their rects, and
+# the hotbar's two bars, go on to APART.
+func _judge_plates(hud: Node) -> Dictionary:
+	var rects := {}
+	for child in hud.get_children():
+		var s := child.get_script() as Script
+		var file := s.resource_path.get_file() if s != null else ""
+		if not (file in PLATES):
+			continue
+		if child.has_method("show_notice"):
+			for key in child.get("ORDER"):
+				child.call("show_notice", key, "overloaded", "Overloaded  188.5 / 62.0")
+		for i in 4:
+			await process_frame
+		_judged += 1
+		var all: Array = [[child, false]]
+		_controls(child, false, all)
+		for pair in all:
+			_judge_text_and_kit(pair[0], "%s %s" % [file, child.get_path_to(pair[0])], pair[1])
+		rects[file] = (child as Control).get_global_rect()
+	if rects.size() != PLATES.size():
+		_fail("found %d of the HUD's %d plates (%s)" % [rects.size(), PLATES.size(), ", ".join(rects.keys())])
+	var hotbar: CanvasLayer = load(HOTBAR_SCRIPT).new()
+	root.add_child(hotbar)
+	for i in 4:
+		await process_frame
+	var bars := 0
+	for child in hotbar.get_children():
+		if child is DraggablePanel:
+			rects["hotbar/%d" % bars] = (child as Control).get_global_rect()
+			bars += 1
+	if bars != 2:
+		_fail("found %d of the hotbar's 2 bars" % bars)
+	return rects
+
+# APART: the standing pieces where the HUD put them, and the plates.
+func _judge_apart(windows: Array, plates: Dictionary) -> void:
 	var rects := {}
 	for window: DraggablePanel in windows:
 		var file := _file(window)
@@ -113,6 +173,7 @@ func _judge_apart(windows: Array) -> void:
 	var wanted := STANDING.size() + STANDING_NODES.size()
 	if rects.size() != wanted:
 		_fail("APART found %d of the HUD's %d standing pieces (%s)" % [rects.size(), wanted, ", ".join(rects.keys())])
+	rects.merge(plates)
 	var names: Array = rects.keys()
 	for i in names.size():
 		for j in range(i + 1, names.size()):
@@ -136,23 +197,27 @@ func _judge(window: DraggablePanel, frame: Control, file: String) -> void:
 		var where := "%s %s" % [file, window.get_path_to(c)]
 		if not pair[1] and c.size.x > 0.0 and c.size.y > 0.0 and not rect.encloses(c.get_global_rect()):
 			_fail("FIT %s lies outside its window (%s in %s)" % [where, c.get_global_rect(), rect])
-		if c is Button:
-			var b := c as Button
-			if b.text != "" and b.size.x + 0.5 < b.get_combined_minimum_size().x:
-				_fail("WORDS %s is narrower than its words (\"%s\")" % [where, b.text])
-		if c is Label:
-			var l := c as Label
-			var font_size := l.get_theme_font_size("font_size")
-			if l.text != "" and font_size < SMALLEST_TEXT:
-				_fail("SIZE %s is %d px (\"%s\")" % [where, font_size, l.text.left(24)])
-			if l.clip_text and l.text != "" and not pair[1]:
-				var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-				if wide > l.size.x + 1.0:
-					_fail("WORDS %s is cut (\"%s\" needs %d px of %d)" % [where, l.text.left(32), int(wide), int(l.size.x)])
-		elif c is Button or c is LineEdit:
-			var size := c.get_theme_font_size("font_size")
-			if size < SMALLEST_TEXT:
-				_fail("SIZE %s is %d px" % [where, size])
-		for box in BOX_NAMES:
-			if c.has_theme_stylebox_override(box) and c.get_theme_stylebox(box) is StyleBoxFlat:
-				_fail("KIT %s wears a hand-made flat box (%s)" % [where, box])
+		_judge_text_and_kit(c, where, pair[1])
+
+# WORDS, SIZE and KIT for one control (`clipped`: a scroll area clips it).
+func _judge_text_and_kit(c: Control, where: String, clipped: bool) -> void:
+	if c is Button:
+		var b := c as Button
+		if b.text != "" and b.size.x + 0.5 < b.get_combined_minimum_size().x:
+			_fail("WORDS %s is narrower than its words (\"%s\")" % [where, b.text])
+	if c is Label:
+		var l := c as Label
+		var font_size := l.get_theme_font_size("font_size")
+		if l.text != "" and font_size < SMALLEST_TEXT:
+			_fail("SIZE %s is %d px (\"%s\")" % [where, font_size, l.text.left(24)])
+		if l.clip_text and l.text != "" and not clipped:
+			var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			if wide > l.size.x + 1.0:
+				_fail("WORDS %s is cut (\"%s\" needs %d px of %d)" % [where, l.text.left(32), int(wide), int(l.size.x)])
+	elif c is Button or c is LineEdit:
+		var size := c.get_theme_font_size("font_size")
+		if size < SMALLEST_TEXT:
+			_fail("SIZE %s is %d px" % [where, size])
+	for box in BOX_NAMES:
+		if c.has_theme_stylebox_override(box) and c.get_theme_stylebox(box) is StyleBoxFlat:
+			_fail("KIT %s wears a hand-made flat box (%s)" % [where, box])

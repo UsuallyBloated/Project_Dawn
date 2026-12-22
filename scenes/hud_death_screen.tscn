@@ -1,0 +1,56 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud_death_screen.gd" id="1_death"]
+[ext_resource type="Shader" path="res://assets/materials/death_wash.gdshader" id="2_wash"]
+[ext_resource type="Script" path="res://scripts/banner_rule.gd" id="3_rule"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wash"]
+shader = ExtResource("2_wash")
+shader_parameter/amount = 0.0
+
+[node name="DeathScreen" type="CanvasLayer"]
+layer = -1
+visible = false
+script = ExtResource("1_death")
+
+[node name="Wash" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_wash")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_top = -250.0
+offset_bottom = -250.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Mark" type="TextureRect" parent="Column"]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Column"]
+layout_mode = 2
+theme_type_variation = &"BannerLabel"
+horizontal_alignment = 1
+
+[node name="Rule" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+script = ExtResource("3_rule")
+
+[node name="Note" type="Label" parent="Column"]
+layout_mode = 2
+theme_type_variation = &"BannerNote"
+horizontal_alignment = 1

@@ -4,7 +4,11 @@ const _OptionsScreenScene   := preload("res://scenes/options_screen.tscn")
 const _CraftingWindowScene  := preload("res://scenes/crafting_window.tscn")
 const _VendorWindowScene    := preload("res://scenes/vendor_window.tscn")
 const _BankWindowScene      := preload("res://scenes/bank_window.tscn")
-const _HudDeathScreen       := preload("res://scripts/hud_death_screen.gd")
+const _HudDeathScreenScene  := preload("res://scenes/hud_death_screen.tscn")
+const _HudNoticesScene      := preload("res://scenes/hud_notices.tscn")
+const _HudClockScene        := preload("res://scenes/hud_clock.tscn")
+const _QuestionWindowScene  := preload("res://scenes/question_window.tscn")
+const _ModalPromptScene     := preload("res://scenes/modal_prompt.tscn")
 const _HudDisconnectNoticeScene := preload("res://scenes/hud_disconnect_notice.tscn")
 const _HudCastBarScene      := preload("res://scenes/hud_cast_bar.tscn")
 const _HudBreathBarScene    := preload("res://scenes/hud_breath_bar.tscn")
@@ -14,9 +18,23 @@ const _HudPetPanelScene     := preload("res://scenes/hud_pet_panel.tscn")
 const _HudHungerPanelScene  := preload("res://scenes/hud_hunger_panel.tscn")
 # The gap between the HUD's standing pieces at their default spots.
 const HUD_PIECE_GAP := 6.0
-# The GM flight line ("Flying N m/s") at the top centre while a flight lasts.
-const FLIGHT_LABEL_TOP := 8.0
-const FLIGHT_LABEL_COLOR := Color(0.55, 0.80, 1.0)
+# What the notices above the hotbar say (HudNotices), and the mark each wears.
+const NOTICE_RESTING := "Resting"
+const NOTICE_CAMP := "Making camp: %d"
+const NOTICE_FLYING := "Flying %d m/s"
+const NOTICE_ENCUMBERED := "Encumbered  %.1f / %.1f"
+const NOTICE_OVERLOADED := "Overloaded  %.1f / %.1f"
+const MARK_RESTING := "sitting"
+const MARK_CAMP := "camping"
+const MARK_FLYING := "flying"
+const MARK_ENCUMBERED := "encumbered"
+const MARK_OVERLOADED := "overloaded"
+# The resurrection offer's window.
+const RES_TITLE := "Resurrection"
+const RES_OFFER := "%s offers to resurrect you."
+const RES_NOTE := "Accept to be brought to your corpse and given back %d%% of the experience that death cost."
+const RES_YES := "Accept"
+const RES_NO := "Decline"
 const _HudGroupPanelScene   := preload("res://scenes/hud_group_panel.tscn")
 const _HudChatCommands      := preload("res://scripts/hud_chat_commands.gd")
 const _TrackWindowScene     := preload("res://scenes/track_window.tscn")
@@ -48,17 +66,15 @@ const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
 @onready var _target_foot_row: HBoxContainer = $TargetFrame/Frame/Info
 @onready var _target_buff_icons: HFlowContainer = $TargetFrame/Frame/Buffs
 
-var _clock_label: Label = null
-var _state_label: Label = null
-var _encumbrance_label: Label = null
-# Camp slice B — /camp countdown overlay. Driven by Net.world_camp_update; ticks
-# locally in _process while _camp_active. The server owns the real timer + logout.
-var _camp_label: Label = null
-# Slice 3 — resurrection offer prompt (Accept/Decline). Shown by
-# Net.world_resurrect_offer; the corpse_id is sent back on the response.
-var _res_prompt: Panel = null
-var _res_label: Label = null
+# The lines that say what state the player is in (flying, over-laden,
+# resting, making camp), stacked above the hotbar.
+var _notices: HudNotices = null
+# The resurrection offer (Accept / Decline), shown by
+# Net.world_resurrect_offer; the corpse's id goes back with the answer.
+var _res_prompt: QuestionWindow = null
 var _res_corpse_id: int = -1
+# The /camp countdown. Driven by Net.world_camp_update; ticks locally in
+# _process while _camp_active. The server owns the real timer and the logout.
 var _camp_active: bool = false
 var _camp_seconds_left: float = 0.0
 var _hp_label: Label = null
@@ -83,9 +99,6 @@ var _chat_commands = null
 var _hunger_panel: Control = null
 var _buff_bar: Control = null
 var _debuff_bar: Control = null
-# GM flight: the line at the top of the screen while it lasts, so the state
-# is never a guess. Built on the first takeoff.
-var _flight_label: Label = null
 var _track_window: TrackWindow = null
 var _spell_book: Panel = null
 var _quest_journal: Panel = null
@@ -180,11 +193,7 @@ func _ready() -> void:
 	_build_portrait()
 	_refresh_portrait()
 	PlayerStats.character_applied.connect(_refresh_portrait)
-	_build_clock()
-	_build_state_label()
-	_build_encumbrance_indicator()
-	_build_camp_indicator()
-	_build_res_prompt()
+	_build_notices()
 	_build_options_screen()
 	_build_crafting_window()
 	_build_vendor_window()
@@ -193,10 +202,14 @@ func _ready() -> void:
 	_connect_player_state()
 
 func _build_components() -> void:
-	var death_screen := _HudDeathScreen.new()
-	add_child(death_screen)
+	# The death view is a layer of its own under every other 2D piece.
+	add_child(_HudDeathScreenScene.instantiate())
 
 	add_child(_HudDisconnectNoticeScene.instantiate())
+	# The one question that must be answered first (drop, destroy); whoever
+	# asks finds it by its group.
+	add_child(_ModalPromptScene.instantiate())
+	_build_res_prompt()
 
 	var cast_bar := _HudCastBarScene.instantiate()
 	add_child(cast_bar)
@@ -425,170 +438,79 @@ func _build_bank_window() -> void:
 	BankerManager.banker_opened.connect(func(bname: String) -> void:
 		(_bank_window as Node).call("open_for", bname))
 
-# ── Clock ─────────────────────────────────────────────────────────────────────
+# ── Notices, the clock and the resurrection offer ─────────────────────────────
 
-func _build_clock() -> void:
-	_clock_label = Label.new()
-	_clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_clock_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_clock_label.position = Vector2(-108.0, 8.0)
-	_clock_label.size = Vector2(100.0, 24.0)
-	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock_label.add_theme_color_override("font_color", Color(0.90, 0.84, 0.58))
-	_clock_label.add_theme_font_size_override("font_size", 14)
-	_clock_label.text = TimeOfDay.get_time_string()
-	add_child(_clock_label)
-
-# ── State label & command input ───────────────────────────────────────────────
-
-func _build_state_label() -> void:
-	_state_label = Label.new()
-	_state_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_state_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_state_label.position = Vector2(-100.0, -160.0)
-	_state_label.size = Vector2(200.0, 24.0)
-	_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_state_label.add_theme_color_override("font_color", Color(0.75, 0.90, 1.0))
-	_state_label.add_theme_font_size_override("font_size", 13)
-	_state_label.visible = false
-	add_child(_state_label)
-
-# Weight warning tucked under the stat panel — appears only while over
-# capacity, so the player knows why they're slow without opening the
-# character window. Yellow = encumbered (slowed), red = overloaded
-# (≥ 2× capacity, stamina regen stopped).
-func _build_encumbrance_indicator() -> void:
-	_encumbrance_label = Label.new()
-	var panel: Panel = $Panel
-	_encumbrance_label.position = panel.position + Vector2(4.0, panel.size.y + 2.0)
-	_encumbrance_label.add_theme_font_size_override("font_size", 11)
-	_encumbrance_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_encumbrance_label.add_theme_constant_override("outline_size", 3)
-	_encumbrance_label.visible = false
-	add_child(_encumbrance_label)
+# The clock at the top right and the stack of notices above the hotbar. Both
+# are plates that take no clicks; this script only tells the stack what is
+# true.
+func _build_notices() -> void:
+	add_child(_HudClockScene.instantiate())
+	_notices = _HudNoticesScene.instantiate()
+	add_child(_notices)
 	Encumbrance.encumbrance_changed.connect(_on_encumbrance_changed)
 	_on_encumbrance_changed(Encumbrance.total_weight, Encumbrance.capacity)
-
-func _on_encumbrance_changed(weight: float, capacity: float) -> void:
-	if weight <= capacity:
-		_encumbrance_label.visible = false
-		return
-	var overloaded := weight >= capacity * Encumbrance.OVERLOADED_RATIO
-	_encumbrance_label.text = "%s  %.1f / %.1f" % \
-		["Overloaded!" if overloaded else "Encumbered", weight, capacity]
-	_encumbrance_label.add_theme_color_override("font_color",
-		UITheme.C_OVERLOADED if overloaded else UITheme.C_ENCUMBERED)
-	_encumbrance_label.visible = true
-
-# Camp slice B — the /camp countdown overlay, just above the sit "state" label.
-# Server-driven: shown/hidden by Net.world_camp_update, ticked locally in
-# _process. Amber to read as "leaving the world", outlined for legibility.
-func _build_camp_indicator() -> void:
-	_camp_label = Label.new()
-	_camp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_camp_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_camp_label.position = Vector2(-100.0, -190.0)
-	_camp_label.size = Vector2(200.0, 24.0)
-	_camp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_camp_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
-	_camp_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_camp_label.add_theme_constant_override("outline_size", 3)
-	_camp_label.add_theme_font_size_override("font_size", 14)
-	_camp_label.visible = false
-	add_child(_camp_label)
 	Net.world_camp_update.connect(_on_world_camp_update)
 	# Any disconnect (camp completion, a kick, a transport drop / linkdead) must
-	# clear the overlay so a stale "Making camp..." can't linger on a dead
-	# session — the server doesn't send a CampUpdate(false) for those paths.
+	# clear the countdown so a stale "Making camp" can't linger on a dead
+	# session: the server sends no CampUpdate(false) for those paths.
 	Net.app_disconnected.connect(_on_camp_disconnected)
 
-func _on_world_camp_update(remaining_secs: int, active: bool) -> void:
-	if _camp_label == null:
+# The weight warning: shown only while over capacity, so the player knows why
+# they are slow without opening the character window. Yellow is encumbered
+# (slowed), red is overloaded (twice capacity or more: stamina regen stopped).
+func _on_encumbrance_changed(weight: float, capacity: float) -> void:
+	if weight <= capacity:
+		_notices.hide_notice(HudNotices.WEIGHT)
 		return
+	var overloaded := weight >= capacity * Encumbrance.OVERLOADED_RATIO
+	_notices.show_notice(HudNotices.WEIGHT,
+		MARK_OVERLOADED if overloaded else MARK_ENCUMBERED,
+		(NOTICE_OVERLOADED if overloaded else NOTICE_ENCUMBERED) % [weight, capacity],
+		UITheme.C_OVERLOADED if overloaded else UITheme.C_ENCUMBERED)
+
+# The /camp countdown. Server-driven: shown and hidden by
+# Net.world_camp_update, ticked locally in _process.
+func _on_world_camp_update(remaining_secs: int, active: bool) -> void:
 	_camp_active = active
 	if active:
 		_camp_seconds_left = float(remaining_secs)
-		_camp_label.text = _camp_text(_camp_seconds_left)
-		_camp_label.visible = true
+		_show_camp_notice()
 	else:
-		_camp_label.visible = false
+		_notices.hide_notice(HudNotices.CAMP)
 
 func _on_camp_disconnected(_reason: String) -> void:
 	_camp_active = false
-	if _camp_label != null:
-		_camp_label.visible = false
+	_notices.hide_notice(HudNotices.CAMP)
 
-# Slice 3 — resurrection offer prompt. A Cleric/Paladin cast a res on your corpse;
-# Accept to be summoned to it + refunded a % of the experience that death cost.
+func _show_camp_notice() -> void:
+	_notices.show_notice(HudNotices.CAMP, MARK_CAMP, NOTICE_CAMP % int(ceil(_camp_seconds_left)))
+
+# A Cleric or a Paladin cast a resurrection on your corpse: accept to be
+# summoned to it with a share of the experience that death cost. An ordinary
+# window, not a modal one: the offer waits while the player reads the chat or
+# finishes what they were doing, and Escape does not answer it.
 func _build_res_prompt() -> void:
-	_res_prompt = Panel.new()
-	_res_prompt.set_anchors_preset(Control.PRESET_CENTER)
-	_res_prompt.custom_minimum_size = Vector2(380.0, 96.0)
-	_res_prompt.position = Vector2(-190.0, -130.0)
-	_res_prompt.visible = false
+	_res_prompt = _QuestionWindowScene.instantiate()
 	add_child(_res_prompt)
-
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 12
-	vbox.offset_top = 10
-	vbox.offset_right = -12
-	vbox.offset_bottom = -10
-	vbox.add_theme_constant_override("separation", 8)
-	_res_prompt.add_child(vbox)
-
-	_res_label = Label.new()
-	_res_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_res_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_res_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(_res_label)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	vbox.add_child(row)
-
-	var accept := Button.new()
-	accept.text = "Accept"
-	accept.pressed.connect(_on_res_accept_pressed)
-	row.add_child(accept)
-
-	var decline := Button.new()
-	decline.text = "Decline"
-	decline.pressed.connect(_on_res_decline_pressed)
-	row.add_child(decline)
-
 	Net.world_resurrect_offer.connect(_on_world_resurrect_offer)
-	# Hide the prompt if its corpse despawns (looted clean or decayed) before we
-	# answer, so a stale Accept can't click into a server-side no-op.
+	# The offer goes if its corpse does (looted clean or decayed) before it
+	# is answered, so a stale Accept can't click into a server-side no-op.
 	Net.world_entity_despawn.connect(_on_res_corpse_despawn)
 
 func _on_res_corpse_despawn(id: int) -> void:
 	if id == _res_corpse_id:
-		_hide_res_prompt()
+		_res_corpse_id = -1
+		_res_prompt.withdraw()
 
 func _on_world_resurrect_offer(corpse_id: int, caster_name: String, xp_percent: int) -> void:
-	if _res_prompt == null:
-		return
 	_res_corpse_id = corpse_id
-	_res_label.text = "%s offers to resurrect you.\nReturn %d%% of the experience that death cost?" % [caster_name, xp_percent]
-	_res_prompt.visible = true
-	_res_prompt.move_to_front()   # above any window a click has raised since
+	_res_prompt.ask(RES_TITLE, RES_OFFER % caster_name, RES_YES, RES_NO,
+		_answer_res_offer.bind(true), _answer_res_offer.bind(false), RES_NOTE % xp_percent)
 
-func _on_res_accept_pressed() -> void:
+func _answer_res_offer(accept: bool) -> void:
 	if _res_corpse_id >= 0:
-		Net.send_resurrect_accept(_res_corpse_id, true)
-	_hide_res_prompt()
-
-func _on_res_decline_pressed() -> void:
-	if _res_corpse_id >= 0:
-		Net.send_resurrect_accept(_res_corpse_id, false)
-	_hide_res_prompt()
-
-func _hide_res_prompt() -> void:
+		Net.send_resurrect_accept(_res_corpse_id, accept)
 	_res_corpse_id = -1
-	if _res_prompt != null:
-		_res_prompt.visible = false
 
 # Camp slice B — the countdown elapsed: log out cleanly, exactly like the Options
 # "Quit Game" button (Net.leave_session -> quit; the server saves). The server's
@@ -598,13 +520,9 @@ func _hide_res_prompt() -> void:
 # state as Quit Game (the player relaunches to relog).
 func _complete_camp() -> void:
 	_camp_active = false
-	if _camp_label != null:
-		_camp_label.visible = false
+	_notices.hide_notice(HudNotices.CAMP)
 	Net.leave_session()
 	get_tree().quit()
-
-func _camp_text(seconds_left: float) -> String:
-	return "Making camp... %d" % int(ceil(seconds_left))
 
 func _connect_player_state() -> void:
 	var players := get_tree().get_nodes_in_group("player")
@@ -620,26 +538,16 @@ func _connect_player_state() -> void:
 	if _player.has_signal("flight_changed"):
 		_player.flight_changed.connect(_on_flight_changed)
 
+# GM flight says so for as long as it lasts, so the state is never a guess.
 func _on_flight_changed(flying: bool, speed: float) -> void:
-	if _flight_label == null:
-		_flight_label = Label.new()
-		_flight_label.name = "FlightLabel"
-		_flight_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_flight_label.offset_top = FLIGHT_LABEL_TOP
-		_flight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_flight_label.add_theme_color_override("font_color", FLIGHT_LABEL_COLOR)
-		_flight_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_flight_label)
-	_flight_label.text = "Flying %d m/s" % int(round(speed))
-	_flight_label.visible = flying
+	if flying:
+		_notices.show_notice(HudNotices.FLIGHT, MARK_FLYING, NOTICE_FLYING % int(round(speed)))
+	else:
+		_notices.hide_notice(HudNotices.FLIGHT)
 
 # ── Process ───────────────────────────────────────────────────────────────────
 
 func _process(delta: float) -> void:
-	if _clock_label != null:
-		var t := TimeOfDay.get_time_string()
-		if t != _clock_label.text:
-			_clock_label.text = t
 	# Tick the cast bar for a casting peer target. Reads progress from the
 	# RemotePlayer which tracks elapsed via Time.get_unix_time_from_system
 	# — server messages provide start + duration, not per-frame progress.
@@ -652,13 +560,13 @@ func _process(delta: float) -> void:
 	# on stand/move/damage and fans camp_update(false), handled idempotently);
 	# when the count reaches 0 still seated, the client drives the clean logout
 	# itself (_complete_camp).
-	if _camp_active and _camp_label != null:
+	if _camp_active:
 		if not Combat.is_player_seated():
 			_camp_active = false
-			_camp_label.visible = false
+			_notices.hide_notice(HudNotices.CAMP)
 		else:
 			_camp_seconds_left = maxf(_camp_seconds_left - delta, 0.0)
-			_camp_label.text = _camp_text(_camp_seconds_left)
+			_show_camp_notice()
 			if _camp_seconds_left <= 0.0:
 				_complete_camp()
 
@@ -1222,13 +1130,10 @@ func _on_tracked_target_target_changed(_target_id: int) -> void:
 # ── Player state ──────────────────────────────────────────────────────────────
 
 func _on_player_state_changed(new_state: int) -> void:
-	if _state_label == null:
-		return
 	if new_state == PlayerCharacter.PlayerState.SITTING:
-		_state_label.text = "Resting / Meditating"
-		_state_label.visible = true
+		_notices.show_notice(HudNotices.POSTURE, MARK_RESTING, NOTICE_RESTING)
 	else:
-		_state_label.visible = false
+		_notices.hide_notice(HudNotices.POSTURE)
 
 # ── Shared with the chat commands ─────────────────────────────────────────────
 

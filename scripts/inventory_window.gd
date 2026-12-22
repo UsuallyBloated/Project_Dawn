@@ -10,7 +10,12 @@ var _bag_windows: Array = []          # BASE_SLOT_COUNT BagWindow or null
 var _tooltip: PanelContainer = null
 var _tooltip_label: Label = null
 var _trash_cell: UISlot = null
-var _delete_dialog: ConfirmationDialog = null
+const DESTROY_TITLE := "Destroy Item"
+const DESTROY_ONE := "Destroy %s?"
+const DESTROY_STACK := "Destroy %d x %s?"
+const DESTROY_NOTE := "It is gone for good."
+const DESTROY_YES := "Destroy"
+const DESTROY_NO := "Keep"
 @onready var _frame: VBoxContainer = $Frame
 @onready var _header: WindowHeader = $Frame/Header
 @onready var _grid: GridContainer = $Frame/Body/VBox/Grid
@@ -232,23 +237,17 @@ func _scan_for_character_window(node: Node) -> Control:
 			return found
 	return null
 
+# The trash cell's question, asked through the HUD's modal prompt: the screen
+# dims until it is answered, and Keep (or Escape) leaves the item in hand.
 func _show_delete_confirm() -> void:
-	if _delete_dialog == null:
-		_delete_dialog = ConfirmationDialog.new()
-		_delete_dialog.title = "Delete Item"
-		# Track 15.1 — route through DestroyItem on the wire.
-		_delete_dialog.confirmed.connect(_confirm_trash_delete)
-		_delete_dialog.visibility_changed.connect(func():
-			if not _delete_dialog.visible:
-				Inventory.note_modal_closed())
-		add_child(_delete_dialog)
+	var prompt := ModalPrompt.find(get_tree())
+	if prompt == null or prompt.is_asking():
+		return
 	var del_item: ItemData = Inventory.cursor_slot["item"]
 	var del_count: int = Inventory.cursor_slot["count"]
-	if del_count > 1:
-		_delete_dialog.dialog_text = "Delete %d × %s?" % [del_count, del_item.item_name]
-	else:
-		_delete_dialog.dialog_text = "Delete %s?" % del_item.item_name
-	_delete_dialog.popup_centered()
+	var text := (DESTROY_STACK % [del_count, del_item.item_name]) if del_count > 1 \
+		else (DESTROY_ONE % del_item.item_name)
+	prompt.ask(DESTROY_TITLE, text, DESTROY_YES, DESTROY_NO, _confirm_trash_delete, Callable(), DESTROY_NOTE)
 
 # Track 15.1 — trash cell confirm: DestroyItem on the held stack, and the
 # server's cursor delta clears the hand.
