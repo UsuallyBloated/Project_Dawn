@@ -19,15 +19,32 @@ class_name UIThemePalettes
 #   screen_bg                  the character creation full-screen field
 #   radius (int), shadow (int)
 
-const DEFAULT_ID := "dark_wood_brass"
+# Rime Iron (2026-12-21, chosen by the owner from the art agent's study) is the
+# default and the one palette drawn from painted pieces: its Theme is built by
+# tools/author_rime_theme.gd from the kit in assets/ui/rime/, not by the flat
+# template ("textured"), and its colours here serve the code that colours at runtime.
+const DEFAULT_ID := "rime_iron"
 
 # In the order the picker shows them.
 const ORDER: Array[String] = [
-	"dark_wood_brass", "weathered_parchment", "carved_stone", "illuminated_manuscript",
+	"rime_iron", "dark_wood_brass", "weathered_parchment", "carved_stone", "illuminated_manuscript",
 	"ironbound", "clean_flat", "swg_datapad", "faded_tapestry", "rune_bone", "gilded_cathedral",
 ]
 
 const ALL: Dictionary = {
+	"rime_iron": {
+		"display": "Rime iron", "textured": true,
+		"window_bg": Color(0.063, 0.122, 0.180), "window_border": Color(0.612, 0.710, 0.788),
+		"section_bg": Color(0.098, 0.184, 0.263), "section_border": Color(0.275, 0.353, 0.447),
+		"slot_bg": Color(0.027, 0.055, 0.102), "slot_border": Color(0.275, 0.353, 0.447),
+		"text": Color(0.937, 0.976, 1.000), "title": Color(0.592, 0.933, 1.000), "text_dim": Color(0.710, 0.796, 0.867),
+		"coins": Color(0.851, 0.706, 0.353),
+		"btn_normal": Color(0.125, 0.322, 0.416), "btn_hover": Color(0.165, 0.408, 0.518), "btn_pressed": Color(0.090, 0.243, 0.314),
+		"btn_border": Color(0.275, 0.353, 0.447), "btn_border_lit": Color(0.396, 0.894, 0.984),
+		"btn_text": Color(0.949, 0.988, 1.000), "btn_text_hover": Color(0.592, 0.933, 1.000),
+		"tooltip_bg": Color(0.063, 0.122, 0.180), "screen_bg": Color(0.027, 0.055, 0.102),
+		"radius": 3, "shadow": 6,
+	},
 	"dark_wood_brass": {
 		"display": "Dark wood and brass",
 		"window_bg": Color(0.13, 0.085, 0.05, 0.96), "window_border": Color(0.78, 0.60, 0.26),

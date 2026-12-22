@@ -15,6 +15,9 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	var written := 0
 	for id in UIThemePalettes.ORDER:
+		# A textured palette's theme is built from its painted kit elsewhere.
+		if UIThemePalettes.get_palette(id).get("textured", false):
+			continue
 		var path := UIThemePalettes.theme_path(id)
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		if f == null:
