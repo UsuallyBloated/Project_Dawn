@@ -44,7 +44,9 @@ extends RefCounted
 # the old skeletons, and no carts or pots on the quay.
 # 0.9.4 with the camps, dens and lairs rebuilt (2026-12-20): a 0.9.3 build draws
 # closed heaps where there are caves now, and no bandits' palisade.
-const CLIENT_VERSION := "0.9.4"
+# 0.10.0 with the valley (2026-12-22): a 0.9.4 build draws another zone than the
+# server walks everyone over.
+const CLIENT_VERSION := "0.10.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

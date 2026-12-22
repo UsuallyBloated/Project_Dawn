@@ -52,11 +52,11 @@ const ROADS := [
 ]
 
 const LAKES := [
-	{"name": "The Inkpot", "center": Vector2(-471, 933), "level": 78, "radius": 29.5},
-	{"name": "Swallow Hole", "center": Vector2(585, 167), "level": 42, "radius": 35.1},
-	{"name": "The Shiver", "center": Vector2(-1240, 709), "level": 72, "radius": 28.4},
-	{"name": "Blind Water", "center": Vector2(1370, -184), "level": 61, "radius": 39.3},
-	{"name": "Linnet Tarn", "center": Vector2(-269, -1545), "level": 102, "radius": 25.5},
+	{"name": "The Inkpot", "center": Vector2(-471, 933), "level": 78, "radius": 35.9},
+	{"name": "Swallow Hole", "center": Vector2(585, 167), "level": 42, "radius": 41.4},
+	{"name": "The Shiver", "center": Vector2(-1240, 709), "level": 72, "radius": 34.7},
+	{"name": "Blind Water", "center": Vector2(1370, -184), "level": 61, "radius": 45.6},
+	{"name": "Linnet Tarn", "center": Vector2(-269, -1545), "level": 102, "radius": 31.8},
 ]
 
 const RIVERS := [

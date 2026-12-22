@@ -6,12 +6,14 @@ From <astra>/valley (ground.f32 and layout.json, held by its check_valley.py):
   data/valley/kinds.bin    what kind of ground each 10 m point is
                            (scripts/zone/zone_ground.gd: trees, grass, paint)
   data/valley_layout.gd    places, roads, rivers, lakes, bridges
+  <server data>/waters.toml  the same lakes and rivers for the server (its sea
+                           and its header are left as they stand), with --server
   scenes/zone/valley.tscn  every ready-made asset where it stands; after the
                            first import this scene is the owner's to edit in
                            Godot, so it is only written with --assets
 Then: tools/author_terrain.gd, tools/export_terrain.gd, tools/export_obstacles.gd.
 
-    python tools/import_valley.py [--assets] [<the valley folder>]
+    python tools/import_valley.py [--assets] [--server=<the server's data folder>] [<the valley folder>]
 """
 import array
 import json
@@ -33,6 +35,10 @@ STEEP = 0.12
 # (deeper than 1.3 m is swum, ZoneLayout.FLOAT_DRAFT); how low the land beside
 # the sea may lie; the client's ZoneLayout.WATER_REACH.
 RIVER_DEEP, FORD_DEEP, DUNE, WATER_REACH = 2.6, 0.7, 0.4, 1.9
+# The House of Names: each step's south edge and the courts' heights below and
+# above it, how wide the walled terraces run, and the stairs between them.
+TERRACE_STEPS = [(1080, 154.0, 166.0), (1170, 166.0, 178.0)]
+TERRACE_WIDTH, TERRACE_STAIR = (1020, 1180), (1090, 1110)
 # The design's names for assets that are drawn in one of several shapes.
 VARIANTS = {"split_tor": "abcd", "lancet": "abc", "drift_block": "abcd", "keel": "ab"}
 # What stands outside the design: the wreck on the bay's beach (made to be laid
@@ -132,8 +138,26 @@ def settle_water(heights, mask, layout):
             if i in wet and i not in found:
                 found.add(i)
                 edge += [i + a * N + b for a in (-1, 0, 1) for b in (-1, 0, 1)]
-        lake["radius"] = round((max(wet[i] for i in found) + 17.0) / WATER_REACH, 1)
+        # Past the furthest wet point by the 15 m the server's test reads either
+        # side of the reach's edge, and by the cells whose corners that point is.
+        reach = max(wet[i] for i in found) + 29.0
+        lake["radius"] = round(reach / WATER_REACH, 1)
+        for i, d in near(x, y, reach + 29.0):
+            if i not in found and heights[i] < lake["level"] + 0.2:
+                heights[i] = lake["level"] + 0.2
+                moved += 1
     return moved
+
+
+def step_terraces(heights):
+    """The portal's courts stand one over the other behind walls 12 m deep
+    (tally_wall): the ground steps up inside a wall's depth and not in a slope
+    behind it, but for the two stairs, which lie on the slope."""
+    for south, low, high in TERRACE_STEPS:
+        for y in (south + 10, south + 20):
+            for x in range(TERRACE_WIDTH[0], TERRACE_WIDTH[1] + 1, 10):
+                if not TERRACE_STAIR[0] <= x <= TERRACE_STAIR[1]:
+                    heights[int((HALF - y) / CELL) * N + int((x + HALF) / CELL)] = high
 
 
 def write_ground(source, layout):
@@ -144,6 +168,7 @@ def write_ground(source, layout):
     with open(os.path.join(source, "mask.u8"), "rb") as f:
         mask = f.read()
     print("%d heights moved for the waters" % settle_water(heights, mask, layout))
+    step_terraces(heights)
     for i, m in enumerate(mask):
         if m == 0:
             heights[i] = math.nan
@@ -169,6 +194,17 @@ def write_kinds(layout):
     return {KINDS[k]: grid.count(k) for k in range(len(KINDS)) if grid.count(k)}
 
 
+def currents(points):
+    """How fast a river runs at each of its points: the faster the more its surface falls there."""
+    out = []
+    for i in range(len(points)):
+        a, b = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
+        run = max(math.hypot(b["at"][0] - a["at"][0], b["at"][1] - a["at"][1]), 1.0)
+        fast = min(max((a["level"] - b["level"]) / run / STEEP, 0.0), 1.0)
+        out.append(round(CURRENT[0] + (CURRENT[1] - CURRENT[0]) * fast, 2))
+    return out
+
+
 def write_layout(layout):
     out = ["class_name ValleyLayout", "",
            "# Made by tools/import_valley.py from the art agent's layout.json: do not edit.",
@@ -189,11 +225,8 @@ def write_layout(layout):
     for r in layout["rivers"]:
         pts = r["points"]
         out.append('\t{"name": %s, "width": %g, "points": [' % (json.dumps("the " + r["name"]), r["width"]))
-        for i, p in enumerate(pts):
-            a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
-            run = max(math.hypot(b["at"][0] - a["at"][0], b["at"][1] - a["at"][1]), 1.0)
-            fast = min(max((a["level"] - b["level"]) / run / STEEP, 0.0), 1.0)
-            out.append('\t\t{"at": %s, "level": %g, "speed": %g},' % (v2(p["at"]), round(p["level"], 2), round(CURRENT[0] + (CURRENT[1] - CURRENT[0]) * fast, 2)))
+        for p, speed in zip(pts, currents(pts)):
+            out.append('\t\t{"at": %s, "level": %g, "speed": %g},' % (v2(p["at"]), round(p["level"], 2), speed))
         out.append("\t]},")
     out += ["]", ""]
     with open(os.path.join(ROOT, "data", "valley_layout.gd"), "w", encoding="utf-8", newline="\n") as f:
@@ -233,8 +266,31 @@ def write_assets(layout):
     return len(rows), missing
 
 
+def write_waters(layout, folder):
+    """The lakes and rivers in the server's file, in world metres (north is -z), between its header and its seas."""
+    path = os.path.join(folder, "waters.toml")
+    with open(path, encoding="utf-8", newline="") as f:
+        old = f.read()
+    ends = "\r\n" if "\r\n" in old else "\n"
+    old = old.replace("\r\n", "\n")
+    first = min(i for i in (old.find("\n[[water]]\n"), old.find("\n[[river]]\n")) if i >= 0) + 1
+    new = ""
+    for lake in layout["lakes"]:
+        new += "[[water]]\nname = \"%s\"\ncenter = [%.1f, %.1f]\nlevel = %.2f\nradius = %.1f\n\n" % (
+            lake["name"], lake["center"][0], -lake["center"][1], lake["level"], lake["radius"])
+    for river in layout["rivers"]:
+        new += "[[river]]\nname = \"the %s\"\nwidth = %.1f\npoints = [\n" % (river["name"], river["width"])
+        for p, speed in zip(river["points"], currents(river["points"])):
+            new += "    { at = [%.1f, %.1f], level = %.2f, speed = %.2f },\n" % (p["at"][0], -p["at"][1] + 0.0, p["level"], speed)
+        new += "]\n\n"
+    text = old[:first] + new + old[old.index("\n[[sea]]\n") + 1:]
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text.replace("\n", ends))
+
+
 def main():
-    args = [a for a in sys.argv[1:] if a != "--assets"]
+    server = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--server=")]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     source = args[0] if args else "F:/Projects/Project_Dawn_Source/astra/valley"
     with open(os.path.join(source, "layout.json"), encoding="utf-8") as f:
         layout = json.load(f)
@@ -242,6 +298,8 @@ def main():
     write_ground(source, layout)
     print("ground kinds (10 m points):", write_kinds(layout))
     write_layout(layout)
+    if server:
+        write_waters(layout, server[0])
     if "--assets" in sys.argv:
         placed, missing = write_assets(layout)
         print("%d assets placed; not made yet: %s" % (placed, missing or "none"))
