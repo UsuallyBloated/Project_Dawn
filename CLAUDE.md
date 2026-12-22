@@ -6186,6 +6186,49 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `check_ui_theme_lockstep.gd` fails on a stale or structurally drifted theme file, a missing
   variation in any theme, or `UITheme` off the table; `probe_ui_theme_picker.gd` covers the
   switch. All ten shots went to the user; which to keep, retune or drop is theirs.
+  **Superseded 2026-12-21 by Rime Iron (the entry directly below):** the ten themes and the
+  picker are removed on `feat/ui-rime`.
+- [ ] **The UI rebuilt from scratch: Rime Iron** *(user, 2026-12-21: "we can keep using our theme
+  as inspiration but it really does look like dog shit. some buttons dont fit in the windows and
+  generaly lacks depth. You can have it start from scratch", then "Go with Rime Iron" (Astra's
+  direction B of three), "yes, remove the old themes and the picker", "go ahead and start
+  rebuilding the windows", and "a color selector ... that allowed someone to change the color of
+  their UI")*. **BUILT 2026-12-21 and 12-22 on `feat/ui-rime` (worktree
+  `F:\Projects\Project_Dawn-ui`, client only, local: not merged, pushed or exported), pending the
+  user's word to merge, the next zip and `ui_rime_checklist.md` (84 rows)** (session note
+  `session_2026_12_21_ui_rime.md`). Astra's kit (72 nine-slice pictures, 372 icons, 71 glyphs) and
+  one theme built from its manifest (`RimeTheme`, `tools/author_rime_theme.gd`,
+  `check_ui_theme.gd`); one UI turned to any colour by a wheel in Options, Interface (the bars,
+  coins and warning colours keep theirs); and every screen rebuilt on shared pieces (`UISlot`,
+  `WindowHeader`, `TabPages`, `UIRowList`, `CoinRow`, `QuestionWindow`, `ModalPrompt`,
+  `BuffIcon`, `HudNotices`, `ResizeGrip`): the HUD's standing pieces, every window, the death
+  view and level banner, the drop, destroy and delete questions (the engine's pop-ups are gone),
+  the launcher (with Astra's painting of Coldrun and the game's name), the chat settings and
+  socials, the GM Test Panel (a tabbed window) and the debug console (a resizable window). The
+  character sheet and the paperdoll are one Character window (the `P` key is gone). No server,
+  wire or lockstep change, and no minimum client raise: every window still only shows what the
+  server says. **Held by:** `check_window_fit.gd` (every window and every tab page: nothing
+  outside its window, no cut words, no text under 14 px, no hand-made boxes, first opening on the
+  screen; and the HUD's pieces apart at start), `check_icons.gd`, `check_glyphs.gd`, the click
+  check, the geometry fixture, and a probe per group of windows (30 checks and 56 probes green on
+  the branch). **Faults found and fixed on the way, older than the branch:** after a character
+  was created, Play entered the one chosen before; a Server field edited with a socket open sent
+  the name and password to the old server; a text field kept the keyboard after Enter, so the
+  body would not move until a click elsewhere; a key bound in Options was only saved by Apply;
+  every check and probe started the player's `debug.log` over and wrote their saved settings
+  (`ToolRun` now keeps tool runs out of the player's files); the hunger panel threw an error on
+  every update; the HUD's default spots overlapped; the level banner cheered a level lost to a
+  death; a window sized from its left edge past its least size slid across the screen; the Test
+  Panel said "Granted" before the server had answered, and with no connection. **Calls made in
+  the build, the user's to overrule:** the inventory stays its own window (the 2026-05 ask was
+  character, equipment and inventory in one); the trash can's question says Destroy (it said
+  Delete); "Log Out", "New Character", "Resting", "Making camp: N"; Escape closes the console
+  only when it is the window on top. **Not done:** a review pass over the windows built before
+  12-22 (the two commits of 12-22 had one: seventeen findings, all fixed); a class emblem grid on
+  New Character; a grip on the chat windows; whether the launcher's painting is liked is the
+  user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
+  400 ms guard kept as a second lock.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish

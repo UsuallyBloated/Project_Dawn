@@ -256,8 +256,8 @@ every class and equipment slot. In use: the slot marks (Character and Inspect wi
 emblem on the Character window, the spin arrows, the list row's hover, the pointers, and the
 status marks on the pet panel (its five commands), the hunger panel (bread and water), the group
 panel (the leader's crown, the loot rule), the quest journal, the notices (flying, encumbered,
-overloaded, sitting, camping), the clock (sun, moon) and the death view (dead). Still to use: the
-resize grip.
+overloaded, sitting, camping), the clock (sun, moon), the death view (dead) and, since 12-22, the
+resize grip (the debug console's corner).
 
 **Screenshots without a window.** The screenshot tool needs a real window, and an ordinary run
 opened one over whatever was on screen and took the keyboard. `tools/run_hidden.ps1` starts the
@@ -331,6 +331,24 @@ back.
   only the first three rows of a list: with the picker a real list, the fixture would otherwise
   have grown by 1,800 lines and changed with every item added to the game.
 
+**The debug console (2026-12-22).** The console was a box 960 by 540 drawn in code at a fixed
+spot, with 11 px text, that could not be moved or sized and closed on Escape before anything else
+did (a live cast, a window above it). It is a window of the kit (`scenes/debug_console.tscn`): it
+drags by its header, takes a new size from its edges or the grip in its corner, comes to the
+front on a click, and Escape closes it by the HUD's one rule (a carried skill, then a cast, then
+the window on top). The log is 14 px in a well; an error, a fight line and a plain line take the
+kit's colours and a warning keeps one amber whatever colour the UI is turned to. Backtick and
+`/console` show and hide it as before.
+- `ResizeGrip` (`scripts/resize_grip.gd`) is the kit's grip put to use at last: a piece a window
+  drops into its bottom row, which sizes the `DraggablePanel` it is in from that corner. The chat
+  windows can take one when they are next touched.
+- Found on the way, in every window that can be resized: sized from its left or top edge past
+  its least size, a window stopped shrinking and went on moving, so it slid across the screen
+  (300 px in the probe). `DraggablePanel` now stops at what the window holds, with the far edge
+  where it was.
+- `tools/probe_debug_console.gd` (28 checks; five fail with three faults planted). The click
+  check scans the console like any window; its special cases are gone.
+
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
@@ -341,8 +359,9 @@ layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-The console. On the new-character view the class is still a drop-down of
+On the new-character view the class is still a drop-down of
 eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
-still marks the chosen item with the engine's round dot (the kit has no such piece). No playtest
-sheet yet: it comes when the set is whole. The whole branch has not had a review pass; the two
-commits of 2026-12-22 have (above), and the earlier windows should before a merge.
+still marks the chosen item with the engine's round dot (the kit has no such piece). The playtest
+sheet is `docs/playtest_notes/ui_rime_checklist.md` (84 rows, the whole set, written 12-22). The
+whole branch has not had a review pass; the two commits of 2026-12-22 have (above), and the
+earlier windows should before a merge. The chat windows have no grip yet.

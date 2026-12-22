@@ -230,24 +230,36 @@ func _do_drag() -> void:
 	new_pos.y = clampf(new_pos.y, 0.0, vp.y - size.y)
 	position = new_pos
 
+# Starts a resize by the bottom right corner (a ResizeGrip's press): the mouse
+# then sizes the window until its button is let go, as from an edge.
+func resize_from_corner() -> void:
+	if resizable:
+		_start_resize(Vector2.ONE)
+
 func _do_resize() -> void:
 	_player_sized = true
 	var delta := get_global_mouse_position() - _resize_start_mouse
 	var vp := get_viewport_rect().size
 	var new_pos := _resize_start_pos
 	var new_size := _resize_start_size
+	# Never smaller than what the window holds. The engine holds a control to
+	# that size anyway; worked out here too, a window sized from its left or
+	# top edge stops with its far edge where it was (measured against
+	# MIN_SIZE alone, the place went on moving after the size had stopped,
+	# and the window slid across the screen).
+	var least := MIN_SIZE.max(get_combined_minimum_size())
 
 	if _resize_dir.x == -1:
-		new_size.x = maxf(MIN_SIZE.x, _resize_start_size.x - delta.x)
+		new_size.x = maxf(least.x, _resize_start_size.x - delta.x)
 		new_pos.x = _resize_start_pos.x + (_resize_start_size.x - new_size.x)
 	elif _resize_dir.x == 1:
-		new_size.x = maxf(MIN_SIZE.x, _resize_start_size.x + delta.x)
+		new_size.x = maxf(least.x, _resize_start_size.x + delta.x)
 
 	if _resize_dir.y == -1:
-		new_size.y = maxf(MIN_SIZE.y, _resize_start_size.y - delta.y)
+		new_size.y = maxf(least.y, _resize_start_size.y - delta.y)
 		new_pos.y = _resize_start_pos.y + (_resize_start_size.y - new_size.y)
 	elif _resize_dir.y == 1:
-		new_size.y = maxf(MIN_SIZE.y, _resize_start_size.y + delta.y)
+		new_size.y = maxf(least.y, _resize_start_size.y + delta.y)
 
 	new_pos.x = clampf(new_pos.x, 0.0, vp.x - MIN_SIZE.x)
 	new_pos.y = clampf(new_pos.y, 0.0, vp.y - MIN_SIZE.y)

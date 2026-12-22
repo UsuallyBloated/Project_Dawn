@@ -45,7 +45,7 @@ const _InspectWindowScene   := preload("res://scenes/inspect_window.tscn")
 const _TradeWindowScene     := preload("res://scenes/trade_window.tscn")
 const _ChatSettingsScene    := preload("res://scenes/chat_settings_window.tscn")
 const _SocialWindowScene    := preload("res://scenes/social_window.tscn")
-const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
+const _DebugConsoleScene    := preload("res://scenes/debug_console.tscn")
 
 @onready var health_bar: ProgressBar = $Panel/Frame/Bars/HealthBar
 @onready var stamina_bar: ProgressBar = $Panel/Frame/Bars/StaminaBar
@@ -284,11 +284,11 @@ func _build_components() -> void:
 	# In-game DebugLog tail. Independent of the user-data debug.log
 	# file (which gets corrupted when two clients share the same
 	# Godot user dir), so this stays useful in multi-client testing.
-	# Built in code (no .tscn) so the preload doesn't fail on first
-	# touch before Godot has imported the scene file. Toggle with F2
-	# (see _unhandled_input).
-	_debug_console = _DebugConsoleScript.new()
+	# The backtick key and /console show and hide it (see
+	# _unhandled_input); Escape closes it as it closes any window.
+	_debug_console = _DebugConsoleScene.instantiate()
 	add_child(_debug_console)
+	_watch_window(_debug_console)
 
 	# The chat line's commands (hud_chat_commands.gd): it answers every
 	# submitted line itself and is handed the HUD pieces a command needs.

@@ -14,7 +14,8 @@ extends SceneTree
 # is shown alone and clicked on a grid of points: nothing may reach the
 # sentinel. Then the stacking rules: an opened window is on top of one that
 # overlaps it, a clicked window comes to the front, the disconnect notice
-# covers everything, the debug console blocks only its own panel.
+# covers everything, the debug console (shown by its own key) blocks what it
+# covers like any window.
 #   godot --headless --path . -s tools/check_window_click_blocking.gd
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -89,7 +90,7 @@ func _is_window_root(n: Node) -> bool:
 	if s == null:
 		return false
 	var file: String = s.resource_path.get_file()
-	return file == "debug_console.gd" or file == "hud_disconnect_notice.gd" or file == "modal_prompt.gd"
+	return file == "hud_disconnect_notice.gd" or file == "modal_prompt.gd"
 
 func _label(n: Node) -> String:
 	if n == null:
@@ -220,7 +221,7 @@ func _run() -> void:
 	# 1. The windows, and the invariant: no window root carries z_index.
 	var windows: Array = []
 	for child in _hud.get_children():
-		if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() == "debug_console.gd"):
+		if child is DraggablePanel:
 			windows.append([child, "hud/" + _label(child)])
 	for child in hotbar.get_children():
 		if child is DraggablePanel:
@@ -242,8 +243,6 @@ func _run() -> void:
 		_check(w.z_index == 0, "%s carries no z_index (%d)" % [pair[1], w.z_index])
 	for pair in windows:
 		var w: Control = pair[0]
-		if w.get_script() != null and w.get_script().resource_path.get_file() == "debug_console.gd":
-			continue   # its own section below: it blocks only its panel
 		await _scan_window(w, pair[1])
 
 	# The loot window is opened per bag from its scene (Loot.show_window);
@@ -386,37 +385,36 @@ func _run() -> void:
 	else:
 		_check(false, "the HUD holds the modal prompt and the bank")
 
-	# 5. The debug console blocks its own panel and nothing else.
+	# 5. The debug console, shown and hidden by its own key, is a window like
+	# any other: it blocks what it covers and nothing else.
 	var console := _hud_window("debug_console.gd")
 	if console != null and bank != null:
 		console.call("toggle")
 		await process_frame
 		await process_frame
-		var bg: Control = console.get("_bg")
-		_check(console.visible and bg != null, "the console toggles on")
-		if bg != null:
-			var inside := bg.get_global_rect().get_center()
-			var got := _owner_window(_hover(inside))
-			_check(got == console, "a click on the console's panel stays on the console (it went to %s)" % _label(got))
-			got = _owner_window(_hover(clear))
-			_check(got == _sentinel, "with the console open, a click on open ground still reaches the world (it went to %s)" % _label(got))
-			# A window opened while the console is up sits above it; a click on the
-			# console's panel brings the console back.
-			bank.visible = true
+		_check(console.visible, "the console toggles on")
+		var console_rect := console.get_global_rect()
+		var got := _owner_window(_hover(console_rect.get_center()))
+		_check(got == console, "a click on the console stays on the console (it went to %s)" % _label(got))
+		got = _owner_window(_hover(clear))
+		_check(got == _sentinel, "with the console open, a click on open ground still reaches the world (it went to %s)" % _label(got))
+		# A window opened while the console is up sits above it; a click on the
+		# console brings the console back.
+		bank.visible = true
+		await process_frame
+		await process_frame
+		var overlap := console_rect.intersection(bank.get_global_rect())
+		if overlap.size.x > 20.0 and overlap.size.y > 20.0:
+			got = _owner_window(_hover(overlap.get_center()))
+			_check(got == bank, "the bank opened over the console gets their overlap (it went to %s)" % _label(got))
+			var corner := console_rect.position + Vector2(8.0, 8.0)
+			_hover(corner)
+			_press(corner, MOUSE_BUTTON_LEFT)
 			await process_frame
 			await process_frame
-			var overlap := bg.get_global_rect().intersection(bank.get_global_rect())
-			if overlap.size.x > 20.0 and overlap.size.y > 20.0:
-				got = _owner_window(_hover(overlap.get_center()))
-				_check(got == bank, "the bank opened over the console gets their overlap (it went to %s)" % _label(got))
-				var corner := Vector2(bg.get_global_rect().position.x + 8.0, bg.get_global_rect().position.y + 8.0)
-				_hover(corner)
-				_press(corner, MOUSE_BUTTON_LEFT)
-				await process_frame
-				await process_frame
-				got = _owner_window(_hover(overlap.get_center()))
-				_check(got == console, "a click on the console brings it back over the bank (the overlap then went to %s)" % _label(got))
-			bank.visible = false
+			got = _owner_window(_hover(overlap.get_center()))
+			_check(got == console, "a click on the console brings it back over the bank (the overlap then went to %s)" % _label(got))
+		bank.visible = false
 		console.call("toggle")
 		await process_frame
 	else:

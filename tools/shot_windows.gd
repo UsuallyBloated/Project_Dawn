@@ -321,7 +321,7 @@ func _run() -> void:
 	if _gm:
 		if panel != null:
 			panel.visible = false
-		await _shoot_gm()
+		await _shoot_gm(hud)
 		quit(0)
 		return
 
@@ -505,8 +505,20 @@ func _shoot_chat() -> void:
 # to a row (ui_test_panel.png).
 const TEST_PANEL_PAGES := ["Self", "Items", "World", "Combat", "Factions"]
 const TEST_PANEL_GAP := 24.0
+# What the console is shown holding: [DebugLog's call, the line].
+const CONSOLE_LINES := [
+	["info", "Net: connected to the world (char 7)"],
+	["info", "ZoneLoader: world.tscn ready in 412 ms"],
+	["combat", "You hit a Plague Rat for 12 (Trainee's Sword)."],
+	["combat", "A Plague Rat hits you for 3."],
+	["warn", "RemoteLootBagManager: LootGranted with unknown path 'data/loot/items/old_boot.tres'"],
+	["info", "Faction: The Greyveil Watch 120 (Amiable)"],
+	["error", "AuthClient: the socket closed before a reply (code 1006)"],
+	["combat", "You have slain a Plague Rat!"],
+	["info", "Quest: Rat Problem 4 / 5"],
+]
 
-func _shoot_gm() -> void:
+func _shoot_gm(hud: Node) -> void:
 	var panels: Array = []
 	for i in TEST_PANEL_PAGES.size():
 		var panel: CanvasLayer = (load("res://scripts/test_panel.gd") as GDScript).new()
@@ -532,6 +544,20 @@ func _shoot_gm() -> void:
 	await _shoot("ui_test_panel.png")
 	var first: Control = panels[0].call("window")
 	print("the Test Panel's window is %s" % first.size)
+	# The debug console, on a log with a line of every level.
+	for panel: CanvasLayer in panels:
+		panel.visible = false
+	var debug_log: Node = root.get_node("/root/DebugLog")
+	for line: Array in CONSOLE_LINES:
+		debug_log.call(line[0], line[1])
+	var console := _window(hud, "debug_console.gd")
+	if console == null:
+		printerr("no debug console in the HUD")
+		return
+	console.call("toggle")
+	for i in 4:
+		await process_frame
+	await _shoot("ui_console.png")
 
 func _shoot_menus(hud: Node) -> void:
 	var manager: Node = root.get_node("/root/ChatWindowManager")

@@ -78,7 +78,7 @@ func _find_windows(hud: CanvasLayer, hotbar: CanvasLayer, test_panel: CanvasLaye
 	for layer in layers:
 		var bare := [0]
 		for child in (layer[0] as Node).get_children():
-			if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() in ["debug_console.gd", "hud_disconnect_notice.gd"]):
+			if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() in ["hud_disconnect_notice.gd"]):
 				windows.append([child, "%s/%s" % [layer[1], _label(child, bare)]])
 	return windows
 
