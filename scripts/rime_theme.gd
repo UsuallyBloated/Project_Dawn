@@ -134,6 +134,7 @@ static func build(kit: Dictionary) -> Theme:
 	t.set_stylebox("panel", "TooltipPanel", kit_box(kit, "tooltip"))
 	t.set_color("font_color", "TooltipLabel", text)
 	_variation(t, "SlotCell", "Panel", {"panel": kit_box(kit, "slot_empty")})
+	_variation(t, "BuffFrame", "Panel", {"panel": kit_box(kit, "buff_frame")})
 	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
 	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
 

@@ -4,10 +4,12 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
-# alone, <dir>/ui_login.png. `--color` shows the UI in that UI colour (as the
+# alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
+# of target (a creature, a merchant, a player casting with buffs on them), as
+# <dir>/ui_target_<kind>.png. `--color` shows the UI in that UI colour (as the
 # Options picker sets it); the dev box's own setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -17,6 +19,41 @@ var _out := ""
 var _all := false
 var _color := ""
 var _login := false
+var _target := false
+
+# A stand-in target for `--target`: the fields and signals the HUD's target
+# frame reads from a remote enemy, an NPC or a remote player.
+const FAKE_TARGET := """
+extends Node3D
+signal hp_changed(current, maximum)
+signal mp_changed(current, maximum)
+signal stamina_changed(current, maximum)
+signal cast_started(spell_name, duration)
+signal cast_ended()
+signal buffs_changed()
+signal died(who)
+signal target_changed(target_id)
+var mob_name := ""
+var level := 1
+var hp := 100.0
+var max_hp := 100.0
+var mp := 100.0
+var max_mp := 100.0
+var stamina := 100.0
+var max_stamina := 100.0
+var vendor_name := ""
+var vendor_type := ""
+var target_id := 0
+var cast_spell_name := ""
+var buff_names := PackedStringArray()
+var buff_durations := PackedFloat32Array()
+func is_casting() -> bool:
+	return cast_spell_name != ""
+func cast_progress_ratio() -> float:
+	return 0.62
+func apply_buff_snapshot(_n, _d) -> void:
+	pass
+"""
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -29,6 +66,8 @@ func _initialize() -> void:
 			_color = args[i + 1]
 		elif args[i] == "--login":
 			_login = true
+		elif args[i] == "--target":
+			_target = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -94,6 +133,11 @@ func _run() -> void:
 	if panel != null:
 		panel.visible = true
 
+	if _target:
+		await _shoot_targets(hud)
+		quit(0)
+		return
+
 	if _all:
 		_place(hud, "inventory_window.gd", Vector2(60, 180))
 		_place(hud, "bank_window.gd", Vector2(560, 180))
@@ -119,3 +163,39 @@ func _run() -> void:
 	_place(hud, "options_screen.gd", Vector2(60, 640))
 	await _shoot("ui_reading.png")
 	quit(0)
+
+
+func _fake_target(group: String, fields: Dictionary) -> Node3D:
+	var script := GDScript.new()
+	script.source_code = FAKE_TARGET
+	script.reload()
+	var t := Node3D.new()
+	t.set_script(script)
+	for k in fields:
+		t.set(k, fields[k])
+	t.add_to_group(group)
+	root.add_child(t)
+	return t
+
+# The target frame on a creature, a merchant and a player (three bars, a cast
+# and buffs), one shot each; the frame fits itself to what it shows.
+func _shoot_targets(hud: CanvasLayer) -> void:
+	var kinds := {
+		"creature": _fake_target("enemies", {"mob_name": "Barrow Zombie", "level": 9, "hp": 96.0, "max_hp": 160.0}),
+		"merchant": _fake_target("vendor_npcs", {"vendor_name": "Elara Fenn", "vendor_type": "Provisions"}),
+		"player": _fake_target("remote_players", {
+			"mob_name": "Sigrid", "hp": 364.0, "max_hp": 420.0, "mp": 142.0, "max_mp": 220.0,
+			"stamina": 93.0, "max_stamina": 100.0, "cast_spell_name": "Healing Light",
+			"buff_names": PackedStringArray(["Valor", "Spirit of Wolf", "Regrowth", "Haste"]),
+			"buff_durations": PackedFloat32Array([540.0, 38.0, 12.0, 99999.0])}),
+	}
+	for kind in kinds:
+		hud.call("_on_target_changed", kinds[kind])
+		if kind == "creature":
+			# What the creature is attacking: the row the server's
+			# EntityTarget fills in play.
+			hud.get_node("TargetFrame/Frame/Info/ToT/NameLabel").text = "Sigrid"
+			(hud.get_node("TargetFrame/Frame/Info/ToT/HPBar") as ProgressBar).value = 87.0
+			hud.get_node("TargetFrame/Frame/Info/ToT").visible = true
+			hud.get_node("TargetFrame/Frame/Info/DistanceLabel").text = "12.4 m"
+		await _shoot("ui_target_%s.png" % kind)

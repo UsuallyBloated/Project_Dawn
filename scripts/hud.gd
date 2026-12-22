@@ -34,17 +34,20 @@ const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
 @onready var inventory_window: Panel = $InventoryWindow
 @onready var paperdoll_window: Panel = $PaperdollWindow
 @onready var target_frame: Panel = $TargetFrame
-@onready var target_name_label: Label = $TargetFrame/VBox/NameLabel
-@onready var target_level_label: Label = $TargetFrame/VBox/LevelLabel
+@onready var target_name_label: Label = $TargetFrame/Frame/Header/NameLabel
+@onready var target_level_label: Label = $TargetFrame/Frame/Header/LevelLabel
 # Distance to the target, refreshed every frame while the frame is shown. Added
 # 2026-10-06 as a testing aid (standing at an exact range from a mob); may stay.
-@onready var target_distance_label: Label = $TargetFrame/VBox/DistanceLabel
-@onready var target_hp_bar: ProgressBar = $TargetFrame/VBox/HPBar
-@onready var target_mp_bar: ProgressBar = $TargetFrame/VBox/MPBar
-@onready var target_st_bar: ProgressBar = $TargetFrame/VBox/StaminaBar
-@onready var target_cast_bar: ProgressBar = $TargetFrame/VBox/CastBar
-@onready var target_cast_label: Label = $TargetFrame/VBox/CastLabel
-@onready var target_buffs_label: Label = $TargetFrame/VBox/BuffsLabel
+@onready var target_distance_label: Label = $TargetFrame/Frame/Info/DistanceLabel
+@onready var target_hp_bar: ProgressBar = $TargetFrame/Frame/Bars/HPBar
+@onready var target_mp_bar: ProgressBar = $TargetFrame/Frame/Bars/MPBar
+@onready var target_st_bar: ProgressBar = $TargetFrame/Frame/Bars/StaminaBar
+@onready var target_cast_bar: ProgressBar = $TargetFrame/Frame/Cast/CastBar
+@onready var target_cast_label: Label = $TargetFrame/Frame/Cast/CastLabel
+@onready var _target_content: VBoxContainer = $TargetFrame/Frame
+@onready var _target_cast_row: HBoxContainer = $TargetFrame/Frame/Cast
+@onready var _target_foot_row: HBoxContainer = $TargetFrame/Frame/Info
+@onready var _target_buff_icons: HFlowContainer = $TargetFrame/Frame/Buffs
 
 var _clock_label: Label = null
 var _state_label: Label = null
@@ -71,7 +74,6 @@ var _window_stack: Array = []
 var _tracked_target = null
 # Target-frame buff icon row (small versions of the main buff-bar panels),
 # created lazily under the BuffsLabel's parent and rebuilt on each refresh.
-var _target_buff_icons: HFlowContainer = null
 # Buff-name → border color, matching the main buff bar's per-type colors
 # (gold stat / blue clarity / yellow haste / green speed / orange shield).
 # Unknown names (HoTs etc.) fall back to a green default.
@@ -108,7 +110,8 @@ var _target_hp_label: Label = null
 var _target_mp_label: Label = null
 var _target_st_label: Label = null
 
-var _tot_frame: DraggablePanel = null
+# The target's own target: a row at the foot of the target frame.
+var _tot_frame: Control = null
 var _tot_name_label: Label = null
 var _tot_hp_bar: ProgressBar = null
 var _tot_hp_label: Label = null
@@ -141,23 +144,23 @@ func _ready() -> void:
 	_mp_label = $Panel/Frame/Bars/MPValue
 	_sta_label = $Panel/Frame/Bars/STAValue
 
-	_target_hp_label = UITheme.style_bar(target_hp_bar, UITheme.C_BAR_HP)
-	_target_mp_label = UITheme.style_bar(target_mp_bar, UITheme.C_BAR_MANA)
-	_target_st_label = UITheme.style_bar(target_st_bar, UITheme.C_BAR_STAMINA)
+	# The target frame: the same rows as the player frame (caption, bar,
+	# value), only the rows the target has; it grows and shrinks to fit.
+	UITheme.style_bar(target_hp_bar, UITheme.C_BAR_HP, false)
+	UITheme.style_bar(target_mp_bar, UITheme.C_BAR_MANA, false)
+	UITheme.style_bar(target_st_bar, UITheme.C_BAR_STAMINA, false)
+	_target_hp_label = $TargetFrame/Frame/Bars/HPValue
+	_target_mp_label = $TargetFrame/Frame/Bars/MPValue
+	_target_st_label = $TargetFrame/Frame/Bars/STAValue
+	_target_content.minimum_size_changed.connect(_fit_target_frame)
+	_fit_target_frame()
 	# Cast bar uses XP color (warm gold). Distinct enough from the mana
 	# blue and stamina yellow that the player can tell at a glance.
 	UITheme.style_bar(target_cast_bar, UITheme.C_BAR_XP, false)
-	target_mp_bar.visible = false
-	target_st_bar.visible = false
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
-	target_buffs_label.visible = false
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		_target_buff_icons.visible = false
-	if _target_mp_label:
-		_target_mp_label.visible = false
-	if _target_st_label:
-		_target_st_label.visible = false
+	_show_target_row(target_mp_bar, false)
+	_show_target_row(target_st_bar, false)
+	_target_cast_row.visible = false
+	_target_buff_icons.visible = false
 
 	PlayerStats.hp_changed.connect(_on_hp_changed)
 	PlayerStats.mp_changed.connect(_on_mp_changed)
@@ -290,46 +293,25 @@ func _reposition_pet_panel() -> void:
 	_pet_panel.position.y = _group_panel.position.y + _group_panel.size.y + 8.0
 
 func _build_tot_frame() -> void:
-	var tot := DraggablePanel.new()
-	_tot_frame = tot
+	_tot_frame = $TargetFrame/Frame/Info/ToT
 	_tot_frame.visible = false
+	_tot_name_label = $TargetFrame/Frame/Info/ToT/NameLabel
+	_tot_hp_bar = $TargetFrame/Frame/Info/ToT/HPBar
+	UITheme.style_bar(_tot_hp_bar, UITheme.C_BAR_HP, false)
 
-	add_child(_tot_frame)
-	var vp := get_viewport().get_visible_rect().size
-	_tot_frame.setup(Vector2(vp.x - 154.0, 4.0), Vector2(150.0, 34.0), Vector2(100.0, 28.0))
-	tot.apply_style(Color(0.06, 0.05, 0.04, 0.88))
+# Shows or hides one bar of the target frame with its caption and its value
+# (the grid's three cells of that row), so a row never shows in part.
+func _show_target_row(bar: ProgressBar, shown: bool) -> void:
+	var grid := bar.get_parent()
+	for i in [bar.get_index() - 1, bar.get_index(), bar.get_index() + 1]:
+		(grid.get_child(i) as Control).visible = shown
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 1)
-	vbox.offset_left = 4; vbox.offset_top = 2
-	vbox.offset_right = -4; vbox.offset_bottom = -2
-	_tot_frame.add_child(vbox)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 2)
-	vbox.add_child(name_row)
-
-	var arrow := Label.new()
-	arrow.text = "▶"
-	arrow.add_theme_font_size_override("font_size", 8)
-	arrow.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
-	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_row.add_child(arrow)
-
-	_tot_name_label = Label.new()
-	_tot_name_label.add_theme_font_size_override("font_size", 10)
-	_tot_name_label.theme_type_variation = &"TitleLabel"
-	_tot_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tot_name_label.clip_text = true
-	name_row.add_child(_tot_name_label)
-
-	_tot_hp_bar = ProgressBar.new()
-	_tot_hp_bar.custom_minimum_size = Vector2(0, 6)
-	_tot_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tot_hp_bar.show_percentage = false
-	_tot_hp_label = UITheme.style_bar(_tot_hp_bar, UITheme.C_BAR_HP)
-	vbox.add_child(_tot_hp_bar)
+# The target frame is as tall as what it shows: one bar for a creature, three
+# and a cast bar for a player, none for a merchant.
+func _fit_target_frame() -> void:
+	var wanted: float = _target_content.get_combined_minimum_size().y + _target_content.offset_top * 2.0
+	if not is_equal_approx(target_frame.size.y, wanted):
+		target_frame.size.y = wanted
 
 # ── XP bar ────────────────────────────────────────────────────────────────────
 
@@ -662,7 +644,7 @@ func _process(delta: float) -> void:
 	# Tick the cast bar for a casting peer target. Reads progress from the
 	# RemotePlayer which tracks elapsed via Time.get_unix_time_from_system
 	# — server messages provide start + duration, not per-frame progress.
-	if target_cast_bar.visible and is_instance_valid(_tracked_target):
+	if _target_cast_row.visible and is_instance_valid(_tracked_target):
 		if _tracked_target.has_method("cast_progress_ratio"):
 			target_cast_bar.value = _tracked_target.cast_progress_ratio()
 	_refresh_target_distance()
@@ -832,9 +814,8 @@ func _show_self_target() -> void:
 	target_hp_bar.value = PlayerStats.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(PlayerStats.hp), int(PlayerStats.max_hp)]
-		_target_hp_label.visible = true
 	target_frame.visible = true
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	if not PlayerStats.is_connected("hp_changed", _on_self_target_hp_changed):
 		PlayerStats.hp_changed.connect(_on_self_target_hp_changed)
 	if _tot_frame != null:
@@ -853,14 +834,17 @@ func _refresh_target_distance() -> void:
 		text = "%.1f m" % d
 	if target_distance_label.text != text:
 		target_distance_label.text = text
+	# The foot row holds the distance and the target's own target; with
+	# neither to show (yourself, say) it takes no room.
+	var foot_shown: bool = text != "" or _tot_frame.visible
+	if _target_foot_row.visible != foot_shown:
+		_target_foot_row.visible = foot_shown
 
 func _clear_self_target() -> void:
 	_self_targeted = false
 	if PlayerStats.is_connected("hp_changed", _on_self_target_hp_changed):
 		PlayerStats.hp_changed.disconnect(_on_self_target_hp_changed)
 	target_frame.visible = false
-	if _target_hp_label:
-		_target_hp_label.visible = false
 
 func _on_self_target_hp_changed(current: float, maximum: float) -> void:
 	target_hp_bar.max_value = maximum
@@ -900,22 +884,13 @@ func _on_target_changed(enemy) -> void:
 	_tracked_target = enemy
 	# MP/Stamina/Cast/Buffs are peer-only; hide on every transition and
 	# re-show in the remote-player branch below if applicable.
-	target_mp_bar.visible = false
-	target_st_bar.visible = false
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
-	target_buffs_label.visible = false
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		_target_buff_icons.visible = false
-	if _target_mp_label:
-		_target_mp_label.visible = false
-	if _target_st_label:
-		_target_st_label.visible = false
+	_show_target_row(target_mp_bar, false)
+	_show_target_row(target_st_bar, false)
+	_target_cast_row.visible = false
+	_target_buff_icons.visible = false
 	if enemy == null or not is_instance_valid(enemy):
 		target_frame.visible = false
-		target_hp_bar.visible = true
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, true)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -926,9 +901,7 @@ func _on_target_changed(enemy) -> void:
 		# branch below, which would throw on the missing npc_name field).
 		target_name_label.text = "%s's corpse" % enemy.owner_name
 		target_level_label.text = ""
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -939,9 +912,7 @@ func _on_target_changed(enemy) -> void:
 		var bag_name: String = "%s's corpse" % enemy.creature_name if enemy.creature_name != "" else "Dropped items"
 		target_name_label.text = bag_name
 		target_level_label.text = ""
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
@@ -956,12 +927,11 @@ func _on_target_changed(enemy) -> void:
 		var plvl: int = enemy.level if "level" in enemy else 1
 		target_name_label.text = pname
 		target_level_label.text = "Level %d" % plvl
-		target_hp_bar.visible = true
+		_show_target_row(target_hp_bar, true)
 		target_hp_bar.max_value = enemy.max_hp
 		target_hp_bar.value = enemy.hp
 		if _target_hp_label:
 			_target_hp_label.text = "%d / %d" % [int(enemy.hp), int(enemy.max_hp)]
-			_target_hp_label.visible = true
 		if enemy.has_signal("hp_changed"):
 			enemy.hp_changed.connect(_on_target_hp_changed)
 		if enemy.has_signal("died"):
@@ -990,20 +960,17 @@ func _on_target_changed(enemy) -> void:
 			subtitle = enemy.npc_title
 		target_name_label.text = nm
 		target_level_label.text = subtitle
-		target_hp_bar.visible = false
-		if _target_hp_label:
-			_target_hp_label.visible = false
+		_show_target_row(target_hp_bar, false)
 		if _tot_frame != null:
 			_tot_frame.visible = false
 		return
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	target_name_label.text = enemy.mob_name
 	target_level_label.text = "Level %d" % enemy.level
 	target_hp_bar.max_value = enemy.max_hp
 	target_hp_bar.value = enemy.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(enemy.hp), int(enemy.max_hp)]
-		_target_hp_label.visible = true
 	enemy.hp_changed.connect(_on_target_hp_changed)
 	enemy.died.connect(_on_target_enemy_died)
 	# Track 21B — RemoteEnemy fires target_changed when the server's
@@ -1029,24 +996,21 @@ func _setup_peer_target(peer) -> void:
 	# Per design: peer level isn't surfaced in the target frame. Class /
 	# race subtitle could land here later; left empty for now.
 	target_level_label.text = ""
-	target_hp_bar.visible = true
+	_show_target_row(target_hp_bar, true)
 	target_hp_bar.max_value = maxf(peer.max_hp, 1.0)
 	target_hp_bar.value = peer.hp
 	if _target_hp_label:
 		_target_hp_label.text = "%d / %d" % [int(peer.hp), int(peer.max_hp)]
-		_target_hp_label.visible = true
-	target_mp_bar.visible = true
+	_show_target_row(target_mp_bar, true)
 	target_mp_bar.max_value = maxf(peer.max_mp, 1.0)
 	target_mp_bar.value = peer.mp
 	if _target_mp_label:
 		_target_mp_label.text = "%d / %d" % [int(peer.mp), int(peer.max_mp)]
-		_target_mp_label.visible = true
-	target_st_bar.visible = true
+	_show_target_row(target_st_bar, true)
 	target_st_bar.max_value = maxf(peer.max_stamina, 1.0)
 	target_st_bar.value = peer.stamina
 	if _target_st_label:
 		_target_st_label.text = "%d / %d" % [int(peer.stamina), int(peer.max_stamina)]
-		_target_st_label.visible = true
 	peer.hp_changed.connect(_on_target_hp_changed)
 	peer.mp_changed.connect(_on_target_mp_changed)
 	peer.stamina_changed.connect(_on_target_stamina_changed)
@@ -1081,14 +1045,12 @@ func _on_target_cast_started(spell_name: String, _duration: float) -> void:
 	_show_target_cast_bar(spell_name)
 
 func _on_target_cast_ended() -> void:
-	target_cast_bar.visible = false
-	target_cast_label.visible = false
+	_target_cast_row.visible = false
 
 func _show_target_cast_bar(spell_name: String) -> void:
-	target_cast_bar.visible = true
+	_target_cast_row.visible = true
 	target_cast_bar.value = 0.0
 	target_cast_label.text = spell_name
-	target_cast_label.visible = true
 
 func _on_target_buffs_changed() -> void:
 	_refresh_target_buffs_label()
@@ -1098,7 +1060,7 @@ func _on_target_buffs_changed() -> void:
 # to fit the target frame. Works for any target exposing the buff snapshot
 # surface (peer or pet).
 func _refresh_target_buffs_label() -> void:
-	var container := _ensure_target_buff_container()
+	var container := _target_buff_icons
 	for child in container.get_children():
 		child.queue_free()
 	if not is_instance_valid(_tracked_target) or not _tracked_target.has_method("apply_buff_snapshot"):
@@ -1113,20 +1075,6 @@ func _refresh_target_buffs_label() -> void:
 		var d: float = durations[i] if i < durations.size() else 0.0
 		container.add_child(_make_target_buff_icon(names[i], d))
 	container.visible = true
-
-# Lazily create the icon row under the (now-hidden) BuffsLabel's parent so
-# it lives inside the target frame's VBox and scales with the HUD layout.
-func _ensure_target_buff_container() -> HFlowContainer:
-	if _target_buff_icons != null and is_instance_valid(_target_buff_icons):
-		return _target_buff_icons
-	target_buffs_label.visible = false
-	_target_buff_icons = HFlowContainer.new()
-	_target_buff_icons.add_theme_constant_override("h_separation", 2)
-	_target_buff_icons.add_theme_constant_override("v_separation", 2)
-	var parent := target_buffs_label.get_parent()
-	parent.add_child(_target_buff_icons)
-	parent.move_child(_target_buff_icons, target_buffs_label.get_index() + 1)
-	return _target_buff_icons
 
 func _buff_icon_color(buff_name: String) -> Color:
 	return _TARGET_BUFF_COLORS.get(buff_name, Color(0.45, 0.65, 0.45))
@@ -1153,40 +1101,37 @@ func _buff_abbrev(buff_name: String) -> String:
 		return s
 	return base.left(4)
 
-# A 30×30 dark panel with a colored border + truncated name and (if timed)
-# a countdown — the target-frame-scale twin of hud_buff_bar's _add_icon.
+# One buff on the target frame: the kit's buff frame, the buff's short name in
+# its own colour and, when it is timed, the seconds left. The full name is the
+# tooltip. (Spell icons take the letters' place when they are installed.)
 func _make_target_buff_icon(buff_name: String, remaining: float) -> Panel:
 	var icon := Panel.new()
-	icon.custom_minimum_size = Vector2(30.0, 30.0)
+	icon.custom_minimum_size = Vector2(38.0, 38.0)
 	icon.mouse_filter = Control.MOUSE_FILTER_STOP
 	icon.tooltip_text = buff_name
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.05, 0.85)
-	style.border_color = _buff_icon_color(buff_name)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(3)
-	icon.add_theme_stylebox_override("panel", style)
+	icon.theme_type_variation = &"BuffFrame"
 	var vbox := VBoxContainer.new()
 	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 0)
+	vbox.add_theme_constant_override("separation", -3)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.add_child(vbox)
 	var name_lbl := Label.new()
 	name_lbl.text = _buff_abbrev(buff_name)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 7)
+	name_lbl.add_theme_font_size_override("font_size", 12)
+	name_lbl.add_theme_color_override("font_color", _buff_icon_color(buff_name).lightened(0.35))
 	name_lbl.clip_text = true
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(name_lbl)
 	# Timed buffs get a countdown; infinite-duration sentinels (Lich) show
-	# just the icon.
+	# just the name.
 	if remaining > 0.0 and remaining < 99999.0:
 		var t_lbl := Label.new()
 		t_lbl.text = "%ds" % int(ceil(remaining))
 		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_lbl.add_theme_font_size_override("font_size", 8)
-		t_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 0.7))
+		t_lbl.add_theme_font_size_override("font_size", 11)
+		t_lbl.theme_type_variation = &"DimLabel"
 		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(t_lbl)
 	return icon
