@@ -600,7 +600,9 @@ func _stop_interaction() -> void:
 	super._stop_interaction()
 	if was_dragging:
 		drag_ended.emit(window_id, get_global_mouse_position())
-	elif was_resizing:
+	elif was_resizing and (size != _resize_start_size or global_position != _resize_start_pos):
+		# Only a resize that changed something: a plain click on an edge or on
+		# the grip begins and ends one too, and is nothing to save.
 		resize_ended.emit(window_id)
 
 # Returns the global rect of either the title bar (solo) or the tab strip

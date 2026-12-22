@@ -202,11 +202,13 @@ func _wire_char_create_view() -> void:
 # (Tab reaches it after the race). The chosen cell is lit and its class is
 # named beside the caption; Enter on the grid is Create, as in the name field.
 # The grid is one stop for Tab, as a group of radio buttons is: Tab from any
-# cell goes on to Create and Shift+Tab back to the race, and Tab into the
-# grid lands on the class already chosen (choose_class), so tabbing through
-# the view never changes the class. (A cell takes the class when it takes
-# the keyboard, so Tab walking cell by cell would have left the last one
-# chosen on the way to Create, and the first on the way back to the name.)
+# cell goes on to Create and Shift+Tab back to the race, and the keyboard
+# coming INTO the grid (Tab from either side, Down from the race, Up from
+# the buttons) lands on the class already chosen (choose_class), so moving
+# through the view never changes the class. (A cell takes the class when it
+# takes the keyboard, so Tab walking cell by cell would have left the last
+# one chosen on the way to Create, and the first on the way back to the
+# name; and Up from Create would have chosen whichever cell stood over it.)
 func _build_class_grid() -> void:
 	for i in CharacterData.CLASSES.size():
 		var cls: String = CharacterData.CLASSES[i]
@@ -236,8 +238,12 @@ func choose_class(index: int) -> void:
 	_class_index = index
 	for i in _class_cells.size():
 		_class_cells[i].set_selected(i == index)
-	_race_dropdown.focus_next = _race_dropdown.get_path_to(_class_cells[index])
-	_confirm_create_btn.focus_previous = _confirm_create_btn.get_path_to(_class_cells[index])
+	var chosen := _class_cells[index]
+	_race_dropdown.focus_next = _race_dropdown.get_path_to(chosen)
+	_race_dropdown.focus_neighbor_bottom = _race_dropdown.get_path_to(chosen)
+	_confirm_create_btn.focus_previous = _confirm_create_btn.get_path_to(chosen)
+	for button: Button in [_confirm_create_btn, _cancel_create_btn]:
+		button.focus_neighbor_top = button.get_path_to(chosen)
 	_show_create_notes()
 
 # The class chosen, and the grid's cells in the order of the game's classes.

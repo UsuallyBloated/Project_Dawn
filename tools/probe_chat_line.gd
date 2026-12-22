@@ -220,6 +220,18 @@ func _run() -> void:
 		if int(saved.get("id", -1)) == window.window_id:
 			saved_size = Vector2(float(saved.get("w", 0.0)), float(saved.get("h", 0.0)))
 	_check(saved_size.is_equal_approx(window.size), "the new size is saved when the mouse lets go (%s saved, the window %s)" % [saved_size, window.size])
+	# A plain click on the grip sizes nothing and is nothing to save.
+	var resizes := [0]
+	window.resize_ended.connect(func(_id: int) -> void: resizes[0] += 1)
+	corner = grip.get_global_rect().get_center()
+	_mouse_to(corner)
+	_mouse_button(corner, true)
+	_mouse_button(corner, false)
+	await process_frame
+	_check(resizes[0] == 0, "a click on the grip that moves nothing reports no resize (%d)" % resizes[0])
+	_drag(corner, corner + Vector2(10.0, 10.0))
+	await process_frame
+	_check(resizes[0] == 1, "and a drag that does reports one (%d)" % resizes[0])
 	corner = grip.get_global_rect().get_center()
 	_drag(corner, corner - Vector2(3000.0, 3000.0))
 	await process_frame
