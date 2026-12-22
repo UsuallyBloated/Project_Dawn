@@ -24,19 +24,25 @@ signal tab_activated(target_id: int)
 signal tab_dragged_out(member_id: int, drop_pos: Vector2)
 
 const MAX_LINES   := 200
-const LINE_FONT_SZ := 12
-const TITLE_FONT_SZ := 11
-const TITLE_BAR_H := 18
-const INPUT_BAR_H := 28
 
-const C_BG       := Color(0.04, 0.03, 0.02, 0.80)
-const C_BG_RGB   := Color(0.04, 0.03, 0.02)
-const C_BORDER   := Color(0.20, 0.15, 0.05)
-const C_TITLE_BG := Color(0.10, 0.08, 0.05, 0.95)
+# The window's parts sit inside the kit's frame: a strip at the top (the
+# window's name, or its group's tabs), the lines under it, and the entry at
+# the foot, where the chat line is typed.
+const FRAME_PAD     := Vector2(20.0, 16.0)
+const STRIP_H       := 34.0
+const ENTRY_H       := 38.0
+const PART_GAP      := 6.0
+const STRIP_FONT_SZ := 14
+const ENTRY_FONT_SZ := 15
+
+# The layout a saved window was laid out for. A window saved for the thin
+# frame of before Rime Iron (no number) is grown once to the size this frame
+# needs (ChatWindowManager), or it would open three lines tall.
+const LAYOUT_FRAME := 2
 
 const BG_ALPHA_DEFAULT   := 80
 const FONT_ALPHA_DEFAULT := 100
-const FONT_SIZE_DEFAULT  := 12
+const FONT_SIZE_DEFAULT  := 15
 const FONT_SIZE_MIN      := 9
 const FONT_SIZE_MAX      := 21
 const FONT_ALPHA_MIN     := 10
@@ -104,6 +110,7 @@ var _tab_strip: HBoxContainer = null
 var _scroll: ScrollContainer = null
 var _msg_vbox: VBoxContainer = null
 var _back_btn: Button = null
+var _entry: PanelContainer = null
 var _chat_input: LineEdit = null
 var _channel_label: Label = null
 var _auto_scroll: bool = true
@@ -148,6 +155,7 @@ static func default_filters() -> Dictionary:
 	return d
 
 func _ready() -> void:
+	theme_type_variation = &"ChatFrame"
 	_apply_panel_style()
 	if filters.is_empty():
 		filters = default_filters()
@@ -159,49 +167,47 @@ func _ready() -> void:
 	_apply_input_placeholder()
 	CombatLog.line_added.connect(add_line)
 
+# The frame is the kit's; the player's "background" setting is how solid it
+# is drawn (the lines, the tabs and the entry stay as they are).
 func _apply_panel_style() -> void:
-	var bg := C_BG_RGB
-	bg.a = float(bg_alpha) / 100.0
-	apply_style(bg, C_BORDER)
+	self_modulate = Color(1.0, 1.0, 1.0, float(bg_alpha) / 100.0)
+
+# The strip at the top of the frame: the title sits in it, or the tabs.
+func _place_in_strip(c: Control) -> void:
+	c.anchor_left = 0.0; c.anchor_right = 1.0
+	c.anchor_top = 0.0; c.anchor_bottom = 0.0
+	c.offset_left = FRAME_PAD.x; c.offset_right = -FRAME_PAD.x
+	c.offset_top = FRAME_PAD.y; c.offset_bottom = FRAME_PAD.y + STRIP_H
 
 func _build_title_bar() -> void:
-	# Wrap the title bg + label so we can hide both with one toggle when
-	# this window is part of a multi-tab group (the tab strip replaces
-	# the title bar visually).
+	# A window on its own shows its name on one plate across the strip, in
+	# the look of a selected tab; in a group the tab strip takes its place.
+	# Presses fall through it to the window, which drags by them.
 	_title_bar = Control.new()
-	_title_bar.anchor_left = 0.0; _title_bar.anchor_right = 1.0
-	_title_bar.anchor_top = 0.0; _title_bar.anchor_bottom = 0.0
-	_title_bar.offset_left = 1; _title_bar.offset_right = -1
-	_title_bar.offset_top = 1; _title_bar.offset_bottom = TITLE_BAR_H
+	_place_in_strip(_title_bar)
 	_title_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title_bar)
 
-	var title_bg := ColorRect.new()
-	title_bg.color = C_TITLE_BG
-	title_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_bar.add_child(title_bg)
+	var plate := PanelContainer.new()
+	plate.theme_type_variation = &"ChatTitle"
+	plate.set_anchors_preset(Control.PRESET_FULL_RECT)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_bar.add_child(plate)
 
 	_title_label = Label.new()
 	_title_label.text = window_name
-	_title_label.add_theme_font_size_override("font_size", TITLE_FONT_SZ)
-	_title_label.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
-	_title_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_title_label.offset_left = 6; _title_label.offset_right = -6
-	_title_label.offset_top = 2
+	_title_label.add_theme_font_size_override("font_size", STRIP_FONT_SZ)
+	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_label.clip_text = true
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_bar.add_child(_title_label)
+	plate.add_child(_title_label)
 
 func _build_tab_strip() -> void:
-	# Lazily built — only solo windows in a brand-new project never need
-	# this. Same vertical slot as the title bar; show one or the other.
+	# The same strip as the title; show one or the other.
 	_tab_strip = HBoxContainer.new()
-	_tab_strip.anchor_left = 0.0; _tab_strip.anchor_right = 1.0
-	_tab_strip.anchor_top = 0.0; _tab_strip.anchor_bottom = 0.0
-	_tab_strip.offset_left = 2; _tab_strip.offset_right = -2
-	_tab_strip.offset_top = 1; _tab_strip.offset_bottom = TITLE_BAR_H
-	_tab_strip.add_theme_constant_override("separation", 2)
+	_place_in_strip(_tab_strip)
+	_tab_strip.add_theme_constant_override("separation", 3)
 	_tab_strip.visible = false
 	add_child(_tab_strip)
 
@@ -209,9 +215,9 @@ func _build_scroll() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.anchor_left = 0.0; _scroll.anchor_right = 1.0
 	_scroll.anchor_top = 0.0; _scroll.anchor_bottom = 1.0
-	_scroll.offset_left = 6; _scroll.offset_right = -6
-	_scroll.offset_top = TITLE_BAR_H + 4
-	_scroll.offset_bottom = -(INPUT_BAR_H + 2)
+	_scroll.offset_left = FRAME_PAD.x + 2.0; _scroll.offset_right = -FRAME_PAD.x
+	_scroll.offset_top = FRAME_PAD.y + STRIP_H + PART_GAP
+	_scroll.offset_bottom = -(FRAME_PAD.y + ENTRY_H + PART_GAP)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	add_child(_scroll)
@@ -224,57 +230,82 @@ func _build_scroll() -> void:
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll_value_changed)
 
 func _build_back_button() -> void:
+	# Shown while the lines are scrolled up: one press returns to the newest.
 	_back_btn = Button.new()
-	_back_btn.text = "▼  latest"
-	_back_btn.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_back_btn.text = "Latest"
+	_back_btn.tooltip_text = "Back to the newest line"
+	_back_btn.theme_type_variation = &"SmallButton"
+	_back_btn.focus_mode = Control.FOCUS_NONE
+	_back_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_back_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_back_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_back_btn.offset_left   =  6.0
-	_back_btn.offset_right  = -6.0
-	_back_btn.offset_top    = -26.0
-	_back_btn.offset_bottom = -6.0
-	_back_btn.add_theme_font_size_override("font_size", 10)
-	var btn_style := StyleBoxFlat.new()
-	btn_style.bg_color = Color(0.10, 0.08, 0.05, 0.90)
-	btn_style.border_color = UITheme.C_GOLDEN_BORDER
-	btn_style.set_border_width_all(1)
-	btn_style.set_corner_radius_all(2)
-	_back_btn.add_theme_stylebox_override("normal",  btn_style)
-	_back_btn.add_theme_stylebox_override("hover",   btn_style)
-	_back_btn.add_theme_stylebox_override("pressed", btn_style)
-	_back_btn.add_theme_color_override("font_color", UITheme.C_TITLE)
+	_back_btn.offset_right  = -(FRAME_PAD.x + 26.0)
+	_back_btn.offset_bottom = -(FRAME_PAD.y + ENTRY_H + PART_GAP + 2.0)
 	_back_btn.visible = false
 	_back_btn.pressed.connect(_on_back_to_bottom_pressed)
 	add_child(_back_btn)
 
 func _build_chat_input() -> void:
+	# The entry: the kit's field at the foot of the frame, holding the line's
+	# channel and the line. It is always there; Enter, the slash key or a
+	# click on it opens the line (gives it the keyboard), and sending,
+	# Escape or a click elsewhere closes it again.
+	_entry = PanelContainer.new()
+	_entry.theme_type_variation = &"ChatEntry"
+	_entry.anchor_left = 0.0; _entry.anchor_right = 1.0
+	_entry.anchor_top = 1.0; _entry.anchor_bottom = 1.0
+	_entry.offset_left = FRAME_PAD.x; _entry.offset_right = -FRAME_PAD.x
+	_entry.offset_top = -(FRAME_PAD.y + ENTRY_H)
+	_entry.offset_bottom = -FRAME_PAD.y
+	_entry.mouse_filter = Control.MOUSE_FILTER_STOP
+	_entry.gui_input.connect(_on_entry_gui_input)
+	add_child(_entry)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_entry.add_child(row)
+
+	# The line's channel, to the left of the text.
+	_channel_label = Label.new()
+	_channel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_channel_label.add_theme_font_size_override("font_size", STRIP_FONT_SZ)
+	_channel_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_channel_label)
+
 	_chat_input = LineEdit.new()
+	_chat_input.theme_type_variation = &"BareLine"
+	_chat_input.add_theme_font_size_override("font_size", ENTRY_FONT_SZ)
+	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Typing stops at the message cap, so what you type is what everyone sees.
 	_chat_input.max_length = ChatChannel.MAX_CHARS
-	_chat_input.anchor_left = 0.0; _chat_input.anchor_right = 1.0
-	_chat_input.anchor_top = 1.0; _chat_input.anchor_bottom = 1.0
-	_chat_input.offset_left = 6; _chat_input.offset_right = -6
-	_chat_input.offset_top = -(INPUT_BAR_H + 2)
-	_chat_input.offset_bottom = -2
-	_chat_input.visible = false
+	# The keyboard reaches the line by Enter, the slash key or a click, never
+	# by the engine's own focus walk (Tab is the targeting key).
+	_chat_input.focus_mode = Control.FOCUS_CLICK
 	_chat_input.text_submitted.connect(_on_chat_text_submitted)
 	_chat_input.text_changed.connect(_on_chat_input_text_changed)
-	_chat_input.focus_exited.connect(func(): _set_input_visible(false))
+	_chat_input.focus_entered.connect(func(): focus_requested.emit(window_id))
+	_chat_input.focus_exited.connect(_on_line_focus_exited)
+	_chat_input.editing_toggled.connect(_on_line_editing_toggled)
 	_chat_input.gui_input.connect(_on_chat_input_gui_input)
-	add_child(_chat_input)
-
-	# The line's channel, shown to the left of the text while typing.
-	_channel_label = Label.new()
-	_channel_label.anchor_left = 0.0; _channel_label.anchor_right = 0.0
-	_channel_label.anchor_top = 1.0; _channel_label.anchor_bottom = 1.0
-	_channel_label.offset_left = 6
-	_channel_label.offset_top = -(INPUT_BAR_H + 2)
-	_channel_label.offset_bottom = -2
-	_channel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_channel_label.add_theme_font_size_override("font_size", LINE_FONT_SZ)
-	_channel_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_channel_label.visible = false
-	add_child(_channel_label)
+	row.add_child(_chat_input)
 	_set_line_channel(_default_line_channel(), "")
+
+# A click anywhere on the entry (its channel, its rim) opens the line.
+func _on_entry_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		show_input()
+		_entry.accept_event()
+
+# A line that loses the keyboard is closed: what was typed and not sent goes.
+func _on_line_focus_exited() -> void:
+	_chat_input.text = ""
+
+# Escape ends the line's editing; a line not being edited is closed, so the
+# keys go back to the game.
+func _on_line_editing_toggled(editing: bool) -> void:
+	if not editing:
+		_close_line()
 
 # TAB in the chat line walks the tell reply targets (EQ) and never leaves the
 # line: left to the engine, TAB moves keyboard focus to the next control, which
@@ -311,8 +342,6 @@ func _set_line_channel(channel: String, target: String) -> void:
 		return
 	_channel_label.text = "[%s]" % ChatChannel.label_for(channel, target)
 	_channel_label.add_theme_color_override("font_color", _color_for(_msg_type_for_channel(channel)))
-	var width := _channel_label.get_minimum_size().x
-	_chat_input.offset_left = 6 + width + 4
 
 func _msg_type_for_channel(channel: String) -> int:
 	match channel:
@@ -322,11 +351,10 @@ func _msg_type_for_channel(channel: String) -> int:
 		ChatChannel.TELL:  return CombatLog.MsgType.TELL_OUT
 	return CombatLog.MsgType.SAY
 
-func _set_input_visible(on: bool) -> void:
-	if _chat_input != null:
-		_chat_input.visible = on
-	if _channel_label != null:
-		_channel_label.visible = on
+# Closes the chat line: the keyboard goes back to the game.
+func _close_line() -> void:
+	if _chat_input != null and _chat_input.has_focus():
+		_chat_input.release_focus()
 
 ## A channel command typed (or pasted) at the start of the line switches the
 ## line and leaves the text. Setting `text` from code emits no text_changed,
@@ -358,7 +386,6 @@ func _apply_typed(new_text: String) -> void:
 func show_input(prefill: String = "") -> void:
 	if _chat_input == null:
 		return
-	_set_input_visible(true)
 	_chat_input.text = ""
 	_chat_input.grab_focus()
 	if prefill != "":
@@ -372,7 +399,7 @@ func is_input_focused() -> bool:
 ## with no space before Enter: "/shout") switches the channel and sends
 ## nothing; any other command ("/sit", "/loc") passes through as typed.
 func _on_chat_text_submitted(text: String) -> void:
-	_set_input_visible(false)
+	_close_line()
 	_chat_input.text = ""
 	var r := ChatChannel.consume(text, _line_channel, _line_target,
 			CombatLog.last_tell_sender(), true)
@@ -499,7 +526,7 @@ func _set_grouped(members: Array, active_id: int) -> void:
 		# clicking that tab swaps activity over. Lines keep accumulating
 		# into the hidden vbox so the history is preserved on return.
 		visible = false
-		_set_input_visible(false)
+		_close_line()
 		if _back_btn != null:
 			_back_btn.visible = false
 
@@ -511,9 +538,10 @@ func _populate_tab_strip(members: Array, active_id: int) -> void:
 		var member_name := String(m.get("name", "Chat"))
 		var btn := Button.new()
 		btn.text = member_name
-		btn.flat = (member_id != active_id)
-		btn.add_theme_font_size_override("font_size", TITLE_FONT_SZ)
+		btn.tooltip_text = member_name
+		btn.theme_type_variation = &"ChatTabActive" if member_id == active_id else &"ChatTab"
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.gui_input.connect(_on_tab_button_gui_input.bind(member_id))
@@ -614,6 +642,7 @@ func get_layout() -> Dictionary:
 		"font_alpha":      font_alpha,
 		"font_size":       font_size,
 		"default_channel": default_channel,
+		"frame":           LAYOUT_FRAME,
 		"group_id":        group_id,
 		"is_active_tab":   is_active_tab,
 	}

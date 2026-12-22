@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -12,8 +12,11 @@ extends SceneTree
 # <dir>/ui_target_<kind>.png; with `--bars`, the hotbar and the spell bar with
 # a few spells, skills and a macro on them, <dir>/ui_bars.png; with `--bags`,
 # the inventory with a few things in it and a pouch open beside it,
-# <dir>/ui_bags.png. `--color` shows the UI in that UI colour (as the
-# Options picker sets it); the dev box's own setting is put back after.
+# <dir>/ui_bags.png; with `--chat`, a chat window of three tabs and one on its
+# own with its line open, <dir>/ui_chat.png (made by the tool on a layer of
+# its own; the dev box's chat windows are hidden and its saved layout is not
+# touched). `--color` shows the UI in that UI colour (as the Options picker
+# sets it); the dev box's own setting is put back after.
 
 const HUD_SCENE := "res://scenes/hud.tscn"
 const SCREEN := Vector2i(1920, 1080)
@@ -25,6 +28,7 @@ var _login := false
 var _target := false
 var _bars := false
 var _bags := false
+var _chat := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -77,6 +81,8 @@ func _initialize() -> void:
 			_bars = true
 		elif args[i] == "--bags":
 			_bags = true
+		elif args[i] == "--chat":
+			_chat = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -152,6 +158,10 @@ func _run() -> void:
 		return
 	if _bags:
 		await _shoot_bags(hud)
+		quit(0)
+		return
+	if _chat:
+		await _shoot_chat()
 		quit(0)
 		return
 
@@ -271,3 +281,57 @@ func _shoot_bags(hud: CanvasLayer) -> void:
 	win.call("_toggle_bag", 0)
 	await process_frame
 	await _shoot("ui_bags.png")
+
+# Two chat windows made for the shot, on a layer of the tool's own: one
+# showing three tabs, and one on its own with its line open on a tell. They
+# are built from the window's script and never pass through the chat manager,
+# so nothing reaches this machine's saved layout; the manager's own windows
+# are hidden for the shot.
+func _shoot_chat() -> void:
+	# Untyped on purpose: a script run with -s is compiled before the
+	# autoloads exist, so it cannot name ChatWindow or CombatLog.
+	root.get_node("/root/ChatWindowManager").visible = false
+	var log_node: Node = root.get_node("/root/CombatLog")
+	var kinds: Dictionary = (log_node.get_script() as GDScript).get_script_constant_map()["MsgType"]
+	var window_script: GDScript = load("res://scripts/chat_window.gd")
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+
+	var world = window_script.new()
+	world.window_id = 1
+	world.setup(Vector2(60, 220), Vector2(470, 250))
+	world.set_window_name("World")
+	layer.add_child(world)
+	world.set_group_state([{"id": 1, "name": "World"}, {"id": 2, "name": "Group"}, {"id": 3, "name": "Combat"}], 1)
+
+	# The second window hears tells alone.
+	var tells = window_script.new()
+	tells.window_id = 4
+	var only_tells: Dictionary = window_script.default_filters()
+	for key in only_tells:
+		only_tells[key] = key in ["tell_in", "tell_out"]
+	tells.filters = only_tells
+	tells.setup(Vector2(60, 500), Vector2(470, 200))
+	tells.set_window_name("Tells")
+	layer.add_child(tells)
+	tells.set_group_state([{"id": 4, "name": "Tells"}], 4)
+
+	var lines := [
+		["You have entered Coldrun.", "INFO"],
+		["Elara Fenn says, 'Fresh bread for the road?'", "SAY"],
+		["Orm tells the group, 'Meet at the east gate.'", "GROUP_CHAT"],
+		["You slash a Plague Rat for 14 points of damage.", "DAMAGE_OUT"],
+		["A Plague Rat bites you for 6 points of damage.", "DAMAGE_IN"],
+		["Ylva tells you, 'I can see your torch from the ridge, wait there and I will come down to you.'", "TELL_IN"],
+		["You have looted a Rat Meat.", "LOOT"],
+		["Sigrid shouts, 'Selling pelts at the fish hall!'", "SHOUT"],
+		["You tell Ylva, 'Which ridge?'", "TELL_OUT"],
+		["Ylva tells you, 'The one over the crypt.'", "TELL_IN"],
+	]
+	for line in lines:
+		log_node.call("add_line", line[0], kinds[line[1]])
+	await process_frame
+	await process_frame
+	tells.call("show_input", "/tell Ylva on my way")
+	await process_frame
+	await _shoot("ui_chat.png")

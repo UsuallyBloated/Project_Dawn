@@ -140,6 +140,10 @@ static func build(kit: Dictionary) -> Theme:
 	_variation(t, "BuffFrame", "Panel", {"panel": kit_box(kit, "buff_frame")})
 	_variation(t, "BarStrip", "PanelContainer", {"panel": kit_box(kit, "bar_empty")})
 	_variation(t, "ChatPanel", "PanelContainer", {"panel": kit_box(kit, "chat")})
+	# A chat window: its frame, the plate its name sits on, its entry.
+	_variation(t, "ChatFrame", "Panel", {"panel": kit_box(kit, "chat")})
+	_variation(t, "ChatTitle", "PanelContainer", {"panel": kit_box(kit, "tab_selected")})
+	_variation(t, "ChatEntry", "PanelContainer", {"panel": kit_box(kit, "chat_entry")})
 	_variation(t, "TitleBar", "PanelContainer", {"panel": kit_box(kit, "title_bar")})
 
 	# Text.
@@ -177,6 +181,22 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_focus_color", type, _col(kit, "control_text"))
 		t.set_color("font_disabled_color", type, _col(kit, "disabled_text"))
 	t.set_font_size("font_size", "SmallButton", int(sizes["small"]))
+	# A chat window's tabs: the one showing, and the others.
+	for pair in [["ChatTab", "tab_unselected", "tab_hovered"], ["ChatTabActive", "tab_selected", "tab_selected"]]:
+		var tab: String = pair[0]
+		t.set_type_variation(tab, "Button")
+		t.set_stylebox("normal", tab, kit_box(kit, pair[1]))
+		t.set_stylebox("hover", tab, kit_box(kit, pair[2]))
+		t.set_stylebox("pressed", tab, kit_box(kit, "tab_selected"))
+		t.set_stylebox("hover_pressed", tab, kit_box(kit, "tab_selected"))
+		t.set_stylebox("disabled", tab, kit_box(kit, pair[1]))
+		t.set_stylebox("focus", tab, StyleBoxEmpty.new())
+		t.set_font_size("font_size", tab, int(sizes["small"]))
+		t.set_color("font_color", tab, _col(kit, "control_text") if tab == "ChatTabActive" else dim)
+		t.set_color("font_hover_color", tab, title)
+		t.set_color("font_pressed_color", tab, title)
+		t.set_color("font_hover_pressed_color", tab, title)
+		t.set_color("font_focus_color", tab, _col(kit, "control_text") if tab == "ChatTabActive" else dim)
 	# A window's close button: the kit's three pictures, no text.
 	t.set_type_variation("CloseButton", "Button")
 	t.set_stylebox("normal", "CloseButton", kit_box(kit, "close_normal"))
@@ -225,15 +245,18 @@ static func build(kit: Dictionary) -> Theme:
 		t.set_color("font_placeholder_color", type, dim)
 		t.set_color("caret_color", type, title)
 		t.set_color("selection_color", type, _col(kit, "selection"))
-	_variation(t, "ChatEntry", "LineEdit", {"normal": kit_box(kit, "chat_entry"), "focus": kit_box(kit, "chat_entry")})
+	# A line with no field of its own: it sits in a frame that is one already
+	# (the chat entry).
+	_variation(t, "BareLine", "LineEdit", {"normal": StyleBoxEmpty.new(), "focus": StyleBoxEmpty.new(), "read_only": StyleBoxEmpty.new()})
 
 	# Scroll bars and sliders.
 	for type in ["VScrollBar", "HScrollBar"]:
-		t.set_stylebox("scroll", type, kit_box(kit, "scroll_track"))
-		t.set_stylebox("scroll_focus", type, kit_box(kit, "scroll_track"))
-		t.set_stylebox("grabber", type, kit_box(kit, "scroll_grabber_normal"))
-		t.set_stylebox("grabber_highlight", type, kit_box(kit, "scroll_grabber_hover"))
-		t.set_stylebox("grabber_pressed", type, kit_box(kit, "scroll_grabber_pressed"))
+		var upright: bool = type == "VScrollBar"
+		t.set_stylebox("scroll", type, _scroll_box(kit, "scroll_track", upright, true))
+		t.set_stylebox("scroll_focus", type, _scroll_box(kit, "scroll_track", upright, true))
+		t.set_stylebox("grabber", type, _scroll_box(kit, "scroll_grabber_normal", upright, false))
+		t.set_stylebox("grabber_highlight", type, _scroll_box(kit, "scroll_grabber_hover", upright, false))
+		t.set_stylebox("grabber_pressed", type, _scroll_box(kit, "scroll_grabber_pressed", upright, false))
 	t.set_stylebox("slider", "HSlider", kit_box(kit, "slider_track"))
 	t.set_stylebox("grabber_area", "HSlider", kit_box(kit, "slider_fill"))
 	t.set_stylebox("grabber_area_highlight", "HSlider", kit_box(kit, "slider_fill"))
@@ -256,6 +279,29 @@ static func build(kit: Dictionary) -> Theme:
 	line.thickness = 2
 	t.set_stylebox("separator", "HSeparator", line)
 	return t
+
+# A scroll bar's track or thumb. Godot sizes a scroll bar from its boxes'
+# content margins and nothing else: the track's margins across the bar are
+# the bar's thickness, the thumb's margins along it are the shortest the
+# thumb gets. The kit's pieces carry no content margins (nothing sits in
+# them), so each gets the kit's own smallest size as margins, or the bar
+# would be no pixels wide.
+static func _scroll_box(kit: Dictionary, piece: String, upright: bool, is_track: bool) -> StyleBoxTexture:
+	var b := kit_box(kit, piece)
+	var smallest: Array = kit["pieces"][piece]["minimum_size"]
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		b.set_content_margin(side, 0.0)
+	# The kit's pieces are drawn upright: [0] is their thickness, [1] their length.
+	var across := float(smallest[0]) / 2.0
+	var along := float(smallest[1]) / 2.0
+	if is_track:
+		b.set_content_margin(SIDE_LEFT if upright else SIDE_TOP, across)
+		b.set_content_margin(SIDE_RIGHT if upright else SIDE_BOTTOM, across)
+	else:
+		b.set_content_margin(SIDE_TOP if upright else SIDE_LEFT, along)
+		b.set_content_margin(SIDE_BOTTOM if upright else SIDE_RIGHT, along)
+	return b
+
 
 static func _col(kit: Dictionary, role: String) -> Color:
 	return Color(String(kit["palette"][role]))

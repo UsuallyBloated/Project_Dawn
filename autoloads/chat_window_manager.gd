@@ -13,8 +13,8 @@ signal active_window_changed(id: int)
 const _ChatWindowScript := preload("res://scripts/chat_window.gd")
 
 const DEFAULT_POS  := Vector2(10, 540)
-const DEFAULT_SIZE := Vector2(300, 168)
-const MIN_SIZE     := Vector2(180, 100)
+const DEFAULT_SIZE := Vector2(460, 236)
+const MIN_SIZE     := Vector2(280, 176)
 
 # Cascade offset applied to each newly-created window so they don't all
 # stack at the same coordinates.
@@ -604,6 +604,23 @@ func _on_window_text_submitted(_id: int, text: String) -> void:
 
 # ── Persistence ──────────────────────────────────────────────────────────────
 
+# A saved window's layout as this frame takes it. Every size is held to the
+# minimum; and a window saved for the thin frame of before Rime Iron (no
+# "frame" number, or a lower one) is grown once to this frame's default size
+# and type size. Saved again it carries the frame's number
+# (ChatWindow.get_layout), and from then on it is left as the player sets it.
+static func layout_for_this_frame(saved: Dictionary) -> Dictionary:
+	var d := saved.duplicate()
+	var w := maxf(MIN_SIZE.x, float(saved.get("w", DEFAULT_SIZE.x)))
+	var h := maxf(MIN_SIZE.y, float(saved.get("h", DEFAULT_SIZE.y)))
+	if int(saved.get("frame", 1)) < ChatWindow.LAYOUT_FRAME:
+		w = maxf(w, DEFAULT_SIZE.x)
+		h = maxf(h, DEFAULT_SIZE.y)
+		d["font_size"] = maxi(int(saved.get("font_size", ChatWindow.FONT_SIZE_DEFAULT)), ChatWindow.FONT_SIZE_DEFAULT)
+	d["w"] = w
+	d["h"] = h
+	return d
+
 func _restore_or_seed_windows() -> void:
 	var layouts: Array = GameSettings.chat_windows
 	if layouts.is_empty():
@@ -621,17 +638,14 @@ func _restore_or_seed_windows() -> void:
 	# first member encountered.
 	var saved_active_per_group: Dictionary = {}
 	for d_any in layouts:
-		var d: Dictionary = d_any
+		var d: Dictionary = layout_for_this_frame(d_any)
 		var w := _ChatWindowScript.new()
 		var id := int(d.get("id", _next_window_id))
 		w.window_id = id
 		w.group_id = int(d.get("group_id", id))
 		if bool(d.get("is_active_tab", false)):
 			saved_active_per_group[w.group_id] = id
-		var size_v := Vector2(
-			maxf(MIN_SIZE.x, float(d.get("w", DEFAULT_SIZE.x))),
-			maxf(MIN_SIZE.y, float(d.get("h", DEFAULT_SIZE.y))),
-		)
+		var size_v := Vector2(float(d["w"]), float(d["h"]))
 		var pos_v := Vector2(
 			clampf(float(d.get("x", DEFAULT_POS.x)), 0.0, maxf(0.0, vp_size.x - size_v.x)),
 			clampf(float(d.get("y", DEFAULT_POS.y)), 0.0, maxf(0.0, vp_size.y - size_v.y)),
