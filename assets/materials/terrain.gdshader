@@ -102,6 +102,15 @@ vec3 mean_of(int layer) {
 	return max(textureLod(ground_color, vec3(0.5, 0.5, float(layer)), MEAN_LOD).rgb, vec3(0.004));
 }
 
+// A face's stain, bed and wear (0 to 1) so far along it, at a height. Stain and
+// bed wander, or the two together are a chequered cloth.
+vec3 marks_of(float along, float up) {
+	float wander = texture(detail_noise, vec2(along * 0.0027, up * 0.0034) + vec2(0.31, 0.77)).r - 0.5;
+	return vec3(texture(detail_noise, vec2(along * 0.0053 + wander * 0.42, up * 0.0026)).r,
+		texture(detail_noise, vec2(along * 0.0013, up * 0.0075 + wander * 0.30)).r,
+		texture(detail_noise, vec2(along * 0.0016, up * 0.0021) + vec2(0.63, 0.18)).r);
+}
+
 void fragment() {
 	// The triangle's own normal, in world space, for the slope (front faces
 	// only, so the sign is fixed), and the smooth one for the light.
@@ -158,6 +167,11 @@ void fragment() {
 	}
 	w[SNOW] = snow;
 
+	// Which way a face looks, x and z sharing 1: from the rounded ground, or the
+	// rock changes sides along a triangle's edge.
+	vec2 side = pow(abs(mix(flat_n.xz, soft_n.xz, 0.85)) + vec2(0.0001), vec2(4.0));
+	side /= side.x + side.y;
+
 	// Read every surface that is here.
 	vec2 ddx_xz = dFdx(xz);
 	vec2 ddy_xz = dFdy(xz);
@@ -178,9 +192,6 @@ void fragment() {
 		if (i == CLIFF) {
 			// A face is painted from the side, up being up: two readings, one
 			// across each axis, weighted by which way it looks.
-			vec2 side = abs(flat_n.xz);
-			side = pow(side, vec2(4.0));
-			side /= max(side.x + side.y, 0.0001);
 			c = vec4(0.0);
 			// Read from far off it is larger still, so a mountain shows beds
 			// and buttresses and not courses of brick.
@@ -205,12 +216,16 @@ void fragment() {
 			c.rgb = mix(c.rgb, detail * rock_tint, 0.35);
 			// Stains that run down the face, and beds of darker and paler stone
 			// that run along it, each tens of metres across.
-			float along = abs(flat_n.x) > abs(flat_n.z) ? world_pos.z : world_pos.x;
-			// Both wander, or the two together are a chequered cloth.
-			float wander = texture(detail_noise, vec2(along * 0.0027, world_pos.y * 0.0034) + vec2(0.31, 0.77)).r - 0.5;
-			float stain = texture(detail_noise, vec2(along * 0.0053 + wander * 0.42, world_pos.y * 0.0026)).r;
-			float bed = texture(detail_noise, vec2(along * 0.0013, world_pos.y * 0.0075 + wander * 0.30)).r;
-			float worn = texture(detail_noise, vec2(along * 0.0016, world_pos.y * 0.0021) + vec2(0.63, 0.18)).r;
+			vec3 marks = vec3(0.0);
+			for (int k = 0; k < 2; k++) {
+				float part = k == 0 ? side.x : side.y;
+				if (part > 0.03) {
+					marks += marks_of(k == 0 ? world_pos.z : world_pos.x, world_pos.y) * part;
+				}
+			}
+			float stain = marks.x;
+			float bed = marks.y;
+			float worn = marks.z;
 			c.rgb *= mix(1.0, mix(0.66, 1.22, smoothstep(0.28, 0.72, stain)), smoothstep(0.30, 0.62, worn)) * mix(0.80, 1.16, smoothstep(0.3, 0.7, bed));
 			c.rgb = mix(c.rgb, c.rgb * vec3(1.10, 0.98, 0.84), smoothstep(0.5, 0.75, bed));
 		} else if (i != SNOW) {
@@ -248,7 +263,7 @@ void fragment() {
 	albedo *= mix(vec3(1.04, 1.0, 0.92), vec3(0.95, 1.01, 1.02), smoothstep(0.3, 0.7, broad));
 
 	// A face keeps some of its facets; the ground rolls.
-	vec3 n = normalize(mix(soft_n, flat_n, rock * 0.55));
+	vec3 n = normalize(mix(soft_n, flat_n, rock * 0.35));
 	n = normalize(n + bump * normal_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = albedo;
