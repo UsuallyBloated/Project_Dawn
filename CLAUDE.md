@@ -6506,6 +6506,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **From scratch (owner, 2026-12-21: "it really does look like dog shit. some buttons dont fit in the
   windows and generaly lacks depth... I dont want to be hamstrung by our old work. make note of that.")**:
   the old theme inspires and binds nothing; every label must fit with room; real depth.
+  **Rime Iron chosen 2026-12-21 (owner: "Go with Rime Iron")** from three directions (`astra/ui/renders`:
+  A Hearth Pine, B Rime Iron, C Saffron Vellum): cold blue iron, teal accents, rune-scratched edges,
+  Inter. Round two, the kit (every frame, button, slot and bar as nine-slice images from a generator,
+  with `kit.json` giving margins, palette and font), started the same day; icons for every item and
+  spell next; then Claude builds the theme and the windows.
 - [ ] **The lie of the land: verticality and gigantic objects** *(owner, 2026-12-21: "more verticality
   and more gigantic objects that would break line of sight in every direction", the level changes to
   "match the theme of the current zone")*. `tools/draw_relief_map.gd` draws the zone from above with
