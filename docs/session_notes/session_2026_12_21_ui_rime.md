@@ -453,6 +453,18 @@ added) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
+**A scratch export (2026-12-22, `67e61df`).** The UI reads three `.json` files when it starts
+(`data/rime_kit.json`, `data/icons.json`, `data/glyphs.json`), and no build of this project had
+ever read a `.json` of its own at run time before the kit, so the branch was exported once to a
+scratch folder (a release export, stamped `67e61df`, never for sending; the working tree was not
+touched and the files were deleted after). The three files are in the pack, with the kit's
+pictures, the 372 icons, the glyphs, the font and the theme. Run from inside the export, all
+passing: a plain headless boot to the login screen with no error, `check_wire_layer.gd`,
+`probe_hotbar_slots.gd` (16), `probe_keyboard_rules.gd` (26), `probe_launcher.gd` (82),
+`probe_overlays.gd` (75) and `check_window_fit.gd`. The plain boot is a game start, so it began
+this machine's `debug.log` again, as any launch does; the probes, run with `-s`, write
+`ToolRun`'s own files.
+
 ## 7. Not done yet
 
 On the new-character view the class is still a drop-down of

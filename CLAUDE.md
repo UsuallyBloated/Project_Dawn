@@ -6251,9 +6251,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   tooltip after a short one stood 593 px tall for words that need 154 (a label that wraps its own
   text learns its height a frame late); `DraggablePanel.wrap_tooltip` now puts the breaks into
   the text at 320 px for both, held by three checks in `probe_hotbar_slots.gd` (16), each proven
-  with a planted fault. **Not done:** a class emblem grid on New Character; a grip on the chat
-  windows; a second reader for the theme code; whether the launcher's painting is liked is the
-  user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  with a planted fault. A scratch release export of `67e61df` (never for sending) carries the
+  three `.json` files the UI reads at start, boots to the login screen with no error, and passes
+  the wire-layer check, four probes and the window fit check from inside it. **Not done:** a
+  class emblem grid on New Character; a grip on the chat windows; a second reader for the theme
+  code; whether the launcher's painting is liked is the user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
   gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
   400 ms guard kept as a second lock.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
