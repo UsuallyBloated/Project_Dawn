@@ -248,7 +248,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_mob_at_a_face_stops_and_gives_up`,
 `a_mob_at_a_face_gives_up_and_walks_home`,
 `a_mob_held_below_a_face_evades_until_it_is_home`,
-`a_mob_below_the_plateau_ramp_gives_up_on_a_player_on_its_edge`
+`a_mob_below_a_rock_step_gives_up_on_a_player_on_its_lip`
 
 ### A6. What stands on the ground stops a body and a line of sight, and it is the server's
 The zone's trees, rocks, walls and set pieces are solids the server holds (the client's
