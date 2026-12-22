@@ -6253,11 +6253,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the text at 320 px for both, held by three checks in `probe_hotbar_slots.gd` (16), each proven
   with a planted fault. A scratch release export of `67e61df` (never for sending) carries the
   three `.json` files the UI reads at start, boots to the login screen with no error, and passes
-  the wire-layer check, four probes and the window fit check from inside it. **Not done:** a
+  the wire-layer check, four probes and the window fit check from inside it. **Not done then:** a
   class emblem grid on New Character; a grip on the chat windows; a second reader for the theme
-  code; whether the launcher's painting is liked is the user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  code. Exploit lens: client only; the Test Panel still only sends dev commands the server
   gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
   400 ms guard kept as a second lock.
+  **MERGED, PUSHED AND EXPORTED 2026-12-22 (user: "merge the UI and export the zip"), pending
+  the playtest.** The twenty unused `UITheme` names were deleted first on the user's word ("Ok")
+  and the testers' README and checklist in the zip name the new UI (the P key gone, Take all,
+  Follow; rows 29c to 29h); client `5b42839`. The deploy branch fast-forwarded to `feat/ui-rime`
+  and pushed by name; on the deploy checkout all 30 checks against server `2c2af02` and all 59
+  probes. The zip `builds/ProjectDawn-alpha-5b42839.zip` (122,734,667 bytes, stamped `5b42839`,
+  a release export, the DLL unchanged) replaces `b33c792`; unpacked, it passes the wire-layer
+  check and eleven more checks and probes from inside and boots clean twice (as a new player,
+  and with a copy of this machine's saved settings; `APPDATA` pointed at a scratch folder keeps
+  such a boot off the player's own files). Client only: no redeploy of its own, the minimum
+  client unchanged (0.9.3), so it needs the server at `2c2af02` as `b33c792` did. **The user's
+  answers the same morning:** yes to the class emblem grid, the chat grip and the inventory
+  inside the Character window (not built yet); closed roads v4, the launcher's painting, old
+  stone v4 and the three terrain proposals were sent as pictures ("Show me"), undecided; no
+  Astra runs "until we know what we are making". Then `ui_rime_checklist.md` (104 rows).
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -6281,6 +6296,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-05-02 "paperdoll, character, inventory combined to one window?" and 2026-05-05
   "Character, Equipment and Inventory to be combined to a single window"; never filed until the
   2026-09-29 audit)*. Belongs to the theming/layout pass; a design call on the layout first.
+  **Half done by Rime Iron (2026-12-21): the paperdoll is inside the Character window. Yes again
+  2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.** Not
+  built yet.
 - [ ] **ESC-menu UI scale slider** *(user 2026-05-05; audit 2026-09-29)*. The two code-level
   dials now exist (`LOGIN_UI_SCALE` in login.gd, `GAME_UI_SCALE` in hud.gd); expose the game
   one as a slider persisted in `GameSettings`. Also from the same notes: window backgrounds

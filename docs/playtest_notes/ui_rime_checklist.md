@@ -7,8 +7,9 @@ over the wire, and every window still only shows what the server says. This shee
 set once, looking for anything cut, hanging out of its window, unreadable, or behaving differently
 from before.
 
-**Build:** a zip exported from `feat/ui-rime` once it is merged (client only; the R720 needs
-nothing, and any zip older than it still logs in and shows the old UI). One seat, except
+**Build:** `builds/ProjectDawn-alpha-5b42839.zip` (merged, pushed and exported 2026-12-22; client
+only: the R720 needs nothing beyond server `2c2af02`, and the `b33c792` zip still logs in and
+shows the old UI). One seat, except
 sections 10 and 11 (two seats) and section 15 (a GM account).
 
 Tip: the debug console (backtick) shows script errors a window might throw; a row that "does

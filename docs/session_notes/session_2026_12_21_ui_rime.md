@@ -473,8 +473,9 @@ still marks the chosen item with the engine's round dot (the kit has no such pie
 sheet is `docs/playtest_notes/ui_rime_checklist.md` (104 rows, the whole set, written 12-22). Every
 window has had a review pass and its fixes; the theme machinery (`rime_theme.gd`,
 `ui_theme.gd`, `icons.gd`, `glyphs.gd`) has had one reader and no second. The chat windows have
-no grip yet. Twenty names in `UITheme` are unused and wait on the user's word (the end of
-section 5 lists them).
+no grip yet. (2026-12-22: the user said yes to the emblem grid, the grip and the inventory
+inside the Character window, and the twenty unused `UITheme` names were deleted on their word:
+section 9.)
 
 ## 8. Astra, the same night: the closed roads (not in the game)
 
@@ -499,3 +500,46 @@ trees. The gnolls' barricade at the south door is not made, so the row is not ti
 - Astra's allowance when the runs stopped: 84% of the week used (it resets Saturday 2026-12-26,
   15:45 MST), 52% of the five-hour window. A from-scratch model run cost about 3% of the week,
   so no more were started without the user's word.
+
+## 9. Merged, pushed and exported (2026-12-22, morning)
+
+The user, on the morning's report: "merge the UI and export the zip", and on its six questions:
+closed roads v4 with the launcher's painting, the old stone landmarks v4 and the three terrain
+proposals "Show me" (35 pictures sent, nothing decided yet); the twenty unused `UITheme` names
+"Ok" (deleted); the three optional pieces (a class emblem grid on New Character, a grip on the
+chat windows, the inventory inside the Character window) "yes" (not built yet); Astra's
+remaining allowance "Not until we know what we are making" (no runs).
+
+- **The twenty names are gone** (`5b42839`): `make_stylebox`, `make_button`, `set_all_margins`
+  and the seventeen colours listed at the end of section 5. `ui_theme.gd` is 168 lines (it was
+  249). The whole-word search was run again first (each name found only inside the file), and
+  all 30 checks and 59 probes pass after it.
+- **The notes inside the zip** (the same commit): `README_FOR_TESTERS.md` opens with the new-look
+  build (the P key gone, the new button names, UI Colour); `CHECKLIST_FOR_TESTERS.md` names the
+  buttons as they now read (a loot window's Take all, where it said Loot All; the group plate's
+  "Group: invited" and Follow; "You have died") and has six rows for the new windows (29c to
+  29h). Each label was read from the scripts first.
+- **The merge:** the deploy branch fast-forwarded to `feat/ui-rime` in the main checkout
+  (`b2a46eb` to `5b42839`, 1,260 files). There: an import (its first pass logs 211 errors, the
+  project theme loading before its pictures had been imported; a second import logs none), then
+  all 30 checks against the deploy server (`2c2af02`) and all 59 probes, none failing. Pushed by
+  name.
+- **The export** from the main checkout (clean, pushed and imported): `--export-release`,
+  `[BuildStamp] stamped 5b42839 (2026-12-22T14:02:28)`, no dirty or debug mark, the DLL unchanged
+  (`76602e72`). `builds/ProjectDawn-alpha-5b42839.zip` (122,734,667 bytes: the exe, the console
+  exe, the DLL, the README and the testers' checklist) replaces `b33c792`.
+- **From inside the unpacked zip:** `check_wire_layer`, `probe_launcher` (82),
+  `probe_keyboard_rules` (26), `probe_overlays` (75), `probe_hotbar_slots` (16),
+  `check_window_fit`, `probe_character_window` (27), `check_window_click_blocking`, `probe_town`,
+  `probe_zone_world_loads`, `check_zone_scenery` and `probe_creature_models` all pass. Two plain
+  boots to the login screen with no error line: one as a new player (no saved files), one with
+  a copy of this machine's saved settings, hotbars and spell bars. Both ran with `APPDATA`
+  pointed at a scratch folder, which moves `user://` for that one process, so the player's own
+  `debug.log` was not touched (its time and size were the same before and after).
+- **Client only:** no server change, nothing on the wire, the minimum client unchanged (0.9.3),
+  no redeploy of its own. It needs the server at `2c2af02`, as `b33c792` did (that redeploy is
+  the user's; the host did not answer over SSH this morning, so which build it runs was not
+  read). A `b33c792` zip still logs in and draws the old UI.
+- **Not done:** the three pieces the user said yes to; a second reader for the theme code, for
+  the second review's fixes (`a6a3df0`) and for the tooltip change (`67e61df`), which were
+  checked by probes and planted faults only; `ui_rime_checklist.md` (104 rows) is unrun.
