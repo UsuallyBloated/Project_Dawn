@@ -24,6 +24,9 @@ extends SceneTree
 # Every window of the HUD is on the frame now, so every one is judged: one
 # with no `Frame` child fails. A window that asks a question (QuestionWindow)
 # is judged asking a long one, and one inside an overlay with the overlay up.
+# A window with tabs is judged on every page, not only the one it opens on
+# (a page that is not showing is where a cut button hides longest). The GM
+# Test Panel is its own layer and is judged the same way.
 # The plates that take no clicks (the clock, the notices above the hotbar)
 # are held to SIZE and KIT, and to APART with every notice showing: clear of
 # each other, of the standing pieces and of the hotbar's two bars.
@@ -50,11 +53,13 @@ const STRIP_GAP := 4.0
 # The plates that are not windows, by script file.
 const PLATES := ["hud_notices.gd", "hud_clock.gd"]
 const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
+const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 # The longest question a window is asked to hold.
 const LONG_QUESTION := ["Destroy Item", "Destroy 20 x Gnoll Raider's Rusted Chain Hauberk?", "Destroy", "Keep", "It is gone for good."]
 
 var _fails := 0
 var _judged := 0
+var _pages_judged := 0
 
 func _fail(what: String) -> void:
 	print("FAIL  " + what)
@@ -90,6 +95,26 @@ func _run() -> void:
 	await process_frame
 	var windows: Array = []
 	_windows(hud, windows)
+	await _judge_windows(hud, windows)
+	var plates := await _judge_plates(hud)
+	_judge_apart(windows, plates)
+	# The GM Test Panel: a layer of its own over the HUD, one window.
+	var test_panel: CanvasLayer = (load(TEST_PANEL_SCRIPT) as GDScript).new()
+	root.add_child(test_panel)
+	for i in 4:
+		await process_frame
+	var panel_windows: Array = []
+	_windows(test_panel, panel_windows)
+	if panel_windows.size() != 1:
+		_fail("the Test Panel has %d windows: it is one window of the kit" % panel_windows.size())
+	await _judge_windows(test_panel, panel_windows)
+	print("%d windows judged, and %d more pages of the tabbed ones" % [_judged, _pages_judged])
+	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
+	quit(1 if _fails > 0 else 0)
+
+# Every window under `top` (the HUD, or another layer), one at a time, each
+# shown alone as it first opens.
+func _judge_windows(top: Node, windows: Array) -> void:
 	for window: DraggablePanel in windows:
 		var file := _file(window)
 		var frame := window.get_node_or_null("Frame") as Control
@@ -104,7 +129,7 @@ func _run() -> void:
 		# out only while the overlay is up.
 		var raised: Array = []
 		var above := window.get_parent()
-		while above != null and above != hud:
+		while above != null and above != top:
 			if above is CanvasItem and not (above as CanvasItem).visible:
 				(above as CanvasItem).visible = true
 				raised.append(above)
@@ -117,14 +142,33 @@ func _run() -> void:
 			await process_frame
 		_judged += 1
 		_judge(window, frame, file)
+		# The other pages of a tabbed window: what each holds, in the window
+		# as it stands (the window itself was judged on the page it opens on).
+		var tabs := _tab_pages(frame)
+		if tabs != null:
+			var opened_on: int = tabs.get("current")
+			for i in int(tabs.call("page_count")):
+				if i == opened_on:
+					continue
+				tabs.set("current", i)
+				for f in 2:
+					await process_frame
+				_pages_judged += 1
+				_judge(window, frame, "%s [%s]" % [file, tabs.call("current_page").name], true)
+			tabs.set("current", opened_on)
 		window.visible = false
 		for overlay: CanvasItem in raised:
 			overlay.visible = false
-	var plates := await _judge_plates(hud)
-	_judge_apart(windows, plates)
-	print("%d windows judged" % _judged)
-	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
-	quit(1 if _fails > 0 else 0)
+
+# The window's pages (a TabPages), if it has tabs.
+func _tab_pages(node: Node) -> Node:
+	for c in node.get_children():
+		if c.has_method("current_page") and c.has_method("page_count"):
+			return c
+		var deeper := _tab_pages(c)
+		if deeper != null:
+			return deeper
+	return null
 
 # The plates that are not windows: every notice shown at once with its
 # longest line, and the clock. Each is held to SIZE and KIT; their rects, and
@@ -186,17 +230,20 @@ func _judge_apart(windows: Array, plates: Dictionary) -> void:
 			if a.intersects(b):
 				_fail("APART %s %s lies on %s %s" % [names[i], a, names[j], b])
 
-func _judge(window: DraggablePanel, frame: Control, file: String) -> void:
+# `page_only`: a later page of a tabbed window, where only what the page holds
+# is new (the window's own size and place were judged on its first page).
+func _judge(window: DraggablePanel, frame: Control, file: String, page_only: bool = false) -> void:
 	# The frame fills the window less its inset (its four offsets), so the
 	# window needs the frame's least size plus that inset.
 	var inset := Vector2(frame.offset_left - frame.offset_right, frame.offset_top - frame.offset_bottom)
 	var needs := frame.get_combined_minimum_size() + inset
 	if needs.x > window.size.x + 0.5 or needs.y > window.size.y + 0.5:
 		_fail("FIT %s is %s and what it holds needs %s" % [file, window.size, needs])
-	if not Rect2(Vector2.ZERO, Vector2(SCREEN)).grow(0.5).encloses(window.get_global_rect()):
-		_fail("SCREEN %s first opens at %s, off a %s screen" % [file, window.get_global_rect(), SCREEN])
-	if window.modulate.a < 1.0:
-		_fail("SCREEN %s is still unseen four frames after it opened" % file)
+	if not page_only:
+		if not Rect2(Vector2.ZERO, Vector2(SCREEN)).grow(0.5).encloses(window.get_global_rect()):
+			_fail("SCREEN %s first opens at %s, off a %s screen" % [file, window.get_global_rect(), SCREEN])
+		if window.modulate.a < 1.0:
+			_fail("SCREEN %s is still unseen four frames after it opened" % file)
 	var rect := window.get_global_rect().grow(0.5)
 	var all: Array = []
 	_controls(frame, false, all)

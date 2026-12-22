@@ -29,6 +29,11 @@ const SCREEN := Vector2i(1920, 1080)
 const WINDOW_TOLERANCE_PX := 1.0
 const DEFAULT_CHILD_TOLERANCE_PX := 8.0
 const WATCHDOG_SECS := 120.0
+# How many rows of a list are recorded. The rows of a list are what it
+# happens to hold (every item in the registry, in the Test Panel's picker),
+# not layout: the first few say how a row is laid out, and the rest would
+# only make the fixture change whenever the game's data does.
+const LIST_ROWS_RECORDED := 3
 
 var _fails := 0
 var _write := false
@@ -89,10 +94,14 @@ func _record(w: Control, label: String, out: Array) -> void:
 	_record_children(w, "", label, out)
 
 func _record_children(parent: Node, prefix: String, label: String, out: Array) -> void:
+	var holder := parent.get_parent()
+	var rows_of_a_list := holder != null and holder.has_method("set_visible_rows")
 	var index := 0
 	for child in parent.get_children():
 		if not (child is Control):
 			continue
+		if rows_of_a_list and index >= LIST_ROWS_RECORDED:
+			break
 		var c := child as Control
 		var key := "%s%s[%d]" % [prefix, c.get_class(), index]
 		index += 1

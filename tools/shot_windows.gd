@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools | --overlays | --menus] [--color <html>] [--backdrop <png>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools | --overlays | --menus | --gm] [--color <html>] [--backdrop <png>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -28,6 +28,7 @@ var _all := false
 var _color := ""
 var _login := false
 var _menus := false
+var _gm := false
 var _target := false
 var _bars := false
 var _bags := false
@@ -110,6 +111,8 @@ func _initialize() -> void:
 			_overlays = true
 		elif args[i] == "--menus":
 			_menus = true
+		elif args[i] == "--gm":
+			_gm = true
 		elif args[i] == "--backdrop" and i + 1 < args.size():
 			_backdrop = args[i + 1]
 	if _out == "":
@@ -315,6 +318,13 @@ func _run() -> void:
 		quit(0)
 		return
 
+	if _gm:
+		if panel != null:
+			panel.visible = false
+		await _shoot_gm()
+		quit(0)
+		return
+
 	if _all:
 		_place(hud, "inventory_window.gd", Vector2(60, 180))
 		_place(hud, "bank_window.gd", Vector2(560, 180))
@@ -491,6 +501,38 @@ func _shoot_chat() -> void:
 # slot (ui_socials.png), and the two right-click menus themselves
 # (ui_menu_chat.png, ui_menu_hotbar.png). The socials are made up; a tool
 # run saves them to a scratch file, never the player's.
+# The GM's Test Panel: one panel per page, each showing its own page, three
+# to a row (ui_test_panel.png).
+const TEST_PANEL_PAGES := ["Self", "Items", "World", "Combat", "Factions"]
+const TEST_PANEL_GAP := 24.0
+
+func _shoot_gm() -> void:
+	var panels: Array = []
+	for i in TEST_PANEL_PAGES.size():
+		var panel: CanvasLayer = (load("res://scripts/test_panel.gd") as GDScript).new()
+		root.add_child(panel)
+		panels.append(panel)
+	for i in 5:
+		await process_frame
+	# Two standings the server might have sent, so the Factions page shows a
+	# line that has moved.
+	var alignment: Node = root.get_node("/root/Alignment")
+	alignment.faction_changed.emit("gnoll_raiders", "The Gnoll Raiders", -760.0, 0)
+	alignment.faction_changed.emit("greyveil_watch", "The Greyveil Watch", 120.0, 5)
+	var at := Vector2(40, 50)
+	for i in panels.size():
+		var window: Control = panels[i].call("window")
+		window.call("show_page", TEST_PANEL_PAGES[i])
+		if at.x + window.size.x > root.size.x:
+			at = Vector2(40, at.y + window.size.y + TEST_PANEL_GAP)
+		window.position = at
+		at.x += window.size.x + TEST_PANEL_GAP
+	for i in 3:
+		await process_frame
+	await _shoot("ui_test_panel.png")
+	var first: Control = panels[0].call("window")
+	print("the Test Panel's window is %s" % first.size)
+
 func _shoot_menus(hud: Node) -> void:
 	var manager: Node = root.get_node("/root/ChatWindowManager")
 	var hotkeys: Node = root.get_node("/root/SocialHotkeys")

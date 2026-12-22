@@ -304,6 +304,33 @@ findings, all upheld, all fixed, each with a probe check.
   unsettled size; the next showing centres it afresh.
 The reviewers found nothing wrong in the tool-run rule.
 
+**The GM Test Panel (2026-12-22).** The panel was a strip 240 px wide of hand-made tan boxes with
+text down to 10 px, six sections that folded and scrolled in a 480 px window. It is a window of
+the kit now (`scenes/test_panel_window.tscn`, `scripts/test_panel_window.gd`), a tab per kind of
+tool and nothing to scroll: Self (health, fling, fly, the obstacle view, XP, coin, the test
+quest), Items, World (the clock and the spawns), Combat and Factions. `scripts/test_panel.gd`
+still says what every button does, and every action is as it was; one row builder makes every
+row of buttons. Every button the old panel had is still there by its words, except that the five
+flight buttons are a row captioned "Fly m/s" reading 10, 25, 50, 100 and Land. The four buttons
+that take something away (Trigger Death, Clear Money, Despawn All Enemies, Take 20 dmg) are
+written in the kit's warning colour. The window first stands at the right of the screen, clear
+of the spell bar and the clock; its close button hides the panel and says `/testpanel` brings it
+back.
+- Items: the picker is the kit's own list (`UIRowList`), four whole rows with each item's picture
+  and kind (the engine's list drew a cut row over its own frame). A right click on a row asks for
+  that item, as a right click takes one from a corpse.
+- The chat said "Granted 5x Bread Loaf." the moment the request left, whatever the server then
+  did, and said it even with no connection. It says what was asked ("Asked the server for 5x Bread
+  Loaf."), and with no connection says only that. Crafting Materials used to print "not connected"
+  thirty-four times, once a stack; it says it once.
+- The Named drop-down reads the names the game uses (Rotfang), not the table's keys.
+- `tools/probe_test_panel.gd` (70 checks; seven fail with three faults planted) and
+  `shot_windows.gd --gm`. `check_window_fit.gd` now judges the Test Panel, and **every page of
+  every tabbed window** (it used to judge only the page a window opens on): 26 windows and 11
+  more pages, all clean; a fault planted on a hidden page fails it. The geometry probe records
+  only the first three rows of a list: with the picker a real list, the fixture would otherwise
+  have grown by 1,800 lines and changed with every item added to the game.
+
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
@@ -314,7 +341,7 @@ layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-The Test Panel and the console. On the new-character view the class is still a drop-down of
+The console. On the new-character view the class is still a drop-down of
 eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
 still marks the chosen item with the engine's round dot (the kit has no such piece). No playtest
 sheet yet: it comes when the set is whole. The whole branch has not had a review pass; the two
