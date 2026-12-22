@@ -60,7 +60,7 @@ const SINK := 0.02
 # as it climbs and keeps HIGH_SHARE of itself at the top; where a slope turns
 # to rock (the cosine of its angle from ROCK_FROM down to ROCK_FULL, the
 # shader's numbers) it thins to nothing.
-const TINT_TOP := 110.0
+const TINT_TOP := 300.0
 const HIGH_SHARE := 0.5
 const ROCK_FROM := 0.80
 const ROCK_FULL := 0.60

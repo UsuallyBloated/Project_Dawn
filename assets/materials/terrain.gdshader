@@ -23,14 +23,15 @@ shader_type spatial;
 uniform vec3 high_color : source_color = vec3(0.50, 0.47, 0.34);
 uniform vec3 rock_tint : source_color = vec3(0.44, 0.42, 0.40);
 // Nothing grows above alpine_top; the ground thins to rock from alpine_from.
-// (The western hills top out near 175 m.) Snow lies from about snow_from up,
+// (The valley's own ground tops out near 200 m, the terrace by the portal.)
+// Snow lies from about snow_from up,
 // on anything a little less than sheer.
-uniform float alpine_from = 190.0;
-uniform float alpine_top = 250.0;
-uniform float snow_from = 290.0;
-uniform float snow_top = 350.0;
+uniform float alpine_from = 225.0;
+uniform float alpine_top = 285.0;
+uniform float snow_from = 330.0;
+uniform float snow_top = 400.0;
 // The height tint is full at tint_top metres.
-uniform float tint_top = 110.0;
+uniform float tint_top = 300.0;
 // The paint and the surface maps cover the whole plate, centred on its origin.
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D surface_a : filter_linear_mipmap, repeat_disable;

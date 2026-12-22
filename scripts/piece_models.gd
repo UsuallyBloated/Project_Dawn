@@ -23,6 +23,8 @@ const ROCK_DIR := "res://assets/textures/scenery"
 const SHADED := [ROCK, "dens", "mound", "copse", "copse_web", "old_stone", "stone_night_tile", "stone_bone_tile", "stone_dark_tile",
 	"stone_moss_tile", "boards_tarred", "boards_grey", "oak_strakes", "old_gilt", "paint_compact", "iron", "hemp",
 	"flood_schist", "raft_granite", "ledge_sward"]
+# Pictures laid on darker than they were painted, to sit under the zone's sun.
+const TINTS := {"flood_schist": Color(0.72, 0.76, 0.84), "raft_granite": Color(0.90, 0.88, 0.86), "ledge_sward": Color(0.86, 0.92, 0.80)}
 # Pieces close together are drawn in one go: one batch per model and square of
 # this side (metres).
 const BATCH := 60.0
@@ -109,6 +111,8 @@ static func material(picture: String) -> StandardMaterial3D:
 		if picture.ends_with(WEB):
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.alpha_scissor_threshold = 0.4
+		if TINTS.has(picture):
+			m.albedo_color = TINTS[picture]
 		m.vertex_color_use_as_albedo = picture in SHADED
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED

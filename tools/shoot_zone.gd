@@ -9,10 +9,11 @@ extends SceneTree
 # Run from the client repo root (no --headless):
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> [hour] [shot name ...]
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 12 "0,400,600:0,0,1200"
-#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome old_watch
+#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome drift_chapel
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
-# light). With no shot names every viewpoint in SHOTS is taken. A shot is
+# light). With no shot names every viewpoint is taken: SHOTS, and every place
+# and road of the zone's layout (`layout_shots`). A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
 # eye heights are metres above what is on top there: a water's surface, or the
 # ground where there is none (a negative height is under the surface or the
@@ -33,14 +34,6 @@ const SKY_SETTLE_FRAMES := 48
 const RACE_ARG := "race="
 
 const SHOTS := [
-	# The four composition sketches.
-	["a_town_from_east_road", Vector3(330, 2.0, 34), Vector3(60, 14, 0)],
-	["b_the_pass", Vector3(8, 2.0, -640), Vector3(0, 30, -900)],
-	["c_sunken_barrow", Vector3(-1300, 3.0, 40), Vector3(-1600, 0, 60)],
-	["d_wraith_gate", Vector3(1300, 2.0, 150), Vector3(1506, 76, 40)],
-	# The Old Watch, the crossroads waystation where the town used to stand.
-	["old_watch", Vector3(30, 1.7, 34), Vector3(0, 9, 0)],
-	["old_watch_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
 	# Coldrun, the harbour town under the Anvil (docs/design/harbour_town_plan.md).
 	["coldrun_market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
 	["coldrun_from_bay", Vector3(-800, 6.0, 930), Vector3(-820, 12, 740)],
@@ -49,29 +42,11 @@ const SHOTS := [
 	["coldrun_harbour_road", Vector3(-640, 1.8, 672), Vector3(-735, 18, 676)],
 	["coldrun_upper_town", Vector3(-760, 1.7, 690), Vector3(-880, 18, 670)],
 	["coldrun_stilts", Vector3(-760, 3.0, 860), Vector3(-740, 3, 830)],
-	["town_west_farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
-	# Camps and set pieces.
-	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],
-	["east_road_and_flats", Vector3(420, 14.0, 90), Vector3(900, 0, 120)],
-	["bonepile", Vector3(-985, 2.2, 716), Vector3(-1003, 0.8, 697)],
-	["shallow_graves", Vector3(-572, 2.2, 520), Vector3(-560, 1, 470)],
-	["bandit_outpost", Vector3(-520, 2.0, -560), Vector3(-600, 8, -640)],
-	["bat_hollow", Vector3(-60, 3.0, -470), Vector3(-140, -2, -560)],
-	["spider_copse", Vector3(1010, 2.0, 0), Vector3(1140, 8, -50)],
-	["broken_crypt", Vector3(10, 4.0, -1130), Vector3(20, 2, -1262)],
-	["greywood_road", Vector3(4, 1.8, -1070), Vector3(8, 6, -1400)],
-	["gnoll_war_camp", Vector3(-70, 4.0, 1400), Vector3(30, 2, 1540)],
-	["ossuary", Vector3(-1640, 3.0, -20), Vector3(-1765, 14, -105)],
-	["wraith_gate_top", Vector3(1620, 2.0, 110), Vector3(1506, 16, 40)],
-	["mill", Vector3(-10, 2.0, 350), Vector3(60, 8, 420)],
-	["rotfang_den", Vector3(10, 2.0, 720), Vector3(52, 0, 820)],
-	["festering_mound", Vector3(570, 2.0, 560), Vector3(640, 2, 620)],
 	# The Sundered Bay (docs/design/coast_and_ocean.md).
 	["coast_beach", Vector3(-1000, 1.7, 735), Vector3(-1000, -2, 1400)],
 	["coast_beach_east", Vector3(-850, 2.0, 790), Vector3(-640, 10, 1120)],
 	["coast_from_barrow_hills", Vector3(-1450, 6.0, 420), Vector3(-1150, -10, 1300)],
 	["coast_river_mouth", Vector3(-640, 4.0, 760), Vector3(-760, 0, 915)],
-	["coast_river_valley", Vector3(-150, 4.0, 380), Vector3(-300, 0, 565)],
 	["coast_overview", Vector3(-1250, 650, 150), Vector3(-1250, 0, 1500)],
 	["coast_open_sea", Vector3(-1300, 1.7, 1600), Vector3(-1300, 0, 3000)],
 	["coast_under_bay", Vector3(-1150, -4.0, 860), Vector3(-1150, -9, 960)],
@@ -80,9 +55,35 @@ const SHOTS := [
 	# The whole plate.
 	["overview_from_south", Vector3(0, 900, 2600), Vector3(0, 0, -100)],
 	["overview_top", Vector3(0, 3600, 1), Vector3(0, 0, 0)],
-	["west_from_town_wall", Vector3(-100, 14, 0), Vector3(-1500, 60, 0)],
-	["north_from_town_wall", Vector3(0, 14, -100), Vector3(0, 40, -900)],
 ]
+
+
+# A place is looked at from this far outside its radius, from the side a
+# traveller from Coldrun comes by; a road from ROAD_SHOTS shares of its length,
+# looking ROAD_AHEAD metres on.
+const PLACE_BACK := 40.0
+const ROAD_SHOTS := [0.12, 0.3, 0.5, 0.7, 0.88]
+const ROAD_AHEAD := 150.0
+
+
+# Every named place and every road of the layout as shots: "house_of_names",
+# "wool_road_30" (at 30 hundredths of it).
+static func layout_shots() -> Array:
+	var out: Array = []
+	for place: Dictionary in ZoneLayout.PLACES:
+		var at: Vector2 = place["at"]
+		var from := at + (ZoneLayout.COLDRUN_ARRIVAL - at).normalized() * (minf(float(place["radius"]), 90.0) + PLACE_BACK)
+		out.append([(place["name"] as String).replace("'", "").to_snake_case().replace(" ", "_"),
+			ZoneLayout.to_world(from, 1.8), ZoneLayout.to_world(at, 7.0)])
+	for road: Dictionary in ZoneLayout.ROADS:
+		var line := Curve2D.new()
+		for p in ZoneLayout.road_points(road):
+			line.add_point(p)
+		for share: float in ROAD_SHOTS:
+			var along := line.get_baked_length() * share
+			out.append(["%s_%d" % [(road["name"] as String).replace("'", "").to_snake_case().replace(" ", "_"), int(share * 100.0)],
+				ZoneLayout.to_world(line.sample_baked(along), 1.8), ZoneLayout.to_world(line.sample_baked(minf(along + ROAD_AHEAD, line.get_baked_length() - 1.0)), 6.0)])
+	return out
 
 
 func _initialize() -> void:
@@ -100,7 +101,7 @@ func _run() -> void:
 	var hour := 17.0
 	var race := ""
 	var wanted: Array[String] = []
-	var shots: Array = SHOTS.duplicate()
+	var shots: Array = SHOTS + layout_shots()
 	for i in range(1, args.size()):
 		if args[i].is_valid_float():
 			hour = float(args[i])
