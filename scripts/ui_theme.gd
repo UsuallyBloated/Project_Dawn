@@ -12,6 +12,7 @@ class_name UITheme
 # SmallButton, ChatEntry).
 
 const KIT_PATH := "res://data/rime_kit.json"
+const KIT_PIECES := "res://assets/ui/rime/%s"
 static var _KIT: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT_PATH))
 static var _DEFAULTS: Dictionary = _runtime_colors(_KIT["palette"])
 
@@ -95,24 +96,54 @@ static func _runtime_colors(p: Dictionary) -> Dictionary:
 		"C_COINS": c.call("accent"),
 	}
 
+# A kit piece as a nine-slice box with the manifest's margins: edges marked
+# "tile" repeat (fitted to a whole number of tiles), the rest stretch. The one
+# place a piece becomes a box: tools/author_rime_theme.gd builds the theme with
+# it too.
+static func kit_box(kit: Dictionary, piece: String) -> StyleBoxTexture:
+	var p: Dictionary = kit["pieces"][piece]
+	var b := StyleBoxTexture.new()
+	b.texture = load(KIT_PIECES % p["file"]) as Texture2D
+	var m: Array = p["nine_slice_margins"]
+	b.texture_margin_left = m[0]
+	b.texture_margin_top = m[1]
+	b.texture_margin_right = m[2]
+	b.texture_margin_bottom = m[3]
+	var c: Array = p["content_margins"]
+	b.content_margin_left = c[0]
+	b.content_margin_top = c[1]
+	b.content_margin_right = c[2]
+	b.content_margin_bottom = c[3]
+	var edges: Dictionary = p.get("edges", {})
+	if edges.get("top", "stretch") == "tile":
+		b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	if edges.get("left", "stretch") == "tile":
+		b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	return b
+
+# A bar in the kit's look: the painted track, and inside it the painted fill
+# whose colour is `color` (the kit has one fill for each of HP, mana, stamina,
+# XP, cast and breath; any other colour tints the cast fill). The fill is drawn
+# inside the track's content margins by negative expand margins, since a
+# ProgressBar draws its fill over the whole height.
 static func style_bar(bar: ProgressBar, color: Color, with_label: bool = true) -> Label:
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	fill.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill", fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = C_BAR_BG
-	bg.set_corner_radius_all(4)
-	bg.border_color = Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.85)
-	bg.set_border_width_all(1)
+	var bg := kit_box(_KIT, "bar_empty")
 	bar.add_theme_stylebox_override("background", bg)
+	var fill := kit_box(_KIT, _fill_piece(color))
+	if _fill_piece(color) == "cast_fill" and not color.is_equal_approx(Color(String(_KIT["bar_colors"]["cast"]))):
+		fill.modulate_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6)
+	fill.expand_margin_left = -bg.content_margin_left
+	fill.expand_margin_top = -bg.content_margin_top
+	fill.expand_margin_right = -bg.content_margin_right
+	fill.expand_margin_bottom = -bg.content_margin_bottom
+	bar.add_theme_stylebox_override("fill", fill)
 	if not with_label:
 		return null
 	var lbl := Label.new()
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_size_override("font_size", int(_KIT["font"]["sizes"]["small"]))
 	lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.90))
 	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.80))
 	lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -120,6 +151,13 @@ static func style_bar(bar: ProgressBar, color: Color, with_label: bool = true) -
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(lbl)
 	return lbl
+
+# The kit's fill piece for a bar colour: the one whose colour it is.
+static func _fill_piece(color: Color) -> String:
+	for key in ["hp", "mana", "stamina", "xp", "cast", "breath"]:
+		if color.is_equal_approx(Color(String(_KIT["bar_colors"][key]))):
+			return key + "_fill"
+	return "cast_fill"
 
 # A standard button: the theme's brass plate, at the standard size.
 static func make_button(label_text: String) -> Button:

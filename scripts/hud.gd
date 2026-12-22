@@ -27,9 +27,9 @@ const _InspectWindowScene   := preload("res://scenes/inspect_window.tscn")
 const _TradeWindowScene     := preload("res://scenes/trade_window.tscn")
 const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
 
-@onready var health_bar: ProgressBar = $Panel/VBoxContainer/HPRow/HealthBar
-@onready var stamina_bar: ProgressBar = $Panel/VBoxContainer/STARow/StaminaBar
-@onready var mana_bar: ProgressBar = $Panel/VBoxContainer/MPRow/ManaBar
+@onready var health_bar: ProgressBar = $Panel/Frame/Bars/HealthBar
+@onready var stamina_bar: ProgressBar = $Panel/Frame/Bars/StaminaBar
+@onready var mana_bar: ProgressBar = $Panel/Frame/Bars/ManaBar
 @onready var character_window: Panel = $CharacterWindow
 @onready var inventory_window: Panel = $InventoryWindow
 @onready var paperdoll_window: Panel = $PaperdollWindow
@@ -64,7 +64,8 @@ var _mp_label: Label = null
 var _sta_label: Label = null
 var _xp_bar: ProgressBar = null
 var _xp_label: Label = null
-@onready var _player_name_label: Label = $Panel/VBoxContainer/PlayerNameLabel
+@onready var _player_name_label: Label = $Panel/Frame/Header/PlayerNameLabel
+@onready var _player_level_label: Label = $Panel/Frame/Header/LevelLabel
 
 var _window_stack: Array = []
 var _tracked_target = null
@@ -131,13 +132,14 @@ func _ready() -> void:
 	# the world takes the player's saved UI scale back the moment it is on
 	# screen (GameSettings.GAME_UI_SCALE times the options slider).
 	GameSettings.apply_ui_scale()
-	_style_panel()
-	_hp_label  = UITheme.style_bar(health_bar,  UITheme.C_BAR_HP)
-	_sta_label = UITheme.style_bar(stamina_bar, UITheme.C_BAR_STAMINA)
-	_mp_label  = UITheme.style_bar(mana_bar,    UITheme.C_BAR_MANA)
-	$Panel/VBoxContainer/HPRow/HPLabel.add_theme_color_override("font_color",  Color(0.95, 0.45, 0.45))
-	$Panel/VBoxContainer/MPRow/MPLabel.add_theme_color_override("font_color",  Color(0.45, 0.60, 1.00))
-	$Panel/VBoxContainer/STARow/STALabel.add_theme_color_override("font_color", Color(1.00, 0.92, 0.35))
+	# The player frame: the bars in the kit's look, each value in its own
+	# column to the right of its bar.
+	UITheme.style_bar(health_bar, UITheme.C_BAR_HP, false)
+	UITheme.style_bar(stamina_bar, UITheme.C_BAR_STAMINA, false)
+	UITheme.style_bar(mana_bar, UITheme.C_BAR_MANA, false)
+	_hp_label = $Panel/Frame/Bars/HPValue
+	_mp_label = $Panel/Frame/Bars/MPValue
+	_sta_label = $Panel/Frame/Bars/STAValue
 
 	_target_hp_label = UITheme.style_bar(target_hp_bar, UITheme.C_BAR_HP)
 	_target_mp_label = UITheme.style_bar(target_mp_bar, UITheme.C_BAR_MANA)
@@ -180,6 +182,7 @@ func _ready() -> void:
 	_build_xp_bar()
 	_refresh_player_name_label()
 	PlayerStats.character_applied.connect(_refresh_player_name_label)
+	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_player_name_label())
 	_build_portrait()
 	_refresh_portrait()
 	PlayerStats.character_applied.connect(_refresh_portrait)
@@ -327,32 +330,12 @@ func _build_tot_frame() -> void:
 # ── XP bar ────────────────────────────────────────────────────────────────────
 
 func _build_xp_bar() -> void:
-	$Panel.offset_top -= 22.0
-	var vbox: VBoxContainer = $Panel/VBoxContainer
-
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 6)
-	vbox.add_child(row)
-
-	var lbl := Label.new()
-	lbl.text = "XP"
-	lbl.custom_minimum_size = Vector2(32, 0)
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", Color(0.45, 0.75, 1.00))
-	row.add_child(lbl)
-
-	_xp_bar = ProgressBar.new()
-	_xp_bar.custom_minimum_size = Vector2(0, 18)
-	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_xp_bar = $Panel/Frame/Bars/XPBar
 	_xp_bar.min_value = 0
 	_xp_bar.max_value = PlayerStats.xp_to_next
 	_xp_bar.value = PlayerStats.xp
-	_xp_bar.show_percentage = false
-	_xp_label = UITheme.style_bar(_xp_bar, Color(0.20, 0.55, 1.00))
-	row.add_child(_xp_bar)
-
+	UITheme.style_bar(_xp_bar, UITheme.C_BAR_XP, false)
+	_xp_label = $Panel/Frame/Bars/XPValue
 	_xp_label.text = "%d / %d" % [PlayerStats.xp, PlayerStats.xp_to_next]
 	PlayerStats.xp_changed.connect(_on_xp_changed)
 
@@ -368,6 +351,7 @@ func _refresh_player_name_label() -> void:
 		return
 	var nm := PlayerStats.player_name
 	_player_name_label.text = nm if nm != "" else "Adventurer"
+	_player_level_label.text = "Level %d" % PlayerStats.level
 
 # ── Player portrait ───────────────────────────────────────────────────────────
 
@@ -788,9 +772,6 @@ func _on_window_visibility_changed(window: Panel) -> void:
 		_window_stack.erase(window)
 
 # ── Styling helpers ───────────────────────────────────────────────────────────
-
-func _style_panel() -> void:
-	$Panel.theme_type_variation = &"WindowPanel"
 
 # ── Stat bar callbacks ────────────────────────────────────────────────────────
 

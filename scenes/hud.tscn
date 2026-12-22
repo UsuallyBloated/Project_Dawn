@@ -1,93 +1,155 @@
-[gd_scene load_steps=6 format=3 uid="uid://bm4x7kpqr2n5"]
+[gd_scene load_steps=7 format=3 uid="uid://bm4x7kpqr2n5"]
 
 [ext_resource type="Script" uid="uid://4xqe6iejlere" path="res://scripts/hud.gd" id="1_hudgd"]
 [ext_resource type="PackedScene" path="res://scenes/character_window.tscn" id="2_charwin"]
 [ext_resource type="PackedScene" path="res://scenes/inventory_window.tscn" id="3_invwin"]
 [ext_resource type="PackedScene" path="res://scenes/paperdoll_window.tscn" id="4_paperdoll"]
 [ext_resource type="Script" uid="uid://cs43i2occl6ya" path="res://scripts/draggable_panel.gd" id="5_drag"]
+[ext_resource type="Texture2D" path="res://assets/ui/rime/rune.png" id="6_rune"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hudgd")
 
 [node name="Panel" type="Panel" parent="."]
-offset_left = 32.0
-offset_top = 30.0
-offset_right = 342.0
-offset_bottom = 160.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 364.0
+offset_bottom = 190.0
+theme_type_variation = &"WindowPanel"
 script = ExtResource("5_drag")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
+[node name="Frame" type="VBoxContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 2.0
-offset_top = 8.0
-offset_right = -12.0
-offset_bottom = 7.0
+offset_left = 22.0
+offset_top = 16.0
+offset_right = -22.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="PlayerNameLabel" type="Label" parent="Panel/VBoxContainer"]
+[node name="Header" type="HBoxContainer" parent="Panel/Frame"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="HPRow" type="HBoxContainer" parent="Panel/VBoxContainer"]
+[node name="Rune" type="TextureRect" parent="Panel/Frame/Header"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_rune")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PlayerNameLabel" type="Label" parent="Panel/Frame/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_type_variation = &"TitleLabel"
+text = "Adventurer"
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="HPLabel" type="Label" parent="Panel/VBoxContainer/HPRow"]
-custom_minimum_size = Vector2(32, 0)
+[node name="LevelLabel" type="Label" parent="Panel/Frame/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"DimLabel"
+text = "Level 1"
+vertical_alignment = 1
+
+[node name="Bars" type="GridContainer" parent="Panel/Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 7
+columns = 3
+
+[node name="HPLabel" type="Label" parent="Panel/Frame/Bars"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
 text = "HP"
 vertical_alignment = 1
 
-[node name="HealthBar" type="ProgressBar" parent="Panel/VBoxContainer/HPRow"]
-custom_minimum_size = Vector2(0, 18)
+[node name="HealthBar" type="ProgressBar" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 value = 100.0
 show_percentage = false
 
-[node name="MPRow" type="HBoxContainer" parent="Panel/VBoxContainer"]
+[node name="HPValue" type="Label" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="MPLabel" type="Label" parent="Panel/VBoxContainer/MPRow"]
-custom_minimum_size = Vector2(32, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "MP"
+text = "0 / 0"
+horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="ManaBar" type="ProgressBar" parent="Panel/VBoxContainer/MPRow"]
-custom_minimum_size = Vector2(0, 18)
+[node name="MPLabel" type="Label" parent="Panel/Frame/Bars"]
 layout_mode = 2
-size_flags_horizontal = 3
-value = 100.0
-show_percentage = false
-
-[node name="STARow" type="HBoxContainer" parent="Panel/VBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="STALabel" type="Label" parent="Panel/VBoxContainer/STARow"]
-custom_minimum_size = Vector2(32, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "STA"
+theme_type_variation = &"DimLabel"
+text = "Mana"
 vertical_alignment = 1
 
-[node name="StaminaBar" type="ProgressBar" parent="Panel/VBoxContainer/STARow"]
-custom_minimum_size = Vector2(0, 18)
+[node name="ManaBar" type="ProgressBar" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 value = 100.0
 show_percentage = false
+
+[node name="MPValue" type="Label" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+text = "0 / 0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="STALabel" type="Label" parent="Panel/Frame/Bars"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Stam"
+vertical_alignment = 1
+
+[node name="StaminaBar" type="ProgressBar" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 100.0
+show_percentage = false
+
+[node name="STAValue" type="Label" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+text = "0 / 0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="XPLabel" type="Label" parent="Panel/Frame/Bars"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "XP"
+vertical_alignment = 1
+
+[node name="XPBar" type="ProgressBar" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 0.0
+show_percentage = false
+
+[node name="XPValue" type="Label" parent="Panel/Frame/Bars"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+text = "0 / 0"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="TargetFrame" type="Panel" parent="."]
 visible = false

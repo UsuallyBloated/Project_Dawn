@@ -173,26 +173,10 @@ static func _tex_of(kit: Dictionary, name: String) -> Texture2D:
 
 # A kit piece as a nine-slice box with the manifest's margins; edges marked
 # "tile" repeat (fitted to a whole number of tiles), the rest stretch.
+# A kit piece as a nine-slice box: UITheme's, so the theme and the bars the
+# code builds share one rule.
 static func _box_of(kit: Dictionary, name: String) -> StyleBoxTexture:
-	var p: Dictionary = kit["pieces"][name]
-	var b := StyleBoxTexture.new()
-	b.texture = _tex_of(kit, name)
-	var m: Array = p["nine_slice_margins"]
-	b.texture_margin_left = m[0]
-	b.texture_margin_top = m[1]
-	b.texture_margin_right = m[2]
-	b.texture_margin_bottom = m[3]
-	var c: Array = p["content_margins"]
-	b.content_margin_left = c[0]
-	b.content_margin_top = c[1]
-	b.content_margin_right = c[2]
-	b.content_margin_bottom = c[3]
-	var edges: Dictionary = p.get("edges", {})
-	if edges.get("top", "stretch") == "tile":
-		b.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	if edges.get("left", "stretch") == "tile":
-		b.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	return b
+	return UITheme.kit_box(kit, name)
 
 
 static func _col_of(kit: Dictionary, role: String) -> Color:
