@@ -701,7 +701,7 @@ func _build_spider_copse() -> void:
 		var p := _free_spot(rng, at, 6.0, 66.0, 4.5, taken)
 		if p != Vector2.INF:
 			_lay(b, "web_drape", p, rng.randf() * TAU)
-	_stand_piece(b, "burrow", burrow, 0.0)
+	_stand_piece(b, "burrow", burrow, PI)
 	var round_it: Array[Vector2] = [burrow + Vector2(0, -9), burrow + Vector2(0, -12)]
 	for i in 6:
 		var p := _free_spot(rng, burrow, 9.0, 13.0, 3.5, round_it)

@@ -18,6 +18,7 @@ const CAVES := [
 	["the bat cave", "Bat Hollow", Vector2.ZERO, Vector2(0, -9), Vector2(0, 7.5), Vector2(0, 13)],
 	["the wolves' lair", "Wolf Run", Vector2.ZERO, Vector2(0, 7), Vector2(0, -1.4), Vector2(0, -9)],
 	["Rotfang's lair", "Rotfang's Den", Vector2(-12, -36), Vector2(0, 2), Vector2(0, -7.2), Vector2(0, -13)],
+	["the Crawler's burrow", "The Crawler's burrow", Vector2.ZERO, Vector2(0, -10), Vector2(0, 0), Vector2(0, 11)],
 ]
 # Where the server stands the dens' beasts (zone_camps.toml), from their place.
 const BEASTS := {
@@ -26,6 +27,9 @@ const BEASTS := {
 	"Rat Warrens": [Vector2(-10, -4), Vector2(4, -4), Vector2(-4, 8), Vector2(10, -1)],
 	"Rotfang's Den": [Vector2(-12, -36), Vector2(15, 6), Vector2(-15, -6)],
 	"Sable's roost": [Vector2.ZERO],
+	"The Crawler's burrow": [Vector2.ZERO],
+	"Spider Copse": [Vector2(-12, 26), Vector2(12, 2), Vector2(0, -28)],
+	"Festering Mound": [Vector2(-9, 10), Vector2(27, 22), Vector2(-18, -32)],
 }
 
 var _fails := 0

@@ -91,6 +91,9 @@ menu. The hotbar is 1 to 0; the spell gems are Alt+1 to Alt+0. The full list is 
 - [ ] **28u. Drop an item on the ground** → a small tied bundle lies there, glowing faintly; a left-click picks it up. notes:
 - [ ] **28v. Walk round the Bonepile and the Shallow Graves** → heaps of real bones with ribs and spikes; a graveyard with carved stones, a broken wall and a roofed gate. notes:
 - [ ] **28w. Look at any skeleton lying in the grass, best on a hillside** → it lies on the ground along the slope; no part of it hangs in the air. notes:
+- [ ] **28x. Visit the gnoll camp and the bandits' outpost** → tents, fires with real flames, a palisade and a tall lookout. The palisade stops you except at its gaps. notes:
+- [ ] **28y. Find the wolves' lair or the bat cave and walk in** → you can go inside, to the back and out again, and are never stuck. notes:
+- [ ] **28z. Find the Festering Mound and the Spider Copse** → a split, sick hill on dead ground; webs and wrapped things among the trees. notes:
 - [ ] **29. In town, jump onto a barrel, a crate and a low wall, then climb something taller one thing at a time; outside, jump onto a rock** → you land on top of each and can walk along a wall; you stand level with a rock's top; tree tops never stop you. notes:
 - [ ] **29b. Outside town, with a creature chasing you, jump up onto a rock or a stack it cannot climb and stay there** → it stops below; within about 8 seconds it gives up and walks home, and while it is stuck below you your hits and spells on it are "evaded". notes:
 

@@ -42,12 +42,11 @@ const TOWN_PIECES := [
 ]
 const LANDMARK_PIECES := [
 	"Pass", "WardStones", "BarrowDoor", "Ossuary", "WraithGate", "WraithGateLight", "BrokenCrypt",
-	"GnollRaiderCamp", "WagonWreck", "GnollWarCamp", "GrethsTent",
 	"Doors", "Overlook",
 ]
 # Set pieces that are nothing but models: the Bonepile, the Shallow Graves, the
-# roads' milestones, the quay. One model each stands for the rest.
-const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["bat_cave", "mound_heart", "burrow", "watch_tower", "tent_a", "bone_mound_a", "lych_gate", "milestone_one"]}
+# roads' milestones, the quay, the camps and dens. One model each stands for the rest.
+const MODEL_PIECES := {"Town": ["lobster_pots", "crate_plain"], "Landmarks": ["bat_cave", "mound_heart", "burrow", "watch_tower", "tent_a", "greth_tent", "wagon_wreck", "stake_a", "lookout", "bone_mound_a", "lych_gate", "milestone_one"]}
 const FLORA_MIN := 15000
 const FLORA_MAX := 70000
 # (28 since the town's walk-in buildings: a room under a roof needs a light of

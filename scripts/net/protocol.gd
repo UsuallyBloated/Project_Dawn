@@ -42,7 +42,9 @@ extends RefCounted
 # the server stands her hull and decks.
 # 0.9.3 with the fallen laid where they fell (2026-12-19): a 0.9.2 build draws
 # the old skeletons, and no carts or pots on the quay.
-const CLIENT_VERSION := "0.9.3"
+# 0.9.4 with the camps, dens and lairs rebuilt (2026-12-20): a 0.9.3 build draws
+# closed heaps where there are caves now, and no bandits' palisade.
+const CLIENT_VERSION := "0.9.4"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 
