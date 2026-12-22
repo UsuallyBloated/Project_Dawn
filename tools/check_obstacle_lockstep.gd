@@ -11,8 +11,9 @@ extends SceneTree
 #   SAME     a second bake gives the same bytes: every machine exports the
 #            same file.
 #   LOADS    the file loads as the game loads it.
-#   EXPORT   export_presets.cfg ships the file (it is no Godot resource, so
-#            an export leaves it out unless the include filter names it).
+#   EXPORT   export_presets.cfg ships the file, and the zone's kinds of ground
+#            (data/valley/kinds.bin): neither is a Godot resource, so
+#            an export leaves them out unless the include filter names them.
 #   CAMERA   the camera's blockers (scripts/zone/zone_camera_blockers.gd) are
 #            on a layer the player's body does not read: the one set of
 #            physics shapes made from the scenery stops the camera and
@@ -88,15 +89,15 @@ func _run() -> void:
 		print("      %d prisms, hash %s (the server's boot line prints the same twelve digits)" % [loaded.size(), loaded.hash_hex()])
 
 	var presets := FileAccess.get_file_as_string(EXPORT_PRESETS)
-	var file_name := ZoneObstacles.FILE_PATH.get_file()
-	var shipped := 0
-	var preset_count := 0
-	for line in presets.split("\n"):
-		if line.begins_with("include_filter="):
-			preset_count += 1
-			if line.contains(file_name) or line.contains("*.bin"):
-				shipped += 1
-	_check(preset_count > 0 and shipped == preset_count, "EXPORT every export preset's include filter ships %s (%d of %d)" % [file_name, shipped, preset_count])
+	for path: String in [ZoneObstacles.FILE_PATH, ZoneGround.PATH]:
+		var shipped := 0
+		var preset_count := 0
+		for line in presets.split("\n"):
+			if line.begins_with("include_filter="):
+				preset_count += 1
+				if line.contains(path.get_file()) or line.contains("*.bin"):
+					shipped += 1
+		_check(preset_count > 0 and shipped == preset_count, "EXPORT every export preset's include filter ships %s (%d of %d)" % [path.get_file(), shipped, preset_count])
 
 	var player: CharacterBody3D = load("res://scenes/player.tscn").instantiate()
 	_check(player.collision_mask & ZoneCameraBlockers.LAYER == 0 and player.collision_layer & ZoneCameraBlockers.LAYER == 0,

@@ -51,8 +51,20 @@ const KINDS := [
 const WANDER := 7.0
 const WANDER_WAVE := 34.0
 
+# Turf grows in patches over the open gravel and the bare rock (rows of KINDS):
+# where a noise TURF_WAVE metres broad is high, the ground is plain turf, its
+# paint and its grass with it. [from, full], the noise 0 to 1. What is scattered
+# (kind_at) stays the gravel's, so no rock or tree moves with a patch.
+const PLAIN := 0
+const GRAVEL := 7
+const BARE_ROCK := 8
+const TURF_WAVE := 90.0
+const TURF_ON_GRAVEL := Vector2(0.44, 0.60)
+const TURF_ON_ROCK := Vector2(0.52, 0.68)
+
 static var _grid := PackedByteArray()
 static var _wander: FastNoiseLite
+static var _turf: FastNoiseLite
 
 
 static func _ready_grid() -> bool:
@@ -60,6 +72,10 @@ static func _ready_grid() -> bool:
 		_wander = FastNoiseLite.new()
 		_wander.seed = 1847
 		_wander.frequency = 1.0 / WANDER_WAVE
+		_turf = FastNoiseLite.new()
+		_turf.seed = 1848
+		_turf.frequency = 1.0 / TURF_WAVE
+		_turf.fractal_octaves = 4
 		_grid = FileAccess.get_file_as_bytes(PATH)
 		if _grid.size() != SIDE * SIDE:
 			push_error("ZoneGround: %s is not %d x %d points" % [PATH, SIDE, SIDE])
@@ -77,7 +93,7 @@ static func kind_at(p: Vector2) -> int:
 
 
 # How much of each kind lies about a map point: [kind, share] for the four
-# points round it, the shares adding to 1.
+# points round it and the turf that has grown over them, the shares adding to 1.
 static func mix_at(p: Vector2) -> Array:
 	_ready_grid()
 	var q := p + Vector2(_wander.get_noise_2d(p.x, p.y), _wander.get_noise_2d(p.y + 517.0, p.x)) * WANDER * 2.0
@@ -88,7 +104,18 @@ static func mix_at(p: Vector2) -> Array:
 	var s := u - j
 	var t := v - i
 	var at := i * SIDE + j
-	return [[_grid[at], (1.0 - s) * (1.0 - t)], [_grid[at + 1], s * (1.0 - t)], [_grid[at + SIDE], (1.0 - s) * t], [_grid[at + SIDE + 1], s * t]]
+	var out := [[_grid[at], (1.0 - s) * (1.0 - t)], [_grid[at + 1], s * (1.0 - t)], [_grid[at + SIDE], (1.0 - s) * t], [_grid[at + SIDE + 1], s * t]]
+	var turf := _turf.get_noise_2d(p.x, p.y) * 0.5 + 0.5
+	var grown := 0.0
+	for m: Array in out:
+		if m[0] == GRAVEL or m[0] == BARE_ROCK:
+			var span := TURF_ON_GRAVEL if m[0] == GRAVEL else TURF_ON_ROCK
+			var over: float = m[1] * smoothstep(span.x, span.y, turf)
+			m[1] -= over
+			grown += over
+	if grown > 0.0:
+		out.append([PLAIN, grown])
+	return out
 
 
 # How much grass a map point keeps (x, 0 to 1) and how dry it is (y).

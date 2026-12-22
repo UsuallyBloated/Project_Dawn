@@ -137,13 +137,16 @@ void fragment() {
 	w[DRY] *= 1.0 - max(max(w[DIRT], w[FOREST]), max(w[SCREE], w[SAND]));
 	w[MEADOW] = max(1.0 - w[DIRT] - w[FOREST] - w[DRY] - w[SCREE] - w[SAND], 0.0);
 
-	// flat_n.y is the cosine of the slope: 0.82 at 35 degrees, 0.57 at 55
-	// (the steepest floor), 0.5 at 60 (a face). A foot of scree lies where the
-	// ground starts to steepen.
-	float steep = mix(flat_n.y, soft_n.y, 0.35) + (fine - 0.5) * 0.10;
-	float rock = smoothstep(0.78, 0.64, steep);
+	// The cosine of the slope: 0.82 at 35 degrees, 0.57 at 55 (the steepest
+	// floor), 0.5 at 60 (a face). Read from the rounded ground, or rock and
+	// scree would end along the triangles' own edges; a triangle that is a face
+	// is rock whatever lies round it. Scree lies in patches where the ground
+	// starts to steepen.
+	float steep = mix(flat_n.y, soft_n.y, 0.88) + (fine - 0.5) * 0.10 + (coarse - 0.5) * 0.08;
+	float rock = max(smoothstep(0.78, 0.64, steep), smoothstep(0.57, 0.50, flat_n.y));
 	float alpine = smoothstep(alpine_from, alpine_top, world_pos.y + (coarse - 0.5) * 40.0);
-	float foot = max(smoothstep(0.90, 0.80, steep) * 0.65, alpine) * (1.0 - rock);
+	float loose = smoothstep(0.38, 0.66, coarse * 0.55 + fine * 0.45);
+	float foot = max(smoothstep(0.88, 0.78, steep) * 0.70 * loose, alpine) * (1.0 - rock);
 	for (int i = 0; i < 6; i++) {
 		w[i] *= (1.0 - rock) * (1.0 - (i == SCREE ? 0.0 : foot));
 	}
