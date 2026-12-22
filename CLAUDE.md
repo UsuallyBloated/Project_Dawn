@@ -6195,7 +6195,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rebuilding the windows", and "a color selector ... that allowed someone to change the color of
   their UI")*. **BUILT 2026-12-21 and 12-22 on `feat/ui-rime` (worktree
   `F:\Projects\Project_Dawn-ui`, client only, local: not merged, pushed or exported), pending the
-  user's word to merge, the next zip and `ui_rime_checklist.md` (102 rows)** (session note
+  user's word to merge, the next zip and `ui_rime_checklist.md` (104 rows)** (session note
   `session_2026_12_21_ui_rime.md`). Astra's kit (72 nine-slice pictures, 372 icons, 71 glyphs) and
   one theme built from its manifest (`RimeTheme`, `tools/author_rime_theme.gd`,
   `check_ui_theme.gd`); one UI turned to any colour by a wheel in Options, Interface (the bars,
@@ -6242,11 +6242,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the build, the user's to overrule:** the inventory stays its own window (the 2026-05 ask was
   character, equipment and inventory in one); the trash can's question says Destroy (it said
   Delete); "Log Out", "New Character", "Resting", "Making camp: N"; Escape closes the console
-  only when it is the window on top. **Not done:** a review of the theme machinery
-  (`rime_theme.gd`, `ui_theme.gd`, `icons.gd`, `glyphs.gd`), the one part no review read; a
-  class emblem grid on New Character; a grip on the chat windows; tooltips do not wrap (a spell
-  gem's is as wide as its longest line); whether the launcher's painting is liked is the user's
-  word. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  only when it is the window on top. **The theme code read and tooltips that wrap
+  (2026-12-22, early morning):** `rime_theme.gd`, `ui_theme.gd`, `icons.gd` and `glyphs.gd`, the
+  one part no review had read, were read by one reader with no second; nothing was found wrong in
+  what they do, and twenty names in `UITheme` that nothing reads any more (three functions and
+  seventeen colours, listed in the session note) are left for the user's word. Tooltips: the
+  hotbar's never wrapped (one line 815 px wide for a long description), and a window's first long
+  tooltip after a short one stood 593 px tall for words that need 154 (a label that wraps its own
+  text learns its height a frame late); `DraggablePanel.wrap_tooltip` now puts the breaks into
+  the text at 320 px for both, held by three checks in `probe_hotbar_slots.gd` (16), each proven
+  with a planted fault. **Not done:** a class emblem grid on New Character; a grip on the chat
+  windows; a second reader for the theme code; whether the launcher's painting is liked is the
+  user's word. Exploit lens: client only; the Test Panel still only sends dev commands the server
   gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
   400 ms guard kept as a second lock.
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh

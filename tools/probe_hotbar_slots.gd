@@ -12,7 +12,11 @@ extends SceneTree
 #     memorized into the gem that already held it left it half shown);
 #   - a tooltip never takes the mouse; it sits above a hotbar slot and left
 #     of a spell gem, and with the bar against the screen's edge it goes to
-#     the slot's other side, never over the slot it describes.
+#     the slot's other side, never over the slot it describes;
+#   - a long description is wrapped between words at the kit's tooltip width,
+#     with nothing lost, and a long tooltip shown after a short one is its
+#     right size the moment it is shown (a label left to wrap its own text
+#     stood four times too tall the first time).
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_hotbar_slots.gd
 
@@ -20,6 +24,9 @@ const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
 const SCREEN := Vector2i(1920, 1080)
 const WATCHDOG_SECS := 60.0
 const GEM := 1
+const LONG_WORDS := "A spear of ice is hurled at the target, dealing heavy cold damage and chilling it to the bone so that it moves more slowly for a short while afterwards."
+# The room a tooltip's frame takes round its words, at most.
+const TIP_FRAME_ROOM := 48.0
 
 var _fails := 0
 
@@ -131,6 +138,34 @@ func _run() -> void:
 	_check(tip.visible and not tip.get_global_rect().intersects(gem.get_global_rect())
 			and tip.get_global_rect().position.x >= gem.get_global_rect().end.x,
 		"with the gems at the left of the screen it goes to the gem's right, not over it (%s, gem %s)" % [tip.get_global_rect(), gem.get_global_rect()])
+
+	# ── A long tooltip wraps, and is its right size the moment it is shown ───
+	var label: Label = hotbar._tooltip_label
+	var widest: float = bar.TOOLTIP_WRAP_WIDTH
+	var words: String = spell.description
+	spell.description = LONG_WORDS
+	hotbar._on_spell_hover(GEM)
+	var lines := label.text.split("\n")
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var widest_line := 0.0
+	for line in lines:
+		widest_line = maxf(widest_line, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x)
+	_check(lines.size() >= 5 and widest_line <= widest and tip.size.x <= widest + TIP_FRAME_ROOM,
+		"a long description is wrapped (%d lines, the widest %.0f of %.0f px, the tooltip %.0f wide)" % [lines.size(), widest_line, widest, tip.size.x])
+	_check(label.text.replace("\n", " ").contains(LONG_WORDS), "and none of its words are lost at the breaks")
+	spell.description = words
+	label.text = "Short"
+	bar.show_tooltip_beside(tip, slot)
+	await _frames(2)
+	label.text = "A name\n" + LONG_WORDS
+	bar.show_tooltip_beside(tip, slot)
+	var at_once: Vector2 = tip.size
+	await _frames(2)
+	_check(at_once.is_equal_approx(tip.get_combined_minimum_size()) and at_once.is_equal_approx(tip.size)
+			and at_once.x <= widest + TIP_FRAME_ROOM,
+		"a long tooltip after a short one is its right size the moment it is shown (%s at once, %s settled)" % [at_once, tip.get_combined_minimum_size()])
+
 	hotkeys.clear_slot(0)
 	gems.clear_slot(GEM)
 

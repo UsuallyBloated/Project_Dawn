@@ -159,6 +159,8 @@ keyboard, so either key pressed it again.
 - [ ] **Drag the hotbar to the top of the screen and hover a slot; drag the spell gems to the left edge and hover a gem** → the tooltip is under the slot, or to the gem's right, never over it. notes:
 - [ ] **Seated, memorize a spell into the gem that already holds it** → when it finishes the gem is drawn whole, not half faded. notes:
 - [ ] **Seated, click a spell in the book, then the Skills tab, then Spells again** → the staged spell's row is still lit. Stand with the book open and the hint says to sit down; sit and it says what to click. notes:
+- [ ] **Hover a hotbar slot or a spell gem whose spell has a long description** → the tooltip is a block of several short lines, about as wide as six slots, not one line across the screen. notes:
+- [ ] **In the inventory hover an item with a one-line tooltip, then at once one with a long description** → the second tooltip is just tall enough for its words: no empty space under them, the first time as well as the second. notes:
 
 ## Notes / observations
 -

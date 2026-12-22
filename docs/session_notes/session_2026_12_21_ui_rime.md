@@ -412,14 +412,44 @@ caught).
   `probe_overlays.gd`, `probe_reading_windows.gd`, `probe_utility_windows.gd`,
   `probe_hud_pieces.gd`, `probe_character_window.gd` and `probe_held_item_bank_vendor.gd`. The playtest sheet gained
   sections 17 and 18 (102 rows).
-- Seen and left: a spell gem's tooltip is as wide as its longest line (815 px for one long
-  description); tooltips do not wrap.
+- Seen then and fixed after (the next paragraph): a spell gem's tooltip was as wide as its
+  longest line (815 px for one long description).
+
+**The theme code read, and tooltips that wrap (2026-12-22, early morning).** The one part no
+review had read, `rime_theme.gd`, `ui_theme.gd`, `icons.gd` and `glyphs.gd`, was read through by
+one reader (no second opinion, so a weaker pass than the two reviews). Nothing was found wrong
+in what the code does. Fixed: comments in `ui_theme.gd` that still described brass and wood, and
+one in `rime_theme.gd` that sat under the wrong function. Found and left for the user's word,
+since deleting is theirs to call: twenty names in `UITheme` that nothing reads any more (a
+whole-word search of `scripts`, `autoloads`, `tools`, `scenes`, `data`, `addons` and `assets`
+finds each only inside `ui_theme.gd`): the functions `make_stylebox`, `make_button` and
+`set_all_margins`, and the colours `C_BORDER`, `C_SCREEN_BG`, `C_PANEL_BG`, `C_SLOT_BG`,
+`C_TOOLTIP`, `C_SELECTED`, `C_BTN_NORM`, `C_BTN_HOVER`, `C_BTN_LOCKED_BG`,
+`C_BTN_LOCKED_BORDER`, `C_BTN_LOCKED_TEXT`, `C_CONFIRM_BG`, `C_CONFIRM_BG_HOVER`,
+`C_CONFIRM_BG_DISABLED`, `C_CONFIRM_BORDER_DISABLED`, `C_COINS` and `C_BAR_BG`.
+
+Tooltips had two faults. The hotbar placed its own tooltip and never wrapped it (a gem with a
+long description gave one line 815 px wide). The windows' tooltips were wrapped by the label
+itself, and a label that wraps its own text learns its height a frame after its width, while a
+tooltip is sized and placed the moment it is shown: measured in a hidden-window run, the first
+long tooltip after a short one stood 593 px tall for words that need 154, with empty space under
+them, until it was shown a second time. Now one helper, `DraggablePanel.wrap_tooltip`, puts the
+breaks into the text itself, between words, at `TOOLTIP_WRAP_WIDTH` (320 px);
+`show_tooltip_beside` (every window) and the hotbar both call it, and no label wraps its own
+text. Measured after: 352 by 154 at once on both paths; a short tooltip is still as narrow as
+its words; a single word wider than the limit keeps a line to itself. `probe_hotbar_slots.gd`
+gained three checks (16): a long description is wrapped with no line over the limit, no word is
+lost at a break, and a long tooltip after a short one is, the moment it is shown, the size it
+settles at. Three planted faults (the hotbar not wrapping, the label left to wrap itself, a break
+dropping its word) each failed one. Two pictures looked at (a hotbar slot's tooltip and a
+gem's). The playtest sheet gained two rows (104).
 
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (54 with the chat line, Character window, reading windows, HUD pieces, utility windows,
-overlays, launcher, menu windows and tool run probes) green against
+probes (59 by the end: the chat line, Character window, reading windows, HUD pieces, utility
+windows, overlays, launcher, menu windows and tool run probes, and the three the second review
+added) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
@@ -428,7 +458,8 @@ layout changed by design); the pictures looked at.
 On the new-character view the class is still a drop-down of
 eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
 still marks the chosen item with the engine's round dot (the kit has no such piece). The playtest
-sheet is `docs/playtest_notes/ui_rime_checklist.md` (102 rows, the whole set, written 12-22). Every
-window has now had a review pass and its fixes; the theme machinery (`rime_theme.gd`,
-`ui_theme.gd`, `icons.gd`, `glyphs.gd`) has not. The chat windows have no grip yet, and tooltips
-do not wrap.
+sheet is `docs/playtest_notes/ui_rime_checklist.md` (104 rows, the whole set, written 12-22). Every
+window has had a review pass and its fixes; the theme machinery (`rime_theme.gd`,
+`ui_theme.gd`, `icons.gd`, `glyphs.gd`) has had one reader and no second. The chat windows have
+no grip yet. Twenty names in `UITheme` are unused and wait on the user's word (the end of
+section 5 lists them).

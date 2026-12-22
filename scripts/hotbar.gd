@@ -527,6 +527,7 @@ func _on_spell_hover(index: int) -> void:
 # above a hotbar slot, to the left of a spell-bar slot; where the screen's
 # edge leaves no room there, on the slot's other side, never over it.
 func _show_tooltip(slot: UISlot) -> void:
+	DraggablePanel.wrap_tooltip(_tooltip_panel)
 	_tooltip_panel.visible = true
 	_tooltip_panel.reset_size()
 	var tip: Vector2 = _tooltip_panel.size

@@ -335,18 +335,9 @@ func centre_when_first_shown() -> void:
 	_centre_pending = true
 
 # Shows the window's tooltip beside `anchor`: to its right, or to its left
-# where the screen ends, and never off the screen. A long line (an item's
-# description) is wrapped at TOOLTIP_WRAP_WIDTH and a short tooltip stays as
-# narrow as its words.
+# where the screen ends, and never off the screen.
 func show_tooltip_beside(tip: Control, anchor: Control) -> void:
-	var label := tip.get_child(0) as Label if tip.get_child_count() > 0 else null
-	if label != null:
-		var font := label.get_theme_font("font")
-		var font_size := label.get_theme_font_size("font_size")
-		var unwrapped := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
-		var wraps := unwrapped > TOOLTIP_WRAP_WIDTH
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
-		label.custom_minimum_size = Vector2(TOOLTIP_WRAP_WIDTH if wraps else 0.0, 0.0)
+	wrap_tooltip(tip)
 	tip.visible = true
 	tip.reset_size()
 	var screen: Vector2 = get_viewport_rect().size
@@ -357,6 +348,45 @@ func show_tooltip_beside(tip: Control, anchor: Control) -> void:
 	pos.x = clampf(pos.x, 4.0, maxf(screen.x - tip.size.x - 4.0, 4.0))
 	pos.y = clampf(pos.y, 4.0, maxf(screen.y - tip.size.y - 4.0, 4.0))
 	tip.global_position = pos
+
+# Breaks a tooltip's long lines (an item's or a spell's description) at
+# TOOLTIP_WRAP_WIDTH, between words; a short tooltip stays as narrow as its
+# words. Call it once the text is set and before the tooltip is sized. The
+# breaks go into the text itself: a label that wraps its own text learns its
+# height a frame after its width, and a tooltip is placed from its size the
+# moment it is shown, so the first long tooltip after a short one stood four
+# times too tall.
+static func wrap_tooltip(tip: Control) -> void:
+	var label := tip.get_child(0) as Label if tip.get_child_count() > 0 else null
+	if label == null:
+		return
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var lines := PackedStringArray()
+	for line in label.text.split("\n"):
+		lines.append_array(_wrapped_line(line, font, font_size))
+	label.text = "\n".join(lines)
+
+# One line of a tooltip as the lines it takes at TOOLTIP_WRAP_WIDTH. A single
+# word wider than that keeps a line to itself.
+static func _wrapped_line(line: String, font: Font, font_size: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if _line_width(line, font, font_size) <= TOOLTIP_WRAP_WIDTH:
+		out.append(line)
+		return out
+	var current := ""
+	for word in line.split(" "):
+		var longer := word if current == "" else current + " " + word
+		if current != "" and _line_width(longer, font, font_size) > TOOLTIP_WRAP_WIDTH:
+			out.append(current)
+			current = word
+		else:
+			current = longer
+	out.append(current)
+	return out
+
+static func _line_width(text: String, font: Font, font_size: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 
 func setup(pos: Vector2, sz: Vector2, min_sz: Vector2 = MIN_SIZE) -> void:
 	anchor_left = 0.0; anchor_top = 0.0; anchor_right = 0.0; anchor_bottom = 0.0
