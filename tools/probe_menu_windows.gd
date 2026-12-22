@@ -29,6 +29,7 @@ extends SceneTree
 #   godot --headless --path . -s tools/probe_menu_windows.gd
 
 const HUD_SCENE := "res://scenes/hud.tscn"
+const SOCIAL_SCENE := "res://scenes/social_window.tscn"
 const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
 const SCREEN := Vector2i(1920, 1080)
 const WATCHDOG_SECS := 60.0
@@ -144,6 +145,37 @@ func _run() -> void:
 	_check(chat.bg_alpha == 40 and chat.font_size == 18 and chat.default_channel == String(chat_script["CHANNEL_KEYS"][2]),
 		"and its look (%d%%, %d px, \"%s\")" % [chat.bg_alpha, chat.font_size, chat.default_channel])
 	_check(settings.shown_said() == "Applied." and settings.visible, "and says so, staying open")
+	settings.tick("loot").button_pressed = false
+	_check(settings.shown_said() == "", "a change after Apply takes \"Applied.\" away: it is not applied yet")
+	settings.tick("loot").button_pressed = true
+	# A size typed and not entered (Apply takes no focus, so the field is
+	# still being typed in when it is pressed).
+	var size_field: LineEdit = look["size"].get_line_edit()
+	size_field.grab_focus()
+	size_field.edit()
+	size_field.text = "20"
+	settings.press_apply()
+	_check(chat.font_size == 20, "a size typed and not entered is taken by Apply (%d px)" % chat.font_size)
+	size_field.release_focus()
+	# Enter in the name field applies and leaves the window open; the field
+	# must then let go of the keyboard, or the body takes no movement keys.
+	var name_field: LineEdit = settings.name_field()
+	name_field.grab_focus()
+	name_field.edit()
+	_key(KEY_ENTER)
+	await _frames(2)
+	_check(settings.visible and settings.shown_said() == "Applied." and not name_field.has_focus()
+		and root.gui_get_focus_owner() == null,
+		"Enter in the name field applies, and the field lets go of the keyboard (the body moves again)")
+	# A name from an older layout, longer than the field takes.
+	var long_name := "Guild, group and tells only, please"
+	manager.apply_settings(chat.window_id, {"name": long_name, "filters": chat.filters.duplicate(), "bg_alpha": chat.bg_alpha,
+		"font_alpha": chat.font_alpha, "font_size": chat.font_size, "default_channel": chat.default_channel})
+	manager.settings_requested.emit(chat)
+	settings.look_controls()["window"].value = 55
+	settings.press_apply()
+	_check(chat.window_name == long_name and chat.bg_alpha == 55,
+		"a name longer than the field is kept when something else is changed (\"%s\")" % chat.window_name)
 	settings.get_node("Frame/Body/VBox/Pages/Shows/AllRow/NoneBtn").pressed.emit()
 	var none_on := true
 	for key: String in chat.filters:
@@ -261,7 +293,59 @@ func _run() -> void:
 		"Delete takes it out of the library and off its slot")
 	_check(socials.shown_rows() == PackedStringArray(["Pull", "Macro"]) and socials.label_field().text == "" and socials.delete_button().disabled,
 		"and the editor is cleared %s" % [socials.shown_rows()])
+	_check(socials.shown_said() == "Choose a social to change it, or make a new one.",
+		"and the line under the title says what the window is for again (\"%s\")" % socials.shown_said())
+	list._on_row_pressed(MOUSE_BUTTON_LEFT, 0)
+	_check(socials.shown_said() == "Change Pull here, then Save.", "choosing a row says which social is being changed (\"%s\")" % socials.shown_said())
+
+	# A long first line: the row shows its start, and the window keeps its size.
+	var width_before: float = socials.size.x
+	socials.line_fields()[0].text = "/say " + "a very long line of words that goes on and on ".repeat(5)
+	socials.line_fields()[1].text = ""
+	socials.press_save()
+	await _frames(3)
+	_check(list.row(0).shown_note().length() <= 29 and list.row(0).shown_note().ends_with("..."),
+		"a long first line is shown by its start (\"%s\")" % list.row(0).shown_note())
+	_check(is_equal_approx(socials.size.x, width_before) and socials.get_global_rect().end.x <= SCREEN.x,
+		"and the window keeps its width (%d px; the whole line used to make it as wide as the line)" % int(socials.size.x))
+	socials.visible = false
+
+	# Put on Slot keeps what was typed, and means the page it was opened on.
+	hotkeys.switch_bank(0)
+	hotkeys.clear_slot(2)
+	hotbar._ctx_slot = 2
+	hotbar._on_ctx_menu_id(HOTBAR_ASSIGN_SOCIAL)
+	await _frames(2)
+	list._on_row_pressed(MOUSE_BUTTON_LEFT, 1)
+	_check(socials.shown_said() == "Macro is chosen: put it on slot 3, or change it first.", "choosing for a slot says so (\"%s\")" % socials.shown_said())
+	socials.line_fields()[3].text = "/stand"
+	hotkeys.switch_bank(1)
+	_check(socials.assign_button().text == "Put on Slot 3, Page 1",
+		"with the hotbar turned to another page the button says which page it means (\"%s\")" % socials.assign_button().text)
+	socials.press_assign()
+	_check(hotkeys.library_list()[1]["lines"][3] == "/stand", "Put on Slot keeps a change typed and not saved (it used to throw it away)")
+	_check(String(hotkeys.banks[0][2].get("library_id", "")) == String(hotkeys.library_list()[1]["id"])
+		and String(hotkeys.banks[1][2].get("type", "")) == "empty",
+		"and puts it on the page the window was opened from, not the page showing")
+	hotkeys.switch_bank(0)
+	hotkeys.clear_slot(2)
 	hotkeys.library.clear()
+
+	# ── A window closed before its first size had settled ──────────────
+	# (two presses of its key in one slow frame): the place it was given came
+	# from the unsettled size, so the next showing centres it afresh.
+	var fresh = (load(SOCIAL_SCENE) as PackedScene).instantiate()
+	hud.add_child(fresh)
+	await _frames(1)
+	fresh.open_library()
+	fresh.visible = false
+	await _frames(6)
+	fresh.open_library()
+	await _frames(6)
+	var at: Rect2 = fresh.get_global_rect()
+	_check(at.position.y >= 0.0 and at.end.y <= SCREEN.y and fresh.modulate.a == 1.0,
+		"a window closed before its first size settled opens on the screen the next time (top at %d px)" % int(at.position.y))
+	fresh.queue_free()
 
 	print("ALL OK" if _fails == 0 else "%d FAILED" % _fails)
 	quit(1 if _fails > 0 else 0)

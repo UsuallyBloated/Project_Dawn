@@ -137,6 +137,7 @@ func _ready() -> void:
 	# the world takes the player's saved UI scale back the moment it is on
 	# screen (GameSettings.GAME_UI_SCALE times the options slider).
 	GameSettings.apply_ui_scale()
+	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	# The player frame: the bars in the kit's look, each value in its own
 	# column to the right of its bar.
 	UITheme.style_bar(health_bar, UITheme.C_BAR_HP, false)
@@ -663,6 +664,28 @@ func _unhandled_input(event: InputEvent) -> void:
 # to the back of its siblings when it opens or is clicked. (They used to be
 # stacked with z_index, which moved only the drawing; the clicks went to the
 # window underneath.)
+# A text field that is done with lets go of the keyboard. A field keeps the
+# focus after Enter or Escape ends its editing, and the body takes no
+# movement keys while any text field has it (player.gd), so after a name or
+# a number was typed into a window the player stood rooted, with Enter going
+# back into the field, until they clicked somewhere else. Every text field
+# in the world's viewport is watched from the first time it takes the focus;
+# the chat line, which closes itself, is none the worse for it.
+var _fields_watched := {}   # LineEdit instance id -> true
+
+func _on_gui_focus_changed(control: Control) -> void:
+	var field := control as LineEdit
+	if field == null or _fields_watched.has(field.get_instance_id()):
+		return
+	_fields_watched[field.get_instance_id()] = true
+	field.editing_toggled.connect(_on_field_editing_toggled.bind(field))
+
+func _on_field_editing_toggled(editing: bool, field: LineEdit) -> void:
+	# Still holding the focus with its editing over: Enter or Escape. (A field
+	# left by a click or by Tab has already lost it.)
+	if not editing and is_instance_valid(field) and field.has_focus():
+		field.release_focus.call_deferred()
+
 func _watch_window(window: Panel) -> void:
 	window.visibility_changed.connect(_on_window_visibility_changed.bind(window))
 

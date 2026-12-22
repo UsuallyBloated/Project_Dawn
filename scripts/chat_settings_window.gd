@@ -34,6 +34,11 @@ const NAME_NEEDED := "The window needs a name."
 @onready var _apply_btn: Button = $Frame/Body/VBox/Buttons/ApplyBtn
 
 var _window_id := 0
+# The chat window's name when the settings opened, and what the name field
+# showed for it (a name from an older layout can be longer than the field
+# takes): a field left alone renames nothing.
+var _opened_name := ""
+var _shown_name := ""
 var _ticks := {}            # filter key -> CheckBox
 var _window_alpha: HSlider
 var _text_alpha: HSlider
@@ -47,7 +52,11 @@ func _ready() -> void:
 	_none_btn.pressed.connect(_tick_all.bind(false))
 	_apply_btn.pressed.connect(_on_apply)
 	_name.text_submitted.connect(func(_text: String) -> void: _on_apply())
+	_name.text_changed.connect(func(_text: String) -> void: _on_changed())
 	_build_look()
+	for control: Range in [_window_alpha, _text_alpha, _text_size]:
+		control.value_changed.connect(func(_value: float) -> void: _on_changed())
+	_channel.item_selected.connect(func(_index: int) -> void: _on_changed())
 	fit_content(_frame)
 	centre_when_first_shown()
 
@@ -68,7 +77,9 @@ func set_filter_groups(groups: Array) -> void:
 		head.theme_type_variation = &"TitleLabel"
 		column.add_child(head)
 		for entry: Array in group[1]:
-			_ticks[String(entry[0])] = SettingsRows.checkbox(column, String(entry[1]))
+			var tick := SettingsRows.checkbox(column, String(entry[1]))
+			tick.toggled.connect(func(_on: bool) -> void: _on_changed())
+			_ticks[String(entry[0])] = tick
 
 func _build_look() -> void:
 	_window_alpha = SettingsRows.slider(_look, "Window", 0.0, 100.0, 1.0, SettingsRows.percent_of_hundred, CAPTION_WIDTH)[0]
@@ -87,7 +98,9 @@ func _build_look() -> void:
 # Opens on a chat window, showing what is in force on it.
 func open_for(window: ChatWindow) -> void:
 	_window_id = window.window_id
+	_opened_name = window.window_name
 	_name.text = window.window_name
+	_shown_name = _name.text
 	for key: String in _ticks:
 		(_ticks[key] as CheckBox).button_pressed = bool(window.filters.get(key, true))
 	_window_alpha.value = window.bg_alpha
@@ -103,8 +116,18 @@ func _tick_all(on: bool) -> void:
 	for tick: CheckBox in _ticks.values():
 		tick.button_pressed = on
 
+# Something was changed since the last Apply: "Applied." no longer holds.
+func _on_changed() -> void:
+	_said.text = ""
+
 func _on_apply() -> void:
-	var new_name := _name.text.strip_edges()
+	# A number typed into the size box is taken only when its field is left
+	# or Enter is pressed, and Apply takes no focus: take it now. Only while
+	# it is being typed: the box's text trails a value set any other way by
+	# a frame, and taking it then would put the old number back.
+	if _text_size.get_line_edit().is_editing():
+		_text_size.apply()
+	var new_name := _opened_name if _name.text == _shown_name else _name.text.strip_edges()
 	if new_name == "":
 		_said.text = NAME_NEEDED
 		return
@@ -120,6 +143,8 @@ func _on_apply() -> void:
 		"font_size": int(_text_size.value),
 		"default_channel": ChatWindow.CHANNEL_KEYS[at] if at >= 0 and at < ChatWindow.CHANNEL_KEYS.size() else "",
 	})
+	_opened_name = new_name
+	_shown_name = _name.text
 	_said.text = SAID_APPLIED
 
 # The chat window these settings were opened on has gone: so do they.

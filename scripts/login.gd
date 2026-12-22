@@ -71,6 +71,19 @@ var _selected_char_id := -1
 var _pending_msg: Dictionary = {}
 var _password_pending := ""  # held during Register -> auto-Login
 var _play_pending := false   # Play clicked, awaiting WorldConnectToken
+# The character the world token was asked for: the hand-over names this one,
+# whatever row is chosen by the time the token arrives.
+var _play_char_id := -1
+# A new character has been asked for and not yet answered: a second press of
+# Create sends nothing.
+var _create_pending := false
+# A login or register is out and unanswered: a socket that closes now is a
+# lost connection the player must be told of.
+var _awaiting_reply := false
+# The server the socket is open to. The Server field can be edited while a
+# socket to another server is still open; the request then goes to the server
+# the field names, never to the old one.
+var _connected_host := ""
 
 @onready var _header: WindowHeader = $Panel/Frame/Header
 @onready var _views: Control = $Panel/Frame/Body/VBox/Views
@@ -160,8 +173,10 @@ func _wire_login_view() -> void:
 func _wire_char_select_view() -> void:
 	_char_list.set_visible_rows(LIST_ROWS)
 	_no_characters.custom_minimum_size.y = _char_list.custom_minimum_size.y
+	_char_list.keyboard = true
 	_char_list.row_chosen.connect(_on_char_selected)
 	_char_list.row_pressed.connect(_on_char_row_pressed)
+	_char_list.row_activated.connect(func(_index: int) -> void: _on_play_pressed())
 	_play_btn.pressed.connect(_on_play_pressed)
 	_create_btn.pressed.connect(_on_create_pressed)
 	_delete_btn.pressed.connect(_on_delete_pressed)
@@ -257,9 +272,19 @@ func _show_login() -> void:
 func _show_char_select() -> void:
 	_show_view(_char_select_view, TITLE_SELECT)
 	_refresh_char_list()
+	_focus_char_list()
+
+# The list takes the keyboard (Up and Down choose, Enter plays); with no
+# characters the Create button does.
+func _focus_char_list() -> void:
+	if _char_list.visible:
+		_char_list.grab_focus()
+	else:
+		_create_btn.grab_focus()
 
 func _show_char_create() -> void:
 	_show_view(_char_create_view, TITLE_CREATE)
+	_end_create()
 	_name_input.text = ""
 	_race_dropdown.selected = 0
 	_class_dropdown.selected = 0
@@ -295,6 +320,9 @@ func _refresh_char_list() -> void:
 	_no_characters.visible = rows.is_empty()
 	_last_pressed_row = -1
 	_on_char_selected(chosen)
+	# A character chosen by the launcher (the one just made) may be below the
+	# rows that show; the rows have their places once the list is laid out.
+	_char_list.reveal.call_deferred(chosen)
 
 # The line under the views: what the launcher is doing, or (as a warning)
 # what went wrong.
@@ -308,16 +336,21 @@ func _set_status(text: String, warning: bool = false) -> void:
 # ─── Connection orchestration ────────────────────────────────────────
 
 func _send_or_queue(msg: Dictionary) -> void:
-	if AuthClient.is_open():
+	var host := _server_input.text.strip_edges()
+	if AuthClient.is_open() and host == _connected_host:
+		_awaiting_reply = true
 		AuthClient.send_msg(msg)
 		return
 	_pending_msg = msg
-	var host := _server_input.text.strip_edges()
 	if host == "":
 		_set_status("Server host required", true)
 		return
 	_set_status("Connecting to %s..." % host)
+	_awaiting_reply = true
+	_connected_host = host
 	if not AuthClient.connect_to("ws://%s" % host):
+		_awaiting_reply = false
+		_connected_host = ""
 		_set_status("Failed to start connection", true)
 
 func _on_ws_connected() -> void:
@@ -326,25 +359,40 @@ func _on_ws_connected() -> void:
 	AuthClient.send_msg(_pending_msg)
 	_pending_msg = {}
 
+# The socket closed. Whatever was waiting on it is over: a Play, a Create, a
+# question about a delete. With a session it was dropped by the server, and
+# the player logs in again; with a login out and unanswered they are told,
+# where the "Connecting..." line used to stay for good.
 func _on_ws_disconnected(_was_open: bool) -> void:
+	var unanswered := _awaiting_reply
 	_pending_msg = {}
+	_awaiting_reply = false
+	_connected_host = ""
+	_play_pending = false
+	_end_create()
+	_prompt.withdraw()
 	if _session_token != "":
-		# Server dropped us mid-session; bounce back to login.
 		_session_token = ""
 		_characters.clear()
 		_set_status("Connection lost. Please log in again.", true)
 		_show_login()
+	elif unanswered:
+		_set_status("Connection lost. Please try again.", true)
 
 func _on_ws_failed(reason: String) -> void:
 	_pending_msg = {}
+	_awaiting_reply = false
+	_connected_host = ""
 	_set_status("Connection failed: %s" % reason, true)
 
 func _on_message(msg: Dictionary) -> void:
 	var t: String = str(msg.get("type", ""))
+	_awaiting_reply = false
 	match t:
 		NetProtocol.AUTH_REGISTER_OK:
 			_account_id = int(msg.get("account_id", -1))
 			_set_status("Account created. Logging in...")
+			_awaiting_reply = true
 			AuthClient.send_msg(NetProtocol.make_login(
 				_username_input.text.strip_edges(), _password_pending))
 		NetProtocol.AUTH_LOGIN_OK:
@@ -368,15 +416,24 @@ func _on_message(msg: Dictionary) -> void:
 			_characters = msg.get("characters", []) as Array
 			_refresh_char_list()
 		NetProtocol.AUTH_CHAR_CREATED:
+			# The new character is the chosen one, so the list that follows
+			# shows it chosen and Play enters it. (The list on screen is still
+			# the old one, and the launcher used to leave the character chosen
+			# before in place: one press of Play then entered the wrong one.)
+			_end_create()
+			_selected_char_id = int(msg.get("char_id", _selected_char_id))
 			AuthClient.send_msg(NetProtocol.make_char_list(_session_token))
 			_set_status("")
-			_show_char_select()
+			_show_view(_char_select_view, TITLE_SELECT)
+			_play_btn.disabled = _selected_char_id < 0
+			_focus_char_list()
 		NetProtocol.AUTH_CHAR_DELETED:
 			AuthClient.send_msg(NetProtocol.make_char_list(_session_token))
 			_set_status("")
 		NetProtocol.AUTH_LOGOUT_OK:
 			_session_token = ""
 			_characters.clear()
+			_play_pending = false
 			AuthClient.disconnect_now()
 			_show_login()
 			_set_status("Logged out.")
@@ -389,6 +446,7 @@ func _on_message(msg: Dictionary) -> void:
 				# RequestWorldToken failed — re-enable Play so user can retry.
 				_play_pending = false
 				_play_btn.disabled = (_selected_char_id < 0)
+			_end_create()
 			_set_status("Error (%s): %s" % [code, emsg], true)
 		_:
 			_set_status("Unknown message: %s" % t, true)
@@ -425,20 +483,33 @@ func _on_logout_pressed() -> void:
 	else:
 		_session_token = ""
 		_characters.clear()
+		_play_pending = false
 		AuthClient.disconnect_now()
 		_show_login()
 
 func _on_create_pressed() -> void:
 	_show_char_create()
 
+# One request at a time: a double click on Create used to send two, and the
+# second came back "name taken" beside the character the first had made.
 func _on_confirm_create_pressed() -> void:
+	if _create_pending:
+		return
 	var char_name := _name_input.text.strip_edges()
 	if char_name == "":
 		_set_status("Name required", true)
 		return
 	var race: String = CharacterData.RACES[_race_dropdown.selected]
 	var cls: String = CharacterData.CLASSES[_class_dropdown.selected]
+	_create_pending = true
+	_confirm_create_btn.disabled = true
 	AuthClient.send_msg(NetProtocol.make_char_create(_session_token, char_name, race, cls))
+
+# The new character was answered (made, or refused), or the view is opened
+# afresh: Create takes a press again.
+func _end_create() -> void:
+	_create_pending = false
+	_confirm_create_btn.disabled = false
 
 func _on_cancel_create_pressed() -> void:
 	_set_status("")
@@ -493,10 +564,11 @@ func _on_play_pressed() -> void:
 	if _selected_char_id < 0 or _play_pending:
 		return
 	_play_pending = true
+	_play_char_id = _selected_char_id
 	_play_btn.disabled = true
 	_set_status("Requesting world token...")
 	AuthClient.send_msg(NetProtocol.make_request_world_token(
-		_session_token, _selected_char_id))
+		_session_token, _play_char_id))
 
 # WorldConnectToken arrived. Hand the bytes straight to `Net` in process and
 # move to the lobby, which drives ConnectOk -> apply_character -> Enter World.
@@ -521,7 +593,7 @@ func _handle_world_connect_token(msg: Dictionary) -> void:
 		return
 
 	if not Net.start_with_token(
-			token_bytes, _session_token, _selected_char_id,
+			token_bytes, _session_token, _play_char_id,
 			endpoint, NetProtocol.CLIENT_VERSION):
 		_set_status("Could not start the world connection. Press Play to retry.", true)
 		return

@@ -92,6 +92,12 @@ func _on_draggable_visibility_changed() -> void:
 	if visible == _last_visible:
 		return
 	_last_visible = visible
+	# Closed again before its size had settled (two presses of its key in one
+	# slow frame): the place it was given came from the unsettled size, so
+	# the next showing centres it afresh. A window the player has dragged has
+	# no centring left to redo.
+	if not visible and _settle_frames_left > 0 and _centred_frame >= 0:
+		_centre_pending = true
 	if visible and is_inside_tree():
 		_refit()
 		if _centre_pending:

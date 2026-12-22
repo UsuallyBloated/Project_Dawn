@@ -14,6 +14,8 @@ signal row_chosen(index: int)
 signal row_pressed(index: int, button: MouseButton)
 # The mouse is over a row; -1 when it leaves the list's rows.
 signal row_hovered(index: int)
+# Enter on the chosen row, in a list that takes the keyboard.
+signal row_activated(index: int)
 
 const GAP := 2.0
 
@@ -28,6 +30,14 @@ var selected: int = -1:
 # presses, so nothing in it is chosen and a drag on it moves the window. Set
 # before the first rows are.
 var reading := false
+
+# The keyboard chooses too: Up and Down move the chosen row, Enter is
+# row_activated. For a list outside the world (the launcher's characters);
+# in the world the arrow keys are the player's, so it is off unless asked for.
+var keyboard := false:
+	set(value):
+		keyboard = value
+		focus_mode = Control.FOCUS_ALL if keyboard else Control.FOCUS_NONE
 
 var _box: VBoxContainer
 var _rows: Array[UIRow] = []
@@ -93,9 +103,33 @@ func row_count() -> int:
 func row(index: int) -> UIRow:
 	return _rows[index] if index >= 0 and index < _rows.size() else null
 
+func _gui_input(event: InputEvent) -> void:
+	if not keyboard or reading or _rows.is_empty():
+		return
+	if event.is_action_pressed("ui_accept"):
+		if selected >= 0:
+			row_activated.emit(selected)
+		accept_event()
+		return
+	var step := 0
+	if event.is_action_pressed("ui_down", true):
+		step = 1
+	elif event.is_action_pressed("ui_up", true):
+		step = -1
+	if step == 0:
+		return
+	var next := clampi(selected + step, 0, _rows.size() - 1)
+	if next != selected:
+		selected = next
+		row_chosen.emit(next)
+		reveal(next)
+	accept_event()
+
 func _on_row_pressed(button: MouseButton, index: int) -> void:
 	if reading:
 		return
+	if keyboard:
+		grab_focus()
 	if button == MOUSE_BUTTON_LEFT and index != selected:
 		selected = index
 		row_chosen.emit(index)

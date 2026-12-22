@@ -121,6 +121,12 @@ func _run() -> void:
 		"every row wears its class's emblem")
 	_check(list.selected == 0 and login._selected_char_id == 11, "the first character is chosen")
 	_check(not login._play_btn.disabled and not login._delete_btn.disabled, "so Play and Delete are ready")
+	_check(list.has_focus(), "the list has the keyboard")
+	_key(KEY_DOWN)
+	_check(list.selected == 1 and login._selected_char_id == 12, "Down chooses the next character")
+	_key(KEY_UP)
+	_key(KEY_UP)
+	_check(list.selected == 0 and login._selected_char_id == 11, "Up the one before, and stops at the first")
 	_check(_file_bytes(PLAYER_CONFIG) == config_before, "a tool run does not write the player's remembered login")
 
 	# ── Choosing and playing ───────────────────────────────────────────
@@ -142,6 +148,16 @@ func _run() -> void:
 	login._on_message({"type": "Error", "code": "Busy", "msg": "try again"})
 	_check(not login._play_pending and not login._play_btn.disabled, "an error from the server gives Play back")
 	_check(login.shown_status() == "Error (Busy): try again" and _is_warning(status), "and is shown as a warning")
+	list.grab_focus()
+	_key(KEY_ENTER)
+	_check(login._play_pending and login._play_char_id == 12, "Enter on the list plays the chosen character")
+	list._on_row_pressed(MOUSE_BUTTON_LEFT, 2)
+	_check(login._play_char_id == 12 and login._selected_char_id == 13,
+		"the world token is for the character Play was pressed on, whatever row is chosen before it comes")
+	login._on_message({"type": "Error", "code": "Busy", "msg": "try again"})
+	login._last_pressed_row = -1
+	list._on_row_pressed(MOUSE_BUTTON_LEFT, 1)
+	_check(login._selected_char_id == 12 and not login._play_pending, "(the second character chosen again)")
 
 	# ── The list comes again ───────────────────────────────────────────
 	var reordered: Array = [CHARACTERS[2], CHARACTERS[1], CHARACTERS[0]]
@@ -225,8 +241,22 @@ func _run() -> void:
 	login._on_create_pressed()
 	_check(login._name_input.text == "" and login._race_dropdown.selected == 0 and login._class_dropdown.selected == 0,
 		"the view opens fresh each time")
-	login._on_message({"type": "CharCreated"})
+	login._name_input.text = "Tovin"
+	login._on_confirm_create_pressed()
+	_check(login._create_pending and login._confirm_create_btn.disabled,
+		"Create takes one press: it is off until the server has answered")
+	login._on_message({"type": "Error", "code": "NameTaken", "msg": "that name is taken"})
+	_check(not login._create_pending and not login._confirm_create_btn.disabled, "a refusal gives Create back")
+	login._on_confirm_create_pressed()
+	var before_create: int = login._selected_char_id
+	login._on_message({"type": "CharCreated", "char_id": 13})
 	_check(login.shown_title() == "Characters", "a character made goes back to the list")
+	_check(before_create != 13 and login._selected_char_id == 13 and not login._play_btn.disabled and not login._create_pending,
+		"and is the one Play enters, before the new list has even come")
+	login._on_message({"type": "CharList", "characters": CHARACTERS.duplicate(true)})
+	await _frames(2)
+	_check(list.selected == 2 and list.row(2).shown_text() == "Fennric" and login._selected_char_id == 13,
+		"the new character is the chosen row when the list comes (it used to stay on the one chosen before)")
 
 	# ── Nothing small, cut, outside the panel or hand-made ─────────────
 	var wrong := ""
@@ -238,9 +268,26 @@ func _run() -> void:
 
 	# ── A dropped connection ───────────────────────────────────────────
 	login._show_char_select()
+	login._on_play_pressed()
+	login._on_delete_pressed()
+	_check(login._play_pending and login.delete_prompt().is_asking(), "(Play is out and the delete question is up)")
 	login._on_ws_disconnected(true)
+	_check(not login.delete_prompt().is_asking(), "a dropped connection takes the delete question down")
+	_check(not login._play_pending, "and ends the wait for a world token")
 	_check(login.shown_title() == "Log In" and login.shown_status() == "Connection lost. Please log in again." and _is_warning(status),
 		"a dropped connection goes back to the login view and says why")
+	login._on_message({"type": "LoginOk", "session_token": "probe", "account_id": 7, "is_gm": false,
+		"world_endpoint": "127.0.0.1:7777", "characters": CHARACTERS.duplicate(true)})
+	_check(not login._play_btn.disabled, "Play is ready again after the next login (it used to stay off for good)")
+	login._on_logout_pressed()
+	login._set_status("Connecting to probe...")
+	login._awaiting_reply = true
+	login._on_ws_disconnected(true)
+	_check(login.shown_status() == "Connection lost. Please try again." and _is_warning(status),
+		"a socket that closes with a login unanswered says so (the Connecting line used to stay)")
+	login._set_status("Logged out.")
+	login._on_ws_disconnected(true)
+	_check(login.shown_status() == "Logged out.", "one that closes with nothing asked says nothing")
 	_check(_file_bytes(PLAYER_CONFIG) == config_before, "the player's remembered login is as it was")
 	login.queue_free()
 	await _frames(2)

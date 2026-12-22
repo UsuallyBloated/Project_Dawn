@@ -264,6 +264,46 @@ opened one over whatever was on screen and took the keyboard. `tools/run_hidden.
 windowed Godot hidden: the picture is drawn at full size and nothing appears. Every screenshot run
 goes through it now.
 
+**The launcher's painting and name (2026-12-22).** Astra painted what stands behind the launcher:
+Coldrun before dawn from out on the water (the keep on its rock with a cyan beacon, the walled
+town, the mole's light, the Abstention at the pier, the stilt houses, the first band of dawn), and
+the game's name in cold iron with the kit's star in the O and a gold dawn flare. Its sandbox
+refused it the copy of its own two paintings into its folder (the only time this has happened; it
+was the second of two runs going at once, which may be why), so the run stopped there and the
+sizing was done here: the backdrop at the size it was painted (1672 x 941), the name cut to its
+letters and scaled to 1400 wide, both in `astra/ui/login/` and `assets/ui/login/`. The backdrop
+piece draws the name 380 px wide; the panel stands 40 px from the right edge (was 64) so both
+stilt houses are clear of it. The login brief had the panel at "62% to 96%" of the width; measured
+from the scene it is 55% to 97%, and the brief was corrected before the run.
+
+**A review of the night's code, and what it found (2026-12-22).** The launcher and the two new HUD
+windows were read by three reviewers (the launcher's flow; the settings and Socials windows; the
+shared machinery), each followed by a second reader whose job was to refute the first: seventeen
+findings, all upheld, all fixed, each with a probe check.
+- Launcher: Play stayed off for good after a connection dropped while a world token was awaited;
+  the Delete question stayed up over the login view when the connection dropped, taking every key;
+  after a character was created the list kept the one chosen before, so one press of Play entered
+  the wrong character (the server's answer names the new one, and it is now the chosen one); the
+  world token was handed over with whatever row was chosen when it arrived, not the one Play was
+  pressed on; a second press of Create sent a second request; a login whose socket closed
+  unanswered left "Connecting..." up for good; a Server field edited while a socket to another
+  server was open sent the name and password to the old server (and a peer still closing could not
+  connect again: `AuthClient.connect_to` takes a fresh one); and the character list had lost the
+  keyboard (Up, Down and Enter work again: `UIRowList.keyboard`, off everywhere else, since in the
+  world the arrow keys are the player's).
+- Chat settings: a size typed and not entered was ignored by Apply; a name longer than the field
+  (from an older layout) was cut by any Apply; "Applied." stayed up after a later change.
+- Socials: a long first line made its row, the list and the window as wide as the line (the row
+  shows the line's start now); Put on Slot threw away a change typed and not saved; it wrote to
+  the hotbar page showing at the press, not the page the window was opened from (the button names
+  the page when they differ); the line under the title did not follow the chosen row.
+- Every text field in the world: after Enter or Escape a field kept the keyboard, and the body
+  takes no movement keys while a text field has it, so the player stood rooted until they clicked
+  elsewhere. The HUD now has a finished field let go (`hud.gd`, one rule for every field).
+- A window closed again before its first size had settled kept the place worked out from the
+  unsettled size; the next showing centres it afresh.
+The reviewers found nothing wrong in the tool-run rule.
+
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
@@ -276,6 +316,6 @@ layout changed by design); the pictures looked at.
 
 The Test Panel and the console. On the new-character view the class is still a drop-down of
 eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
-still marks the chosen item with the engine's round dot (the kit has no such piece). The launcher
-has no painting behind it until Astra's arrives. No playtest sheet yet: it comes when the set is
-whole.
+still marks the chosen item with the engine's round dot (the kit has no such piece). No playtest
+sheet yet: it comes when the set is whole. The whole branch has not had a review pass; the two
+commits of 2026-12-22 have (above), and the earlier windows should before a merge.

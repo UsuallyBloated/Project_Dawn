@@ -147,26 +147,28 @@ func set_slot_skill(slot: int, skill: SkillData) -> void:
 
 # A social slot stores a reference into the macro library (library_add
 # mints the entry), never inline lines.
-func set_slot_social_ref(slot: int, library_id: String) -> void:
+# `bank` names the page the slot is on; left out, it is the page showing.
+func set_slot_social_ref(slot: int, library_id: String, bank: int = -1) -> void:
 	var entry := library_get(library_id)
 	if entry.is_empty():
 		return
-	_set_slot(slot, TYPE_SOCIAL, entry["label"], "", [], library_id)
+	_set_slot(slot, TYPE_SOCIAL, entry["label"], "", [], library_id, bank)
 
 func clear_slot(slot: int) -> void:
 	banks[current_bank][slot] = _empty_slot()
 	slot_changed.emit(current_bank, slot)
 	_schedule_save()
 
-func _set_slot(slot: int, type: String, label: String, identifier: String, lines: Array, library_id: String) -> void:
-	banks[current_bank][slot] = {
+func _set_slot(slot: int, type: String, label: String, identifier: String, lines: Array, library_id: String, bank: int = -1) -> void:
+	var page := bank if bank >= 0 and bank < banks.size() else current_bank
+	banks[page][slot] = {
 		"type": type,
 		"label": label.left(MAX_LABEL_LENGTH),
 		"identifier": identifier,
 		"lines": lines,
 		"library_id": library_id,
 	}
-	slot_changed.emit(current_bank, slot)
+	slot_changed.emit(page, slot)
 	_schedule_save()
 
 func _schedule_save() -> void:

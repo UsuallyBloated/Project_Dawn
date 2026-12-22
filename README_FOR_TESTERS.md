@@ -118,9 +118,10 @@ running is named in the bottom-right corner.
    straight in. Use **Log In** on later visits.
 3. **Create a character.** Names accept **letters, apostrophes and backticks only**, 2 to 24
    characters. Digits, spaces and punctuation are rejected.
-4. Pick a race and class (each shows a line about itself as you choose), press **Create**,
-   then choose the character in the list and press **Play**; a double click on the
-   character plays it too. Every character is born wearing a ragged shirt, ragged pants
+4. Pick a race and class (each shows a line about itself as you choose) and press
+   **Create**. The new character is the one chosen in the list: press **Play**. With
+   several characters, click one (or use the Up and Down keys) and press **Play** or
+   Enter; a double click plays it too. Every character is born wearing a ragged shirt, ragged pants
    and a trainee's weapon of its class: NO DROP, worth nothing to a merchant, and back on
    your body when you loot your corpse.
 5. You land on a screen that shows your character and `Connected. Press Enter World to

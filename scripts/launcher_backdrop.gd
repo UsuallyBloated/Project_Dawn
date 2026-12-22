@@ -26,7 +26,7 @@ const SKY_SHADE := 0.75
 const SCRIM_ALPHA := 0.78
 const SCRIM_FROM := 0.35
 # The wordmark's width on the launcher's canvas.
-const WORDMARK_WIDTH := 300.0
+const WORDMARK_WIDTH := 380.0
 # The stamp's tint: quiet for a build that knows what it is, amber for a
 # debug export (testers should never hold one), red for one with no stamp.
 const STAMP_PLAIN := Color(1, 1, 1, 0.55)

@@ -29,7 +29,17 @@ const SAID_LIBRARY := "Choose a social to change it, or make a new one."
 const SAID_CHOOSE := "Choose a social for slot %d, or make a new one."
 const SAID_NEW := "A new social: give it a label and its lines, then Save."
 const SAID_SAVED := "Saved. Every slot that holds this social uses the new lines."
+const SAID_CHANGING := "Change %s here, then Save."
+const SAID_CHOSEN := "%s is chosen: put it on slot %d, or change it first."
 const ASSIGN := "Put on Slot %d"
+# The button when the hotbar has been turned to another page since: the slot
+# meant is the one on the page the window was opened from.
+const ASSIGN_ON_PAGE := "Put on Slot %d, Page %d"
+# A row shows this much of a social's first line. The whole line (up to 250
+# letters) made the row, the list and then the window as wide as the line,
+# which pushed Save and the close button off the screen.
+const PREVIEW_CHARS := 26
+const PREVIEW_MORE := "..."
 const DELETE_TITLE := "Delete Social"
 const DELETE_ASK := "Delete %s?"
 const DELETE_NOTE := "It comes off every slot that holds it."
@@ -53,8 +63,11 @@ const DELETE_NO := "Keep"
 var _lines: Array[LineEdit] = []
 # The library entry in the editor ("" for one not saved yet).
 var _editing_id := ""
-# Choosing for a slot (-1: only looking after the library).
+# Choosing for a slot (-1: only looking after the library), and the hotbar
+# page that slot is on: the page showing when the window was opened, which
+# the player can turn while it is up.
 var _slot := -1
+var _bank := 0
 
 func _ready() -> void:
 	add_to_group(GROUP)
@@ -89,6 +102,7 @@ func _ready() -> void:
 	_save_btn.pressed.connect(_on_save)
 	_assign_btn.pressed.connect(_on_assign)
 	SocialHotkeys.library_changed.connect(_refresh_list)
+	SocialHotkeys.bank_changed.connect(func(_bank_idx: int) -> void: _show_assign_label())
 	fit_content(_frame)
 	centre_when_first_shown()
 
@@ -106,14 +120,34 @@ func open_for_slot(slot: int) -> void:
 
 func _open(slot: int) -> void:
 	_slot = slot
+	_bank = SocialHotkeys.current_bank
 	_editing_id = ""
 	_assign_btn.visible = slot >= 0
-	_assign_btn.text = ASSIGN % (slot + 1)
+	_show_assign_label()
 	_clear_editor()
 	_refresh_list()
-	_said.text = (SAID_CHOOSE % (slot + 1)) if slot >= 0 else SAID_LIBRARY
+	_show_said()
 	visible = true
 	raise_to_front()
+
+func _show_assign_label() -> void:
+	if _slot < 0:
+		return
+	if SocialHotkeys.current_bank == _bank:
+		_assign_btn.text = ASSIGN % (_slot + 1)
+	else:
+		_assign_btn.text = ASSIGN_ON_PAGE % [_slot + 1, _bank + 1]
+
+# The line under the title: what the window is for, or which social is in
+# the editor.
+func _show_said() -> void:
+	if _editing_id == "":
+		_said.text = (SAID_CHOOSE % (_slot + 1)) if _slot >= 0 else SAID_LIBRARY
+		return
+	var shown := String(SocialHotkeys.library_get(_editing_id).get("label", ""))
+	if shown == "":
+		shown = UNNAMED
+	_said.text = (SAID_CHOSEN % [shown, _slot + 1]) if _slot >= 0 else (SAID_CHANGING % shown)
 
 func _refresh_list() -> void:
 	var rows: Array = []
@@ -137,11 +171,16 @@ func _refresh_list() -> void:
 	_delete_btn.disabled = _editing_id == ""
 	_assign_btn.disabled = _editing_id == ""
 
-# The first line a social has anything on, for its row.
+# The first line a social has anything on, for its row: its start, when it
+# is long.
 func _first_line(lines: Array) -> String:
 	for line: String in lines:
-		if line.strip_edges() != "":
-			return line.strip_edges()
+		var shown := line.strip_edges()
+		if shown == "":
+			continue
+		if shown.length() > PREVIEW_CHARS:
+			return shown.left(PREVIEW_CHARS).strip_edges() + PREVIEW_MORE
+		return shown
 	return ""
 
 func _on_row_chosen(index: int) -> void:
@@ -156,6 +195,7 @@ func _on_row_chosen(index: int) -> void:
 		_lines[i].text = lines[i] if i < lines.size() else ""
 	_delete_btn.disabled = false
 	_assign_btn.disabled = false
+	_show_said()
 
 # A second press on the chosen social, when choosing for a slot, puts it on.
 var _last_pressed := -1
@@ -194,18 +234,28 @@ func _on_save() -> void:
 		# the slot: that is what it was made for.
 		_editing_id = SocialHotkeys.library_add(label, lines)
 		if _slot >= 0:
-			_on_assign()
+			_put_on_slot()
 			return
 	else:
 		SocialHotkeys.library_edit(_editing_id, label, lines)
 	_refresh_list()
 	_said.text = SAID_SAVED
 
-# Puts the chosen social on the slot this was opened for, and closes.
+# Puts the chosen social on the slot this was opened for, and closes. What
+# is in the fields goes with it: the button sits beside Save, and a change
+# typed and not yet saved used to be thrown away without a word.
 func _on_assign() -> void:
 	if _slot < 0 or _editing_id == "":
 		return
-	SocialHotkeys.set_slot_social_ref(_slot, _editing_id)
+	var label := _label.text.strip_edges()
+	var lines: Array = []
+	for line in _lines:
+		lines.append(line.text)
+	SocialHotkeys.library_edit(_editing_id, label if label != "" else DEFAULT_LABEL, lines)
+	_put_on_slot()
+
+func _put_on_slot() -> void:
+	SocialHotkeys.set_slot_social_ref(_slot, _editing_id, _bank)
 	visible = false
 
 # Deleting a social takes it off every slot that holds it, so it asks first.
@@ -230,6 +280,7 @@ func _delete_now(id: String) -> void:
 		_editing_id = ""
 		_clear_editor()
 	_refresh_list()
+	_show_said()
 
 func _clear_editor() -> void:
 	_label.text = ""
