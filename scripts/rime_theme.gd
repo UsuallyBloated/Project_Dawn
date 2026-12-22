@@ -341,10 +341,15 @@ static func build(kit: Dictionary) -> Theme:
 	t.set_stylebox("hover", "PopupMenu", kit_box(kit, "row_selected"))
 	t.set_color("font_color", "PopupMenu", text)
 	t.set_color("font_hover_color", "PopupMenu", title)
+	t.set_color("font_disabled_color", "PopupMenu", _col(kit, "disabled_text"))
+	t.set_color("font_separator_color", "PopupMenu", dim)
 	var line := StyleBoxLine.new()
 	line.color = _col(kit, "rule")
 	line.thickness = 2
 	t.set_stylebox("separator", "HSeparator", line)
+	# A menu's own rule between its items (it was the engine's, a tan line).
+	for rule in ["separator", "labeled_separator_left", "labeled_separator_right"]:
+		t.set_stylebox(rule, "PopupMenu", line)
 	return t
 
 # A scroll bar's track or thumb. Godot sizes a scroll bar from its boxes'

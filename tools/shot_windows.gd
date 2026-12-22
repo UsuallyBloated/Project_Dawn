@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools | --overlays] [--color <html>] [--backdrop <png>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading | --hud | --tools | --overlays | --menus] [--color <html>] [--backdrop <png>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -27,6 +27,7 @@ var _out := ""
 var _all := false
 var _color := ""
 var _login := false
+var _menus := false
 var _target := false
 var _bars := false
 var _bags := false
@@ -107,6 +108,8 @@ func _initialize() -> void:
 			_tools = true
 		elif args[i] == "--overlays":
 			_overlays = true
+		elif args[i] == "--menus":
+			_menus = true
 		elif args[i] == "--backdrop" and i + 1 < args.size():
 			_backdrop = args[i + 1]
 	if _out == "":
@@ -307,6 +310,11 @@ func _run() -> void:
 		quit(0)
 		return
 
+	if _menus:
+		await _shoot_menus(hud)
+		quit(0)
+		return
+
 	if _all:
 		_place(hud, "inventory_window.gd", Vector2(60, 180))
 		_place(hud, "bank_window.gd", Vector2(560, 180))
@@ -477,6 +485,59 @@ func _shoot_chat() -> void:
 	tells.call("show_input", "/tell Ylva on my way")
 	await process_frame
 	await _shoot("ui_chat.png")
+
+# `--menus`: what a right click opens. A chat window's settings on both
+# pages (ui_chat_settings.png), the socials window choosing for a hotbar
+# slot (ui_socials.png), and the two right-click menus themselves
+# (ui_menu_chat.png, ui_menu_hotbar.png). The socials are made up; a tool
+# run saves them to a scratch file, never the player's.
+func _shoot_menus(hud: Node) -> void:
+	var manager: Node = root.get_node("/root/ChatWindowManager")
+	var hotkeys: Node = root.get_node("/root/SocialHotkeys")
+	manager.visible = true
+	await process_frame
+	var chat_window = manager.get_active_window()
+	var shows: Control = _window(hud, "chat_settings_window.gd")
+	shows.call("open_for", chat_window)
+	shows.position = Vector2(60, 90)
+	var look: Control = (load("res://scenes/chat_settings_window.tscn") as PackedScene).instantiate()
+	hud.add_child(look)
+	look.call("set_filter_groups", manager.FILTER_GROUPS)
+	look.call("open_for", chat_window)
+	look.call("show_page", 1)
+	await process_frame
+	await process_frame
+	look.position = Vector2(shows.position.x + shows.size.x + 30, 90)
+	await _shoot("ui_chat_settings.png")
+	shows.visible = false
+	look.visible = false
+
+	hotkeys.library.clear()
+	hotkeys.library_add("Pull", ["/say Incoming: %t", "/pet attack"])
+	var rest: String = hotkeys.library_add("Rest", ["/sit", "/g Resting, hold here."])
+	hotkeys.library_add("Thanks", ["/tell %t Thank you!"])
+	var socials: Control = _window(hud, "social_window.gd")
+	socials.call("open_for_slot", 2)
+	await process_frame
+	var list = socials.call("library_list")
+	list.call("_on_row_pressed", MOUSE_BUTTON_LEFT, 1)
+	await process_frame
+	await process_frame
+	socials.position = Vector2(60, 90)
+	await _shoot("ui_socials.png")
+	socials.visible = false
+	hotkeys.library_delete(rest)
+
+	manager.call("_on_window_context_menu_requested", chat_window.window_id, Vector2(chat_window.position.x + 120, chat_window.position.y - 150))
+	await _shoot("ui_menu_chat.png")
+	manager.get("_context_menu").hide()
+	var hotbar: CanvasLayer = (load("res://scripts/hotbar.gd") as GDScript).new()
+	root.add_child(hotbar)
+	await process_frame
+	await process_frame
+	var bar: Control = hotbar.get("_hotkey_panel")
+	(hotbar.get("_ctx_menu") as PopupMenu).popup(Rect2i(int(bar.position.x) + 140, int(bar.position.y) - 190, 0, 0))
+	await _shoot("ui_menu_hotbar.png")
 
 # The bank's two pages at once: the HUD's own bank window on Coins, and a
 # second instance on Items with a few things banked and a pouch open. Filled

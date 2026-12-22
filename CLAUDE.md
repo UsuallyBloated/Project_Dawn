@@ -183,7 +183,9 @@ read `debug.log`, and it keeps working even if file IO is broken (it reads
 - **Color-coded by level:** ERROR (red), WARN (yellow), COMBAT (blue), info (gray).
 - **The loop:** instrument the suspect path with `DebugLog.info/warn/error/combat(msg)`,
   run the game, and watch it live in the console. Lines also persist to `debug.log`
-  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading.
+  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading. A tool run
+  (`godot -s tools/...`: every check, probe and screenshot) writes `debug_tool_run.log`
+  instead, so running a check never starts the player's log over.
 - Especially valuable here because it's a client/server game — there's no easy debugger
   across the wire, so logging the live path is often the only window into a bug.
 

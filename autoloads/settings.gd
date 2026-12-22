@@ -5,7 +5,7 @@ const SAVE_PATH := "user://settings.cfg"
 # every check and probe). Such a run reads the player's settings as the game
 # does and must never write them: a test that binds a key or moves a chat
 # window would otherwise leave that in the player's own file.
-const TOOL_SAVE_PATH := "user://settings_tool_run.cfg"
+const TOOL_SAVE_PATH := "user://settings_tool_run.cfg"  # ToolRun.path(SAVE_PATH)
 
 # Reserved keys cannot be rebound: they're hardcoded for chat (Enter, and
 # "/", which opens the chat line with the slash typed) and menu navigation
@@ -223,17 +223,10 @@ func save_settings() -> void:
 	cfg.set_value("chat", "windows", chat_windows)
 	cfg.save(save_path())
 
-# The file a save goes to: the player's, or the scratch file in a tool run.
+# The file a save goes to: the player's, or the scratch file in a tool run
+# (ToolRun has the rule; everything that writes a player file keeps it).
 func save_path() -> String:
-	return TOOL_SAVE_PATH if is_tool_run() else SAVE_PATH
-
-# Whether this run was started with a script of its own (godot -s tools/...):
-# the main loop is then that script; in the game it has none. Anything that
-# remembers something for the player between launches asks this before it
-# writes (the login screen's last server and user name do).
-func is_tool_run() -> bool:
-	var loop := Engine.get_main_loop()
-	return loop != null and loop.get_script() != null
+	return ToolRun.path(SAVE_PATH)
 
 func is_reserved_key(keycode: int) -> bool:
 	return keycode in RESERVED_KEYS

@@ -43,6 +43,8 @@ const _QuestJournalScene    := preload("res://scenes/quest_journal.tscn")
 const _DialogueWindowScene  := preload("res://scenes/dialogue_window.tscn")
 const _InspectWindowScene   := preload("res://scenes/inspect_window.tscn")
 const _TradeWindowScene     := preload("res://scenes/trade_window.tscn")
+const _ChatSettingsScene    := preload("res://scenes/chat_settings_window.tscn")
+const _SocialWindowScene    := preload("res://scenes/social_window.tscn")
 const _DebugConsoleScript   := preload("res://scripts/debug_console.gd")
 
 @onready var health_bar: ProgressBar = $Panel/Frame/Bars/HealthBar
@@ -261,6 +263,22 @@ func _build_components() -> void:
 	_trade_window = _TradeWindowScene.instantiate()
 	add_child(_trade_window)
 	_watch_window(_trade_window)
+
+	# A chat window's settings (its right-click menu's "Settings..."). The
+	# chat windows live in ChatWindowManager's own layer; their settings are
+	# a HUD window like any other, and Apply goes back to the manager.
+	var chat_settings: ChatSettingsWindow = _ChatSettingsScene.instantiate()
+	add_child(chat_settings)
+	_watch_window(chat_settings)
+	chat_settings.set_filter_groups(ChatWindowManager.FILTER_GROUPS)
+	chat_settings.applied.connect(ChatWindowManager.apply_settings)
+	ChatWindowManager.settings_requested.connect(chat_settings.open_for)
+	ChatWindowManager.window_deleted.connect(chat_settings.close_if_for)
+
+	# The socials (macros); the hotbar finds the window by its group.
+	var socials: SocialWindow = _SocialWindowScene.instantiate()
+	add_child(socials)
+	_watch_window(socials)
 
 	# In-game DebugLog tail. Independent of the user-data debug.log
 	# file (which gets corrupted when two clients share the same

@@ -33,6 +33,10 @@ const FADE_BOTTOM_ALPHA := 0.5
 @export var resizable := true
 
 const RESIZE_MARGIN := 6
+# How many frames a centred window's size is given to settle on its first
+# showing: it is centred again if its fitted size changes in that time, and
+# is not drawn until it is over.
+const CENTRE_SETTLE_FRAMES := 3
 const MIN_SIZE := Vector2(120.0, 60.0)
 
 var _dragging := false
@@ -47,6 +51,11 @@ var _fitted: Control = null
 var _fit_inset := 0.0
 var _player_sized := false
 var _centre_pending := false
+# The frame the window was centred on its first showing; -1 once it has
+# settled or the player has moved it (see _refit).
+var _centred_frame := -1
+# Frames left before a window on its first showing is drawn.
+var _settle_frames_left := 0
 var _resize_dir := Vector2.ZERO
 var _resize_start_mouse := Vector2.ZERO
 var _resize_start_pos := Vector2.ZERO
@@ -87,8 +96,27 @@ func _on_draggable_visibility_changed() -> void:
 		_refit()
 		if _centre_pending:
 			_centre_pending = false
+			_centred_frame = Engine.get_process_frames()
 			centre_on_screen()
+			_stay_unseen_while_settling()
 		raise_to_front.call_deferred()
+
+# A window on its first showing is measured as it was while hidden, and a
+# hidden window is never laid out: one with a line that wraps comes out far
+# too tall for a frame (the tradeskill window twice its height, the socials
+# window four times). It is not drawn until its size has settled, a few
+# frames later, so nobody sees it that way.
+func _stay_unseen_while_settling() -> void:
+	modulate.a = 0.0
+	if _settle_frames_left == 0:
+		get_tree().process_frame.connect(_on_settle_frame)
+	_settle_frames_left = CENTRE_SETTLE_FRAMES
+
+func _on_settle_frame() -> void:
+	_settle_frames_left -= 1
+	if _settle_frames_left <= 0:
+		get_tree().process_frame.disconnect(_on_settle_frame)
+		modulate.a = 1.0
 
 # To the front of the siblings, which is both the draw order and the order
 # clicks are picked in; a visible modal overlay goes back above it.
@@ -176,6 +204,7 @@ func _ensure_anchors_reset() -> void:
 
 func _start_drag() -> void:
 	_ensure_anchors_reset()
+	_centred_frame = -1
 	_dragging = true
 	_drag_offset = get_global_mouse_position() - global_position
 
@@ -256,6 +285,16 @@ func _refit() -> void:
 	var needs := _fitted.get_combined_minimum_size() + Vector2.ONE * _fit_inset * 2.0
 	custom_minimum_size = needs
 	size = size.max(needs) if _player_sized else needs
+	# A window's true size can come a frame after it is first shown (a line
+	# that wraps is measured at the width the layout gives it, which a hidden
+	# window never had). Centred on the size it had at that moment, such a
+	# window stood off the middle, or off the top of the screen. So the
+	# centring is taken again while the size settles, and never after.
+	if _centred_frame >= 0:
+		if Engine.get_process_frames() - _centred_frame <= CENTRE_SETTLE_FRAMES:
+			centre_on_screen()
+		else:
+			_centred_frame = -1
 
 # Puts the window in the middle of the screen.
 func centre_on_screen() -> void:

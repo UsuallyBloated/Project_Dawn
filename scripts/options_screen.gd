@@ -19,10 +19,6 @@ const _AUDIO_CHANNELS := [
 
 # The least width of everything under the header.
 const BODY_WIDTH := 560.0
-# A setting's name, at the left of its row.
-const CAPTION_WIDTH := 200.0
-# The number at the right of a slider ("100%").
-const VALUE_WIDTH := 56.0
 # How tall the Keybinds page is; its rows scroll.
 const KEYBINDS_HEIGHT := 372.0
 const KEY_BUTTON_SIZE := Vector2(160.0, 34.0)
@@ -99,13 +95,13 @@ func _on_report_bug_pressed() -> void:
 # ── Graphics ─────────────────────────────────────────────────────────────────
 
 func _build_graphics_tab() -> void:
-	_win_mode_btn = _add_choice_row(_graphics, "Window Mode", ["Windowed", "Fullscreen", "Borderless"])
+	_win_mode_btn = SettingsRows.choice(_graphics, "Window Mode", ["Windowed", "Fullscreen", "Borderless"])
 	var sizes := PackedStringArray()
 	for r: Vector2i in GameSettings.RESOLUTIONS:
 		sizes.append("%d x %d" % [r.x, r.y])
-	_res_btn = _add_choice_row(_graphics, "Resolution", sizes)
-	_vsync_btn = _add_choice_row(_graphics, "VSync", ["Disabled", "Enabled", "Adaptive"])
-	var scale_row := _add_slider_row(_graphics, "UI Scale", 0.75, 1.50, 0.05)
+	_res_btn = SettingsRows.choice(_graphics, "Resolution", sizes)
+	_vsync_btn = SettingsRows.choice(_graphics, "VSync", ["Disabled", "Enabled", "Adaptive"])
+	var scale_row := SettingsRows.slider(_graphics, "UI Scale", 0.75, 1.50, 0.05, SettingsRows.percent)
 	_ui_scale_slider = scale_row[0]
 	_ui_scale_label = scale_row[1]
 
@@ -113,13 +109,13 @@ func _build_graphics_tab() -> void:
 
 func _build_audio_tab() -> void:
 	for ch: Dictionary in _AUDIO_CHANNELS:
-		var row_data := _add_slider_row(_audio, ch.label, 0.0, 1.0, 0.01)
+		var row_data := SettingsRows.slider(_audio, ch.label, 0.0, 1.0, 0.01, SettingsRows.percent)
 		_audio_rows[ch.id] = {slider = row_data[0], pct = row_data[1]}
 
 # ── Interface ────────────────────────────────────────────────────────────────
 
 func _build_interface_tab() -> void:
-	_ft_master_cb = _add_checkbox(_interface, "Floating Combat Text")
+	_ft_master_cb = SettingsRows.checkbox(_interface, "Floating Combat Text")
 
 	# What the floating text shows, each its own tick, set in under the
 	# master tick and greyed while it is off.
@@ -131,10 +127,10 @@ func _build_interface_tab() -> void:
 	sub_vbox.add_theme_constant_override("separation", 6)
 	sub_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_margin.add_child(sub_vbox)
-	_ft_damage_cb = _add_checkbox(sub_vbox, "Damage Numbers")
-	_ft_heals_cb  = _add_checkbox(sub_vbox, "Heals")
-	_ft_misses_cb = _add_checkbox(sub_vbox, "Misses")
-	_ft_xp_cb     = _add_checkbox(sub_vbox, "XP Gains")
+	_ft_damage_cb = SettingsRows.checkbox(sub_vbox, "Damage Numbers")
+	_ft_heals_cb  = SettingsRows.checkbox(sub_vbox, "Heals")
+	_ft_misses_cb = SettingsRows.checkbox(sub_vbox, "Misses")
+	_ft_xp_cb     = SettingsRows.checkbox(sub_vbox, "XP Gains")
 	var sub_cbs := [_ft_damage_cb, _ft_heals_cb, _ft_misses_cb, _ft_xp_cb]
 	_ft_master_cb.toggled.connect(func(on: bool) -> void:
 		for cb: CheckBox in sub_cbs:
@@ -144,7 +140,7 @@ func _build_interface_tab() -> void:
 
 	# The UI colour: Rime Iron recoloured to any hue (GameSettings.ui_color),
 	# picked on a colour wheel; Reset brings back the painted blue.
-	var color_row := _make_row(_interface, "UI Colour")
+	var color_row := SettingsRows.row(_interface, "UI Colour")
 	_ui_color_btn = ColorPickerButton.new()
 	_ui_color_btn.edit_alpha = false
 	_ui_color_btn.custom_minimum_size = Vector2(140.0, 34.0)
@@ -276,64 +272,6 @@ func _on_keybinds_reset() -> void:
 	for id: String in _keybind_btns:
 		_keybind_btns[id].text = _key_label(id)
 
-# ── Rows ─────────────────────────────────────────────────────────────────────
-
-# A setting's row: its name at the left, and room for its control.
-func _make_row(parent: Control, caption: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lbl := Label.new()
-	lbl.text = caption
-	lbl.custom_minimum_size = Vector2(CAPTION_WIDTH, 0.0)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(lbl)
-	parent.add_child(row)
-	return row
-
-# A row with a drop-down of `choices`, in order.
-func _add_choice_row(parent: Control, caption: String, choices: PackedStringArray) -> OptionButton:
-	var row := _make_row(parent, caption)
-	var opt := OptionButton.new()
-	for i in choices.size():
-		opt.add_item(choices[i], i)
-	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opt.focus_mode = Control.FOCUS_NONE
-	row.add_child(opt)
-	return opt
-
-# A row with a slider and its value as a percent: [the slider, the label].
-func _add_slider_row(parent: Control, caption: String, low: float, high: float, step: float) -> Array:
-	var row := _make_row(parent, caption)
-	var slider := HSlider.new()
-	slider.min_value = low
-	slider.max_value = high
-	slider.step = step
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
-	var pct := Label.new()
-	pct.theme_type_variation = &"CoinsLabel"
-	pct.custom_minimum_size = Vector2(VALUE_WIDTH, 0.0)
-	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	slider.value_changed.connect(func(v: float) -> void: pct.text = _percent(v))
-	row.add_child(slider)
-	row.add_child(pct)
-	return [slider, pct]
-
-func _add_checkbox(parent: Control, caption: String) -> CheckBox:
-	var cb := CheckBox.new()
-	cb.text = caption
-	cb.focus_mode = Control.FOCUS_NONE
-	# As wide as its words: a click beside them is not a click on the tick.
-	cb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	parent.add_child(cb)
-	return cb
-
-# A share as a whole percent (0.85 is "85%", never "84%" for a rounding).
-static func _percent(share: float) -> String:
-	return "%d%%" % int(round(share * 100.0))
-
 # ── Load / Apply ─────────────────────────────────────────────────────────────
 
 func _load_from_settings() -> void:
@@ -341,11 +279,11 @@ func _load_from_settings() -> void:
 	_res_btn.selected = max(0, GameSettings.resolution_index)
 	_vsync_btn.selected = GameSettings.vsync_mode
 	_ui_scale_slider.value = GameSettings.ui_scale
-	_ui_scale_label.text = _percent(GameSettings.ui_scale)
+	_ui_scale_label.text = SettingsRows.percent(GameSettings.ui_scale)
 	for ch: Dictionary in _AUDIO_CHANNELS:
 		var volume: float = GameSettings.get(ch.id + "_volume")
 		_audio_rows[ch.id].slider.value = volume
-		_audio_rows[ch.id].pct.text = _percent(volume)
+		_audio_rows[ch.id].pct.text = SettingsRows.percent(volume)
 	_ft_master_cb.button_pressed = GameSettings.floating_text_enabled
 	_ft_damage_cb.button_pressed = GameSettings.floating_text_damage
 	_ft_heals_cb.button_pressed  = GameSettings.floating_text_heals

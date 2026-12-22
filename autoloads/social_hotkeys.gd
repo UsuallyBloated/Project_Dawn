@@ -336,7 +336,10 @@ func _save() -> void:
 			"label": entry["label"],
 			"lines": entry["lines"].duplicate(),
 		})
-	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
+	# A tool run reads the player's bars as the game does and never writes
+	# them: the file with no character's name on it is what every new
+	# character on the machine is seeded from.
+	var f := FileAccess.open(ToolRun.path(_save_path()), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
 		f.close()

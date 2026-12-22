@@ -27,16 +27,6 @@ var _ctx_menu: PopupMenu          = null
 var _spell_menu: PopupMenu        = null
 var _ctx_slot: int                = -1
 
-var _social_win: Window           = null
-var _social_label_edit: LineEdit  = null
-var _social_line_edits: Array[LineEdit] = []
-var _social_list: ItemList        = null
-var _social_editing_id: String    = ""
-var _social_pick_mode: bool       = false
-var _social_status: Label         = null
-var _social_save_btn: Button      = null
-var _social_delete_btn: Button    = null
-
 var _hotkey_by_skill: Dictionary  = {}
 var _hotkey_by_spell: Dictionary  = {}
 var _spell_bar_idx:   Dictionary  = {}
@@ -50,7 +40,6 @@ func _ready() -> void:
 	_tooltip_label = tip[1]
 
 	_build_context_menu()
-	_build_social_editor()
 
 	Skills.skill_cooldown_updated.connect(_on_skill_cooldown)
 	Skills.skills_changed.connect(_refresh_hotkey_slots)
@@ -197,9 +186,8 @@ func _build_context_menu() -> void:
 	# "Assign Skill..." is gone (2026-08-26): it did not work from the
 	# tester's seat, and skills now assign by pickup-and-place from the
 	# book's Skills tab — click the skill, click an empty slot.
-	# Track 16.2 — Assign Social opens the library in pick mode (the
-	# clicked slot becomes the target). Manage Socials opens the same
-	# library in edit mode for create / edit / delete.
+	# Assign Social opens the socials window to choose one for the clicked
+	# slot; Manage Socials opens it to make, change and delete them.
 	_ctx_menu.add_item("Assign Social...", 2)
 	_ctx_menu.add_item("Manage Socials...", 4)
 	_ctx_menu.add_separator()
@@ -248,9 +236,9 @@ func _on_hotkey_input(event: InputEvent, slot: int) -> void:
 func _on_ctx_menu_id(id: int) -> void:
 	match id:
 		0: _open_spell_assign_menu()
-		2: _open_social_library(true)
+		2: _open_socials(_ctx_slot)
 		3: SocialHotkeys.clear_slot(_ctx_slot)
-		4: _open_social_library(false)
+		4: _open_socials(-1)
 
 func _open_spell_assign_menu() -> void:
 	var names: Array = []
@@ -271,226 +259,16 @@ func _on_spell_assign(id: int) -> void:
 		return
 	SocialHotkeys.set_slot_spell(_ctx_slot, Spells.available[id])
 
-# Track 16.2 — Social/Macro library browser. One window, two panes:
-#   left  — list of library entries + "New" / "Delete" + status text
-#   right — label + 5 command lines + "Save"
-# Two modes:
-#   browse — manage entries (default; "Save" updates the entry,
-#            "Delete" removes it, "New" creates a fresh draft)
-#   pick   — clicking an entry assigns it to _ctx_slot and closes
-#            (used by the "Assign Social..." context menu item)
-func _build_social_editor() -> void:
-	_social_win = Window.new()
-	_social_win.title = "Social / Macro"
-	_social_win.size = Vector2i(560, 340)
-	_social_win.unresizable = true
-	_social_win.visible = false
-	_social_win.close_requested.connect(func(): _social_win.hide())
-	add_child(_social_win)
-
-	var root := HBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 12; root.offset_top = 12
-	root.offset_right = -12; root.offset_bottom = -12
-	root.add_theme_constant_override("separation", 10)
-	_social_win.add_child(root)
-
-	# ── Left rail: library list + actions ────────────────────────
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 6)
-	root.add_child(left)
-
-	var left_hdr := Label.new()
-	left_hdr.text = "Library"
-	left_hdr.add_theme_font_size_override("font_size", 12)
-	left_hdr.theme_type_variation = &"TitleLabel"
-	left.add_child(left_hdr)
-
-	_social_list = ItemList.new()
-	_social_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_social_list.item_selected.connect(_on_social_list_selected)
-	_social_list.item_activated.connect(_on_social_list_activated)
-	left.add_child(_social_list)
-
-	var left_btns := HBoxContainer.new()
-	left_btns.add_theme_constant_override("separation", 6)
-	left.add_child(left_btns)
-
-	var new_btn := Button.new()
-	new_btn.text = "New social"
-	new_btn.pressed.connect(_on_social_new)
-	left_btns.add_child(new_btn)
-
-	_social_delete_btn = Button.new()
-	_social_delete_btn.text = "Delete"
-	_social_delete_btn.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
-	_social_delete_btn.disabled = true
-	_social_delete_btn.pressed.connect(_on_social_delete)
-	left_btns.add_child(_social_delete_btn)
-
-	# ── Right pane: editor ───────────────────────────────────────
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
-	root.add_child(right)
-
-	_social_status = Label.new()
-	_social_status.add_theme_font_size_override("font_size", 11)
-	_social_status.theme_type_variation = &"TitleLabel"
-	right.add_child(_social_status)
-
-	var lbl_row := HBoxContainer.new()
-	right.add_child(lbl_row)
-	var lbl_hdr := Label.new()
-	lbl_hdr.text = "Button Label (6 chars):"
-	lbl_hdr.add_theme_font_size_override("font_size", 11)
-	lbl_row.add_child(lbl_hdr)
-
-	_social_label_edit = LineEdit.new()
-	_social_label_edit.max_length = 6
-	_social_label_edit.custom_minimum_size.x = 80
-	lbl_row.add_child(_social_label_edit)
-
-	var help := Label.new()
-	help.text = "Commands: /say /yell /shout /group /tell name msg\n/sit  /stand  /attack\nVars: %t = target name,  %n = your name"
-	help.add_theme_font_size_override("font_size", 10)
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD
-	right.add_child(help)
-
-	_social_line_edits.clear()
-	for i in 5:
-		var row := HBoxContainer.new()
-		right.add_child(row)
-
-		var lnum := Label.new()
-		lnum.text = "Line %d:" % (i + 1)
-		lnum.custom_minimum_size.x = 50
-		lnum.add_theme_font_size_override("font_size", 11)
-		row.add_child(lnum)
-
-		var le := LineEdit.new()
-		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		le.placeholder_text = "/say Hello!" if i == 0 else ""
-		row.add_child(le)
-		_social_line_edits.append(le)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 8)
-	right.add_child(btn_row)
-
-	var btn_close := Button.new()
-	btn_close.text = "Close"
-	btn_close.pressed.connect(func(): _social_win.hide())
-	btn_row.add_child(btn_close)
-
-	_social_save_btn = Button.new()
-	_social_save_btn.text = "Save"
-	_social_save_btn.pressed.connect(_on_social_save)
-	btn_row.add_child(_social_save_btn)
-
-	SocialHotkeys.library_changed.connect(_refresh_social_list)
-
-func _open_social_library(pick_mode: bool) -> void:
-	_social_pick_mode = pick_mode
-	_social_editing_id = ""
-	_refresh_social_list()
-	_clear_social_editor()
-	_update_social_status()
-	_social_win.popup_centered()
-
-func _refresh_social_list() -> void:
-	if _social_list == null:
+# The socials window (scripts/social_window.gd, which the HUD owns): to
+# choose a social for a slot, or with no slot to look after the library.
+func _open_socials(slot: int) -> void:
+	var socials := SocialWindow.find(get_tree())
+	if socials == null:
 		return
-	_social_list.clear()
-	for entry: Dictionary in SocialHotkeys.library_list():
-		_social_list.add_item(entry["label"] if entry["label"] != "" else "(unnamed)")
-	if _social_list.item_count == 0:
-		_social_list.add_item("(no socials yet — click 'New social')")
-		_social_list.set_item_disabled(0, true)
-	# Reselect the entry we were editing, if it survived a rebuild.
-	if _social_editing_id != "":
-		var entries: Array = SocialHotkeys.library_list()
-		for i in entries.size():
-			if (entries[i] as Dictionary).get("id") == _social_editing_id:
-				_social_list.select(i)
-				break
-
-func _on_social_list_selected(idx: int) -> void:
-	var entries: Array = SocialHotkeys.library_list()
-	if idx < 0 or idx >= entries.size():
-		return
-	var entry: Dictionary = entries[idx]
-	_social_editing_id = entry["id"]
-	_social_label_edit.text = entry["label"]
-	var lines: Array = entry["lines"]
-	for i in 5:
-		_social_line_edits[i].text = lines[i] if i < lines.size() else ""
-	_social_delete_btn.disabled = false
-	_update_social_status()
-
-func _on_social_list_activated(idx: int) -> void:
-	# Double-click. In pick mode, this assigns and closes. In browse
-	# mode it just keeps the selection.
-	if not _social_pick_mode:
-		return
-	var entries: Array = SocialHotkeys.library_list()
-	if idx < 0 or idx >= entries.size():
-		return
-	var entry: Dictionary = entries[idx]
-	SocialHotkeys.set_slot_social_ref(_ctx_slot, entry["id"])
-	_social_win.hide()
-
-func _on_social_new() -> void:
-	_social_editing_id = ""
-	_clear_social_editor()
-	_social_delete_btn.disabled = true
-	_social_list.deselect_all()
-	_social_label_edit.grab_focus()
-	_update_social_status()
-
-func _on_social_save() -> void:
-	var lbl: String = _social_label_edit.text.strip_edges()
-	if lbl == "":
-		lbl = "Macro"
-	var lines: Array = []
-	for le: LineEdit in _social_line_edits:
-		lines.append(le.text)
-	if _social_editing_id == "":
-		# New entry. In pick mode, also assign it to the ctx slot
-		# (matches the muscle memory of the old single-shot editor:
-		# "create + use it now").
-		_social_editing_id = SocialHotkeys.library_add(lbl, lines)
-		if _social_pick_mode:
-			SocialHotkeys.set_slot_social_ref(_ctx_slot, _social_editing_id)
-			_social_win.hide()
-			return
+	if slot >= 0:
+		socials.open_for_slot(slot)
 	else:
-		SocialHotkeys.library_edit(_social_editing_id, lbl, lines)
-	_update_social_status()
-
-func _on_social_delete() -> void:
-	if _social_editing_id == "":
-		return
-	SocialHotkeys.library_delete(_social_editing_id)
-	_social_editing_id = ""
-	_clear_social_editor()
-	_social_delete_btn.disabled = true
-	_update_social_status()
-
-func _clear_social_editor() -> void:
-	_social_label_edit.text = ""
-	for le in _social_line_edits:
-		le.text = ""
-
-func _update_social_status() -> void:
-	if _social_pick_mode:
-		_social_status.text = "Pick a social to assign to slot %d (or create a new one)." % (_ctx_slot + 1)
-	elif _social_editing_id == "":
-		_social_status.text = "New social — fill in the label and lines, then Save."
-	else:
-		_social_status.text = "Editing — changes Save to every slot using this social."
+		socials.open_library()
 
 func _refresh_hotkey_slots() -> void:
 	_bank_label.text = "Page %d of %d" % [SocialHotkeys.current_bank + 1, SocialHotkeys.BANK_COUNT]

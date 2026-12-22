@@ -110,6 +110,9 @@ Until now no item, spell or skill had ever had an icon.
 | Disconnect notice | The dim, and in its middle the window frame: the title on the rail, the reason, the relogin hint at 14 px (it was 12), Quit. |
 | What rides the mouse | An item in hand and a carried skill are each a slot with the picture and the count, beside the pointer; they were names in 12 px text. |
 | Launcher: log in, characters, new character | One framed panel at the right of the screen over the launcher's backdrop, its title naming the view. Log In: server, user name, hidden password, Log In and Register. Characters: a row per character (the class's emblem, the name, "Level 14 Dwarf Warrior", the zone when the server names one), the first already chosen; Play, Create, Delete, Log Out; a double click plays. New Character: the name, the race and the class as drop-downs, each with its own description under it and the class's emblem beside it. One status line under the views, in the warning colour when it is an error. The panel is one width on all three and one height on the two character views. |
+| Chat window settings | One window for a chat window's name, what it shows (a tick per kind of line in three columns, Show all and Show none) and its look (how solid the window and its text are, the text's size, the channel its line starts on), with Apply. It replaces three of the engine's own dialogs (Rename, Filters, Display); the chat window's menu is New Window, Settings and Delete. The HUD owns it, so it stacks, raises and closes on Escape like any window. |
+| Socials (macros) | The library as rows at the left (the label, the first line under it), the social being written at the right (its six-letter label and five lines), New and Delete under the list, Save, and when it was opened for a hotbar slot, "Put on Slot 3". It replaces the engine's own pop-up window. Delete asks first, since a deleted social comes off every slot that holds it. |
+| Right-click menus | The chat window's and the hotbar slot's menus are in the kit's menu frame; their rule and their greyed items are in the kit's colours (the rule was the engine's tan line). |
 | Lobby (Enter World) | The same backdrop and frame: the class's emblem in a well, the name, "Level 14 Dwarf Warrior", the status, Enter World (it takes the keyboard, so Enter goes in) and Quit. A refused or dropped connection is said in the warning colour with the live wait, and under it the word to start the game again. |
 
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
@@ -214,6 +217,36 @@ What changed for a player, and the faults found:
 - A tool run that played a login through would have written the dev box's own remembered server
   and user name (`user://login.cfg`). It writes a scratch file instead, as the settings do.
 
+**The last pop-ups, and three faults under them.** `tools/probe_menu_windows.gd` (42 checks) holds
+the chat settings and socials windows; `shot_windows.gd --menus` pictures them and the two
+right-click menus. `SettingsRows` (`scripts/settings_rows.gd`) is the one maker of a settings row
+(a name and a drop-down, a slider with its value, a tick) for the Options window and the chat
+settings alike. What turned up:
+
+- **Every check and probe started the player's `debug.log` over.** A tool run loads the game's
+  autoloads in the game's own `user://` folder, and `DebugLog` opens its file for writing when it
+  loads; the log of the last play session on the machine was gone the moment any check ran. The
+  hotbar and spell bar saved the same way: a probe that filled a slot and lived half a second
+  wrote the file every new character on the machine is seeded from (none had, as it happens). One
+  class, `ToolRun` (`scripts/tool_run.gd`), now says whether a run was started with a script of
+  its own and where such a run may write (`user://x_tool_run.ext` beside `user://x.ext`); the
+  settings, the remembered login, the hotbar and its socials, the spell bar and the debug log all
+  ask it. `tools/probe_tool_run.gd` (8 checks) holds it.
+- **A window measured while hidden could open off the screen.** A hidden window is never laid
+  out, so a line that wraps is measured one word to a line; the window was fitted to that, centred
+  on it at its first showing, and shrank to its true size a frame later without being centred
+  again. The tradeskill window (rebuilt on 12-21) first opened with its title rail 30 px above the
+  top of the screen; the new socials window would have opened 586 px above it. `DraggablePanel`
+  now centres a window again while its first size settles and does not draw it until it has
+  (three frames), and the fit check's new SCREEN rule fails if any window's first opening is not
+  wholly on the screen: it fails on both with the fix taken out.
+- The old macro editor's help named `/attack`, which is not a command; in choose mode the only way
+  to put a social on the slot was a double click nothing mentioned. The help now says what is true
+  (each line runs as if typed in the chat line; `%t` is the target's name, `%n` the character's
+  own), and there is a button.
+- A text field takes the first Escape for itself (it leaves the field); the second closes the
+  window. That is the engine's own rule for every text field in the game, and the probe holds it.
+
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
 like), the list row's hover, spin arrows, a resize grip and two mouse pointers.
@@ -234,15 +267,15 @@ goes through it now.
 ## 6. Verification
 
 After each window: all client checks (30 with the icon, glyph and window fit checks) and all
-probes (52 with the chat line, Character window, reading windows, HUD pieces, utility windows,
-overlays and launcher probes) green against
+probes (54 with the chat line, Character window, reading windows, HUD pieces, utility windows,
+overlays, launcher, menu windows and tool run probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-The chat windows' three pop-up dialogs (rename, filters, display) and the hotbar's macro editor,
-which are still the engine's own windows; the right-click menus (the theme draws them, nobody
-has looked at them closely); the Test Panel and the console. On the new-character view the class
-is still a drop-down of eighteen names; a grid of the class emblems would use the room better. No
-playtest sheet yet: it comes when the set is whole.
+The Test Panel and the console. On the new-character view the class is still a drop-down of
+eighteen names; a grid of the class emblems would use the room better. A drop-down's own list
+still marks the chosen item with the engine's round dot (the kit has no such piece). The launcher
+has no painting behind it until Astra's arrives. No playtest sheet yet: it comes when the set is
+whole.

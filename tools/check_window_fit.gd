@@ -2,14 +2,18 @@ extends SceneTree
 # Everything a window holds lies inside it, and nothing in it is cut or tiny.
 # The old UI had buttons hanging out of their windows and words cut short;
 # this holds every window rebuilt on the Rime Iron frame (a DraggablePanel
-# with a `Frame` child) to four rules, on the real HUD with no server:
+# with a `Frame` child) to five rules, on the real HUD with no server:
 #   FIT    the window is at least as big as its frame's least size plus the
 #          frame's own inset, and every visible control in it lies inside it
 #          (what a scroll area clips is the scroll area's business);
 #   WORDS  no button is narrower than its words, and no label set to cut its
 #          text is cutting it;
 #   SIZE   no text is under 14 px (the kit's smallest);
-#   KIT    no control wears a hand-made flat box in place of the theme's.
+#   KIT    no control wears a hand-made flat box in place of the theme's;
+#   SCREEN the window, opened for the first time, lies on the screen and is
+#          seen (a window measured while hidden could be far too tall, and
+#          was then centred on that size: the tradeskill window first opened
+#          with its title rail off the top of the screen).
 # And one rule for the HUD's standing pieces (the player and target frames,
 # the hunger, group and pet plates, the buff and debuff strips, the cast and
 # breath bars):
@@ -189,6 +193,10 @@ func _judge(window: DraggablePanel, frame: Control, file: String) -> void:
 	var needs := frame.get_combined_minimum_size() + inset
 	if needs.x > window.size.x + 0.5 or needs.y > window.size.y + 0.5:
 		_fail("FIT %s is %s and what it holds needs %s" % [file, window.size, needs])
+	if not Rect2(Vector2.ZERO, Vector2(SCREEN)).grow(0.5).encloses(window.get_global_rect()):
+		_fail("SCREEN %s first opens at %s, off a %s screen" % [file, window.get_global_rect(), SCREEN])
+	if window.modulate.a < 1.0:
+		_fail("SCREEN %s is still unseen four frames after it opened" % file)
 	var rect := window.get_global_rect().grow(0.5)
 	var all: Array = []
 	_controls(frame, false, all)

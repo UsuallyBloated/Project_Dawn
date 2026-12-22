@@ -22,7 +22,6 @@ extends Control
 # is taken): the screen sends what was typed and shows what comes back.
 
 const CONFIG_PATH := "user://login.cfg"
-const TOOL_CONFIG_PATH := "user://login_tool_run.cfg"
 const DEFAULT_AUTH_HOST := "127.0.0.1:8765"
 const LOBBY_SCENE := "res://scenes/lobby.tscn"
 
@@ -148,7 +147,7 @@ func _save_config() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("server", "host", _server_input.text.strip_edges())
 	cfg.set_value("login", "last_username", _username_input.text.strip_edges())
-	cfg.save(TOOL_CONFIG_PATH if GameSettings.is_tool_run() else CONFIG_PATH)
+	cfg.save(ToolRun.path(CONFIG_PATH))
 
 # ─── The views ──────────────────────────────────────────────────────
 
