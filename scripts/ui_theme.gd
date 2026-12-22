@@ -1,19 +1,19 @@
 class_name UITheme
 
-# The UI palette the runtime code colours with (bars, states, rarities, the
-# character creation screen). The defaults below are dark wood and brass (the
-# direction chosen 2026-11-18); apply_palette(id) swaps them for any palette in
-# data/ui_theme_palettes.gd when the player picks another theme in Options,
-# Interface. The Theme resources under assets/ui/themes/ carry the same
-# palettes into every Control with no override (a Label is the body colour, a
-# Button the plate, a window names a variation: WindowPanel, SectionPanel,
-# SlotCell, Tooltip, SpeechPanel, BarStrip, TitleLabel, CoinsLabel); they are
-# generated from the same table, and tools/check_ui_theme_lockstep.gd keeps
-# the files, the table and these defaults in step. Pieces built from these
-# values at runtime take a new palette when they are next built.
+# The colours the runtime code paints with (bars, states, rarities, the
+# character creation screen), all from Rime Iron, the one UI (chosen by the
+# owner 2026-12-21; the ten flat themes and their picker were removed the same
+# day). The palette and the bar colours are read from the art agent's manifest,
+# data/rime_kit.json, the same file tools/author_rime_theme.gd builds the
+# project theme (assets/ui/themes/rime_iron.tres) from, so the two cannot
+# disagree. Every Control takes that theme with no override: a Label is the
+# body colour, a window names a variation (WindowPanel, SectionPanel, SlotCell,
+# Tooltip, SpeechPanel, BarStrip, ChatPanel, TitleLabel, CoinsLabel, DimLabel,
+# SmallButton, ChatEntry).
 
-# The default palette's runtime colours, from the one table.
-static var _DEFAULTS: Dictionary = UIThemePalettes.runtime_colors(UIThemePalettes.DEFAULT_ID)
+const KIT_PATH := "res://data/rime_kit.json"
+static var _KIT: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT_PATH))
+static var _DEFAULTS: Dictionary = _runtime_colors(_KIT["palette"])
 
 # Brass, three weights, and the body text
 static var C_BORDER       : Color = _DEFAULTS["C_BORDER"]  # dim brass: hairlines, slot cells, sections
@@ -58,42 +58,42 @@ static var C_COINS: Color = _DEFAULTS["C_COINS"]  # wallet text (vendor + invent
 const C_ENCUMBERED := Color(0.95, 0.85, 0.30)  # weight over capacity — movement slowed
 const C_OVERLOADED := Color(0.95, 0.30, 0.25)  # weight ≥ 2× capacity — stamina regen stopped
 
-# Resource bars
-const C_BAR_HP      := Color(0.80, 0.10, 0.10)
-const C_BAR_STAMINA := Color(0.85, 0.75, 0.00)
-const C_BAR_MANA    := Color(0.10, 0.30, 0.90)
-const C_BAR_XP      := Color(0.65, 0.50, 0.10)
-const C_BAR_BG      := Color(0.08, 0.08, 0.08, 0.90)
+# Resource bars, the kit's fill colours
+static var C_BAR_HP      : Color = Color(String(_KIT["bar_colors"]["hp"]))
+static var C_BAR_STAMINA : Color = Color(String(_KIT["bar_colors"]["stamina"]))
+static var C_BAR_MANA    : Color = Color(String(_KIT["bar_colors"]["mana"]))
+static var C_BAR_XP      : Color = Color(String(_KIT["bar_colors"]["xp"]))
+static var C_BAR_BG      : Color = Color(String(_KIT["palette"]["well"]), 0.9)
 
-# The palette id the defaults above belong to.
-static var current_palette: String = UIThemePalettes.DEFAULT_ID
-
-# Take the runtime colours of palette `id` (the Theme resource is applied by
-# GameSettings.apply_ui_theme; this is the half the code reads).
-static func apply_palette(id: String) -> void:
-	var colors := UIThemePalettes.runtime_colors(id)
-	current_palette = id if UIThemePalettes.is_known(id) else UIThemePalettes.DEFAULT_ID
-	C_BORDER = colors["C_BORDER"]
-	C_GOLDEN_BORDER = colors["C_GOLDEN_BORDER"]
-	C_TITLE = colors["C_TITLE"]
-	C_TEXT = colors["C_TEXT"]
-	C_WINDOW_BG = colors["C_WINDOW_BG"]
-	C_SCREEN_BG = colors["C_SCREEN_BG"]
-	C_PANEL_BG = colors["C_PANEL_BG"]
-	C_SLOT_BG = colors["C_SLOT_BG"]
-	C_TOOLTIP = colors["C_TOOLTIP"]
-	C_SELECTED = colors["C_SELECTED"]
-	C_BTN_NORM = colors["C_BTN_NORM"]
-	C_BTN_HOVER = colors["C_BTN_HOVER"]
-	C_BTN_LOCKED_BG = colors["C_BTN_LOCKED_BG"]
-	C_BTN_LOCKED_BORDER = colors["C_BTN_LOCKED_BORDER"]
-	C_BTN_LOCKED_TEXT = colors["C_BTN_LOCKED_TEXT"]
-	C_CONFIRM_BG = colors["C_CONFIRM_BG"]
-	C_CONFIRM_BG_HOVER = colors["C_CONFIRM_BG_HOVER"]
-	C_CONFIRM_BG_DISABLED = colors["C_CONFIRM_BG_DISABLED"]
-	C_CONFIRM_BORDER_DISABLED = colors["C_CONFIRM_BORDER_DISABLED"]
-	C_NEUTRAL = colors["C_NEUTRAL"]
-	C_COINS = colors["C_COINS"]
+# The code's colour names from the kit's palette roles: the field and the
+# rails of a window, the button plate, the text weights; the in-between states
+# are mixes of those.
+static func _runtime_colors(p: Dictionary) -> Dictionary:
+	var c := func(role: String) -> Color: return Color(String(p[role]))
+	var window: Color = c.call("panel")
+	return {
+		"C_BORDER": c.call("rail"),
+		"C_GOLDEN_BORDER": c.call("steel"),
+		"C_TITLE": c.call("title"),
+		"C_TEXT": c.call("body_text"),
+		"C_WINDOW_BG": window,
+		"C_SCREEN_BG": c.call("well"),
+		"C_PANEL_BG": c.call("header"),
+		"C_SLOT_BG": c.call("well"),
+		"C_TOOLTIP": Color(window, 0.97),
+		"C_SELECTED": c.call("selection"),
+		"C_BTN_NORM": c.call("button"),
+		"C_BTN_HOVER": (c.call("button") as Color).lerp(c.call("accent"), 0.2),
+		"C_BTN_LOCKED_BG": (c.call("button") as Color).lerp(window, 0.6),
+		"C_BTN_LOCKED_BORDER": (c.call("rail") as Color).lerp(window, 0.5),
+		"C_BTN_LOCKED_TEXT": c.call("disabled_text"),
+		"C_CONFIRM_BG": (c.call("button") as Color).lerp(c.call("accent"), 0.25),
+		"C_CONFIRM_BG_HOVER": (c.call("button") as Color).lerp(c.call("accent"), 0.4),
+		"C_CONFIRM_BG_DISABLED": (c.call("button") as Color).lerp(window, 0.6),
+		"C_CONFIRM_BORDER_DISABLED": (c.call("rail") as Color).lerp(window, 0.5),
+		"C_NEUTRAL": c.call("dim_text"),
+		"C_COINS": c.call("accent"),
+	}
 
 static func style_bar(bar: ProgressBar, color: Color, with_label: bool = true) -> Label:
 	var fill := StyleBoxFlat.new()
