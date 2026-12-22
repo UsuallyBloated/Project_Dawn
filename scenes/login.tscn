@@ -192,25 +192,27 @@ theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="ClassCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+[node name="ClassRow" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClassCaption" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
 text = "Class"
 
-[node name="ClassRow" type="HBoxContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Class" type="OptionButton" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
+[node name="ClassName" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Warrior"
 
-[node name="Emblem" type="TextureRect" parent="Panel/Frame/Body/VBox/Views/CreateView/ClassRow"]
-custom_minimum_size = Vector2(40, 40)
+[node name="ClassGrid" type="GridContainer" parent="Panel/Frame/Body/VBox/Views/CreateView"]
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 9
 
 [node name="ClassNote" type="Label" parent="Panel/Frame/Body/VBox/Views/CreateView"]
 layout_mode = 2

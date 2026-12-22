@@ -16,7 +16,10 @@ extends SceneTree
 #   - a line that loses the keyboard is emptied;
 #   - a window saved for the thin frame of before Rime Iron is grown once
 #     (the manager's layout_for_this_frame, asked directly: the probe writes
-#     no chat windows of its own to this machine's settings).
+#     no chat windows of its own to this machine's settings);
+#   - the grip at the end of the entry sizes the window from its bottom
+#     right corner, never below its least size, and a press on it does not
+#     open the line.
 #   godot --headless --path . -s tools/probe_chat_line.gd
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -59,6 +62,33 @@ func _click(p: Vector2) -> void:
 		ev.position = p
 		ev.global_position = p
 		root.push_input(ev, true)
+
+# The mouse, as the window and the engine both read it: the event goes to the
+# GUI, and Input is told where the mouse is (a headless run has no real one,
+# and a window being sized asks where the mouse is).
+func _mouse_to(p: Vector2) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = p
+	mv.global_position = p
+	Input.parse_input_event(mv)
+	Input.flush_buffered_events()
+	root.push_input(mv, true)
+
+func _mouse_button(p: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = p
+	ev.global_position = p
+	root.push_input(ev, true)
+
+# Press at `from`, move to `to` in a few steps, let go.
+func _drag(from: Vector2, to: Vector2) -> void:
+	_mouse_to(from)
+	_mouse_button(from, true)
+	for step in [0.25, 0.5, 0.75, 1.0]:
+		_mouse_to(from.lerp(to, step))
+	_mouse_button(to, false)
 
 func _run() -> void:
 	root.size = SCREEN
@@ -161,6 +191,36 @@ func _run() -> void:
 	_check(float(tiny["w"]) == min_size.x and float(tiny["h"]) == min_size.y,
 		"a saved size under the smallest is held to it (%s by %s)" % [tiny["w"], tiny["h"]])
 	_check(int(window.get_layout().get("frame", 0)) == frame, "a window is saved with the frame's number")
+
+	# The grip at the entry's end sizes the window from its bottom right
+	# corner. The window is first put where a drag has room, whatever this
+	# machine's saved layout is.
+	window.setup(Vector2(300.0, 300.0), default_size, min_size)
+	await process_frame
+	await process_frame
+	var grip: Control = window._grip
+	_check(grip is ResizeGrip and (grip as TextureRect).texture != null and grip.is_visible_in_tree(),
+		"a chat window has the kit's grip")
+	var grip_rect: Rect2 = grip.get_global_rect()
+	_check(entry.get_global_rect().encloses(grip_rect) and grip_rect.position.x >= line.get_global_rect().end.x - 0.5,
+		"it sits at the end of the entry, after the line (%s in %s)" % [grip_rect, entry.get_global_rect()])
+	var corner: Vector2 = grip_rect.get_center()
+	var size_before: Vector2 = window.size
+	var stood: Vector2 = window.position
+	_drag(corner, corner + Vector2(100.0, 60.0))
+	await process_frame
+	await process_frame
+	_check(window.size.is_equal_approx(size_before + Vector2(100.0, 60.0)) and window.position.is_equal_approx(stood),
+		"the grip makes the window larger from its bottom right corner (%s from %s)" % [window.size, size_before])
+	_check(not chat_mgr.is_chat_input_focused(), "a press on the grip does not open the line")
+	corner = grip.get_global_rect().get_center()
+	_drag(corner, corner - Vector2(3000.0, 3000.0))
+	await process_frame
+	await process_frame
+	var least: Vector2 = window.get_combined_minimum_size()
+	_check(window.size.is_equal_approx(least) and least.x >= min_size.x and least.y >= min_size.y,
+		"dragged far up and left, it stops at its least size (%s, least %s)" % [window.size, least])
+	_check(window.position.is_equal_approx(stood), "with its top left corner where it was (%s)" % window.position)
 
 	print("\n%s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

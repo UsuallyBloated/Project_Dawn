@@ -113,6 +113,7 @@ var _back_btn: Button = null
 var _entry: PanelContainer = null
 var _chat_input: LineEdit = null
 var _channel_label: Label = null
+var _grip: ResizeGrip = null
 var _auto_scroll: bool = true
 
 # Drag tracking for tab buttons. A tab Button receives mouse-down,
@@ -289,6 +290,11 @@ func _build_chat_input() -> void:
 	_chat_input.editing_toggled.connect(_on_line_editing_toggled)
 	_chat_input.gui_input.connect(_on_chat_input_gui_input)
 	row.add_child(_chat_input)
+	# The grip at the entry's end sizes the window from its bottom right
+	# corner, as its edges do. It takes its own press, so a press on it does
+	# not open the line.
+	_grip = ResizeGrip.new()
+	row.add_child(_grip)
 	_set_line_channel(_default_line_channel(), "")
 
 # A click anywhere on the entry (its channel, its rim) opens the line.

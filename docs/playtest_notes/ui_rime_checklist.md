@@ -30,7 +30,8 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **Press Down, Up, then Enter** → the chosen row moves with the arrows, and Enter plays the chosen character. (Come back with Log Out for the next rows.) notes:
 - [ ] **Double click a character** → it plays. notes:
 - [ ] **Press Delete on a character you can spare** → a question dims the panel: "Delete NAME?" with Delete and Keep. Escape or Keep changes nothing; Delete removes the row. notes:
-- [ ] **Press New Character** → the view has a name field with a hint (2 to 24 characters), a race and a class drop-down, each with its description under it and the class's emblem beside the class. notes:
+- [ ] **Press New Character** → the view has a name field with a hint (2 to 24 characters), a race drop-down with its description under it, and the eighteen class emblems as a grid of two rows with the chosen class's name beside "Class" and its description under the grid. notes:
+- [ ] **Click a few emblems, then press the arrow keys** → the one clicked is lit (and only it), its name and description show, and hovering one names it; with the grid clicked, the arrows walk it and the class follows. Create a character and it is the class that was lit. notes:
 - [ ] **Create a character** → the list comes back with the NEW character chosen, so one press of Play enters as it (not as the one chosen before). notes:
 - [ ] **Press Play** → the Enter World screen: the same painting, the class emblem, the name, "Level N Race Class" and "Connected. Press Enter World to begin."; Enter on the keyboard goes in. notes:
 - [ ] **On the Enter World screen press Quit** (start the game again after) → the game closes; the character is not in the world. notes:
@@ -45,6 +46,7 @@ nothing" plus a red line there is the real cause. Pictures of every window as bu
 - [ ] **Press Enter, type a line, press Enter** → the chat entry at the foot of the chat window takes the keyboard with the channel shown beside it; the line is said. Then W, A, S, D move the character at once (the field has let go of the keyboard). notes:
 - [ ] **Press / (slash)** → the entry opens with the slash typed. Escape leaves it and the movement keys work again. notes:
 - [ ] **Scroll the chat back and drag its edge** → a real scroll bar; the window takes a new size and long lines wrap to it. notes:
+- [ ] **Drag the three strokes at the right end of the chat entry** → the window grows and shrinks from its bottom right corner, never smaller than its tabs and entry need; a press on the strokes does not open the line for typing. notes:
 
 ## 3. The UI's colour
 - [ ] **Escape, Options, Interface, UI Colour: pick a green** → every window, plate, button and tab turns green at once; the HP, mana, stamina and XP bars, the coins and the warning red keep their own colours; text stays readable. notes:

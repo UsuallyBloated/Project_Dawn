@@ -2311,4 +2311,5 @@ chat/chat_window.gd | Button[3] | 355,970 63x40 | hidden
 chat/chat_window.gd | PanelContainer[4] | 24,1018 420x38 | shown
 chat/chat_window.gd | PanelContainer[4]/HBoxContainer[0] | 38,1026 392x22 | shown
 chat/chat_window.gd | PanelContainer[4]/HBoxContainer[0]/Label[0] | 38,1028 36x18 | shown
-chat/chat_window.gd | PanelContainer[4]/HBoxContainer[0]/LineEdit[1] | 80,1026 350x22 | shown
+chat/chat_window.gd | PanelContainer[4]/HBoxContainer[0]/LineEdit[1] | 80,1026 330x22 | shown
+chat/chat_window.gd | PanelContainer[4]/HBoxContainer[0]/TextureRect[2] | 416,1034 14x14 | shown

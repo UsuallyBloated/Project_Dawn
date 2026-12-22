@@ -63,6 +63,16 @@ func _frames(count: int) -> void:
 	for i in count:
 		await process_frame
 
+# A left click at a point of the screen, as the engine delivers one.
+func _click(p: Vector2) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = p
+		ev.global_position = p
+		root.push_input(ev, true)
+
 func _key(keycode: Key) -> void:
 	for pressed in [true, false]:
 		var ev := InputEventKey.new()
@@ -215,12 +225,22 @@ func _run() -> void:
 	var all_described := true
 	var all_emblems := true
 	var steady := true
+	var cells: Array = login.class_cells()
+	var all_named := true
+	var one_lit := true
+	var all_inside := true
+	var panel_rect: Rect2 = login.panel().get_global_rect()
 	for i in classes.size():
-		login._class_dropdown.select(i)
-		login._class_dropdown.item_selected.emit(i)
+		_click(cells[i].get_global_rect().get_center())
 		await process_frame
 		all_described = all_described and login.create_notes()[1] == data["CLASS_DATA"][classes[i]]["desc"] and login.create_notes()[1] != ""
-		all_emblems = all_emblems and login._class_emblem.texture != null
+		all_emblems = all_emblems and cells[i].has_picture() and cells[i].tooltip_text == classes[i]
+		all_named = all_named and login.chosen_class() == classes[i] and login._class_name.text == classes[i]
+		var lit := 0
+		for cell in cells:
+			lit += 1 if cell._selected else 0
+		one_lit = one_lit and lit == 1 and cells[i]._selected
+		all_inside = all_inside and panel_rect.encloses(cells[i].get_global_rect())
 		steady = steady and login.panel().size.is_equal_approx(select_size)
 	for i in races.size():
 		login._race_dropdown.select(i)
@@ -229,17 +249,40 @@ func _run() -> void:
 		all_described = all_described and login.create_notes()[0] == data["RACE_DATA"][races[i]]["desc"] and login.create_notes()[0] != ""
 		steady = steady and login.panel().size.is_equal_approx(select_size)
 	_check(all_described, "every race and class shows its own description")
-	_check(all_emblems, "every class shows its emblem")
+	_check(all_emblems, "every class has a cell with its emblem and its name as the tooltip")
+	_check(all_named, "a click on a cell chooses that class and names it beside the caption")
+	_check(one_lit, "the chosen cell is lit, and no other")
+	_check(all_inside, "every cell of the grid lies inside the panel")
+	# The arrow keys walk the grid once it has the keyboard, and the cell
+	# they reach is the class chosen.
+	_click(cells[0].get_global_rect().get_center())
+	await process_frame
+	_key(KEY_RIGHT)
+	await process_frame
+	_check(login.chosen_class() == classes[1], "with the grid holding the keyboard, Right chooses the next class (%s)" % login.chosen_class())
+	_key(KEY_DOWN)
+	await process_frame
+	_check(login.chosen_class() == classes[1 + login._class_grid.columns],
+		"and Down the class in the row below (%s)" % login.chosen_class())
 	_check(steady, "choosing a race or a class moves nothing")
-	_check(login._race_dropdown.item_count == races.size() and login._class_dropdown.item_count == classes.size(),
-		"the lists are the game's own races and classes (%d, %d)" % [login._race_dropdown.item_count, login._class_dropdown.item_count])
+	_check(login._race_dropdown.item_count == races.size() and cells.size() == classes.size(),
+		"the lists are the game's own races and classes (%d, %d)" % [login._race_dropdown.item_count, cells.size()])
+	# What Create would send is what the view shows as chosen.
+	login._race_dropdown.select(3)
+	login._race_dropdown.item_selected.emit(3)
+	_click(cells[7].get_global_rect().get_center())
+	await process_frame
+	var request: Dictionary = login.create_request("Tovin")
+	_check(request["name"] == "Tovin" and request["race"] == races[3] and request["class"] == classes[7]
+			and login._class_name.text == classes[7],
+		"Create asks for the race and the class the view shows (%s %s)" % [request["race"], request["class"]])
 	login._name_input.text = "   "
 	login._on_confirm_create_pressed()
 	_check(login.shown_status() == "Name required" and _is_warning(status), "an empty name is refused before anything is sent")
 	login._on_cancel_create_pressed()
 	_check(login.shown_title() == "Characters" and login.shown_status() == "", "Cancel goes back and clears the status")
 	login._on_create_pressed()
-	_check(login._name_input.text == "" and login._race_dropdown.selected == 0 and login._class_dropdown.selected == 0,
+	_check(login._name_input.text == "" and login._race_dropdown.selected == 0 and login.chosen_class() == classes[0],
 		"the view opens fresh each time")
 	login._name_input.text = "Tovin"
 	login._on_confirm_create_pressed()

@@ -125,7 +125,8 @@ running is named in the bottom-right corner.
    straight in. Use **Log In** on later visits.
 3. **Create a character.** Names accept **letters, apostrophes and backticks only**, 2 to 24
    characters. Digits, spaces and punctuation are rejected.
-4. Pick a race and class (each shows a line about itself as you choose) and press
+4. Pick a race from the list and a class from the grid of emblems (each shows a line about
+   itself as you choose) and press
    **Create**. The new character is the one chosen in the list: press **Play**. With
    several characters, click one (or use the Up and Down keys) and press **Play** or
    Enter; a double click plays it too. Every character is born wearing a ragged shirt, ragged pants

@@ -51,6 +51,8 @@ const STATUS_LINES := 2
 const LAYOUT_FRAMES := 4
 # Two presses on one character within this long are a double click: Play.
 const DOUBLE_CLICK_MS := 400
+# The side of one cell of the class grid (nine across fit the panel).
+const CLASS_CELL := 44.0
 # The question asked before a character is deleted.
 const DELETE_TITLE := "Delete Character"
 const DELETE_ASK := "Delete %s?"
@@ -110,8 +112,8 @@ var _connected_host := ""
 @onready var _name_input: LineEdit = $Panel/Frame/Body/VBox/Views/CreateView/Name
 @onready var _race_dropdown: OptionButton = $Panel/Frame/Body/VBox/Views/CreateView/Race
 @onready var _race_note: Label = $Panel/Frame/Body/VBox/Views/CreateView/RaceNote
-@onready var _class_dropdown: OptionButton = $Panel/Frame/Body/VBox/Views/CreateView/ClassRow/Class
-@onready var _class_emblem: TextureRect = $Panel/Frame/Body/VBox/Views/CreateView/ClassRow/Emblem
+@onready var _class_name: Label = $Panel/Frame/Body/VBox/Views/CreateView/ClassRow/ClassName
+@onready var _class_grid: GridContainer = $Panel/Frame/Body/VBox/Views/CreateView/ClassGrid
 @onready var _class_note: Label = $Panel/Frame/Body/VBox/Views/CreateView/ClassNote
 @onready var _confirm_create_btn: Button = $Panel/Frame/Body/VBox/Views/CreateView/Buttons/CreateBtn
 @onready var _cancel_create_btn: Button = $Panel/Frame/Body/VBox/Views/CreateView/Buttons/CancelBtn
@@ -120,6 +122,10 @@ var _connected_host := ""
 # the panel has been laid out once).
 var _current_view: Control
 var _character_views_height := 0.0
+# The class grid's cells, in the order of CharacterData.CLASSES, and which
+# of them is chosen.
+var _class_cells: Array[UISlot] = []
+var _class_index := 0
 # The row last pressed in the character list and when, to tell a double click.
 var _last_pressed_row := -1
 var _last_pressed_ms := 0
@@ -185,13 +191,50 @@ func _wire_char_select_view() -> void:
 func _wire_char_create_view() -> void:
 	for r in CharacterData.RACES:
 		_race_dropdown.add_item(r)
-	for c in CharacterData.CLASSES:
-		_class_dropdown.add_item(c)
+	_build_class_grid()
 	_race_dropdown.item_selected.connect(func(_index: int) -> void: _show_create_notes())
-	_class_dropdown.item_selected.connect(func(_index: int) -> void: _show_create_notes())
 	_name_input.text_submitted.connect(func(_text: String) -> void: _on_confirm_create_pressed())
 	_confirm_create_btn.pressed.connect(_on_confirm_create_pressed)
 	_cancel_create_btn.pressed.connect(_on_cancel_create_pressed)
+
+# The class is chosen from a grid of the emblems, one cell a class: a click on
+# a cell chooses it, and so do the arrow keys once the grid has the keyboard
+# (Tab reaches it after the race). The chosen cell is lit and its class is
+# named beside the caption; Enter on the grid is Create, as in the name field.
+func _build_class_grid() -> void:
+	for i in CharacterData.CLASSES.size():
+		var cls: String = CharacterData.CLASSES[i]
+		var cell := UISlot.new()
+		cell.custom_minimum_size = Vector2(CLASS_CELL, CLASS_CELL)
+		cell.show_entry(Glyphs.class_emblem(cls))
+		cell.tooltip_text = cls
+		cell.focus_mode = Control.FOCUS_ALL
+		cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		cell.gui_input.connect(_on_class_cell_input.bind(i))
+		cell.focus_entered.connect(choose_class.bind(i))
+		_class_grid.add_child(cell)
+		_class_cells.append(cell)
+
+func _on_class_cell_input(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		choose_class(index)
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+		_on_confirm_create_pressed()
+		_class_cells[index].accept_event()
+
+func choose_class(index: int) -> void:
+	_class_index = index
+	for i in _class_cells.size():
+		_class_cells[i].set_selected(i == index)
+	_show_create_notes()
+
+# The class chosen, and the grid's cells in the order of the game's classes.
+func chosen_class() -> String:
+	return CharacterData.CLASSES[_class_index]
+
+func class_cells() -> Array[UISlot]:
+	return _class_cells
 
 # The panel keeps one width whatever view is up, and the two character views
 # keep one height (the list takes the room the new character's notes need),
@@ -246,13 +289,13 @@ func _race_text(race: String) -> String:
 func _class_text(cls: String) -> String:
 	return String(CharacterData.CLASS_DATA.get(cls, {}).get("desc", ""))
 
-# The chosen race's and class's descriptions, and the class's emblem.
+# The chosen race's and class's descriptions, and the class's name.
 func _show_create_notes() -> void:
 	var race: String = CharacterData.RACES[_race_dropdown.selected]
-	var cls: String = CharacterData.CLASSES[_class_dropdown.selected]
+	var cls: String = chosen_class()
 	_race_note.text = _race_text(race)
 	_class_note.text = _class_text(cls)
-	_class_emblem.texture = Glyphs.class_emblem(cls)
+	_class_name.text = cls
 
 # ─── View switching ──────────────────────────────────────────────────
 
@@ -287,8 +330,7 @@ func _show_char_create() -> void:
 	_end_create()
 	_name_input.text = ""
 	_race_dropdown.selected = 0
-	_class_dropdown.selected = 0
-	_show_create_notes()
+	choose_class(0)
 	_set_status("")
 	_name_input.grab_focus()
 
@@ -499,11 +541,15 @@ func _on_confirm_create_pressed() -> void:
 	if char_name == "":
 		_set_status("Name required", true)
 		return
-	var race: String = CharacterData.RACES[_race_dropdown.selected]
-	var cls: String = CharacterData.CLASSES[_class_dropdown.selected]
 	_create_pending = true
 	_confirm_create_btn.disabled = true
-	AuthClient.send_msg(NetProtocol.make_char_create(_session_token, char_name, race, cls))
+	AuthClient.send_msg(create_request(char_name))
+
+# What Create asks the server for: this name, with the race and the class
+# the view shows as chosen.
+func create_request(char_name: String) -> Dictionary:
+	return NetProtocol.make_char_create(_session_token, char_name,
+		CharacterData.RACES[_race_dropdown.selected], chosen_class())
 
 # The new character was answered (made, or refused), or the view is opened
 # afresh: Create takes a press again.

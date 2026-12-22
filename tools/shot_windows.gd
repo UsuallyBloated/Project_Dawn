@@ -185,12 +185,11 @@ func _shoot_launcher() -> void:
 	login._show_char_create()
 	login._name_input.text = "Sorrel"
 	login._race_dropdown.selected = 15
-	login._class_dropdown.selected = 2
-	login._show_create_notes()
+	login.choose_class(13)
 	login._set_status("Error (NameTaken): that name is already in use", true)
 	await _shoot_panel(login, "ui_login_create.png")
-	login._class_dropdown.show_popup()
-	await _shoot_panel(login, "ui_login_create_classes.png")
+	login._race_dropdown.show_popup()
+	await _shoot_panel(login, "ui_login_create_races.png")
 	login.queue_free()
 	await process_frame
 	# The lobby: waiting for the world, ready to enter, and refused with a
