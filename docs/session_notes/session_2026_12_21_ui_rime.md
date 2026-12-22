@@ -79,9 +79,31 @@ Until now no item, spell or skill had ever had an icon.
 | Bank | Title rail; the banker's name; two pages. Coins: both purses as coins (a right click on a coin moves that whole stack), one amount per coin with Deposit and Withdraw, and the exchange in one row. Items: where a deposit goes as two tabs, then both vaults as slots with pictures; a banked bag's slot is lit while its window is open. |
 | Character (the character sheet and the paperdoll, now one window) | The name, race, class and level; the ten equipment slots either side of a well that holds the class emblem and HP, mana, stamina and XP bars; three pages: Stats (two striped columns), Skills (a row per skill the class trains, with a bar toward its cap) and Factions (the alignment, then every faction the server has told of, coloured by regard). The Paperdoll window, its scene, script and `P` key are gone. |
 | Merchant | The merchant's name and trade; Buy and Sell as tabs over one list of rows (a picture, a name, the price of one; a row too dear to buy is faint); the chosen row's description; one line to deal on (how many, what it comes to, the button); the purse as coins; the line that says what was asked. The first user of `UIRowList`. |
+| Spell book | Spells and Skills as tabs (only the kinds the class has; it opens on Spells), one list of rows with each one's picture and cost, and under it the chosen one: its picture, school and cast time, what it does, its mana, range and recast. A line at the foot says what a click does next (sit to memorize; click a gem; click a hotbar slot). |
+| Quest journal | Active and Completed as tabs; a row per quest with a mark for its state, its zone under its name and "Ready" at the right; the chosen quest's text and objectives as ticked or unticked boxes; Abandon. |
+| Loot | Whose remains they are, the coins as coins, a row per stack with its picture and count; a right click on a row, or Take, asks the server for it; Take all. |
+| Trade | Who the trade is with; each side's eight slots with pictures and a word that says whether that side has accepted; your coins as four amounts beside their coins, theirs as a purse; Accept and Cancel. Still only a view of what the server says. |
+| Dialogue (and every sign) | The speaker's name on the title rail and their trade under it; the speech in the kit's speech panel, as tall as its text up to 340 px and scrolled past that; the responses as numbered buttons. |
 
 `tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
-`--character` and `--vendor`, which shoot these with sample contents and no server.
+`--character`, `--vendor` and `--reading`, which shoot these with sample contents and no server.
+
+**A check that nothing hangs out of a window.** The old UI's faults were buttons outside their
+windows and words cut short, so `tools/check_window_fit.gd` (in `check_all.ps1`) now holds every
+rebuilt window to four rules on the real HUD: the window is as big as what it holds needs and
+everything in it lies inside it; no button is narrower than its words and no label cuts its text;
+no text is under 14 px; no control wears a hand-made flat box in place of the theme's. Windows
+not yet rebuilt are named in its `NOT_YET` list, which only shrinks. `tools/probe_reading_windows.gd`
+(27 checks) holds what the five windows above do. Three faults these found, all fixed:
+
+- The player frame was 4 px shorter than its four rows need (it was sized for three before the XP
+  row); it is 174 px tall now.
+- The speech panel's height was summed without the gap between lines, so the Watch's twelve-line
+  notice opened three lines short with a scroll bar, while the fit tool, which read the same sum,
+  said it fitted. The sum breaks the text as the label does and adds the gaps, and
+  `tools/shot_dialogue.gd` now measures the text as laid out on screen: all ten sign pages fit.
+- The spell book opened on Skills for a class with both, because the skill list happened to be
+  filled first. It opens on Spells until the player clicks a tab, and that click is kept.
 
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
@@ -99,14 +121,15 @@ goes through it now.
 
 ## 6. Verification
 
-After each window: all client checks (29 with the icon and glyph checks) and all probes (47 with
-the chat line and Character window probes) green against
+After each window: all client checks (30 with the icon, glyph and window fit checks) and all
+probes (48 with the chat line, Character window and reading windows probes) green against
 `F:\Projects\server`; `tools/fixtures/window_geometry.txt` re-recorded on purpose each time (the
 layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-Loot, trade, quest journal, spell book, options, dialogue, group and pet panels, buff bars, cast and breath bars, hunger panel, track and inspect
-windows, the disconnect notice, the Test Panel, the console, login and character creation. Buff
+Options, group and pet panels, buff and debuff bars, cast and breath bars, hunger panel, track,
+inspect and crafting windows, the disconnect notice, the death screen, the Test Panel, the
+console, login and character creation. Buff
 icons still show letters, not the spell pictures. No playtest sheet yet: it comes when the set is
 whole.

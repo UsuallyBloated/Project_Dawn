@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor | --reading] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -34,6 +34,7 @@ var _chat := false
 var _bank := false
 var _character := false
 var _vendor := false
+var _reading := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -94,6 +95,8 @@ func _initialize() -> void:
 			_character = true
 		elif args[i] == "--vendor":
 			_vendor = true
+		elif args[i] == "--reading":
+			_reading = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -187,6 +190,11 @@ func _run() -> void:
 
 	if _vendor:
 		await _shoot_vendor(hud)
+		quit(0)
+		return
+
+	if _reading:
+		await _shoot_reading(hud)
 		quit(0)
 		return
 
@@ -474,3 +482,94 @@ func _shoot_vendor(hud: CanvasLayer) -> void:
 	sell.call("_do_sell")
 	await process_frame
 	await _shoot("ui_vendor.png")
+
+
+# What a body on the ground holds, for the loot window: the fields and the
+# signal LootWindow reads off a LootBag or a Corpse.
+const FAKE_BAG := """
+extends Node
+signal items_changed
+var items: Array = []
+var coin_platinum := 0
+var coin_gold := 0
+var coin_silver := 14
+var coin_copper := 62
+var bag_id := 9001
+var creature_name := "Gnoll Raider"
+func has_coins() -> bool:
+	return true
+"""
+
+
+# Five windows that are read more than used, each with something in it: the
+# spell book and the quest journal (<dir>/ui_reading_1.png), then a body's
+# loot, a trade under way and a merchant talking (<dir>/ui_reading_2.png).
+func _shoot_reading(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	stats.player_name = "Sigrid"
+	stats.call("apply_character", "Human", "Cleric", 14)
+	stats.character_applied.emit()
+	await process_frame
+
+	var book := _window(hud, "spell_book.gd")
+	book.visible = true
+	await process_frame
+	book.position = Vector2(60, 210)
+	book.call("press_row", 2)
+
+	var quests: Node = root.get_node("/root/QuestManager")
+	var shown := 0
+	# Read off the script, not named: a class that uses autoloads cannot be
+	# named in a tool run with -s.
+	var defs: Dictionary = (load("res://data/quest_definitions.gd") as Script).get_script_constant_map()["ALL"]
+	for id: String in defs:
+		if shown >= 3:
+			break
+		quests.call("add_quest", defs[id], true)
+		shown += 1
+	var journal := _window(hud, "quest_journal.gd")
+	journal.visible = true
+	await process_frame
+	journal.position = Vector2(book.position.x + book.size.x + 40.0, 210)
+	journal.call("choose_row", 0)
+	await process_frame
+	await _shoot("ui_reading_1.png")
+	book.visible = false
+	journal.visible = false
+
+	var script := GDScript.new()
+	script.source_code = FAKE_BAG
+	script.reload()
+	var bag := Node.new()
+	bag.set_script(script)
+	bag.set("items", [
+		{"item": _item("Gnoll Tooth"), "count": 2},
+		{"item": _item("Iron Short Sword"), "count": 1},
+		{"item": _item("Cloth Scraps"), "count": 4},
+	])
+	root.add_child(bag)
+	var loot: Control = (load("res://scenes/loot_window.tscn") as PackedScene).instantiate()
+	loot.set("bag", bag)
+	hud.add_child(loot)
+	for i in 3:
+		await process_frame
+	loot.position = Vector2(60, 210)
+
+	var trade := _window(hud, "trade_window.gd")
+	trade.call("_on_trade_opened", 7, "Orm")
+	trade.call("_on_offer_update", true,
+		PackedStringArray([_item("Bread Loaf").resource_path, _item("Minor Healing Potion").resource_path]),
+		PackedInt32Array([6, 2]), 0, 1, 20, 0)
+	trade.call("_on_offer_update", false,
+		PackedStringArray([_item("Iron Short Sword").resource_path]), PackedInt32Array([1]), 0, 0, 0, 0)
+	trade.call("_on_accept_state", false, true)
+	await process_frame
+	trade.position = Vector2(loot.position.x + loot.size.x + 40.0, 210)
+
+	var talk := _window(hud, "dialogue_window.gd")
+	talk.call("open_for", "Brom")
+	await process_frame
+	talk.position = Vector2(trade.position.x + trade.size.x + 40.0, 210)
+	for i in 3:
+		await process_frame
+	await _shoot("ui_reading_2.png")

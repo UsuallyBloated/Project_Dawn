@@ -1,79 +1,116 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/spell_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://scripts/window_header.gd" id="2_header"]
+[ext_resource type="Script" path="res://scripts/tab_row.gd" id="3_tabs"]
+[ext_resource type="Script" path="res://scripts/ui_row_list.gd" id="4_list"]
 
 [node name="SpellBook" type="Panel"]
 visible = false
-custom_minimum_size = Vector2(300, 320)
-offset_left = 220.0
-offset_top = 80.0
-offset_right = 520.0
-offset_bottom = 400.0
 theme_type_variation = &"WindowPanel"
 script = ExtResource("1_book")
 
-[node name="Outer" type="VBoxContainer" parent="."]
+[node name="Frame" type="VBoxContainer" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
-theme_override_constants/separation = 4
+offset_left = 15.0
+offset_top = 15.0
+offset_right = -15.0
+offset_bottom = -15.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Header" type="HBoxContainer" parent="Outer"]
+[node name="Header" type="Control" parent="Frame"]
+layout_mode = 2
+script = ExtResource("2_header")
+title = "Spell book"
 
-[node name="Title" type="Label" parent="Outer/Header"]
+[node name="Body" type="MarginContainer" parent="Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 9
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Mode" type="Container" parent="Frame/Body/VBox"]
+layout_mode = 2
+script = ExtResource("3_tabs")
+
+[node name="List" type="ScrollContainer" parent="Frame/Body/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("4_list")
+
+[node name="Detail" type="PanelContainer" parent="Frame/Body/VBox"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PortraitWell"
+
+[node name="Pad" type="MarginContainer" parent="Frame/Body/VBox/Detail"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Frame/Body/VBox/Detail/Pad"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Frame/Body/VBox/Detail/Pad/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Names" type="VBoxContainer" parent="Frame/Body/VBox/Detail/Pad/VBox/Head"]
+layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="EntryName" type="Label" parent="Frame/Body/VBox/Detail/Pad/VBox/Head/Names"]
+layout_mode = 2
 theme_type_variation = &"TitleLabel"
+clip_text = true
+
+[node name="Kind" type="Label" parent="Frame/Body/VBox/Detail/Pad/VBox/Head/Names"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 14
-text = "Spellbook"
+clip_text = true
 
-[node name="CloseBtn" type="Button" parent="Outer/Header"]
-text = "✕"
-flat = true
-
-[node name="Rule" type="HSeparator" parent="Outer"]
-
-[node name="Tabs" type="TabContainer" parent="Outer"]
-size_flags_vertical = 3
-
-[node name="Spells" type="VBoxContainer" parent="Outer/Tabs"]
-theme_override_constants/separation = 4
-
-[node name="Hint" type="Label" parent="Outer/Tabs/Spells"]
-theme_override_font_sizes/font_size = 10
-text = "Sit, click a spell, then click a Spell Bar slot to memorize."
-autowrap_mode = 3
-
-[node name="ColRow" type="HBoxContainer" parent="Outer/Tabs/Spells"]
-theme_override_constants/separation = 4
-
-[node name="Scroll" type="ScrollContainer" parent="Outer/Tabs/Spells"]
+[node name="About" type="ScrollContainer" parent="Frame/Body/VBox/Detail/Pad/VBox"]
+layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="List" type="VBoxContainer" parent="Outer/Tabs/Spells/Scroll"]
+[node name="Text" type="Label" parent="Frame/Body/VBox/Detail/Pad/VBox/About"]
+layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="Skills" type="VBoxContainer" parent="Outer/Tabs"]
-visible = false
-theme_override_constants/separation = 4
-
-[node name="Hint" type="Label" parent="Outer/Tabs/Skills"]
-theme_override_font_sizes/font_size = 10
-text = "Click a skill to pick it up, then click an empty hotbar slot to place it. ESC cancels."
+theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
-[node name="ColRow" type="HBoxContainer" parent="Outer/Tabs/Skills"]
-theme_override_constants/separation = 4
+[node name="Numbers" type="Label" parent="Frame/Body/VBox/Detail/Pad/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+clip_text = true
 
-[node name="Scroll" type="ScrollContainer" parent="Outer/Tabs/Skills"]
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="List" type="VBoxContainer" parent="Outer/Tabs/Skills/Scroll"]
-size_flags_horizontal = 3
-theme_override_constants/separation = 2
+[node name="Hint" type="Label" parent="Frame/Body/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 14
+clip_text = true

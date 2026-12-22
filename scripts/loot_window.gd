@@ -1,86 +1,100 @@
 class_name LootWindow
 extends DraggablePanel
 
-# Duck-typed: a LootBag OR a Corpse (corpse / resurrection Slice 2). Both expose
-# `items`, `coin_*` + `has_coins()`, `bag_id` (loot-target id), and an
-# `items_changed` signal, so this window drives either without caring which.
-# Set by the opener (Loot.show_window) before the window joins the tree.
-var bag
-@onready var _rows: VBoxContainer = $VBox/Rows
-@onready var _take_all_btn: Button = $VBox/Header/TakeAllBtn
-@onready var _close_btn: Button = $VBox/Header/CloseBtn
+# What a body or a bag on the ground holds, and the taking of it. Duck-typed:
+# a LootBag OR a Corpse. Both expose `items`, `coin_*` + `has_coins()`,
+# `bag_id` (the loot target's id) and an `items_changed` signal, so this
+# window drives either without caring which. Set by the opener
+# (Loot.show_window) before the window joins the tree.
+#
+# The frame is scenes/loot_window.tscn: whose it is, the coins (shown, not
+# taken by themselves: the server credits them with the first item or Take
+# all), a list of rows, and the two buttons. A right click on a row takes it,
+# as a right click uses anything; a left click chooses it for the Take
+# button. Every taking is an intent: the server decides (range, loot rights,
+# bag space) and sends the bag again, which redraws the rows.
 
-# The frame is scenes/loot_window.tscn (title, Take All, close, the row list);
-# this script fills the rows from the bag.
+const VISIBLE_ROWS := 5
+const BODY_WIDTH := 340.0
+const RARITY_ROLE := {
+	ItemData.Rarity.UNCOMMON: Color(0.3, 0.9, 0.3),
+	ItemData.Rarity.RARE: Color(0.35, 0.6, 1.0),
+	ItemData.Rarity.EPIC: Color(0.75, 0.4, 1.0),
+}
+# Where the window opens, from the middle of the screen: up and to the left,
+# clear of the body being looted.
+const OPEN_OFFSET := Vector2(-80.0, -60.0)
+
+var bag
+@onready var _frame: Control = $Frame
+@onready var _header: WindowHeader = $Frame/Header
+@onready var _whose: Label = $Frame/Body/VBox/Whose
+@onready var _purse: Control = $Frame/Body/VBox/Purse
+@onready var _coins: CoinRow = $Frame/Body/VBox/Purse/Coins
+@onready var _list: UIRowList = $Frame/Body/VBox/List
+@onready var _take_btn: Button = $Frame/Body/VBox/Buttons/TakeBtn
+@onready var _take_all_btn: Button = $Frame/Body/VBox/Buttons/TakeAllBtn
+
 func _ready() -> void:
+	($Frame/Body/VBox as Control).custom_minimum_size.x = BODY_WIDTH
 	bag.tree_exiting.connect(queue_free)
-	# Track 5 sub-task 4: server re-broadcasts a fresh bag snapshot
-	# every time a slot is claimed. Manager updates bag.items, then
-	# emits items_changed; we re-render the row list.
+	# The server sends a fresh snapshot of the bag every time a slot is
+	# claimed; the manager updates bag.items and emits this.
 	bag.items_changed.connect(refresh)
+	_header.close_pressed.connect(func() -> void: visible = false)
+	_list.set_visible_rows(VISIBLE_ROWS)
+	_list.row_chosen.connect(func(_index: int) -> void: _take_btn.disabled = false)
+	_list.row_pressed.connect(_on_row_pressed)
+	_take_btn.pressed.connect(func() -> void: _take(_list.selected))
 	_take_all_btn.pressed.connect(_take_all)
-	_close_btn.pressed.connect(func(): visible = false)
 	refresh()
+	fit_content(_frame)
 	await get_tree().process_frame
-	size = Vector2(360.0, 220.0)
-	position = (get_viewport_rect().size * 0.5) - (size * 0.5) + Vector2(-80.0, -60.0)
+	position = (get_viewport_rect().size - size) * 0.5 + OPEN_OFFSET
 
 func refresh() -> void:
 	if not is_instance_valid(bag):
 		queue_free()
 		return
-	for child in _rows.get_children():
-		child.queue_free()
-	# PD_W0014 — coin sits at the top of the corpse contents. It's
-	# informational: looting any item (or Take All) auto-credits the coin
-	# server-side, so there's no per-coin Take button.
+	var whose := String(bag.get("creature_name")) if bag.get("creature_name") != null else ""
+	_whose.text = whose if whose != "" else "Remains"
+	_purse.visible = bag.has_coins()
 	if bag.has_coins():
-		_add_coin_row()
-	for i in bag.items.size():
-		_add_row(bag.items[i], i)
+		_coins.show_coins(bag.coin_platinum, bag.coin_gold, bag.coin_silver, bag.coin_copper)
+	var entries := []
+	for entry: Dictionary in bag.items:
+		var item: ItemData = entry["item"]
+		var count: int = entry["count"]
+		entries.append({
+			"text": item.item_name + (" x%d" % count if count > 1 else ""),
+			"picture": item.icon if item.icon != null else Icons.item(item.item_name),
+			"color": RARITY_ROLE.get(item.rarity, Color.TRANSPARENT),
+		})
+	_list.set_rows(entries)
+	_take_btn.disabled = _list.selected < 0
+	_take_all_btn.disabled = entries.is_empty() and not bag.has_coins()
 
-func _add_coin_row() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	_rows.add_child(row)
-	var lbl := Label.new()
-	lbl.text = "Coins: " + Currency.format_coins(
-		bag.coin_platinum, bag.coin_gold, bag.coin_silver, bag.coin_copper)
-	lbl.add_theme_color_override("font_color", UITheme.C_COINS)
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lbl)
+# What a row says and how many there are (the probes read these).
+func row_text(index: int) -> String:
+	var r := _list.row(index)
+	return r.shown_text() if r != null else ""
 
-func _add_row(entry: Dictionary, slot_idx: int) -> void:
-	var item: ItemData = entry["item"]
-	var count: int = entry["count"]
+func row_count() -> int:
+	return _list.row_count()
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	_rows.add_child(row)
+func _on_row_pressed(index: int, button: MouseButton) -> void:
+	if button == MOUSE_BUTTON_RIGHT:
+		_take(index)
 
-	var name_lbl := Label.new()
-	name_lbl.text = item.item_name + (" x%d" % count if count > 1 else "")
-	name_lbl.add_theme_color_override("font_color", _rarity_color(item.rarity))
-	name_lbl.add_theme_font_size_override("font_size", 12)
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_lbl)
-
-	var btn := Button.new()
-	btn.text = "Take"
-	btn.add_theme_font_size_override("font_size", 11)
-	var captured := entry
-	var captured_slot := slot_idx
-	btn.pressed.connect(func(): _take_entry(captured, captured_slot))
-	row.add_child(btn)
-
-func _take_entry(entry: Dictionary, slot_idx: int) -> void:
+# Send the intent and let the server arbitrate. It replies with a private
+# LootGranted (the chat line), an InventoryDelta (the item) and a fresh
+# snapshot of the bag, which comes back here as items_changed.
+func _take(slot_idx: int) -> void:
 	if not is_instance_valid(bag):
 		queue_free()
 		return
-	# Send the intent and let the server arbitrate. The server replies with
-	# a private LootGranted (the chat line), an InventoryDelta (the item) and
-	# a fresh LootBagSpawn snapshot → bag.items_changed → refresh.
+	if slot_idx < 0 or slot_idx >= bag.items.size():
+		return
 	Net.broadcast_loot_item(bag.bag_id, slot_idx)
 
 func _take_all() -> void:
@@ -88,10 +102,3 @@ func _take_all() -> void:
 		queue_free()
 		return
 	Net.broadcast_loot_all(bag.bag_id)
-
-func _rarity_color(rarity: ItemData.Rarity) -> Color:
-	match rarity:
-		ItemData.Rarity.UNCOMMON: return Color(0.3, 0.9, 0.3)
-		ItemData.Rarity.RARE:     return Color(0.2, 0.5, 1.0)
-		ItemData.Rarity.EPIC:     return Color(0.7, 0.2, 1.0)
-		_:                        return UITheme.C_TEXT
