@@ -6273,9 +6273,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   inside the Character window (not built yet); closed roads v4, the launcher's painting, old
   stone v4 and the three terrain proposals were sent as pictures ("Show me"), undecided; no
   Astra runs "until we know what we are making". Then `ui_rime_checklist.md` (104 rows).
-  **The three pieces BUILT 2026-12-22 on `feat/ui-rime`, local (not merged, pushed or exported;
-  the `5b42839` zip does not have them), pending the user's word, the next zip and the sheet (109
-  rows now)** (client `d31892f`, `01ee768`, `f080a48`, `54022e3`, `6394214`; session note section
+  **The three pieces BUILT 2026-12-22 on `feat/ui-rime`** (shipped the same day, below; client `d31892f`, `01ee768`, `f080a48`, `54022e3`, `6394214`; session note section
   10). A grip at the right end of each chat window's entry sizes the window from its bottom right
   corner. On New Character the class is chosen from a grid of the eighteen emblems, nine by two,
   in place of the drop-down: a click or the arrow keys choose, the chosen one is lit and named,
@@ -6292,6 +6290,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   still have had no second reader. **Calls made in the build, the user's to overrule:** `C` and
   `I` both open the one window; the purse is a column; the grid is nine by two and Enter on it
   creates the character; a bag opens at the window's right first and its left second.
+  **Experience is never a number, BUILT 2026-12-22** (user: "I don't want numbers assigned to the
+  XP bar. Players won't see experience by number, instead they will see "You gained experience." Or
+  "You gained party experience.""; client `3b09f59`; session note section 11): the player frame and
+  the Character window show experience as a bar with no count, percent or tooltip; a kill in a group
+  reads "party", a quest's reward never does (it replaces July's "quest experience" line), a death
+  says "You lost experience.", the optional floating text reads "+XP". The resurrection offer keeps
+  its percent and the Test Panel its grant buttons. `tools/check_experience_unnumbered.gd` holds it
+  (in `check_all.ps1`; seven planted faults each caught). Known, older: the wire does not say why
+  experience came, so a resurrection's refund reads "party" to a player in a group.
+  **ALL OF IT MERGED, PUSHED AND EXPORTED 2026-12-22 midday (user: "Make the change on the UI
+  branch. If we need to merge and push again, that is fine."), pending the playtest.** Client
+  `3b09f59`; on the deploy checkout all 31 checks against server `2c2af02` and all 59 probes. The
+  zip `builds/ProjectDawn-alpha-3b09f59.zip` (122,751,981 bytes, stamped `3b09f59`, a release
+  export, the DLL unchanged) replaces `5b42839`; unpacked, it passes fourteen checks and probes from
+  inside and boots clean. Client only: no redeploy of its own, the minimum client unchanged (0.9.3),
+  so it needs the server at `2c2af02`. Then `ui_rime_checklist.md` (113 rows).
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -6317,8 +6331,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-09-29 audit)*. Belongs to the theming/layout pass; a design call on the layout first.
   **Half done by Rime Iron (2026-12-21): the paperdoll is inside the Character window. Yes again
   2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.**
-  **BUILT 2026-12-22 on `feat/ui-rime`, local, pending the merge, the next zip and the playtest**
-  (client `01ee768`; `ui_rime_checklist.md` section 4, 12 rows; session note
+  **BUILT, MERGED AND EXPORTED 2026-12-22, pending the playtest** (client `01ee768`, in the
+  `3b09f59` zip; `ui_rime_checklist.md` section 4, 12 rows; session note
   `session_2026_12_21_ui_rime.md` section 10.3). The inventory window is gone; what it held is
   the Character window's right-hand column (`scripts/inventory_panel.gd`, `InventoryPanel`):
   the eight base slots, the purse as a column, Stack all and the trash can. `C` and `I` both

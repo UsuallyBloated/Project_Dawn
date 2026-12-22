@@ -709,3 +709,27 @@ purpose: only the two XP rows and the columns beside them moved (the label colum
 
 **Known, older, left alone:** the wire does not say why experience came, so what a resurrection
 gives back, or a GM's grant, reads "party" to a player in a group.
+
+## 12. The three pieces and the experience lines merged, pushed and exported (2026-12-22, midday)
+
+The user: "Make the change on the UI branch. If we need to merge and push again, that is fine."
+
+- **The merge:** the deploy branch fast-forwarded to `feat/ui-rime` (`c6f160e` to `3b09f59`): the
+  class emblem grid, the chat grip, the inventory inside the Character window (section 10) and the
+  experience change (section 11). On the deploy checkout, after an import: all 31 checks against
+  the deploy server (`2c2af02`) and all 59 probes, none failing. Pushed by name.
+- **The export:** `--export-release`, `[BuildStamp] stamped 3b09f59 (2026-12-22T17:26:53)`, no
+  dirty or debug mark, the DLL unchanged (`76602e72`). `builds/ProjectDawn-alpha-3b09f59.zip`
+  (122,751,981 bytes) replaces `5b42839`.
+- **From inside the unpacked zip:** `check_wire_layer`, `check_experience_unnumbered`,
+  `check_window_fit`, `check_window_click_blocking`, `check_zone_scenery`, `probe_launcher`,
+  `probe_keyboard_rules`, `probe_overlays`, `probe_character_window`, `probe_chat_line`,
+  `probe_hotbar_slots`, `probe_town`, `probe_zone_world_loads` and `probe_creature_models` all
+  pass; a plain boot as a new player reaches the login screen with no error line.
+- **Client only:** no server change, nothing on the wire, the minimum client unchanged (0.9.3). It
+  needs the server at `2c2af02`; the host did not answer over SSH again, so which build it runs
+  was not read.
+- **The zone questions:** the eight calls about the zone that wait on the user (the lie of the
+  land, its size, the closed roads, the old stone landmarks, the camps, the launcher's painting,
+  the sky, the weather), each with a pick and its pictures, are in one doc:
+  https://claude.ai/artifact/2SPVZXGNPfpsvDjE4ias52

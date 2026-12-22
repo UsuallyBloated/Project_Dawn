@@ -7,17 +7,11 @@ over the wire, and every window still only shows what the server says. This shee
 set once, looking for anything cut, hanging out of its window, unreadable, or behaving differently
 from before.
 
-**Build:** `builds/ProjectDawn-alpha-5b42839.zip` (merged, pushed and exported 2026-12-22; client
-only: the R720 needs nothing beyond server `2c2af02`, and the `b33c792` zip still logs in and
-shows the old UI). One seat, except
-sections 10 and 11 (two seats) and section 15 (a GM account).
-
-**Three pieces are newer than that zip** (built later on 2026-12-22 on `feat/ui-rime`, not merged
-or exported yet): the class emblem grid on New Character (section 1's two emblem rows), the
-grip on the chat windows (section 2's last row) and the inventory inside the Character window
-(section 4's first five rows). On the `5b42839` zip those rows read differently: the class is a
-drop-down, a chat window has no grip, and I opens an inventory window of its own. Run them on
-the next zip.
+**Build:** `builds/ProjectDawn-alpha-3b09f59.zip` (exported 2026-12-22, midday; client only: the
+R720 needs nothing beyond server `2c2af02`). It replaces the morning's `5b42839`, which lacks the
+class emblem grid, the grip on the chat windows, the inventory inside the Character window and the
+experience lines without numbers. One seat, except sections 10 and 11 (two seats) and section 15
+(a GM account).
 
 Tip: the debug console (backtick) shows script errors a window might throw; a row that "does
 nothing" plus a red line there is the real cause. Pictures of every window as built are in
