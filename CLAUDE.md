@@ -6502,9 +6502,17 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   46 probes green.
 - [ ] **The UI, with Astra** *(owner, 2026-12-21: "I also want to have Astra work on our UI. Keep me in
   the loop.")*. Round one, a style study (three directions as full-screen mock-ups, nine-slice parts, 8
-  item and 4 spell icons), started 2026-12-21 in `astra/ui`; the owner picks a direction before any real
-  pieces are made. Also asked the same day: "the topology of the zone could use some interesting
-  changes"; proposed a relief map and three paintings from Astra first, waiting on the owner's go.
+  item and 4 spell icons) in `astra/ui`; the owner picks a direction before any real pieces are made.
+  **From scratch (owner, 2026-12-21: "it really does look like dog shit. some buttons dont fit in the
+  windows and generaly lacks depth... I dont want to be hamstrung by our old work. make note of that.")**:
+  the old theme inspires and binds nothing; every label must fit with room; real depth.
+- [ ] **The lie of the land: verticality and gigantic objects** *(owner, 2026-12-21: "more verticality
+  and more gigantic objects that would break line of sight in every direction", the level changes to
+  "match the theme of the current zone")*. `tools/draw_relief_map.gd` draws the zone from above with
+  its height grid; Astra is painting three proposals (glacial land: eskers, moraines, erratics, tors;
+  the older people's ruins gone colossal) with eye-level renders and a visibility measure from four
+  spots. The owner picks one; it ships as new ground and solids, a raised minimum client, a zip and a
+  redeploy together.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
