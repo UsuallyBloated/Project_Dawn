@@ -4,7 +4,7 @@ extends SceneTree
 # character: the windows show their empty state. Two shots: the item windows
 # (inventory, bank, character) and the reading windows (quest journal, spell
 # book, options, vendor). Run from a desktop session (it opens a window):
-#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character] [--color <html>]
+#   godot --path . -s tools/shot_windows.gd -- --out <dir> [--all | --login | --target | --bars | --bags | --chat | --bank | --character | --vendor] [--color <html>]
 # Files: <dir>/ui_items.png and <dir>/ui_reading.png; with `--all`, one shot of
 # seven windows together, <dir>/ui_all.png; with `--login`, the login screen
 # alone, <dir>/ui_login.png; with `--target`, the target frame on three kinds
@@ -33,6 +33,7 @@ var _bags := false
 var _chat := false
 var _bank := false
 var _character := false
+var _vendor := false
 
 # A stand-in target for `--target`: the fields and signals the HUD's target
 # frame reads from a remote enemy, an NPC or a remote player.
@@ -91,6 +92,8 @@ func _initialize() -> void:
 			_bank = true
 		elif args[i] == "--character":
 			_character = true
+		elif args[i] == "--vendor":
+			_vendor = true
 	if _out == "":
 		_out = OS.get_user_data_dir()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -179,6 +182,11 @@ func _run() -> void:
 
 	if _character:
 		await _shoot_character(hud)
+		quit(0)
+		return
+
+	if _vendor:
+		await _shoot_vendor(hud)
 		quit(0)
 		return
 
@@ -432,3 +440,37 @@ func _shoot_character(hud: CanvasLayer) -> void:
 		x += more.size.x + 40.0
 	await process_frame
 	await _shoot("ui_character.png")
+
+
+# The merchant's window twice: buying, with a row chosen and three asked for,
+# and selling, with something in the hand at the head of the list:
+# <dir>/ui_vendor.png.
+func _shoot_vendor(hud: CanvasLayer) -> void:
+	var stats: Node = root.get_node("/root/PlayerStats")
+	stats.platinum = 0; stats.gold = 1; stats.silver = 16; stats.copper = 82
+	stats.coins_changed.emit(0, 1, 16, 82)
+	var inv: Node = root.get_node("/root/Inventory")
+	for i in inv.BASE_SLOT_COUNT:
+		inv.base_slots[i] = null
+		inv.bag_contents[i] = null
+	inv.base_slots[0] = {"item": _item("Bread Loaf"), "count": 6}
+	inv.base_slots[1] = {"item": _item("Iron Short Sword"), "count": 1}
+	inv.base_slots[3] = {"item": _item("Minor Healing Potion"), "count": 2}
+	inv.cursor_slot = {"item": _item("Water Flask"), "count": 3}
+	var buy := _window(hud, "vendor_window.gd")
+	buy.call("open_for", "Elara Venn", "General Merchant")
+	await process_frame
+	buy.position = Vector2(60, 200)
+	buy.call("choose_row", 7)
+	buy.get_node("Frame/Body/VBox/Deal/Qty").set("value", 3)
+	var sell: Control = (load("res://scenes/vendor_window.tscn") as PackedScene).instantiate()
+	hud.add_child(sell)
+	await process_frame
+	sell.call("open_for", "Elara Venn", "General Merchant")
+	sell.call("_set_mode", 1)
+	await process_frame
+	sell.position = Vector2(buy.position.x + buy.size.x + 40.0, 200)
+	sell.call("choose_row", 1)
+	sell.call("_do_sell")
+	await process_frame
+	await _shoot("ui_vendor.png")

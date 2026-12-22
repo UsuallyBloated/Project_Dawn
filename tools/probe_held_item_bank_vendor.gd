@@ -94,13 +94,13 @@ func _run() -> void:
 	var first = vendor._sell_items[0]
 	_check(first["location"] == NetProtocol.INV_LOCATION_CURSOR and first["slot_idx"] == 0 and first["count"] == 3,
 		"and head it, from the cursor (%s)" % [first])
-	_check(vendor._list_btns[0].text == "In hand: Bread Loaf (3)", "labelled as in hand (%s)" % vendor._list_btns[0].text)
+	_check(vendor.row_text(0) == "In hand: Bread Loaf (3)", "labelled as in hand (%s)" % vendor.row_text(0))
 	_check(vendor._sell_items[1]["location"] == "base", "the bags follow")
 
-	vendor._on_list_btn_pressed(0)
+	vendor.choose_row(0)
 	vendor._do_sell()
-	_check(vendor._result_lbl.text == "Offered Bread Loaf to the merchant.",
-		"selling the held entry describes the request (%s)" % vendor._result_lbl.text)
+	_check(vendor.shown_result() == "Offered Bread Loaf to the merchant.",
+		"selling the held entry describes the request (%s)" % vendor.shown_result())
 
 	inv.cursor_slot = {"item": conjured, "count": 4}
 	vendor._populate_list()

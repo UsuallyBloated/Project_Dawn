@@ -71,6 +71,12 @@ func set_rows(entries: Array) -> void:
 	else:
 		selected = selected
 
+# Scroll so a row can be seen (one chosen by code, not by a click on it).
+func reveal(index: int) -> void:
+	var r := row(index)
+	if r != null:
+		ensure_control_visible(r)
+
 func row_count() -> int:
 	return _rows.size()
 

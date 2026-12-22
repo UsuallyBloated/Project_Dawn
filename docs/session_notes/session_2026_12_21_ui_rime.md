@@ -78,9 +78,10 @@ Until now no item, spell or skill had ever had an icon.
 | Chat windows | The kit's chat frame, the window's name on a plate, tabs in the kit's plates, a real scroll bar, and the entry always drawn at the foot with the channel beside it (it takes the keyboard on Enter or `/`, and a click). A window saved for the old thin frame is grown once. |
 | Bank | Title rail; the banker's name; two pages. Coins: both purses as coins (a right click on a coin moves that whole stack), one amount per coin with Deposit and Withdraw, and the exchange in one row. Items: where a deposit goes as two tabs, then both vaults as slots with pictures; a banked bag's slot is lit while its window is open. |
 | Character (the character sheet and the paperdoll, now one window) | The name, race, class and level; the ten equipment slots either side of a well that holds the class emblem and HP, mana, stamina and XP bars; three pages: Stats (two striped columns), Skills (a row per skill the class trains, with a bar toward its cap) and Factions (the alignment, then every faction the server has told of, coloured by regard). The Paperdoll window, its scene, script and `P` key are gone. |
+| Merchant | The merchant's name and trade; Buy and Sell as tabs over one list of rows (a picture, a name, the price of one; a row too dear to buy is faint); the chosen row's description; one line to deal on (how many, what it comes to, the button); the purse as coins; the line that says what was asked. The first user of `UIRowList`. |
 
-`tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank` and
-`--character`, which shoot these with sample contents and no server.
+`tools/shot_windows.gd` gained `--target`, `--bars`, `--bags`, `--chat`, `--bank`,
+`--character` and `--vendor`, which shoot these with sample contents and no server.
 
 **Glyphs.** Astra made 71 more marks (`astra/ui/glyphs`): ten empty-slot marks, eighteen class
 emblems, thirty-seven status marks (pet commands, postures, food and water, quest states and the
@@ -105,7 +106,7 @@ layout changed by design); the pictures looked at.
 
 ## 7. Not done yet
 
-Vendor, loot, trade, quest journal, spell book, options, dialogue, group and pet panels, buff bars, cast and breath bars, hunger panel, track and inspect
+Loot, trade, quest journal, spell book, options, dialogue, group and pet panels, buff bars, cast and breath bars, hunger panel, track and inspect
 windows, the disconnect notice, the Test Panel, the console, login and character creation. Buff
 icons still show letters, not the spell pictures. No playtest sheet yet: it comes when the set is
 whole.
