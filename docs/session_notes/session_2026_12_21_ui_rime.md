@@ -475,3 +475,27 @@ window has had a review pass and its fixes; the theme machinery (`rime_theme.gd`
 `ui_theme.gd`, `icons.gd`, `glyphs.gd`) has had one reader and no second. The chat windows have
 no grip yet. Twenty names in `UITheme` are unused and wait on the user's word (the end of
 section 5 lists them).
+
+## 8. Astra, the same night: the closed roads (not in the game)
+
+Kept here because no other note has it. While the UI was rebuilt, Astra worked on piece 47 of
+`docs/design/world_art_list.md` (the three closed roads) in
+`Project_Dawn_Source/astra/closed_roads/`: the east road's rockslide and the north road's fallen
+trees. The gnolls' barricade at the south door is not made, so the row is not ticked.
+
+- **v2 and v3** kept the game's old collision outlines ("no solids moved") and stayed boxy: the
+  outlines were the placeholder boxes, so anything built to them is a box with a skin.
+- **v4** dropped that, on the user's rule of 12-21 (Astra designs from scratch; a concept painting
+  first; the game is fitted to the design): `build_closed_roads.py` rebuilt both masses from the
+  concepts and hands back new outlines, `export/solids_v4.json` (771 solids east, 460 north).
+  Triangles near and far: 12,962 and 1,554 east, 12,672 and 1,624 north. It is the first pass
+  that matches its concept (a ragged star of roots over a fallen trunk; a slope of angular
+  slabs). Pictures: `F:\Projects\terrain_sample_renders\closed_roads\` (the `v4` files and
+  `closed_roads_concept_v3_v4.png`).
+- **Not in the game, and not started:** new outlines mean a new obstacle file on both sides,
+  the server's proofs run again (the doors stand where the zone ends: nobody walks or climbs out
+  over them), a raised minimum client, a zip and a redeploy. Astra's own note: climbing and the
+  joins with the ground are untested in game. It waits on the user's word that v4 is liked.
+- Astra's allowance when the runs stopped: 84% of the week used (it resets Saturday 2026-12-26,
+  15:45 MST), 52% of the five-hour window. A from-scratch model run cost about 3% of the week,
+  so no more were started without the user's word.
