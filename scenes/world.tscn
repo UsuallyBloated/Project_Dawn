@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=4 uid="uid://h1lkpabnydg3"]
+[gd_scene load_steps=23 format=4 uid="uid://h1lkpabnydg3"]
 
 [ext_resource type="Script" uid="uid://td3xlala4836" path="res://scripts/player.gd" id="1_a202f"]
 [ext_resource type="PackedScene" uid="uid://bm4x7kpqr2n5" path="res://scenes/hud.tscn" id="2_hudsc"]
@@ -17,17 +17,13 @@
 [ext_resource type="Script" path="res://scripts/zone/zone_readables.gd" id="17_readables"]
 [ext_resource type="Script" path="res://scripts/zone/zone_water.gd" id="18_water"]
 [ext_resource type="PackedScene" path="res://scenes/zone/valley.tscn" id="19_valley"]
+[ext_resource type="Shader" path="res://assets/materials/sky.gdshader" id="20_sky"]
 
-[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_1"]
-sun_disk_scale = 10.0
-rayleigh_color = Color(0.35, 0.48, 0.62, 1)
-mie_eccentricity = 0.9
-mie_color = Color(0.98, 0.82, 0.52, 1)
-turbidity = 3.5
-ground_color = Color(0.42, 0.34, 0.18, 1)
+[sub_resource type="ShaderMaterial" id="SkyShaderMaterial_1"]
+shader = ExtResource("20_sky")
 
 [sub_resource type="Sky" id="Sky_1"]
-sky_material = SubResource("PhysicalSkyMaterial_1")
+sky_material = SubResource("SkyShaderMaterial_1")
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 2
@@ -44,7 +40,7 @@ fog_light_color = Color(0.88, 0.76, 0.52, 1)
 fog_sun_scatter = 0.5
 fog_density = 0.0004
 fog_aerial_perspective = 0.7
-fog_sky_affect = 0.4
+fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_contrast = 1.08
 adjustment_saturation = 0.95
@@ -114,14 +110,14 @@ script = ExtResource("6_levelup")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -844, 8, 734.6)
 npc_name = "Elara"
 npc_title = "General Merchant"
-vendor_name = "Elara — General Merchant"
+vendor_name = "Elara â€” General Merchant"
 vendor_type = "General Merchant"
 
 [node name="Provisioner" parent="." instance=ExtResource("13_dialog")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -835, 8, 722.2)
 npc_name = "Brom"
 npc_title = "Provisioner"
-vendor_name = "Brom — Provisioner"
+vendor_name = "Brom â€” Provisioner"
 vendor_type = "Provisioner"
 
 [node name="AldricTheGuard" parent="." instance=ExtResource("13_dialog")]
@@ -136,10 +132,10 @@ npc_title = "Soul Binder"
 
 [node name="ThaliaTheBanker" parent="." instance=ExtResource("14_banker")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -849, 2.5, 769)
-banker_name = "Thalia Mourne — Banker"
+banker_name = "Thalia Mourne â€” Banker"
 
 [node name="Blacksmith" parent="." instance=ExtResource("10_vendor")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -892.5, 2.5, 769.5)
-vendor_name = "Hadrik — Blacksmith"
+vendor_name = "Hadrik â€” Blacksmith"
 vendor_type = "Blacksmith"
 
