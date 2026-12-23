@@ -72,6 +72,17 @@ const SERVER_SNAP_THRESHOLD := 1.0  # metres
 # 17.3 /sec ≈ 95% convergence in ~167ms (matches the original 0.25-per-frame
 # feel at 60 fps, but stays stable when frame rate dips).
 const SERVER_LERP_RATE := 17.3
+# Which floor of a house the body is on. The check above is of the ground plan,
+# and the rooms of a house lie one over another: a body that lost its footing
+# on a stair the server kept it on would go on through the room below. Both
+# heights still (LEVEL_STILL) and this far apart (LEVEL_APART) for this many
+# Positions running (LEVEL_WORDS, a quarter of a second), the server's holds.
+const LEVEL_APART := 0.6
+const LEVEL_STILL := 0.05
+const LEVEL_WORDS := 5
+# How fast (metres a second) a body set down on the ground from a step feels for
+# it, until its collider has found the floor.
+const SETTLE_SPEED := 1.0
 
 # Online the server decides how fast you move: its RUN_SPEED (the same 5 m/s
 # as SPEED) times the speed buffs, snare and encumbrance it applies itself
@@ -185,6 +196,19 @@ var _obstacles: ZoneObstacles
 # physics body (invariant L2), so the collider never stands it there: the
 # frame's deck step below does, by the server's rule (`stand_top`).
 var _on_deck := false
+# Whether it was set down on the ground off a step this frame, and its collider
+# has yet to meet it there (`_deck_step`).
+var _settling := false
+# How far over its feet the body is drawn and looked from: its way up a stair
+# made a ramp (scripts/step_ease.gd).
+var _step_lag := 0.0
+var _camera_base_y := STAND_CAMERA_Y
+var _visual_pose_y := 1.0
+# The server's height and the body's at the last Position, and for how many of
+# them running the two have stood still on different floors (`_watch_level`).
+var _level_server := INF
+var _level_own := INF
+var _level_words := 0
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
@@ -228,6 +252,7 @@ func _ready() -> void:
 	# without a custom model). Remote peers do the same from their own race.
 	_race_anim = RaceModel.apply(visual, PlayerStats.race)
 	_visual_base_y = visual.position.y
+	_visual_pose_y = _visual_base_y
 	process_priority = FRAME_STEP_PRIORITY
 	_obstacles = ZoneObstacles.shared()
 	# The camera stops at walls and buildings (zone_camera_blockers.gd): shapes
@@ -293,6 +318,7 @@ func _leave_ground(delta: float) -> void:
 	# that carries the flag, so the two rise together after the wind-up.
 	_jump_pending = true
 	_on_deck = false
+	_settling = false
 	if _race_anim:
 		_race_anim.jumped()
 
@@ -316,11 +342,12 @@ func _enter_state(new_state: PlayerState) -> void:
 		PlayerState.CROUCHING:
 			shape.height = CROUCH_HEIGHT
 			collision_shape.position.y = CROUCH_HEIGHT / 2.0
-			camera_pivot.position.y = CROUCH_CAMERA_Y
+			_camera_base_y = CROUCH_CAMERA_Y
 		_:
 			shape.height = STAND_HEIGHT
 			collision_shape.position.y = STAND_HEIGHT / 2.0
-			camera_pivot.position.y = STAND_CAMERA_Y
+			_camera_base_y = STAND_CAMERA_Y
+	camera_pivot.position.y = _camera_base_y + _step_lag
 	state_changed.emit(state)
 
 # A swimmer sits too, afloat or at any depth (Monsters and Memories allows
@@ -537,9 +564,11 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_swim_vel = Vector3.ZERO
 		move_and_slide()
+		_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
 		return
 	# Flight moves the body every rendered frame, in _process.
 	if is_flying:
+		_draw_lag(0.0)
 		return
 	# Both buttons held → run forward, steered by the right-button mouselook.
 	var mouse_run := is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -579,6 +608,7 @@ func _physics_process(delta: float) -> void:
 			_cancel_jump_windup()
 			velocity = Vector3.ZERO
 			move_and_slide()
+			_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
 			return
 
 	# In swimming-depth water the body is carried, not dropped: no gravity, no
@@ -614,9 +644,11 @@ func _physics_process(delta: float) -> void:
 	# or a deck, so the picture rises when the server's body does. Standing, a
 	# model with a wind-up bends its knees first, and the jump, with the word of
 	# it to the server, leaves as that ends (`_leave_ground`).
-	var grounded := is_on_floor() or _on_deck
+	var grounded := is_on_floor() or _on_deck or _settling
+	var was_on_deck := _on_deck
 	if swimming:
 		_on_deck = false
+		_settling = false
 	elif grounded:
 		if _jump_windup < 0.0 and not chat_focused and Input.is_action_pressed("jump") \
 				and state != PlayerState.SITTING:
@@ -625,6 +657,8 @@ func _physics_process(delta: float) -> void:
 				_leave_ground(delta)
 		elif _on_deck:
 			velocity.y = 0.0
+		elif _settling and not is_on_floor():
+			velocity.y = -SETTLE_SPEED
 		else:
 			velocity.y = maxf(velocity.y, 0.0)
 	else:
@@ -749,6 +783,11 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_deck_step(terrain, feet_before, grounded)
 		_hold_head_under(frame_start, feet_before, grounded)
+	# On steps the picture rides up and down a ramp; anywhere else it is where
+	# the feet are.
+	var stepped := grounded and not swimming and (was_on_deck or _on_deck)
+	_draw_lag(StepEase.after(_step_lag, global_position.y - feet_before if stepped else 0.0,
+		Vector2(velocity.x, velocity.z).length(), delta))
 	# Down again after a jump (the animator ignores this on any other frame).
 	if _race_anim and (is_on_floor() or _on_deck):
 		_race_anim.landed()
@@ -803,11 +842,15 @@ func _physics_process(delta: float) -> void:
 
 # The standable scenery under the body after its frame's step, by the server's
 # rule (terrain.rs `support`, obstacles.rs `stand_top`): on foot it steps onto
-# a top no more than STEP_UP over its feet; in the air it lands on one it comes
-# down onto, never one above its feet. Off a top it is the collider's again (it
-# walks down onto the ground or falls). Going up, its head stops under the
-# underside of anything over it.
+# a top no more than STEP_UP over its feet, and down onto the next floor as far
+# as the server follows one down (`_reach_down`), so it goes down a stair on its
+# treads and does not sail over them; in the air it lands on one it comes down
+# onto, never one above its feet. Off a top it is set down on the ground within
+# that reach, where the collider takes it over, or falls. Going up, its head
+# stops under the underside of anything over it.
 func _deck_step(terrain: TerrainMesh, feet_before: float, grounded: bool) -> void:
+	var was_on_deck := _on_deck or _settling
+	_settling = false
 	if _obstacles == null:
 		_on_deck = false
 		return
@@ -820,13 +863,43 @@ func _deck_step(terrain: TerrainMesh, feet_before: float, grounded: bool) -> voi
 		_on_deck = false
 		return
 	var up := ZoneObstacles.STEP_UP if grounded else 0.0
+	var down := _reach_down() if grounded and was_on_deck else 0.02
 	var top := _obstacles.stand_top(at, feet_before + up)
-	if not is_nan(top) and top > _ground_of(terrain, at.x, at.y) and global_position.y <= top + 0.02:
-		global_position.y = top
+	var ground := _ground_of(terrain, at.x, at.y)
+	_on_deck = false
+	if not is_nan(top) and top > ground:
+		if global_position.y <= top + down:
+			global_position.y = top
+			velocity.y = 0.0
+			_on_deck = true
+	elif grounded and was_on_deck and not is_on_floor() and global_position.y <= ground + down \
+			and _is_floor(terrain, at.x, at.y):
+		global_position.y = ground
 		velocity.y = 0.0
-		_on_deck = true
-	else:
-		_on_deck = false
+		_settling = true
+
+# How far down a body on foot follows its floor instead of falling: the server's
+# `fall::max_drop` for the step it takes in a tick.
+func _reach_down() -> float:
+	return FLOOR_SNAP_LENGTH + tan(deg_to_rad(FLOOR_MAX_ANGLE_DEG)) \
+			* Vector2(velocity.x, velocity.z).length() * MOVE_SEND_INTERVAL
+
+# Whether the ground there is a floor and not a face (the server's `is_floor`).
+func _is_floor(terrain: TerrainMesh, x: float, z: float) -> bool:
+	if terrain == null:
+		return true
+	return terrain.slope_at(x - terrain.global_position.x, z - terrain.global_position.z) \
+			<= tan(deg_to_rad(FLOOR_MAX_ANGLE_DEG))
+
+# Draws the body, and hangs the camera, `lag` over its feet.
+func _draw_lag(lag: float) -> void:
+	if lag == _step_lag:
+		return
+	_step_lag = lag
+	visual.position.y = _visual_pose_y + lag
+	camera_pivot.position.y = _camera_base_y + lag
+	if _race_anim:
+		_race_anim.set_lift(lag)
 
 # A step up a slope or onto a top under a deck is not taken where it would put
 # the head into the deck's underside: the body stays where its frame began.
@@ -894,6 +967,8 @@ func _draw_own_pose() -> void:
 		return
 	_own_pose_drawn = now_pose
 	PoseCapsule.apply(visual, now_pose, _visual_base_y)
+	_visual_pose_y = visual.position.y
+	visual.position.y += _step_lag
 
 # Whether this body may take to the air: a GM account (display gating; the
 # server's gate is the rule), alive, in the world and past the first Position.
@@ -1208,6 +1283,25 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 		_server_pos_target = global_position
 	else:
 		_server_pos_target = Vector3(pos.x, global_position.y, pos.z)
+		_watch_level(pos)
+
+# Puts the body on the floor the server has it on when the two have stood on
+# different ones for a while (LEVEL_WORDS). A jump, a fall and a slope move both
+# heights and are left alone; a swimmer's depth is blended every frame.
+func _watch_level(pos: Vector3) -> void:
+	var own := global_position.y
+	var still := absf(pos.y - _level_server) < LEVEL_STILL and absf(own - _level_own) < LEVEL_STILL
+	_level_server = pos.y
+	_level_own = own
+	if is_swimming or not still or absf(pos.y - own) < LEVEL_APART:
+		_level_words = 0
+		return
+	_level_words += 1
+	if _level_words >= LEVEL_WORDS:
+		_level_words = 0
+		global_position.y = _height_from_server(pos, pos.y)
+		velocity.y = 0.0
+		_server_pos_target.y = global_position.y
 
 # The height to put the body at when the server's position replaces it whole
 # (the first one, a snap): on foot the height is otherwise this body's own (its

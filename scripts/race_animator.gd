@@ -913,6 +913,13 @@ func draws_pose(pose: String) -> bool:
 	return false
 
 
+## How far over the body's soles the model is drawn (player.gd, on a stair): the
+## feet reach for the treads by as much (RaceFootIK).
+func set_lift(lift: float) -> void:
+	if _feet != null:
+		_feet.lift = lift
+
+
 ## The body crouches, or stands up out of a crouch. A model with a crouched stand
 ## plays it, and its crouched gait, until told otherwise; one without plays as it
 ## stands. A one-shot in play (a landing, getting up) runs on and hands over to the
