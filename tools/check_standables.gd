@@ -164,8 +164,14 @@ func _lowest(pts: PackedVector3Array) -> float:
 	return y
 
 
-# Points `step` apart across the inside of an outline, and its corners.
-func _inside_by(hull: PackedVector2Array, box: Rect2, step: float) -> PackedVector2Array:
+# Points `step` apart across the inside of an outline, and its corners, all a
+# centimetre in from its edge: two solids that only touch are not one over the
+# other.
+func _inside_by(whole: PackedVector2Array, box: Rect2, step: float) -> PackedVector2Array:
+	var smaller := Geometry2D.offset_polygon(whole, -0.01)
+	if smaller.is_empty():
+		return PackedVector2Array([_middle(whole)])
+	var hull := smaller[0]
 	var out := hull.duplicate()
 	var x := box.position.x
 	while x <= box.end.x:

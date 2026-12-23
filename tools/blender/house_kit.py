@@ -116,7 +116,7 @@ def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", 
                     wins.append(Window(side, mid_back, 0.85, 0.92, 2.15))
         if z0 + 0.8 > back_from:
             if f == 0 and back_door:
-                wins.append(Window("back", w - clear_u, DOOR_W, 0.0, 2.36, "door", style="door_plain", hand=-1 if clear_u > w / 2 else 1))
+                wins.append(Window("back", clear_u, DOOR_W, 0.0, 2.36, "door", style="door_plain", hand=-1 if clear_u < w / 2 else 1))
             else:
                 wins.append(Window("back", w * 0.5, 1.0, 0.92, 2.15))
         with b.flags(camera=True):

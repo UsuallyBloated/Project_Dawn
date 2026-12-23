@@ -193,50 +193,40 @@ def build_ground_works():
     h.paving(p, Matrix.Identity(4), IN_W, IN_E, BANK2 + 10.0, IN_N, UPPER_Z)
 
 
-def wall_run(b, x0, y0, x1, y1, z, out, height=8.0, hoarding=None):
-    """A stretch of curtain wall from (x0, y0) to (x1, y1) on level z, its
-    field side `out`."""
-    length = math.hypot(x1 - x0, y1 - y0)
-    if length < 0.5:
-        return
-    along = ((x1 - x0) / length, (y1 - y0) / length, 0)
-    wall_kit.curtain_wall(b, frame((x0, y0, z), along, out), length, height, WALL_T, "ashlar_old", hoarding=hoarding)
-
-
 def build_walls():
+    """The town wall: every tower and gate is climbed inside, and one walks
+    from each to the next along the top."""
     b = part("walls")
-    tower_r = 3.6
-    # The west and east walls: towers at the sea end, on both banks (standing
-    # on the lower level, so they hide the step in the wall) and at the
-    # corners; [y, the level it stands on, the level its top is measured from,
-    # a roof].
-    towers = [(FRONT, QUAY_Z, QUAY_Z, True), (BANK1 + 5.0, QUAY_Z, MARKET_Z, False),
-              (BANK2 + 5.0, MARKET_Z, UPPER_Z, False), (NORTH_Y, UPPER_Z, UPPER_Z, True)]
-    for x, out in ((WEST_X, (-1, 0, 0)), (EAST_X, (1, 0, 0))):
-        gate_lo = -782.0
-        tx = x + (1.6 if out[0] < 0 else -1.6)
-        wall_run(b, x, FRONT + tower_r, x, gate_lo - 4.2, QUAY_Z, out)
-        wall_run(b, x, gate_lo + 4.2, x, BANK1 + 5.0 - tower_r, QUAY_Z, out, hoarding=(2, 8))
-        wall_run(b, x, BANK1 + 5.0 + tower_r, x, BANK2 + 5.0 - tower_r, MARKET_Z, out,
-                 hoarding=(10, 26) if out[0] > 0 else None)
-        if out[0] > 0:
-            charter = -676.0
-            wall_run(b, x, BANK2 + 5.0 + tower_r, x, charter - 4.2, UPPER_Z, out)
-            wall_run(b, x, charter + 4.2, x, NORTH_Y - tower_r, UPPER_Z, out)
-            wall_kit.gatehouse(b, at(x - 1.8, charter, UPPER_Z, 90))
-            wall_kit.gatehouse(b, at(x - 1.8, gate_lo, QUAY_Z, 90), opening=3.6, clear=3.8, height=8.5)
+    middle = wall_kit.MIDDLE
+    small, charter, postern = 3.6, 4.2, 3.0         # the gates' ways
+    # The west and east walls: a tower at the sea end, one on each bank (in
+    # its slope, so they hide the step in the wall), one at the corner.
+    y1, y2, corner = BANK1 + 5.0, BANK2 + 5.0, NORTH_Y - middle
+    for side, face in ((-1, WEST_X), (1, EAST_X)):
+        x, out = face - side * middle, (side, 0, 0)
+        for kind, y, base in (("sea", FRONT, QUAY_Z), ("bank1", y1, QUAY_Z), ("bank2", y2, MARKET_Z), ("corner", corner, UPPER_Z)):
+            wall_kit.town_tower(b, at(x, y, base), "tower_%s_%s" % (kind, "west" if side < 0 else "east"), kind, side, seed=side)
+        gate = GATES["the Shore Gate" if side < 0 else "the Water Gate"][1]
+        wall_kit.wall_between(b, (x, FRONT, "tower"), (x, gate, small), QUAY_Z, out)
+        wall_kit.wall_between(b, (x, gate, small), (x, y1, "tower"), QUAY_Z, out, hoarding=(4.0, 11.0))
+        wall_kit.wall_between(b, (x, y1, "tower"), (x, y2, "tower"), MARKET_Z, out, hoarding=(12.0, 26.0) if side > 0 else None)
+        if side > 0:
+            gate = GATES["the Charter Gate"][1]
+            wall_kit.wall_between(b, (x, y2, "tower"), (x, gate, charter), UPPER_Z, out)
+            wall_kit.wall_between(b, (x, gate, charter), (x, corner, "tower"), UPPER_Z, out)
         else:
-            wall_run(b, x, BANK2 + 5.0 + tower_r, x, NORTH_Y - tower_r, UPPER_Z, out)
-            wall_kit.gatehouse(b, at(x + 1.8, gate_lo, QUAY_Z, -90), opening=3.6, clear=3.8, height=8.5)
-        for (ty, base, top, roof) in towers:
-            wall_kit.round_tower(b, at(tx, ty, base), tower_r, (top - base) + 11.0, roof_h=6.5 if roof else 0.0)
-    # The north wall, with the postern to the Keep Stair and a tower behind the chapel.
-    post = -884.0
-    wall_run(b, WEST_X + tower_r, NORTH_Y, post - 2.6, NORTH_Y, UPPER_Z, (0, 1, 0))
-    wall_run(b, post + 2.6, NORTH_Y, AXIS_X - tower_r, NORTH_Y, UPPER_Z, (0, 1, 0))
-    wall_run(b, AXIS_X + tower_r, NORTH_Y, EAST_X - tower_r, NORTH_Y, UPPER_Z, (0, 1, 0), hoarding=(20, 50))
-    wall_kit.round_tower(b, at(AXIS_X, NORTH_Y - 1.6, UPPER_Z), tower_r, 12.0)
-    wall_kit.gatehouse(b, at(post, NORTH_Y - 1.8, UPPER_Z, 180), opening=3.0, clear=3.2, depth=6.0, height=8.0)
+            wall_kit.wall_between(b, (x, y2, "tower"), (x, corner, "tower"), UPPER_Z, out)
+    # The north wall, with the postern to the Keep and a tower behind the chapel.
+    post = GATES["the Keep postern"][0]
+    wall_kit.town_tower(b, at(AXIS_X, corner, UPPER_Z), "tower_axis", "axis", -1)
+    ends = [(WEST_X + middle, "tower"), (post, postern), (AXIS_X, "tower"), (EAST_X - middle, "tower")]
+    for (xa, a), (xc, c) in zip(ends, ends[1:]):
+        wall_kit.wall_between(b, (xa, corner, a), (xc, corner, c), UPPER_Z, (0, 1, 0), hoarding=(24.0, 48.0) if xa == AXIS_X else None)
+    # The gates: their frames look out of the town.
+    for name, yaw, way in (("the Shore Gate", -90, small), ("the Water Gate", 90, small), ("the Charter Gate", 90, charter), ("the Keep postern", 180, postern)):
+        x, y, z = GATES[name]
+        wall_kit.gatehouse(b, at(x, y, z, yaw), name.replace("the ", "").replace(" ", "_").lower(), way, {small: 3.8, charter: 4.6, postern: 3.2}[way],
+                           chamber=way == charter, upper="plaster_rose" if way == postern else "plaster_ochre", seed=len(name))
 
 
 def keeps(who, inside, facing=SOUTH):
@@ -325,7 +315,7 @@ def build_harbour():
     # The mole from the sea tower out round the basin, the light on its head.
     h.mole(b, [(-907.5, -806.0), (-911.0, -846.0), (-899.0, -872.0), (-872.0, -886.0), (-847.0, -889.5)], 6.0,
            2.4, -4.5)
-    wall_kit.light_tower(b, at(-850.0, -889.5, 2.4))
+    wall_kit.light_tower(b, at(-850.0, -889.5, 2.4), "light_tower")
 
 
 def build_market():
@@ -389,8 +379,9 @@ def build_upper():
 
 def build_keep():
     b = part("keep")
-    top = g(*KEEP_AT)
-    wall_kit.keep(b, at(KEEP_AT[0], KEEP_AT[1], top), 14.0, 19.0)
+    x0, y0 = KEEP_AT
+    top = g(x0, y0)
+    wall_kit.keep(b, at(x0, y0, top), "keep", ground=lambda x, y: g(x0 + x, y0 + y) - top)
 
 
 def build_stilts():

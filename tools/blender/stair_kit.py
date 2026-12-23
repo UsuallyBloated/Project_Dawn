@@ -585,11 +585,11 @@ def newel_spiral(b, m, course, look, radius=1.2, start=0.0, way=1, stone=False, 
 
 def full_turn(heights, rest=56.0):
     """A course that is back over itself at every floor: the ground's open
-    side, then a full turn to each height. The ground's rest is only an
-    angle (there is a floor there)."""
+    side, then a full turn to each height, or two to a high one. The ground's
+    rest is only an angle (there is a floor there)."""
     course = [("rest", 0.0, rest)]
     for h in heights:
-        course += [("up", h, 360.0 - rest), ("rest", None, rest)]
+        course += [("up", h, 360.0 * max(1, round(h / 2.9)) - rest), ("rest", None, rest)]
     return course
 
 

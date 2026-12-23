@@ -733,7 +733,7 @@ def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat):
         elif top < z1 - 1e-3:
             b.box(m, a, c, -thick, 0, top, z1, mat)
         x = c
-        _dress_opening(b, m, o, z0, thick, fm, trim)
+        dress_opening(b, m, o, z0, thick, fm, trim)
     if x < length - 1e-3:
         b.box(m, x, length, -thick, 0, z0, z1, mat)
     if plinth:
@@ -751,7 +751,7 @@ def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat):
                 x = o.at + o.width / 2 + 0.13
 
 
-def _dress_opening(b, m, o, z0, thick, fm, trim):
+def dress_opening(b, m, o, z0, thick, fm, trim):
     real = b.solid  # a dormer's front is trim: there is no room behind it
     with b.deco():
         _dress_opening_pieces(b, m, o, z0, fm, trim, real, recess(thick))
@@ -1017,7 +1017,7 @@ def gable_wall(b, m, width, eave, pitch, mat, thick, openings=(), trim="timber",
             if o.sill > 1e-3:
                 b.box(m, o.lo, o.hi, -thick, 0.0, eave, eave + o.sill, mat)
             _under_slope(b, m, o.lo, o.hi, eave + o.head, top, width, thick, mat)
-            _dress_opening(b, m, o, eave, thick, frame_mat or trim, trim)
+            dress_opening(b, m, o, eave, thick, frame_mat or trim, trim)
             x = o.hi
 
 

@@ -31,6 +31,7 @@ import render_harbour_samples as rs  # noqa: E402
 import stair_kit as st  # noqa: E402
 import town_kit as k  # noqa: E402
 import walk_check  # noqa: E402
+import wall_kit  # noqa: E402
 import zfight  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -220,9 +221,67 @@ HOUSES = {
     "cottage": lambda b: hk.fisher_cottage(b, k.at(0, 0, 0), "cottage", 6.0, 4.8, 2.4, 0.0, -2.0, seed=3),
 }
 # Where the walk to it begins, for one that does not stand on the street.
-START = {"cottage": (0.6, -1.2, 2.4)}
+START = {"cottage": (0.6, -1.2, 2.4), "hoarding": (0.6, 1.15, 8.0), "tower_corner": (6.0, -6.0, 0.0), "tower_bank1": (6.0, 6.0, 5.5), "tower_bank2": (6.0, 6.0, 7.0), "tower_bank2_east": (-6.0, 6.0, 7.0)}
 for _name in ("counting_house", "smithy", "inn", "chapel", "watch_house", "fish_hall", "sawmill", "yard_shed"):
     HOUSES[_name] = lambda b, _n=_name: getattr(hall_kit, _n)(b, Matrix.Identity(4), _n)
+
+
+def _wall_tower(kind, side=-1):
+    """One of the town wall's towers (wall_kit.TOWERS) with a stretch of the
+    wall on each side of it, and the bank it stands in."""
+    def build(b):
+        m = Matrix.Identity(4)
+        wall_kit.town_tower(b, m, "tower_" + kind, kind, side, seed=3)
+        for way, level, foot in wall_kit.walls_of(kind, side):
+            a = math.radians(way)
+            along, right = Vector((math.cos(a), math.sin(a), 0)), Vector((math.sin(a), -math.cos(a), 0))
+            out = right if (right.x * side if abs(right.x) > 0.5 else right.y) > 0 else -right
+            at = along * wall_kit.TOWER_END + out * wall_kit.MIDDLE
+            wall_kit.curtain(b, m @ k.frame((at.x, at.y, foot), along, out), 7.0, level - foot, (wall_kit.TOWER_STOP, 0.0))
+        bank = wall_kit.TOWERS[kind].bank
+        if bank:
+            b.box(m, 1.05 if side < 0 else -8, 8 if side < 0 else -1.05, -5.0, 10.0, -1.5, bank, "rubble")
+    return build
+
+
+def _gate(**more):
+    def build(b):
+        m = Matrix.Identity(4)
+        inside = wall_kit.gatehouse(b, m, "gate", seed=5, **more)
+        half = more.get("opening", 3.6) / 2
+        for s in (-1, 1):
+            wall_kit.curtain(b, m @ k.frame((s * (half + wall_kit.GATE_END), 0, 0), (s, 0, 0), (0, -1, 0)), 6.0, wall_kit.WALK, (wall_kit.GATE_STOP, 0.0))
+        return inside
+    return build
+
+
+def _gallery(b):
+    """A length of wall with its hoarding."""
+    m = Matrix.Identity(4)
+    wall_kit.curtain(b, m @ k.frame((0, 0, 0), (1, 0, 0), (0, -1, 0)), 16.0, wall_kit.WALK, (0.0, 0.0), (4.0, 12.0))
+    i = ik.Inside(b, m, "hoarding")
+    for what, x, y in (("near end", 1.0, 1.15), ("far end", 15.0, 1.15), ("gallery", 8.0, -0.6), ("gallery's end", 4.6, -0.75), ("under its roof", 8.0, 1.15)):
+        i.spot(what, x, y, wall_kit.WALK)
+
+
+HOUSES["hoarding"] = _gallery
+for _name in wall_kit.TOWERS:
+    HOUSES["tower_" + _name] = _wall_tower(_name)
+HOUSES["tower_bank2_east"] = _wall_tower("bank2", 1)
+HOUSES["gate_charter"] = _gate(opening=4.2, clear=4.6, chamber=True)
+HOUSES["gate_small"] = _gate()
+HOUSES["postern"] = _gate(opening=3.0, clear=3.2)
+# Two looks at each of the wall's pieces from out of doors: [the camera, what it
+# looks at].
+LOOKS = {"gate": (((13.0, -17.0, 5.0), (0.0, 0.0, 5.6)), ((-9.5, 19.0, 11.5), (0.0, 3.0, 6.0))),
+         "postern": (((12.0, -15.0, 4.0), (0.0, 0.0, 5.6)), ((-9.0, 18.0, 11.5), (0.0, 3.0, 6.0))),
+         "hoarding": (((16.0, -16.0, 5.0), (8.0, 0.0, 7.0)), ((2.0, 12.0, 14.0), (8.0, 0.0, 8.5))),
+         "tower_bank": (((-24.0, -20.0, 5.0), (0.0, 1.0, 10.5)), ((17.0, -13.0, 20.0), (0.0, 0.5, 13.0))),
+         "tower": (((-21.0, -15.0, 5.0), (0.0, 0.0, 8.5)), ((15.0, -15.0, 15.0), (0.0, 0.0, 7.5))),
+         "light": (((-15.0, -17.0, 5.0), (0.0, 0.0, 7.8)), ((9.0, -11.0, 14.0), (0.0, 0.0, 9.0))),
+         "keep": (((20.0, -34.0, 5.0), (0.0, 0.0, 11.0)), ((-20.0, -24.0, 32.0), (0.0, 0.0, 15.0)))}
+HOUSES["light_tower"] = lambda b: wall_kit.light_tower(b, Matrix.Identity(4), "light_tower")
+HOUSES["keep"] = lambda b: wall_kit.keep(b, Matrix.Identity(4), "keep")
 
 
 def whole(b):
@@ -308,8 +367,8 @@ def shoot_house(name, b, out):
     levels = sorted({round(r.z, 3) for i in b.insides for r in i.rooms})
     lamps = [l for i in b.insides for l in i.lamps]
     rooms = [r for i in b.insides for r in i.rooms]
-    x0, x1 = min(r.x0 for r in rooms), max(r.x1 for r in rooms)
-    y0, y1 = min(r.y0 for r in rooms), max(r.y1 for r in rooms)
+    x0, x1 = min([r.x0 for r in rooms] or [0]), max([r.x1 for r in rooms] or [1])
+    y0, y1 = min([r.y0 for r in rooms] or [0]), max([r.y1 for r in rooms] or [1])
 
     def clear():
         for o in list(bpy.data.objects):
@@ -343,12 +402,17 @@ def shoot_house(name, b, out):
         rs.shoot(cam, os.path.join(out, "%s_%d.png" % (name, n)))
     clear()
     show()
+    looks = next((LOOKS[key] for key in sorted(LOOKS, reverse=True) if name.startswith(key)), (((mid.x + 5.2, -10.5, 4.6), (mid.x, 1.0, 5.2)),))
+    far = 1.0 if len(looks) == 1 else 5.0
     ground = k.Builder("ground", 1)
-    ground.box(Matrix.Identity(4), -12, 18, -14, 20, -0.5, 0.0, "dressed")
+    ground.box(Matrix.Identity(4), -12 * far, 18 * far, -14 * far, 20 * far, -0.5, 0.0, "dressed")
     ground.object()
     light(-1, 30, 1.2)
-    cam = rs.camera(name, (mid.x + 5.2, -10.5, 4.6), Vector((mid.x, 1.0, 5.2)), 30)
-    rs.shoot(cam, os.path.join(out, "%s_front.png" % name))
+    if far > 1.0:
+        rs.sun()
+    for i, (eye, to) in enumerate(looks):
+        cam = rs.camera(name, eye, Vector(to), 30)
+        rs.shoot(cam, os.path.join(out, "%s_front%s.png" % (name, "" if i == 0 else i)))
     if FROM_INSIDE:
         # A look, not a portrait: only the lamps about the room are lit, which
         # is most of the time a picture takes.
@@ -359,8 +423,8 @@ def shoot_house(name, b, out):
             if r.kind == "alcove" or (ROOMS and r.kind not in ROOMS):
                 continue
             light(r.z, r.z + 3.4, 1.2, Vector((*r.mid, r.z + 1.5)))
-            best = None
-            for cx in (r.x0 + 0.45, r.x1 - 0.45, r.mid[0]):
+            best = (0.0, r.eye.x, r.eye.y) if hasattr(r, "eye") else None
+            for cx in () if best else (r.x0 + 0.45, r.x1 - 0.45, r.mid[0]):
                 for cy in (r.y0 + 0.45, r.y1 - 0.45, r.mid[1]):
                     if (cx, cy) == tuple(r.mid) or r.over(cx, cy) < 2.1:
                         continue
