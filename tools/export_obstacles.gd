@@ -62,8 +62,8 @@ func _run() -> void:
 		f.store_buffer(bytes)
 		f.close()
 		print("Wrote %s" % path)
-	print("%d prisms (%d stand in a body's way, %d block sight), %d bytes, hash %s, baked in %d ms" % [
-		baked["count"], baked["walk"], baked["sight"], bytes.size(), loaded.hash_hex(), Time.get_ticks_msec() - started])
+	print("%d prisms (%d stand in a body's way, %d block sight, %d doors), %d bytes, hash %s, baked in %d ms" % [
+		baked["count"], baked["walk"], baked["sight"], baked["doors"], bytes.size(), loaded.hash_hex(), Time.get_ticks_msec() - started])
 	var sources: Dictionary = baked["sources"]
 	var names := sources.keys()
 	names.sort()

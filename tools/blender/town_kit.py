@@ -280,11 +280,13 @@ class Builder:
 
     # --- Low level ------------------------------------------------------------
 
-    def hull(self, points, mat, grain=None, roof=None, jitter=0.0, shift=None):
+    def hull(self, points, mat, grain=None, roof=None, jitter=0.0, shift=None, hide=()):
         """A convex solid round `points` (world space). `mat` is a texture
         name, or a function of the face's normal giving one. `grain` is a
         world direction the texture's length follows. `roof` gives sloping
-        faces that material and the rest `mat`."""
+        faces that material and the rest `mat`. A face that looks one of the
+        ways `hide` is left out: nobody sees the back of a board on a wall,
+        and a town of rooms has a hundred thousand of them."""
         pts = [Vector(p) for p in points]
         if jitter:
             pts = [p + Vector((self.rng.uniform(-jitter, jitter), self.rng.uniform(-jitter, jitter),
@@ -317,6 +319,8 @@ class Builder:
             name = mat(n) if callable(mat) else mat
             if roof is not None and n.z > 0.25:
                 name = roof
+            if any(n.dot(way) > 0.99 for way in hide):
+                continue
             faces.append(([v.co.copy() for v in f.verts], n.normalized(), name))
             if not self.drawn:
                 continue
@@ -326,7 +330,7 @@ class Builder:
             self._project(newf, name, grain, sx, sy)
             self.triangles += len(f.verts) - 2
         if self.checked:
-            self.pieces.append((faces, len(faces) >= 4, _maker(), self.loose_id))
+            self.pieces.append((faces, len(faces) >= 4 and not hide, _maker(), self.loose_id))
         elif self.opaque and self.solid and not self.door_leaf and len(faces) >= 4:
             self.covers.append(faces)
         tmp.free()
@@ -504,17 +508,24 @@ class Builder:
 
     # --- Solids in a local frame -----------------------------------------------------
 
-    def box(self, m, x0, x1, y0, y1, z0, z1, mat, **kw):
+    def box(self, m, x0, x1, y0, y1, z0, z1, mat, hide="", **kw):
+        """A box. `hide` names the sides nobody sees ("y1 z0": the one at y1
+        and the one at z0), which are not drawn."""
         pts = [m @ Vector((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
-        self.hull(pts, mat, **kw)
+        ways = []
+        for side in hide.split():
+            way = Vector([(1.0 if side[1] == "1" else -1.0) if axis == side[0] else 0.0 for axis in "xyz"])
+            ways.append((m.to_3x3() @ way).normalized())
+        self.hull(pts, mat, hide=ways, **kw)
 
     def cbox(self, m, cx, cy, cz, sx, sy, sz, mat, **kw):
         """A box by its middle (x, y) and its foot (z)."""
         self.box(m, cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, cz, cz + sz, mat, **kw)
 
-    def beam(self, m, a, b, w, d, mat="timber"):
+    def beam(self, m, a, b, w, d, mat="timber", ends=True):
         """A beam between two local points, `w` wide and `d` deep, its sides
-        square to the local y (out) axis."""
+        square to the local y (out) axis; without `ends` where both are sunk
+        in something."""
         a, b = Vector(a), Vector(b)
         along = (b - a).normalized()
         out = Vector((0, 1, 0))
@@ -529,7 +540,7 @@ class Builder:
                 for t in (-d / 2, d / 2):
                     pts.append(m @ (p + side * s + up * t))
         g = (m.to_3x3() @ along)
-        self.hull(pts, mat, grain=g)
+        self.hull(pts, mat, grain=g, hide=() if ends else (g.normalized(), -g.normalized()))
 
     def prism(self, m, poly_xz, y0, y1, mat, **kw):
         """A convex shape drawn in the local x-z plane, through y0..y1."""
@@ -864,18 +875,18 @@ def _half_timber(b, m, length, z0, z1, openings, mat, braces, studs):
                 b.beam(m, (x_a, out / 2, z0 + w), (x_b, out / 2, mid), w * 0.9, out - back - 0.01, mat)
 
 
-def jetty_beam(b, m, length, z, depth_out, mat="timber"):
+def jetty_beam(b, m, length, z, depth_out, mat="timber", past=0.3):
     """The bressumer a jettied floor stands on, with joist ends under it and
     a carved bracket at each end (a side frame). Trim."""
     with b.deco():
-        _jetty_beam(b, m, length, z, depth_out, mat)
+        _jetty_beam(b, m, length, z, depth_out, mat, past)
 
 
-def _jetty_beam(b, m, length, z, depth_out, mat):
+def _jetty_beam(b, m, length, z, depth_out, mat, past):
     # Its top stops 2.4 cm under the wall above: at z it would share the
     # plane of the top of the wall below, higher that of the floor, and a
     # centimetre down that of the frame's head plate.
-    b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.075, z - 0.28, z - 0.024, mat)
+    b.box(m, -past, length + past, -0.15, depth_out + 0.075, z - 0.28, z - 0.024, mat)
     n = max(2, int(length / 0.55))
     for i in range(n + 1):
         x = length * i / n
@@ -883,7 +894,7 @@ def _jetty_beam(b, m, length, z, depth_out, mat):
         # (its studs stand 5 cm proud): a joist's side would otherwise now
         # and then lie in a stud's.
         b.box(m, x - 0.08, x + 0.08, 0.06, depth_out, z - 0.46, z - 0.28, mat)
-    for x in (0.12, length - 0.12):
+    for x in (0.137, length - 0.137):
         b.beam(m, (x, 0.02, z - 1.25), (x, depth_out - 0.05, z - 0.3), 0.18, 0.18, mat)
 
 

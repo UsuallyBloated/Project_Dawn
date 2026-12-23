@@ -288,15 +288,7 @@ def check_house(name, b):
     for faces, convex, maker, _ in b.pieces:
         checker.add("outside " + maker, faces, convex, None)
     for i in b.insides:
-        for faces in i.b.covers:
-            checker.cover("inside", faces)
-        for faces, convex, maker, _ in i.b.pieces:
-            checker.add("inside " + maker, faces, convex, None)
-        for key, m in i.pieces:
-            if key in ik.MODELS:
-                turn = m.to_3x3()
-                for faces, convex, maker, _ in ik.MODELS[key].pieces:
-                    checker.add(key + " " + maker, [([m @ c for c in cs], (turn @ n).normalized(), mat) for cs, n, mat in faces], convex, None)
+        checker.add_inside(i, ik.MODELS)
     hits = checker.run()
     if hits:
         print("  %s: %d flush faces" % (name, len(hits)))

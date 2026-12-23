@@ -197,6 +197,20 @@ class Checker:
         for c in _cells(piece.lo, piece.hi):
             self._piece_grid.setdefault(c, []).append(piece)
 
+    def add_inside(self, inside, models=None):
+        """A building's rooms (interior_kit.py `Inside`): their linings, and
+        with `models` (its MODELS) the furniture and stairs that stand in
+        them."""
+        for faces in inside.b.covers:
+            self.cover("inside", faces)
+        for faces, convex, maker, _ in inside.b.pieces:
+            self.add("inside " + maker, faces, convex, None)
+        for key, m in inside.pieces if models else ():
+            if key in models:
+                turn = m.to_3x3()
+                for faces, convex, maker, _ in models[key].pieces:
+                    self.add(key + " " + maker, [([m @ c for c in cs], (turn @ n).normalized(), mat) for cs, n, mat in faces], convex, None)
+
     def covered(self, p):
         if self.ground is not None and p.z < self.ground(p.x, p.y) - 0.005:
             return True

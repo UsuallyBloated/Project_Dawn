@@ -119,6 +119,8 @@ def _counter(r, name):
         rect = (x - w / 2, y, x + w / 2, y + d)
         if r.free(rect, 1.1) and r.joined(rect, 1.1):
             s = r.stand(name, x, y + d, 0.0, "back", rect)
+            r.inside.keeper = (x, y + d + 0.5)
+            _keep_free(r, *r.inside.keeper)
             return s
     return None
 
@@ -206,7 +208,7 @@ def study(r):
 
 def weaver(r):
     r.wall("loom", window=0.3, corner=0.2)
-    r.middle("spinning_wheel")
+    r.middle("spinning")
     r.wall("shelves_cloth", corner=0.7)
     r.wall("stool", near=r.mid)
     r.wall("chest", window=0.5)
@@ -237,7 +239,7 @@ def garret(r):
         if r.some(0.6):
             r.wall(n, corner=0.8, loose=16)
     if r.some(0.5):
-        r.middle("spinning_wheel")
+        r.middle("spinning")
     r.wall("stool", window=0.6)
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=4 uid="uid://h1lkpabnydg3"]
+[gd_scene load_steps=25 format=4 uid="uid://h1lkpabnydg3"]
 
 [ext_resource type="Script" uid="uid://td3xlala4836" path="res://scripts/player.gd" id="1_a202f"]
 [ext_resource type="PackedScene" uid="uid://bm4x7kpqr2n5" path="res://scenes/hud.tscn" id="2_hudsc"]
@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zone/valley.tscn" id="19_valley"]
 [ext_resource type="Shader" path="res://assets/materials/sky.gdshader" id="20_sky"]
 [ext_resource type="Script" path="res://scripts/zone/zone_doors.gd" id="21_doors"]
+[ext_resource type="Script" path="res://scripts/zone/zone_insides.gd" id="22_insides"]
 
 [sub_resource type="ShaderMaterial" id="SkyShaderMaterial_1"]
 shader = ExtResource("20_sky")
@@ -97,6 +98,9 @@ script = ExtResource("17_readables")
 [node name="Doors" type="Node3D" parent="."]
 script = ExtResource("21_doors")
 
+[node name="Insides" type="Node3D" parent="."]
+script = ExtResource("22_insides")
+
 [node name="Water" type="Node3D" parent="."]
 script = ExtResource("18_water")
 
@@ -118,7 +122,7 @@ vendor_name = "Elara â€” General Merchant"
 vendor_type = "General Merchant"
 
 [node name="Provisioner" parent="." instance=ExtResource("13_dialog")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -835, 8, 722.2)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -836.41, 8.16, 717.35)
 npc_name = "Brom"
 npc_title = "Provisioner"
 vendor_name = "Brom â€” Provisioner"
@@ -135,11 +139,11 @@ npc_name = "Sister Maelis"
 npc_title = "Soul Binder"
 
 [node name="ThaliaTheBanker" parent="." instance=ExtResource("14_banker")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -849, 2.5, 769)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -849, 2.66, 762.32)
 banker_name = "Thalia Mourne â€” Banker"
 
 [node name="Blacksmith" parent="." instance=ExtResource("10_vendor")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -892.5, 2.5, 769.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -892.5, 2.6, 769.5)
 vendor_name = "Hadrik â€” Blacksmith"
 vendor_type = "Blacksmith"
 

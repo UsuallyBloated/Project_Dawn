@@ -261,6 +261,8 @@ func add_light(pos: Vector3, color: Color, energy: float, reach: float, flicker:
 	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = reach
+	# A lamp in the street does not light the rooms behind the wall.
+	light.light_cull_mask = 0xFFFFFFFF & ~ZoneInsides.LAYER
 	light.shadow_enabled = false
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = LIGHT_FADE_BEGIN

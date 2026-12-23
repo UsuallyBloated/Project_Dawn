@@ -229,7 +229,9 @@ def smithy(b, m, name, w=16.0, d=11.0, seed=0):
         b.cbox(m, 7.0, d * 0.5, 0.6 + floor, 0.85, 0.3, 0.28, "iron")
         b.cbox(m, 7.55, d * 0.5, 0.68 + floor, 0.3, 0.16, 0.14, "iron")
     h.fire(b, m, (hx, hy - 0.2, 0.9), 0.55, 0.7)
-    h.light(m, (hx, hy - 0.6, 1.6), h.FIRE_COLOR, 2.5, 9.0, flicker=True, night=False)
+    # Two lights in one: the forge's own, and what of it falls out on the quay.
+    inside.lamp("forge", hx, hy - 0.6, 1.6)
+    h.light(m, (hx, hy - 0.6, 1.6), h.FIRE_COLOR, 1.6, 12.0, flicker=True, night=False)
     b.cylinder(m @ Matrix.Translation((7.0, d * 0.5, 0)), 0.36, 0.34, 0.0, 0.6 + floor, 7, "timber")
     b.box(m, 5.75, 7.0, hy - 0.3, hy + 0.4, 0.0, 0.7, "timber")
     with b.deco():
@@ -246,7 +248,7 @@ def smithy(b, m, name, w=16.0, d=11.0, seed=0):
         _walls(b, m, upper, z0, z1, over, ["plaster"] * 4, ops)
     _timbered(b, m, upper, z0, z1, over, ops, (0, 1, 3), 1.3)
     inside.slab(0.1, -0.3, w - 0.1, d - 0.1, up, flight.hole)
-    inside.slab(0.1, -0.3, w - 0.1, d - 0.1, 7.1, thick=0.14)
+    inside.slab(0.1, -0.3, w - 0.1, d - 0.1, 7.1, thick=0.14, floor=False)
     inside.well(flight.hole, up - SLAB, up, ("front", "left"))
     a0, a1, c0, c1, top = over + LINING, w - over - LINING, -0.4 + over + LINING, d - over - LINING, 6.94
     front = [Room(inside, "study", a0, c0, 4.74, 5.33, up, top), Room(inside, "parlour", 4.86, c0, 11.50, 5.33, up, top),
@@ -315,7 +317,7 @@ def _chandlery(inside, b, m, w, d, shop_door):
     k.barrel(b, m @ k.at(w + 4.62, 0.45, 0))
     x0, x1, y0, y1, top = w + LINING, w + 4.2 - thick - LINING, 1.0 + thick + LINING, d - 0.5 - thick - LINING, 2.55
     inside.slab(w - 0.05, 1.1, w + 4.1, d - 0.6, foot, thick=foot + 0.3)
-    inside.slab(w - 0.05, 1.1, w + 4.1, d - 0.6, top + 0.06, thick=0.06)
+    inside.slab(w - 0.05, 1.1, w + 4.1, d - 0.6, top + 0.06, thick=0.06, floor=False)
     look = {"wall": "boards_grey", "panel": None, "wood": "timber"}
     shop = Room(inside, "shop_chandler", x0, y0, x1, 6.54, foot, top, look)
     store = Room(inside, "store", x0, 6.66, x1, y1, foot, top, look)
@@ -532,7 +534,7 @@ def watch_house(b, m, name, w=10.0, d=8.0, seed=0):
     beds = Room(inside, "barracks", q, q, w - q, d - q, floor, eave - 0.06)
     let_in([beds], high, 3.6, thick)
     inside.slab(0.3, 0.3, w - 0.3, d - 0.3, floor)
-    inside.slab(0.3, 0.3, w - 0.3, d - 0.3, eave + 0.09, thick=0.15)
+    inside.slab(0.3, 0.3, w - 0.3, d - 0.3, eave + 0.09, thick=0.15, floor=False)
     _hearth(beds, "back", 2.6)
     room_kit.furnish([guard] + cells + [beds])
     ridge = k.gable_roof(b, m, 0, w, 0, d, eave, 42, "slate", "timber", overhang=0.45, gable_over=0.35)

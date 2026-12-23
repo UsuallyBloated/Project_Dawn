@@ -27,6 +27,7 @@ STOREYS = (0.0, 3.1, 5.9, 8.7)
 TOP = 2.6
 # The street door's middle and width, as a part of the front.
 DOOR_W = 1.14
+HEARTH_W = 1.9      # a hearth's width (furniture_kit.hearth)
 LOOK_NAMES = ("lime", "ochre", "rose", "compact", "green", "oak", "plain")
 DOOR_STYLES = ("door_red", "door_green", "door_compact", "door_plain")
 
@@ -44,6 +45,11 @@ def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", 
     hand = rng.choice((-1, 1))              # the side the stairs are on: -1 left
     fires_front = rng.random() < 0.5 and not shop
     door_u = w * (0.27 if rng.random() < 0.6 else 0.73)
+    # A door to a room with a hearth in it is on the stairs' side, the hearths
+    # being on the other: in a narrow house nobody would get past them.
+    clear_u = w * (0.27 if hand < 0 else 0.73)
+    if fires_front:
+        door_u = clear_u
     shut = "paint_compact" if rng.random() < 0.6 else "paint_red" if rng.random() < 0.5 else "paint_green"
     levels = STOREYS[:floors] + (STOREYS[floors - 1] + TOP,)
     feet = [k.SILL] + [z + 0.02 for z in STOREYS[1:floors]]
@@ -110,12 +116,13 @@ def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", 
                     wins.append(Window(side, mid_back, 0.85, 0.92, 2.15))
         if z0 + 0.8 > back_from:
             if f == 0 and back_door:
-                wins.append(Window("back", w - door_u, DOOR_W, 0.0, 2.36, "door", style="door_plain", hand=-1 if door_u > w / 2 else 1))
+                wins.append(Window("back", w - clear_u, DOOR_W, 0.0, 2.36, "door", style="door_plain", hand=-1 if clear_u > w / 2 else 1))
             else:
                 wins.append(Window("back", w * 0.5, 1.0, 0.92, 2.15))
         with b.flags(camera=True):
             if f:
-                k.jetty_beam(b, m @ frame((-0.15, -prev, 0), (1, 0, 0), (0, -1, 0)), w + 0.3, z0, jetty)
+                # (Its ends short of the next house's, half a metre off.)
+                k.jetty_beam(b, m @ frame((0, -prev, 0), (1, 0, 0), (0, -1, 0)), w, z0, jetty, past=0.09)
             mat = upper if f else ground
             ops = openings(rect, wins)
             k.storey(b, m, 0.0, fy0, w, d, z0, z1, WALL, mat, ops, trim, plinth=0.5 if mat.startswith("plaster") and not f else None)
@@ -156,10 +163,15 @@ def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", 
 
 def _stack_y(y0, hall_y, hall_deep, y1, front):
     """Where the hearths' middle is: a house's front rooms grow toward the
-    street as it goes up, so in front it keeps to the ground floor's middle."""
+    street as it goes up, so in front it keeps to the ground floor's middle.
+    The doorway to the landing is on the same side of the house, so a hearth
+    keeps far enough from it for a body to come in and turn."""
+    half, clear = HEARTH_W / 2, 1.1
     if front:
-        return (WALL + ik.LINING + hall_y - ik.PART) / 2
-    return (hall_y + hall_deep + ik.PART + y1) / 2
+        near, far = hall_y - ik.PART, WALL + ik.LINING
+        return max(far + half + 0.03, min((far + near) / 2, near - clear - half))
+    near, far = hall_y + hall_deep + ik.PART, y1
+    return min(far - half - 0.03, max((far + near) / 2, near + clear + half))
 
 
 def _storey(inside, f, kinds, rect, z, top, hall_y, hall_deep, well, way_mid, wins, z0, shop, fires):

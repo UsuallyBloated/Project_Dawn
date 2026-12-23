@@ -458,11 +458,11 @@ def _(p):
         a0, a1 = math.pi * i / 4, math.pi * (i + 1) / 4
         p.hull([(x, -0.265 - 0.25 * math.cos(a), 0.36 + 0.2 * math.sin(a) * s) for x in (-0.475, 0.475) for a in (a0, a1) for s in (0.0, 1.0)], "oak")
     for x in (-0.3, 0.3):
-        p.box(x - 0.03, x + 0.03, -0.522, -0.01, 0.05, 0.365, "iron")
+        p.box(x - 0.03, x + 0.03, -0.526, -0.006, 0.05, 0.345, "iron")
         for i in range(4):
             a0, a1 = math.pi * i / 4, math.pi * (i + 1) / 4
-            p.hull([(x + q, -0.265 - r * math.cos(a), 0.36 + (r - 0.05) * math.sin(a)) for q in (-0.03, 0.03) for a in (a0, a1) for r in (0.245, 0.262)], "iron")
-    p.box(-0.06, 0.06, -0.535, -0.505, 0.27, 0.42, "iron")
+            p.hull([(x + q, -0.265 - r * math.cos(a), 0.36 + (r - 0.05) * math.sin(a)) for q in (-0.03, 0.03) for a in (a0, a1) for r in (0.245, 0.268)], "iron")
+    p.box(-0.06, 0.06, -0.541, -0.505, 0.27, 0.42, "iron")
 
 
 @piece("trunk", (0.8, 0.46, 0.46))
@@ -891,7 +891,7 @@ def _(p):
         p.box(x - 0.05, x + 0.05, -1.05, -0.4, 0.05, 0.08, "oak")
 
 
-@piece("spinning_wheel", (0.55, 0.95, 1.0), "free", [(-0.25, 0.25, -0.45, 0.45, 0.0, 0.45)])
+@piece("spinning", (0.55, 0.95, 1.0), "free", [(-0.25, 0.25, -0.45, 0.45, 0.0, 0.45)])
 def _(p):
     p.hull([(sx * 0.1, y, z) for sx in (-1, 1) for (y, z) in ((-0.42, 0.42), (0.42, 0.5), (-0.42, 0.47), (0.42, 0.55))], "oak")
     for (x, y, z) in ((-0.2, -0.4, 0.44), (0.2, -0.4, 0.44), (0.0, 0.38, 0.5)):
@@ -987,8 +987,8 @@ def _(p):
     for sx in (-1, -0.34, 0.34, 1):
         for sy in (-1, 1):
             p.box(sx * 0.93 - 0.075, sx * 0.93 + 0.075, sy * 0.32 - 0.05, sy * 0.32 + 0.05, 0.12, 0.9, "dressed")
-    p.box(-0.32, 0.32, -0.44, 0.44, 1.0, 1.008, "swatch:cloth_blue")
-    p.box(-0.32, 0.32, -0.446, -0.428, 0.42, 1.0, "swatch:cloth_blue")
+    p.box(-0.32, 0.32, -0.43, 0.44, 0.985, 1.016, "swatch:cloth_blue")
+    p.box(-0.32, 0.32, -0.45, -0.41, 0.42, 1.03, "swatch:cloth_blue")
     # Vethis's moon: a silver ring, not quite closed.
     n = 20
     for i in range(n - 3):

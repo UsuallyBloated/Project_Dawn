@@ -39,15 +39,22 @@ const SNAP := 0.001
 const FLORA_SPLIT := 1.0
 
 
+# What a solid's builder said it is, whatever its shape (ZoneTown._add_solids):
+# FLAG_DOOR for a door's shut leaf, FLAG_SIGHT for a thin wall or floor that
+# hides what is behind it.
+static func forced_flags(volume: Array) -> int:
+	return int(volume[3]) if volume.size() > 3 else 0
+
+
 # The zone's obstacle file from a built world scene. Returns a dictionary:
-# "bytes" (the file), "count", "walk", "sight" (prisms holding each flag),
-# "sources" (prism count by what made them), or "error".
+# "bytes" (the file), "count", "walk", "sight", "doors" (prisms holding each
+# flag), "sources" (prism count by what made them), or "error".
 static func bake(world: Node) -> Dictionary:
 	var terrain := world.get_node_or_null("TerrainMesh") as TerrainMesh
 	if terrain == null:
 		return {"error": "the scene has no TerrainMesh"}
 	var floats := PackedFloat32Array()
-	var stats := {"count": 0, "walk": 0, "sight": 0, "sources": {}}
+	var stats := {"count": 0, "walk": 0, "sight": 0, "doors": 0, "sources": {}}
 	var dressing := ZoneDressing.all_in(world)
 	if dressing.size() < 2:
 		return {"error": "the scene has no Town or no Landmarks node"}
@@ -57,7 +64,7 @@ static func bake(world: Node) -> Dictionary:
 		var xf := node.global_transform
 		for v in node.volumes():
 			var standable: bool = v.size() > 2 and v[2]
-			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain, floors, standable)
+			_emit(floats, stats, dressing_name, xf * (v[0] as PackedVector3Array), v[1], terrain, floors, standable, forced_flags(v))
 	var flora := world.get_node_or_null("Flora") as ZoneFlora
 	if flora == null:
 		return {"error": "the scene has no Flora node"}
@@ -136,8 +143,10 @@ static func _unique(pts: PackedVector3Array) -> PackedVector3Array:
 # barrel, a wall, a boulder, a roof, a trunk (the user's call, 2026-12-11:
 # the game is not after realism, and a body on a boulder stands level with
 # its top). What a body walks under (a tree's crown, a lintel, a lantern)
-# stands in nobody's way and is no floor.
-static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Floors, standable: bool = false) -> void:
+# stands in nobody's way and is no floor. A door's shut leaf is all of it at
+# once, a wall, a floor (a body on a half-height one) and out of sight's way,
+# until it is opened: the two sides leave it out while it stands open.
+static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Floors, standable: bool = false, forced: int = 0) -> void:
 	var base := INF
 	var top := -INF
 	var flat := PackedVector2Array()
@@ -149,8 +158,11 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 	if hull.size() < 3 or area(hull) < MIN_AREA:
 		return
 	var grounds := grounds_under(hull, terrain)
-	var flags := 0
-	if standable:
+	var flags := forced
+	if forced & ZoneObstacles.FLAG_DOOR:
+		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND | ZoneObstacles.FLAG_SIGHT
+		stats["doors"] += 1
+	elif standable:
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
 	elif is_wall(hull, base, top, grounds, floors):
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
@@ -228,7 +240,8 @@ static func standable_floors(world: Node) -> Floors:
 				top = maxf(top, p.y)
 				flat.append(Vector2(snappedf(p.x, SNAP), snappedf(p.z, SNAP)))
 			var hull := convex_hull(flat)
-			if hull.size() < 3:
+			# Nothing rests on a door: it may stand open.
+			if hull.size() < 3 or forced_flags(v) & ZoneObstacles.FLAG_DOOR:
 				continue
 			if v.size() > 2 and v[2]:
 				floors.add(hull, snappedf(top, SNAP))

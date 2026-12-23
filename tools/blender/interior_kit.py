@@ -181,14 +181,16 @@ class Inside:
 
     # --- Its carcase ------------------------------------------------------------------
 
-    def slab(self, x0, y0, x1, y1, z, hole=None, thick=SLAB):
-        """A floor's solid, its top at z, open at `hole` (x0, y0, x1, y1)."""
+    def slab(self, x0, y0, x1, y1, z, hole=None, thick=SLAB, floor=True):
+        """A floor's solid, its top at z, open at `hole` (x0, y0, x1, y1). Not
+        `floor`: a ceiling with only the roof over it, that no stair goes up
+        to."""
         parts = [(x0, y0, x1, y1)]
         if hole:
             hx0, hy0, hx1, hy1 = hole
             lap = 0.06
             parts = [(x0, y0, x1, hy0), (x0, hy1, x1, y1), (x0, hy0 - lap, hx0, hy1 + lap), (hx1, hy0 - lap, x1, hy1 + lap)]
-        with self.b.ghost(standable=True, camera=thick < 0.3, opaque=True):
+        with self.b.ghost(standable=floor, camera=thick < 0.3, opaque=True):
             for (a, c, e, f) in parts:
                 if e - a > 0.02 and f - c > 0.02:
                     self.b.box(self.m, a, e, c, f, z - thick, z, "floor_oak")
@@ -235,9 +237,9 @@ class Inside:
         for (a, c) in ways:
             with b.deco():
                 for (xa, xb) in ((a, a + 0.03), (c - 0.03, c)):
-                    b.box(fm, xa, xb, -thick - 0.012, 0.012, z - 0.01, z + head - 0.03, wood)
+                    b.box(fm, xa, xb, -thick - 0.012, 0.012, z - 0.01, z + head - 0.03, wood, hide="z0 z1")
                 b.box(fm, a, c, -thick - 0.012, 0.012, z + head - 0.03, z + head, wood)
-                b.box(fm, a, c, -thick, 0.0, z - 0.02, z + 0.006, "oak")
+                b.box(fm, a, c, -thick, 0.0, z - 0.02, z + 0.006, "oak", hide="z0 x0 x1")
             if hung[(a, c)]:
                 k.hang_door(b, fm, a + 0.03, c - 0.03, z + 0.006, z + head - 0.03, thick, hung[(a, c)], hand=-1 if self.rng.random() < 0.5 else 1,
                             out=self.rng.random() < 0.5)
@@ -595,20 +597,25 @@ class Room:
         # Square to the slope, half a rafter's depth under the boards.
         lean = math.atan(tan)
         off = Vector(p(math.sin(lean), 0, 0)), math.cos(lean)
+        stacks = [e for s in self.stood if s.name == "stack" for e in ((s.rect[1], s.rect[3]) if along_y else (s.rect[0], s.rect[2]))]
         for i in range(n):
             v = v0 + (v1 - v0) * (i + 0.5) / n
+            # (No side of a rafter or a collar in the plane of a chimney's.)
+            while any(abs(v + side - e) < 0.016 for e in stacks for side in (-0.0425, 0.0425, 0.025, 0.155)):
+                v += 0.02
             for u, s in ((u0, 1), (u1, -1)):
                 a, c = Vector(p(u, v, foot)), Vector(p(mid, v, self.peak))
                 for (lo, hi, head) in self.alcoves if u == u0 else ():
                     if lo - 0.06 < v < hi + 0.06:       # stopped at the dormer's head
                         a = Vector(p(u + (head - foot) / tan, v, head))
                 shift = off[0] * (s * 0.045) - Vector((0, 0, off[1] * 0.045))
-                b.beam(m, a + shift, c + shift, 0.085, 0.11, look["beam"]) if along_y else _beam_x(b, m, a + shift, c + shift, 0.085, 0.11, look["beam"])
+                b.beam(m, a + shift, c + shift, 0.085, 0.11, look["beam"], ends=False) if along_y else _beam_x(b, m, a + shift, c + shift, 0.085, 0.11, look["beam"])
             if i % 2 == 1 or n < 4:
                 reach = (self.top - foot) / tan
                 a, c = p(u0 + reach - 0.05, v + 0.09, self.top), p(u1 - reach + 0.05, v + 0.09, self.top)
                 b.beam(m, a, c, 0.13, 0.08, look["beam"]) if along_y else _beam_x(b, m, a, c, 0.13, 0.08, look["beam"])
         box = (mid - 0.07, mid + 0.07, v0 - 0.008, v1 + 0.008) if along_y else (v0 - 0.008, v1 + 0.008, mid - 0.07, mid + 0.07)
+        # (Drawn whole: it is what hides where the rafters cross.)
         b.box(m, *box, self.peak - 0.24, self.peak - 0.02, look["beam"])
 
     @property
@@ -701,20 +708,20 @@ class Room:
         # (Every board's back is sunk in the wall, its edge a centimetre over
         # the opening's.)
         for (xa, xb) in ((lo - w, lo + 0.0095), (hi - 0.0095, hi + w)):
-            b.box(fm, xa, xb, out, 0.03, foot, zh, wood)
-        b.box(fm, lo - w - 0.02, hi + w + 0.02, out - 0.012, 0.03, zh - 0.0095, zh + w + 0.02, wood)
+            b.box(fm, xa, xb, out, 0.03, foot, zh, wood, hide="y1 z0 z1")
+        b.box(fm, lo - w - 0.02, hi + w + 0.02, out - 0.012, 0.03, zh - 0.0095, zh + w + 0.02, wood, hide="y1")
         if g.kind != "window":
             return
         # (The reveal's boards stop short of the pane, or their ends would lie
         # in it.)
         deep = g.deep - 0.012
-        b.box(fm, lo - w - 0.03, hi + w + 0.03, -0.12, 0.012, zs - 0.035, zs + 0.0135, wood)     # the sill board
-        b.box(fm, lo + 0.0005, hi - 0.0005, 0.012, deep, zs - 0.035, zs + 0.0135, wood)
+        b.box(fm, lo - w - 0.03, hi + w + 0.03, -0.12, 0.012, zs - 0.035, zs + 0.0135, wood, hide="y1")     # the sill board
+        b.box(fm, lo + 0.0005, hi - 0.0005, 0.012, deep, zs - 0.035, zs + 0.0135, wood, hide="x0 x1 y0 y1 z0")
         if not self.look["panel"]:
-            b.box(fm, lo - w, hi + w, out, 0.03, zs - 0.11, zs - 0.035, wood)
-        for (xa, xb) in ((lo - 0.002, lo + 0.014), (hi - 0.014, hi + 0.002)):
-            b.box(fm, xa, xb, 0.029, deep, zs + 0.0135, zh - 0.014, wood)
-        b.box(fm, lo - 0.002, hi + 0.002, 0.029, deep, zh - 0.014, zh + 0.002, wood)
+            b.box(fm, lo - w, hi + w, out, 0.03, zs - 0.11, zs - 0.035, wood, hide="y1 z1")
+        for (xa, xb, seen) in ((lo - 0.002, lo + 0.014, "x0"), (hi - 0.014, hi + 0.002, "x1")):
+            b.box(fm, xa, xb, 0.029, deep, zs + 0.0135, zh - 0.014, wood, hide="y0 y1 z0 z1 " + seen)
+        b.box(fm, lo - 0.002, hi + 0.002, 0.029, deep, zh - 0.014, zh + 0.002, wood, hide="x0 x1 y0 y1 z1")
 
     def _panel(self, fm, x0, x1, z0, z1, mat, wood):
         """A wainscot of sunk panels between stiles, a rail along its top."""
@@ -725,8 +732,8 @@ class Room:
         b.face(fm, [(x0, -0.012, z0), (x1, -0.012, z0), (x1, -0.012, z1), (x0, -0.012, z1)], mat, (0, -1, 0))
         for i in range(n + 1):
             x = x0 + (x1 - x0) * i / n
-            b.box(fm, max(x0, x - 0.04), min(x1, x + 0.04), -0.026, 0.03, z0 + 0.05, z1 - 0.04, mat)
-        b.box(fm, x0, x1, -0.036, 0.018, z1 - 0.1, z1 - 0.012, mat)
+            b.box(fm, max(x0, x - 0.04), min(x1, x + 0.04), -0.026, 0.03, z0 + 0.05, z1 - 0.04, mat, hide="y1 z0 z1")
+        b.box(fm, x0, x1, -0.036, 0.018, z1 - 0.1, z1 - 0.012, mat, hide="y1 z1 x0 x1")
         b.sweep(fm, [(x0, 0.0, z1), (x1, 0.0, z1)], [(0.0, -0.03), (0.034, -0.03), (0.046, -0.008), (0.046, 0.012), (0.0, 0.012)], wood)
 
     def _joists(self):
@@ -744,7 +751,7 @@ class Room:
                     ends = [p for (lo, hi) in ends for p in ((lo, min(hi, e)), (max(lo, f), hi)) if p[1] - p[0] > 0.1]
             for (lo, hi) in ends:
                 box = (u - 0.055, u + 0.055, lo - 0.008, hi + 0.008) if along else (lo - 0.008, hi + 0.008, u - 0.055, u + 0.055)
-                b.box(m, *box, top - 0.13, top + 0.01, mat)
+                b.box(m, *box, top - 0.13, top + 0.01, mat, hide="z1 y0 y1" if along else "z1 x0 x1")
 
     # --- Standing things in it --------------------------------------------------------------
 
@@ -774,12 +781,18 @@ class Room:
 
     def joined(self, rect=None, top=1.0):
         """Whether a body still walks between all of the room's doorways and
-        stairs with a thing on `rect` too."""
+        stairs with a thing on `rect` too, and from them to most of the free
+        ground there is."""
+        seen, ok, _ = self._walked(rect, top)
+        return seen is not None and len(seen) >= 0.75 * sum(ok)
+
+    def _walked(self, rect=None, top=1.0):
+        """The cells of the room's ground a body comes to from its doorways and
+        stairs with a thing on `rect` too, all those that are free, and the
+        cells to a side. No cells when one doorway is cut off from another."""
         blocks = [s.rect for s in self.stood if s.top > 0.5] + list(self.holes)
         if rect is not None and top > 0.5:
             blocks.append(rect)
-        if len(self.posts) < 1:
-            return True
         step = 0.1
         nx, ny = int(self.wide / step) + 1, int(self.deep / step) + 1
         ok = bytearray(nx * ny)
@@ -807,8 +820,10 @@ class Room:
             return best[1] if best else None
 
         cells = [cell(p) for p in self.posts]
+        if not cells:
+            return {i for i in range(nx * ny) if ok[i]}, ok, nx
         if None in cells:
-            return False
+            return None, ok, nx
         seen, stack = {cells[0]}, [cells[0]]
         while stack:
             c = stack.pop()
@@ -817,7 +832,7 @@ class Room:
                 if 0 <= n < nx * ny and ok[n] and n not in seen:
                     seen.add(n)
                     stack.append(n)
-        return all(c in seen for c in cells)
+        return (seen if all(c in seen for c in cells) else None), ok, nx
 
     def _in_way(self, x, y):
         """Whether a point near a wall is in front of a doorway in it."""
@@ -1083,11 +1098,14 @@ class Room:
 
     def spot(self, what=None):
         """Names a point a body must come to: the free ground nearest the
-        room's middle."""
+        room's middle that its doorways are joined to."""
         best = None
+        seen, _, nx = self._walked()
         for i in range(1, int(self.wide / 0.2)):
             for j in range(1, int(self.deep / 0.2)):
                 x, y = self.x0 + i * 0.2, self.y0 + j * 0.2
+                if seen is not None and 2 * j * nx + 2 * i not in seen:
+                    continue
                 if min(x - self.x0, self.x1 - x, y - self.y0, self.y1 - y) < 0.5 or not self._walkable(x, y):
                     continue
                 blocks = [s.rect for s in self.stood] + list(self.holes)
@@ -1105,7 +1123,7 @@ def _beam_x(b, m, a, c, w, d, mat):
     """A beam that lies in a plane across x (town_kit's own keeps its sides
     square to y)."""
     turn = Matrix.Rotation(math.pi / 2, 4, "Z")
-    b.beam(m @ turn.inverted(), turn @ Vector(a), turn @ Vector(c), w, d, mat)
+    b.beam(m @ turn.inverted(), turn @ Vector(a), turn @ Vector(c), w, d, mat, ends=False)
 
 
 def _less(rect, holes):

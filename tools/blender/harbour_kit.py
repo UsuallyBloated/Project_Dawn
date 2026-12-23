@@ -62,7 +62,7 @@ def retaining(b, m, length, z_low, z_high, depth, mat="rubble"):
         n = int(length / 9.0)
         for i in range(n):
             x = (i + 0.5) * length / n
-            b.box(m, x - 0.12, x + 0.12, -0.35, 0.05, z_high - 1.1, z_high - 0.9, "iron")
+            b.box(m, x - 0.12, x + 0.12, -0.35, 0.05, z_high - 1.116, z_high - 0.916, "iron")
 
 
 def parapet(b, m, length, z, h=0.95, gaps=()):
