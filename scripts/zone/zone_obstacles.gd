@@ -317,6 +317,23 @@ func stand_top(p: Vector2, max_y: float) -> float:
 	return best
 
 
+# The highest top of a standable prism that any part of a body of `radius` at
+# `p` is over, no higher than `max_y`: what holds a body up by its edge, where a
+# rule keeps one up on a thing until no part of it is over that thing (a deck's:
+# scripts/deck_walk.gd). "Over" is `is_free_at`'s overlap. NAN where there is
+# none.
+func top_under(p: Vector2, radius: float, max_y: float) -> float:
+	if not (is_finite(p.x) and is_finite(p.y) and is_finite(max_y) and is_finite(radius)):
+		return NAN
+	var best := NAN
+	for i in walk_near(p, radius):
+		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _blocks(i, p, radius - FREE_SLACK):
+			continue
+		if is_nan(best) or _top[i] > best:
+			best = _top[i]
+	return best
+
+
 # The lowest underside of a WALK prism over any part of a body of `radius` at
 # `p`, at or above `above`: the ceiling over the body. NAN where nothing hangs
 # over it.

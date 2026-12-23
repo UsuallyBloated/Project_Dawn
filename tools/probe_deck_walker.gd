@@ -81,6 +81,7 @@ func _run() -> void:
 	_a_walk("60 frames a second, 300 ms, one in ten lost", 60.0, 0.15, 0.04, 0.1, 5)
 	_the_server_moves_the_body()
 	_a_frame_that_comes_late()
+	_the_servers_word_on_whether_it_stands()
 	print("\nprobe_deck_walker: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -206,6 +207,32 @@ func _the_server_moves_the_body() -> void:
 		_check("it goes there (%.1f m)" % far.length(), shown.distance_to(server.body.pos) < 0.02, "%.3f m off" % shown.distance_to(server.body.pos))
 		if far.length() < DeckWalker.SNAP:
 			_check("gliding, not in one step", step_most < far.length() * 0.5, "%.2f m in a frame" % step_most)
+
+
+# The server says where the body is and not whether it stands. On the edge of
+# a top part of it is over, it stands (it was taken for a body in the air: its
+# middle is over the floor below); in the air where this body thought it stood,
+# it is in a jump from the floor under it.
+func _the_servers_word_on_whether_it_stands() -> void:
+	print("the server has the body on an edge, and in the air")
+	var deck := _deck()
+	var start := Vector3(0.55, 1.6, -3.2)
+	# The crate at the bow is at z -5.0 to -4.1, its top at 2.5 (more than a
+	# step over the floor: a body with its side over it is held up on it).
+	var edge := Vector3(0.55, 2.5, -3.9)
+	var walker := DeckWalker.new(deck, start)
+	walker.take(1, Vector3.ZERO, RUN, false)
+	walker.observe(1, edge)
+	_check("on the edge of a crate it stands", walker.corrections == 1 and not walker.airborne() and walker.at().distance_to(edge) < 0.001,
+			"airborne %s at %s" % [walker.airborne(), walker.at()])
+	for i in 10:
+		walker.take(2 + i, Vector3.ZERO, RUN, false)
+	_check("and stays there", not walker.airborne() and walker.at().distance_to(edge) < 0.001, "%s" % walker.at())
+	walker = DeckWalker.new(deck, start)
+	walker.take(1, Vector3.ZERO, RUN, false)
+	walker.observe(1, start + Vector3(0.0, 0.7, 0.0))
+	_check("in the air where it thought it stood, it is in a jump from the floor under it",
+			walker.airborne() and absf(walker._body.from_y - 1.6) < 0.001, "from %.2f" % walker._body.from_y)
 
 
 # A third of a second with no frame, walking: the server walked on.

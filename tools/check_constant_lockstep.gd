@@ -106,7 +106,7 @@ const PAIRS := [
 	["world/decks.rs",      "WALL_THICK",              "res://scripts/deck_walk.gd",       "WALL_THICK",             "eq"],
 	["world/decks.rs",      "WALL_UNDER",              "res://scripts/deck_walk.gd",       "WALL_UNDER",             "eq"],
 	["world/decks.rs",      "WALL_OVER",               "res://scripts/deck_walk.gd",       "WALL_OVER",              "eq"],
-	["world/decks.rs",      "EDGE_HALVINGS",           "res://scripts/deck_walk.gd",       "EDGE_HALVINGS",          "eq"],
+	["world/decks.rs",      "LEVEL_EPS",               "res://scripts/deck_walk.gd",       "LEVEL_EPS",              "eq"],
 	["world/fall.rs",       "GRAVITY",                 "res://scripts/deck_walk.gd",       "GRAVITY",                "eq"],
 	["world/fall.rs",       "JUMP_SPEED",              "res://scripts/deck_walk.gd",       "JUMP_SPEED",             "eq"],
 	["world/fall.rs",       "FLOOR_MAX_ANGLE_DEG",     "res://scripts/deck_walk.gd",       "FLOOR_MAX_ANGLE_DEG",    "eq"],

@@ -161,13 +161,18 @@ func _put_right(i: int, pos: Vector3) -> void:
 	var body := s.after.copy()
 	if absf(body.pos.y - pos.y) > LEVEL:
 		# The server says where the body is and not whether it stands: it
-		# does on a floor, and anywhere else it is in the jump this body made.
-		var under := _deck.floor_at(Vector2(pos.x, pos.z), pos.y + LEVEL)
-		if absf(pos.y - under) <= LEVEL:
+		# does on a floor or on the edge of a top part of it is over, and
+		# anywhere else it is in the jump or fall this body made (or, when
+		# this body thought it stood, one from the floor under it).
+		var p := Vector2(pos.x, pos.z)
+		var under := _deck.floor_at(p, pos.y + LEVEL)
+		var edge := _deck.solids.top_under(p, DeckWalk.BODY_RADIUS, pos.y + LEVEL)
+		if absf(pos.y - under) <= LEVEL or (not is_nan(edge) and absf(pos.y - edge) <= LEVEL):
 			body.stand()
-		else:
+		elif not body.airborne:
 			body.airborne = true
-			body.from_y = maxf(body.from_y, pos.y)
+			body.vy = 0.0
+			body.from_y = under
 	body.pos = pos
 	s.reached = PackedVector3Array([pos])
 	s.ticks = 1

@@ -17,6 +17,12 @@ extends RefCounted
 # are a deck's own: a wall nobody crosses stands round its outline at any
 # height; a fall costs nothing; and a body stays up on a thing's top until no
 # part of it is over that thing, and then falls beside it.
+#
+# On its feet a body stands on something: the deck's floor, or the top of a
+# thing part of it is over. Its side may be over a top within a step above its
+# feet (that is how a bench is walked onto); when it comes down past where that
+# is still a step, with nothing under it to hold it up, the thing is a wall to
+# it and it is put out of its side, by as far as it was into it and no further.
 
 # The server's numbers (world/fall.rs, decks.rs, terrain.rs), held to it by
 # tools/check_constant_lockstep.gd.
@@ -25,7 +31,8 @@ const JUMP_SPEED := 7.0
 const FLOOR_MAX_ANGLE_DEG := 55.0
 const FLOOR_SNAP_LENGTH := 0.5
 const SAFE_DROP := 2.0
-const EDGE_HALVINGS := 10
+# Two heights this near are one: a body a hair under a top stands on it.
+const LEVEL_EPS := 0.001
 const WALL_THICK := 1.0
 const WALL_UNDER := 1.0
 const WALL_OVER := 100.0
@@ -47,7 +54,7 @@ class Body extends RefCounted:
 	var pos := Vector3.ZERO
 	var airborne := false
 	var vy := 0.0
-	# The highest point of the jump or fall it is in.
+	# Where it left its footing, for the jump or fall it is in.
 	var from_y := 0.0
 
 	func copy() -> Body:
@@ -62,6 +69,13 @@ class Body extends RefCounted:
 		airborne = false
 		vy = 0.0
 		from_y = 0.0
+
+	# Takes another's place and state.
+	func take(other: Body) -> void:
+		pos = other.pos
+		airborne = other.airborne
+		vy = other.vy
+		from_y = other.from_y
 
 
 # The deck's solids under the zone's own rule. A deck has a few dozen in two or
@@ -171,7 +185,8 @@ func floor_at(p: Vector2, max_y: float) -> float:
 
 # The heights a body fills with its feet at `y`, for the solids rule: a step up
 # on its feet; in the air none, but for what it could have stepped onto where it
-# jumped, until it comes down past there.
+# jumped, until it comes down past there. (`from_y` is where the body left its
+# footing, for as long as it is in the air: `_come_to` keeps it so.)
 static func span(body: Body, y: float) -> Vector2:
 	if not body.airborne:
 		return Vector2(y, STEP_UP)
@@ -195,27 +210,86 @@ func step(body: Body, dx: float, dz: float, jump: bool, dt: float) -> bool:
 		body.airborne = true
 		body.vy = JUMP_SPEED
 		body.from_y = from.y
-	var filled := span(body, from.y)
+	var start := body.copy()
+	var filled := span(start, from.y)
 	var to := _walk(here, Vector2(from.x + dx, from.z + dz), filled)
+	var got := _come_to(start, to, dt)
+	if got.failed:
+		# It would come down against the side of something it was part-way
+		# onto with nothing under it to hold it up: that is a wall to it now,
+		# and it is put out of it, by as far as it was into it and no further
+		# than its own radius.
+		var out := solids._settle(got.at, BODY_RADIUS, ZoneObstacles.PASSES, got.low)
+		if got.at.distance_to(out) <= BODY_RADIUS + ZoneObstacles.FREE_SLACK and holds(out) \
+				and solids.is_free_at(out, BODY_RADIUS, got.low) and solids.is_free_at(out, BODY_RADIUS, filled):
+			got = _come_to(start, out, dt)
+	if got.failed:
+		# No room beside it either: it does not go across, and comes down where
+		# it is if it can.
+		got = _come_to(start, here, dt)
+	if got.failed:
+		# Wedged: it stays as it is.
+		start.pos = from
+		start.stand()
+		got.body = start
+	body.take(got.body)
+	return jumped
+
+
+# What `_come_to` answers: the body where the step leaves it, or, when it would
+# come down where it has no room and nothing under it holds it up, where that
+# is (`at`) and what it would fill there (`low`).
+class Came extends RefCounted:
+	var body: Body = null
+	var failed := false
+	var at := Vector2.ZERO
+	var low := Vector2.ZERO
+
+
+# The rest of a step, for a body that began it as `start` and is now across the
+# deck at `to`: up onto a top within a step, down after one, or on with its
+# jump or fall.
+func _come_to(start: Body, to: Vector2, dt: float) -> Came:
+	var body := start.copy()
+	var from := start.pos
+	var here := Vector2(from.x, from.z)
+	var filled := span(body, from.y)
 	var under := floor_at(to, from.y + filled.y)
 	# A step up under something that hangs too low for the head is not taken.
 	if under > from.y and _too_low(to, under, from.y):
 		to = here
 		under = floor_at(here, from.y)
+	# Where it left its footing, for a body in the air already.
+	var was_airborne := body.airborne
+	var left_at := body.from_y
 	var y := _vertical(body, from.y, under, here.distance_to(to), dt)
+	# The fall rule raises `from_y` as a body rises; here it stays where the
+	# body left its footing (the server's `Deck::come_to` says why).
+	if body.airborne:
+		body.from_y = left_at if was_airborne else from.y
 	if y > from.y and body.airborne:
 		# Going up, the head stops under what hangs over it.
 		var hangs := solids.ceiling(to, BODY_RADIUS, from.y + BODY_HEIGHT)
 		if not is_nan(hangs) and y + BODY_HEIGHT > hangs:
 			y = maxf(hangs - BODY_HEIGHT, from.y)
 			body.vy = minf(body.vy, 0.0)
-	if y < from.y and not solids.is_free_at(to, BODY_RADIUS, span(body, y)):
-		# Part of it is still over what it stood on, or over what it is coming
-		# down beside: it stands on the edge of that.
-		y = _edge_under(body, to, from.y, y)
-		body.stand()
+	var came := Came.new()
+	if y < from.y:
+		var after := span(body, y)
+		if not solids.is_free_at(to, BODY_RADIUS, after):
+			# Part of it is still over what it stood on, or over what it is
+			# coming down beside: it stands on the edge of that.
+			var edge := _edge_under(to, from.y, y)
+			if is_nan(edge):
+				came.failed = true
+				came.at = to
+				came.low = after
+				return came
+			y = edge
+			body.stand()
 	body.pos = Vector3(to.x, y, to.y)
-	return jumped
+	came.body = body
+	return came
 
 
 func _too_low(p: Vector2, feet: float, from_y: float) -> bool:
@@ -251,16 +325,12 @@ func _vertical(body: Body, y: float, under: float, across: float, dt: float) -> 
 
 
 # The height a body stays up at when it would come down from `from` to `to` and
-# part of it is over something between: that thing's top, found by halving.
-func _edge_under(body: Body, p: Vector2, from: float, to: float) -> float:
-	if not solids.is_free_at(p, BODY_RADIUS, span(body, from)):
-		return from
-	var up := from
-	var down := to
-	for _i in EDGE_HALVINGS:
-		var middle := (up + down) * 0.5
-		if solids.is_free_at(p, BODY_RADIUS, span(body, middle)):
-			up = middle
-		else:
-			down = middle
-	return up
+# part of it is over something between: the top of the highest such thing, where
+# it has room standing there. NAN when nothing under it holds it up. (It stands
+# on the top itself, not half a metre under it where a body on its feet may
+# still be.)
+func _edge_under(p: Vector2, from: float, to: float) -> float:
+	var top := solids.top_under(p, BODY_RADIUS, from + LEVEL_EPS)
+	if is_nan(top) or top <= to or not solids.is_free_at(p, BODY_RADIUS, Vector2(top, STEP_UP)):
+		return NAN
+	return top
