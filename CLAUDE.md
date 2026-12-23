@@ -1152,6 +1152,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **A login on a pier or on the ship at the quay ends the live server** *(found 2026-12-23 by the
+  review of the interiors, proved on the live commit with a real login)*. The login holds the saved
+  height between the bed and the height a swimmer floats at (`tick/session.rs`, since 2026-12-01); on a
+  deck over deep water the floor is the higher of the two, and `f32::clamp` panics: the world loop ends
+  for everyone, each time that character logs in, until its saved position is changed by hand. Reachable
+  by any player: log out on the pier. **FIXED on a local branch, `fix/login-on-a-deck` (server
+  `f22f7a9`: the live `b4c4df5`, a one-line fix and its test, the whole suite green), waiting on the
+  user's word to push and redeploy** (server only: no zip, no migration). `feat/interiors` has it too.
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -6703,18 +6711,64 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   point and the server's safe area, NPC table and gates (`check_town_lockstep.gd`); Penny Graves, the
   level 1 skeletons at (-805, -357), and the Charter Road stand where a larger mountain would spread. New
   ground and solids, so a zip, a redeploy and a raised minimum client together.
+  **Sketched 2026-12-23 (user: "Ready to proceed. Go ahead with astra.", then "Let's follow your rec.
+  go ahead."), three rounds, the third waiting on the user's eye**
+  (`Project_Dawn_Source/astra/coldrun_rock`: `layout_v3.json`, `check_v3.txt`, `renders/*_v3.png`;
+  thread `01a2a33f-f839-7b50-a004-273e2d17577c`). A rock with its top at 120 to 142 m and one sheer sea
+  face, a fortress along its lip, a town of bent streets and gabled houses, houses climbing its shoulder
+  to about 54 m, a stair of 474 m (95 s) cut into the cliff and over a bridge to the keep, a curved mole.
+  Read against the valley: the ground's edge meets it, every tower stands on ground or rock. Astra's own
+  check: no reachable ground between 45 and 60 degrees, all six townsfolk within 120 m, about 254,000
+  triangles. For the real models: four thin slabs at the back (map (-975, -587), (-982, -541),
+  (-907, -514), (-747, -572)) hang out over nothing; the cliff wants deep cracks and scree; the lower
+  town still has bare ground.
+  **Sketch 3 APPROVED 2026-12-23 (user: "This is looking good."), as the design to build after the pit.**
+  Astra makes everything seen (the stone, the keep, a house-making tool and the houses, the harbour);
+  Claude places it, makes it solid, moves the townsfolk and the arrival, tests and ships.
+  **The floating keep taken out, BUILT 2026-12-23 on `feat/portal-pit` in both repos** (user: "Please
+  proceed"; client `e565b81` in `F:\Projects\Project_Dawn-pit`, server `126ccbe` in
+  `F:\Projects\server-pit`; local, not pushed, merged or exported: it ships with the pit; session note
+  `session_2026_12_23_pit_update.md`). With it: `tools/check_held_up.gd` (nothing built or planted hangs in
+  the air; in `check_all.ps1`), which also found and closed the ship on the stocks standing in the bay, the
+  fish hall's roof over its posts and four hovering stones; the town built again on the valley's ground
+  (the sawmill had stood 1.3 m in it); the Gnome in one plain skin colour. Obstacles 44,426 prisms, hash
+  `987f7b59ac8f`; minimum client **0.10.1** on both sides. 30 client checks, the whole server suite, 59 of
+  60 probes: `probe_window_geometry.gd` fails the same on the deploy branch (it reads the chat window's
+  place saved on this machine; the fixture was recorded with another).
 - [ ] **Interiors and doors in Coldrun** *(user, 2026-12-17: "Every building needs an interior and the
   doors need to open and close."; the eight decisions answered 2026-12-22 with "Start cranking on this
   plan.": every storey reached by stairs, "Design the stairs well. dont just make them a stack of
   blocks, please"; the towers, gatehouses and keep climbed to their tops; doors shut by themselves
   after 10 seconds and by a click on an open one; humanoids and the undead open doors, animals don't;
   no locks yet; Brom and Thalia served indoors; windows seen through both ways; doors and interiors in
-  one zip and one redeploy)*. **BUILD STARTED 2026-12-22 on `feat/interiors` in both repos** (worktrees
-  `F:\Projects\Project_Dawn-interiors` and `F:\Projects\server-interiors`; design
-  `docs/design/interiors_and_doors.md`). It takes `PD_W0035` and minimum client 0.11.0; the vehicles
-  branch, which meant to take `PD_W0035`, takes the next number if it merges second. The keep, its mountain and the town are to be redesigned as one by Astra (the
-  entry above), so the stairs, rooms, furniture, doors and windows are generators in the building kit
-  that a new layout uses as they are, and the present keep gets the least.
+  one zip and one redeploy)*. **BUILT 2026-12-22 and 12-23 on `feat/interiors` in both repos, pending
+  the user's word to merge, the export and the redeploy together, and the playtest** (worktrees
+  `F:\Projects\Project_Dawn-interiors` and `F:\Projects\server-interiors`, local, not pushed;
+  `interiors_and_doors_checklist.md`; design `docs/design/interiors_and_doors.md`, its section 9 the
+  as-built account; session note `session_2026_12_23_interiors.md`). Wire `PD_W0035` (`UseDoor`,
+  `DoorState`, `DoorStates`), minimum client **0.11.0**, no migration, no SQL, the terrain unchanged;
+  the boot line reads `min_client=0.11.0`, `terrain=... hash a45ef5341205` and `obstacles=57941 prisms
+  (46512 walk, 48330 sight, 275 doors), hash db4793308c8d` (rehearsed on a copy of the dev database,
+  `ledger check mismatches=0`).
+  **75 buildings with 619 rooms, landings and lookouts** and **275 doors**: townhouses, shops, the
+  counting house, inn, smithy, chapel, Watch house, fish hall, sawmill, shed, cottages, nine towers,
+  four gatehouses, the harbour light and the keep to its roof; the town wall walked from harbour to
+  harbour. Everything is made by generators in `tools/blender/` (stairs of ten kinds, 76 pieces of
+  furniture, rooms, houses, halls, walls), and the pieces are named, so a model of Astra's takes a
+  piece's place and the new town of sketch 3 (the entry above) reuses the lot. The doors are the
+  server's (`world/doors.rs`; rules A12 to A14 in `invariants.md`). **The rule for a body's floor
+  changed with it:** it counts the body's width, so nobody drops into a gap they do not fit in, and no
+  step or jump is ever put right by carrying the body through a wall (live until this ships).
+  **Held by:** `check_rooms.sh` (Blender walks a body to every room), `check_interiors.gd`,
+  `check_held_up.gd`, `probe_doors.gd`, `probe_stairs.gd`, and in the server the real step walking
+  every room from the arrival point and back, and nobody leaving a room with its doors shut. A review
+  by five readers and three sceptics (2026-12-23) found eleven things, nine mended here (the session
+  note, section 3), two already mended on `feat/player-flight`. Not timed: frames a second with the
+  rooms in (`tools/bench_zone.gd` has the places).
+  **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
+  fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
+  branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`;
+  `feat/public-hosting` places `UseDoor` in `intent_class` and goes above 0.11.0.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
