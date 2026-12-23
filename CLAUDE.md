@@ -6679,8 +6679,26 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the ground at map (-830, -520). It was built for the Anvil, the 25 m hill behind the town, which the
   valley's ground does not have; the town's other 5,011 solids stand on something. No check asks
   whether a built piece is held up (`scan_floating_solids.gd` lists head-height gaps only), so the fix
-  comes with one. Not built: put the hill back under it, or bring the keep down (the user's call). The
-  same picture shows the Gnome flat white: its model has never had a material (art list item 31).
+  comes with one. The same picture shows the Gnome flat white: its model has never had a material (art
+  list item 31).
+  **The pit's third sketch APPROVED 2026-12-22 (user: "Pit 3 is looking good.")**, not built
+  (`astra/portal_pit`: `layout_v3.json`, `renders/rim_v3.png`, `shore_v3.png`, `plan_v3.png`): one
+  spiral floor sinking 68 m to the pool, a second steep old stair, the bell at the arrival, the rim open
+  east and south-west. To fix while the stone is made: collapsed walls back in, the rim's slate as a few
+  great slabs, falls that drop straight into basins, larger ruins, and the gate's hiding measured again
+  with the pieces standing.
+- [ ] **The keep's mountain, the keep and the town, redesigned as one by Astra** *(user, 2026-12-22, on
+  the floating keep: "it is supposed to be on a mountain. We will get the mountain back in there, so dont
+  worry about the hill. we will also redesign that keep to look more interesting like the image at the
+  login screen. The mountain it sits on should be daunting aswell. We will also have Astra redesign the
+  town, and that might be best to do at the same time. It should flow together in some capacity, like the
+  houses are built against he mountain the keep sits on.")*. The picture meant is
+  `assets/ui/login/backdrop.png`: a sheer flat-topped rock over the roofs, the keep on its lip with a
+  teal beacon, houses climbing its foot. Not designed. The old hill is NOT put back. To carry into the
+  design: the ship, the harbour's approved pieces and the six townsfolk's jobs; a new character's arrival
+  point and the server's safe area, NPC table and gates (`check_town_lockstep.gd`); Penny Graves, the
+  level 1 skeletons at (-805, -357), and the Charter Road stand where a larger mountain would spread. New
+  ground and solids, so a zip, a redeploy and a raised minimum client together.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
