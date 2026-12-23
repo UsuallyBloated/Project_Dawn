@@ -58,8 +58,9 @@ server's tests.
 
 ## Calls made while building it, the user's to overrule
 
-- The portal's ruin is Astra's first idea, the House of Names. The second (`painted/portal_2.png`)
-  was not built.
+- The portal's ruin is Astra's first idea, the House of Names. **Overruled 2026-12-22: the user chose
+  the second** (`painted/portal_2.png`: the gate on an island at the bottom of a terraced pit, out of
+  sight until the rim). Not built yet.
 - Turf grows in patches over the open gravel (`ZoneGround.TURF_ON_GRAVEL`): all gravel, it read as
   one empty yard.
 - The slate bridge's deck is set level with the road.

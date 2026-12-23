@@ -6663,6 +6663,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   redeploy and the zip to every tester in the same hour (0.9.3 and older are refused at login from
   then). **Open:** portal idea 2 or another (idea 1 is built); the weather, unanswered; the closed
   roads, later.
+  **DEPLOYED 2026-12-23 00:44 UTC** (R720 boot line `build="b4c4df5" min_client=0.10.0
+  dev_cmds=false roamers=on`, the terrain and obstacle hashes as above, `wandering wildlife slots=89
+  animals=113`, four corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
+  mismatches=0`). The host had run `9a5023a` since 12-17, so this one redeploy carries every server
+  change merged between. The zip to send is `cfb46e4`; `valley_checklist.md` is runnable.
+  **The portal: idea 2 CHOSEN 2026-12-22 (user: "looks pretty sick, and pulls the portal out of direct
+  view on top of the hill. I like it tucked away like this."), not built**: a round pit in the hill, the
+  gate on an island in a pool at the bottom, broken terraces and stairs down to it, a cracked bell on
+  the rim (`Project_Dawn_Source/astra/valley/painted/portal_2.png`). It replaces the House of Names'
+  courts and rides the next zip and redeploy together.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
