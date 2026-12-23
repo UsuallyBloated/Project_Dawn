@@ -1152,6 +1152,81 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
+  *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
+  rule, and LIVE on the R720)*. A mob that cannot reach its target is meant to be worth one second
+  of blows, then to take no damage, and after eight to go home and heal (rule C5). Nearly every way
+  of being out of its reach had a gap in that: a rock (it swung wide at each corner, and every new
+  stuck clock had a second of its own, which a second player, a hop into its reach, a root, a stun
+  or a step along the top each began), a bridge or a roof with open ground under it (nothing was
+  ever asked: open for good), water, a cliff's edge, a fence met at a shallow angle, and two people
+  in two such places turning it to and fro. It never went home, never healed, and died for nothing.
+  **BUILT on `feat/player-flight` (server `22c612c`, `cc5d734`, `ff6e410`, `2d3fe3f`, `074b9d0`,
+  `acc9efd`, `6dcca1b`, `04c9aad`), local, pending a redeploy and a playtest** (two players on one
+  rock over a mob: it evades, goes home and heals). A held mob takes the walk to its target in its
+  head, by the very steps its feet would take, and is held for as long as that does not get there;
+  what it has used of its second stays used until it swings at somebody, has run free for a second
+  or leaves the fight. Held by some sixty tests, by a new soak that plays the cheat (one or two
+  people a random mob can never reach, doing everything a player can; fuzz target `mob_keep_away`),
+  by a search of the zone's own rocks for two places a mob can get to neither of (`PD_ZONE_FARMS`),
+  and by the other half: on the zone's own ground a mob gets to people as often as before and is
+  open on the way. Server only: no wire change, no migration, no zip. **Flagged, not changed:** a
+  mob whose way leads in under the edge of one of the valley's leaning rocks stands there, evading,
+  until it gives up (one chase in sixty on the zone's ground); a snared mob may give up going round
+  a wide rock, since the eight seconds are flat.
+- [ ] **One run in 37 off a cliff stopped at its edge, players and mobs alike** *(found 2026-12-23
+  by the same soak; LIVE on the R720)*. The last step ending a hair past the edge, and still a
+  little higher than it began, was refused as a climb onto the cliff's face, and refused again in
+  every tick after, while the player's own screen had them over the edge. **BUILT on
+  `feat/player-flight` (server `84fe89a`), local, pending a redeploy**: a step over a crest climbs
+  nothing. The body has left the ground in the next tick, key or no key. Tests
+  `a_step_over_a_crest_is_no_climb`,
+  `a_body_that_comes_over_a_crest_is_off_the_ground_in_the_next_tick` and the walk soak. Rule A5.
+- [ ] **A client that held back its EnterWorld was a ghost** *(found 2026-12-22 by the reviews of
+  vehicles slice 1c; as old as the lobby, and LIVE on the R720)*. A connection that has connected
+  and not yet entered the world is in nobody's sight: no mob can find it, no player is told of it,
+  it neither breathes nor falls. Its Moves moved it all the same: a modified client walked the whole
+  zone unseen and unhurt, was told at each cell it crossed who and what was there, and then entered
+  (or quit and was saved) where it liked. It rested at the seated rate in there, trained by it, and
+  ran a cast bar nothing could break, to come in with the spell finished. A window closed on the
+  character screen left its character linkdead for thirty seconds in a world it was not in; and a
+  diver out of air had a fresh breath for a login, a quit from there and a login. **BUILT on
+  `feat/player-flight` (server `b079614`, `b6fcbfc`, `10df8cf`), local, pending a redeploy**: from
+  the lobby a character can come in or go, and nothing else. Tests
+  `nobody_walks_the_world_before_entering_it` and its neighbours in `tests/world/`. Rule A16. Ticks
+  on the tests once it is live: an honest client cannot reach any of it.
+- [ ] **A hostile spell that did no damage angered nothing** *(found 2026-12-23 by the reviews; LIVE
+  on the R720)*. A snare, a root or a slow cast from beyond a mob's sight left it standing at home
+  with nobody on its list: a free opener. And a mob charmed, worn down and let go stood at home with
+  its wounds. **BUILT on `feat/player-flight` (server `074b9d0`, tests `0bd494f`), local, pending a
+  redeploy**: whatever lands on a mob is resented (a point of hate, as a missed swing is), only
+  damage is credit for the kill, and a mob nobody it hates is near goes home and heals. Rule C6.
+- [ ] **A root, a stun or a mez held a body only from its next Move** *(found 2026-12-22; PvP only
+  on the ground, and LIVE on the R720)*. A direction stored the moment before the hold landed was
+  walked until the body's next Move came, and a Move stays fresh for half a second: a client that
+  kept its Moves back walked on 2.5 m under every root, stun and mez. **BUILT on
+  `feat/player-flight` (inside server `256294c`), local**: the direction a body acts on is read
+  every tick through `PerConnection::acting_direction`, on the ground, on a deck and at a helm. Test
+  `a_held_body_walks_nowhere_on_the_direction_it_had`. Rule A17.
+- [ ] **All of the above can ship ahead of the vehicles** *(proved 2026-12-23 in a scratch copy; no
+  branch made; the user's word)*. The deployed version (`b4c4df5`) with only these fixes on it, and
+  the two below, builds and passes its whole suite (660 unit and 229 world tests): an ordinary
+  redeploy, no zip, no migration, no wire change. The copy is kept as a git bundle
+  (`F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle`); the commits, in order, are in
+  `docs/design/handoff_vehicles_slice1b_finish.md`.
+- [ ] **A relog clears every spell and skill cooldown** *(found 2026-12-23 by the reviews; older
+  than all of this, LIVE; nothing built)*. Cooldowns live on the connection and are not saved or
+  held over, so leaving and coming back clears them: worth it for a long one, since a clean quit is
+  instant. Shape: keep them by character in memory across a leave, as the air ledger does (rule A8),
+  or save them. The user's call.
+- [ ] **The fuzz targets have not built on the deploy branch since Coldrun** *(found 2026-12-22)*.
+  Since `9a5023a` (2026-12-17) the bank soak reads the banker's place from `npcs::all()`, which was
+  gated to test builds, so none of the `cargo-fuzz` targets compiled. **BUILT on
+  `feat/player-flight` (server `d82015e`)**: the gate is the one its neighbours have, and the
+  on-demand CI checks the library with the fuzzing feature on. Two more of the same kind there: a
+  server run on Windows ticked 16 times a second, not 20 (`eeecd32`; the R720 runs Linux and never
+  did), and a swimming test failed about half its runs on a server that ticks a true twenty
+  (`6d1716a`).
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -5564,6 +5639,75 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   "When it ships" (the coast took `PD_W0034` on the deploy branch, so this takes `PD_W0035`;
   the minimum client above 0.7.0, the hosting branch holding 0.8.0); and **the user's call on
   the coast's open sea: a merged boat would cross its fatigue line freely**.
+  **Slice 1c (walking on decks, the airship) BUILT 2026-12-22 and REVIEWED in four rounds that
+  night, local on `feat/player-flight` in both repos, unshipped** (the user, 2026-12-22: "Please
+  review this and pick up where we left off", then "Swarm that shit. I believe in you!"; server
+  `9f56410` to `04c9aad`, client `372a216` to `f059474`; wire `PD_W0035`, minimum client 0.11.0 on
+  both sides, no migration; nothing pushed, merged into a deploy branch, exported or deployed; the
+  design's "As built: slice 1c" and "The reviews of slice 1c";
+  `vehicles_slice1c_decks_checklist.md`, 76 rows, two seats, and the two older sheets now 94 and
+  62 rows; session note `session_2026_12_22_vehicles_slice1c.md`; rules A15, A16, A17 and C6 new,
+  A5, A12, A13, A14, C5 and L1 amended). **An Airship** (the Airship Bell, 12,000 c, Hadrik): 22 m
+  long, 12 m/s, nine seats, twelve aboard, waits five minutes empty. Everyone out of a seat walks,
+  runs, crouches, jumps and sits on her deck while she flies: up the step to the stern, into the
+  cabin, onto the crates. **The deck is walked in the ship's own frame, by the server**
+  (`world/decks.rs`): a body's place aboard is kept from her middle and her heading, so nothing
+  she does moves anyone on her; the walk is the ground's own rule on the deck's solids, with a
+  wall round the outline at every height, so nobody walks, jumps or slides off; every Move says
+  what its sender stands on (the ground, a seat, a deck), and one made for another place than the
+  server has the body in asks for nothing. A walker is told their own place every tick, the others
+  when it changes and twice a second; nothing is sent for anyone seated. The client predicts its
+  own body with the same step (`check_deck_step.gd` replays the server's answers) and draws
+  everyone else a tenth of a second behind, on the ship as she is drawn. **What it costs** (the
+  user's "without killing the server"; a release build, the shipped zone): fifty aboard an airship
+  under way with twenty of them walking take the vehicle step 0.13 ms a tick, and the step and the
+  relay together 0.29 ms at the 99th percentile, against a tick of 50 ms; they cost 968 messages a
+  tick where the same fifty standing together on the ground cost 2,500; twelve real clients over
+  their own sockets cost 84 messages a tick aboard against 144 ashore, with ticks of 0.54 ms, and
+  the ship's place reached every client on every tick. A ship full of people costs less to carry
+  than the same people standing in a field. **The reviews** (four rounds on the user's word, 34
+  read-only agents on Opus in all, the later rounds on what the one before had changed; every
+  finding read in the source and fixed alone, with a test that fails without the fix): holes older
+  than vehicles and live on the R720 (the entries at the top of Security / exploits: the perch
+  rule in all its forms, a run off a cliff that stopped at its edge, the lobby's ghost, hostile
+  spells that angered nothing, a hold that held only from the next Move); in the deck's step, a
+  jump that mounted a jump and a step, a body standing in the air beside a crate; a long hull with
+  its bow over a cliff's top that set everyone down on the valley's floor for nothing, by a
+  gangway, by ending or by a save; a spell's bar that ran on in a seat; a pet on guard that earned
+  for an owner safe in a seat; a fall or drowning refusing a seat as a fight does; an airship let
+  go low that hung unless her driver left one way of four; riders left standing in the air where a
+  vehicle and its watcher crossed a line of view in one tick; on the client, a ship parked over
+  one's own corpse taking every right-click, a dead rider drawn at the seat's height, autorun
+  carried into a seat and ashore, a snared walker surging on a deck, a spell memorized on a deck
+  broken off because the ship had moved; and fourteen sheet rows that said what the code does not
+  do. **Found on the way:** a server run on Windows ticked 16 times a second (`eeecd32`; the R720
+  never did); the fuzz targets had not built since Coldrun (`d82015e`); the deck probe went by the
+  wall clock and failed some runs on a busy machine (one clock now,
+  `RemoteVehicleManager.deck_clock`, which a probe or a film sets to its own count of frames; its
+  check lines are the same on every run); a swimming test that passed by luck (`6d1716a`). **Tests
+  on the final tips:** the whole server suite (1,030: 721 unit tests and sixteen soaks, 246 with
+  real clients, and the rest), clippy, fmt and the fuzzing build clean; 33 of 33 client checks and
+  62 of 63 probes; 135 faults planted one at a time, each caught; a million keep-aways, 400,000
+  chases, 60,000 voyages and a million walks of the soaks, 123,764 fights of two people out of
+  reach on the zone's own ground, and fuzzing (two and a half hours over the four targets), all
+  clean. **Both deploy branches are merged in** (the valley; the client's records to `ff6e050`).
+  **The open sea question above is closed** (2026-12-17: the sea tires nobody, so boats cross it
+  as swimmers do, and the plate's hold is the edge). **Flagged, the user's to judge after play:**
+  nobody rests aboard (no seated regeneration on a deck or in a seat; memorizing is allowed
+  sitting on a deck); a pet stands and takes it while its owner is aboard; a fall on a deck costs
+  nothing; an airship hovering under three metres comes to rest when her driver gets up; half a
+  second between two places aboard and after a refusal for want of room; the airship's speed,
+  places and price; the camera turning with the vehicle for passengers; a walking key getting a
+  passenger up; the rowboat wearing the art agent's harbour boat (its bailer moved, the moored
+  boats' oars left out); `probe_window_geometry.gd` fails on the dev box since 2026-12-22 because
+  it reads the player's saved chat layout (the UI's probe, not touched). **Left:** the user's word
+  to ship all three slices at once (whatever the deploy branches have gained merged in, the DLL
+  rebuilt from the merged server, `Board` and `Disembark` into the hosting branch's
+  `intent_class`, the zip and the redeploy together, the planner and the Trello board); the three
+  sheets; the airship's own model (placeholder shapes now; a brief for the art agent is written,
+  `docs/design/brief_airship_model.md`, and no run has been made); and, noted and not built, the
+  boarding filter (all, group, friends), boats that pass what they fit under, ground vehicles,
+  building your own.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
