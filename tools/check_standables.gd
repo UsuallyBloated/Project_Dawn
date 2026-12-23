@@ -97,8 +97,8 @@ func _run() -> void:
 func _check_resting(world: Node, floors: ZoneObstacleBake.Floors) -> void:
 	var terrain := world.get_node("TerrainMesh") as TerrainMesh
 	var checked := 0
-	for dressing_name in ZoneObstacleBake.DRESSING_NODES:
-		var node := world.get_node(dressing_name) as ZoneDressing
+	for node in ZoneDressing.all_in(world):
+		var dressing_name := node.said_name()
 		var xf := node.global_transform
 		for v in node.volumes():
 			if v.size() > 2 and v[2]:
@@ -139,10 +139,7 @@ func _check_solid(source: String, pts: PackedVector3Array, terrain: TerrainMesh,
 	for c in hull:
 		box = box.expand(c)
 	var mid := _middle(hull)
-	var origin := terrain.global_position
-	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
-	var walls := ZoneObstacleBake.stands_in_way(base, top, ZoneObstacleBake.floor_under(hull, base, top, ground, floors))
-	if walls:
+	if ZoneObstacleBake.is_wall(hull, base, top, ZoneObstacleBake.grounds_under(hull, terrain), floors):
 		return
 	for f in floors.near(box):
 		var f_top: float = f[1]
@@ -150,7 +147,11 @@ func _check_solid(source: String, pts: PackedVector3Array, terrain: TerrainMesh,
 			continue
 		var outline: PackedVector2Array = f[0]
 		for q in _inside_by(hull, box, RESTING_GRID):
-			if Geometry2D.is_point_in_polygon(q, outline):
+			if not Geometry2D.is_point_in_polygon(q, outline):
+				continue
+			# Where the ground covers the top, a body stands on the ground.
+			var stood := maxf(f_top, terrain.global_position.y + terrain.height_at(q.x - terrain.global_position.x, q.y - terrain.global_position.z))
+			if base < stood + ZoneObstacleBake.WALK_REACH and top > stood + ZoneObstacles.STEP_UP:
 				_fail("ON %s at %s [map %s]: base %.2f, top %.2f over a top at %.2f, and no wall" % [
 					source, mid.round(), ZoneLayout.to_map_xz(mid).round(), base, top, f_top])
 				return

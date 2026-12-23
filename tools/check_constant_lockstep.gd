@@ -39,8 +39,6 @@ const PAIRS := [
 	# Coldrun's market terrace: the server's starter spawn stands on it, where
 	# the client puts the body before the server's first Position.
 	["world/mod.rs",        "ARRIVAL_LEVEL",           "res://data/zone_layout.gd",        "COLDRUN_ARRIVAL_LEVEL",  "eq"],
-	# The Old Watch's level: the server's tests stand on it.
-	["world/mod.rs",        "TOWN_LEVEL",              "res://data/zone_layout.gd",        "TOWN_LEVEL",             "eq"],
 	["world/clock.rs",      "DAY_LENGTH_SECS",         "res://autoloads/time_of_day.gd",   "DAY_DURATION",           "eq"],
 	["world/clock.rs",      "NIGHT_START_HOUR",        "res://autoloads/time_of_day.gd",   "NIGHT_START_HOUR",       "eq"],
 	["world/clock.rs",      "NIGHT_END_HOUR",          "res://autoloads/time_of_day.gd",   "NIGHT_END_HOUR",         "eq"],

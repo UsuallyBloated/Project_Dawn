@@ -42,9 +42,13 @@ extends RefCounted
 # the server stands her hull and decks.
 # 0.9.3 with the fallen laid where they fell (2026-12-19): a 0.9.2 build draws
 # the old skeletons, and no carts or pots on the quay.
-# 0.10.0 with vehicles, and PD_W0035 (0.9.4 is the rebuilt camps'): a build
-# before it has no vehicle in it and draws a rider standing in the air.
-const CLIENT_VERSION := "0.10.0"
+# 0.9.4 with the camps, dens and lairs rebuilt (2026-12-20): a 0.9.3 build draws
+# closed heaps where there are caves now, and no bandits' palisade.
+# 0.10.0 with the valley (2026-12-22): a 0.9.4 build draws another zone than the
+# server walks everyone over.
+# 0.11.0 with vehicles, and PD_W0035: a build before it has no vehicle in it and
+# draws a rider standing in the air.
+const CLIENT_VERSION := "0.11.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

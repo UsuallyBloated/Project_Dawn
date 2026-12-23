@@ -16,6 +16,8 @@ extends Node3D
 # server's hour): dark by day, lit from dusk to dawn.
 
 const SMOKE_COLOR := Color(0.62, 0.60, 0.57, 0.30)
+# Nothing lights a puff, so the dark has to be laid on it.
+const SMOKE_NIGHT := Color(0.10, 0.11, 0.14, 0.8)
 # Lights are dropped past this distance, fading over the stretch before it.
 const LIGHT_FADE_BEGIN := 140.0
 const LIGHT_FADE_LENGTH := 50.0
@@ -28,10 +30,17 @@ const EDITOR_NIGHT := 1.0
 
 @export var terrain_path := NodePath("../TerrainMesh")
 
+# Where the pieces' own map points lie on the map: the whole map, unless a
+# ready-made asset is built about its own middle (zone_assets.gd), and the
+# turn of that frame (radians, counterclockwise on the map).
+var frame := Transform2D.IDENTITY
+var frame_turn := 0.0
+
 var _terrain: TerrainMesh
 # [light, base energy, phase] for every flickering light.
 var _flames: Array = []
 var _smoke_mesh: QuadMesh
+var _flame_material: ShaderMaterial = null
 var _clock := 0.0
 # The solids of every piece added so far (LowPoly.volumes), in this node's space.
 var _volumes: Array = []
@@ -54,7 +63,8 @@ func _ready() -> void:
 	# In the editor the pieces are built to be looked at, and hold still.
 	if Engine.is_editor_hint():
 		set_process(false)
-	_terrain = get_node_or_null(terrain_path) as TerrainMesh
+	if _terrain == null:
+		_terrain = get_node_or_null(terrain_path) as TerrainMesh
 	if _terrain == null:
 		push_warning("%s: no TerrainMesh at %s; nothing built." % [name, terrain_path])
 		return
@@ -67,7 +77,29 @@ func _ready() -> void:
 	# they never do.
 	var debug_log := get_node_or_null("/root/DebugLog")
 	if debug_log != null:
-		debug_log.info("%s: %d pieces, %d ms" % [name, get_child_count(), Time.get_ticks_msec() - started])
+		if not has_meta("quiet"):
+			debug_log.info("%s: %d pieces, %d ms" % [name, get_child_count(), Time.get_ticks_msec() - started])
+
+
+# Every node of a built zone that holds set pieces: the town, the landmarks and
+# each ready-made asset (the "Assets" node's children, PlacedAsset).
+static func all_in(world: Node) -> Array[ZoneDressing]:
+	var found: Array[ZoneDressing] = []
+	for named in ["Town", "Landmarks"]:
+		var node := world.get_node_or_null(named) as ZoneDressing
+		if node != null:
+			found.append(node)
+	var assets := world.get_node_or_null("Assets")
+	if assets != null:
+		for placed in assets.get_children():
+			if placed is PlacedAsset and placed.built != null:
+				found.append(placed.built)
+	return found
+
+
+# What the tools call this node (a ready-made asset by its own name).
+func said_name() -> String:
+	return String(name)
 
 
 # The subclass builds its pieces here.
@@ -115,19 +147,27 @@ func _process(delta: float) -> void:
 
 # The ground's height at a map point.
 func ground(p: Vector2) -> float:
-	var q := ZoneLayout.to_world_xz(p)
+	var q := ZoneLayout.to_world_xz(frame * p)
 	return _terrain.height_at(q.x, q.y)
 
 
 # A map point standing on the ground, `lift` metres up (a world position).
 func on_ground(p: Vector2, lift: float = 0.0) -> Vector3:
-	return ZoneLayout.to_world(p, ground(p) + lift)
+	return ZoneLayout.to_world(frame * p, ground(p) + lift)
 
 
 # A transform on the ground at a map point, its front (-z) turned `yaw`
 # radians on the map (see ZoneLayout.yaw_to_world).
 func stand(p: Vector2, yaw: float = 0.0, lift: float = 0.0) -> Transform3D:
-	return LowPoly.at(on_ground(p, lift), ZoneLayout.yaw_to_world(yaw))
+	return LowPoly.at(on_ground(p, lift), ZoneLayout.yaw_to_world(yaw) + frame_turn)
+
+
+# The turn that lays a thing `radius` metres across along the ground at a map
+# point. For what is drawn only: a solid stands upright on both sides.
+func lie(p: Vector2, radius: float) -> Basis:
+	var up := (on_ground(p + Vector2(radius, 0)) - on_ground(p - Vector2(radius, 0))).cross(
+		on_ground(p + Vector2(0, radius)) - on_ground(p - Vector2(0, radius))).normalized()
+	return Basis(Quaternion(Vector3.UP, up if up.y > 0.0 else -up))
 
 
 # --- Nodes ---------------------------------------------------------------
@@ -182,6 +222,8 @@ func _apply_night(night: float) -> void:
 		# A flickering lamp's base energy is what the flicker reads.
 		l[2][1] = float(l[1]) * night
 		light.light_energy = l[2][1]
+	if _smoke_mesh != null:
+		(_smoke_mesh.material as StandardMaterial3D).albedo_color = Color.WHITE.lerp(SMOKE_NIGHT, night)
 
 
 # Adds a builder's mesh as a lamp or a window: it glows `night_energy` in the
@@ -227,6 +269,27 @@ func add_light(pos: Vector3, color: Color, energy: float, reach: float, flicker:
 	if flicker:
 		_flames.append([light, energy, pos.x * 0.37 + pos.z * 0.11])
 	return light
+
+
+# Flames standing on a fire's logs, `height` metres tall, seen out to
+# `range_end` (assets/materials/flame.gdshader).
+func add_flame(pos: Vector3, height: float, range_end: float) -> void:
+	if _flame_material == null:
+		_flame_material = ShaderMaterial.new()
+		_flame_material.shader = load("res://assets/materials/flame.gdshader")
+	var mesh := QuadMesh.new()
+	mesh.material = _flame_material
+	mesh.size = Vector2(height * 0.95, height)
+	mesh.center_offset = Vector3(0, height * 0.5, 0)
+	var mi := MeshInstance3D.new()
+	mi.name = "Flame"
+	mi.mesh = mesh
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The card turns in the shader: its box has to hold every way it faces.
+	mi.custom_aabb = AABB(Vector3(-height, 0, -height), Vector3(height * 2.0, height, height * 2.0))
+	mi.visibility_range_end = range_end
+	add_child(mi)
 
 
 # A slow column of smoke rising from `pos`, its puffs `size` metres across.

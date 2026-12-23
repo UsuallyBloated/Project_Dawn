@@ -16,7 +16,7 @@ const ALL := {
 	"Grey Wolf": {"model": "wolf", "coat": "grey_wolf", "scale": 0.92},
 	"Prairie Wolf": {"model": "wolf", "coat": "prairie_wolf", "scale": 0.95},
 	"Timber Wolf": {"model": "wolf", "coat": "timber_wolf", "scale": 1.0},
-	"Greywood Wolf": {"model": "wolf", "coat": "greywood_wolf", "scale": 1.04},
+	"Pinewood Wolf": {"model": "wolf", "coat": "greywood_wolf", "scale": 1.04},
 	"Hill Wolf": {"model": "wolf", "coat": "hill_wolf", "scale": 1.08},
 	"Dire Wolf": {"model": "wolf", "coat": "dire_wolf", "scale": 1.18},
 	"Rotfang": {"model": "rotfang", "coat": "rotfang"},
@@ -28,7 +28,7 @@ const ALL := {
 
 	"Black Bear": {"model": "black_bear", "coat": "black_bear"},
 	"Brown Bear": {"model": "brown_bear", "coat": "brown_bear"},
-	"Greywood Bear": {"model": "brown_bear", "coat": "brown_bear", "scale": 1.06, "tint": Color(0.72, 0.70, 0.70)},
+	"Pinewood Bear": {"model": "brown_bear", "coat": "brown_bear", "scale": 1.06, "tint": Color(0.72, 0.70, 0.70)},
 	"Grizzly Bear": {"model": "brown_bear", "coat": "brown_bear", "scale": 1.2, "tint": Color(1.0, 0.94, 0.84)},
 	"Wild Boar": {"model": "boar", "coat": "wild_boar"},
 

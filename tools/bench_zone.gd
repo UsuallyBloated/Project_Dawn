@@ -13,9 +13,9 @@ const SETTLE := 40
 const FRAMES := 120
 # [name, eye (height over the ground), look at], world coordinates.
 const PLACES := [
-	["the Greywood road", Vector3(4, 1.8, -1070), Vector3(8, 6, -1400)],
-	["the deep wood", Vector3(-600, 1.8, -1300), Vector3(-300, 2, -1500)],
-	["the meadow by the farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
+	["the lowlands from Hide Rack", Vector3(-600, 1.8, -190), Vector3(-300, 10, -60)],
+	["the House of Names", Vector3(1100, 2.0, -1040), Vector3(1100, 14, -1260)],
+	["the deep wood", Vector3(-1460, 1.8, -620), Vector3(-1200, 4, -560)],
 	["Coldrun market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
 	["over the whole zone", Vector3(0, 300, 1200), Vector3(0, 0, -600)],
 ]

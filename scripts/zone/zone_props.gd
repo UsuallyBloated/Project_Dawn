@@ -151,12 +151,16 @@ static func banner(b: LowPoly, xf: Transform3D, pole: float, length: float, drop
 			xf * Vector3(x1, top - drop * taper, sag1), xf * Vector3(x0, top - drop * taper0, sag0), color)
 
 
-# An open-sided shed: four posts under a gabled roof.
-static func shed(b: LowPoly, xf: Transform3D, w: float, d: float, post_h: float, roof_h: float, roof: Color) -> void:
+# An open-sided shed: four posts under a gabled roof (`model`: drawn as that).
+static func shed(b: LowPoly, xf: Transform3D, w: float, d: float, post_h: float, roof_h: float, roof: Color, model: String = "") -> void:
+	if model != "":
+		b.stand_in(model, xf)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			b.box(_off(xf, Vector3(sx * w * 0.45, 0, sz * d * 0.45)), Vector3(0.3, post_h, 0.3), TIMBER)
 	b.gable(_up(xf, post_h), Vector3(w + 0.8, roof_h, d + 0.8), roof, TIMBER_PALE)
+	if model != "":
+		b.stand_in_end()
 
 
 # A market stall: a table, four poles and a striped awning sloping to the front (-z).
@@ -256,8 +260,39 @@ static func fence(b: LowPoly, a: Vector3, c: Vector3, first_post: bool = true) -
 
 # --- Camps ---------------------------------------------------------------
 
+# The gnolls' own things, as their models were made (metres): a model is drawn
+# at the size its solid asks for over this.
+const TENTS := ["tent_a", "tent_b", "tent_c"]
+const TENT_MADE := Vector2(3.2, 4.0)
+const CANVAS_TENTS := ["canvas_tent_a", "canvas_tent_b"]
+const CANVAS_TENT_MADE := Vector2(2.6, 3.2)
+const PALES := ["pale_a", "pale_b", "pale_c", "pale_a", "pale_d", "pale_b", "pale_c", "pale_e"]
+const PALE_MADE := 3.6
+const PALE_RADIUS := 0.19
+const GREAT_TENT := "greth_tent"
+const GREAT_TENT_MADE := Vector2(6.0, 7.5)
+const STAKES := ["stake_a", "stake_b", "stake_c", "stake_a", "stake_d", "stake_f", "stake_b", "stake_e"]
+const STAKE_MADE := 3.6
+const LOOKOUT_MADE := {"lookout": 6.0, "watch_tower": 7.5}
+const WAR_BANNER_MADE := 7.5
+# A totem's height is to the middle of its skull.
+const TOTEM_TALL_MADE := 5.0
+const TOTEM_SHORT_MADE := 3.9
+# A fire bigger than this is the war camp's great one.
+const GREAT_FIRE := 1.5
+
+
 # A hide tent: a cone of stitched skins on crossed poles, its mouth facing -z.
-static func tent(b: LowPoly, xf: Transform3D, radius: float, height: float, color: Color = HIDE) -> void:
+# `model` draws the gnolls' own tent in its place ("" for a plain one), turned
+# by `lie` to the ground's slope.
+static func tent(b: LowPoly, xf: Transform3D, radius: float, height: float, color: Color = HIDE, model: String = "", lie: Basis = Basis.IDENTITY) -> void:
+	if model != "":
+		var made := TENT_MADE
+		if model == GREAT_TENT:
+			made = GREAT_TENT_MADE
+		elif model in CANVAS_TENTS:
+			made = CANVAS_TENT_MADE
+		b.stand_in(model, Transform3D(lie * xf.basis, xf.origin).scaled_local(Vector3(radius / made.x, height / made.y, radius / made.x)))
 	b.column(xf, radius, 0.12, height, 7, color)
 	# The mouth, and a patch of darker hide.
 	b.tri(xf * Vector3(-radius * 0.34, 0.02, -radius * 0.93), xf * Vector3(radius * 0.34, 0.02, -radius * 0.93),
@@ -266,22 +301,35 @@ static func tent(b: LowPoly, xf: Transform3D, radius: float, height: float, colo
 		xf * Vector3(radius * 0.3, height * 0.5, radius * 0.48), HIDE_DARK)
 	for k in 3:
 		b.column(xf * LowPoly.leaning(Vector3(0, height * 0.82, 0), k * TAU / 3.0 + 0.4, 0.38), 0.05, 0.03, height * 0.36, 3, TIMBER)
+	if model != "":
+		b.stand_in_end()
 
 
-# A campfire: a ring of stones and crossed logs in `b`, flames in `glow`.
-static func campfire(b: LowPoly, glow: LowPoly, xf: Transform3D, s: float = 1.0) -> void:
+# A campfire's ring of stones and crossed logs (its flames: ZoneDressing.add_flame).
+static func campfire(b: LowPoly, xf: Transform3D, s: float = 1.0, lie: Basis = Basis.IDENTITY, model: String = "") -> void:
+	var drawn := Transform3D(lie * xf.basis, xf.origin)
+	if model != "":
+		b.stand_in(model, drawn.scaled_local(Vector3.ONE * s))
+	elif s >= GREAT_FIRE:
+		b.stand_in("fire_great", drawn.scaled_local(Vector3.ONE * (s / 1.8)))
+	else:
+		b.stand_in("fire_ring", drawn.scaled_local(Vector3.ONE * s))
 	for i in 7:
 		var a := i * TAU / 7.0
 		b.blob(_off(xf, Vector3(cos(a) * 0.95 * s, 0.12, sin(a) * 0.95 * s)), Vector3(0.26, 0.2, 0.26) * s, 0.25, STONE_DARK)
 	for i in 3:
 		b.column(xf * LowPoly.leaning(Vector3(0, 0.1, 0), i * TAU / 3.0, 1.15), 0.1 * s, 0.08 * s, 0.95 * s, 4, TIMBER.darkened(0.3))
-	glow.cone(_up(xf, 0.1), 0.42 * s, 1.25 * s, 5, FLAME)
-	glow.cone(_off(xf, Vector3(0.15 * s, 0.1, 0.1 * s), 0.6), 0.24 * s, 0.85 * s, 4, FLAME_CORE)
-	glow.cone(_off(xf, Vector3(-0.2 * s, 0.1, -0.12 * s), 1.4), 0.2 * s, 0.7 * s, 4, FLAME)
+	b.stand_in_end()
 
 
 # A skull totem: a pole, a horned skull, a crossbar hung with red feathers.
-static func totem(b: LowPoly, xf: Transform3D, height: float) -> void:
+# `turn`: which way the skull looks, from the transform's back.
+static func totem(b: LowPoly, xf: Transform3D, height: float, turn: float = PI) -> void:
+	var drawn := xf.rotated_local(Vector3.UP, turn)
+	if height > 4.3:
+		b.stand_in("totem_tall", drawn.scaled_local(Vector3.ONE * ((height + 0.2) / TOTEM_TALL_MADE)))
+	else:
+		b.stand_in("totem_short", drawn.scaled_local(Vector3.ONE * ((height + 0.2) / TOTEM_SHORT_MADE)))
 	b.column(xf, 0.14, 0.09, height, 5, TIMBER)
 	b.blob(_up(xf, height + 0.2), Vector3(0.42, 0.46, 0.5), 0.12, BONE)
 	for sx in [-1.0, 1.0]:
@@ -290,16 +338,29 @@ static func totem(b: LowPoly, xf: Transform3D, height: float) -> void:
 			xf * Vector3(sx * 0.9, height - 1.3, 0.1), xf * Vector3(sx * 0.72, height - 1.2, 0.0), BANNER_RED)
 	b.box(_off(_up(xf, height - 0.6), Vector3.ZERO), Vector3(1.9, 0.1, 0.1), TIMBER)
 	b.column(xf * LowPoly.leaning(Vector3(0.2, 0, 0.2), 0.8, 1.2), 0.05, 0.04, 1.2, 3, BONE)
+	b.stand_in_end()
 
 
 # One sharpened stake of a palisade.
 static func stake(b: LowPoly, xf: Transform3D, height: float, lean: float = 0.0) -> void:
+	b.stand_in(_one_of(STAKES, xf), (xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO)).scaled_local(Vector3(1.0, height / STAKE_MADE, 1.0)))
 	b.column(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO), 0.2, 0.17, height - 0.6, 5, TIMBER)
 	b.cone(xf * Transform3D(Basis(Vector3.RIGHT, lean), Vector3.ZERO) * LowPoly.at(Vector3(0, height - 0.6, 0)), 0.17, 0.6, 5, TIMBER_PALE)
+	b.stand_in_end()
 
 
-# A lookout: four legs, a railed platform and a small roof.
-static func lookout(b: LowPoly, xf: Transform3D, height: float) -> void:
+# One post of the bandits' palisade, side by side with the next.
+static func pale(b: LowPoly, xf: Transform3D, height: float) -> void:
+	b.stand_in(_one_of(PALES, xf), xf.scaled_local(Vector3(1.0, height / PALE_MADE, 1.0)))
+	b.column(xf, PALE_RADIUS, PALE_RADIUS, height, 6, TIMBER)
+	b.stand_in_end()
+
+
+# A lookout: four legs, a railed platform and a small roof. `model` draws the
+# gnolls' own or the bandits' in its place.
+static func lookout(b: LowPoly, xf: Transform3D, height: float, model: String = "") -> void:
+	if model != "":
+		b.stand_in(model, xf.scaled_local(Vector3(1.0, height / float(LOOKOUT_MADE[model]), 1.0)))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			b.column(xf * LowPoly.leaning(Vector3(sx * 1.5, 0, sz * 1.5), atan2(-sz, sx), 0.0), 0.14, 0.12, height, 4, TIMBER)
@@ -317,6 +378,15 @@ static func lookout(b: LowPoly, xf: Transform3D, height: float) -> void:
 			b.box(_off(xf, Vector3(sx * 1.6, height + 0.1, sz * 1.6)), Vector3(0.12, 2.2, 0.12), TIMBER)
 	# The ladder.
 	b.box(xf * LowPoly.leaning(Vector3(0, 0, -1.9), 0.0, 0.16), Vector3(0.7, height + 0.2, 0.08), TIMBER_PALE)
+	if model != "":
+		b.stand_in_end()
+
+
+# The gnolls' war banner on its pole, its face to +z and -z.
+static func war_banner(b: LowPoly, xf: Transform3D, pole: float, length: float, drop: float) -> void:
+	b.stand_in("war_banner", xf.rotated_local(Vector3.UP, PI * 0.5).scaled_local(Vector3.ONE * (pole / WAR_BANNER_MADE)))
+	banner(b, xf, pole, length, drop, BANNER_RED)
+	b.stand_in_end()
 
 
 # --- Ruins ---------------------------------------------------------------

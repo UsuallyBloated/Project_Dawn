@@ -23,14 +23,15 @@ shader_type spatial;
 uniform vec3 high_color : source_color = vec3(0.50, 0.47, 0.34);
 uniform vec3 rock_tint : source_color = vec3(0.44, 0.42, 0.40);
 // Nothing grows above alpine_top; the ground thins to rock from alpine_from.
-// (The western hills top out near 175 m.) Snow lies from about snow_from up,
+// (The valley's own ground tops out near 200 m, the terrace by the portal.)
+// Snow lies from about snow_from up,
 // on anything a little less than sheer.
-uniform float alpine_from = 190.0;
-uniform float alpine_top = 250.0;
-uniform float snow_from = 290.0;
-uniform float snow_top = 350.0;
+uniform float alpine_from = 225.0;
+uniform float alpine_top = 285.0;
+uniform float snow_from = 330.0;
+uniform float snow_top = 400.0;
 // The height tint is full at tint_top metres.
-uniform float tint_top = 110.0;
+uniform float tint_top = 300.0;
 // The paint and the surface maps cover the whole plate, centred on its origin.
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D surface_a : filter_linear_mipmap, repeat_disable;
@@ -101,6 +102,15 @@ vec3 mean_of(int layer) {
 	return max(textureLod(ground_color, vec3(0.5, 0.5, float(layer)), MEAN_LOD).rgb, vec3(0.004));
 }
 
+// A face's stain, bed and wear (0 to 1) so far along it, at a height. Stain and
+// bed wander, or the two together are a chequered cloth.
+vec3 marks_of(float along, float up) {
+	float wander = texture(detail_noise, vec2(along * 0.0027, up * 0.0034) + vec2(0.31, 0.77)).r - 0.5;
+	return vec3(texture(detail_noise, vec2(along * 0.0053 + wander * 0.42, up * 0.0026)).r,
+		texture(detail_noise, vec2(along * 0.0013, up * 0.0075 + wander * 0.30)).r,
+		texture(detail_noise, vec2(along * 0.0016, up * 0.0021) + vec2(0.63, 0.18)).r);
+}
+
 void fragment() {
 	// The triangle's own normal, in world space, for the slope (front faces
 	// only, so the sign is fixed), and the smooth one for the light.
@@ -136,13 +146,16 @@ void fragment() {
 	w[DRY] *= 1.0 - max(max(w[DIRT], w[FOREST]), max(w[SCREE], w[SAND]));
 	w[MEADOW] = max(1.0 - w[DIRT] - w[FOREST] - w[DRY] - w[SCREE] - w[SAND], 0.0);
 
-	// flat_n.y is the cosine of the slope: 0.82 at 35 degrees, 0.57 at 55
-	// (the steepest floor), 0.5 at 60 (a face). A foot of scree lies where the
-	// ground starts to steepen.
-	float steep = mix(flat_n.y, soft_n.y, 0.35) + (fine - 0.5) * 0.10;
-	float rock = smoothstep(0.78, 0.64, steep);
+	// The cosine of the slope: 0.82 at 35 degrees, 0.57 at 55 (the steepest
+	// floor), 0.5 at 60 (a face). Read from the rounded ground, or rock and
+	// scree would end along the triangles' own edges; a triangle that is a face
+	// is rock whatever lies round it. Scree lies in patches where the ground
+	// starts to steepen.
+	float steep = mix(flat_n.y, soft_n.y, 0.88) + (fine - 0.5) * 0.10 + (coarse - 0.5) * 0.08;
+	float rock = max(smoothstep(0.78, 0.64, steep), smoothstep(0.57, 0.50, flat_n.y));
 	float alpine = smoothstep(alpine_from, alpine_top, world_pos.y + (coarse - 0.5) * 40.0);
-	float foot = max(smoothstep(0.90, 0.80, steep) * 0.65, alpine) * (1.0 - rock);
+	float loose = smoothstep(0.38, 0.66, coarse * 0.55 + fine * 0.45);
+	float foot = max(smoothstep(0.88, 0.78, steep) * 0.70 * loose, alpine) * (1.0 - rock);
 	for (int i = 0; i < 6; i++) {
 		w[i] *= (1.0 - rock) * (1.0 - (i == SCREE ? 0.0 : foot));
 	}
@@ -153,6 +166,11 @@ void fragment() {
 		w[i] *= 1.0 - snow;
 	}
 	w[SNOW] = snow;
+
+	// Which way a face looks, x and z sharing 1: from the rounded ground, or the
+	// rock changes sides along a triangle's edge.
+	vec2 side = pow(abs(mix(flat_n.xz, soft_n.xz, 0.85)) + vec2(0.0001), vec2(4.0));
+	side /= side.x + side.y;
 
 	// Read every surface that is here.
 	vec2 ddx_xz = dFdx(xz);
@@ -174,9 +192,6 @@ void fragment() {
 		if (i == CLIFF) {
 			// A face is painted from the side, up being up: two readings, one
 			// across each axis, weighted by which way it looks.
-			vec2 side = abs(flat_n.xz);
-			side = pow(side, vec2(4.0));
-			side /= max(side.x + side.y, 0.0001);
 			c = vec4(0.0);
 			// Read from far off it is larger still, so a mountain shows beds
 			// and buttresses and not courses of brick.
@@ -201,12 +216,16 @@ void fragment() {
 			c.rgb = mix(c.rgb, detail * rock_tint, 0.35);
 			// Stains that run down the face, and beds of darker and paler stone
 			// that run along it, each tens of metres across.
-			float along = abs(flat_n.x) > abs(flat_n.z) ? world_pos.z : world_pos.x;
-			// Both wander, or the two together are a chequered cloth.
-			float wander = texture(detail_noise, vec2(along * 0.0027, world_pos.y * 0.0034) + vec2(0.31, 0.77)).r - 0.5;
-			float stain = texture(detail_noise, vec2(along * 0.0053 + wander * 0.42, world_pos.y * 0.0026)).r;
-			float bed = texture(detail_noise, vec2(along * 0.0013, world_pos.y * 0.0075 + wander * 0.30)).r;
-			float worn = texture(detail_noise, vec2(along * 0.0016, world_pos.y * 0.0021) + vec2(0.63, 0.18)).r;
+			vec3 marks = vec3(0.0);
+			for (int k = 0; k < 2; k++) {
+				float part = k == 0 ? side.x : side.y;
+				if (part > 0.03) {
+					marks += marks_of(k == 0 ? world_pos.z : world_pos.x, world_pos.y) * part;
+				}
+			}
+			float stain = marks.x;
+			float bed = marks.y;
+			float worn = marks.z;
 			c.rgb *= mix(1.0, mix(0.66, 1.22, smoothstep(0.28, 0.72, stain)), smoothstep(0.30, 0.62, worn)) * mix(0.80, 1.16, smoothstep(0.3, 0.7, bed));
 			c.rgb = mix(c.rgb, c.rgb * vec3(1.10, 0.98, 0.84), smoothstep(0.5, 0.75, bed));
 		} else if (i != SNOW) {
@@ -244,7 +263,7 @@ void fragment() {
 	albedo *= mix(vec3(1.04, 1.0, 0.92), vec3(0.95, 1.01, 1.02), smoothstep(0.3, 0.7, broad));
 
 	// A face keeps some of its facets; the ground rolls.
-	vec3 n = normalize(mix(soft_n, flat_n, rock * 0.55));
+	vec3 n = normalize(mix(soft_n, flat_n, rock * 0.35));
 	n = normalize(n + bump * normal_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = albedo;

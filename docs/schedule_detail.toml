@@ -389,6 +389,45 @@ todo = "A coastline and an ocean"
 done_when = "Every row of E11 marked."
 
 [[row]]
+id = "b12"
+week = "w2"
+lane = "build"
+day = "Mon Dec 21 to Tue Dec 22"
+what = "The valley (user, 2026-12-22: \"I would like Astra to redesign the map\"; \"The sky will need to be reworked by astra\"): the zone's contents designed again by the art agent inside the old outline, the camps and dens moved into it, a ruin round the portal, the sky repainted, every asset placed by moving a node; merged, pushed and exported with minimum client 0.10.0."
+who = "Astra for the art, Claude for the game"
+model = "GPT-6.3-Astra; Claude Opus 5.6"
+days = 2
+waits_on = ["b11"]
+todo = "The valley: the zone redesigned by Astra"
+done_when = "Both deploy branches at the valley build, pushed; the zip in builds/."
+
+[[row]]
+id = "o7"
+week = "w2"
+lane = "operate"
+day = "any evening this week, the sooner the better"
+what = "The valley lands on the R720, and everything built since the coast with it (Coldrun, the ship, the creatures, the new windows): stop, backup, copy, start at server b4c4df5, and the newest zip to every tester the same hour (0.9.3 and older are refused at login from the restart). No migration, no SQL."
+who = "the user over SSH and for sending"
+hours = 0.75
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b12"]
+todo = "The valley: the zone redesigned by Astra"
+done_when = "The boot line shows build=\"b4c4df5\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "v12"
+week = "w2"
+lane = "verify"
+day = "after the valley lands"
+what = "The valley's own sheet: the roads end to end, the great rocks, the tarns and the river, the camps where the signs say, the House of Names by day and night, the sky through a sunset. The camps sheet's pieces are met on the way."
+who = "user at a desk, a GM account"
+checklist = "valley_checklist.md"
+waits_on = ["o7"]
+milestone = "m3"
+todo = "The valley: the zone redesigned by Astra"
+done_when = "Every row of the valley sheet marked."
+
+[[row]]
 id = "b2"
 week = "w2"
 lane = "build"
@@ -443,13 +482,13 @@ id = "v6"
 week = "w3"
 lane = "verify"
 day = "Mon Dec 28 to Wed Dec 30, after the town sheet"
-what = "Part E, second half: standing on things and the server's jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), the zone, the camps and the compass, Despawn All, then the Coldrun, the town on its rise, the bridges and the Great Tor (E10)."
+what = "Part E, second half: standing on things and the server's jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), Despawn All. E8 and E10 named the old zone; the valley's sheet (v12) stands in for them."
 who = "user at a desk, a GM account"
 checklist = "door_master_checklist.md"
-sections = ["E5.", "E6.", "E7.", "E8.", "E9.", "E10."]
-waits_on = ["o5", "v1"]
+sections = ["E5.", "E6.", "E7.", "E9."]
+waits_on = ["o7"]
 milestone = "m3"
-done_when = "Every row of E5 to E10 marked."
+done_when = "Every row of E5, E6, E7 and E9 marked."
 
 [[row]]
 id = "v7"

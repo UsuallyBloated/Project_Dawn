@@ -9,10 +9,24 @@ extends SceneTree
 # Run from the client repo root (no --headless):
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> [hour] [shot name ...]
 #   godot --path . -s tools/shoot_zone.gd -- <output dir> 12 "0,400,600:0,0,1200"
-#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome old_watch
+#   godot --path . -s tools/shoot_zone.gd -- <output dir> 23 race=Gnome drift_chapel
 #
 # hour is the time of day (0 to 24, default 17: late afternoon, the comps'
-# light). With no shot names every viewpoint in SHOTS is taken. A shot is
+# light). day=<n> shows the sky of day n (the moon's phase and the season;
+# day 14 is a full moon, day 0 a new one, day 314 the winter solstice),
+# wrong=<0..1> moves the stars toward the Architects' sky, fov=<deg> widens
+# the camera for sky shots, look=moon|sun|wanderer aims at that body.
+# marches=<0..1> gives this zone the Ashen Marches' night sky (19:00 to 05:00);
+# the season picks which, or design=<0..2> does: the battle lines, the marching
+# stars, the ash eye.
+# lower=<deg> aims that far below the body, to get the ground into the picture.
+# sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
+# to <to hour> (past 24 runs into the next day), saving <name>_000.png on, for
+# tools/blender/frames_to_mp4.py or ffmpeg; with look= the camera follows the
+# body (hold=1 aims at it once, at the middle of the sweep, and holds there),
+# otherwise it holds still on the shot's own look-at. With no shot names every
+# viewpoint is taken: SHOTS, and every place and road of the zone's layout
+# (`layout_shots`). A shot is
 # [name, eye, look-at] in world x, y, z (what /loc raw prints; north is -z);
 # eye heights are metres above what is on top there: a water's surface, or the
 # ground where there is none (a negative height is under the surface or the
@@ -31,16 +45,20 @@ const SETTLE_FRAMES := 12
 # shot taken sooner is lit by the wrong sky: a night came out far too bright.
 const SKY_SETTLE_FRAMES := 48
 const RACE_ARG := "race="
+const DAY_ARG := "day="      # the day number the sky shows (the moon's phase, the season)
+const WRONG_ARG := "wrong="  # 0 to 1: how far toward the Architects' sky the stars stand
+const MARCHES_ARG := "marches="  # 0 to 1: the Ashen Marches' night sky over this zone
+const DESIGN_ARG := "design="    # which of the Marches' three proposed skies
+const FOV_ARG := "fov="      # the camera's field of view in degrees (default 62)
+const LOOK_ARG := "look="    # moon, sun or planet: aim every shot at that body instead of its look-at
+const SWEEP_ARG := "sweep="  # <to hour>/<frames>: a time-lapse from the hour given
+const LOWER_ARG := "lower="  # degrees to aim below the body named by look=
+const HOLD_ARG := "hold="    # 1: a time-lapse aims at the body once and holds still
+# Frames between time-lapse pictures: the sky moves a little each step, so the
+# light it gives the ground needs less time to catch up than a first shot.
+const SWEEP_SETTLE_FRAMES := 20
 
 const SHOTS := [
-	# The four composition sketches.
-	["a_town_from_east_road", Vector3(330, 2.0, 34), Vector3(60, 14, 0)],
-	["b_the_pass", Vector3(8, 2.0, -640), Vector3(0, 30, -900)],
-	["c_sunken_barrow", Vector3(-1300, 3.0, 40), Vector3(-1600, 0, 60)],
-	["d_wraith_gate", Vector3(1300, 2.0, 150), Vector3(1506, 76, 40)],
-	# The Old Watch, the crossroads waystation where the town used to stand.
-	["old_watch", Vector3(30, 1.7, 34), Vector3(0, 9, 0)],
-	["old_watch_from_above", Vector3(-70, 62, 98), Vector3(2, 0, -4)],
 	# Coldrun, the harbour town under the Anvil (docs/design/harbour_town_plan.md).
 	["coldrun_market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
 	["coldrun_from_bay", Vector3(-800, 6.0, 930), Vector3(-820, 12, 740)],
@@ -49,29 +67,11 @@ const SHOTS := [
 	["coldrun_harbour_road", Vector3(-640, 1.8, 672), Vector3(-735, 18, 676)],
 	["coldrun_upper_town", Vector3(-760, 1.7, 690), Vector3(-880, 18, 670)],
 	["coldrun_stilts", Vector3(-760, 3.0, 860), Vector3(-740, 3, 830)],
-	["town_west_farms", Vector3(-470, 3.0, 60), Vector3(-90, 8, 0)],
-	# Camps and set pieces.
-	["gnoll_raider_camp", Vector3(500, 3.0, -20), Vector3(565, 3, -72)],
-	["east_road_and_flats", Vector3(420, 14.0, 90), Vector3(900, 0, 120)],
-	["bonepile", Vector3(-985, 2.2, 716), Vector3(-1003, 0.8, 697)],
-	["shallow_graves", Vector3(-572, 2.2, 520), Vector3(-560, 1, 470)],
-	["bandit_outpost", Vector3(-520, 2.0, -560), Vector3(-600, 8, -640)],
-	["bat_hollow", Vector3(-60, 3.0, -470), Vector3(-140, -2, -560)],
-	["spider_copse", Vector3(1010, 2.0, 0), Vector3(1140, 8, -50)],
-	["broken_crypt", Vector3(10, 4.0, -1130), Vector3(20, 2, -1262)],
-	["greywood_road", Vector3(4, 1.8, -1070), Vector3(8, 6, -1400)],
-	["gnoll_war_camp", Vector3(-70, 4.0, 1400), Vector3(30, 2, 1540)],
-	["ossuary", Vector3(-1640, 3.0, -20), Vector3(-1765, 14, -105)],
-	["wraith_gate_top", Vector3(1620, 2.0, 110), Vector3(1506, 16, 40)],
-	["mill", Vector3(-10, 2.0, 350), Vector3(60, 8, 420)],
-	["rotfang_den", Vector3(10, 2.0, 720), Vector3(52, 0, 820)],
-	["festering_mound", Vector3(570, 2.0, 560), Vector3(640, 2, 620)],
 	# The Sundered Bay (docs/design/coast_and_ocean.md).
 	["coast_beach", Vector3(-1000, 1.7, 735), Vector3(-1000, -2, 1400)],
 	["coast_beach_east", Vector3(-850, 2.0, 790), Vector3(-640, 10, 1120)],
 	["coast_from_barrow_hills", Vector3(-1450, 6.0, 420), Vector3(-1150, -10, 1300)],
 	["coast_river_mouth", Vector3(-640, 4.0, 760), Vector3(-760, 0, 915)],
-	["coast_river_valley", Vector3(-150, 4.0, 380), Vector3(-300, 0, 565)],
 	["coast_overview", Vector3(-1250, 650, 150), Vector3(-1250, 0, 1500)],
 	["coast_open_sea", Vector3(-1300, 1.7, 1600), Vector3(-1300, 0, 3000)],
 	["coast_under_bay", Vector3(-1150, -4.0, 860), Vector3(-1150, -9, 960)],
@@ -80,9 +80,35 @@ const SHOTS := [
 	# The whole plate.
 	["overview_from_south", Vector3(0, 900, 2600), Vector3(0, 0, -100)],
 	["overview_top", Vector3(0, 3600, 1), Vector3(0, 0, 0)],
-	["west_from_town_wall", Vector3(-100, 14, 0), Vector3(-1500, 60, 0)],
-	["north_from_town_wall", Vector3(0, 14, -100), Vector3(0, 40, -900)],
 ]
+
+
+# A place is looked at from this far outside its radius, from the side a
+# traveller from Coldrun comes by; a road from ROAD_SHOTS shares of its length,
+# looking ROAD_AHEAD metres on.
+const PLACE_BACK := 40.0
+const ROAD_SHOTS := [0.12, 0.3, 0.5, 0.7, 0.88]
+const ROAD_AHEAD := 150.0
+
+
+# Every named place and every road of the layout as shots: "house_of_names",
+# "wool_road_30" (at 30 hundredths of it).
+static func layout_shots() -> Array:
+	var out: Array = []
+	for place: Dictionary in ZoneLayout.PLACES:
+		var at: Vector2 = place["at"]
+		var from := at + (ZoneLayout.COLDRUN_ARRIVAL - at).normalized() * (minf(float(place["radius"]), 90.0) + PLACE_BACK)
+		out.append([(place["name"] as String).replace("'", "").to_snake_case().replace(" ", "_"),
+			ZoneLayout.to_world(from, 1.8), ZoneLayout.to_world(at, 7.0)])
+	for road: Dictionary in ZoneLayout.ROADS:
+		var line := Curve2D.new()
+		for p in ZoneLayout.road_points(road):
+			line.add_point(p)
+		for share: float in ROAD_SHOTS:
+			var along := line.get_baked_length() * share
+			out.append(["%s_%d" % [(road["name"] as String).replace("'", "").to_snake_case().replace(" ", "_"), int(share * 100.0)],
+				ZoneLayout.to_world(line.sample_baked(along), 1.8), ZoneLayout.to_world(line.sample_baked(minf(along + ROAD_AHEAD, line.get_baked_length() - 1.0)), 6.0)])
+	return out
 
 
 func _initialize() -> void:
@@ -99,13 +125,43 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var hour := 17.0
 	var race := ""
+	var day := -1.0
+	var wrong := 0.0
+	var marches := 0.0
+	var design := -1  # the season's
+	var fov := 62.0
+	var look_body := ""
+	var sweep_to := -1.0
+	var lower := 0.0
+	var hold := false
+	var sweep_frames := 0
 	var wanted: Array[String] = []
-	var shots: Array = SHOTS.duplicate()
+	var shots: Array = SHOTS + layout_shots()
 	for i in range(1, args.size()):
 		if args[i].is_valid_float():
 			hour = float(args[i])
 		elif args[i].begins_with(RACE_ARG):
 			race = args[i].substr(RACE_ARG.length())
+		elif args[i].begins_with(DAY_ARG):
+			day = float(args[i].substr(DAY_ARG.length()))
+		elif args[i].begins_with(WRONG_ARG):
+			wrong = float(args[i].substr(WRONG_ARG.length()))
+		elif args[i].begins_with(MARCHES_ARG):
+			marches = float(args[i].substr(MARCHES_ARG.length()))
+		elif args[i].begins_with(DESIGN_ARG):
+			design = clampi(int(args[i].substr(DESIGN_ARG.length())), -1, 2)
+		elif args[i].begins_with(LOOK_ARG):
+			look_body = args[i].substr(LOOK_ARG.length())
+		elif args[i].begins_with(HOLD_ARG):
+			hold = args[i].substr(HOLD_ARG.length()) == "1"
+		elif args[i].begins_with(LOWER_ARG):
+			lower = float(args[i].substr(LOWER_ARG.length()))
+		elif args[i].begins_with(SWEEP_ARG):
+			var parts: PackedStringArray = args[i].substr(SWEEP_ARG.length()).split("/")
+			sweep_to = float(parts[0])
+			sweep_frames = int(parts[1]) if parts.size() > 1 else 60
+		elif args[i].begins_with(FOV_ARG):
+			fov = float(args[i].substr(FOV_ARG.length()))
 		elif args[i].contains(":"):
 			# A viewpoint of the caller's own: "x,y,z:x,y,z" (eye, then look-at).
 			var ends: PackedStringArray = args[i].split(":")
@@ -133,7 +189,7 @@ func _run() -> void:
 	current_scene = world
 	var camera := Camera3D.new()
 	camera.far = 9000.0
-	camera.fov = 62.0
+	camera.fov = fov
 	root.add_child(camera)
 	camera.make_current()
 	await process_frame
@@ -143,6 +199,11 @@ func _run() -> void:
 	if clock != null:
 		clock.paused = true
 		clock.time_of_day = hour / 24.0
+		if "day_override" in clock:
+			clock.day_override = day
+			clock.wrongness = wrong
+			clock.marches_sky = marches
+			clock.marches_design = design
 		clock._find_world_nodes()
 		clock._apply()
 	# Night vision: the brightness and tint the game adds for the player's race.
@@ -165,6 +226,30 @@ func _run() -> void:
 		if terrain != null:
 			eye.y += _top_at(terrain, eye)
 			target.y += _top_at(terrain, target)
+		if sweep_frames > 0 and clock != null:
+			# A time-lapse: the clock runs while the camera follows the body
+			# named by look=, or holds still on the shot's own look-at.
+			camera.global_position = eye
+			var follow := look_body != "" and (look_body + "_dir") in clock
+			if follow and hold:
+				_set_clock(clock, day, lerpf(hour, sweep_to, 0.5))
+				target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
+				follow = false
+			for k in sweep_frames:
+				var h := lerpf(hour, sweep_to, float(k) / maxf(float(sweep_frames - 1), 1.0))
+				_set_clock(clock, day, h)
+				if follow:
+					target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
+				camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
+				for i in (SKY_SETTLE_FRAMES if k == 0 else SWEEP_SETTLE_FRAMES):
+					await process_frame
+				var frame := root.get_texture().get_image()
+				frame.save_png(out_dir.path_join("%s_%03d.png" % [shot_name, k]))
+			print("time-lapse %s: %d frames" % [shot_name, sweep_frames])
+			taken += 1
+			continue
+		if look_body != "" and clock != null and (look_body + "_dir") in clock:
+			target = eye + _aim(clock.get(look_body + "_dir"), lower) * 100.0
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
@@ -181,6 +266,25 @@ func _run() -> void:
 		taken += 1
 	print("%d shot(s)." % taken)
 	quit(0 if taken > 0 else 1)
+
+
+# A body's direction, tipped `lower` degrees down toward the horizon.
+func _aim(dir: Vector3, lower: float) -> Vector3:
+	if is_zero_approx(lower):
+		return dir
+	var side := dir.cross(Vector3.UP)
+	if side.length_squared() < 1e-6:
+		return dir
+	return dir.rotated(side.normalized(), deg_to_rad(-lower)).normalized()
+
+
+# Sets the game clock to `hour` of day number `day` (past 24 runs into the
+# next day) and paints the sky from it.
+func _set_clock(clock: Node, day: float, hour: float) -> void:
+	clock.time_of_day = fposmod(hour, 24.0) / 24.0
+	if "day_override" in clock and day >= 0.0:
+		clock.day_override = day + floorf(hour / 24.0)
+	clock._apply()
 
 
 # What a shot's height is measured from at a world point: a water's surface

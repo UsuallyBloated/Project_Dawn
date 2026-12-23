@@ -248,7 +248,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_mob_at_a_face_stops_and_gives_up`,
 `a_mob_at_a_face_gives_up_and_walks_home`,
 `a_mob_held_below_a_face_evades_until_it_is_home`,
-`a_mob_below_the_plateau_ramp_gives_up_on_a_player_on_its_edge`
+`a_mob_below_a_rock_step_gives_up_on_a_player_on_its_lip`
 
 ### A6. What stands on the ground stops a body and a line of sight, and it is the server's
 The zone's trees, rocks, walls and set pieces are solids the server holds (the client's
@@ -454,9 +454,7 @@ deck stops before the head meets the underside; the walk soak's two finds of 202
 comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
 1.283 m before 2026-12-10), `check_standables.gd` (its ON rule: every solid a body on a top
-would run into is a wall), `check_tor_climb.gd` (a body walks and
-jumps up each lookout tor and reaches every tier, so a solid set on a tier cannot cut the climb
-off; since 2026-12-10), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_is_a_way_out`
+would run into is a wall), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_is_a_way_out`
 (every chain of jumps over the tops, read generously, reaches no ground outside the zone; a
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.

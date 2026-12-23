@@ -11,11 +11,11 @@ extends SceneTree
 # across a step in the water, or a solid in it (a pier, a bridge too low).
 # For every still water it says whether a boat floats at its middle.
 #
-# It answers "can a rowboat get from the Meeting Pool to the Town Mere" before
-# anyone rows it, and names the bridges a boat does not fit under. What it
-# cannot see: the server also wants every point under the hull to be water a
-# swimmer reaches from the town (its flight map), which the client does not
-# hold; inside the zone's two basins that is all the water there is.
+# It answers "how far up the Coldrun does a rowboat get" before anyone rows
+# it, and names whatever stops it on the way. What it cannot see: the server
+# also wants every point under the hull to be water a swimmer reaches from the
+# town (its flight map), which the client does not hold; inside the ring of
+# mountains that is all the water there is.
 #
 # Run from the client repo root (map coordinates in what it prints: x east,
 # the second number north):

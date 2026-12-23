@@ -5,7 +5,7 @@ extends SceneTree
 # must answer the same questions from the same data and the body must predict
 # the same drift:
 #   - the level along the line, and within a river's reach the river decides
-#     (at its mouth, inside the mere's reach, the river's level, not the mere's);
+#     (out in the bay, where it ends, its level is the sea's);
 #   - the current: the speed mid-stream down the line, less towards the banks,
 #     nothing at a bank, on dry ground or in still water past the river's reach;
 #   - a body afloat mid-river with no input drifts down it at the current's
@@ -28,6 +28,9 @@ const CELLS := 20
 const BED := -3.0
 const SHELF := -0.8
 const DRY := 1.0
+# The reach of the Coldrun the probe stands on, by its first point: straight for
+# 60 m either way, above the ford by the Sounding, so the banks are square to it.
+const STRETCH := 50
 
 var _fails: int = 0
 var _river: Dictionary
@@ -73,8 +76,7 @@ func _relative(signed_off: float) -> float:
 	return DRY
 
 
-# The trench, a 40 m square of 2 m cells centred on the middle of the river's
-# fourth stretch.
+# The trench, a 40 m square of 2 m cells centred on the middle of STRETCH.
 func _ground() -> Node3D:
 	var t: Node3D = load(TERRAIN_SCRIPT).new()
 	t.grid_size = CELLS
@@ -113,8 +115,8 @@ func _run() -> void:
 		return
 	_river = ZoneLayout.RIVERS[0]
 	var points: Array = _river["points"]
-	var a: Dictionary = points[3]
-	var b: Dictionary = points[4]
+	var a: Dictionary = points[STRETCH]
+	var b: Dictionary = points[STRETCH + 1]
 	_mid_map = (a["at"] as Vector2).lerp(b["at"], 0.5)
 	var mid_level := lerpf(float(a["level"]), float(b["level"]), 0.5)
 	var mid_speed := lerpf(float(a["speed"]), float(b["speed"]), 0.5)
@@ -138,13 +140,13 @@ func _run() -> void:
 	_check(ZoneLayout.in_river_reach(_mid_map + side * half * (ZoneLayout.RIVER_REACH - 0.1))
 			and not ZoneLayout.in_river_reach(_mid_map + side * half * (ZoneLayout.RIVER_REACH + 0.1)),
 		"the river's reach ends %.2f half widths from its line" % ZoneLayout.RIVER_REACH)
-	# At its last two points (inside the mere's wide reach) the river decides.
-	var lip: Dictionary = points[points.size() - 2]
+	# Out in the bay it ends at the sea's level, over ground under the sea.
 	var mouth: Dictionary = points[points.size() - 1]
-	_check(is_equal_approx(ZoneLayout.water_level_over(lip["at"], 0.0), float(lip["level"])),
-		"at the chute's foot the river's level (%.1f), not the mere's" % float(lip["level"]))
-	_check(is_equal_approx(ZoneLayout.water_level_over(mouth["at"], 0.0), float(mouth["level"])),
-		"at its mouth the river's level is the mere's (%.1f)" % float(mouth["level"]))
+	var sea := ZoneLayout.sea_at(mouth["at"])
+	_check(not sea.is_empty() and is_equal_approx(float(mouth["level"]), float(sea.get("level", INF))),
+		"its mouth is in the sea, at the sea's level (%.1f)" % float(mouth["level"]))
+	_check(is_equal_approx(ZoneLayout.water_level_over(mouth["at"], -5.0), float(mouth["level"])),
+		"and that is the water's level there")
 
 	# The body.
 	var terrain := _ground()
