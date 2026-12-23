@@ -6673,6 +6673,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   gate on an island in a pool at the bottom, broken terraces and stairs down to it, a cracked bell on
   the rim (`Project_Dawn_Source/astra/valley/painted/portal_2.png`). It replaces the House of Names'
   courts and rides the next zip and redeploy together.
+  **Design started the same evening (user: "Go ahead, start Astra on the pit design")**, in
+  `Project_Dawn_Source/astra/portal_pit`; the models wait for Astra's week to reset (Sat 12-26).
+  **Found in play the same evening (user, with a screenshot): Coldrun's keep floats** about 20 m over
+  the ground at map (-830, -520). It was built for the Anvil, the 25 m hill behind the town, which the
+  valley's ground does not have; the town's other 5,011 solids stand on something. No check asks
+  whether a built piece is held up (`scan_floating_solids.gd` lists head-height gaps only), so the fix
+  comes with one. Not built: put the hill back under it, or bring the keep down (the user's call). The
+  same picture shows the Gnome flat white: its model has never had a material (art list item 31).
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
