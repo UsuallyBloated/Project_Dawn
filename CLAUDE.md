@@ -6710,6 +6710,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   triangles. For the real models: four thin slabs at the back (map (-975, -587), (-982, -541),
   (-907, -514), (-747, -572)) hang out over nothing; the cliff wants deep cracks and scree; the lower
   town still has bare ground.
+  **Sketch 3 APPROVED 2026-12-23 (user: "This is looking good."), as the design to build after the pit.**
+  Astra makes everything seen (the stone, the keep, a house-making tool and the houses, the harbour);
+  Claude places it, makes it solid, moves the townsfolk and the arrival, tests and ships.
+  **The floating keep taken out, BUILT 2026-12-23 on `feat/portal-pit` in both repos** (user: "Please
+  proceed"; client `e565b81` in `F:\Projects\Project_Dawn-pit`, server `126ccbe` in
+  `F:\Projects\server-pit`; local, not pushed, merged or exported: it ships with the pit; session note
+  `session_2026_12_23_pit_update.md`). With it: `tools/check_held_up.gd` (nothing built or planted hangs in
+  the air; in `check_all.ps1`), which also found and closed the ship on the stocks standing in the bay, the
+  fish hall's roof over its posts and four hovering stones; the town built again on the valley's ground
+  (the sawmill had stood 1.3 m in it); the Gnome in one plain skin colour. Obstacles 44,426 prisms, hash
+  `987f7b59ac8f`; minimum client **0.10.1** on both sides. 30 client checks, the whole server suite, 59 of
+  60 probes: `probe_window_geometry.gd` fails the same on the deploy branch (it reads the chat window's
+  place saved on this machine; the fixture was recorded with another).
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
