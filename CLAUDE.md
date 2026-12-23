@@ -6699,6 +6699,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   point and the server's safe area, NPC table and gates (`check_town_lockstep.gd`); Penny Graves, the
   level 1 skeletons at (-805, -357), and the Charter Road stand where a larger mountain would spread. New
   ground and solids, so a zip, a redeploy and a raised minimum client together.
+  **Sketched 2026-12-23 (user: "Ready to proceed. Go ahead with astra."), two rounds, waiting on the
+  user's eye** (`Project_Dawn_Source/astra/coldrun_rock`: `layout_v2.json`, `check_v2.txt`,
+  `renders/*_v2.png`; thread `01a2a33f-f839-7b50-a004-273e2d17577c`). A rock with its top at 120 to 142 m,
+  its prow over a town of bent streets, houses climbing its shoulder to about 54 m, a stair of 474 m
+  (95 s) round the cliff and over a bridge to the keep, a curved mole. Checked against the valley: the
+  edge meets it, no reachable ground between 45 and 60 degrees, all six townsfolk within 120 m. To fix
+  if it is chosen: the beacon tower's and the garden battery's foundations stand 76 and 89 m down the
+  cliff as bare pillars, and the houses are still too alike.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
