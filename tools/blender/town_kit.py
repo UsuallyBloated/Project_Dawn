@@ -16,6 +16,7 @@
 # Z-fighting: pieces that sit on a face stand proud of it by a few centimetres
 # or are sunk into it; no two visible faces are built in one plane.
 
+import collections
 import contextlib
 import math
 import os
@@ -35,13 +36,14 @@ TEXTURES = os.path.join(REPO, "assets", "textures", "town")
 # Metres of world covered by one repeat of each texture.
 # A material drawn with another's picture: the quay's flagstones are the street
 # shader's, its stones larger (scripts/zone/zone_town.gd).
-SAME_PICTURE = {"flags": "dressed"}
+# A window's pane is the lamps' leaded glass, seen through from near by.
+SAME_PICTURE = {"flags": "dressed", "pane": "glass"}
 TILE = {
     "ashlar": 2.6, "ashlar_old": 2.6, "rubble": 2.8, "cobble": 2.2,
     "plaster": 3.2, "plaster_ochre": 3.2, "plaster_rose": 3.2,
     "timber": 1.6, "timber_new": 1.6, "boards_tarred": 2.2, "boards_grey": 2.2, "deck": 2.4,
     "slate": 2.2, "slate_green": 2.2, "shingle": 1.9, "tile_red": 2.4,
-    "glass": 0.7, "iron": 1.0, "paint_compact": 1.4, "paint_red": 1.4, "paint_green": 1.4, "door": 1.0,
+    "glass": 0.7, "pane": 0.7, "iron": 1.0, "paint_compact": 1.4, "paint_red": 1.4, "paint_green": 1.4, "door": 1.0,
     "dressed": 1.8,
     # Indoors (paint_interior_textures.py).
     "floor_oak": 1.7, "oak": 1.5, "limewash": 3.0, "flagstone": 2.4, "firebrick": 1.1, "linen": 1.2, "straw": 1.1,
@@ -74,6 +76,18 @@ def material(name):
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.88
     bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    if name == "pane":
+        # Clear but for its leads, as the game draws it from near by.
+        mask = nt.nodes.new("ShaderNodeTexImage")
+        mask.image = bpy.data.images.load(os.path.join(TEXTURES, "glass_emit.png"), check_existing=True)
+        mask.image.colorspace_settings.name = "Non-Color"
+        clear = nt.nodes.new("ShaderNodeMath")
+        clear.operation = "MULTIPLY_ADD"
+        clear.inputs[1].default_value = -0.85
+        clear.inputs[2].default_value = 1.0
+        nt.links.new(mask.outputs["Color"], clear.inputs[0])
+        nt.links.new(clear.outputs[0], bsdf.inputs["Alpha"])
+        m.surface_render_method = "BLENDED"
     if name == "glass":
         bsdf.inputs["Roughness"].default_value = 0.25
         bsdf.inputs["Specular IOR Level"].default_value = 0.6
@@ -134,7 +148,7 @@ def at(x, y, z=0.0, yaw_deg=0.0):
 
 # The Builder's own primitives: _maker() looks past them for the kit function
 # (and its line) that asked for a piece, so a flush-face hit names its source.
-_PRIMITIVES = {"hull", "quad", "box", "cbox", "beam", "prism", "cylinder", "_maker"}
+_PRIMITIVES = {"hull", "quad", "face", "picture", "box", "cbox", "beam", "prism", "cylinder", "_maker"}
 
 
 def _maker():
@@ -144,6 +158,13 @@ def _maker():
     if f is None:
         return "?"
     return "%s:%d" % (f.f_code.co_name, f.f_lineno)
+
+
+# One solid of the game's obstacle data: its corners in the world, whether it is
+# a deck or a step built to be stood on, whether the chase camera stops at it
+# whatever its size, whether it is a door's shut leaf, and whether it hides what
+# is behind it however thin it is (a wall of boards, a floor).
+Solid = collections.namedtuple("Solid", "corners standable camera door opaque")
 
 
 class Builder:
@@ -158,20 +179,22 @@ class Builder:
         self.rng = random.Random(seed)
         self.uv_shift = (self.rng.random() * 7.0, self.rng.random() * 7.0)
         self.triangles = 0
-        # The solids the game's obstacle data is made from: [corners,
-        # standable, camera] for every hull built while `solid` is on. Trim,
-        # glass, frames and the like are built with it off (`deco`): they lie
-        # on or in a solid and stop nothing of their own. `standable` marks a
-        # deck or a step made to be stood on (the bake's built floors), and
-        # `camera` a piece the chase camera stops at whatever its size (the
-        # thin walls and roofs of a building a body walks into).
+        # The solids the game's obstacle data is made from (Solid), one for
+        # every hull built while `solid` is on. Trim, glass, frames and the
+        # like are built with it off (`deco`): they lie on or in a solid and
+        # stop nothing of their own. The flags under it are what the solids
+        # being built are marked with.
         self.solids = []
         # Every piece's faces, [(points, normal, material)], and whether it
         # is a closed convex hull, for the flush-face check (zfight.py).
         self.pieces = []
+        # The faces of the solids that are not drawn but hide what is in them:
+        # floors, partitions (`ghost` with `opaque`).
+        self.covers = []
         self.solid = True
         self.standable = False
         self.camera = False
+        self.opaque = False
         # The loose object (a crate, a barrel) the pieces being built make up,
         # or None: the stacked-object check (zfight.py) keeps each one out of
         # every other solid.
@@ -182,28 +205,30 @@ class Builder:
         self.models = []
         # Off inside `ghost`: the flush-face check leaves those pieces out.
         self.checked = True
-        # The door whose shut leaf the solids being built are, or None.
+        # On while the solids being built are a door's shut leaf.
         self.door_leaf = False
-        # The doors hung so far (interior_kit.py `hang_door`) and the insides
-        # built (interior_kit.py `Inside`), for the export.
+        # The doors hung so far (`hang_door`) and the insides built
+        # (interior_kit.py `Inside`), for the export.
         self.doors = []
         self.insides = []
 
     @contextlib.contextmanager
-    def flags(self, solid=None, standable=None, camera=None):
+    def flags(self, solid=None, standable=None, camera=None, opaque=None):
         """Builds the pieces inside the `with` with these flags, then puts
         the old ones back."""
-        old = (self.solid, self.standable, self.camera)
+        old = (self.solid, self.standable, self.camera, self.opaque)
         if solid is not None:
             self.solid = solid
         if standable is not None:
             self.standable = standable
         if camera is not None:
             self.camera = camera
+        if opaque is not None:
+            self.opaque = opaque
         try:
             yield self
         finally:
-            self.solid, self.standable, self.camera = old
+            self.solid, self.standable, self.camera, self.opaque = old
 
     @contextlib.contextmanager
     def loose(self):
@@ -233,18 +258,19 @@ class Builder:
         return self.flags(solid=False)
 
     @contextlib.contextmanager
-    def ghost(self, standable=False, camera=False, door=False):
+    def ghost(self, standable=False, camera=False, door=False, opaque=False):
         """Solids alone: the pieces inside the `with` stop a body and are
         neither drawn nor checked for flush faces. For what is drawn in more
-        detail than a body needs to be stopped by (a stair's treads, a chair),
-        and for a door's shut leaf, which the game draws (`door`)."""
-        old = (self.solid, self.standable, self.camera, self.drawn, self.checked, self.door_leaf)
-        self.solid, self.standable, self.camera = True, standable, camera
+        detail than a body needs to be stopped by (a stair's treads, a chair,
+        a papered wall), and for a door's shut leaf, which the game draws
+        (`door`)."""
+        old = (self.solid, self.standable, self.camera, self.opaque, self.drawn, self.checked, self.door_leaf)
+        self.solid, self.standable, self.camera, self.opaque = True, standable, camera, opaque
         self.drawn, self.checked, self.door_leaf = False, False, door
         try:
             yield self
         finally:
-            (self.solid, self.standable, self.camera, self.drawn, self.checked, self.door_leaf) = old
+            (self.solid, self.standable, self.camera, self.opaque, self.drawn, self.checked, self.door_leaf) = old
 
     def _mat_index(self, name):
         name = name.split(":")[0]
@@ -272,7 +298,7 @@ class Builder:
         bmesh.ops.dissolve_limit(tmp, angle_limit=math.radians(0.5), verts=tmp.verts[:], edges=tmp.edges[:])
         tmp.normal_update()
         if self.solid and tmp.verts:
-            self.solids.append(([v.co.copy() for v in tmp.verts], self.standable, self.camera, self.door_leaf))
+            self.solids.append(Solid([v.co.copy() for v in tmp.verts], self.standable, self.camera, self.door_leaf, self.opaque))
         center = sum((v.co for v in tmp.verts), Vector()) / max(1, len(tmp.verts))
         sx, sy = shift if shift is not None else (self.rng.random() * 9.0, self.rng.random() * 9.0)
         if grain is None and (mat in GRAINED if isinstance(mat, str) else False):
@@ -301,6 +327,8 @@ class Builder:
             self.triangles += len(f.verts) - 2
         if self.checked:
             self.pieces.append((faces, len(faces) >= 4, _maker(), self.loose_id))
+        elif self.opaque and self.solid and not self.door_leaf and len(faces) >= 4:
+            self.covers.append(faces)
         tmp.free()
 
     def _project(self, face, name, grain, sx, sy):
@@ -378,6 +406,17 @@ class Builder:
         f.normal_update()
         self._project(f, mat, grain, *shift)
         self.triangles += len(pts) - 2
+
+    def face(self, m, corners, mat, outward):
+        """One face of the local `corners`, turned to look the local way
+        `outward`: a wall's lining, a ceiling."""
+        pts = [m @ Vector(c) for c in corners]
+        n = Vector((0.0, 0.0, 0.0))
+        for i in range(1, len(pts) - 1):
+            n += (pts[i] - pts[0]).cross(pts[i + 1] - pts[0])
+        if n.dot(m.to_3x3() @ Vector(outward)) < 0:
+            pts.reverse()
+        self.quad(pts, mat)
 
     def lathe(self, m, profile, mat, sides=6, phase=0.0, cx=0.0, cy=0.0):
         """A turned piece: `profile` [(height, radius)] from the bottom up,
@@ -525,21 +564,120 @@ class Builder:
 # --- Walls with openings ------------------------------------------------------------
 
 class Opening:
-    """A window or a door in a wall: its middle along the wall, its width, its
-    sill and head heights over the wall's foot."""
+    """A way through a wall: its middle along the wall, its width, its sill and
+    head over the wall's foot. A "window" has a pane that is seen through and
+    stops a body (`blind`: painted glass with nothing behind it); a "door" has
+    leaves hung in it (hang_door) in the picture `style`, one or two of them,
+    swinging in, or out where `out` says so, hinged on the wall's low side
+    (`hand` -1) or its high side; an "arch" is open."""
 
-    def __init__(self, at, width, sill, head, kind="window", shutters=None, arch=False, closed=True):
+    def __init__(self, at, width, sill, head, kind="window", shutters=None, arch=False, blind=False, style="door_plain", leaves=None, hand=-1,
+                 out=False):
         self.at, self.width, self.sill, self.head = at, width, sill, head
-        self.kind, self.shutters, self.arch = kind, shutters, arch
-        # A door shut (a solid leaf stops a body: a house nobody walks into)
-        # or standing open (the way into a building that is walked into).
-        self.closed = closed
+        self.kind, self.shutters, self.arch, self.blind = kind, shutters, arch, blind
+        self.style, self.leaves, self.hand, self.out = style, leaves, hand, out
+
+    @property
+    def lo(self):
+        return self.at - self.width / 2
+
+    @property
+    def hi(self):
+        return self.at + self.width / 2
+
+    def outline(self, z0=0.0, steps=7):
+        """The opening's edge in the wall's x-z plane, from the foot of its low
+        side over its head to the foot of its high side."""
+        top = z0 + self.head
+        if not self.arch:
+            return [(self.lo, z0 + self.sill), (self.lo, top), (self.hi, top), (self.hi, z0 + self.sill)]
+        r = self.width / 2
+        arc = [(self.at - r * math.cos(math.pi * i / steps), top - r + r * math.sin(math.pi * i / steps)) for i in range(steps + 1)]
+        return [(self.lo, z0 + self.sill)] + arc + [(self.hi, z0 + self.sill)]
+
+
+# How deep in its wall a window's pane stands, from the outer face.
+RECESS = 0.14
+# A door's leaf: how thick, how far short of its opening, how far it swings,
+# and how high its foot stands over the street (the floor inside: a step up).
+LEAF = 0.07
+LEAF_GAP = 0.012
+SWING = math.radians(96.0)
+SILL = 0.16
+# A wall no deeper than this is filled by the shut leaf's solid; in a deeper
+# one the solid is LEAF_SOLID deep at the leaf's side of it.
+LEAF_FILLS = 0.4
+LEAF_SOLID = 0.3
+# Every leaf hung so far, for the export to draw once each: its model's name to
+# (picture, width, height).
+LEAVES = {}
+
+
+def hang_door(b, m, lo, hi, z0, z1, thick, style="door_plain", leaves=None, hand=-1, out=False):
+    """A door in the opening lo..hi of a wall (a side frame: its outer face at
+    y = 0, the wall behind it to -thick), its foot at z0 and its head at z1:
+    the solid a shut one is, and for the game (scripts/zone/zone_doors.gd) the
+    leaves it draws and swings. One leaf hinged on the low side (`hand` -1) or
+    the high one, or two that meet."""
+    wide = hi - lo
+    leaves = leaves or (2 if wide > 1.5 else 1)
+    deep = thick if thick <= LEAF_FILLS else LEAF_SOLID
+    back, front = (-thick, -thick + deep) if not out else (-deep, 0.0)
+    with b.ghost(door=True, camera=False, opaque=True):
+        # A little into its jambs, its sill and its lintel.
+        b.box(m, lo - 0.02, hi + 0.02, back, front, z0 - 0.05, z1, "timber")
+    y = -thick + LEAF / 2 + 0.02 if not out else -LEAF / 2 - 0.02
+    if thick < 0.2:
+        y = -thick / 2
+    w = (wide - LEAF_GAP * (leaves + 1)) / leaves
+    h = z1 - z0 - LEAF_GAP * 1.5
+    name = "%s_%d_%d" % (style, round(w * 100), round(h * 100))
+    LEAVES[name] = (style, w, h)
+    turn_to = m.to_3x3() @ Vector((0, 1 if out else -1, 0))
+    hung = []
+    for i in range(leaves):
+        low_side = hand < 0 if leaves == 1 else i == 0
+        way = m.to_3x3() @ Vector((1 if low_side else -1, 0, 0))
+        hung.append({"model": name, "size": (w, h, LEAF), "yaw": math.atan2(way.y, way.x),
+                     "turn": math.copysign(SWING, way.cross(turn_to).z),
+                     "hinge": m @ Vector((lo + LEAF_GAP if low_side else hi - LEAF_GAP, y, z0 + LEAF_GAP / 2))})
+    b.doors.append({"at": m @ Vector(((lo + hi) / 2, (back + front) / 2, z0 - 0.05)), "leaves": hung})
+
+
+def door_leaf(b, style, w, h):
+    """A door's leaf as its model is drawn: from its hinge at the origin along
+    +x, upright, the planks on both faces, two strap hinges and a ring."""
+    m = Matrix.Identity(4)
+    t = LEAF / 2
+    with b.deco():
+        for s in (-1, 1):
+            corners = [(0, s * t, 0), (w, s * t, 0), (w, s * t, h), (0, s * t, h)]
+            b.picture(m, corners if s < 0 else [corners[1], corners[0], corners[3], corners[2]], style)
+        for corners, way in (([(0, -t, 0), (0, t, 0), (0, t, h), (0, -t, h)], (-1, 0, 0)), ([(w, -t, 0), (w, t, 0), (w, t, h), (w, -t, h)], (1, 0, 0)),
+                             ([(0, -t, h), (w, -t, h), (w, t, h), (0, t, h)], (0, 0, 1)), ([(0, -t, 0), (w, -t, 0), (w, t, 0), (0, t, 0)], (0, 0, -1))):
+            b.face(m, corners, "timber", way)
+        for s in (-1, 1):
+            lo, hi = sorted((s * t, s * (t + 0.012)))
+            for z in (h * 0.16, h * 0.82):
+                b.box(m, 0.0, w * 0.62, lo, hi, z - 0.03, z + 0.03, "iron")
+                b.prism(m @ frame((0, 0, 0), (1, 0, 0), (0, -s, 0)), [(w * 0.62, z - 0.045), (w * 0.62, z + 0.045), (w * 0.72, z)], -hi if s > 0 else lo,
+                        -lo if s > 0 else hi, "iron")
+            # The ring it is pulled by.
+            q = m @ Matrix.Translation((w - 0.11, s * (t + 0.012), h * 0.47))
+            b.box(q, -0.03, 0.03, *sorted((0.0, -s * 0.012)), -0.05, 0.05, "iron")
+            ring = [(0.045 * math.sin(a), s * 0.018, -0.03 - 0.045 + 0.045 * math.cos(a)) for a in (2 * math.pi * i / 8 for i in range(9))]
+            b.sweep(q, ring, [(-0.006, -0.006), (0.006, -0.006), (0.006, 0.006), (-0.006, 0.006)], "iron", caps=False, plumb=False)
 
 
 def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=None, frame_mat=None):
     """A straight wall in a side frame (x along 0..length, y out: the outer
     face at y = 0, the wall behind it; z up), cut round its openings. Frames,
     sills, glass, shutters and doors are added to each opening."""
+    with b.flags(opaque=True):
+        _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat)
+
+
+def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat):
     ops = sorted(openings, key=lambda o: o.at)
     x = 0.0
     fm = frame_mat or trim
@@ -595,42 +733,50 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
                           "ashlar_old" if mat != "ashlar_old" else "ashlar")
             if o is not None:
                 x = o.at + o.width / 2 + 0.13
-    return ops
 
 
 def _dress_opening(b, m, o, z0, thick, fm, trim):
+    real = b.solid  # a dormer's front is trim: there is no room behind it
     with b.deco():
-        _dress_opening_pieces(b, m, o, z0, thick, fm, trim)
-    if o.kind == "door" and o.closed:
-        # The leaf that stops a body, behind the painted door. Under a round
-        # head it stops at the arch's springing, where the spandrels begin:
-        # taller, its top would lie inside them. In a wall deeper than the leaf it fills the
-        # wall's depth behind the paint (its back a centimetre short of the
-        # inner face), so the stone over the door rests on it as the bake
-        # reads it: the leaf is that stone's floor, and the stone a wall.
-        a, c = o.at - o.width / 2, o.at + o.width / 2
-        top = z0 + o.head - (o.width / 2 if o.arch else 0.0)
-        back = -thick + 0.01 if thick > 0.19 else -0.3
-        b.box(m, a - 0.02, c + 0.02, back, -0.17, z0 + o.sill, top, "timber")
+        _dress_opening_pieces(b, m, o, z0, fm, trim, real)
+    if not real:
+        return
+    if o.kind == "door":
+        # Under a round head the leaves stop at the springing, and a fixed
+        # board fills the arch over them.
+        foot, top = z0 + o.sill + SILL, z0 + o.head - (o.width / 2 if o.arch else 0.0)
+        hang_door(b, m, o.lo, o.hi, foot, top, thick, o.style, o.leaves, o.hand, o.out)
+        with b.deco():
+            # The threshold, from face to face of the wall.
+            b.box(m, o.lo, o.hi, -thick - 0.02, 0.03, foot - 0.12, foot - 0.002, "oak")
+        with b.ghost(standable=True):
+            b.box(m, o.lo - 0.02, o.hi + 0.02, -thick - 0.3, 0.03, z0 + o.sill - 0.3, foot, "oak")
+        if o.arch:
+            back = -thick + 0.02
+            with b.flags(opaque=True):
+                b.prism(m, [p for p in o.outline(z0)[1:-1]], back, back + LEAF, "timber")
+    elif o.kind == "window" and not o.blind:
+        with b.ghost():
+            edge = o.outline(z0)
+            b.prism(m, edge, -RECESS - 0.01, -RECESS + 0.01, "timber")
 
 
-def _dress_opening_pieces(b, m, o, z0, thick, fm, trim):
-    a, c = o.at - o.width / 2, o.at + o.width / 2
+def _dress_opening_pieces(b, m, o, z0, fm, trim, real):
+    a, c = o.lo, o.hi
     zs, zh = z0 + o.sill, z0 + o.head
-    recess = 0.14
-    if o.kind == "door" and o.closed:
-        b.quad([m @ Vector((a, -recess, zs)), m @ Vector((c, -recess, zs)), m @ Vector((c, -recess, zh)),
-                m @ Vector((a, -recess, zh))], "door", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-        b.box(m, a - 0.25, c + 0.25, -0.05, 0.55, z0 - 0.3, z0 + 0.04, "dressed")  # the step
-    elif o.kind == "door":
-        b.box(m, a - 0.25, c + 0.25, -0.05, 0.55, z0 - 0.3, z0 + 0.04, "dressed")  # an open door's step
+    if o.kind == "door":
+        b.box(m, a - 0.25, c + 0.25, 0.035, 0.6, zs - 0.3, zs + 0.09, "dressed")  # the step
     elif o.kind == "arch":
         pass  # an open arch: nothing in it
     else:
-        b.quad([m @ Vector((a, -recess, zs)), m @ Vector((c, -recess, zs)), m @ Vector((c, -recess, zh)),
-                m @ Vector((a, -recess, zh))], "glass")
-        if o.width > 0.9:
-            b.box(m, o.at - 0.04, o.at + 0.04, -recess - 0.02, -recess + 0.05, zs, zh, trim)
+        b.face(m, [(x, -RECESS, z) for (x, z) in o.outline(z0)], "pane" if real and not o.blind else "glass", (0, 1, 0))
+        # Mullions between its lights, and a transom across a tall one.
+        lights = max(1, round(o.width / 0.62))
+        for i in range(1, lights):
+            x = a + o.width * i / lights
+            b.box(m, x - 0.035, x + 0.035, -RECESS - 0.05, -RECESS + 0.05, zs, zh - (0.02 if not o.arch else o.width * 0.12), trim)
+        if zh - zs > 1.45 and not o.arch:
+            b.box(m, a, c, -RECESS - 0.035, -RECESS + 0.035, zs + (zh - zs) * 0.66 - 0.03, zs + (zh - zs) * 0.66 + 0.03, trim)
         b.box(m, a - 0.08, c + 0.08, 0.0, 0.14, zs - 0.1, zs, fm)  # the sill
     # The surround stands on the wall's face, not sunk into it: sunk, its
     # faces would share the planes of the wall's cut round the opening.
@@ -678,6 +824,7 @@ def half_timber(b, m, length, z0, z1, openings, mat="timber", braces=True, studs
 
 def _half_timber(b, m, length, z0, z1, openings, mat, braces, studs):
     w, out, back = 0.2, 0.045, -0.06
+    openings = sorted(openings, key=lambda o: o.at)
     # The plates stop a centimetre inside the wall's top and foot, whose
     # faces would otherwise share their planes (zfight.py).
     inset = 0.012
@@ -720,9 +867,10 @@ def jetty_beam(b, m, length, z, depth_out, mat="timber"):
 
 
 def _jetty_beam(b, m, length, z, depth_out, mat):
-    # Its top stands 1.2 cm into the floor above: at z it would share the
-    # plane of the top of the wall below.
-    b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.075, z - 0.28, z + 0.012, mat)
+    # Its top stops 2.4 cm under the wall above: at z it would share the
+    # plane of the top of the wall below, higher that of the floor, and a
+    # centimetre down that of the frame's head plate.
+    b.box(m, -0.3, length + 0.3, -0.15, depth_out + 0.075, z - 0.28, z - 0.024, mat)
     n = max(2, int(length / 0.55))
     for i in range(n + 1):
         x = length * i / n
@@ -737,12 +885,16 @@ def _jetty_beam(b, m, length, z, depth_out, mat):
 # --- Roofs ---------------------------------------------------------------------------
 
 def gable_roof(b, m, x0, x1, y0, y1, eave, pitch, mat, trim="timber", overhang=0.45, gable_over=0.35,
-               thick=0.22, ridge_cap=True, hip=False):
+               thick=0.22, ridge_cap=True, hip=False, over_room=None):
     """A roof over the rectangle (building frame), its ridge along x: two
     slabs (four for a hip) leaving the attic hollow, so the gable ends are
     the walls' own (gable_end). The slabs' underside meets the wall's outer
     face just below the eave, so no gap shows under the eaves. Slopes take
-    `mat`, the edges and the soffit `trim`. Returns the ridge's height."""
+    `mat`, the edges and the soffit `trim`. `over_room` is the thickness of
+    the walls of a room open to the roof: each slope is then three solids, one
+    over the walls and two over the room, so that what a body has over its
+    head is the roof there and not the height of the eaves. Returns the
+    ridge's height."""
     tan = math.tan(math.radians(pitch))
     cy = (y0 + y1) / 2
     half = (y1 - y0) / 2 + overhang
@@ -756,7 +908,15 @@ def gable_roof(b, m, x0, x1, y0, y1, eave, pitch, mat, trim="timber", overhang=0
 
     def slab(top):
         top = [m @ Vector(p) for p in top]
-        b.hull(top + [p + (m.to_3x3() @ down) for p in top], trim, roof=mat, jitter=0.012)
+        with b.flags(solid=b.solid and over_room is None, opaque=True):
+            b.hull(top + [p + (m.to_3x3() @ down) for p in top], trim, roof=mat, jitter=0.012)
+
+    if over_room is not None and b.solid:
+        for s, edge in ((1, yf), (-1, yb)):
+            cuts = [0.0, overhang + over_room, (overhang + over_room + half) / 2, half]
+            for lo, hi in zip(cuts, cuts[1:]):
+                with b.ghost(camera=True, opaque=True):
+                    b.hull([m @ Vector((x, edge + s * v, ea + v * tan + t)) for x in (xa, xb) for v in (lo, hi) for t in (0.0, thick)], trim)
 
     et = ea + thick
     slab([(xa, yf, et), (xb, yf, et), (xb - inset, cy, ridge_z), (xa + inset, cy, ridge_z)])
@@ -792,6 +952,39 @@ def gable_end(b, m, x0, x1, y0, y1, eave, pitch, mat, thick, overhang=0.45):
             pts += [m @ Vector((xx, y0, eave)), m @ Vector((xx, y1, eave)),
                     m @ Vector((xx, cy, roof_underside(cy, y0, y1, eave, pitch, overhang) + 0.05))]
         b.hull(pts, mat)
+
+
+def gable_wall(b, m, width, eave, pitch, mat, thick, openings=(), trim="timber", frame_mat=None):
+    """One gable of a roof over a room, in a side frame (the outer face at
+    y = 0): the wall from the eave up into the slabs, cut round its windows,
+    whose sills and heads are measured from the eave."""
+    tan = math.tan(math.radians(pitch))
+
+    def top(x):
+        return eave + min(x, width - x) * tan
+
+    with b.flags(opaque=True):
+        x = 0.0
+        for o in sorted(openings, key=lambda o: o.at) + [None]:
+            end = width if o is None else o.lo
+            _under_slope(b, m, x, end, eave, top, width, thick, mat)
+            if o is None:
+                break
+            if o.sill > 1e-3:
+                b.box(m, o.lo, o.hi, -thick, 0.0, eave, eave + o.sill, mat)
+            _under_slope(b, m, o.lo, o.hi, eave + o.head, top, width, thick, mat)
+            _dress_opening(b, m, o, eave, thick, frame_mat or trim, trim)
+            x = o.hi
+
+
+def _under_slope(b, m, x0, x1, z0, top, width, thick, mat):
+    """The wall between x0 and x1 from z0 up to a gable's slopes."""
+    pts = [(x0, z0), (x1, z0), (x1, top(x1)), (x0, top(x0))]
+    if x0 < width / 2 < x1:
+        pts.append((width / 2, top(width / 2)))
+    pts = [p for i, p in enumerate(pts) if p not in pts[:i]]
+    if len(pts) > 2:
+        b.prism(m, pts, -thick, 0.0, mat)
 
 
 def chimney(b, m, x, y, z0, z1, w=0.9, mat="ashlar"):

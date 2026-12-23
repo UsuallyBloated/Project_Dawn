@@ -480,10 +480,12 @@ def export():
     parts = []
     for name, b in PARTS.items():
         solids = []
-        for (corners, standable, camera, door) in b.solids:
-            solid = {"corners": [world_point(c) for c in corners], "standable": standable, "camera": camera}
-            if door:
+        for s in b.solids:
+            solid = {"corners": [world_point(c) for c in s.corners], "standable": s.standable, "camera": s.camera}
+            if s.door:
                 solid["door"] = True
+            if s.opaque:
+                solid["opaque"] = True
             solids.append(solid)
         triangles = b.triangles
         # A part all of whose pieces have models of their own (drawn_as) is

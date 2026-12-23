@@ -4,6 +4,10 @@
 #
 #   blender --background --factory-startup --python tools/blender/shot_insides.py -- stairs <out_dir> [names] [--no-render]
 #   blender --background --factory-startup --python tools/blender/shot_insides.py -- furniture <out_dir> [names]
+#   blender --background --factory-startup --python tools/blender/shot_insides.py -- house <out_dir> <building,building> [--from-inside]
+#
+# "house" builds a whole building of HOUSES: its storeys cut open and seen from
+# above, its front, and with --from-inside what a body sees in each room.
 #
 # Every stair is walked, up and down again, by walk_check.py; one that cannot
 # be climbed is printed as FAIL and the run exits 1. A stair or a piece of
@@ -14,11 +18,14 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_kit as fk  # noqa: E402
+import house_kit as hk  # noqa: E402
+import interior_kit as ik  # noqa: E402
 import render_harbour_samples as rs  # noqa: E402
 import stair_kit as st  # noqa: E402
 import town_kit as k  # noqa: E402
@@ -27,6 +34,7 @@ import zfight  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--no-render" not in ARGS
+FROM_INSIDE = "--from-inside" in ARGS
 ARGS = [a for a in ARGS if not a.startswith("--")]
 
 H0, H1 = 3.04, 2.8
@@ -194,6 +202,165 @@ def shoot_furniture(name, b, lo, hi, out):
         bpy.data.objects.remove(o, do_unlink=True)
 
 
+# --- Whole buildings ----------------------------------------------------------------
+
+def _town(seed, **more):
+    return lambda b: hk.townhouse(b, Matrix.Identity(4), "house_%d" % seed, seed=seed, **more)
+
+
+HOUSES = {
+    "home_a": _town(1, w=5.7),
+    "home_b": _town(2, w=6.1, floors=4, ground="ashlar", upper="plaster_ochre", roof="tile_red", left=True),
+    "home_c": _town(3, w=5.3, d=8.5, ground="plaster_rose", back_from=0.0, back_door=True),
+    "home_d": _town(4, w=6.7, d=9.0, floors=4, ground="ashlar_old", upper="plaster_rose", right=True, back_from=0.0),
+    "shop_a": _town(5, w=6.4, ground="ashlar", upper="plaster_ochre", shop="general"),
+    "shop_b": _town(6, w=6.1, shop="draper", floors=4),
+}
+
+
+def whole(b):
+    """Everything of a building in one mesh, with its insides and what stands
+    in them (the art agent's pieces as plain boxes)."""
+    all_ = k.Builder("whole", 1)
+    all_.bm.free()
+    all_.bm = b.bm.copy()
+    all_.mats = list(b.mats)
+
+    def add(o, m=None):
+        me = bpy.data.meshes.new("tmp")
+        o.bm.to_mesh(me)
+        if m is not None:
+            me.transform(m)
+            if m.determinant() < 0:
+                me.flip_normals()
+        shift = [all_._mat_index(n) for n in o.mats]
+        start = len(all_.bm.faces)
+        all_.bm.from_mesh(me)
+        all_.bm.faces.ensure_lookup_table()
+        for i in range(start, len(all_.bm.faces)):
+            f = all_.bm.faces[i]
+            f.material_index = shift[f.material_index]
+        bpy.data.meshes.remove(me)
+
+    doors = {}
+    for i in b.insides:
+        add(i.b)
+        for key, m in i.pieces:
+            if key in ik.MODELS:
+                add(ik.MODELS[key], m)
+            else:
+                w, d, h = ik.ASTRA[key]
+                box = k.Builder("box", 1)
+                box.box(m, -w / 2, w / 2, -d / 2, d / 2, 0, h, "timber_new" if "crate" in key else "oak" if "barrel" in key else "hemp")
+                add(box)
+    for d in b.doors + [d for i in b.insides for d in i.b.doors]:
+        for leaf in d["leaves"]:
+            style, w, h = k.LEAVES[leaf["model"]]
+            if leaf["model"] not in doors:
+                doors[leaf["model"]] = k.Builder(leaf["model"], 1)
+                k.door_leaf(doors[leaf["model"]], style, w, h)
+            add(doors[leaf["model"]], Matrix.Translation(leaf["hinge"]) @ Matrix.Rotation(leaf["yaw"] + leaf["turn"], 4, "Z"))
+    return all_
+
+
+def check_house(name, b):
+    """Walks a building from the street to every spot in it, and looks for
+    flush faces through all of it."""
+    good = True
+    solids = [s for s in b.solids] + [s for i in b.insides for s in i.b.solids]
+    walk = walk_check.Solids(solids, ground=0.0)
+    pts = [c for s in solids for c in s.corners]
+    bounds = (min(c.x for c in pts) - 1.5, min(c.y for c in pts) - 2.0, max(c.x for c in pts) + 1.5, max(c.y for c in pts) + 1.5)
+    seen = walk.flood((bounds[0] + 0.5, bounds[1] + 0.5, 0.0), bounds, drop=0.6, limit=2000000)
+    spots = [s for i in b.insides for s in i.spots]
+    for what, p in spots:
+        if not walk_check.reached(seen, p.x, p.y, p.z):
+            print("  FAIL %s: nobody comes to %s at (%.2f, %.2f, %.2f)" % (name, what, p.x, p.y, p.z))
+            good = False
+    checker = zfight.Checker()
+    for faces, convex, maker, _ in b.pieces:
+        checker.add("outside " + maker, faces, convex, None)
+    for i in b.insides:
+        for faces in i.b.covers:
+            checker.cover("inside", faces)
+        for faces, convex, maker, _ in i.b.pieces:
+            checker.add("inside " + maker, faces, convex, None)
+        for key, m in i.pieces:
+            if key in ik.MODELS:
+                turn = m.to_3x3()
+                for faces, convex, maker, _ in ik.MODELS[key].pieces:
+                    checker.add(key + " " + maker, [([m @ c for c in cs], (turn @ n).normalized(), mat) for cs, n, mat in faces], convex, None)
+    hits = checker.run()
+    if hits:
+        print("  %s: %d flush faces" % (name, len(hits)))
+        zfight.report(hits, 14, False)
+        good = False
+    inside = sum(i.b.triangles for i in b.insides)
+    stood = sum(ik.MODELS[key].triangles for i in b.insides for key, _ in i.pieces if key in ik.MODELS)
+    print("%s %-10s outside %5d triangles, shell %5d, stood %3d pieces of %6d; %3d solids, %d doors, %d lamps, %d spots, walked %d" % (
+        "ok  " if good else "FAIL", name, b.triangles, inside, sum(len(i.pieces) for i in b.insides), stood, len(solids),
+        len(b.doors) + sum(len(i.b.doors) for i in b.insides), sum(len(i.lamps) for i in b.insides), len(spots), len(seen)))
+    return good
+
+
+def shoot_house(name, b, out):
+    scene = bpy.context.scene
+    all_ = whole(b)
+    levels = sorted({round(r.z, 3) for i in b.insides for r in i.rooms})
+    lamps = [l for i in b.insides for l in i.lamps]
+    rooms = [r for i in b.insides for r in i.rooms]
+    x0, x1 = min(r.x0 for r in rooms), max(r.x1 for r in rooms)
+    y0, y1 = min(r.y0 for r in rooms), max(r.y1 for r in rooms)
+
+    def clear():
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+
+    def show(lo=None, hi=None):
+        part = k.Builder("cut", 1)
+        part.bm.free()
+        part.bm = all_.bm.copy()
+        part.mats = all_.mats
+        for z, up in ((hi, True), (lo, False)):
+            if z is not None:
+                bmesh.ops.bisect_plane(part.bm, geom=part.bm.verts[:] + part.bm.edges[:] + part.bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1),
+                                       clear_outer=up, clear_inner=not up)
+        part.object()
+
+    def light(z_from, z_to, power=1.0):
+        for i, l in enumerate(lamps):
+            if z_from <= l["pos"].z <= z_to:
+                rs.point_light("in_%d" % i, l["pos"] - Vector((0, 0, 0.1)), (1.0, 0.72, 0.45), (95 if l["kind"] == "fire" else 60) * power, 0.12)
+
+    mid = Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0))
+    for n, z in enumerate(levels):
+        clear()
+        show(z - 0.05, z + 2.05)
+        light(z, z + 3.2)
+        rs.point_light("over", mid + Vector((1.5, -1.5, z + 7.0)), (1.0, 0.95, 0.88), 900, 1.0)
+        cam = rs.camera(name, tuple(mid + Vector((0.0, -3.6, z + 13.2))), mid + Vector((0, 0.15, z)), 42)
+        rs.shoot(cam, os.path.join(out, "%s_%d.png" % (name, n)))
+    clear()
+    show()
+    ground = k.Builder("ground", 1)
+    ground.box(Matrix.Identity(4), -12, 18, -14, 20, -0.5, 0.0, "dressed")
+    ground.object()
+    light(-1, 30, 1.2)
+    cam = rs.camera(name, (mid.x + 5.2, -10.5, 4.6), Vector((mid.x, 1.0, 5.2)), 30)
+    rs.shoot(cam, os.path.join(out, "%s_front.png" % name))
+    if FROM_INSIDE:
+        for n, r in enumerate(rooms):
+            best = None
+            for cx in (r.x0 + 0.45, r.x1 - 0.45):
+                for cy in (r.y0 + 0.45, r.y1 - 0.45):
+                    gap = min([math.hypot(max(s.rect[0] - cx, 0, cx - s.rect[2]), max(s.rect[1] - cy, 0, cy - s.rect[3])) for s in r.stood if s.top > 1.4] + [3.0])
+                    if best is None or gap > best[0]:
+                        best = (gap, cx, cy)
+            cam = rs.camera(name, (best[1], best[2], r.z + 1.95), Vector((r.mid[0] * 1.6 - best[1] * 0.6, r.mid[1] * 1.6 - best[2] * 0.6, r.z + 0.75)), 17)
+            rs.shoot(cam, os.path.join(out, "%s_in_%02d_%s.png" % (name, n, r.kind)))
+    clear()
+
+
 def lights(at, reach):
     for i, (dx, dy, dz, e) in enumerate(((4.4, -3.8, 3.2, 620), (0.6, -4.0, 5.4, 420), (4.6, 2.0, 5.6, 380), (3.6, -2.0, 1.2, 130))):
         rs.point_light("lamp_%s_%d" % (at, i), (at + dx * reach, dy, dz), (1.0, 0.86, 0.68), e, 0.5)
@@ -201,7 +368,7 @@ def lights(at, reach):
 
 def main():
     what, out = ARGS[0], ARGS[1]
-    names = ARGS[2].split(",") if len(ARGS) > 2 else (list(STAIRS) if what == "stairs" else fk.names())
+    names = ARGS[2].split(",") if len(ARGS) > 2 else (list(STAIRS) if what == "stairs" else list(HOUSES) if what == "house" else fk.names())
     if len(names) == 1 and "/" in names[0]:      # "2/3": the second third of them
         part, of = (int(n) for n in names[0].split("/"))
         names = (list(STAIRS) if what == "stairs" else fk.names())[part - 1::of]
@@ -217,6 +384,18 @@ def main():
         bpy.context.scene.eevee.taa_render_samples = 32
         rs.world()
         bpy.context.scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
+    if what == "house":
+        for name in names:
+            b = k.Builder(name, 11)
+            HOUSES[name](b)
+            good = check_house(name, b) and good
+            if RENDER:
+                bpy.context.scene.render.resolution_x = 900
+                bpy.context.scene.render.resolution_y = 1000
+                shoot_house(name, b, out)
+        if not good:
+            sys.exit(1)
+        return
     if what == "furniture":
         if RENDER:
             bpy.context.scene.render.resolution_x = 520

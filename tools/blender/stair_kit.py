@@ -166,13 +166,14 @@ def balustrade(b, m, pts, look, z=0.0, posts=(True, True), spacing=0.13):
 # --- A straight run of treads -----------------------------------------------------------
 
 def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=None, rail_from=0.0, rail_to=None,
-           last_riser=True, string_from=-0.045):
+           last_riser=True, string_from=-0.045, slim=0.0):
     """`treads` treads up from z0, the first riser at y = 0: wall string,
     treads, risers, the open side's string with its cap, balusters and rail.
     `under`: "closed" (solid down to `floor`: a cupboard is under it), or
     "open" (a soffit under it, for a stair over another). Balusters and rail
-    run from y = rail_from to rail_to; rail_to = 0 leaves them out. Returns
-    the open side's line (x) and the run."""
+    run from y = rail_from to rail_to; rail_to = 0 leaves them out. `slim`
+    takes so much off either side of the open side's string (two flights
+    whose strings lie in one line). Returns the open side's line (x) and the run."""
     s = rise / going
     run = treads * going
     inner = 0.04 + width          # the inside face of the outer string
@@ -191,8 +192,8 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
             # The tread, its nose rounded over, housed in both strings.
             b.prism(f, [(y0 - NOSE + 0.008, top - THICK), (y0 - NOSE, top - THICK * 0.55), (y0 - NOSE + 0.006, top - 0.008),
                         (y0 - NOSE + 0.02, top), (y1 + 0.004, top), (y1 + 0.004, top - THICK)],
-                    -(inner + 0.012), -0.025, look["tread"], grain=across)
-            b.box(m, 0.03, inner + 0.008, y0 + 0.004, y0 + 0.02, top - rise - (0.012 if i else 0.0), top - THICK + 0.004, look["riser"],
+                    -(inner + 0.012 + slim), -0.025, look["tread"], grain=across)
+            b.box(m, 0.03, inner + 0.008 + slim, y0 + 0.004, y0 + 0.02, top - rise - (0.012 if i else 0.0), top - THICK + 0.004, look["riser"],
                   grain=across)
         if last_riser:
             top = z0 + (treads + 1) * rise
@@ -209,7 +210,7 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
             b.prism(f, pts, -x1, -x0, mat)
 
         board(0.006, 0.036, 0.07, 0.24, look["string"], string_from, run + 0.02)
-        board(inner, inner + STRING, 0.05, 0.27, look["string"], string_from, run)
+        board(inner + slim, inner + STRING - slim, 0.05, 0.27, look["string"], string_from, run)
         # The open string's cap, which the balusters stand on, and a bead
         # along its foot.
         b.sweep(m, [(line, string_from + 0.015, nosing(string_from + 0.015) + 0.048), (line, run, nosing(run) + 0.048)],
@@ -224,7 +225,8 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
         count = max(1, round((c - a) / 0.12))
         for i in range(count):
             y = a + (c - a) * (i + 0.5) / count
-            baluster(b, m, line, y, nosing(y) + 0.062, nosing(y) + RAIL - 0.012, look)
+            if 0.1 < y < run - 0.13:      # clear of the newels at its ends
+                baluster(b, m, line, y, nosing(y) + 0.062, nosing(y) + RAIL - 0.012, look)
     # What stops a body.
     for i in range(treads):
         top = z0 + (i + 1) * rise
@@ -242,7 +244,7 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
             for y, drop in ((0.02, 0.0), (run + 0.015, 0.0)):
                 for t in (0.252, 0.226):
                     pts.append((y, nosing(y) - t))
-            b.prism(f, pts, -(inner + 0.01), -0.02, "limewash")
+            b.prism(f, pts, -(inner + 0.01 + slim), -0.02, "limewash")
     return line, run
 
 
@@ -331,10 +333,11 @@ def straight(b, m, height, look, width=1.0, under="closed", going=None, curtail=
     return Stair(line + 0.06, run, (0.02 + width / 2, -0.45), (0, 1), (0.02 + width / 2, run + 0.45), (0, 1), n, height)
 
 
-def dog_leg(b, m, height, look, width=1.0, under="closed", going=None):
+def dog_leg(b, m, height, look, width=1.0, under="closed", going=None, more=0):
     """Two flights of the same length side by side, a half landing between,
     both strings framed into one newel: up along the left wall, across, and
-    back up along the right, to stop level with where it began."""
+    back up along the right, to stop level with where it began. With another
+    over it (`more`) it leaves the post at its head to that one's foot."""
     n = risers(height)
     n += n % 2
     going = going or GOING
@@ -357,7 +360,10 @@ def dog_leg(b, m, height, look, width=1.0, under="closed", going=None):
             end += 0.01
     flight(b, m, width, 0.0, rise, going, treads, look, under, rail_to=end)
     newel(b, m, line, -0.01, 0.0 if closed else -0.3, rise + RAIL + 0.12, look, drop=not closed)
-    flight(b, back, width, mid, rise, going, treads, look, under, floor=0.0, string_from=0.04)
+    # (Under another stair its balustrade dies the same way into that one's
+    # string.)
+    last = run - max(0.0, (RAIL + 0.3 - rise) / (2 * s)) if more else None
+    flight(b, back, width, mid, rise, going, treads, look, under, floor=0.0, string_from=0.04, slim=0.012, rail_to=last)
     # The landing: boards with a nosing over the last riser, a skirting round.
     across = m.to_3x3() @ Vector((1, 0, 0))
     with b.deco():
@@ -372,18 +378,19 @@ def dog_leg(b, m, height, look, width=1.0, under="closed", going=None):
     with b.ghost(standable=True):
         b.box(m, 0.0, total, run, run + deep, 0.0 if closed else mid - 0.2, mid, "floor_oak")
     newel(b, m, line, run - 0.02, mid - 0.45, mid + rise + RAIL + 0.14, look, 0.12, drop=not closed)
-    newel(b, m, line, -0.038, height - 0.42, height + RAIL + 0.1, look, drop=True)
+    if not more:
+        newel(b, m, line, -0.038, height - 0.42, height + RAIL + 0.1, look, drop=True)
     if closed:
         with b.deco():
             f = side_view(m)
             # The panelled side between the flights, and its rail.
-            b.prism(f, [(0.0, 0.0), (run, 0.0), (run, mid - 0.12), (0.0, height - 0.12)], -(line + 0.014), -(line + 0.002), look["panel"])
+            b.prism(f, [(0.02, 0.0), (run, 0.0), (run, mid - 0.12), (0.02, height - 0.12 - 0.02 * s)], -(line + 0.034), -(line + 0.005), look["panel"])
             bays = max(2, round(run / 0.5))
             for i in range(1, bays):
                 y = run * i / bays
                 foot, top = rise + y * s + 0.05, mid + rise + (run - y) * s - 0.26
                 if top - foot > 0.2:
-                    b.box(m, line - 0.008, line + 0.004, y - 0.04, y + 0.04, foot - 0.08, top + 0.06, look["string"])
+                    b.box(m, line - 0.004, line + 0.0035, y - 0.04, y + 0.04, foot - 0.08, top + 0.06, look["string"])
             hold = [(line - 0.075, y, rise + y * s + RAIL) for y in (0.10, run * 0.5, run - 0.16)]
             for (x, y, z) in hold:
                 b.box(m, x - 0.008, line + 0.012, y - 0.012, y + 0.012, z - 0.06, z - 0.02, "iron")

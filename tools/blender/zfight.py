@@ -189,6 +189,14 @@ class Checker:
             if len(fp) >= 3:
                 self.faces.append(Face(piece, fp, n, mat))
 
+    def cover(self, part, faces):
+        """A solid that is not drawn as one but hides what is in it (a floor
+        between two storeys, a partition: what is seen of them is the rooms'
+        linings)."""
+        piece = Piece(part, -1, [(n, n.dot(fp[0])) for (fp, n, _m) in faces], [p for f in faces for p in f[0]])
+        for c in _cells(piece.lo, piece.hi):
+            self._piece_grid.setdefault(c, []).append(piece)
+
     def covered(self, p):
         if self.ground is not None and p.z < self.ground(p.x, p.y) - 0.005:
             return True
@@ -265,7 +273,7 @@ class Checker:
                 continue
             for cell in _cells(pa.lo, pa.hi):
                 for pb in self._piece_grid.get(cell, ()):
-                    if pb is pa or pb.loose == pa.loose:
+                    if pb is pa or pb.index < 0 or pb.loose == pa.loose:
                         continue
                     key = (min(pa.index, pb.index), max(pa.index, pb.index))
                     if key in seen:

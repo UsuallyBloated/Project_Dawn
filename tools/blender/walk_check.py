@@ -43,13 +43,13 @@ class Solids:
         self.ground = ground
         self.prisms = []
         self.cells = {}
-        for corners, _standable, _camera, door in solids:
-            if door:
+        for s in solids:
+            if s.door:
                 continue
-            outline = _hull([(c.x, c.y) for c in corners])
+            outline = _hull([(c.x, c.y) for c in s.corners])
             if len(outline) < 3:
                 continue
-            base, top = min(c.z for c in corners), max(c.z for c in corners)
+            base, top = min(c.z for c in s.corners), max(c.z for c in s.corners)
             xs, ys = [p[0] for p in outline], [p[1] for p in outline]
             i = len(self.prisms)
             self.prisms.append((outline, base, top, min(xs), min(ys), max(xs), max(ys)))

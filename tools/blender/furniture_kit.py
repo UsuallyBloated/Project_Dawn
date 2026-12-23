@@ -730,9 +730,17 @@ def _hearth(height, wide=1.9):
     return draw
 
 
-for _h in (254, 279):
-    piece("hearth_%d" % _h, (1.9, 1.0, _h / 100.0), "wall", [(-0.95, 0.95, -0.66, 0.0, 0.0, 1.34), (-0.94, 0.94, -0.65, 0.0, 1.34, _h / 100.0)],
-          light=((0.0, -0.55, 0.75), "fire"))(_hearth(_h / 100.0))
+def hearth(height):
+    """The name of the hearth that reaches a ceiling this high."""
+    name = "hearth_%d" % round(height * 100)
+    if name not in PIECES:
+        piece(name, (1.9, 1.0, height), "wall", [(-0.95, 0.95, -0.66, 0.0, 0.0, 1.34), (-0.94, 0.94, -0.65, 0.0, 1.34, height)],
+              light=((0.0, -0.55, 0.75), "fire"))(_hearth(height))
+    return name
+
+
+for _h in (2.58, 2.74):
+    hearth(_h)
 
 
 @piece("stove", (0.62, 0.62, 1.0), "free", light=((0.0, -0.4, 0.5), "fire"))
@@ -805,23 +813,24 @@ for _name, _cloth in (("red", "wool_red"), ("blue", "wool_blue"), ("linen", "lin
             for i in range(4):
                 x = s * (0.56 + i * 0.075)
                 y = -0.075 + (0.02 if i % 2 else -0.018)
-                p.hull([(x - 0.045, y, 0.1), (x + 0.045, y, 0.1), (x - 0.045, y - 0.03, 0.1), (x + 0.045, y - 0.03, 0.1), (x - 0.045 + s * 0.02, y, -1.5),
-                        (x + 0.045 + s * 0.02, y, -1.5), (x - 0.045 + s * 0.02, y - 0.03, -1.5), (x + 0.045 + s * 0.02, y - 0.03, -1.5)], cloth)
+                p.hull([(x - 0.045, y, 0.1), (x + 0.045, y, 0.1), (x - 0.045, y - 0.03, 0.1), (x + 0.045, y - 0.03, 0.1), (x - 0.045 + s * 0.02, y, -1.46),
+                        (x + 0.045 + s * 0.02, y, -1.46), (x - 0.045 + s * 0.02, y - 0.03, -1.46), (x + 0.045 + s * 0.02, y - 0.03, -1.46)], cloth)
     piece("curtains_" + _name, (1.75, 0.12, 0.2), "hang", [])(_curtains)
 
 
 # --- Lights ------------------------------------------------------------------------------------------
 
-@piece("lantern", (0.3, 0.3, 0.8), "ceiling", [], light=((0.0, 0.0, -0.62), "lamp"))
+@piece("lantern", (0.3, 0.3, 0.56), "ceiling", [], light=((0.0, 0.0, -0.5), "lamp"))
 def _(p):
-    p.beam((0, 0, -0.32), (0, 0, 0.0), 0.012, 0.012, "iron")
-    p.turned(0, 0, [(-0.44, 0.1), (-0.40, 0.02), (-0.32, 0.018)], "iron", 6)
-    p.turned(0, 0, [(-0.80, 0.09), (-0.77, 0.11), (-0.76, 0.09)], "iron", 6)
+    # Short, so that it hangs over a head and not in it.
+    p.beam((0, 0, -0.1), (0, 0, 0.0), 0.012, 0.012, "iron")
+    p.turned(0, 0, [(-0.21, 0.1), (-0.17, 0.02), (-0.1, 0.018)], "iron", 6)
+    p.turned(0, 0, [(-0.56, 0.09), (-0.53, 0.11), (-0.52, 0.09)], "iron", 6)
     for i in range(6):
         a = i * math.pi / 3 + 0.2
-        p.beam((0.088 * math.cos(a), 0.088 * math.sin(a), -0.78), (0.088 * math.cos(a), 0.088 * math.sin(a), -0.42), 0.01, 0.01, "iron")
-    p.turned(0, 0, [(-0.765, 0.03), (-0.62, 0.028)], "swatch:wax", 6)
-    p.turned(0, 0, [(-0.62, 0.012), (-0.585, 0.022), (-0.51, 0.0)], "glow_fire", 5)
+        p.beam((0.088 * math.cos(a), 0.088 * math.sin(a), -0.54), (0.088 * math.cos(a), 0.088 * math.sin(a), -0.19), 0.01, 0.01, "iron")
+    p.turned(0, 0, [(-0.525, 0.03), (-0.39, 0.028)], "swatch:wax", 6)
+    p.turned(0, 0, [(-0.39, 0.012), (-0.355, 0.022), (-0.28, 0.0)], "glow_fire", 5)
 
 
 @piece("wheel_light", (1.2, 1.2, 1.0), "ceiling", [], light=((0.0, 0.0, -0.85), "hall"))
