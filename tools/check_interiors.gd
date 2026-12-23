@@ -14,6 +14,9 @@ extends SceneTree
 #            everything that stands in them has a model (indoors.glb, or the art
 #            agent's), and every lamp is of a kind the game knows
 #            (ZoneInsides.LAMPS).
+#   OPEN     what lies open to the air (tools/blender/open_air.py marks it: the
+#            fish hall's tables, the forge behind its arches, the towers' heads)
+#            is drawn from as far off as it is seen, and nothing else is.
 #   REACH    a door is opened from where a body stands: there is room for one
 #            before it and behind it.
 #
@@ -43,6 +46,7 @@ func _init() -> void:
 		return
 	_check_doors(town.get("doors", []), solids)
 	_check_rooms(rooms["insides"])
+	_check_open(rooms["insides"])
 	if _fails == 0:
 		print("Interiors in lockstep.")
 	else:
@@ -151,3 +155,38 @@ func _check_rooms(insides: Array) -> void:
 	print("%d buildings with rooms, %d things in them, %d lamps" % [insides.size(), pieces, lamps])
 	if insides.is_empty():
 		_fail("ROOMS no building has any")
+
+
+func _check_open(insides: Array) -> void:
+	var game := ZoneInsides.new()
+	var models := ZoneInsides.meshes_of(ZoneInsides.MODELS_PATH)
+	var shells := {}
+	var open: Array[String] = []
+	var far := 0
+	for inside: Dictionary in insides:
+		var part: String = inside["part"]
+		if not shells.has(part):
+			shells[part] = ZoneInsides.meshes_of(ZoneInsides.SHELLS_PATH % part)
+		var marked: int = inside["pieces"].reduce(func(n: int, p: Array) -> int: return n + int(p.size() > 2), 0)
+		if inside["open"] or marked > 0:
+			open.append(inside["name"])
+		if not inside["lined"] and marked < inside["pieces"].size():
+			_fail("OPEN %s has no walls, and %d of the %d things in it are not marked" % [inside["name"], inside["pieces"].size() - marked, inside["pieces"].size()])
+		# As the game draws it: the rooms' mesh and its shade, and the pieces.
+		var house := game._build(inside, shells[part], models)
+		var from_afar := 0
+		for n in house.find_children("*", "MeshInstance3D", true, false):
+			if n.name in ["Rooms", "Shade"]:
+				if ((n as MeshInstance3D).visibility_range_end == ZoneInsides.OPEN_RANGE) != inside["open"]:
+					_fail("OPEN the rooms of %s are drawn from %.0f m" % [inside["name"], n.visibility_range_end])
+			elif (n as MeshInstance3D).visibility_range_end == ZoneInsides.OPEN_RANGE:
+				from_afar += 1
+		if from_afar != marked:
+			_fail("OPEN %d things in %s are marked and %d are drawn from afar" % [marked, inside["name"], from_afar])
+		far += from_afar
+		house.free()
+	game.free()
+	for named: String in ["fish_hall", "smithy", "tower_axis"]:
+		if not named in open:
+			_fail("OPEN %s lies open to the air and is not marked" % named)
+	print("%d buildings lie open to the air somewhere, %d things in them" % [open.size(), far])

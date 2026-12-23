@@ -17,7 +17,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_coldrun as bc  # noqa: E402
 import harbour_kit as h  # noqa: E402
-import render_harbour_samples as rs  # noqa: E402
+import render_kit as rs  # noqa: E402
 import town_kit as k  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

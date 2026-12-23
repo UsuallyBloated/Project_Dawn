@@ -16,7 +16,9 @@ extends Node3D
 # A room is seen only from near by: through a door, or through a window's glass,
 # which is painted over by the distance at which the rooms stop being drawn
 # (town_pane.gdshader). So sixty furnished buildings cost what the few about the
-# player do.
+# player do. What lies open to the air has no glass before it (a forge behind its
+# arches, a crate on a tower's head): the builder marks it, and it is drawn from
+# as far off as the town's doors.
 #
 # The sky does not light a room: everything in here wears its texture in a
 # material of its own that takes a share of the sky's light (SKY_SHARE), on a
@@ -29,6 +31,8 @@ const SHADE := "__shade"
 # How far off the rooms are drawn, and what stands in them.
 const SHELL_RANGE := 58.0
 const PIECE_RANGE := 46.0
+# The same for what lies open to the air.
+const OPEN_RANGE := 220.0
 # The visual layer of everything indoors.
 const LAYER := 1 << 10
 # How much of the sky's light reaches a room.
@@ -89,17 +93,18 @@ func _process(delta: float) -> void:
 func _build(inside: Dictionary, shells: Dictionary, models: Dictionary) -> Node3D:
 	var house := Node3D.new()
 	house.name = inside["name"]
+	var far := OPEN_RANGE if inside["open"] else SHELL_RANGE
 	if shells.has(inside["name"]):
-		house.add_child(_drawn(shells[inside["name"]], Transform3D.IDENTITY, SHELL_RANGE, "Rooms"))
+		house.add_child(_drawn(shells[inside["name"]], Transform3D.IDENTITY, far, "Rooms"))
 	if shells.has(inside["name"] + SHADE):
-		var shade := _drawn(shells[inside["name"] + SHADE], Transform3D.IDENTITY, SHELL_RANGE, "Shade")
+		var shade := _drawn(shells[inside["name"] + SHADE], Transform3D.IDENTITY, far, "Shade")
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		house.add_child(shade)
 	for p: Array in inside["pieces"]:
 		var piece: String = p[0]
 		var mesh: Mesh = models[piece] if models.has(piece) else PieceModels.mesh(piece)
 		if mesh != null:
-			house.add_child(_drawn(mesh, _placed(p[1]), PIECE_RANGE, "", not models.has(piece)))
+			house.add_child(_drawn(mesh, _placed(p[1]), OPEN_RANGE if p.size() > 2 else PIECE_RANGE, "", not models.has(piece)))
 	for l: Array in inside["lamps"]:
 		house.add_child(_lamp(LAMPS[l[0]], Vector3(l[1][0], l[1][1], l[1][2])))
 	return house

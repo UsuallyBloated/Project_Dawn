@@ -6,6 +6,13 @@ extends Node
 # A right-click landed on another player. The HUD owns the inspect window, so
 # it does the range check and the request.
 signal inspect_requested(player: RemotePlayer)
+# A click on a door was sent to the server: which way it was asked to stand.
+signal door_requested(door: int, open: bool)
+
+# What a click's ray meets: everything but the camera's blockers (a click
+# reaches what it reached before the camera learned to stop at walls) and the
+# doors, which only `_door_under` looks for.
+const CLICK_MASK := 0xFFFFFFFF & ~(ZoneCameraBlockers.LAYER | DoorLeaf.LAYER)
 
 var _tab_index := 0
 var _camera: Camera3D = null
@@ -108,10 +115,7 @@ func click_target(mouse_pos: Vector2) -> void:
 	var space := camera.get_world_3d().direct_space_state
 	var origin := camera.project_ray_origin(mouse_pos)
 	var end := origin + camera.project_ray_normal(mouse_pos) * 100.0
-	var params := PhysicsRayQueryParameters3D.create(origin, end)
-	# Everything but the camera's blockers (zone_camera_blockers.gd): a click
-	# reaches what it reached before the camera learned to stop at walls.
-	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
+	var params := PhysicsRayQueryParameters3D.create(origin, end, CLICK_MASK)
 	params.collide_with_areas = true
 	var result := space.intersect_ray(params)
 	if result.is_empty():
@@ -199,20 +203,33 @@ func _on_loot_bag_clicked(bag: LootBag) -> void:
 		return
 	Net.broadcast_loot_to_cursor(bag.bag_id)
 
-# A right-click on a door's leaf: a shut door is asked open, an open one shut.
-# Clicks pass through the town's walls (scenery is no physics body), so a door
-# is taken only where the camera sees it: with a wall, a floor or a roof before
-# it the click is on nothing.
-func _use_door(leaf: DoorLeaf, feet: Vector3, space: PhysicsDirectSpaceState3D, origin: Vector3, hit: Vector3) -> bool:
-	var sight := PhysicsRayQueryParameters3D.create(origin, hit, ZoneCameraBlockers.LAYER)
-	var before := space.intersect_ray(sight)
+# The door leaf a click's ray is on, or null: the first one it meets, with
+# nothing else the click could be on nearer (`met`, what the ray met of
+# everything else). Clicks pass through the town's walls (scenery is no physics
+# body), so a door is taken only where the camera sees it: one behind a wall, a
+# floor or a roof is not there for the click at all.
+func _door_under(space: PhysicsDirectSpaceState3D, origin: Vector3, end: Vector3, met: Dictionary) -> DoorLeaf:
+	var ray := PhysicsRayQueryParameters3D.create(origin, end, DoorLeaf.LAYER)
+	ray.collide_with_areas = true
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return null
+	var at: Vector3 = hit["position"]
+	if not met.is_empty() and origin.distance_to(met["position"]) < origin.distance_to(at):
+		return null
+	var leaf: DoorLeaf = hit["collider"]
+	var before := space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, at, ZoneCameraBlockers.LAYER))
 	if not before.is_empty() and not leaf.is_ancestor_of(before["collider"]):
-		return false
+		return null
+	return leaf
+
+# A right-click on a door's leaf: a shut door is asked open, an open one shut.
+func _use_door(leaf: DoorLeaf, feet: Vector3) -> void:
 	if not ZoneDoors.within_reach(leaf, feet):
 		CombatLog.add_line("That door is too far away.", CombatLog.MsgType.INFO)
-		return true
+		return
 	Net.use_door(leaf.door_id, not leaf.is_open)
-	return true
+	door_requested.emit(leaf.door_id, not leaf.is_open)
 
 ## Resolve a right-click TAP into a world interaction. This is the world half
 ## of the game's one mouse grammar — right-click = use/interact, left-click =
@@ -236,10 +253,7 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	var space := camera.get_world_3d().direct_space_state
 	var origin := camera.project_ray_origin(mouse_pos)
 	var end := origin + camera.project_ray_normal(mouse_pos) * 100.0
-	var params := PhysicsRayQueryParameters3D.create(origin, end)
-	# Everything but the camera's blockers (zone_camera_blockers.gd): a click
-	# reaches what it reached before the camera learned to stop at walls.
-	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
+	var params := PhysicsRayQueryParameters3D.create(origin, end, CLICK_MASK)
 	params.collide_with_areas = true
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
@@ -248,6 +262,10 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	# camera and a door you are about to go through.
 	params.exclude = [player.get_rid()]
 	var result := space.intersect_ray(params)
+	var door := _door_under(space, origin, end, result)
+	if door != null:
+		_use_door(door, player.global_position)
+		return true
 	if result.is_empty():
 		return false
 	var obj = RemoteEntity.clicked(result["collider"])
@@ -279,9 +297,6 @@ func interact_at(mouse_pos: Vector2) -> bool:
 			return true
 		Loot.show_window(obj)
 		return true
-
-	if obj is DoorLeaf:
-		return _use_door(obj, player.global_position, space, origin, result["position"])
 
 	if obj is ReadableSign:
 		# A notice board or a signpost: read it, never target it.

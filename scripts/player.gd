@@ -560,11 +560,8 @@ func _physics_process(delta: float) -> void:
 	# twitching corpse (playtest 2026-08-12). Stop predicting and stop sending;
 	# the camera stays live so you can look around while awaiting respawn.
 	if PlayerDeath.is_dead:
-		_cancel_jump_windup()
-		velocity = Vector3.ZERO
 		_swim_vel = Vector3.ZERO
-		move_and_slide()
-		_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
+		_keep_still(delta)
 		return
 	# Flight moves the body every rendered frame, in _process.
 	if is_flying:
@@ -605,10 +602,7 @@ func _physics_process(delta: float) -> void:
 			# with no keys held, and carries it on a current as the server does.
 			_cancel_jump_windup()
 		else:
-			_cancel_jump_windup()
-			velocity = Vector3.ZERO
-			move_and_slide()
-			_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
+			_keep_still(delta)
 			return
 
 	# In swimming-depth water the body is carried, not dropped: no gravity, no
@@ -848,6 +842,17 @@ func _physics_process(delta: float) -> void:
 	# Down again after a jump (the animator ignores this on any other frame).
 	if _race_anim and (is_on_floor() or _on_deck):
 		_race_anim.landed()
+
+# A frame of a body that is not to move: a seated one, a dead one. On a deck the
+# engine takes no step for it. A deck is no physics body, so all the engine sees
+# is the ground under it, and it would set the body down on that, through the
+# floor of the room.
+func _keep_still(delta: float) -> void:
+	_cancel_jump_windup()
+	velocity = Vector3.ZERO
+	if not _on_deck:
+		move_and_slide()
+	_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
 
 # What the frame's step comes to where the scenery has let it go: the floor there
 # (`_deck_step`). Where the body's head has no room for that floor the step is not

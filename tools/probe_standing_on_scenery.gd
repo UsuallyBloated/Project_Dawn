@@ -119,6 +119,19 @@ func _run() -> void:
 	await _wait_physics(3)
 	_check(absf(walker.global_position.y - 0.4) < 0.01 and walker._on_deck,
 		"a body walks onto a step 0.4 m high and stands on it (y %.3f)" % walker.global_position.y)
+	# The ground is within the engine's floor snap here, as it is under every
+	# ground floor in the town.
+	walker.sit()
+	await _wait_physics(30)
+	_check(walker.own_pose() == "sitting" and absf(walker.global_position.y - 0.4) < 0.001 and walker._on_deck,
+		"sits down on it, and not through it to the ground (y %.3f)" % walker.global_position.y)
+	walker.stand()
+	var death: Node = root.get_node("PlayerDeath")
+	death.is_dead = true
+	await _wait_physics(30)
+	_check(absf(walker.global_position.y - 0.4) < 0.001 and walker._on_deck,
+		"and lies dead on it (y %.3f)" % walker.global_position.y)
+	death.is_dead = false
 	await _run_east(walker, 8.0, 120)
 	await _wait_physics(40)
 	_check(absf(walker.global_position.y) < 0.02 and not walker._on_deck,

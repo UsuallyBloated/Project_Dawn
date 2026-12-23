@@ -8,9 +8,10 @@ extends SceneTree
 #     change swings its leaves over a moment, a pair apart;
 #   * this client's body stops at the shut leaf and walks through the open one;
 #   * a shut leaf stops the camera and an open one does not;
-#   * a right click on a leaf asks the server for the other way it can stand,
-#     says so itself when the door is too far off, and is on nothing with a
-#     wall before it.
+#   * a right click on a leaf asks the server for the other way it can stand, or
+#     says itself that the door is too far off;
+#   * a door behind a wall is not there for a right click, and no door is for a
+#     left one.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_doors.gd
 
@@ -82,6 +83,14 @@ func _run_east(body: CharacterBody3D, until: float, frames: int) -> void:
 	body._autorun = false
 
 
+func _slab(size: Vector3) -> CollisionShape3D:
+	var box := BoxShape3D.new()
+	box.size = size
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	return shape
+
+
 # Whether the camera's own layer is met between two points.
 func _camera_met(from: Vector3, to: Vector3) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(from, to, ZoneCameraBlockers.LAYER)
@@ -151,52 +160,83 @@ func _run() -> void:
 	_check(single.openness() == 0.0 and not yard.is_open(0), "the server's word shuts it again")
 	_check(_camera_met(Vector3(3.0, 1.5, 0.0), Vector3(7.0, 1.5, 0.0)), "and the camera stops at it once more")
 
-	# The click. Net is not connected here, so nothing is sent; what is held is
-	# which clicks are answered and with what.
-	var space := root.world_3d.direct_space_state
+	# The clicks, made through a camera as a player makes them. Net is not
+	# connected here, so what the server is asked is read off `door_requested`.
 	var said: Array = []
 	combat_log.line_added.connect(func(line, _a = null, _b = null, _c = null): said.append(str(line)))
-	var eye := Vector3(1.0, 1.8, 0.0)
-	var on_leaf := Vector3(4.9, 1.2, 0.2)
-	_check(targeting._use_door(single, Vector3(3.0, 0.0, 0.0), space, eye, on_leaf) and said.is_empty(),
-		"a click on the leaf from beside it is taken")
-	_check(targeting._use_door(single, Vector3(-3.0, 0.0, 0.0), space, eye, on_leaf)
-			and said.size() == 1 and "too far away" in said[0],
-		"from too far off it says so (%s)" % [said])
-	_check(targeting._use_door(single, Vector3(5.0, 3.1, 0.5), space, eye, on_leaf) and said.size() == 2,
-		"and from the floor above")
-	var wall := StaticBody3D.new()
-	wall.collision_layer = ZoneCameraBlockers.LAYER
-	var wall_shape := CollisionShape3D.new()
-	var slab := BoxShape3D.new()
-	slab.size = Vector3(0.3, 4.0, 6.0)
-	wall_shape.shape = slab
-	wall.add_child(wall_shape)
-	wall.position = Vector3(2.5, 2.0, 0.0)
-	root.add_child(wall)
-	await _wait_physics(2)
-	_check(not targeting._use_door(single, Vector3(3.0, 0.0, 0.0), space, eye, on_leaf) and said.size() == 2,
-		"with a wall before it the click is on nothing")
-
-	# A real click, through the camera, with the player's own body in the way.
-	wall.queue_free()
+	var asked: Array = []
+	targeting.door_requested.connect(func(door: int, open: bool): asked.append([door, open]))
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.look_at_from_position(Vector3(0.0, 1.4, 0.0), Vector3(5.0, 1.2, 0.0))
 	camera.make_current()
-	body.global_position = Vector3(3.0, 0.02, 0.0)
-	body.velocity = Vector3.ZERO
-	await _wait_physics(3)
-	var was = targeting._camera
 	targeting._camera = camera
-	said.clear()
-	var hit: bool = targeting.interact_at(camera.unproject_position(Vector3(4.9, 1.2, 0.0)))
-	_check(hit and said.is_empty(), "a right click on the door is taken past the player's own body")
-	body.global_position = Vector3(0.5, 0.02, 0.0)
+	var on_shut := camera.unproject_position(Vector3(4.9, 1.2, 0.0))
+	body.velocity = Vector3.ZERO
+	body.global_position = Vector3(3.0, 0.02, 0.0)
 	await _wait_physics(3)
-	hit = targeting.interact_at(camera.unproject_position(Vector3(4.9, 1.2, 0.0)))
-	_check(hit and said.size() == 1, "and answered from too far off (%s)" % [said])
-	targeting._camera = was
+	_check(targeting.interact_at(on_shut) and asked == [[0, true]] and said.is_empty(),
+		"a right click on a shut door asks it open, past the player's own body (%s)" % [asked])
+	net._on_door_state(0, true)
+	await _wait_physics(40)
+	var on_open := camera.unproject_position(single.global_transform * Vector3(0.6, 1.2, 0.0))
+	_check(targeting.interact_at(on_open) and asked == [[0, true], [0, false]],
+		"one on an open leaf, where it hangs, asks it shut (%s)" % [asked])
+	_check(not targeting.interact_at(on_shut), "and where it stood shut there is nothing to click")
+	net._on_door_state(0, false)
+	await _wait_physics(40)
+	asked.clear()
+	body.global_position = Vector3(0.5, 0.02, 0.0)
+	_check(targeting.interact_at(on_shut) and said.size() == 1 and "too far away" in said[0],
+		"from too far off it says so (%s)" % [said])
+	body.global_position = Vector3(5.0, 3.1, 0.5)
+	_check(targeting.interact_at(on_shut) and said.size() == 2 and asked.is_empty(),
+		"and from the floor above, and asks nothing")
+
+	# Somebody seven metres off, behind the door: who a click is on.
+	var combat: Node = root.get_node("Combat")
+	var body_script = load("res://scripts/remote_entity.gd")
+	var other := StaticBody3D.new()
+	other.collision_layer = body_script.CLICK_LAYER
+	other.add_to_group("dialogue_npcs")
+	other.add_child(_slab(Vector3(1.0, 2.0, 1.0)))
+	other.position = Vector3(10.0, 1.0, 0.0)
+	root.add_child(other)
+	body.global_position = Vector3(3.0, 0.02, 1.5)
+	await _wait_physics(3)
+	_check(targeting.interact_at(on_shut) and asked == [[0, true]] and combat.current_target == null,
+		"a right click on a door in plain view is on the door, not on who stands behind it")
+	var wall := StaticBody3D.new()
+	wall.collision_layer = ZoneCameraBlockers.LAYER
+	wall.add_child(_slab(Vector3(0.3, 4.0, 6.0)))
+	wall.position = Vector3(2.5, 2.0, 0.0)
+	root.add_child(wall)
+	await _wait_physics(2)
+	_check(targeting.interact_at(on_shut) and asked.size() == 1 and combat.current_target == other,
+		"with a wall before it the door is not there for the click, which goes on past it")
+	# A left click targets, and a door is no target: seen or hidden, the click is
+	# on whatever lies past it.
+	combat.set_target(null)
+	targeting.click_target(on_shut)
+	_check(combat.current_target == other and asked.size() == 1, "a left click goes past a hidden door")
+	other.free()
+	await _wait_physics(2)
+	var marked := Node3D.new()
+	root.add_child(marked)
+	combat.set_target(marked)
+	targeting.click_target(on_shut)
+	_check(combat.current_target == null, "and with nobody past it lets the target go")
+	wall.free()
+	var inventory: Node = root.get_node("Inventory")
+	var prompt = load("res://scenes/modal_prompt.tscn").instantiate()
+	root.add_child(prompt)
+	await _wait_physics(2)
+	inventory.cursor_slot = {"item": load("res://data/loot/items/bread_loaf.tres"), "count": 1}
+	targeting.click_target(on_shut)
+	_check(prompt.is_asking() and asked.size() == 1, "with something in hand it asks to drop it, door or no door")
+	prompt.withdraw()
+	inventory.cursor_slot = null
+	targeting._camera = null
 
 	print("doors probe: %d failed" % _fails)
 	quit(1 if _fails > 0 else 0)

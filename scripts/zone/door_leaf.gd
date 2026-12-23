@@ -6,10 +6,15 @@ extends Area3D
 # ZoneDoors makes one for every leaf the town's builder declared and swings it
 # to however the server says the door stands.
 #
-# The area is the box a click lands on (Targeting.interact_at), so an open leaf
-# is clicked where it hangs. While the door is shut the leaf also stops the
-# camera, with a shape on the camera's own layer. No body meets either: what a
-# door does to a body is the obstacle rule's business (zone_obstacles.gd).
+# The area is the box a right-click lands on (Targeting.interact_at), so an open
+# leaf is clicked where it hangs. It has a physics layer of its own, so nothing
+# else a click does meets a door, least of all one behind a wall. While the door
+# is shut the leaf also stops the camera, with a shape on the camera's own layer.
+# No body meets either: what a door does to a body is the obstacle rule's
+# business (zone_obstacles.gd).
+
+# Physics layer 6 ("doors" in project.godot), as a bit.
+const LAYER := 32
 
 # What the click box adds round the leaf, metres: a leaf seen edge on is a few
 # centimetres wide.
@@ -34,7 +39,7 @@ func setup(id: int, size: Vector3, yaw: float, turn: float, model: Mesh, materia
 	open_angle = turn
 	_shut_yaw = yaw
 	rotation.y = yaw
-	collision_layer = RemoteEntity.CLICK_LAYER
+	collision_layer = LAYER
 	collision_mask = 0
 	monitoring = false
 	add_to_group("doors")

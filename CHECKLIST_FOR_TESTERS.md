@@ -31,7 +31,7 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 
 ## 2. The first fight
 
-- [ ] **5. Right-click Aldric the Guard (in the upper town, up the stairs north of the market, standing by the Charter Gate)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, at his shop on the north side of the market, has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
+- [ ] **5. Right-click Aldric the Guard (in the upper town, up the stairs north of the market, standing by the Charter Gate)** → a dialogue window; take The Wolf Threat; J shows it at 0/5. Brom, behind the counter in his shop on the north side of the market (right-click the shop's door to open it), has Rat Infestation too. `/con` on either → "regards you indifferently." notes:
 - [ ] **6. Go to the wolves: leave by the Charter Gate and follow the Charter Road north; Fern Fold is a short way off its west side, where `/loc` reads about -272, 624, about a minute and a half's run (`/loc` prints north, west, height, as EverQuest did: the first number grows going north and the second going west, measured from the middle of the zone, so Coldrun's market is about -739, 822). Left-click a Grey Wolf and type `/con`** → a line on how the fight reads, such as "Looks like an even fight." notes:
 - [ ] **7. Fight it: press Q for auto-attack. Casters: sit (Z), open the book (B), click a spell, click a gem on the spell bar, stand, then Alt+1 casts it** → the wolf dies and the chat says "You gained experience." (never how much: the XP bar shows it). notes:
 - [ ] **8. Right-click the wolf's corpse and press Take all** → the drops land in your bags (I) and any coin in your purse. notes:
@@ -49,7 +49,7 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 
 ## 4. The bank and the merchants
 
-- [ ] **17. Right-click Thalia Mourne (the banker, on the quay in front of the stone counting house: down the stairs south of the market). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
+- [ ] **17. Right-click Thalia Mourne (the banker, inside the stone counting house on the quay: down the stairs south of the market, through its arcade and doors). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
 - [ ] **17b. Left-click an item in the vault, then left-click a different vault slot. Then pick up a pouch with something in it and left-click a vault slot; right-click the banked pouch** → the item rides your cursor and lands in the slot you clicked; the pouch goes in with what it holds, and the right-click opens it. notes:
 - [ ] **18. Leave something in the vault, Quit Game (Esc), log back in** → it is still in the vault, and you are standing where you quit. notes:
 - [ ] **19. Sell a drop to Elara (her stall, under the red awning on the west side of the market; Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
@@ -88,6 +88,11 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 - [ ] **28r. Look at the animals and monsters you meet** → each is itself now, not a red capsule, and walks, runs and stands like one. Only the Bandit Scouts are still red. notes:
 - [ ] **28s. Fight one, then loot it** → it bites or swings as it hits you, flinches when hurt, falls, and lies there to be looted. Clicking any part of it targets it. notes:
 - [ ] **28t. Walk along the quay in Coldrun, then come back after dark** → real crates, barrels, lamps, nets and boats; at night the windows and lanterns glow warm yellow. notes:
+- [ ] **28ta. Go into five buildings in different parts of Coldrun: right-click the door, walk in, climb to the top room, look out of a window, come down and leave** → every room is furnished and different; the stairs are smooth to run up and down; you see the street through the glass, and the room from the street. notes:
+- [ ] **28tb. Shut a door behind you with a right-click; open another and leave it** → the first shuts at once, the second by itself after about ten seconds. notes:
+- [ ] **28tc. Jump about on a stair, on the furniture and in the corners of a small room** → you always come down where you jumped. Write down any place that throws you somewhere else or holds you fast, with its `/loc`. notes:
+- [ ] **28td. Go into a tower or a gatehouse, climb to the top, and walk along the town wall as far as it goes** → doors lead out onto the wall and into the next tower; nothing on the way stops you. notes:
+- [ ] **28te. With a friend: one of you opens and shuts a door while the other watches, then stands in the doorway** → both see it move; it will not shut on anyone. notes:
 - [ ] **28u. Drop an item on the ground** → a small tied bundle lies there, glowing faintly; a left-click picks it up. notes:
 - [ ] **28v. Walk round Penny Graves (`/loc` -357, 805) and the White Keel (322, -1640; level 14, look from a distance)** → a graveyard with carved stones, a broken wall and a roofed gate; heaps of real bones with ribs and spikes under a great spine. notes:
 - [ ] **28w. Look at any skeleton lying in the grass, best on a hillside** → it lies on the ground along the slope; no part of it hangs in the air. notes:

@@ -261,8 +261,9 @@ have taken it to from where it was asked (never the top of a cliff over it: at t
 foot that is outside the zone), and a pet is summoned
 on its owner's side of a wall. Nothing targeted reaches through a solid: every sight check
 asks the ground, and the ground carries what stands on it. And nothing in the zone closes
-ground a body could be put on and never leave. Why: a modified client that walked through
-a wall, a cast or a pet sent through one, a body or a mob put where nothing can reach it.
+ground a body could be put on and never leave. A door is the one solid that comes and goes (A12).
+Why: a modified client that walked through a wall, a cast or a pet sent through one, a body or a
+mob put where nothing can reach it.
 Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_body_slides_round_a_trunk_and_carries_on`,
 `the_largest_step_crosses_nothing`,
@@ -453,6 +454,77 @@ would run into is a wall), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cli
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
+### A12. A door is the server's, and it never moves a body
+Whether a door stands open is the server's word. A shut leaf is a solid to every step, every
+creature and every sight line; an open one is not there at all. A door is opened or shut by the
+living, on their feet, within reach on the server's own position, with no wall between them and the
+doorway, and no faster than a hand could; it shuts by itself after ten seconds. No door shuts on
+anyone: while a body stands where the leaf would be, or is about to, the door waits. Whatever walks
+on two legs opens a shut door in its way (`Entity::held_at_door`) and an animal is held at it as at
+a wall (C5). Nobody is put out of a room because its door is shut: a placement counts every door as
+open. A click meets a door only where it is seen: one behind a wall takes no click from what is
+there. Why: a modified client that walks through a door it draws open; one that works a door from
+across the street or through a floor; and a leaf that pushes a body through to the other side.
+Held by: `a_shut_door_is_a_wall_and_an_open_one_is_not_there`,
+`a_door_holds_a_body_until_it_is_opened_and_shuts_by_itself`,
+`a_door_is_worked_from_within_reach_by_the_living_and_not_by_a_flood`,
+`a_door_is_worked_from_in_front_of_it_and_from_behind_it`,
+`a_door_is_not_worked_through_the_wall_beside_it`,
+`a_door_waits_for_whoever_stands_in_the_doorway`, `a_door_stays_open_for_anyone_in_its_way`,
+`a_leaf_meets_a_body_in_its_doorway`, `a_spell_stops_at_a_shut_door_and_passes_an_open_one`,
+`whatever_walks_on_two_legs_opens_doors_and_animals_do_not`,
+`a_bandit_opens_the_door_and_a_wolf_is_held_at_it`,
+`a_creature_that_opens_doors_finds_the_one_along_the_wall`,
+`a_creature_opens_a_wide_door_it_meets_at_a_slant` (and slides by one that leads nowhere for it),
+`a_gnoll_opens_the_door_that_was_shut_on_it`, `a_fast_body_is_seen_coming_from_further_off`,
+`a_login_in_a_shut_room_stays_in_the_room`, `a_body_put_in_a_shut_room_stays_there`,
+`probe_doors.gd` (what a click asks, and that a hidden door takes none), and both soaks, whose
+grounds have doors that open and shut as their bytes say.
+
+### A13. Every room is walked to and left again, and only by its doors
+Every room, landing and tower top in Coldrun is reached on foot from the arrival point and left
+again, every door is worked from both sides, and with the doors shut no walk and no jump from
+anywhere in a room gets a body out of the building: not through a window, whose panes are solids,
+and not through a wall. The town's wall holds everywhere but at its gates. Whatever is built stands
+on something. Why: a room with no way out holds whoever logs in there; a way out that is no door
+makes a shut door worth nothing.
+Held by: `every_room_in_coldrun_is_walked_to_from_the_arrival_point_and_left_again`,
+`the_walk_along_coldruns_walls_is_one_way_from_harbour_to_harbour`,
+`with_the_doors_shut_nobody_leaves_a_room_by_walking_and_jumping`,
+`coldruns_walls_are_shut_everywhere_but_at_their_gates`, `check_interiors.gd`,
+`check_held_up.gd`
+
+### A14. A body has room wherever a step brings it, and none is found for it through a wall
+The floor of a player's body counts its width: it comes down to the lowest floor it can reach with
+room all the way (`Terrain::body_floor`), so it is held up over a gap it does not fit in and runs
+across it, and a jump between two walls comes down on what is between them. What it could step onto
+from the floor under it is no wall to it on its way up or down. A body that is wedged all the same
+goes only where a straight way leads that its own feet could take. And a player goes back where they
+stood (a login, a respawn, a port, a resurrection) when a walk, a stair or a jump leads away from
+there (`Obstacles::place_player`), on a deck over deep water too. Why: a jump on a stair used to end
+between two treads, and the search that puts a buried body somewhere free set it down in the street,
+through the wall of the house (found 2026-12-23 by the proof in A13; the same rule was live until
+then). A login on a stair ended the same way; and one on a pier or the ship ended the world for
+everyone, the floor there being higher than a body floats.
+Held by: `a_gap_a_body_does_not_fit_in_is_no_floor_for_it`,
+`a_body_is_held_up_where_a_push_brings_it_against_a_lower_top`,
+`a_top_over_a_bodys_feet_holds_nothing_up_when_it_can_come_down_from_there`,
+`a_body_runs_level_over_a_gap_it_does_not_fit_in_and_jumps_from_it`,
+`a_body_comes_down_on_a_gap_it_does_not_fit_in_and_through_one_it_does`,
+`a_jump_on_a_flight_between_two_walls_comes_down_on_it`,
+`a_rising_body_is_lifted_onto_a_step_it_comes_over_and_goes_on_up`,
+`a_step_up_with_no_room_for_the_head_is_not_taken_on_the_spot_or_out_of_the_water`,
+`a_wedged_body_is_never_let_out_through_a_wall`,
+`a_swimmer_comes_up_under_a_pier_no_further_than_its_head_has_room`,
+`a_body_on_a_stair_is_put_back_where_it_stood`, `a_player_left_in_a_pocket_is_put_out_of_it`,
+`a_body_put_somewhere_is_not_put_behind_the_wall_beside_it`,
+`a_character_left_aboard_the_ship_comes_back_aboard`,
+`with_the_doors_shut_nobody_leaves_a_room_by_walking_and_jumping` (no tick carries a body further
+than its step and a push of its own radius, and a body put back at any place it reached is there
+again), `probe_stairs.gd`, `probe_standing_on_scenery.gd` (seated and dead on a floor, too), and
+the walk soak (`random_walks_never_break_the_rules_of_where_a_body_may_be`), which finds a body with
+room, or a push away from it, after every tick it was not already wedged in.
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and
@@ -533,10 +605,13 @@ it, was slid back where it began (or round a loop of a few steps) and stood ther
 (the fuzzer's finds, 2026-12-12). A stuck clock cleared by coming a metre closer leaves a
 mark, and one that starts again on the same target within eight seconds counts progress from
 that mark: a mob held along a wall that worked a metre closer, drifted back out and was held
-again cleared its clock every five-second lap and never gave up (the fuzzer's third find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
+again cleared its clock every five-second lap and never gave up (the fuzzer's third find). A pet
+has come to its owner when it is near and on the owner's floor; a storey away it walks on, and warps
+when it gets no nearer. Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
 is a place to kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
+`a_pet_a_storey_from_its_owner_has_not_arrived`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
@@ -604,4 +679,5 @@ mismatched pair gave on 2026-11-14).
 Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
 `the_compiled_minimum_is_above_the_last_build_with_the_old_wire_enum`,
 `the_compiled_minimum_is_above_the_last_build_with_the_old_town`,
+`the_compiled_minimum_is_above_the_last_build_without_doors`,
 `the_compiled_minimum_turns_the_previous_build_away_at_login`, `check_constant_lockstep.gd`

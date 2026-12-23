@@ -50,6 +50,7 @@ import hall_kit  # noqa: E402
 import harbour_kit as h  # noqa: E402
 import house_kit  # noqa: E402
 import interior_kit as ik  # noqa: E402
+import open_air  # noqa: E402
 import poke_check  # noqa: E402
 import walk_check  # noqa: E402
 import wall_kit  # noqa: E402
@@ -574,14 +575,27 @@ def written_door(d):
                        for l in d["leaves"]]}
 
 
-def written_inside(i, part_name):
+_LOOKED_FOR = {}
+
+
+def looked_for(key):
+    """The points of a model by which it is seen from afar (open_air.py)."""
+    if key not in _LOOKED_FOR:
+        _LOOKED_FOR[key] = open_air.middles(ik.MODELS[key]) if key in ik.MODELS else [Vector((0, 0, ik.ASTRA[key][2] * f)) for f in (0.5, 0.98)]
+    return _LOOKED_FOR[key]
+
+
+def written_inside(i, part_name, sky):
+    rooms_open, pieces_open = open_air.look(sky, i, looked_for)
     corners = [c for s in i.b.solids for c in s.corners] + [p for _, p in i.spots]
     lo, hi = (Vector([f(c[a] for c in corners) for a in range(3)]) for f in (min, max))
     return {
         # "lined": it has walls and floors of its own drawn; an open hall's are
         # the building's.
-        "name": i.name, "part": part_name, "lined": i.b.triangles > 0, "from": world_point(Vector((lo.x, hi.y, lo.z))), "to": world_point(Vector((hi.x, lo.y, hi.z))),
-        "pieces": [[key, world_axes(m)] for key, m in i.pieces],
+        # "open": some of it is seen from the open air, and so drawn from afar;
+        # of the pieces, the ones with a 1 behind them.
+        "name": i.name, "part": part_name, "lined": i.b.triangles > 0, "open": rooms_open, "from": world_point(Vector((lo.x, hi.y, lo.z))), "to": world_point(Vector((hi.x, lo.y, hi.z))),
+        "pieces": [[key, world_axes(m)] + ([1] if n in pieces_open else []) for n, (key, m) in enumerate(i.pieces)],
         "lamps": [[l["kind"], world_point(l["pos"])] for l in i.lamps],
         "spots": [[what, world_point(p)] for what, p in i.spots],
     }
@@ -590,6 +604,7 @@ def written_inside(i, part_name):
 def export():
     os.makedirs(OUT_DIR, exist_ok=True)
     parts, insides, doors = [], [], []
+    sky = open_air.Sky(PARTS.values(), g)
     for name, b in PARTS.items():
         solids = [written_solid(s) for s in b.solids + [s for i in b.insides for s in i.b.solids]]
         doors += [written_door(d) for d in b.doors + [d for i in b.insides for d in i.b.doors]]
@@ -600,7 +615,7 @@ def export():
             write_glb(name, [b])
         rooms = sum(i.b.triangles for i in b.insides)
         if b.insides:
-            insides += [written_inside(i, name) for i in b.insides]
+            insides += [written_inside(i, name, sky) for i in b.insides]
             write_glb("insides_" + name, [s for i in b.insides for s in (i.b, shade_of(i)) if s.triangles])
         with open(os.path.join(OUT_DIR, name + ".solids.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump({"part": name, "solids": solids}, f, separators=(",", ":"))
@@ -637,6 +652,8 @@ def export():
     }
     with open(os.path.join(OUT_DIR, "coldrun.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=1)
+    in_the_open = [(i["name"], i["open"], sum(len(p) > 2 for p in i["pieces"])) for i in insides]
+    print("Seen from the open air: " + ", ".join("%s%s %d" % (n, " (rooms)" if rooms else "", c) for n, rooms, c in in_the_open if rooms or c))
     print("Coldrun: %d parts, %d triangles, %d solids, %d lights; %d buildings with rooms, %d things in them from %d models, %d doors" % (
         len(parts), sum(p["triangles"] for p in parts), sum(p["solids"] for p in parts), len(h.LIGHTS), len(insides),
         sum(len(i["pieces"]) for i in insides), len(ik.MODELS), len(doors)))

@@ -82,8 +82,9 @@ stands, and a check holds the two lists to each other.
   standing, ceilings, placement, sight) skips a door prism whose door is open.
 - **The open leaf is never solid.** It is drawn swung back against the wall, and is not a solid,
   so an opening door can never push or trap anyone.
-- **Using a door.** A new intent `UseDoor { door }` (appended to `ClientWorldMsg`) opens a shut
-  door and shuts an open one, when all of these hold:
+- **Using a door.** A new intent `UseDoor { door, open }` (appended to `ClientWorldMsg`) names a door
+  and how it is to stand, so two people clicking the same door at once both get what they asked for.
+  It is done when all of these hold:
   - the player is alive, on their feet and not flying;
   - the player is within reach, `DOOR_REACH` (3.5 m from the body to the door's middle, measured
     on the server's own position, height included, so nobody works a door through a floor);
@@ -238,3 +239,57 @@ and a door with nothing behind it are each half a feature.
 7. **Windows:** "Would love if we could see in/out": glass seen through both ways. (The
    recommendation had been out only.)
 8. **The order:** "Yes, please.": doors and interiors together, in one zip and one redeploy.
+
+## 9. As built (2026-12-22 and 12-23, on `feat/interiors` in both repos)
+
+**Doors.** As planned in section 3, with these numbers: reach 3.5 m to the doorway and 1.5 m of height
+(`world/doors.rs`), a door shuts itself after 10 s, a hand works one at most every quarter of a second,
+and a door about to be walked into (0.4 s ahead at a run) counts as having someone in it. A leaf stands
+in a door prism of the obstacle file, whose flags are the wall's and one more; `ZoneDoors` hangs the
+drawn leaves on them. A creature held at a shut door it can open opens it (`Entity::held_at_door`).
+275 doors.
+
+**Interiors.** 75 buildings with 619 rooms, landings and lookouts, in the kits of `tools/blender/`:
+
+| Kit | What it makes |
+|---|---|
+| `stair_kit.py` | ten stairs: straight, dog-leg, quarter turn (each boxed in or open), newel spirals in wood and stone, a tower's stone steps out of its wall, a loft's, the keep's stone flight |
+| `furniture_kit.py` | 76 pieces, each one model with its own solid |
+| `interior_kit.py` | a room's linings, floors, casings, beams; stands things in it and never blocks a way |
+| `room_kit.py` | what stands in each kind of room (a shop of five trades, a hall, a kitchen, a bank, a bar, a barracks, a nave...) |
+| `house_kit.py` | a townhouse, outside and inside from one set of numbers; the fisher's cottage |
+| `hall_kit.py` | the counting house, smithy, inn, chapel, Watch house, fish hall, sawmill, shipyard shed |
+| `wall_kit.py` | towers, gatehouses, the harbour light, the keep, and the walk along the wall |
+
+The pieces are named, and the game draws them by name (`indoors.glb`), so one made by the art agent can
+take a piece's place without anything else changing. A new layout of the town reuses all of it.
+
+**Windows.** Panes are solids 2 cm thick; the glass is seen through both ways near by and painted over
+with distance, where the rooms are not drawn (`ZoneInsides`). What lies open to the air (the forge, the
+fish hall, the towers' heads) has no glass before it: the build marks it (`open_air.py`), and it is drawn
+as far off as the doors are.
+
+**What holds it.** `check_rooms.sh` (in Blender: a body walks to every room and back, no flush faces,
+nothing pokes through), `check_interiors.gd`, `check_held_up.gd` (nothing built hangs in the air; it
+finds the keep of the 0.10.0 build), and in the server, by the real movement step on the compiled data:
+every room walked to from the arrival point and left again, every door worked from both sides, the walk
+along the wall, and nobody out of a room with the doors shut.
+
+**What the last of those found.** Two in the movement rule itself, both live until this build:
+- A jump on a stair could end between two treads. The search that puts a buried body somewhere free
+  then set it down metres away, through the wall of the house. A player's floor now counts its width
+  (`Terrain::body_floor`): the body comes down to the lowest floor it can reach with room all the way.
+  So it also runs level over a gap it does not fit in, between crates or boulders, and jumps from there.
+- Treads beside a jumping body became walls as its feet passed them. What it could step onto from the
+  floor under it is no wall to it in the air.
+
+And one in where a body is put. A login, a respawn, a port or a resurrection looked for level ground to
+walk away over, and from a stair or a narrow landing found it through a wall. A player goes back where
+they stood if a walk, a stair or a jump leads away from there (`Obstacles::place_player`).
+
+**Beyond the plan.** An NPC's height is the floor laid over the ground at its place, so Brom and Thalia
+stand on their buildings' floors. The town wall can be walked from the harbour round to the harbour,
+through every tower and gatehouse.
+
+**Not built:** locks (decision 5), anyone living indoors but the two shopkeepers, and a sound for a
+door (the game is silent).

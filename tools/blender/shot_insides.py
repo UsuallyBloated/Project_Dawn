@@ -27,7 +27,7 @@ import furniture_kit as fk  # noqa: E402
 import hall_kit  # noqa: E402
 import house_kit as hk  # noqa: E402
 import interior_kit as ik  # noqa: E402
-import render_harbour_samples as rs  # noqa: E402
+import render_kit as rs  # noqa: E402
 import stair_kit as st  # noqa: E402
 import town_kit as k  # noqa: E402
 import walk_check  # noqa: E402
