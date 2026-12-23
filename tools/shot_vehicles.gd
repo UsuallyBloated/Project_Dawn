@@ -7,11 +7,11 @@ extends SceneTree
 # kind with a deck stands by itself, with people about it and in every seat,
 # and is looked at all round, from the deck and from the cabin.
 # Run with a window (a headless run draws nothing), hidden while somebody plays:
-#   .\tools\run_hidden.ps1 tools/shot_vehicles.gd --out F:\Projects\flight_renders [--only airship] [--night]
+#   .\tools\run_hidden.ps1 tools/shot_vehicles.gd --out F:\Projects\flight_renders [--only airship] [--night] [--race Gnome]
 #
-# The models are placeholders built in code (scripts/vehicle_model.gd); this
-# is how to look at one after changing it (no two faces in one plane, a rider
-# sitting on the seat and not in it).
+# This is how to look at a model after changing it (no two faces in one plane, a
+# rider sitting on the seat and not in it). The riders are the plain capsule a
+# race without a model is drawn as, unless --race names one that has one.
 
 const REMOTE_PLAYER_SCENE := "res://scenes/remote_player.tscn"
 const SIZE := Vector2i(1280, 720)
@@ -31,6 +31,7 @@ const ON_DECK := [
 var _out := "user://vehicle_shots"
 var _only := ""
 var _night := false
+var _race := ""
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -39,6 +40,8 @@ func _initialize() -> void:
 			_out = args[i + 1]
 		if args[i] == "--only" and i + 1 < args.size():
 			_only = args[i + 1]
+		if args[i] == "--race" and i + 1 < args.size():
+			_race = args[i + 1]
 		if args[i] == "--night":
 			_night = true
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -107,6 +110,8 @@ func _run() -> void:
 		for n in VehicleDefinitions.seat_count(kind):
 			var rp = load(REMOTE_PLAYER_SCENE).instantiate()
 			rp.player_name = "seat %d" % (n + 1)
+			if _race != "":
+				rp.race = _race
 			root.add_child(rp)
 			# A still picture: the body is put in its seat once, and its own
 			# interpolation (which has no Positions to draw from) left out.

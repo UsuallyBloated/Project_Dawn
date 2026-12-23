@@ -6,8 +6,9 @@ extends SceneTree
 #
 #   - each kind's model has its parts, no collider and something that moves;
 #     the rowboat's and the airship's lie inside their hulls, between the
-#     hull's base and its top, and the rowboat's oars pull only while it is
-#     under way, back through the water and forward through the air;
+#     hull's base and its top; the rowboat leaves room for a rider in every
+#     seat, its oars pull only while it is under way, squared back through the
+#     water and flat forward through the air, and its lantern is lit at night;
 #   - a vehicle_spawn draws a vehicle, with a click box nothing else reads;
 #   - nothing boards a vehicle but the server's word (player_aboard), and
 #     what the client can see for itself is refused before it is sent (out of
@@ -39,6 +40,14 @@ extends SceneTree
 #     never has to correct it.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_vehicles.gd
+
+# A clock whose night is set by hand.
+class FixedClock extends Node:
+	var night := 0.0
+
+	func night_factor() -> float:
+		return night
+
 
 const PLAYER_SCENE := "res://scenes/player.tscn"
 const ME := 7
@@ -128,9 +137,9 @@ func _run() -> void:
 			mover = m._wings[0]
 		elif m._rotor != null:
 			mover = m._rotor
-		elif not m._oars.is_empty():
+		elif m._rowboat != null:
 			# A boat's oars pull while it is under way.
-			mover = m._oars[0]
+			mover = m._rowboat.oars[0]
 			m.way = 1.0
 		elif m._airship != null:
 			mover = m._airship._screws[0]
@@ -182,13 +191,15 @@ func _run() -> void:
 	var boat_model := VehicleModel.build("rowboat")
 	root.add_child(boat_model)
 	await _frames(2)
+	var boat: RowboatModel = boat_model._rowboat
 	boat_model.set_process(false)
+	boat.set_process(false)
 	var reach_x := 0.0
 	var reach_z := 0.0
 	for c in rowboat["hull"]:
 		reach_x = maxf(reach_x, absf(float(c[0])) + float(c[2]))
 		reach_z = maxf(reach_z, absf(float(c[1])) + float(c[2]))
-	var hull_box := _box_of(boat_model, boat_model._oars)
+	var hull_box := _box_of(boat_model, boat.oars)
 	_check(hull_box.position.y >= -0.001 and hull_box.end.y <= float(rowboat["top"]) + 0.001,
 		"the rowboat's model stands on its hull's base and under its top (%.2f to %.2f of %.2f)"
 			% [hull_box.position.y, hull_box.end.y, float(rowboat["top"])])
@@ -200,29 +211,53 @@ func _run() -> void:
 		"as tall and as long as the kind is taken to be (%.2f m tall, %.2f m long)" % [hull_box.end.y, hull_box.size.z])
 	var floor_y := float(rowboat["seats"][0][1])
 	_check(floor_y > draft, "its riders' feet are over the water (%.2f over a draft of %.2f)" % [floor_y, draft])
+	# Room for a rider in every seat, the boards under their feet; as the boat
+	# is moored, a pair of oars would lie through two and one would stand in the
+	# bailer.
+	var timbers: MeshInstance3D = boat.get_node("Hull")
+	var stowed: MeshInstance3D = timbers.get_node("Bailer")
+	var planks: PackedVector3Array = timbers.transform * timbers.mesh.get_faces()
+	planks.append_array(timbers.transform * stowed.transform * stowed.mesh.get_faces())
+	var moored: PackedVector3Array = timbers.transform * PieceModels.mesh(RowboatModel.BOAT).get_faces()
+	_check(planks.size() == moored.size() - 3 * 80, "the boat is all there but its shipped oars (%d triangles of %d)"
+		% [planks.size() / 3, moored.size() / 3])
+	var cramped := 0
+	var bare := 0
+	var cramped_moored := 0
+	for s in rowboat["seats"]:
+		var feet := Vector3(float(s[0]), float(s[1]), float(s[2]))
+		cramped += int(_in_the_way(planks, feet, 0.2, 0.1, 0.8))
+		cramped_moored += int(_in_the_way(moored, feet, 0.2, 0.1, 0.8))
+		bare += int(not _in_the_way(planks, feet, 0.05, -0.05, 0.05))
+	_check(cramped == 0 and bare == 0 and cramped_moored == 3,
+		"nothing of the boat runs through a rider (%d of 6; %d as it is moored) and there are boards under every one (%d without)"
+			% [cramped, cramped_moored, bare])
 	# The oars: still at rest and on a drift, pulling under way, the blades
 	# back through the water and forward through the air, still again after.
-	var oar: Node3D = boat_model._oars[0]
-	var blade: Node3D = oar.get_child(1)
+	var oar: Node3D = boat.oars[0]
+	var blade: Node3D = oar.get_node("Blade")
 	var rest: Vector3 = oar.rotation
-	boat_model.way = 0.0
+	boat.way = 0.0
 	for i in 60:
-		boat_model._row(1.0 / 60.0)
+		boat.row(1.0 / 60.0)
 	_check(oar.rotation.is_equal_approx(rest), "at rest its oars lie still")
 	_check(blade.global_position.y > draft + 0.08, "their blades over the water (%.2f m over it)" % (blade.global_position.y - draft))
-	boat_model.way = VehicleModel.OAR_WAY * 0.9
+	boat.way = RowboatModel.OAR_WAY * 0.9
 	for i in 60:
-		boat_model._row(1.0 / 60.0)
+		boat.row(1.0 / 60.0)
 	_check(oar.rotation.is_equal_approx(rest), "a drift slower than a pull leaves them still")
-	boat_model.way = 1.0
+	boat.way = 1.0
 	var wet_aft := 0
 	var wet_fore := 0
 	var dry_fore := 0
 	var dry_aft := 0
 	var low := INF
 	var last_z: float = blade.global_position.z
+	var loom: Node3D = boat._looms[0]
+	var flat_pull := 0
+	var square_return := 0
 	for i in 240:
-		boat_model._row(1.0 / 60.0)
+		boat.row(1.0 / 60.0)
 		var at: Vector3 = blade.global_position
 		var going := at.z - last_z
 		last_z = at.z
@@ -230,6 +265,12 @@ func _run() -> void:
 		if i < 60:
 			# (Taking up the stroke.)
 			continue
+		# (The blade's own up: along the water when it is squared to pull.)
+		var squared := absf(loom.global_basis.y.normalized().z) > 0.7
+		if at.y < draft - 0.03 and not squared:
+			flat_pull += 1
+		elif at.y > draft + 0.2 and squared:
+			square_return += 1
 		if at.y < draft - 0.03:
 			if going > 0.0:
 				wet_aft += 1
@@ -243,10 +284,20 @@ func _run() -> void:
 	_check(wet_aft > 20 and dry_fore > 20, "under way they pull: back through the water (%d frames), forward through the air (%d)" % [wet_aft, dry_fore])
 	_check(wet_fore == 0 and dry_aft <= 12, "and never forward through the water (%d frames; %d back in the air)" % [wet_fore, dry_aft])
 	_check(low > 0.0, "a blade never reaches under the hull's base (lowest %.2f m over it)" % low)
-	boat_model.way = 0.0
+	_check(flat_pull == 0 and square_return == 0,
+		"the blades are squared to the water and flat to the air (%d frames flat in it, %d squared over it)" % [flat_pull, square_return])
+	boat.way = 0.0
 	for i in 60:
-		boat_model._row(1.0 / 60.0)
+		boat.row(1.0 / 60.0)
 	_check(oar.rotation.is_equal_approx(rest), "the boat at rest again, so are they")
+	var clock := FixedClock.new()
+	boat._clock = clock
+	boat._process(0.0)
+	var by_day := boat._lamp.visible
+	clock.night = 1.0
+	boat._process(0.0)
+	_check(not by_day and boat._lamp.visible and boat._lamp.light_energy > 0.5, "its lantern is lit after dark and out by day")
+	clock.free()
 	boat_model.queue_free()
 
 	# ── A world: a floor, the local body ────────────────────────────────────
@@ -831,6 +882,25 @@ func _run() -> void:
 
 # The box round every mesh under `n`, in `n`'s own frame, leaving out the
 # nodes in `skip` and everything under them.
+# Whether any of the triangles `tris` (three corners each) comes within `r` of
+# the upright line over `feet`, between `low` and `high` over it.
+func _in_the_way(tris: PackedVector3Array, feet: Vector3, r: float, low: float, high: float) -> bool:
+	var column := AABB(feet + Vector3(-r, low, -r), Vector3(r * 2.0, high - low, r * 2.0))
+	for t in range(0, tris.size(), 3):
+		var a := tris[t]
+		var b := tris[t + 1]
+		var c := tris[t + 2]
+		if not AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.001).intersects(column):
+			continue
+		var steps := maxi(1, ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.03))
+		for i in steps + 1:
+			for j in steps + 1 - i:
+				var p := a + (b - a) * (float(i) / steps) + (c - a) * (float(j) / steps)
+				if p.y > feet.y + low and p.y < feet.y + high and Vector2(p.x - feet.x, p.z - feet.z).length() < r:
+					return true
+	return false
+
+
 func _box_of(n: Node3D, skip: Array) -> AABB:
 	var box := AABB()
 	var first := true
