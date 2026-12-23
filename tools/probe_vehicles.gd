@@ -892,6 +892,33 @@ func _run() -> void:
 	net.world_entity_despawn.emit(qid)
 	await _frames(2)
 
+	# A place lost on the way (the channel is unreliable) is no quiet stretch:
+	# the numbers on the two either side of it say it flew on between them, and
+	# so does the picture.
+	var lid := base + 10
+	var frame_clock := [50.0]
+	vehicles.clock_source = func() -> float: return frame_clock[0]
+	net.world_vehicle_spawn.emit(lid, "gyrocopter", OWNER, Vector3(70.0, 9.0, 70.0), 0.0)
+	await _frames(2)
+	var lost = vehicles.get_vehicle(lid)
+	lost.set_process(false)
+	var worst := 0.0
+	for frame in 90:
+		# Three frames to a server tick; the tenth and the twenty-first are lost.
+		if frame % 3 == 0 and frame / 3 not in [10, 21]:
+			var n: int = frame / 3
+			net.world_vehicle_position.emit(lid, Vector3(70.0 + 0.9 * n, 9.0, 70.0), 0.0, n + 1, 0)
+		lost._process(0.0)
+		if frame >= 9:
+			var due: float = 70.0 + 0.9 * (frame - 6) / 3.0
+			worst = maxf(worst, absf(lost.global_position.x - due))
+		frame_clock[0] += VehicleStep.TICK_SECS / 3.0
+	vehicles.clock_source = Callable()
+	_check(worst < 0.35,
+		"a place lost on the way leaves no hitch in the picture (%.2f m off at the most)" % worst)
+	net.world_entity_despawn.emit(lid)
+	await _frames(2)
+
 	# ── A kind this build does not know ─────────────────────────────────────
 	var zid := base + 3
 	net.world_vehicle_spawn.emit(zid, "zeppelin", OWNER, Vector3(40.0, 0.0, 40.0), 0.0)

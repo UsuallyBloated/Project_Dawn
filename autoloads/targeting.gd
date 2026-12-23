@@ -201,16 +201,6 @@ func _on_loot_bag_clicked(bag: LootBag) -> void:
 		return
 	Net.broadcast_loot_to_cursor(bag.bag_id)
 
-## Resolve a right-click TAP into a world interaction. This is the world half
-## of the game's one mouse grammar — right-click = use/interact, left-click =
-## target — matching what the inventory has always done. Deliberately requires
-## the cursor to be ON the object: the old F-key path interacted with anything
-## nearby with no cursor work at all, which made it trivially bottable.
-##
-## Only a tap lands here; a right-DRAG is the camera and is filtered out by the
-## caller (player.gd) before this is reached. Returns true when the click hit
-## something interactable, even if the interaction was refused (too far, not
-## yours) — a refusal is an answer, not a miss.
 # Whether `thing` is something a right-click uses where it lies (the player's
 # own corpse, a loot bag, a sign, somebody who serves, a vein) and is within
 # its own reach of `from`: what a click on the box of a vehicle parked over it
@@ -231,6 +221,16 @@ func _used_from(thing: Object, from: Vector3) -> bool:
 	return dist <= INTERACT_RANGE_NPC and (node.is_in_group("dialogue_npcs")
 			or node.is_in_group("vendor_npcs") or node.is_in_group("banker_npcs"))
 
+## Resolve a right-click TAP into a world interaction. This is the world half
+## of the game's one mouse grammar — right-click = use/interact, left-click =
+## target — matching what the inventory has always done. Deliberately requires
+## the cursor to be ON the object: the old F-key path interacted with anything
+## nearby with no cursor work at all, which made it trivially bottable.
+##
+## Only a tap lands here; a right-DRAG is the camera and is filtered out by the
+## caller (player.gd) before this is reached. Returns true when the click hit
+## something interactable, even if the interaction was refused (too far, not
+## yours) — a refusal is an answer, not a miss.
 func interact_at(mouse_pos: Vector2) -> bool:
 	# Dead players interact with nothing (2026-09-23: a corpse could loot
 	# itself during the respawn window; the server now refuses, this stops
@@ -265,13 +265,14 @@ func interact_at(mouse_pos: Vector2) -> bool:
 		# is her whole deck's outline, up to its floor), and one parked over
 		# something to use took every click meant for it: a player's own
 		# corpse under a hull could not be opened until the ship left. What
-		# lies behind the box, within its own reach, is what the click is for.
+		# lies under it, within its own reach, is what the click is for; what
+		# lies beyond it is behind it, and the click is on the vehicle.
 		# (Aboard, the boxes are the places.)
 		params.collision_mask &= ~RemoteVehicle.CLICK_LAYER
 		var behind := space.intersect_ray(params)
 		if not behind.is_empty():
 			var thing = RemoteEntity.clicked(behind["collider"])
-			if _used_from(thing, player.global_position):
+			if _used_from(thing, player.global_position) and obj.is_over(thing.global_position):
 				obj = thing
 	if obj is VehicleClickBox:
 		# A vehicle: aboard it, or to another place on it. The server picks

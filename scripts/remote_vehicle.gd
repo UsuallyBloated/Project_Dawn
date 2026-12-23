@@ -29,8 +29,8 @@ extends Node3D
 # many snapshots.
 const INTERP_LAG := DeckTrack.LAG
 const BUFFER_CAPACITY := 5
-# Longer than this since the last position, the stream has been quiet
-# (`on_position`).
+# Longer than this since the last position, and no step between them lost, the
+# stream has been quiet (`on_position`).
 const QUIET := 1.6 * VehicleStep.TICK_SECS
 # The click box's physics layer (layer 7): no body, area or camera arm reads
 # it; a click's ray reads every layer but the camera blockers'.
@@ -68,6 +68,8 @@ var driven := false
 
 var _snapshots: Array[Dictionary] = []
 var _last_seq: int = -1
+# The ground its hull is over, in its own frame (x and z).
+var hull_footprint := PackedVector2Array()
 # Each seat's box, by its number (a kind with a deck): out of a click's way
 # while somebody sits there.
 var _seat_boxes: Array[VehicleClickBox] = []
@@ -91,27 +93,29 @@ func _ready() -> void:
 	add_to_group("remote_vehicles")
 	_model = VehicleModel.build(kind_id)
 	add_child(_model)
-	var hull := _click_size()
-	_click_box(hull, Vector3(0.0, hull.y * 0.5, 0.0))
 	if VehicleDefinitions.has_deck(kind):
+		hull_footprint = _deck_hull_box().footprint
 		_add_deck_boxes()
 		_add_camera_walls()
 		RemoteVehicleManager.aboard_changed.connect(_on_aboard_changed)
 		_note_seats()
+	else:
+		var hull := _click_size()
+		hull_footprint = _click_block(hull, Vector3(0.0, hull.y * 0.5, 0.0)).footprint
 	global_position = server_pos
 	rotation.y = server_yaw
 	_drawn_at = server_pos
 
 
-func _click_box(size: Vector3, at: Vector3) -> VehicleClickBox:
+# What a click lands on: `sides` at `at`, over the ground inside `footprint`.
+func _click_box(sides: Shape3D, at: Vector3, footprint: PackedVector2Array) -> VehicleClickBox:
 	var box := VehicleClickBox.new()
 	box.vehicle = self
+	box.footprint = footprint
 	box.collision_layer = CLICK_LAYER
 	box.collision_mask = 0
 	box.monitoring = false
 	var shape := CollisionShape3D.new()
-	var sides := BoxShape3D.new()
-	sides.size = size
 	shape.shape = sides
 	shape.position = at
 	box.add_child(shape)
@@ -119,19 +123,46 @@ func _click_box(size: Vector3, at: Vector3) -> VehicleClickBox:
 	return box
 
 
+# A square-cornered one, its middle at `at`.
+func _click_block(size: Vector3, at: Vector3) -> VehicleClickBox:
+	var sides := BoxShape3D.new()
+	sides.size = size
+	var x := size.x * 0.5
+	var z := size.z * 0.5
+	return _click_box(sides, at, PackedVector2Array([Vector2(at.x - x, at.z - z),
+		Vector2(at.x + x, at.z - z), Vector2(at.x + x, at.z + z), Vector2(at.x - x, at.z + z)]))
+
+
+# The hull under a deck: the deck's own outline (the server holds one convex),
+# from the ground up to its floor. A square box round it had a corner of open
+# air on each side of the bow, and a right-click on somebody standing there
+# put whoever clicked aboard.
+func _deck_hull_box() -> VehicleClickBox:
+	var deck := VehicleDefinitions.deck_of(kind)
+	var outline := PackedVector2Array()
+	var corners := PackedVector3Array()
+	for c in deck["outline"]:
+		outline.append(Vector2(c[0], c[1]))
+		corners.append(Vector3(c[0], 0.0, c[1]))
+		corners.append(Vector3(c[0], deck["floor"], c[1]))
+	var sides := ConvexPolygonShape3D.new()
+	sides.points = corners
+	return _click_box(sides, Vector3.ZERO, outline)
+
+
 # A box at each seat and each gangway of the deck.
 func _add_deck_boxes() -> void:
 	for n in VehicleDefinitions.seat_count(kind):
 		var at := VehicleDefinitions.seat_local(kind, n)
 		var helm: bool = n == VehicleDefinitions.HELM
-		var box := _click_box(HELM_BOX if helm else SEAT_BOX, at + (HELM_BOX_AT if helm else SEAT_BOX_AT))
+		var box := _click_block(HELM_BOX if helm else SEAT_BOX, at + (HELM_BOX_AT if helm else SEAT_BOX_AT))
 		box.seat = n
 		_seat_boxes.append(box)
 	var deck := VehicleDefinitions.deck_of(kind)
 	for g in deck["gangways"]:
 		# (At the rail: between where one stands and where one steps down.)
 		var rail := Vector3(g[0] + signf(g[2] - g[0]) * 0.5, deck["floor"], g[1])
-		_click_box(GANGWAY_BOX, rail + GANGWAY_BOX_AT).ashore = true
+		_click_block(GANGWAY_BOX, rail + GANGWAY_BOX_AT).ashore = true
 
 
 # The deck's walls and what is over it, on the camera's own layer
@@ -174,16 +205,9 @@ func _note_seats() -> void:
 		_seat_boxes[n].collision_layer = 0 if riders.has(n) else CLICK_LAYER
 
 
-# The hull's click box: as wide and as long as the hull's circles reach, and as
-# tall as the lower part of the vehicle. Under a deck, the deck's own size and
-# up to its floor (the circles hold off walls from the gas bag too).
+# The click box of a hull with no deck: as wide and as long as the hull's
+# circles reach, and as tall as the lower part of the vehicle.
 func _click_size() -> Vector3:
-	if VehicleDefinitions.has_deck(kind):
-		var deck := VehicleDefinitions.deck_of(kind)
-		var half := Vector2.ZERO
-		for c in deck["outline"]:
-			half = half.max(Vector2(absf(c[0]), absf(c[1])))
-		return Vector3(half.x * 2.0, deck["floor"], half.y * 2.0)
 	var half_x := ZoneObstacles.BODY_RADIUS
 	var half_z := ZoneObstacles.BODY_RADIUS
 	var low_seat := INF
@@ -207,6 +231,7 @@ func on_position(pos: Vector3, yaw: float, sequence: int) -> bool:
 	if sequence < _last_seq:
 		return false
 	var fresh := sequence > _last_seq
+	var steps := maxi(sequence - _last_seq, 1) if _last_seq >= 0 else 1
 	if not fresh and not _snapshots.is_empty():
 		var newest: Dictionary = _snapshots[_snapshots.size() - 1]
 		if (newest["pos"] as Vector3).is_equal_approx(pos) and is_equal_approx(newest["yaw"], yaw):
@@ -216,14 +241,18 @@ func on_position(pos: Vector3, yaw: float, sequence: int) -> bool:
 	server_yaw = yaw
 	var now: float = RemoteVehicleManager.deck_clock()
 	# A stream gone quiet (a parked vehicle is told twice a second): where it
-	# was then is where it was a tick ago, and it is drawn from there. Read
-	# across the whole quiet stretch, the picture hung where it was and then
-	# jumped most of the way to the new place in one frame (a vehicle coming
-	# to rest, one setting off). `DeckTrack.note` does the same for a walker.
+	# was then is where it was until the steps it has taken since, one a tick,
+	# and it is drawn from there. Read across the whole quiet stretch, the
+	# picture hung where it was and then jumped most of the way to the new
+	# place in one frame (a vehicle coming to rest, one setting off). Its
+	# number says how many steps: a place lost on the way is a gap in those,
+	# and no quiet. `DeckTrack.note` does the same for a walker, whose number
+	# does not say.
 	if not _snapshots.is_empty():
 		var last: Dictionary = _snapshots[_snapshots.size() - 1]
-		if now - float(last["time"]) > QUIET:
-			_snapshots.append({"time": now - VehicleStep.TICK_SECS, "pos": last["pos"], "yaw": last["yaw"]})
+		var set_off := now - steps * VehicleStep.TICK_SECS
+		if set_off - float(last["time"]) > QUIET - VehicleStep.TICK_SECS:
+			_snapshots.append({"time": set_off, "pos": last["pos"], "yaw": last["yaw"]})
 	_snapshots.append({"time": now, "pos": pos, "yaw": yaw})
 	while _snapshots.size() > BUFFER_CAPACITY:
 		_snapshots.pop_front()

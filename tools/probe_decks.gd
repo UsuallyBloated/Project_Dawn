@@ -29,7 +29,7 @@ extends SceneTree
 #     their height over the deck;
 #   - a Teleport sets the body down at once, and an airship that leaves view
 #     leaves nobody on her.
-# Exits 1 on any miss. Run it at a fixed frame rate:
+# Exits 1 on any miss, 2 when it is not run at the fixed frame rate:
 #   godot --headless --path . --fixed-fps 60 -s tools/probe_decks.gd
 # The probe counts the frames it steps and hands that count to the vehicles as
 # their clock (`RemoteVehicleManager.clock_source`), so the ship and everyone
@@ -46,6 +46,10 @@ const TICK := VehicleStep.TICK_SECS
 const DECK := VehicleDefinitions.ON_DECK
 const STARBOARD := Vector3(1.8, 1.6, 3.0)
 
+# The frame rate the probe is run at (--fixed-fps 60), and the last frame's
+# own length.
+const FRAME_SECS := 1.0 / 60.0
+var _frame_secs := 0.0
 var _fails := 0
 var _requests: Array = []
 var _lines: Array[String] = []
@@ -152,6 +156,7 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	_clock += delta
+	_frame_secs = delta
 	if _seen != null:
 		_seen.secs += delta
 	return false
@@ -249,6 +254,16 @@ func _sit_key() -> void:
 
 
 func _run() -> void:
+	# Two frames in, the frame's length is known. It must be the fixed one:
+	# at the machine's own pace the checks that count frames and corrections
+	# pass on a quiet machine and fail on a busy one.
+	await process_frame
+	await process_frame
+	if absf(_frame_secs - FRAME_SECS) > 0.0001:
+		print("probe_decks: frames take %.4f s here, not %.4f: run it with --fixed-fps 60 (see the top of the file)" % [
+				_frame_secs, FRAME_SECS])
+		quit(2)
+		return
 	_net = root.get_node("/root/Net")
 	_vehicles = root.get_node("/root/RemoteVehicleManager")
 	_vehicles.clock_source = func() -> float: return _clock
@@ -336,6 +351,37 @@ func _run() -> void:
 		"over a stranger's she is boarded, as anywhere else on her hull (%s)" % [_requests])
 	corpse.queue_free()
 	combat.set_target(null)
+	# Her bow is narrow, and somebody standing beside it stands in the open:
+	# a click on them is for them, and puts nobody aboard.
+	var asked: Array = []
+	var ask := func(who) -> void: asked.append(who.char_id)
+	root.get_node("/root/Targeting").inspect_requested.connect(ask)
+	_net.world_entity_spawn.emit(PEER + 1, "Ann", "Human", "Warrior", 5, Vector3(1.7, 0.0, -7.0), 0.0)
+	_net._on_teleport(Vector3(5.0, 0.0, -7.0))
+	await _pass(0.1)
+	await _right_click(Vector3(1.7, 1.0, -7.0))
+	_check(_requests.is_empty() and asked == [PEER + 1],
+		"beside her bow a right-click on somebody is for them (%s, %s)" % [_requests, asked])
+	root.get_node("/root/Targeting").inspect_requested.disconnect(ask)
+	_net.world_entity_despawn.emit(PEER + 1)
+	combat.set_target(null)
+	# And what lies beyond her is behind her: the click is on her hull.
+	var bag: Area3D = load("res://scripts/loot_bag.gd").new()
+	bag.bag_id = 2_000_000_001
+	world.add_child(bag)
+	bag.global_position = Vector3(-2.9, 0.0, 0.5)
+	_net._on_teleport(Vector3(2.9, 0.0, 0.5))
+	await _pass(0.1)
+	await _right_click(Vector3(-2.9, 0.4, 0.5))
+	_check(_requests == [["board", _server.id, VehicleDefinitions.ANY_SEAT]],
+		"a bag on her far side does not take a right-click on her hull (%s)" % [_requests])
+	bag.global_position = Vector3(1.0, 0.0, 0.5)
+	await _right_click(Vector3(1.0, 0.4, 0.5))
+	_check(_requests.is_empty(), "one under her hull does (%s)" % [_requests])
+	for window in root.get_node("/root/Loot")._ui_layer.get_children():
+		window.queue_free()
+	bag.queue_free()
+	_net._on_teleport(Vector3(6.0, 0.0, 3.0))
 	_requests.clear()
 	await _pass(0.05)
 	log_node.chat_submitted.emit("/board deck")
