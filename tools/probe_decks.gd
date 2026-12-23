@@ -17,7 +17,8 @@ extends SceneTree
 #     does, it stays on the same plank every frame and turns with her;
 #   - its feet go by its steps on the deck and not by the ship's way;
 #   - a jump rises over the deck and comes down on it, the ship climbing;
-#   - it sits down on the deck and gets up at a key;
+#   - it sits down on the deck, memorizes a spell there with the ship under
+#     way, and gets up at a key;
 #   - a right-click on a free seat takes that one, on a gangway steps ashore; a
 #     taken seat is not clicked; the sit key, or a walking key pressed since,
 #     gets up again, and the key still held from walking there does not;
@@ -492,6 +493,25 @@ func _run() -> void:
 	_player.sit()
 	await _pass(0.2)
 	_check(_player.own_pose() == "sitting" and combat.is_player_seated(), "it sits down on her deck")
+	# (Two seconds of it, by its place on her: she carries it many metres on.)
+	var memorize: Node = root.get_node("/root/Memorize")
+	var broken_off: Array[String] = []
+	var memorized: Array[int] = []
+	var on_broken := func(why: String) -> void: broken_off.append(why)
+	var on_done := func(_spell: SpellData, slot: int) -> void: memorized.append(slot)
+	memorize.memorize_cancelled.connect(on_broken)
+	memorize.memorize_completed.connect(on_done)
+	var smite := SpellData.new()
+	smite.spell_name = "Smite"
+	memorize.set_candidate(smite)
+	from = _player.global_position
+	_check(memorize.commit(0), "it begins to memorize a spell there")
+	await _pass(memorize.MEMORIZE_CAST_TIME + 0.2)
+	_check(memorized == [0] and broken_off.is_empty(),
+		"and has it %.1f m further on (memorized %s, broken off %s)" % [_player.global_position.distance_to(from), memorized, broken_off])
+	_check(_player.global_position.distance_to(from) > 4.0, "she under way all the while")
+	memorize.memorize_cancelled.disconnect(on_broken)
+	memorize.memorize_completed.disconnect(on_done)
 	w = await _hold("move_backward", 0.2)
 	_check(_player.own_pose() == "standing" and w.drift > 0.3, "and a walking key gets it up and going (%.2f m)" % w.drift)
 	await _pass(0.3)
