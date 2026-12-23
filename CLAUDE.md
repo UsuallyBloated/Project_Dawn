@@ -6763,8 +6763,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `check_held_up.gd`, `probe_doors.gd`, `probe_stairs.gd`, and in the server the real step walking
   every room from the arrival point and back, and nobody leaving a room with its doors shut. A review
   by five readers and three sceptics (2026-12-23) found eleven things, nine mended here (the session
-  note, section 3), two already mended on `feat/player-flight`. Not timed: frames a second with the
-  rooms in (`tools/bench_zone.gd` has the places).
+  note, section 3), two already mended on `feat/player-flight`. Frames, on this
+  machine's integrated chip (`tools/bench_zone.gd`): the market 29 to 41 ms, the upper street 37 to 52, about
+  what the deep wood has always cost (50); not measured on a player's card.
   **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
   fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
   branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`;

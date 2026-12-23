@@ -92,7 +92,26 @@ tells every tick (`docs/reference/commands.md`).
 It changes how the open world feels too: a run goes level across a gap narrower than the body, between
 crates or boulders, and a jump from there works.
 
-## 5. Seen and left alone
+## 5. What it costs to draw
+
+`tools/bench_zone.gd` on this machine's second graphics chip (the integrated one, about a tenth of the
+card a player would have), the live build against this one, milliseconds a frame:
+
+| Place | Live | With the rooms | Draw calls |
+|---|---|---|---|
+| Coldrun market | 29 | 41 | 1,542 to 2,446 |
+| Coldrun quay | 40 | 44 | 1,245 to 2,002 |
+| Coldrun upper street | 37 | 52 | 1,317 to 2,322 |
+| where the inn's common room is | 39 | 55 | 1,726 to 2,458 |
+| the keep's roof | 39 | 37 | 1,084 to 1,506 |
+| the deep wood | 50 | 51 | 1,898 to 1,906 |
+
+So the town now costs what the deep wood always has. The processor's share in the market went from 2.2 to
+3.4 ms. The zone loads in 5.7 s against 5.3 (the rooms themselves take a quarter of a second). Not
+measured on a player's own card. If it is ever too much, the first thing to cut is how far off the windows
+stay clear (`town_pane.gdshader` `painted_from`, 36 m, and with it `ZoneInsides.PIECE_RANGE`).
+
+## 6. Seen and left alone
 
 - The sawmill and its wheel stand on dry grass, and the slip in 2 m of water, since the valley moved the
   river. For the new layout of the town.
