@@ -233,6 +233,13 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
+# The doors (PD_W0035): one opened or shut, and, on entering the world, the
+# whole word on them all. `open_doors` holds the ones standing open as the
+# server last said (door number -> true), since that word arrives before the
+# zone is built; ZoneDoors reads it and swings the leaves.
+signal world_door_state(door: int, open: bool)
+signal world_door_states
+var open_doors: Dictionary = {}
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -415,6 +422,14 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
 			+ "signal); other players will look standing whatever they do. Rebuild the "
 			+ "DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the doors (every one stays shut on
+	# screen and cannot be worked), not the client.
+	if has_signal("door_state") and has_signal("door_states"):
+		connect("door_state", _on_door_state)
+		connect("door_states", _on_door_states)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates doors (no door_state signal); "
+			+ "rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -1390,6 +1405,26 @@ func _on_player_jumped(id: int) -> void:
 
 func _on_player_pose(id: int, pose: String) -> void:
 	world_player_pose.emit(id, pose)
+
+func _on_door_state(door: int, open: bool) -> void:
+	if open:
+		open_doors[door] = true
+	else:
+		open_doors.erase(door)
+	world_door_state.emit(door, open)
+
+func _on_door_states(open: PackedInt32Array) -> void:
+	open_doors.clear()
+	for door in open:
+		open_doors[door] = true
+	world_door_states.emit()
+
+# Ask the server to open or shut a door (by name: an older DLL has no such
+# message). It answers with the door's new state, to everyone, or with a line
+# of chat that says why not.
+func use_door(door: int, open: bool) -> bool:
+	return _state == State.CONNECTED_APP and has_method("send_use_door") \
+			and bool(call("send_use_door", door, open))
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)

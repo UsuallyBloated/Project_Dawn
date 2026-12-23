@@ -6,10 +6,12 @@ extends SceneTree
 # scripts/zone/zone_obstacles.gd so the body it draws stops where the server
 # stops it. Two copies of one rule in two languages drift unless something
 # holds them: the server's tests write `data/obstacle_rule_fixtures.txt` (a
-# small scenery of its own, and what the rule answered for 600 steps, 150
+# small scenery of its own, every other door in it open, and what the rule
+# answered for 600 steps, 150
 # placements and 400 sight lines over it; and, for standing on scenery, 400
 # steps of a body with its feet at a height, 150 floors under a point and 150
-# ceilings over a body), and this check builds the same
+# ceilings over a body; and whether a body put at each of 150 places could walk
+# away), and this check builds the same
 # scenery here, asks the GDScript rule the same questions, and fails on any
 # answer that differs.
 #
@@ -25,7 +27,7 @@ const DEFAULT_FIXTURES := "F:/Projects/server/crates/projectdawn-server/data/obs
 # only cases whose answer does not hang on that.
 const TOLERANCE := 0.0005
 # How many of each kind the file must hold, so an emptied file cannot pass.
-const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 300, "top": 100, "ceiling": 100}
+const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 300, "top": 100, "ceiling": 100, "leave": 100}
 
 
 func _initialize() -> void:
@@ -43,6 +45,7 @@ func _initialize() -> void:
 
 	var floats := PackedFloat32Array()
 	var prisms := 0
+	var doors: Array = []
 	var cases: Array = []
 	for line in lines:
 		if line.begins_with("#"):
@@ -54,6 +57,8 @@ func _initialize() -> void:
 				corners.append(Vector2(float(t[6 + 2 * k]), float(t[7 + 2 * k])))
 			floats.append_array(ZoneObstacles.encode_prism(int(t[1]), float(t[2]), float(t[3]), float(t[4]), corners))
 			prisms += 1
+		elif t[0] == "door":
+			doors.append(t)
 		else:
 			cases.append(t)
 	var problem: Array = []
@@ -63,7 +68,11 @@ func _initialize() -> void:
 		quit(2)
 		return
 
-	var counts := {"step": 0, "clear": 0, "sight": 0, "stepat": 0, "top": 0, "ceiling": 0}
+	var ways := {"1": 0, "0": 0}
+	for t in doors:
+		obstacles.set_open(int(t[1]), t[2] == "1")
+		ways[t[2]] = int(ways.get(t[2], 0)) + 1
+	var counts := {"step": 0, "clear": 0, "sight": 0, "stepat": 0, "top": 0, "ceiling": 0, "leave": 0}
 	var wrong := 0
 	for t in cases:
 		var kind: String = t[0]
@@ -93,6 +102,10 @@ func _initialize() -> void:
 				var got := obstacles.ceiling(Vector2(float(t[1]), float(t[2])), float(t[3]), float(t[4]))
 				if not _same_height(got, t[6]):
 					said = "the ceiling is %s" % got
+			"leave":
+				var leaves := obstacles.can_leave_at(Vector2(float(t[1]), float(t[2])), float(t[3]), Vector2(float(t[4]), float(t[5])))
+				if leaves != (t[7] == "1"):
+					said = "leaves=%s" % leaves
 			"sight":
 				var blocked := obstacles.sight_blocked(Vector3(float(t[1]), float(t[2]), float(t[3])), Vector3(float(t[4]), float(t[5]), float(t[6])))
 				if blocked != (t[8] == "1"):
@@ -105,12 +118,16 @@ func _initialize() -> void:
 				print("DIFFERS  %s  (the client's rule: %s)" % [" ".join(t), said])
 
 	var fails := wrong
+	if doors.size() != obstacles.door_count() or int(ways["1"]) < 2 or int(ways["0"]) < 2:
+		print("FAIL  the fixtures set %d doors (%s) and the scenery has %d (every one, and at least two each way)" % [
+			doors.size(), ways, obstacles.door_count()])
+		fails += 1
 	for kind in MIN_CASES:
 		if int(counts[kind]) < int(MIN_CASES[kind]):
 			print("FAIL  the fixtures hold %d %s cases (at least %d expected)" % [counts[kind], kind, MIN_CASES[kind]])
 			fails += 1
-	print("%d prisms; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings replayed; %d differ" % [
-		prisms, counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], wrong])
+	print("%d prisms, %d doors; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings, %d ways out replayed; %d differ" % [
+		prisms, doors.size(), counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], counts["leave"], wrong])
 	quit(1 if fails > 0 else 0)
 
 

@@ -283,7 +283,7 @@ func _check_night(world: Node) -> void:
 	if town == null:
 		_check(false, "NIGHT world.tscn has a Town node")
 		return
-	var glass := ZoneTown._material_for("glass") as StandardMaterial3D
+	var glass := ZoneTown.material_for("glass") as StandardMaterial3D
 	town._apply_night(1.0)
 	var lit_night := _lit(town)
 	var glass_night := glass.emission_energy_multiplier

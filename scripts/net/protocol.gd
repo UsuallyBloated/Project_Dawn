@@ -46,7 +46,10 @@ extends RefCounted
 # closed heaps where there are caves now, and no bandits' palisade.
 # 0.10.0 with the valley (2026-12-22): a 0.9.4 build draws another zone than the
 # server walks everyone over.
-const CLIENT_VERSION := "0.10.0"
+# 0.11.0 with doors and interiors, and PD_W0035 (2026-12-22): a 0.10.0 build
+# draws closed houses where the server has rooms, stairs and doors, and cannot
+# open one.
+const CLIENT_VERSION := "0.11.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

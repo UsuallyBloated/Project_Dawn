@@ -199,6 +199,21 @@ func _on_loot_bag_clicked(bag: LootBag) -> void:
 		return
 	Net.broadcast_loot_to_cursor(bag.bag_id)
 
+# A right-click on a door's leaf: a shut door is asked open, an open one shut.
+# Clicks pass through the town's walls (scenery is no physics body), so a door
+# is taken only where the camera sees it: with a wall, a floor or a roof before
+# it the click is on nothing.
+func _use_door(leaf: DoorLeaf, feet: Vector3, space: PhysicsDirectSpaceState3D, origin: Vector3, hit: Vector3) -> bool:
+	var sight := PhysicsRayQueryParameters3D.create(origin, hit, ZoneCameraBlockers.LAYER)
+	var before := space.intersect_ray(sight)
+	if not before.is_empty() and not leaf.is_ancestor_of(before["collider"]):
+		return false
+	if not ZoneDoors.within_reach(leaf, feet):
+		CombatLog.add_line("That door is too far away.", CombatLog.MsgType.INFO)
+		return true
+	Net.use_door(leaf.door_id, not leaf.is_open)
+	return true
+
 ## Resolve a right-click TAP into a world interaction. This is the world half
 ## of the game's one mouse grammar — right-click = use/interact, left-click =
 ## target — matching what the inventory has always done. Deliberately requires
@@ -226,13 +241,16 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	# reaches what it reached before the camera learned to stop at walls.
 	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
 	params.collide_with_areas = true
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return false
+	# Your own body is never what you mean to use, and it stands between the
+	# camera and a door you are about to go through.
+	params.exclude = [player.get_rid()]
 	var result := space.intersect_ray(params)
 	if result.is_empty():
 		return false
 	var obj = RemoteEntity.clicked(result["collider"])
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null:
-		return false
 	var dist: float = obj.global_position.distance_to(player.global_position)
 
 	if obj is MiningNode:
@@ -261,6 +279,9 @@ func interact_at(mouse_pos: Vector2) -> bool:
 			return true
 		Loot.show_window(obj)
 		return true
+
+	if obj is DoorLeaf:
+		return _use_door(obj, player.global_position, space, origin, result["position"])
 
 	if obj is ReadableSign:
 		# A notice board or a signpost: read it, never target it.

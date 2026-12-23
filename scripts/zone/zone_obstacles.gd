@@ -17,6 +17,11 @@ extends RefCounted
 #          steps onto it from STEP_UP below and stands on it. Only with WALK.
 #   SIGHT  it blocks a line of sight where the line passes through the
 #          outline between its base and its top.
+#   DOOR   it is a door's shut leaf (always with the other three): a solid
+#          like any other while the door is shut, and not there while it
+#          stands open. A door's number is its place among the file's door
+#          prisms, so the server's numbers and these are the same; which stand
+#          open is the server's word, passed on by ZoneDoors (`set_open`).
 #
 # A body's span, for the walking rule, is a Vector2: its feet's height and how
 # far over them a floor may be and still be stepped onto (STEP_UP on foot,
@@ -40,12 +45,13 @@ const FILE_PATH := "res://data/zone_obstacles.bin"
 # then x and z of each corner, counter-clockwise), then the SHA-256 of
 # everything before it.
 const MAGIC := 0x424F4450  # "PDOB"
-const VERSION := 2
+const VERSION := 3
 const HEADER_BYTES := 12
 const HASH_BYTES := 32
 const FLAG_WALK := 1
 const FLAG_SIGHT := 2
 const FLAG_STAND := 4
+const FLAG_DOOR := 8
 
 # The rule's numbers (lockstep with world/obstacles.rs).
 const BODY_RADIUS := 0.4
@@ -70,11 +76,19 @@ const CLEAR_SPOKES: Array[Vector2] = [
 ]
 const ESCAPE_REACH := 4.0
 const ESCAPE_NEED := 3.0
+const ESCAPE_CELL := 0.25
 const FREE_SLACK := 0.001
 const DEFLECT_EPS := 0.0001
 
 # Past this many grid cells under a sight line, every prism is tested instead.
 const SIGHT_CELL_LIMIT := 1024
+
+# A body asks about the same few metres some ten times a frame, and a street of
+# furnished houses holds hundreds of solids to a grid cell, so the WALK prisms
+# within this far of the last place asked about are kept to hand (`_walk_in`).
+const LOCAL_MARGIN := 2.0
+# A question about more ground than this is not kept.
+const LOCAL_LIMIT := 10.0
 
 var _flags := PackedInt32Array()
 var _base := PackedFloat32Array()
@@ -87,6 +101,22 @@ var _pts := PackedFloat32Array()
 # The corners drawn in towards the outline's middle by the prism's sight
 # scale: what a line of sight is tested against.
 var _sight_pts := PackedFloat32Array()
+# The box round prism i's outline, so one far from a question is passed over
+# without a look at its corners.
+var _lo := PackedVector2Array()
+var _hi := PackedVector2Array()
+# The prism of each door by its number, the number by the prism, and whether it
+# stands open (1) or shut (0).
+var _doors := PackedInt32Array()
+var _door_of: Dictionary = {}
+var _open := PackedByteArray()
+# While true, `meets` answers as if every door stood open (the server's
+# `Span::past_doors`): set for the length of one question, `can_leave_at`.
+var _past_doors := false
+# The WALK prisms kept to hand and the box they are whole for (LOCAL_MARGIN).
+var _local := PackedInt32Array()
+var _local_lo := Vector2(INF, INF)
+var _local_hi := Vector2(-INF, -INF)
 var _walk_cells: Dictionary = {}
 var _sight_cells: Dictionary = {}
 var _sight_all := PackedInt32Array()
@@ -141,7 +171,7 @@ static func from_bytes(bytes: PackedByteArray, problem: Array = []) -> ZoneObsta
 	if bytes.size() < HEADER_BYTES + HASH_BYTES or (bytes.size() - HEADER_BYTES - HASH_BYTES) % 4 != 0:
 		problem.append("the obstacle data is %d bytes: not a whole file" % bytes.size())
 		return null
-	if bytes.decode_u32(0) != MAGIC or not (bytes.decode_u32(4) == 1 or bytes.decode_u32(4) == VERSION):
+	if bytes.decode_u32(0) != MAGIC or bytes.decode_u32(4) < 1 or bytes.decode_u32(4) > VERSION:
 		problem.append("the obstacle data has the wrong magic or version")
 		return null
 	var body_end := bytes.size() - HASH_BYTES
@@ -159,8 +189,9 @@ static func from_bytes(bytes: PackedByteArray, problem: Array = []) -> ZoneObsta
 			problem.append("the obstacle data ends inside a prism")
 			return null
 		var flags := f[i]
-		if flags != floorf(flags) or flags < 1.0 or flags > 7.0 \
-				or (int(flags) & FLAG_STAND != 0 and int(flags) & FLAG_WALK == 0):
+		if flags != floorf(flags) or flags < 1.0 or flags > 15.0 \
+				or (int(flags) & FLAG_STAND != 0 and int(flags) & FLAG_WALK == 0) \
+				or (int(flags) & FLAG_DOOR != 0 and int(flags) != 15):
 			problem.append("a prism has flags %s" % flags)
 			return null
 		var n := int(f[i + 4])
@@ -225,6 +256,12 @@ func _add(flags: int, base: float, top: float, sight_scale: float, corners: Pack
 	for k in n:
 		_sight_pts.append(mid.x + (corners[2 * k] - mid.x) * sight_scale)
 		_sight_pts.append(mid.y + (corners[2 * k + 1] - mid.y) * sight_scale)
+	_lo.append(lo)
+	_hi.append(hi)
+	if flags & FLAG_DOOR:
+		_door_of[index] = _doors.size()
+		_doors.append(index)
+		_open.append(0)
 	for cz in range(_cell(lo.y), _cell(hi.y) + 1):
 		for cx in range(_cell(lo.x), _cell(hi.x) + 1):
 			var key := Vector2i(cx, cz)
@@ -275,9 +312,78 @@ func corners_of(i: int) -> PackedVector2Array:
 	return out
 
 
+# --- Doors ---------------------------------------------------------------
+
+func door_count() -> int:
+	return _doors.size()
+
+
+# The prism that is door `id`'s shut leaf, or -1 for an id no door has.
+func door_prism(id: int) -> int:
+	return _doors[id] if id >= 0 and id < _doors.size() else -1
+
+
+# The middle of door `id`'s shut leaf over the ground, and its foot's height.
+func door_middle(id: int) -> Vector3:
+	var i := _doors[id]
+	var sum := Vector2.ZERO
+	for c in corners_of(i):
+		sum += c
+	sum /= _count[i]
+	return Vector3(sum.x, _base[i], sum.y)
+
+
+func is_open(id: int) -> bool:
+	return id >= 0 and id < _open.size() and _open[id] != 0
+
+
+# The server's word on door `id` (ZoneDoors). Nothing else moves one.
+func set_open(id: int, open: bool) -> void:
+	if id >= 0 and id < _open.size():
+		_open[id] = 1 if open else 0
+
+
+# Whether prism i is the leaf of a door that stands open, and so is not there.
+func _is_open_leaf(i: int) -> bool:
+	return _flags[i] & FLAG_DOOR != 0 and _open[_door_of[i]] != 0
+
+
+# --- What is near ----------------------------------------------------------
+
 # The WALK prisms whose outline comes within `reach` of `p`, lowest index first.
 func walk_near(p: Vector2, reach: float) -> PackedInt32Array:
-	return _gather(_walk_cells, p.x - reach, p.y - reach, p.x + reach, p.y + reach)
+	return _walk_in(p.x - reach, p.y - reach, p.x + reach, p.y + reach)
+
+
+# The WALK prisms whose outline's box touches the box from (x0, z0) to
+# (x1, z1), lowest index first: from the ones kept to hand when they cover it.
+func _walk_in(x0: float, z0: float, x1: float, z1: float) -> PackedInt32Array:
+	if _walk_cells.is_empty():
+		return PackedInt32Array()
+	var held := _local
+	if x0 < _local_lo.x or z0 < _local_lo.y or x1 > _local_hi.x or z1 > _local_hi.y:
+		if x1 - x0 > LOCAL_LIMIT or z1 - z0 > LOCAL_LIMIT:
+			held = _gather(_walk_cells, x0, z0, x1, z1)
+		else:
+			_local_lo = Vector2(x0 - LOCAL_MARGIN, z0 - LOCAL_MARGIN)
+			_local_hi = Vector2(x1 + LOCAL_MARGIN, z1 + LOCAL_MARGIN)
+			_local = _touching(_gather(_walk_cells, _local_lo.x, _local_lo.y, _local_hi.x, _local_hi.y),
+				_local_lo.x, _local_lo.y, _local_hi.x, _local_hi.y)
+			held = _local
+	return _touching(held, x0, z0, x1, z1)
+
+
+# Those of `prisms` whose outline's box touches the box from (x0, z0) to (x1, z1).
+func _touching(prisms: PackedInt32Array, x0: float, z0: float, x1: float, z1: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in prisms:
+		var hi := _hi[i]
+		if hi.x < x0 or hi.y < z0:
+			continue
+		var lo := _lo[i]
+		if lo.x <= x1 and lo.y <= z1:
+			out.append(i)
+	return out
 
 
 # The WALK prisms near `p` that stand in the way of a body filling `span`.
@@ -293,8 +399,10 @@ func walk_near_span(p: Vector2, reach: float, span: Vector2) -> PackedInt32Array
 # below the body's head, and then, for a standable prism, its top more than
 # the span's step over the feet; any other prism is a column from its
 # underside up, however high the feet. Every prism meets COLUMN, and a span
-# that is not a number.
+# that is not a number. The leaf of a door that stands open meets nothing.
 func meets(i: int, span: Vector2) -> bool:
+	if _flags[i] & FLAG_DOOR != 0 and (_past_doors or _open[_door_of[i]] != 0):
+		return false
 	if not (is_finite(span.x) and is_finite(span.y)):
 		return true
 	if _base[i] >= span.x + BODY_HEIGHT:
@@ -310,7 +418,7 @@ func stand_top(p: Vector2, max_y: float) -> float:
 		return NAN
 	var best := NAN
 	for i in walk_near(p, 0.0):
-		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _holds(i, p):
+		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _holds(i, p) or _is_open_leaf(i):
 			continue
 		if is_nan(best) or _top[i] > best:
 			best = _top[i]
@@ -325,7 +433,7 @@ func ceiling(p: Vector2, radius: float, above: float) -> float:
 		return NAN
 	var best := NAN
 	for i in walk_near(p, radius):
-		if _base[i] < above or not _blocks(i, p, radius):
+		if _base[i] < above or not _blocks(i, p, radius) or _is_open_leaf(i):
 			continue
 		if is_nan(best) or _base[i] < best:
 			best = _base[i]
@@ -486,14 +594,17 @@ func resolve_at(from: Vector2, to: Vector2, radius: float, span: Vector2) -> Vec
 	if not (is_finite(from.x) and is_finite(from.y) and is_finite(to.x) and is_finite(to.y)):
 		return from
 	# With nothing near the step, it is taken whole.
-	if _gather(_walk_cells, minf(from.x, to.x) - radius, minf(from.y, to.y) - radius,
+	if _walk_in(minf(from.x, to.x) - radius, minf(from.y, to.y) - radius,
 			maxf(from.x, to.x) + radius, maxf(from.y, to.y) + radius).is_empty():
 		return to
 	if not is_free_at(from, radius, span):
-		# Standing inside something (a scenery edit since the body was put
-		# here): the step is spent getting out. (The flag is set after the
+		# Overlapping something: the step is spent getting out. By a graze, the
+		# way it came in; buried (a scenery edit since the body was put here),
+		# to the nearest place a body can be put. (The flag is set after the
 		# search, which takes trial steps of its own.)
-		var out := clear_of_at(from, radius, span)
+		var out := _off_a_graze(from, radius, span)
+		if is_nan(out.x):
+			out = clear_of_at(from, radius, span)
 		last_deflected = true
 		return out
 	var whole := to - from
@@ -523,21 +634,114 @@ func resolve_at(from: Vector2, to: Vector2, radius: float, span: Vector2) -> Vec
 	return p
 
 
+# `p` pushed clear of solids it only grazes: its middle is outside every one of
+# them, and the push is no further than the body's radius, so it ends on the
+# side it is on. NAN for a body with its middle inside something, or one the
+# push does not free.
+func _off_a_graze(p: Vector2, radius: float, span: Vector2) -> Vector2:
+	for i in walk_near_span(p, radius, span):
+		if _holds(i, p):
+			return Vector2(NAN, NAN)
+	var q := _settle(p, radius, PASSES, span)
+	if q.distance_squared_to(p) <= radius * radius and is_free_at(q, radius, span):
+		return q
+	return Vector2(NAN, NAN)
+
+
 # Whether a body standing free at `p` can walk away from it: a walk of
 # ESCAPE_REACH in one of the ring directions ends ESCAPE_NEED or more from
-# `p`. False in a gap closed all round by solids.
+# `p`, or a winding one gets as far (`_winds_away`). False in a gap closed all
+# round by solids. Every door counts as open: a body in a room can open its
+# door, and is not moved out of the room because it is shut.
 func can_leave(p: Vector2, radius: float) -> bool:
 	return can_leave_at(p, radius, COLUMN)
 
 
 func can_leave_at(p: Vector2, radius: float, span: Vector2) -> bool:
+	var asked := _past_doors
+	_past_doors = true
+	var out := _leaves(p, radius, span)
+	_past_doors = asked
+	return out
+
+
+func _leaves(p: Vector2, radius: float, span: Vector2) -> bool:
 	if walk_near_span(p, radius + ESCAPE_REACH, span).is_empty():
 		return true
 	for spoke in CLEAR_SPOKES:
 		var ended := resolve_at(p, p + spoke * ESCAPE_REACH, radius, span)
 		if ended.distance_squared_to(p) >= ESCAPE_NEED * ESCAPE_NEED:
 			return true
+	return _winds_away(p, radius, span)
+
+
+# Whether some walk, however winding, takes a body from `p` to a place
+# ESCAPE_NEED or more from it: from step to step of a grid of ESCAPE_CELL round
+# `p`, eight ways, each a straight run that touches nothing. A room is left by
+# its doorway, which no straight walk from most of the room finds.
+func _winds_away(p: Vector2, radius: float, span: Vector2) -> bool:
+	const REACH := int(ESCAPE_NEED / ESCAPE_CELL) + 1
+	const WAYS: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(1, -1),
+	]
+	var near := walk_near_span(p, radius + REACH * ESCAPE_CELL, span)
+	var seen := {Vector2i.ZERO: true}
+	var stack: Array[Vector2i] = [Vector2i.ZERO]
+	while not stack.is_empty():
+		var c: Vector2i = stack.pop_back()
+		var from := p + Vector2(c) * ESCAPE_CELL
+		for way in WAYS:
+			var n := c + way
+			if absi(n.x) > REACH or absi(n.y) > REACH or seen.has(n):
+				continue
+			var to := p + Vector2(n) * ESCAPE_CELL
+			if not _run_clears(near, from, to, radius - FREE_SLACK):
+				continue
+			if to.distance_squared_to(p) >= ESCAPE_NEED * ESCAPE_NEED:
+				return true
+			seen[n] = true
+			stack.append(n)
 	return false
+
+
+# Whether the segment from `a` to `b` keeps `reach` from every one of `prisms`.
+func _run_clears(prisms: PackedInt32Array, a: Vector2, b: Vector2, reach: float) -> bool:
+	var lo := a.min(b) - Vector2(reach, reach)
+	var hi := a.max(b) + Vector2(reach, reach)
+	for i in prisms:
+		if _hi[i].x < lo.x or _lo[i].x > hi.x or _hi[i].y < lo.y or _lo[i].y > hi.y:
+			continue
+		if _segment_gap(i, a, b) < reach:
+			return false
+	return true
+
+
+# How near the segment from `a` to `b` comes to prism i's outline: 0 when it
+# crosses it or an end is inside.
+func _segment_gap(i: int, a: Vector2, b: Vector2) -> float:
+	if _holds(i, a) or _holds(i, b):
+		return 0.0
+	var first := _first[i]
+	var n := _count[i]
+	var best := INF
+	var p := Vector2(_pts[first + 2 * (n - 1)], _pts[first + 2 * (n - 1) + 1])
+	for k in n:
+		var q := Vector2(_pts[first + 2 * k], _pts[first + 2 * k + 1])
+		if (b - a).cross(p - a) * (b - a).cross(q - a) < 0.0 and (q - p).cross(a - p) * (q - p).cross(b - p) < 0.0:
+			return 0.0
+		best = minf(best, minf(
+			minf(_to_segment(a, p, q), _to_segment(b, p, q)),
+			minf(_to_segment(p, a, b), _to_segment(q, a, b))))
+		p = q
+	return best
+
+
+static func _to_segment(r: Vector2, p: Vector2, q: Vector2) -> float:
+	var e := q - p
+	var len2 := e.length_squared()
+	var t := clampf((r - p).dot(e) / len2, 0.0, 1.0) if len2 > 0.0 else 0.0
+	return r.distance_to(p + e * t)
 
 
 # Whether a body may be put at `p`: free of every solid, and able to walk away.
@@ -589,7 +793,7 @@ func sight_blocked(a: Vector3, b: Vector3) -> bool:
 	var cells := (_cell(x1) - _cell(x0) + 1) * (_cell(z1) - _cell(z0) + 1)
 	var candidates := _sight_all if cells > SIGHT_CELL_LIMIT else _gather(_sight_cells, x0, z0, x1, z1)
 	for i in candidates:
-		if _line_meets(i, a, b):
+		if _line_meets(i, a, b) and not _is_open_leaf(i):
 			return true
 	return false
 

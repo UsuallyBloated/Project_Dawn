@@ -16,10 +16,11 @@ extends SceneTree
 
 const SIGNALS: Array[String] = ["time_of_day", "kick_retry_after", "entity_replaced", "hunger_update", "player_jumped", "spell_gems",
 	"skill_fail", "faction_update", "alignment_update", "breath_update", "utility_skill_snapshot",
-	"player_pose"]
+	"player_pose", "door_state", "door_states"]
 const METHODS: Array[String] = ["rtt_ms", "packet_loss", "send_dev_despawn_enemies",
 	"send_memorize_start", "send_memorize_finish", "send_forget_spell", "send_seed_spell_gems", "send_use_skill",
-	"send_stop_song", "send_consider", "send_dev_set_faction", "send_dev_fling", "send_bank_move_item"]
+	"send_stop_song", "send_consider", "send_dev_set_faction", "send_dev_fling", "send_bank_move_item",
+	"send_use_door"]
 # Signals whose argument count grew: Net's handler takes the new count, so a
 # DLL emitting the old one fails at every emit. PD_W0031 gave group_roster the
 # members' levels and classes; PD_W0032 gave bank_item_snapshot what the bags

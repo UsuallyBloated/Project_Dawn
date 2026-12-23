@@ -94,7 +94,7 @@ func _build_coldrun() -> void:
 		mi.mesh = mesh
 		for s in mesh.get_surface_count():
 			var surface_mat := mesh.surface_get_material(s)
-			mi.set_surface_override_material(s, _material_for(surface_mat.resource_name if surface_mat != null else ""))
+			mi.set_surface_override_material(s, material_for(surface_mat.resource_name if surface_mat != null else ""))
 		mi.visibility_range_end = float(p.get("range", 1200.0))
 		if NO_SHADOW_PARTS.has(part_name):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -115,7 +115,7 @@ func _build_coldrun() -> void:
 	for s in m.get("smoke", []):
 		add_smoke(_vec3(s["pos"]), float(s.get("size", 1.6)))
 	if _glass == null:
-		_glass = _material_for("glass") as StandardMaterial3D
+		_glass = material_for("glass") as StandardMaterial3D
 
 
 static func _vec3(a: Array) -> Vector3:
@@ -161,7 +161,7 @@ func _add_solids(path: String) -> void:
 # whole town is drawn in a few dozen batches. The glass glows at night (its
 # lit panes are the texture's mask); fire is unlit and brighter than white;
 # the cobbles and flagstones are the street shader (PAVING).
-static func _material_for(texture_name: String) -> Material:
+static func material_for(texture_name: String) -> Material:
 	if _materials.has(texture_name):
 		return _materials[texture_name]
 	if texture_name == "glass":

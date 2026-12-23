@@ -103,8 +103,14 @@ const PAIRS := [
 	["world/obstacles.rs",  "CLEAR_RINGS",             "res://scripts/zone/zone_obstacles.gd", "CLEAR_RINGS",        "eq"],
 	["world/obstacles.rs",  "ESCAPE_REACH",            "res://scripts/zone/zone_obstacles.gd", "ESCAPE_REACH",       "eq"],
 	["world/obstacles.rs",  "ESCAPE_NEED",             "res://scripts/zone/zone_obstacles.gd", "ESCAPE_NEED",        "eq"],
+	["world/obstacles.rs",  "ESCAPE_CELL",             "res://scripts/zone/zone_obstacles.gd", "ESCAPE_CELL",        "eq"],
 	["world/obstacles.rs",  "FREE_SLACK",              "res://scripts/zone/zone_obstacles.gd", "FREE_SLACK",         "eq"],
 	["world/obstacles.rs",  "DEFLECT_EPS",             "res://scripts/zone/zone_obstacles.gd", "DEFLECT_EPS",        "eq"],
+	["world/obstacles.rs",  "FLAG_DOOR",               "res://scripts/zone/zone_obstacles.gd", "FLAG_DOOR",          "eq"],
+	# How near a door is worked from: the client says "too far away" itself
+	# where the server would.
+	["world/doors.rs",      "DOOR_REACH",              "res://scripts/zone/zone_doors.gd", "REACH",                  "eq"],
+	["world/doors.rs",      "DOOR_REACH_UP",           "res://scripts/zone/zone_doors.gd", "REACH_UP",               "eq"],
 	["world/skills.rs",     "MAX_LEVEL",               "res://data/weapon_skill_definitions.gd",  "MAX_LEVEL",      "eq"],
 	["world/skills.rs",     "MAX_LEVEL",               "res://data/armor_skill_definitions.gd",   "MAX_LEVEL",      "eq"],
 	["world/skills.rs",     "MAX_LEVEL",               "res://data/casting_skill_definitions.gd", "MAX_LEVEL",      "eq"],
