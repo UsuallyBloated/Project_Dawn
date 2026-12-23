@@ -611,10 +611,25 @@ func _run() -> void:
 	_check(vehicles.riders_of(vid) == {1: PEER}, "aboard again")
 
 	# ── The vehicle leaves ──────────────────────────────────────────────────
+	# (They ride a moment first: a body learns it is aboard on its own frame.)
+	await _frames(2)
+	for i in 2:
+		await physics_frame
 	net.world_entity_despawn.emit(vid)
 	await _frames(2)
 	_check(vehicles.get_vehicle(vid) == null and vehicles.riders_of(vid).is_empty() and not vehicles.is_aboard(PEER),
 		"a despawn takes the vehicle away, and nobody is left in a seat of it")
+	# Its rider, killed as it ended, lies where the server set them down: a
+	# dead body takes no positions, and this one was last drawn in its seat.
+	var seat_was: Vector3 = rp.global_position
+	var put_down := Vector3(14.0, 0.0, 7.0)
+	net.world_entity_died.emit(PEER)
+	net.world_position.emit(PEER, put_down, Vector3.ZERO, 0.0, 61)
+	for i in 2:
+		await physics_frame
+	_check(rp.is_dead and not seat_was.is_equal_approx(put_down) and rp.global_position.is_equal_approx(put_down),
+		"a rider killed as the vehicle ended lies where the server set them down (%s, from %s)" % [rp.global_position, seat_was])
+	net.world_health_update.emit(PEER, 10.0, 10.0)
 
 	# ── A vehicle with one seat is a mount ──────────────────────────────────
 	var gid := base + 2
@@ -857,6 +872,25 @@ func _run() -> void:
 				% [int(fps), player._driver.corrections(), player._driver.snaps(), apart, player._driver.pos.z - 45.0])
 		net.world_entity_despawn.emit(did)
 		await _frames(2)
+
+	# ── A stream gone quiet ─────────────────────────────────────────────────
+	# A parked vehicle is told twice a second. Its next place after a quiet
+	# stretch (it comes to rest, it sets off) is drawn from where it was a
+	# tick ago, not jumped most of the way to in one frame.
+	var qid := base + 9
+	net.world_vehicle_spawn.emit(qid, "gyrocopter", OWNER, Vector3(50.0, 3.0, 50.0), 0.0)
+	await _frames(2)
+	var q = vehicles.get_vehicle(qid)
+	net.world_vehicle_position.emit(qid, Vector3(50.0, 3.0, 50.0), 0.0, 1, 0)
+	await _frames(2)
+	for snap in q._snapshots:
+		snap["time"] -= 0.5
+	net.world_vehicle_position.emit(qid, Vector3(50.0, 0.0, 50.0), 0.0, 2, 0)
+	q._process(0.0)
+	_check(q.global_position.y > 2.9,
+		"after a quiet stretch its next place is not jumped most of the way to (drawn %.2f m up)" % q.global_position.y)
+	net.world_entity_despawn.emit(qid)
+	await _frames(2)
 
 	# ── A kind this build does not know ─────────────────────────────────────
 	var zid := base + 3

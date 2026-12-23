@@ -221,6 +221,10 @@ func _run() -> void:
 	_world = VehicleStep.zone_world(scene.get_node("TerrainMesh"), ZoneObstacles.load_file())
 	_net = root.get_node("/root/Net")
 	_vehicles = root.get_node("/root/RemoteVehicleManager")
+	# The vehicles are drawn by the film's own count of frames: a picture
+	# takes far longer to save than a frame is worth, and by the wall clock
+	# the ship would go as far in each as the saving took.
+	_vehicles.clock_source = func() -> float: return _clock
 	root.get_node("/root/PlayerStats").race = "Gnome"
 	_net._player_id = ME
 	_net._move_sequence = 0

@@ -352,6 +352,9 @@ func _follow_jump(delta: float, y: float) -> void:
 # starts over when they are on foot again: the Positions resume from wherever
 # the server set the body down, and the first of them is taken whole.
 var _was_aboard := 0
+# Just off a vehicle, and not placed by the server's word yet
+# (`on_position_update`).
+var _set_down_due := false
 var _was_seat := -1
 # How high on the deck the body is drawn (set with its place).
 var deck_height := 0.0
@@ -364,6 +367,8 @@ func _sync_aboard() -> bool:
 	var vehicle := RemoteVehicleManager.vehicle_of(char_id)
 	var seat := RemoteVehicleManager.seat_of(char_id)
 	if vehicle != _was_aboard or seat != _was_seat:
+		# Off a vehicle, the body was last drawn where the vehicle had it.
+		_set_down_due = _was_aboard != 0 and vehicle == 0
 		_was_aboard = vehicle
 		_was_seat = seat
 		_snapshots.clear()
@@ -379,6 +384,16 @@ func _sync_aboard() -> bool:
 func on_position_update(pos: Vector3, yaw: float, sequence: int) -> void:
 	if _sync_aboard():
 		return
+	if _set_down_due:
+		# The first place the server tells after a vehicle is where it set
+		# the body down, alive or dead. A dead body takes no positions, so
+		# one killed by the fall as its vehicle ended in the air was drawn
+		# dead at its seat's height until it respawned, its corpse on the
+		# ground below.
+		_set_down_due = false
+		if is_dead:
+			global_position = pos
+			rotation.y = yaw
 	super(pos, yaw, sequence)
 
 func _process(delta: float) -> void:

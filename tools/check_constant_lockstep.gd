@@ -62,6 +62,7 @@ const PAIRS := [
 	["world/buffs.rs",      "RES_SICKNESS_CUT_AT_1",   "res://autoloads/buff_manager.gd",  "RES_SICKNESS_CUT_AT_1",  "eq"],
 	["world/buffs.rs",      "RES_SICKNESS_CUT_AT_60",  "res://autoloads/buff_manager.gd",  "RES_SICKNESS_CUT_AT_60", "eq"],
 	["world/mod.rs",        "RUN_SPEED",               "res://scripts/player.gd",          "SPEED",                  "eq"],
+	["world/mod.rs",        "SNARE_SPEED_FLOOR",       "res://autoloads/buff_manager.gd",  "SNARE_SPEED_FLOOR",      "eq"],
 	["world/fall.rs",       "GRAVITY",                 "res://scripts/player.gd",          "GRAVITY",                "magnitude"],
 	["world/fall.rs",       "FLOOR_MAX_ANGLE_DEG",     "res://scripts/player.gd",          "FLOOR_MAX_ANGLE_DEG",    "eq"],
 	["world/fall.rs",       "FLOOR_SNAP_LENGTH",       "res://scripts/player.gd",          "FLOOR_SNAP_LENGTH",      "eq"],

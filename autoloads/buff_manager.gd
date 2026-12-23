@@ -14,6 +14,16 @@ signal damage_shield_applied(amount: int, buff_name: String)
 # Water breathing (Enduring Breath) began or ended on the local player.
 signal water_breathing_changed(active: bool)
 
+# The slowest a snare leaves a body: a tenth of its pace (the server's floor,
+# world/mod.rs SNARE_SPEED_FLOOR).
+const SNARE_SPEED_FLOOR := 0.1
+
+# The strongest snare the server has on the local player, 0 to 1 (0: none),
+# read from its snapshot: a snare is listed under its spell's name, and the
+# amount is the spell's own. The body's own step predicts with it
+# (`get_snare_mult`); the server decides the pace.
+var _snare_amount := 0.0
+
 var _absorb_hp: float = 0.0
 # Most recent absorb source name (spell or skill). Used by
 # reconcile_with_server_snapshot to clear the pool when the server
@@ -119,6 +129,10 @@ func add_speed_buff(speed_mult: float, duration: float, buff_name: String) -> vo
 
 func get_speed_mult() -> float:
 	return _speed_buff.get("speed_mult", 1.0)
+
+# What a snare on the local player leaves of its pace (1.0: none).
+func get_snare_mult() -> float:
+	return maxf(SNARE_SPEED_FLOOR, 1.0 - _snare_amount)
 
 func get_speed_buff() -> Dictionary:
 	return _speed_buff
@@ -272,9 +286,14 @@ func reconcile_with_server_snapshot(names: PackedStringArray, durations: PackedF
 	# the buff — manifested as e.g. "thorns reflected after my buff
 	# icon disappeared"). Missing names trigger a local clear.
 	var server_remaining: Dictionary = {}
+	var snare := 0.0
 	for idx in names.size():
 		var dur: float = durations[idx] if idx < durations.size() else 0.0
 		server_remaining[names[idx]] = dur
+		var held: SpellData = Spells.get_spell_by_name(names[idx])
+		if held != null and held.slow_duration > 0.0:
+			snare = maxf(snare, held.slow_amount)
+	_snare_amount = snare
 	var changed := false
 	var i := _hots.size() - 1
 	while i >= 0:
@@ -505,6 +524,7 @@ func _has_hot(spell_name: String) -> bool:
 
 func clear_all() -> void:
 	_hots.clear()
+	_snare_amount = 0.0
 	_absorb_hp = 0.0
 	_absorb_source = ""
 	_evade_boost_remaining = 0.0

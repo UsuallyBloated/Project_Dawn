@@ -534,7 +534,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action("toggle_mouselook"):
 			_mouselook_toggled = not _mouselook_toggled
 		elif event.is_action("toggle_autorun"):
-			_autorun = not _autorun
+			# (Not from a seat: nothing shows it latched there, and the body
+			# ran off by itself the moment it got up or was set down.)
+			if not is_in_seat():
+				_autorun = not _autorun
 		elif event.is_action("cycle_view"):
 			_view_index = (_view_index + 1) % VIEW_PRESETS.size()
 			spring_arm.spring_length = VIEW_PRESETS[_view_index]
@@ -715,10 +718,8 @@ func _physics_process(delta: float) -> void:
 			_leave_ground(delta)
 
 	var base_speed := CROUCH_SPEED if state == PlayerState.CROUCHING else SPEED
-	# The local prediction of the server's speed: run speed, the speed buff,
-	# then encumbrance (carry weight vs STR; see autoloads/encumbrance.gd).
-	var current_speed := base_speed * BuffManager.get_speed_mult() \
-			* Encumbrance.get_speed_mult()
+	# The local prediction of the server's speed (`_run_speed`).
+	var current_speed := _run_speed(base_speed)
 	# What goes to the server as this body's direction: on foot, the horizontal
 	# heading scaled by how much of a run it is (a crouch is half); swimming,
 	# the whole three-dimensional heading.
@@ -743,8 +744,7 @@ func _physics_process(delta: float) -> void:
 				swim_dir += Vector3.DOWN
 		if swim_dir.length() > 1.0:
 			swim_dir = swim_dir.normalized()
-		var swim_speed := SPEED * BuffManager.get_speed_mult() \
-				* Encumbrance.get_speed_mult() * UtilitySkills.swim_speed_share()
+		var swim_speed := _run_speed() * UtilitySkills.swim_speed_share()
 		var swim_target := swim_dir * swim_speed
 		# The body gathers way and drifts to a stop (scripts/swim_glide.gd):
 		# its velocity eases toward what the keys ask for. The Move carries
@@ -1027,6 +1027,9 @@ func _take_place() -> void:
 	_keys_let_go = false
 	_jump_pending = false
 	_cancel_jump_windup()
+	if not is_on_deck():
+		# A seat taken ends a run, from the deck as from the ground.
+		_autorun = false
 	if is_on_deck():
 		var deck := DeckWalk.of(VehicleDefinitions.kind(RemoteVehicleManager.kind_id_of(aboard_vehicle)))
 		var track := RemoteVehicleManager.track_of(Net.get_player_id())
@@ -1067,6 +1070,8 @@ func _leave_seat() -> void:
 	_carried_heading = NAN
 	_landing_asked = false
 	_jump_pending = false
+	# (Set down, the body stands: a run latched aboard is not carried ashore.)
+	_autorun = false
 	_cancel_jump_windup()
 	if _race_anim:
 		_race_anim.set_carrier(null)
@@ -1278,13 +1283,21 @@ func _deck_tick(delta: float, chat_focused: bool) -> void:
 		_move_dir = wish.rotated(Vector3.UP, facing) * (CROUCH_SPEED / SPEED if is_crouching else 1.0)
 		var seq := Net.send_movement(_move_dir, _jump_pending, facing, is_crouching, Net.FRAME_DECK)
 		if seq >= 0:
-			var run := SPEED * BuffManager.get_speed_mult() * Encumbrance.get_speed_mult()
-			_walker.take(seq, _move_dir, run, _jump_pending, _ticks_due - 1)
+			_walker.take(seq, _move_dir, _run_speed(), _jump_pending, _ticks_due - 1)
 		_jump_pending = false
 	_walker.settle(delta)
 	# Down again after a jump (the animator ignores this on any other frame).
 	if _race_anim and not _walker.airborne() and not _jump_pending:
 		_race_anim.landed()
+
+# The pace the server moves this body at (its `run_speed`): `base` times the
+# speed buff, the snare and the load it applies itself, predicted here so the
+# two agree on the ground, in the water and on a deck. Never told to the
+# server. (The snare was left out: on a deck, where the body is put right in
+# steps, a snared walker surged ahead and was pulled back again and again.)
+func _run_speed(base: float = SPEED) -> float:
+	return base * BuffManager.get_speed_mult() * BuffManager.get_snare_mult() \
+			* Encumbrance.get_speed_mult()
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies

@@ -211,6 +211,26 @@ func _on_loot_bag_clicked(bag: LootBag) -> void:
 ## caller (player.gd) before this is reached. Returns true when the click hit
 ## something interactable, even if the interaction was refused (too far, not
 ## yours) — a refusal is an answer, not a miss.
+# Whether `thing` is something a right-click uses where it lies (the player's
+# own corpse, a loot bag, a sign, somebody who serves, a vein) and is within
+# its own reach of `from`: what a click on the box of a vehicle parked over it
+# is for. Never a target: a left-click reaches those through a vehicle.
+func _used_from(thing: Object, from: Vector3) -> bool:
+	var node := thing as Node3D
+	if node == null:
+		return false
+	var dist: float = node.global_position.distance_to(from)
+	if node is Corpse:
+		return node.owner_id == Net.get_player_id() and dist <= INTERACT_RANGE_LOOT
+	if node is LootBag:
+		return dist <= INTERACT_RANGE_LOOT
+	if node is ReadableSign:
+		return dist <= INTERACT_RANGE_NPC
+	if node is MiningNode:
+		return dist <= INTERACT_RANGE_GATHER
+	return dist <= INTERACT_RANGE_NPC and (node.is_in_group("dialogue_npcs")
+			or node.is_in_group("vendor_npcs") or node.is_in_group("banker_npcs"))
+
 func interact_at(mouse_pos: Vector2) -> bool:
 	# Dead players interact with nothing (2026-09-23: a corpse could loot
 	# itself during the respawn window; the server now refuses, this stops
@@ -240,13 +260,25 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	if result.is_empty():
 		return false
 	var obj = RemoteEntity.clicked(result["collider"])
-	var dist: float = obj.global_position.distance_to(player.global_position)
-
+	if obj is VehicleClickBox and not RemoteVehicleManager.is_aboard(Net.get_player_id()):
+		# From the ground a vehicle's boxes are large (an airship's hull box
+		# is her whole deck's outline, up to its floor), and one parked over
+		# something to use took every click meant for it: a player's own
+		# corpse under a hull could not be opened until the ship left. What
+		# lies behind the box, within its own reach, is what the click is for.
+		# (Aboard, the boxes are the places.)
+		params.collision_mask &= ~RemoteVehicle.CLICK_LAYER
+		var behind := space.intersect_ray(params)
+		if not behind.is_empty():
+			var thing = RemoteEntity.clicked(behind["collider"])
+			if _used_from(thing, player.global_position):
+				obj = thing
 	if obj is VehicleClickBox:
 		# A vehicle: aboard it, or to another place on it. The server picks
 		# the seat and decides whether.
 		RemoteVehicleManager.interact(obj)
 		return true
+	var dist: float = obj.global_position.distance_to(player.global_position)
 
 	if obj is MiningNode:
 		if dist > INTERACT_RANGE_GATHER:

@@ -29,8 +29,13 @@ extends SceneTree
 #     their height over the deck;
 #   - a Teleport sets the body down at once, and an airship that leaves view
 #     leaves nobody on her.
-# Exits 1 on any miss. Run:
-#   godot --headless --path . -s tools/probe_decks.gd
+# Exits 1 on any miss. Run it at a fixed frame rate:
+#   godot --headless --path . --fixed-fps 60 -s tools/probe_decks.gd
+# The probe counts the frames it steps and hands that count to the vehicles as
+# their clock (`RemoteVehicleManager.clock_source`), so the ship and everyone
+# on her are drawn by the frames stepped. On the wall clock a busy machine
+# moves her further in one frame than the frame says, and the checks that
+# measure a frame's worth of movement then fail on some runs and not others.
 
 const PLAYER_SCENE := "res://scenes/player.tscn"
 const ME := 7
@@ -223,6 +228,17 @@ func _place(on_deck: Vector3) -> Vector3:
 	return VehicleDefinitions.place_world(on_deck, _ship.global_position, _ship.rotation.y)
 
 
+# A right-click on a point of the ship, where she is drawn when the click
+# lands: under way she has moved on by then, and a point taken before the
+# wait is a point she has left.
+func _right_click_aboard(on_deck: Vector3) -> void:
+	_requests.clear()
+	for i in 2:
+		await physics_frame
+	var cam: Camera3D = _player.get_viewport().get_camera_3d()
+	root.get_node("/root/Targeting").interact_at(cam.unproject_position(_place(on_deck)))
+
+
 func _sit_key() -> void:
 	var key := InputEventKey.new()
 	for ev in InputMap.action_get_events("toggle_sit"):
@@ -235,6 +251,7 @@ func _sit_key() -> void:
 func _run() -> void:
 	_net = root.get_node("/root/Net")
 	_vehicles = root.get_node("/root/RemoteVehicleManager")
+	_vehicles.clock_source = func() -> float: return _clock
 	var players := root.get_node("/root/RemotePlayerManager")
 	var combat := root.get_node("/root/Combat")
 	var log_node := root.get_node("/root/CombatLog")
@@ -298,6 +315,29 @@ func _run() -> void:
 	await _right_click(Vector3(2.3, 2.2, 3.0))
 	_check(_requests == [["board", _server.id, VehicleDefinitions.ANY_SEAT]], "and so does one on her gangway (%s)" % [_requests])
 	_requests.clear()
+	# A vehicle parked over something to use does not take the click meant
+	# for it: the player's own corpse under her hull is what a right-click on
+	# it is for, and she is boarded only where nothing of the sort lies.
+	var corpse: Area3D = load("res://scripts/corpse.gd").new()
+	corpse.corpse_id = 7_000_000_001
+	corpse.owner_id = ME
+	corpse.owner_name = "Me"
+	world.add_child(corpse)
+	corpse.global_position = Vector3(1.0, 0.0, 2.0)
+	await _right_click(Vector3(1.0, 0.3, 2.0))
+	_check(_requests.is_empty() and combat.current_target == corpse,
+		"her hull over the player's own corpse, a right-click on it is for the corpse (%s)" % [_requests])
+	for window in root.get_node("/root/Loot")._ui_layer.get_children():
+		window.queue_free()
+	corpse.owner_id = PEER
+	combat.set_target(null)
+	await _right_click(Vector3(1.0, 0.3, 2.0))
+	_check(_requests == [["board", _server.id, VehicleDefinitions.ANY_SEAT]] and combat.current_target == null,
+		"over a stranger's she is boarded, as anywhere else on her hull (%s)" % [_requests])
+	corpse.queue_free()
+	combat.set_target(null)
+	_requests.clear()
+	await _pass(0.05)
 	log_node.chat_submitted.emit("/board deck")
 	_check(_requests == [["board", _server.id, DECK]], "/board deck asks for the deck (%s)" % [_requests])
 	_requests.clear()
@@ -329,6 +369,19 @@ func _run() -> void:
 	await _pass(0.3)
 	_check(_player._walker.corrections == 0 and _on_deck(_player).distance_to(_server.body.pos) < 0.001,
 		"and the server has it there too, with nothing to correct (%d)" % _player._walker.corrections)
+	# Snared (the server's snapshot names the spell; the amount is the
+	# spell's own), the body predicts the pace the server walks it at. A
+	# walker that left the snare out surged ahead on a deck and was pulled
+	# back again and again. (The pace itself is read: a walk here would add
+	# starts and stops, which this probe's server only models at a frame a
+	# tick.)
+	var buffs := root.get_node("/root/BuffManager")
+	buffs.reconcile_with_server_snapshot(PackedStringArray(["Snare"]), PackedFloat32Array([30.0]))
+	_check(absf(buffs.get_snare_mult() - 0.5) < 0.001 and absf(_player._run_speed() - 2.5) < 0.001,
+		"a Snare on the body halves the pace it predicts (x%.2f, %.2f m/s)" % [buffs.get_snare_mult(), _player._run_speed()])
+	buffs.reconcile_with_server_snapshot(PackedStringArray(), PackedFloat32Array())
+	_check(absf(buffs.get_snare_mult() - 1.0) < 0.001 and absf(_player._run_speed() - 5.0) < 0.001,
+		"the snare gone, a run again (%.2f m/s)" % _player._run_speed())
 
 	# ── Under way, turning and climbing ─────────────────────────────────────
 	_server.way = Vector3(9.0, 1.2, -6.0)
@@ -405,9 +458,18 @@ func _run() -> void:
 	_player.rotation.y = _ship.rotation.y
 	await _pass(0.15)
 	Input.action_press("move_forward")
-	await _right_click(_place(Vector3(1.8, 2.0, -2.45)))
+	await _right_click_aboard(Vector3(1.8, 2.0, -2.45))
 	_check(_requests == [["board", _server.id, 2]], "a right-click on a seat asks for that one (%s)" % [_requests])
+	_player._autorun = true   # (latched while walking to it)
 	_server.put(2)
+	_check(not _player._autorun, "a run latched on her deck ends in the seat")
+	var run_key := InputEventKey.new()
+	for ev in InputMap.action_get_events("toggle_autorun"):
+		if ev is InputEventKey:
+			run_key = ev.duplicate()
+	run_key.pressed = true
+	_player._unhandled_input(run_key)
+	_check(run_key.is_action("toggle_autorun") and not _player._autorun, "and the autorun key latches nothing from a seat")
 	_requests.clear()
 	await _pass(0.3)
 	var seat_at := VehicleDefinitions.seat_local(kind, 2)
@@ -492,7 +554,7 @@ func _run() -> void:
 	_player.rotation.y = wrapf(_ship.rotation.y - PI / 2.0, -PI, PI)
 	await _pass(0.1)
 	_player._disembark_asked_at = -INF
-	await _right_click(_place(Vector3(2.3, 2.2, 3.0)))
+	await _right_click_aboard(Vector3(2.3, 2.2, 3.0))
 	_check(_requests == [["disembark", 0, 0]], "from the deck a right-click on the gangway steps ashore (%s)" % [_requests])
 
 	# ── Other people ────────────────────────────────────────────────────────
@@ -500,9 +562,11 @@ func _run() -> void:
 
 	# ── Set down ────────────────────────────────────────────────────────────
 	_server.seat = -1
+	_player._autorun = true   # (latched on her deck)
 	_net._on_teleport(Vector3(40.0, 0.0, 0.0))
 	_check(not _player.is_aboard() and _player._walker == null and _player.global_position.is_equal_approx(Vector3(40.0, 0.0, 0.0)),
 		"the server's Teleport sets it down at once")
+	_check(not _player._autorun, "standing: a run latched aboard is not carried ashore")
 	_net.world_player_aboard.emit(ME, 0, 0, Vector3.ZERO, 0.0)
 	await _pass(0.2)
 	from = _player.global_position
@@ -546,7 +610,7 @@ func _others(players: Node) -> void:
 		o[1] = Vector3(1.8, 1.6, clampf(z, -1.4, 3.0))
 		o[2] = PI if back else 0.0
 		o[3] = int(o[3]) + 1
-		trail.append([Time.get_unix_time_from_system(), o[1]])
+		trail.append([_clock, o[1]])
 	_server.others = [[PEER, Vector3(1.8, 1.6, 3.0), 0.0, 0, walk]]
 	await _pass(0.4)
 	var bob = players.get_by_id(PEER)
@@ -555,6 +619,8 @@ func _others(players: Node) -> void:
 	var lurch := 0.0
 	var looks := 0
 	var last := _on_deck(bob)
+	var ship_last: Vector3 = _ship.global_position
+	var ship_lurch := 0.0
 	var until := _clock + 2.4
 	var ran := false
 	while _clock < until:
@@ -565,9 +631,12 @@ func _others(players: Node) -> void:
 		# (How much further than a run takes him in the time.)
 		lurch = maxf(lurch, Vector2(at.x - last.x, at.z - last.z).length() - 5.0 * delta)
 		last = at
+		# (And she, than her way takes her.)
+		ship_lurch = maxf(ship_lurch, _ship.global_position.distance_to(ship_last) - _server.way.length() * delta)
+		ship_last = _ship.global_position
 		ran = ran or (bob._race_anim._player.current_animation.begins_with("run") and bob._race_anim._speed < 6.5)
 		# Where the server had him a tenth of a second ago.
-		var then := Time.get_unix_time_from_system() - DeckTrack.LAG
+		var then := _clock - DeckTrack.LAG
 		for i in range(trail.size() - 1, 0, -1):
 			if trail[i - 1][0] <= then:
 				var share := clampf((then - trail[i - 1][0]) / maxf(trail[i][0] - trail[i - 1][0], 0.001), 0.0, 1.0)
@@ -577,6 +646,25 @@ func _others(players: Node) -> void:
 	_check(looks > 50 and worst < 0.35, "somebody running about her deck is drawn where the server had them on it a moment ago (%.2f m off at most, %d looks)" % [worst, looks])
 	_check(lurch < 0.12, "with no lurch (%.2f m further than a run in any frame)" % lurch)
 	_check(ran, "his feet by his steps")
+	_check(ship_lurch < 0.01, "and she is drawn going evenly under them (%.3f m further than her way in any frame)" % ship_lurch)
+	# Held to one moment of the clock she is given, nothing she draws moves:
+	# she and whoever walks her go by that clock and no other. (A read of the
+	# wall clock anywhere on the way moves them, and this probe then passes on
+	# a quiet machine and fails on a busy one.)
+	var held := _clock
+	_vehicles.clock_source = func() -> float: return held
+	await process_frame
+	var ship_at: Vector3 = _ship.global_position
+	var ship_yaw: float = _ship.rotation.y
+	var bob_at: Vector3 = bob.global_position
+	for i in 6:
+		await process_frame
+	_check(_ship.global_position.is_equal_approx(ship_at) and is_equal_approx(_ship.rotation.y, ship_yaw)
+			and bob.global_position.is_equal_approx(bob_at),
+		"held to one moment of the clock she is given, she and whoever walks her hold still (%.3f m, %.3f m)" % [
+			_ship.global_position.distance_to(ship_at), bob.global_position.distance_to(bob_at)])
+	_clock = held
+	_vehicles.clock_source = func() -> float: return _clock
 	_check(_on_deck(ann).distance_to(VehicleDefinitions.seat_local(VehicleDefinitions.kind("airship"), 1)) < 0.001
 			and absf(wrapf(ann.rotation.y - _ship.rotation.y, -PI, PI)) < 0.001 and ann._pose_to_draw() == "sitting",
 		"somebody seated sits in their seat, facing the bow")

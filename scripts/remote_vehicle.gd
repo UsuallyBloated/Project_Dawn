@@ -29,6 +29,9 @@ extends Node3D
 # many snapshots.
 const INTERP_LAG := DeckTrack.LAG
 const BUFFER_CAPACITY := 5
+# Longer than this since the last position, the stream has been quiet
+# (`on_position`).
+const QUIET := 1.6 * VehicleStep.TICK_SECS
 # The click box's physics layer (layer 7): no body, area or camera arm reads
 # it; a click's ray reads every layer but the camera blockers'.
 const CLICK_LAYER := 64
@@ -211,8 +214,18 @@ func on_position(pos: Vector3, yaw: float, sequence: int) -> bool:
 	_last_seq = sequence
 	server_pos = pos
 	server_yaw = yaw
-	_snapshots.append({"time": Time.get_unix_time_from_system(), "pos": pos, "yaw": yaw})
-	if _snapshots.size() > BUFFER_CAPACITY:
+	var now: float = RemoteVehicleManager.deck_clock()
+	# A stream gone quiet (a parked vehicle is told twice a second): where it
+	# was then is where it was a tick ago, and it is drawn from there. Read
+	# across the whole quiet stretch, the picture hung where it was and then
+	# jumped most of the way to the new place in one frame (a vehicle coming
+	# to rest, one setting off). `DeckTrack.note` does the same for a walker.
+	if not _snapshots.is_empty():
+		var last: Dictionary = _snapshots[_snapshots.size() - 1]
+		if now - float(last["time"]) > QUIET:
+			_snapshots.append({"time": now - VehicleStep.TICK_SECS, "pos": last["pos"], "yaw": last["yaw"]})
+	_snapshots.append({"time": now, "pos": pos, "yaw": yaw})
+	while _snapshots.size() > BUFFER_CAPACITY:
 		_snapshots.pop_front()
 	return fresh
 
@@ -227,7 +240,7 @@ func set_driven(on: bool) -> void:
 	driven = on
 	if not on:
 		_snapshots.clear()
-		_snapshots.append({"time": Time.get_unix_time_from_system(),
+		_snapshots.append({"time": RemoteVehicleManager.deck_clock(),
 			"pos": global_position, "yaw": rotation.y})
 
 
@@ -245,7 +258,7 @@ func _process(delta: float) -> void:
 	if driven:
 		return
 	if _snapshots.size() >= 2:
-		var target_time := Time.get_unix_time_from_system() - INTERP_LAG
+		var target_time: float = RemoteVehicleManager.deck_clock() - INTERP_LAG
 		var a: Dictionary = _snapshots[_snapshots.size() - 2]
 		var b: Dictionary = _snapshots[_snapshots.size() - 1]
 		for i in range(_snapshots.size() - 1):

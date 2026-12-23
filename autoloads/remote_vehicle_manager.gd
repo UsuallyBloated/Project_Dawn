@@ -45,6 +45,9 @@ signal vehicle_moved(vehicle_id: int, pos: Vector3, yaw: float, driver_ack: int)
 # `sequence` (the local body's walker listens).
 signal walked(deck_pos: Vector3, sequence: int)
 
+# Set by a tool run only; see `deck_clock`.
+var clock_source := Callable()
+
 var _last_scene: Node = null
 var _needs_rehydrate := false
 var _aboard: Dictionary = {}
@@ -227,10 +230,16 @@ func local_left() -> void:
 	_set_aboard(Net.get_player_id(), 0, 0)
 
 
-# This client's clock for a place on a deck (the vehicles' own snapshots use
-# the same one).
-static func deck_clock() -> float:
-	return Time.get_unix_time_from_system()
+# This client's clock, in seconds, for everything a vehicle draws from the
+# server's word: its own snapshots and each place on its deck. One clock, so
+# the vehicle and whoever walks it are drawn as of the same moment. It is the
+# wall clock. A tool that steps the game at a fixed frame rate (a probe, a
+# film) sets `clock_source` to its own count of frames, so what it draws goes
+# by the frames it stepped and not by how long the machine took over each
+# (a busy machine otherwise moves a ship further in one frame than the frame
+# says). Nothing in the game sets it.
+func deck_clock() -> float:
+	return clock_source.call() if clock_source.is_valid() else Time.get_unix_time_from_system()
 
 
 # ── The server's word ─────────────────────────────────────────────────────────
