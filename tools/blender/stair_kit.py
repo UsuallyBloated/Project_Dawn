@@ -193,7 +193,9 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
             b.prism(f, [(y0 - NOSE + 0.008, top - THICK), (y0 - NOSE, top - THICK * 0.55), (y0 - NOSE + 0.006, top - 0.008),
                         (y0 - NOSE + 0.02, top), (y1 + 0.004, top), (y1 + 0.004, top - THICK)],
                     -(inner + 0.012 + slim), -0.025, look["tread"], grain=across)
-            b.box(m, 0.03, inner + 0.008 + slim, y0 + 0.004, y0 + 0.02, top - rise - (0.012 if i else 0.0), top - THICK + 0.004, look["riser"],
+            # (The first over the edge of the floor it stands at, which a well
+            # may end at: not a hair behind it, or the light under comes up.)
+            b.box(m, 0.03, inner + 0.008 + slim, y0 + (0.004 if i else -0.003), y0 + 0.02, top - rise - 0.012, top - THICK + 0.004, look["riser"],
                   grain=across)
         if last_riser:
             top = z0 + (treads + 1) * rise

@@ -742,6 +742,10 @@ def door_leaf(b, style, w, h, pair=False):
             b.sweep(q, ring, [(-0.006, -0.006), (0.006, -0.006), (0.006, 0.006), (-0.006, 0.006)], "iron", caps=False, plumb=False)
 
 
+# How far a wall's stone foot stands out of it.
+PLINTH_OUT = 0.07
+
+
 def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=None, frame_mat=None, meets=None):
     """A straight wall in a side frame (x along 0..length, y out: the outer
     face at y = 0, the wall behind it; z up), cut round its openings. Frames,
@@ -750,7 +754,9 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
     x = 0 and at x = length (0: at its own corner). A second shadow is then
     built into it that runs on into those (`Builder.shade`)."""
     with b.flags(opaque=True):
-        _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat)
+        # (Its plinth goes on round the corner where the next wall's begins:
+        # past that one's thickness and out as far as it stands proud.)
+        _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat, meets[1] + PLINTH_OUT if meets and meets[1] else 0.0)
     if meets is None:
         return
     x = -meets[0] * 0.85
@@ -762,7 +768,7 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
             x = o.hi + 0.02
 
 
-def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat):
+def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat, past=0.0):
     ops = sorted(openings, key=lambda o: o.at)
     x = 0.0
     fm = frame_mat or trim
@@ -809,12 +815,12 @@ def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat):
         x = 0.0
         for o in ops + [None]:
             # At a door the plinth stops short of the door's surround.
-            end = (o.at - o.width / 2 - 0.13) if (o is not None and o.kind == "door") else (length if o is None else None)
+            end = (o.at - o.width / 2 - 0.13) if (o is not None and o.kind == "door") else (length + past if o is None else None)
             if end is None:
                 continue
             if end > x + 0.05:
                 with b.deco():
-                    b.box(m, x, end, 0.0, 0.07, z0 - 0.2, z0 + plinth,
+                    b.box(m, x, end, 0.0, PLINTH_OUT, z0 - 0.2, z0 + plinth,
                           "ashlar_old" if mat != "ashlar_old" else "ashlar")
             if o is not None:
                 x = o.at + o.width / 2 + 0.13

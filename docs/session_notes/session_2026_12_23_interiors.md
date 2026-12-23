@@ -111,7 +111,22 @@ So the town now costs what the deep wood always has. The processor's share in th
 measured on a player's own card. If it is ever too much, the first thing to cut is how far off the windows
 stay clear (`town_pane.gdshader` `painted_from`, 36 m, and with it `ZoneInsides.PIECE_RANGE`).
 
-## 6. Seen and left alone
+## 6. Looked over once more, in the engine
+
+Sixty-odd rooms, every street and the walls, photographed from eye level (`tools/shoot_zone.gd`, which
+gained `doors=` and `level=1`; `tools/run_hidden.ps1` gained `-Gpu`). Pictures:
+`F:/Projects/terrain_sample_renders/interiors_2026_12_23`. Four flaws of finish came out of it, all trim
+(the obstacle file is the same bytes):
+
+- **White stripes** where a passage opens into a stairwell: the panelling stopped nine centimetres short,
+  as at a doorway with a case. It runs to the corner now, and both sides end in a post.
+- **A pale line** along the stairwells: two centimetres of ceiling left between the stairs' hole and the
+  wall. Painted as the wall.
+- **A bright hairline** at the foot of a flight: the first riser stood 4 mm behind the floor's edge.
+- **The stone foot of a plastered wall** stopped 30 to 50 cm short of one side of each corner, on every
+  such house in the live town too. It goes round the corner.
+
+## 7. Seen and left alone
 
 - The sawmill and its wheel stand on dry grass, and the slip in 2 m of water, since the valley moved the
   river. For the new layout of the town.

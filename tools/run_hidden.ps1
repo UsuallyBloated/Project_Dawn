@@ -6,23 +6,34 @@
 #
 #   .\tools\run_hidden.ps1 tools/shot_windows.gd --out C:\shots --bank
 #
+# -Gpu <n> draws on that graphics card instead of the first (Godot's
+# --gpu-index; 1 is the integrated chip on the dev machine), so a game being
+# played keeps the big one. The run always gives way to other programs.
+#
 # Everything after the script's path goes to the script (after Godot's own
 # "--"). The run's output is printed when it ends; the exit code is Godot's.
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Script,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$ToolArgs = @(),
-    [string]$Project = (Split-Path $PSScriptRoot -Parent),
+    [string]$Project = '',
+    [int]$Gpu = -1,
     [string]$Godot = 'F:\GODOT Engine\Godot_v4.4.1-stable_win64.exe\Godot_v4.4.1-stable_win64.exe',
     [int]$TimeoutSec = 600
 )
+
+# Not a default in the block above: $PSScriptRoot is still empty there when
+# the script is started with powershell -File.
+if (-not $Project) { $Project = Split-Path $PSScriptRoot -Parent }
 
 function Quote([string]$a) { if ($a -match '\s') { '"' + $a + '"' } else { $a } }
 
 $log = Join-Path $env:TEMP ("godot_hidden_" + [guid]::NewGuid().ToString('N') + ".log")
 $list = @('--path', (Quote $Project), '--log-file', (Quote $log), '-s', (Quote $Script))
+if ($Gpu -ge 0) { $list = @('--gpu-index', $Gpu) + $list }
 if ($ToolArgs.Count -gt 0) { $list += '--'; $list += ($ToolArgs | ForEach-Object { Quote $_ }) }
 
 $p = Start-Process -FilePath $Godot -ArgumentList $list -WindowStyle Hidden -PassThru
+$p.PriorityClass = 'BelowNormal'
 if (-not $p.WaitForExit($TimeoutSec * 1000)) {
     $p.Kill()
     Write-Output "run_hidden: stopped after $TimeoutSec s"

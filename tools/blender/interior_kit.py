@@ -508,8 +508,12 @@ class Room:
                 self._under_roof()
             elif ceiling:
                 for r in _less(self.box, self.wells):
+                    # (The sliver between a stair's hole and the wall beside it
+                    # is painted as the wall: it would be a pale line down the
+                    # stairwell.)
+                    sliver = min(r[2] - r[0], r[3] - r[1]) < 0.06
                     b.face(m, [(r[0], r[1], self.top), (r[2], r[1], self.top), (r[2], r[3], self.top), (r[0], r[3], self.top)],
-                           self._boards(), (0, 0, -1))
+                           look["wall"] if sliver else self._boards(), (0, 0, -1))
                 if joists:
                     self._joists()
 
@@ -682,14 +686,23 @@ class Room:
             if not (skirt if draw == "skirting" else panel):
                 continue
             x = 0.0
-            for (lo, hi) in [(lo, hi) for (lo, hi, g) in gaps if g.sill < reach] + [(length, None)]:
-                end = lo - (0.09 if hi is not None else 0.0)
+            # (Short of an opening by the width of its case; of one with none by
+            # a hair, or its end would lie in the wall that turns away there.)
+            for (lo, hi, case) in [(lo, hi, 0.012 if g.kind == "alcove" else 0.09) for (lo, hi, g) in gaps if g.sill < reach] + [(length, None, 0.0)]:
+                end = lo - case
                 if draw == "wainscot" and end - x > 0.1:
                     self._panel(fm, x, end, z, z + panel, look["panel"], look["wood"])
                 elif draw == "skirting" and end - x > 0.05:
                     b.sweep(fm, [(x, 0.0, z), (end, 0.0, z)], [(0.0, 0.0), (0.018, 0.0), (0.018, 0.1), (0.009, 0.125), (0.0, 0.125)], look["wood"])
                 if hi is not None:
-                    x = hi + 0.09
+                    x = hi + case
+        # Where the wall turns away into a room beside it with no wall between,
+        # a post at the corner, which both their wainscots end in.
+        for (lo, hi, g) in gaps:
+            if panel and g.kind == "alcove" and not g.arch:
+                for x, out in ((lo, 0.07), (hi, -0.07)):
+                    if 0.05 < x < length - 0.05:
+                        b.box(fm, min(x + out, x - out / 5), max(x + out, x - out / 5), -0.058, 0.012, z, z + panel + 0.024, look["wood"], hide="z0")
 
     def _case(self, fm, lo, hi, g):
         """The boards round an opening, and those that line its reveal."""
