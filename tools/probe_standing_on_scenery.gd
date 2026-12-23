@@ -7,7 +7,8 @@ extends SceneTree
 # world/obstacles.rs `Span`). The real player body must draw the same: onto a
 # step and off it again, held at a block higher than a step, up onto that
 # block by a jump and down off it, under a bridge, and with its head never
-# into the bridge when it jumps under it. No scenery is a physics body
+# into the bridge when it jumps under it; and over a gap between two crates that
+# it does not fit in, held up by their edges. No scenery is a physics body
 # (invariant L2): the floor is a plain plane at 0, and everything else is the
 # obstacle data. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_standing_on_scenery.gd
@@ -207,6 +208,65 @@ func _run() -> void:
 	_check(climber.global_position.x > 45.0 and climber.global_position.y + ZoneObstacles.BODY_HEIGHT <= 2.6 + 0.0001,
 		"a body walking up a ramp under a deck stops with its head under it (x %.3f, head %.4f)" % [
 			climber.global_position.x, climber.global_position.y + ZoneObstacles.BODY_HEIGHT])
+
+	# Two crates with half a metre between them: too narrow for a body, so their
+	# edges hold it up, coming down over the gap or running across it
+	# (terrain.rs `body_floor`). Let in, the body here was wedged between them and
+	# shoved out sideways.
+	climber.queue_free()
+	ramp_body.queue_free()
+	await _wait_physics(2)
+	var crate_floats := PackedFloat32Array()
+	crate_floats.append_array(_box(70.0, 71.2, -1.0, 0.9))
+	crate_floats.append_array(_box(71.7, 72.9, -1.0, 0.9))
+	var crates := ZoneObstacles.from_bytes(ZoneObstacles.encode_file(2, crate_floats))
+	var dropped := _body_at(71.42, crates)
+	dropped.global_position.y = 2.5
+	await _wait_physics(60)
+	_check(absf(dropped.global_position.y - 0.9) < 0.01 and dropped._on_deck and absf(dropped.global_position.x - 71.42) < 0.01,
+		"a body that comes down over a gap it does not fit in is held up where it is (x %.3f, y %.3f)" % [
+			dropped.global_position.x, dropped.global_position.y])
+	Input.action_press("jump")
+	await physics_frame
+	Input.action_release("jump")
+	var top_of_it := 0.0
+	for _i in 60:
+		await physics_frame
+		top_of_it = maxf(top_of_it, dropped.global_position.y)
+	_check(top_of_it > 2.0 and absf(dropped.global_position.y - 0.9) < 0.01,
+		"and jumps from there and comes down there (up to %.2f, then y %.3f)" % [top_of_it, dropped.global_position.y])
+	dropped.queue_free()
+	await _wait_physics(2)
+	var crosser := _body_at(70.5, crates)
+	crosser.global_position.y = 0.9
+	crosser._on_deck = true
+	await _wait_physics(10)
+	crosser._autorun = true
+	var lowest := crosser.global_position.y
+	var furthest := 0.0
+	for _i in 60:
+		var from := crosser.global_position
+		await physics_frame
+		lowest = minf(lowest, crosser.global_position.y)
+		furthest = maxf(furthest, from.distance_to(crosser.global_position))
+		if crosser.global_position.x > 72.3:
+			break
+	crosser._autorun = false
+	_check(crosser.global_position.x > 72.3 and lowest > 0.899 and furthest < 0.1,
+		"one runs across it from crate to crate, level (x %.2f, never under %.3f, %.3f m in a frame at most)" % [
+			crosser.global_position.x, lowest, furthest])
+	crosser.queue_free()
+	await _wait_physics(2)
+
+	# A metre between them, and it fits: down to the ground it goes.
+	crate_floats = _box(80.0, 81.0, -1.0, 0.9)
+	crate_floats.append_array(_box(82.0, 83.0, -1.0, 0.9))
+	var apart := _body_at(81.2, ZoneObstacles.from_bytes(ZoneObstacles.encode_file(2, crate_floats)))
+	apart.global_position.y = 2.5
+	await _wait_physics(60)
+	_check(absf(apart.global_position.y) < 0.01 and absf(apart.global_position.x - 81.4) < 0.01,
+		"and one comes down to the ground through a gap it fits in, pushed off the crate it was over (x %.3f, y %.3f)" % [
+			apart.global_position.x, apart.global_position.y])
 
 	print("standing on scenery probe: %d failed" % _fails)
 	quit(1 if _fails > 0 else 0)

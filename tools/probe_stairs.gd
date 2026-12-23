@@ -8,7 +8,9 @@ extends SceneTree
 # edge into one. What is drawn, the body and the camera, must ride the flight as
 # a ramp: never a tread's jump in a frame, never far from the feet, and on them
 # again once it stands. And a body the server has on another floor of a house
-# comes to that floor within half a second. Exits 1 on any miss. Run:
+# comes to that floor within half a second. One that jumps on a flight between
+# two walls comes down on a tread of it, whichever way it was going. Exits 1 on
+# any miss. Run:
 #   godot --headless --path . -s tools/probe_stairs.gd
 
 const PLAYER_SCENE := "res://scenes/player.tscn"
@@ -21,6 +23,8 @@ const LAP := 0.03
 const FOOT := 4.0
 const FLOOR_Y := 2.98
 const EDGE := 14.0
+# Half the width of a narrow flight, wall to wall (the town's are 0.9 m and up).
+const HALF := 0.45
 
 var _fails: int = 0
 
@@ -42,13 +46,19 @@ func _box(x0: float, x1: float, base: float, top: float) -> PackedFloat32Array:
 		Vector2(x0, -3.0), Vector2(x1, -3.0), Vector2(x1, 3.0), Vector2(x0, 3.0)]))
 
 
-# A flight up to the east and the floor it reaches, which ends at EDGE.
-func _house() -> ZoneObstacles:
+# A flight up to the east and the floor it reaches, which ends at EDGE; between
+# two walls HALF from its middle line, if it is a narrow one.
+func _house(narrow := false) -> ZoneObstacles:
 	var floats := PackedFloat32Array()
 	for i in TREADS:
 		floats.append_array(_box(FOOT + i * GOING, FOOT + (i + 1) * GOING + LAP, -1.0, (i + 1) * RISE))
 	floats.append_array(_box(FOOT + TREADS * GOING, EDGE, FLOOR_Y - 0.22, FLOOR_Y))
-	return ZoneObstacles.from_bytes(ZoneObstacles.encode_file(TREADS + 1, floats))
+	if not narrow:
+		return ZoneObstacles.from_bytes(ZoneObstacles.encode_file(TREADS + 1, floats))
+	for z in [-HALF - 0.3, HALF]:
+		floats.append_array(ZoneObstacles.encode_prism(STAND, -1.0, FLOOR_Y + 3.0, 1.0, PackedVector2Array([
+			Vector2(-1.0, z), Vector2(EDGE, z), Vector2(EDGE, z + 0.3), Vector2(-1.0, z + 0.3)])))
+	return ZoneObstacles.from_bytes(ZoneObstacles.encode_file(TREADS + 3, floats))
 
 
 func _wait_physics(frames: int) -> void:
@@ -178,6 +188,42 @@ func _run() -> void:
 		lost._on_world_position(id, Vector3(10.0, FLOOR_Y + 0.9 + 0.1 * (i % 3), 0.0), Vector3.ZERO, 0.0, seq + 40 + i)
 		await _wait_physics(3)
 	_check(absf(lost.global_position.y - FLOOR_Y) < 0.01, "a height that is on its way up or down is left alone (y %.2f)" % lost.global_position.y)
+
+	lost.queue_free()
+	await _wait_physics(2)
+
+	# Jumps on a flight between two walls, eight ways from three treads. The
+	# treads beside a body are walls to it once its feet are more than a step
+	# under them; it must come down on one and never through a wall.
+	var narrow := _house(true)
+	var bad: Array[String] = []
+	var most := 0.0
+	for tread in [3, 8, 13]:
+		for way in 8:
+			var at := Vector3(FOOT + (tread + 0.5) * GOING, (tread + 1) * RISE, 0.0)
+			var jumper := _body_at(at, TAU * way / 8.0, narrow)
+			jumper._on_deck = true
+			await _wait_physics(3)
+			jumper._autorun = true
+			Input.action_press("jump")
+			await physics_frame
+			Input.action_release("jump")
+			var last := jumper.global_position
+			var landed := false
+			for i in 120:
+				await physics_frame
+				most = maxf(most, Vector2(jumper.global_position.x - last.x, jumper.global_position.z - last.z).length())
+				last = jumper.global_position
+				landed = i > 6 and (jumper._on_deck or jumper.is_on_floor())
+				if landed or absf(last.z) > HALF - ZoneObstacles.BODY_RADIUS + 0.01:
+					break
+			jumper._autorun = false
+			if not landed or absf(last.z) > HALF - ZoneObstacles.BODY_RADIUS + 0.01:
+				bad.append("tread %d way %d to %s" % [tread, way, last])
+			jumper.queue_free()
+			await _wait_physics(2)
+	_check(bad.is_empty(), "a jump on a flight between two walls comes down on it, eight ways from three treads (%s)" % ", ".join(bad))
+	_check(most < 0.3, "and no frame of it carries the body further than a run and a push (%.3f m)" % most)
 
 	print("%d failure(s)" % _fails)
 	quit(1 if _fails > 0 else 0)

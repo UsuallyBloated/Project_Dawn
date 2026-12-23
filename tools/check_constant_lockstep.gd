@@ -79,6 +79,8 @@ const PAIRS := [
 	["world/skills.rs",     "TROLL_SWIM_START",        "res://data/utility_skill_definitions.gd", "TROLL_SWIM_START", "eq"],
 	["world/tick/movement.rs", "SWIM_ENTER_SLACK",     "res://scripts/player.gd",          "SWIM_ENTER_SLACK",       "eq"],
 	["world/terrain.rs",    "SLOPE_LIMIT_DEG",         "res://scripts/player.gd",          "SWIM_BANK_LIMIT_DEG",    "eq"],
+	["world/terrain.rs",    "DECK_EPS",                "res://scripts/body_floor.gd",      "DECK_EPS",               "eq"],
+	["world/terrain.rs",    "PAST_A_TOP",              "res://scripts/body_floor.gd",      "PAST_A_TOP",             "eq"],
 	["world/mod.rs",        "DEFAULT_FLY_SPEED",       "res://scripts/player.gd",          "DEFAULT_FLY_SPEED",      "eq"],
 	["world/mod.rs",        "MIN_FLY_SPEED",           "res://scripts/player.gd",          "MIN_FLY_SPEED",          "eq"],
 	["world/mod.rs",        "MAX_FLY_SPEED",           "res://scripts/player.gd",          "MAX_FLY_SPEED",          "eq"],
@@ -106,6 +108,10 @@ const PAIRS := [
 	["world/obstacles.rs",  "ESCAPE_CELL",             "res://scripts/zone/zone_obstacles.gd", "ESCAPE_CELL",        "eq"],
 	["world/obstacles.rs",  "FREE_SLACK",              "res://scripts/zone/zone_obstacles.gd", "FREE_SLACK",         "eq"],
 	["world/obstacles.rs",  "DEFLECT_EPS",             "res://scripts/zone/zone_obstacles.gd", "DEFLECT_EPS",        "eq"],
+	["world/obstacles.rs",  "WEDGE_REACH",             "res://scripts/zone/zone_obstacles.gd", "WEDGE_REACH",        "eq"],
+	["world/obstacles.rs",  "WEDGE_RING_STEP",         "res://scripts/zone/zone_obstacles.gd", "WEDGE_RING_STEP",    "eq"],
+	["world/obstacles.rs",  "WEDGE_RING_GROWTH",       "res://scripts/zone/zone_obstacles.gd", "WEDGE_RING_GROWTH",  "eq"],
+	["world/obstacles.rs",  "OVER_SLACK",              "res://scripts/zone/zone_obstacles.gd", "OVER_SLACK",         "eq"],
 	["world/obstacles.rs",  "FLAG_DOOR",               "res://scripts/zone/zone_obstacles.gd", "FLAG_DOOR",          "eq"],
 	# How near a door is worked from: the client says "too far away" itself
 	# where the server would.

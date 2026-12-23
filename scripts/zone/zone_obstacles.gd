@@ -24,9 +24,10 @@ extends RefCounted
 #          open is the server's word, passed on by ZoneDoors (`set_open`).
 #
 # A body's span, for the walking rule, is a Vector2: its feet's height and how
-# far over them a floor may be and still be stepped onto (STEP_UP on foot,
-# nothing in the air). COLUMN (feet at minus infinity) is the old rule, every
-# solid a column: what a question with no body in it asks.
+# far over them a floor may be and still be stepped onto (STEP_UP on foot, what
+# is left of that over the floor below in the air: `over_floor`). COLUMN (feet at
+# minus infinity) is the old rule, every solid a column: what a question with no
+# body in it asks.
 #
 # The rule (`resolve`): a step is taken in short pieces; after each, a body
 # whose centre is inside a WALK outline grown by the body's radius is moved
@@ -79,6 +80,10 @@ const ESCAPE_NEED := 3.0
 const ESCAPE_CELL := 0.25
 const FREE_SLACK := 0.001
 const DEFLECT_EPS := 0.0001
+const WEDGE_REACH := 1.2
+const WEDGE_RING_STEP := 0.1
+const WEDGE_RING_GROWTH := 0.15
+const OVER_SLACK := 0.0005
 
 # Past this many grid cells under a sight line, every prism is tested instead.
 const SIGHT_CELL_LIMIT := 1024
@@ -395,6 +400,14 @@ func walk_near_span(p: Vector2, reach: float, span: Vector2) -> PackedInt32Array
 	return out
 
 
+# The span of a body in the air with its feet at `feet` over a floor at
+# `floor_y`: what it would step over standing there is no wall to it on its way
+# up from there or down to it (the server's `Span::over_floor`).
+static func over_floor(feet: float, floor_y: float) -> Vector2:
+	var up := floor_y + STEP_UP - feet
+	return Vector2(feet, up + OVER_SLACK if up > 0.0 else 0.0)
+
+
 # Whether prism i stands in the way of a body filling `span`: its underside
 # below the body's head, and then, for a standable prism, its top more than
 # the span's step over the feet; any other prism is a column from its
@@ -405,7 +418,7 @@ func meets(i: int, span: Vector2) -> bool:
 		return false
 	if not (is_finite(span.x) and is_finite(span.y)):
 		return true
-	if _base[i] >= span.x + BODY_HEIGHT:
+	if _base[i] >= span.x + BODY_HEIGHT - OVER_SLACK:
 		return false
 	return _flags[i] & FLAG_STAND == 0 or _top[i] > span.x + span.y
 
@@ -426,14 +439,14 @@ func stand_top(p: Vector2, max_y: float) -> float:
 
 
 # The lowest underside of a WALK prism over any part of a body of `radius` at
-# `p`, at or above `above`: the ceiling over the body. NAN where nothing hangs
-# over it.
+# `p`, at or above `above` (or the hair under it that `meets` allows): the
+# ceiling over the body. NAN where nothing hangs over it.
 func ceiling(p: Vector2, radius: float, above: float) -> float:
 	if not (is_finite(p.x) and is_finite(p.y) and is_finite(above) and is_finite(radius)):
 		return NAN
 	var best := NAN
 	for i in walk_near(p, radius):
-		if _base[i] < above or not _blocks(i, p, radius) or _is_open_leaf(i):
+		if _base[i] < above - OVER_SLACK or not _blocks(i, p, radius) or _is_open_leaf(i):
 			continue
 		if is_nan(best) or _base[i] < best:
 			best = _base[i]
@@ -599,14 +612,13 @@ func resolve_at(from: Vector2, to: Vector2, radius: float, span: Vector2) -> Vec
 		return to
 	if not is_free_at(from, radius, span):
 		# Overlapping something: the step is spent getting out. By a graze, the
-		# way it came in; buried (a scenery edit since the body was put here),
-		# to the nearest place a body can be put. (The flag is set after the
-		# search, which takes trial steps of its own.)
+		# way it came in; wedged, to the nearest room beside it. One with
+		# neither stays (the server lets one on foot out: `way_out`).
 		var out := _off_a_graze(from, radius, span)
 		if is_nan(out.x):
-			out = clear_of_at(from, radius, span)
+			out = _off_a_wedge(from, radius, span)
 		last_deflected = true
-		return out
+		return from if is_nan(out.x) else out
 	var whole := to - from
 	var length := whole.length()
 	if length == 0.0:
@@ -646,6 +658,59 @@ func _off_a_graze(p: Vector2, radius: float, span: Vector2) -> Vector2:
 	if q.distance_squared_to(p) <= radius * radius and is_free_at(q, radius, span):
 		return q
 	return Vector2(NAN, NAN)
+
+
+# The nearest place to `p` a body wedged between solids has room, within
+# WEDGE_REACH of it and a radius more: points on widening rings, each pushed clear
+# of what it grazes. The straight line there goes through nothing the body is
+# wedged against but a solid its middle is already in, and keeps the body's width
+# from everything else. NAN where there is none.
+func _off_a_wedge(p: Vector2, radius: float, span: Vector2) -> Vector2:
+	var against := PackedInt32Array()
+	var others := PackedInt32Array()
+	for i in walk_near_span(p, WEDGE_REACH + 2.0 * radius, span):
+		if not _blocks(i, p, radius - FREE_SLACK):
+			others.append(i)
+		elif not _holds(i, p):
+			against.append(i)
+	var r := 0.0
+	while r < WEDGE_REACH:
+		r += maxf(WEDGE_RING_STEP, r * WEDGE_RING_GROWTH)
+		for spoke in CLEAR_SPOKES:
+			var c := _settle(p + spoke * r, radius, PASSES, span)
+			if c.distance_to(p) <= WEDGE_REACH + radius and is_free_at(c, radius, span) \
+					and _goes_past(against, p, c) and _run_clears(others, p, c, radius - FREE_SLACK):
+				return c
+	return Vector2(NAN, NAN)
+
+
+# Whether the segment from `a` to `b` goes through none of `prisms`.
+func _goes_past(prisms: PackedInt32Array, a: Vector2, b: Vector2) -> bool:
+	for i in prisms:
+		if _segment_gap(i, a, b) <= 0.0:
+			return false
+	return true
+
+
+# Where a body at `p` filling `span` has room: there, or at the end of a push off
+# what it only grazes. NAN where it does not fit.
+func room_at(p: Vector2, radius: float, span: Vector2) -> Vector2:
+	return p if is_free_at(p, radius, span) else _off_a_graze(p, radius, span)
+
+
+# The tops under a body of `radius` at `p`, its rim counted, that a body can stand
+# on: those higher than `over` and no higher than `highest`, the highest first
+# (`BodyFloor.under` asks which of them holds it up).
+func rim_tops(p: Vector2, radius: float, over: float, highest: float) -> PackedFloat32Array:
+	var tops := PackedFloat32Array()
+	for i in walk_near(p, radius):
+		var top := _top[i]
+		if _flags[i] & FLAG_STAND != 0 and top > over and top <= highest and not tops.has(top) \
+				and not _is_open_leaf(i) and _blocks(i, p, radius - FREE_SLACK):
+			tops.append(top)
+	tops.sort()
+	tops.reverse()
+	return tops
 
 
 # Whether a body standing free at `p` can walk away from it: a walk of

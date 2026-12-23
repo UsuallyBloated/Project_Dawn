@@ -9,11 +9,12 @@ extends SceneTree
 # small scenery of its own, every other door in it open, and what the rule
 # answered for 600 steps, 150
 # placements and 400 sight lines over it; and, for standing on scenery, 400
-# steps of a body with its feet at a height, 150 floors under a point and 150
-# ceilings over a body; and whether a body put at each of 150 places could walk
-# away), and this check builds the same
-# scenery here, asks the GDScript rule the same questions, and fails on any
-# answer that differs.
+# steps of a body with its feet at a height, 150 more of one wedged between
+# blocks or on a stair, 150 floors under a point and 150 ceilings over a body;
+# whether a body put at each of 150 places could walk away; of 150 bodies in the
+# air each, where one has room and which tops are under its rim; and the floor of
+# 200 bodies, their width counted), and this check builds the same scenery here,
+# asks the GDScript rule the same questions, and fails on any answer that differs.
 #
 # Run from the client repo root:
 #   godot --headless --path . -s tools/check_obstacle_rule.gd
@@ -27,7 +28,7 @@ const DEFAULT_FIXTURES := "F:/Projects/server/crates/projectdawn-server/data/obs
 # only cases whose answer does not hang on that.
 const TOLERANCE := 0.0005
 # How many of each kind the file must hold, so an emptied file cannot pass.
-const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 300, "top": 100, "ceiling": 100, "leave": 100}
+const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 450, "top": 100, "ceiling": 100, "leave": 100, "room": 100, "rim": 100, "floor": 150}
 
 
 func _initialize() -> void:
@@ -72,7 +73,9 @@ func _initialize() -> void:
 	for t in doors:
 		obstacles.set_open(int(t[1]), t[2] == "1")
 		ways[t[2]] = int(ways.get(t[2], 0)) + 1
-	var counts := {"step": 0, "clear": 0, "sight": 0, "stepat": 0, "top": 0, "ceiling": 0, "leave": 0}
+	var counts := {}
+	for kind in MIN_CASES:
+		counts[kind] = 0
 	var wrong := 0
 	for t in cases:
 		var kind: String = t[0]
@@ -106,6 +109,23 @@ func _initialize() -> void:
 				var leaves := obstacles.can_leave_at(Vector2(float(t[1]), float(t[2])), float(t[3]), Vector2(float(t[4]), float(t[5])))
 				if leaves != (t[7] == "1"):
 					said = "leaves=%s" % leaves
+			"room":
+				var got := obstacles.room_at(Vector2(float(t[1]), float(t[2])), float(t[3]), Vector2(float(t[4]), float(t[5])))
+				if is_nan(got.x) != (t[7] == "none") or (not is_nan(got.x)
+						and got.distance_to(Vector2(float(t[7]), float(t[8]))) > TOLERANCE):
+					said = "has room at (%f, %f)" % [got.x, got.y]
+			"rim":
+				var got := obstacles.rim_tops(Vector2(float(t[1]), float(t[2])), float(t[3]), float(t[4]), float(t[5]))
+				var want := PackedFloat32Array()
+				for top in t.slice(7):
+					if top != "none":
+						want.append(float(top))
+				if got != want:
+					said = "tops %s" % got
+			"floor":
+				var got := BodyFloor.under(null, obstacles, Vector2(float(t[1]), float(t[2])), float(t[3]), float(t[4]))
+				if not _same_height(got, t[6]):
+					said = "its floor is %s" % got
 			"sight":
 				var blocked := obstacles.sight_blocked(Vector3(float(t[1]), float(t[2]), float(t[3])), Vector3(float(t[4]), float(t[5]), float(t[6])))
 				if blocked != (t[8] == "1"):
@@ -126,8 +146,8 @@ func _initialize() -> void:
 		if int(counts[kind]) < int(MIN_CASES[kind]):
 			print("FAIL  the fixtures hold %d %s cases (at least %d expected)" % [counts[kind], kind, MIN_CASES[kind]])
 			fails += 1
-	print("%d prisms, %d doors; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings, %d ways out replayed; %d differ" % [
-		prisms, doors.size(), counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], counts["leave"], wrong])
+	print("%d prisms, %d doors; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings, %d ways out, %d rooms, %d rims, %d bodies' floors replayed; %d differ" % [
+		prisms, doors.size(), counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], counts["leave"], counts["room"], counts["rim"], counts["floor"], wrong])
 	quit(1 if fails > 0 else 0)
 
 
