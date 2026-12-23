@@ -6765,11 +6765,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   by five readers and three sceptics (2026-12-23) found eleven things, nine mended here (the session
   note, section 3), two already mended on `feat/player-flight`. Frames, on this
   machine's integrated chip (`tools/bench_zone.gd`): the market 29 to 41 ms, the upper street 37 to 52, about
-  what the deep wood has always cost (50); not measured on a player's card.
+  what the deep wood has always cost (50); not measured on a player's card. Pictures:
+  `F:\Projects\terrain_sample_renders\interiors_2026_12_23`.
   **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
   fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
-  branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`;
-  `feat/public-hosting` places `UseDoor` in `intent_class` and goes above 0.11.0.
+  branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`
+  and numbers its rules A12 to A17, as this one does A12 to A14; `feat/public-hosting` places `UseDoor` in `intent_class` and goes above 0.11.0.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
