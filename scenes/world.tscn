@@ -118,14 +118,14 @@ script = ExtResource("6_levelup")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -844, 8, 734.6)
 npc_name = "Elara"
 npc_title = "General Merchant"
-vendor_name = "Elara â€” General Merchant"
+vendor_name = "Elara — General Merchant"
 vendor_type = "General Merchant"
 
 [node name="Provisioner" parent="." instance=ExtResource("13_dialog")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -836.41, 8.16, 717.35)
 npc_name = "Brom"
 npc_title = "Provisioner"
-vendor_name = "Brom â€” Provisioner"
+vendor_name = "Brom — Provisioner"
 vendor_type = "Provisioner"
 
 [node name="AldricTheGuard" parent="." instance=ExtResource("13_dialog")]
@@ -140,10 +140,10 @@ npc_title = "Soul Binder"
 
 [node name="ThaliaTheBanker" parent="." instance=ExtResource("14_banker")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -849, 2.66, 762.32)
-banker_name = "Thalia Mourne â€” Banker"
+banker_name = "Thalia Mourne — Banker"
 
 [node name="Blacksmith" parent="." instance=ExtResource("10_vendor")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -892.5, 2.6, 769.5)
-vendor_name = "Hadrik â€” Blacksmith"
+vendor_name = "Hadrik — Blacksmith"
 vendor_type = "Blacksmith"
 

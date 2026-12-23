@@ -570,10 +570,12 @@ class Drum:
             self.inside.put("sconce", at.x, at.y, z0 + z, deg - 90.0)
 
 
-def _merlons(b, ring, z0, z1, mat, wide=0.58):
-    """A merlon on the middle of every face of a round breastwork, each under
-    its own coping."""
+def _merlons(b, ring, z0, z1, mat, wide=0.58, but=()):
+    """A merlon on the middle of every face of a round breastwork `but` for
+    these, each under its own coping."""
     for i in ring.faces:
+        if i in but:
+            continue
         fm, w = ring.frame(i), ring.wide
         lo, hi = w * (0.5 - wide / 2), w * (0.5 + wide / 2)
         b.box(fm, lo, hi, -ring.deep, 0.0, z0, z1, mat)
@@ -879,7 +881,7 @@ def _gate_tower(b, inside, side, xa, kinds, upper, roof, mate, seed):
                 if i == 0:
                     continue
                 run = length - (0.0 if i == 3 else G_THICK)
-                k.wall(b, m @ fm, run, z0, z1, G_THICK, STONE, ops[i], "timber", None, "dressed")
+                k.wall(b, m @ fm, run, z0, z1, G_THICK, STONE, ops[i], "timber", None, "dressed", meets=(0.0, length - run))
                 if n == 0:
                     b.box(m @ fm, 0.0, run, -G_THICK, 0.0, -1.0, z0, STONE)
             for way in ((225.0, 315.0) if n != 1 else (255.0, 285.0)):
@@ -904,13 +906,13 @@ def _gate_tower(b, inside, side, xa, kinds, upper, roof, mate, seed):
 
     # Over the walk: plaster and timber, a steep hipped roof.
     z0, f, top = base[3], zs[3], G_EAVE - 0.3
-    wins = [Window(far, MIDDLE, G_WAY, 0.0, HEAD, "door", style="door_green", out=True), Window(near, MIDDLE, G_WAY, 0.0, HEAD, "door", style="door_green", out=mate == "open"),
+    wins = [Window(far, MIDDLE, G_WAY, 0.0, HEAD, "door", style="door_green", out=True), Window(near, MIDDLE, G_WAY, 0.0, HEAD, "door", style="door_green", out=mate == "open", inner=mate == "room"),
             Window("front", cx, 1.0, 0.0, HEAD, "door", style="door_plain", out=False), Window("back", cx, 0.8, 1.05, 2.2, shutters="paint_green"),
             Window(far, G_SHAFT, 0.8, 1.05, 2.2)]
     ops = openings(rect, wins)
     with b.flags(camera=True):
         for i, (fm, length) in enumerate(side_frames(*rect)):
-            k.wall(b, m @ fm, length - G_THICK, z0, G_EAVE, G_THICK, upper, ops[i], "timber")
+            k.wall(b, m @ fm, length - G_THICK, z0, G_EAVE, G_THICK, upper, ops[i], "timber", meets=(0.0, G_THICK))
             if mate == "open" or (i != 3 if side > 0 else i != 1):
                 k.half_timber(b, m @ fm, length - G_THICK, z0, G_EAVE, ops[i], "timber", studs=1.0)
         along = m @ frame((0, 0, 0), (0, 1, 0), (-1, 0, 0))
@@ -927,11 +929,13 @@ def _gate_tower(b, inside, side, xa, kinds, upper, roof, mate, seed):
     spiral_shaft(inside, cx, G_SHAFT, zs, top, -90.0, slits)
     room_kit.furnish(rooms)
 
-    # The round front's top: a half moon to look out over the field from.
-    crown = Ring(m, G_WIDE / 2 + 0.1, 0.42, 12, 195.0, range(6), (cx, G_FACE))
+    # The round front's top: a half moon to look out over the field from, a
+    # little wider than the tower but where a room lies beside it.
+    crown = Ring(m, G_WIDE / 2 + (0.0 if mate == "room" else 0.1), 0.42, 12, 195.0, range(6), (cx, G_FACE))
     with b.flags(opaque=True):
         crown.wall(b, base[3], WALK + BREAST_HIGH, STONE)
-    _merlons(b, crown, WALK + BREAST_HIGH, WALK + MERLON_HIGH, STONE, 0.62)
+    # (None beside a room over the arch, whose wall stands there.)
+    _merlons(b, crown, WALK + BREAST_HIGH, WALK + MERLON_HIGH, STONE, 0.62, () if mate != "room" else (0,) if side > 0 else (5,))
     crown.level(b, WALK, "flagstone", off=0.0)
     crown.slab(inside.b, WALK, 0.3, far=crown.r - 0.1)
     with b.deco():
@@ -1026,15 +1030,22 @@ def _winch_room(b, inside, half, front, back, upper, roof):
     """The Charter Gate's chamber over the arch: windows down the road and
     into the town, the windlass that lifts the portcullis, a long roof."""
     m = inside.m
-    z0, f, top, eave, thick, by = WALK - SINK, WALK + UP, 10.47, 11.5, 0.3, LINING + 0.03
+    # (Its ceiling just under the eaves of the towers' roofs.)
+    z0, f, top, eave, thick, by = WALK - SINK, WALK + UP, 10.44, 11.5, 0.3, LINING + 0.03
     rect = (-half, front, half, back + 0.03)
     wins = [Window("front", x * half, 0.8, 1.0, 2.15, shutters="paint_green") for x in (-0.55, 0.55)] + [Window("back", x * half, 0.8, 1.0, 2.15) for x in (-0.5, 0.5)]
     ops = openings(rect, wins)
     with b.flags(camera=True):
         for i, (fm, length) in enumerate(side_frames(*rect)):
             if i in (0, 2):
-                k.wall(b, m @ fm, length, z0, eave, thick, upper, ops[i], "timber")
+                k.wall(b, m @ fm, length, z0, eave, thick, upper, ops[i], "timber", meets=(thick, thick))
                 k.half_timber(b, m @ fm, length, z0, eave, ops[i], "timber", studs=1.0)
+        # Its sides where it stands out past the towers, whose own walls close
+        # the rest of them.
+        out = 0.14
+        for fm in (frame((half + out, front, 0), (0, 1, 0), (1, 0, 0)), frame((-half - out, G_FACE, 0), (0, -1, 0), (-1, 0, 0))):
+            k.wall(b, m @ fm, G_FACE - front, z0, eave, out, upper, (), "timber", meets=(0.0, 0.0))
+            k.half_timber(b, m @ fm, G_FACE - front, z0, eave, (), "timber", studs=1.0)
         ridge = k.gable_roof(b, m, *(rect[0], rect[2], rect[1], rect[3]), eave, 50, roof, "timber", overhang=0.4, gable_over=0.16)
         k.gable_end(b, m, rect[0] - 0.02, rect[2] + 0.02, rect[1], rect[3], eave, 50, upper, 0.3, overhang=0.4)
     r = Room(inside, "winch", -half + by, front + thick + LINING, half - by, back + 0.03 - thick - LINING, f, top)
@@ -1113,7 +1124,8 @@ def light_tower(part, m, name, door=180.0, field=(0.0, 90.0, 270.0), height=8.4,
             for i in range(8):
                 a, c = _on(TURN * (i + 0.5) / 8, 1.72, q), _on(TURN * (i + 1.5) / 8, 1.72, q)
                 b.beam(m, a, c, 0.04, 0.05, "iron")
-    _cone(b, m, 2.35, z + 2.95, 1.7, "iron", 8, 0.1, 1.2)
+    with b.deco():
+        _cone(b, m, 2.35, z + 2.95, 1.7, "iron", 8, 0.1, 1.2)
     h.fire(b, m, (0, 0, z + 0.6), 0.8, 1.7)
     h.light(m, (0, 0, z + 1.8), h.FIRE_COLOR, 6.0, 40.0, flicker=True, night=False)
     return t.inside
@@ -1180,25 +1192,29 @@ def keep(part, m, name, s=14.0, tall=19.95, ground=lambda x, y: 0.0, seed=0):
     ops = openings(cap, [Window("front", sx, G_WAY, 0.0, 2.3, "door", style="door_plain", out=True)])
     with b.flags(camera=True):
         for i, (fm, length) in enumerate(side_frames(*cap)):
-            k.wall(b, m @ fm, length - 0.3, tall - SINK, tall + 2.8, 0.3, "ashlar", ops[i], "timber", None, "dressed")
+            k.wall(b, m @ fm, length - 0.3, tall - SINK, tall + 2.8, 0.3, "ashlar", ops[i], "timber", None, "dressed", meets=(0.0, 0.3))
         k.gable_roof(b, m, cap[0], cap[2], cap[1], cap[3], tall + 2.8, 40, "slate", "timber", overhang=0.25, gable_over=0.25, hip=True)
     # The leads, open round the cap, and the breastwork.
     edge = half - 0.05
     for (xa, ya, xb, yb) in ((-edge, -edge, edge, cap[1] + 0.1), (-edge, cap[1] + 0.1, cap[0] + 0.1, edge)):
         with b.deco():
-            b.box(m, xa, xb, ya, yb, tall - 0.4, tall, _walked_stone, hide="x1 y1")
+            b.box(m, xa, xb, ya, yb, tall - 0.38, tall, _walked_stone, hide="x1 y1")
         with b.ghost(standable=True, camera=True, opaque=True):
             b.box(m, xa, xb, ya - 0.1, yb, tall - 0.4, tall, "deck")
-    with b.deco():
-        b.cbox(m, 0, 0, tall - 0.62, s + 0.3, s + 0.3, 0.45, "dressed")
+        b.shade([m @ Vector((x, y, z)) for x in (xa, xb) for y in (ya, yb) for z in (tall - 0.12, tall - 0.04)])
     for i, (fm, length) in enumerate(side_frames(*rect)):
+        # (A string course under the breastwork, its ends in the turrets.)
+        with b.deco():
+            b.box(m @ fm, 0.5, length - 0.5, -0.04, 0.15, tall - 0.62, tall - 0.17, "dressed")
         b.box(m @ fm, 0.0, length - 0.6, -0.6, 0.0, tall, tall + 0.9, STONE)
         for j in range(5):
             x = 2.6 + j * (length - 5.2) / 4
             b.box(m @ fm, x - 0.6, x + 0.6, -0.588, -0.012, tall + 0.9, tall + 1.9, STONE)
     for cx in (-half, half):
         for cy in (-half, half):
-            _turret(b, m @ Matrix.Translation((cx, cy, 0)), 2.0, tall + 2.6)
+            # (A little out from the corner, or their backs would stand in the
+            # corners of the rooms.)
+            _turret(b, m @ Matrix.Translation((cx * 1.03, cy * 1.03, 0)), 2.0, tall + 2.6)
     # Up to the door.
     head, going = -half - 1.35, 0.27
     low = min(ground(x, head) for x in (-1.5, 1.5))

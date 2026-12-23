@@ -485,6 +485,13 @@ def _arc(cx, cy, r, a):
     return Vector((cx + r * math.cos(a), cy + r * math.sin(a), 0.0))
 
 
+# A wound tread's solid, thinner than what is drawn: a body on its way down
+# has the turn above ahead of its head, which is judged from the tread it is
+# still on, so every centimetre here is one less over its head. (At 0.2 a
+# body coming down the gatehouses' stairs snagged on the landing above.)
+WOUND = 0.08
+
+
 def newel_spiral(b, m, course, look, radius=1.2, start=0.0, way=1, stone=False, base=0.0):
     """A stair winding round a post, free of the walls. `course` is what it
     does on its way up: ("up", metres) and ("rest", degrees), a landing at a
@@ -527,7 +534,7 @@ def newel_spiral(b, m, course, look, radius=1.2, start=0.0, way=1, stone=False, 
         with b.ghost(standable=True):
             on = a1 + LAP / walk * way
             lapped = edge + [_arc(0, 0, core * 0.5, on), _arc(0, 0, radius, on)]
-            b.hull([at(p, h) for p in lapped for h in (top - 0.2, top)], tread_mat)
+            b.hull([at(p, h) for p in lapped for h in (top - WOUND, top)], tread_mat)
         if solid_rail:
             with b.ghost():
                 pts = [_arc(0, 0, r, x) for r in (line - 0.03, line + 0.03) for x in (a0, a1)]
@@ -577,7 +584,7 @@ def newel_spiral(b, m, course, look, radius=1.2, start=0.0, way=1, stone=False, 
             b.cylinder(m, core, core, base, top, 10, "ashlar")
             b.cylinder(m, core + 0.05, core + 0.03, top, top + 0.09, 10, "dressed")
         with b.ghost():
-            b.cylinder(m, core, core, base, top, 6, "ashlar")
+            b.cylinder(m, core + 0.06, core + 0.06, base, top, 6, "ashlar")
     else:
         newel(b, m, 0.0, 0.0, base, top, look, core * 2)
     return out

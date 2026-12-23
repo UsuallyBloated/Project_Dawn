@@ -242,7 +242,7 @@ class Inside:
                 b.box(fm, a, c, -thick, 0.0, z - 0.02, z + 0.006, "oak", hide="z0 x0 x1")
             if hung[(a, c)]:
                 k.hang_door(b, fm, a + 0.03, c - 0.03, z + 0.006, z + head - 0.03, thick, hung[(a, c)], hand=-1 if self.rng.random() < 0.5 else 1,
-                            out=self.rng.random() < 0.5)
+                            out=self.rng.random() < 0.5, trim=wood)
         return [(a + lo, c + lo) for (a, c) in ways]
 
     def well(self, hole, z_low, z_high, open_sides=SIDES):
@@ -253,8 +253,9 @@ class Inside:
         for side, corners, inward in (("front", ((x0, y0), (x1, y0)), (0, 1, 0)), ("right", ((x1, y0), (x1, y1)), (-1, 0, 0)),
                                       ("back", ((x0, y1), (x1, y1)), (0, -1, 0)), ("left", ((x0, y0), (x0, y1)), (1, 0, 0))):
             (ax, ay), (cx, cy) = corners
-            off = Vector(inward) * (0.0 if side in open_sides else -LINING * 0.5)
-            b.face(self.m, [Vector((ax, ay, z_low)) + off, Vector((cx, cy, z_low)) + off, Vector((cx, cy, z_high)) + off, Vector((ax, ay, z_high)) + off],
+            # (Right at the hole's edge, against a wall too: the rooms' linings
+            # over and under it are in the same plane or a little behind.)
+            b.face(self.m, [Vector((ax, ay, z_low)), Vector((cx, cy, z_low)), Vector((cx, cy, z_high)), Vector((ax, ay, z_high))],
                    wood if side in open_sides else self.look["wall"], inward)
 
     def balustrade(self, pts, z, look=None, posts=(True, True)):

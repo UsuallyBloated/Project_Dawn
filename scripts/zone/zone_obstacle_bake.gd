@@ -77,13 +77,14 @@ static func bake(world: Node) -> Dictionary:
 			groups_of[kind] = flora_groups(ZoneFlora.kind_volumes(kind), ZoneFlora.bake_mode(kind))
 		var source := kind.get_slice("#", 0)
 		for group in groups_of[kind]:
-			_emit(floats, stats, source, transforms[i] * (group[0] as PackedVector3Array), group[1], terrain, floors)
+			_emit(floats, stats, source, transforms[i] * (group[0] as PackedVector3Array), group[1], terrain, floors, false, 0, group.size() > 2)
 	stats["bytes"] = ZoneObstacles.encode_file(stats["count"], floats)
 	return stats
 
 
 # One planted kind's solids as the prisms the bake makes of them, in the
-# kind's own space: a list of [corners, sight scale]. By `mode`:
+# kind's own space: a list of [corners, sight scale], a tree's crown with a
+# third entry: a body passes through it wherever it hangs. By `mode`:
 #   "merge"   a bush or a rock: its foot and its crown (see FLORA_SPLIT).
 #   "trunk"   a tree: every piece that starts under ZoneFlora.CROWN_FROM on
 #             its own (the trunk's lengths, so a bent trunk walls nothing
@@ -120,7 +121,10 @@ static func flora_groups(volumes: Array, mode: String = "merge") -> Array:
 	if not foot.is_empty():
 		out.append([_unique(foot), foot_scale])
 	if not crown.is_empty():
-		out.append([_unique(crown), crown_scale])
+		var made: Array = [_unique(crown), crown_scale]
+		if mode == "trunk":
+			made.append("crown")
+		out.append(made)
 	return out
 
 
@@ -143,10 +147,12 @@ static func _unique(pts: PackedVector3Array) -> PackedVector3Array:
 # barrel, a wall, a boulder, a roof, a trunk (the user's call, 2026-12-11:
 # the game is not after realism, and a body on a boulder stands level with
 # its top). What a body walks under (a tree's crown, a lintel, a lantern)
-# stands in nobody's way and is no floor. A door's shut leaf is all of it at
-# once, a wall, a floor (a body on a half-height one) and out of sight's way,
+# stands in nobody's way and is no floor; a tree's crown (`passed`) is that
+# whatever it hangs over, a roof or the walk on a wall as much as the ground
+# (the user: "that is something a player should pass through"). A door's shut
+# leaf is all of it at once, a wall, a floor (a body on a half-height one) and out of sight's way,
 # until it is opened: the two sides leave it out while it stands open.
-static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Floors, standable: bool = false, forced: int = 0) -> void:
+static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String, pts: PackedVector3Array, sight_scale: float, terrain: TerrainMesh, floors: Floors, standable: bool = false, forced: int = 0, passed: bool = false) -> void:
 	var base := INF
 	var top := -INF
 	var flat := PackedVector2Array()
@@ -164,7 +170,7 @@ static func _emit(floats: PackedFloat32Array, stats: Dictionary, source: String,
 		stats["doors"] += 1
 	elif standable:
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
-	elif is_wall(hull, base, top, grounds, floors):
+	elif not passed and is_wall(hull, base, top, grounds, floors):
 		flags |= ZoneObstacles.FLAG_WALK | ZoneObstacles.FLAG_STAND
 	if min_width(hull) >= SIGHT_MIN_WIDTH and top - maxf(base, lowest(grounds)) >= SIGHT_MIN_HEIGHT:
 		flags |= ZoneObstacles.FLAG_SIGHT

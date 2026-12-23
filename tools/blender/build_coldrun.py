@@ -50,6 +50,7 @@ import hall_kit  # noqa: E402
 import harbour_kit as h  # noqa: E402
 import house_kit  # noqa: E402
 import interior_kit as ik  # noqa: E402
+import poke_check  # noqa: E402
 import walk_check  # noqa: E402
 import wall_kit  # noqa: E402
 import zfight  # noqa: E402
@@ -393,7 +394,8 @@ def build_stilts():
     for i, (x, y, yaw) in enumerate(homes):
         bed = min(g(x, y), -0.5) - 0.5
         house_kit.fisher_cottage(b, at(x, y, 0.0, yaw), "cottage_%d" % i, 6.0 + (i % 2) * 0.6, 4.8, 2.4, 0.0, bed, seed=i + 3)
-    walk = [(-738.0, -810.5), (-744.0, -822.0), (-743.0, -834.0), (-746.0, -846.0), (-741.0, -857.0)]
+    # (Clear of the first one's store, whose eave is lower than a head.)
+    walk = [(-738.0, -810.5), (-742.2, -822.0), (-742.6, -834.0), (-746.0, -846.0), (-741.0, -857.0)]
     with b.flags(standable=True):
         for i, ((ax, ay), (cx, cy)) in enumerate(zip(walk, walk[1:])):
             # Each plank a hair higher than the last, so where they overlap at
@@ -404,9 +406,10 @@ def build_stilts():
             n = Vector((-d.y, d.x, 0)) * 0.75
             b.hull([a + n, a - n, c + n, c - n, a + n - Vector((0, 0, 0.12)), a - n - Vector((0, 0, 0.12)),
                     c + n - Vector((0, 0, 0.12)), c - n - Vector((0, 0, 0.12))], "deck")
-        # The planks across to the two cottages east of the walk, a hair
-        # higher than it (no two tops in one plane) and under the decks.
-        for (ax, ay), (cx, cy) in (((-743.0, -836.0), (-737.0, -836.5)), ((-741.5, -858.0), (-733.0, -859.0))):
+        # The planks across to the first cottage and to the two east of the
+        # walk, a hair higher than it (no two tops in one plane) and under the
+        # decks.
+        for (ax, ay), (cx, cy) in (((-742.2, -827.6), (-745.6, -827.2)), ((-743.0, -836.0), (-737.0, -836.5)), ((-741.6, -856.2), (-733.0, -858.6))):
             a, c = Vector((ax, ay, 2.34)), Vector((cx, cy, 2.34))
             d = (c - a).normalized()
             n = Vector((-d.y, d.x, 0)) * 0.6
@@ -423,7 +426,13 @@ def build_shipyard():
     b = part("shipyard")
     x, y = -952.0, -808.0
     z = g(x, y)
-    h.ship_on_stocks(b, at(x, y, max(z, 0.2), 200), 22.0, 6.0)
+    m = at(x, y, max(z, 0.2), 200)
+
+    def bed(u, v):
+        p = m @ Vector((u, v, 0))
+        return g(p.x, p.y) - p.z
+
+    h.ship_on_stocks(b, m, 22.0, 6.0, bed)
     # The slipway: timber ways down into the water.
     with b.deco():
         for sx in (-1.6, 1.6):
@@ -600,9 +609,9 @@ def export():
         print("part %-11s %6d triangles, rooms %6d, %5d solids" % (name, triangles, rooms, len(solids)))
     write_glb("indoors", list(ik.MODELS.values()))
     leaves = []
-    for name, (style, w, tall) in sorted(k.LEAVES.items()):
+    for name, (style, w, tall, pair) in sorted(k.LEAVES.items()):
         leaf = Builder(name, 1)
-        k.door_leaf(leaf, style, w, tall)
+        k.door_leaf(leaf, style, w, tall, pair)
         leaves.append(leaf)
     write_glb("doors", leaves)
     with open(os.path.join(OUT_DIR, "insides.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -647,17 +656,30 @@ def check_rooms(share):
         corners = [c for s in i.b.solids for c in s.corners]
         lo, hi = (Vector([f(c[a] for c in corners) for a in range(3)]) for f in (min, max))
         checker = zfight.Checker()
-        for faces, convex, maker, _ in b.pieces:
-            if all(max(c[a] for cs, _, _ in faces for c in cs) > lo[a] - 0.6 and min(c[a] for cs, _, _ in faces for c in cs) < hi[a] + 0.6 for a in range(3)):
-                checker.add("outside " + maker, faces, convex, None)
+        near = []       # what is drawn about it, but for what is its own inside
+
+        def by(faces):
+            return all(max(c[a] for cs, _, _ in faces for c in cs) > lo[a] - 0.6 and min(c[a] for cs, _, _ in faces for c in cs) < hi[a] + 0.6 for a in range(3))
+
+        for other in PARTS.values():
+            for n, (faces, convex, maker, _) in enumerate(other.pieces):
+                if by(faces):
+                    if n not in other.indoor:
+                        near.append((maker, faces))
+                    if other is b:
+                        checker.add("outside " + maker, faces, convex, None)
+            near += [("%s of %s" % (maker, o.name), faces) for o in other.insides if o is not i for faces, _, maker, _ in o.b.pieces if by(faces)]
         checker.add_inside(i, ik.MODELS)
         # (What is all outside is the whole town's check to find.)
         hits = [t for t in checker.run() if not (t[3].piece.part.startswith("outside") and t[4].piece.part.startswith("outside"))]
         missed = walked(i, lo, hi)
-        bad += len(hits) + len(missed)
-        print("%s rooms of %s: %d faces, %d flush, %d of %d spots walked to" % (
-            "FAIL" if hits or missed else "ok  ", i.name, len(checker.faces), len(hits), len(i.spots) - len(missed), len(i.spots)))
+        through = poke_check.pokes(i, near)
+        bad += len(hits) + len(missed) + len(through)
+        print("%s rooms of %s: %d faces, %d flush, %d of %d spots walked to, %d things through a wall" % (
+            "FAIL" if hits or missed or through else "ok  ", i.name, len(checker.faces), len(hits), len(i.spots) - len(missed), len(i.spots), len(through)))
         zfight.report(hits, 12, False)
+        for kind, what, at_, much in through[:12]:
+            print("  POKE %s comes %.0f cm2 into the %s at (%.2f, %.2f, %.2f)" % (what, much * 1e4, kind, at_.x, at_.y, at_.z))
         for what in missed:
             print("  nobody comes to " + what)
     return bad == 0

@@ -4,7 +4,7 @@
   {
    "name": "walls",
    "range": 2200.0,
-   "triangles": 55649,
+   "triangles": 58163,
    "solids": 4592
   },
   {
@@ -16,7 +16,7 @@
   {
    "name": "waterfront",
    "range": 1600.0,
-   "triangles": 46196,
+   "triangles": 46826,
    "solids": 3317
   },
   {
@@ -28,43 +28,43 @@
   {
    "name": "harbour",
    "range": 1600.0,
-   "triangles": 7608,
-   "solids": 260
+   "triangles": 7692,
+   "solids": 252
   },
   {
    "name": "market",
    "range": 1600.0,
-   "triangles": 60664,
+   "triangles": 61504,
    "solids": 4401
   },
   {
    "name": "upper",
    "range": 1600.0,
-   "triangles": 66438,
+   "triangles": 68240,
    "solids": 4454
   },
   {
    "name": "keep",
    "range": 2600.0,
-   "triangles": 6790,
+   "triangles": 6912,
    "solids": 605
   },
   {
    "name": "stilts",
    "range": 900.0,
-   "triangles": 4304,
-   "solids": 203
+   "triangles": 4484,
+   "solids": 204
   },
   {
    "name": "shipyard",
    "range": 900.0,
-   "triangles": 2506,
+   "triangles": 2548,
    "solids": 50
   },
   {
    "name": "sawmill",
    "range": 900.0,
-   "triangles": 1728,
+   "triangles": 1806,
    "solids": 62
   },
   {
@@ -455,7 +455,7 @@
   },
   {
    "pos": [
-    -846.25,
+    -846.19,
     17.4583,
     767.4
    ],
@@ -4149,7 +4149,7 @@
    ],
    "leaves": [
     {
-     "model": "door_compact_83_257",
+     "model": "door_compact_83_257_pair",
      "size": [
       0.832,
       2.572,
@@ -5532,7 +5532,7 @@
    ],
    "leaves": [
     {
-     "model": "door_green_83_247",
+     "model": "door_green_83_247_pair",
      "size": [
       0.832,
       2.472,
@@ -7179,7 +7179,7 @@
    ],
    "leaves": [
     {
-     "model": "door_compact_88_212",
+     "model": "door_compact_88_212_pair",
      "size": [
       0.882,
       2.122,
@@ -9090,7 +9090,7 @@
    ],
    "leaves": [
     {
-     "model": "door_green_93_232",
+     "model": "door_green_93_232_pair",
      "size": [
       0.932,
       2.322,
@@ -9321,7 +9321,7 @@
    ],
    "leaves": [
     {
-     "model": "door_plain_138_242",
+     "model": "door_plain_138_242_pair",
      "size": [
       1.382,
       2.422,
@@ -9360,7 +9360,7 @@
    ],
    "leaves": [
     {
-     "model": "door_plain_118_252",
+     "model": "door_plain_118_252_pair",
      "size": [
       1.182,
       2.522,

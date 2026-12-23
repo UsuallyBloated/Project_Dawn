@@ -269,8 +269,8 @@ def fisher_cottage(b, m, name, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5, se
         for i in (1, 3):
             k.gable_wall(b, m @ side_frames(*rect)[i][0], d, eave, pitch, "boards_tarred", thick, (), "timber")
     q, tan = thick + ik.LINING, math.tan(math.radians(pitch))
-    ridge = k.gable_roof(b, m, 0, w, 0, d, eave, pitch, "shingle", "timber", overhang=0.4, gable_over=0.3, over_room=q)
     inside = ik.Inside(b, m, name, "boards", seed)
+    ridge = k.gable_roof(b, m, 0, w, 0, d, eave, pitch, "shingle", "timber", overhang=0.4, gable_over=0.3, over_room=q)
     r = ik.Room(inside, "cottage", q, q, w - q, d - q, deck_z + k.SILL, eave)
     r.open_to_roof("x", eave - 0.08 + q * tan, tan)
     let_in([r], wins, deck_z, thick)
@@ -285,7 +285,8 @@ def fisher_cottage(b, m, name, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5, se
     b.hull([m @ Vector((w - 0.1, y, z)) for y in (0.3, d - 0.1) for z in (deck_z + 2.4, deck_z + 2.55)]
            + [m @ Vector((w + 2.1, y, z)) for y in (0.3, d - 0.1) for z in (deck_z + 1.75, deck_z + 1.9)], "timber", roof="shingle")
     with b.deco():
-        b.cylinder(m @ Matrix.Translation((sx, sy + 0.1, 0)), 0.09, 0.09, deck_z + k.SILL + 2.55, ridge + 0.5, 6, "iron")
+        with b.indoors():
+            b.cylinder(m @ Matrix.Translation((sx, sy + 0.1, 0)), 0.09, 0.09, deck_z + k.SILL + 2.55, ridge + 0.5, 6, "iron")
         b.cylinder(m @ Matrix.Translation((sx, sy + 0.1, 0)), 0.17, 0.05, ridge + 0.5, ridge + 0.68, 6, "iron")
         # A net drying on two poles.
         for x in (-1.2, 1.4):

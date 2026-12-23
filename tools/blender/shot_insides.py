@@ -321,10 +321,10 @@ def whole(b):
                 add(box)
     for d in b.doors + [d for i in b.insides for d in i.b.doors]:
         for leaf in d["leaves"]:
-            style, w, h = k.LEAVES[leaf["model"]]
+            style, w, h, pair = k.LEAVES[leaf["model"]]
             if leaf["model"] not in doors:
                 doors[leaf["model"]] = k.Builder(leaf["model"], 1)
-                k.door_leaf(doors[leaf["model"]], style, w, h)
+                k.door_leaf(doors[leaf["model"]], style, w, h, pair)
             add(doors[leaf["model"]], Matrix.Translation(leaf["hinge"]) @ Matrix.Rotation(leaf["yaw"] + leaf["turn"], 4, "Z"))
     return all_
 

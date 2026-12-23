@@ -127,7 +127,10 @@ class Solids:
                 if z < feet - drop:
                     continue
                 key = (a, c, round(z * 100))
-                if key in seen or not self.free(x, y, z):
+                # A step is judged from the floor it leaves, as the movement
+                # step judges it (on the way down a stair the head is still
+                # up), and the body stands clear where it ends.
+                if key in seen or not self.free(x, y, feet) or (z != feet and not self.free(x, y, z)):
                     continue
                 seen.add(key)
                 stack.append((a, c, z))

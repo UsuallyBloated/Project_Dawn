@@ -310,14 +310,16 @@ def gravestone(b, m, s=1.0):
                + [m @ Vector((0, y, 1.1 * s)) for y in (-0.08, 0.08)], "ashlar_old", jitter=0.03)
 
 
-def ship_on_stocks(b, m, length=22.0, beam=6.0):
+def ship_on_stocks(b, m, length=22.0, beam=6.0, bed=lambda x, y: 0.0):
     """A hull on the stocks: its keel on blocks, its ribs standing open to
     the sky, the lower strakes planked, props under its sides, a staging
-    of planks along it. Its bow points along +y."""
+    of planks along it. Its bow points along +y. `bed` is how high the ground
+    is at a point of its frame: the blocks and the props go down to it."""
     with b.flags(solid=True):
         for i in range(6):
             y = -length / 2 + 1.5 + i * (length - 3) / 5
-            b.cbox(m, 0, y, 0.0, 1.4, 0.9, 1.0, "timber_new")
+            foot = min(0.0, bed(0.0, y) - 0.15)
+            b.cbox(m, 0, y, foot, 1.4, 0.9, 1.0 - foot, "timber_new")
     with b.deco():
         b.box(m, -0.25, 0.25, -length / 2, length / 2, 1.0, 1.5, "timber")
         b.beam(m, (0, length / 2 - 0.4, 1.3), (0, length / 2 + 2.2, 6.0), 0.4, 0.4)
@@ -349,6 +351,8 @@ def ship_on_stocks(b, m, length=22.0, beam=6.0):
                        (sx * beam / 2 * (0.6 + 0.4 * f), length / 2 - 2.5, z), 0.06, 0.5, "boards_grey")
             for i in range(4):
                 y = -length / 2 + 3 + i * (length - 6) / 3
-                b.beam(m, (sx * (beam / 2 + 2.4), y, 0.0), (sx * beam / 2 * 0.8, y, 3.4), 0.2, 0.2)
+                out, lean = beam / 2 + 2.4, (2.4 + beam * 0.1) / 3.4
+                foot = min(0.0, bed(sx * out, y) - 0.15)
+                b.beam(m, (sx * (out - foot * lean), y, foot), (sx * beam / 2 * 0.8, y, 3.4), 0.2, 0.2)
         b.box(m, -beam / 2 - 2.4, -beam / 2 - 1.6, -length / 2, length / 2, 2.6, 2.75, "deck")
 

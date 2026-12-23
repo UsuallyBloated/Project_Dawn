@@ -27,7 +27,7 @@ DOOR = 1.14
 def _walls(b, m, rect, z0, z1, thick, mats, ops, trim="timber", frame_mat=None, plinth=None):
     """k.storey with a material a side ("front, right, back, left")."""
     for i, (fm, length) in enumerate(side_frames(*rect)):
-        k.wall(b, m @ fm, length - thick, z0, z1, thick, mats[i], ops[i], trim, plinth, frame_mat)
+        k.wall(b, m @ fm, length - thick, z0, z1, thick, mats[i], ops[i], trim, plinth, frame_mat, meets=(0.0, thick))
 
 
 def _timbered(b, m, rect, z0, z1, thick, ops, sides=(0, 1, 2, 3), studs=1.15):
@@ -158,8 +158,10 @@ def counting_house(b, m, name, w=18.0, d=10.0, seed=0):
             k.crow_steps(b, side, d + 0.6, eave, pitch, "ashlar", over)
     with b.deco():
         _crown(b, m, m @ Matrix.Translation((w / 2, (d - 0.6) / 2, 0)), w, z0, ridge, tan)
-    for (x, y, low) in ((11.75, 3.2, 3.0), (17.30, 7.75, 1.7)):
-        k.chimney(b, m, x, y, eave + low, ridge + 1.0)
+    # (Each inside its breast in the loft, the first with its back in the
+    # partition.)
+    for (x, y, low) in ((11.81, 3.2, 3.0), (17.30, 7.75, 1.7)):
+        k.chimney(b, m, x, y, eave + low, ridge + 1.0, 0.84)
         h.smoke(m, (x, y, ridge + 1.7), 1.0)
     room_kit.furnish(ground + upper + lofts)
     for r in lofts:
@@ -201,7 +203,7 @@ def smithy(b, m, name, w=16.0, d=11.0, seed=0):
     inside = ik.Inside(b, m, name, "oak", seed)
     thick, over, floor, up, z1 = 0.55, 0.35, 0.1, 4.27, 7.0
     rect = (0.0, 0.0, w, d)
-    shop_door = Window("right", 3.4, DOOR, 0.0, 2.5, "door", style="door_plain")
+    shop_door = Window("right", 3.4, DOOR, 0.0, 2.5, "door", style="door_plain", inner=True)
     wins = [Window("front", 14.35, DOOR, 0.0, 2.5, "door", style="door_red", hand=1), Window("left", 4.2, 0.9, 1.3, 2.6), shop_door]
     arches = [(4.0, 4.4), (9.6, 4.4)]
     ops = openings(rect, wins)
@@ -220,22 +222,24 @@ def smithy(b, m, name, w=16.0, d=11.0, seed=0):
     let_in([forge, stairs], wins, 0.0, thick)
     inside.slab(0.3, 0.02, w - 0.3, d - 0.3, floor, thick=0.4)
     stairs.stair_up(flight)
-    # The hearth and its hood, the anvil on its stump, the trough, the bench.
+    # The hearth and its hood, the anvil on its stump, the trough: seen from
+    # the quay, so the building's own code draws them.
     hx, hy = 4.1, d - thick - 1.3
-    b.cbox(m, hx, hy, 0.0, 2.6, 2.4, 0.9, "ashlar")
-    with b.deco():
-        b.hull([m @ Vector(p) for p in ((hx - 1.4, hy - 1.3, 2.2), (hx + 1.4, hy - 1.3, 2.2), (hx - 1.4, hy + 1.24, 2.2), (hx + 1.4, hy + 1.24, 2.2),
-                                        (hx - 0.6, hy + 0.6, top), (hx + 0.6, hy + 0.6, top), (hx - 0.6, hy + 1.24, top), (hx + 0.6, hy + 1.24, top))], "ashlar_old")
-        b.cbox(m, 7.0, d * 0.5, 0.6 + floor, 0.85, 0.3, 0.28, "iron")
-        b.cbox(m, 7.55, d * 0.5, 0.68 + floor, 0.3, 0.16, 0.14, "iron")
-    h.fire(b, m, (hx, hy - 0.2, 0.9), 0.55, 0.7)
+    with b.indoors():
+        b.cbox(m, hx, hy, 0.0, 2.6, 2.4, 0.9, "ashlar")
+        with b.deco():
+            b.hull([m @ Vector(p) for p in ((hx - 1.4, hy - 1.3, 2.2), (hx + 1.4, hy - 1.3, 2.2), (hx - 1.4, hy + 1.24, 2.2), (hx + 1.4, hy + 1.24, 2.2),
+                                            (hx - 0.6, hy + 0.6, top), (hx + 0.6, hy + 0.6, top), (hx - 0.6, hy + 1.24, top), (hx + 0.6, hy + 1.24, top))], "ashlar_old")
+            b.cbox(m, 7.0, d * 0.5, 0.6 + floor, 0.85, 0.3, 0.28, "iron")
+            b.cbox(m, 7.55, d * 0.5, 0.68 + floor, 0.3, 0.16, 0.14, "iron")
+        h.fire(b, m, (hx, hy - 0.2, 0.9), 0.55, 0.7)
+        b.cylinder(m @ Matrix.Translation((7.0, d * 0.5, 0)), 0.36, 0.34, 0.0, 0.6 + floor, 7, "timber")
+        b.box(m, 5.75, 7.0, hy - 0.3, hy + 0.4, 0.0, 0.7, "timber")
+        with b.deco():
+            b.box(m, 5.83, 6.92, hy - 0.22, hy + 0.32, 0.62, 0.712, "iron")
     # Two lights in one: the forge's own, and what of it falls out on the quay.
     inside.lamp("forge", hx, hy - 0.6, 1.6)
     h.light(m, (hx, hy - 0.6, 1.6), h.FIRE_COLOR, 1.6, 12.0, flicker=True, night=False)
-    b.cylinder(m @ Matrix.Translation((7.0, d * 0.5, 0)), 0.36, 0.34, 0.0, 0.6 + floor, 7, "timber")
-    b.box(m, 5.75, 7.0, hy - 0.3, hy + 0.4, 0.0, 0.7, "timber")
-    with b.deco():
-        b.box(m, 5.83, 6.92, hy - 0.22, hy + 0.32, 0.62, 0.712, "iron")
     forge.stood += [ik.Stood("forge", 0, 0, 0, None, (hx - 1.4, hy - 1.4, 7.05, y1), 3.0), ik.Stood("anvil", 0, 0, 0, None, (6.5, d * 0.5 - 0.5, 7.8, d * 0.5 + 0.5), 1.0)]
     forge.keep.append((7.4, 1.6, 8.7, 3.0))         # where Hadrik stands
     # The rooms over it.
@@ -303,7 +307,8 @@ def _chandlery(inside, b, m, w, d, shop_door):
         for i, (fm, length) in enumerate(side_frames(*rect)):
             if i < 3:
                 # (The two that meet the smithy's wall stop at it.)
-                k.wall(b, m @ fm, length - (thick if i < 2 else 0.0), 0.0, wall_top if i != 1 else 2.6, thick, "boards_tarred", ops[i], "timber")
+                k.wall(b, m @ fm, length - (thick if i < 2 else 0.0), 0.0, wall_top if i != 1 else 2.6, thick, "boards_tarred", ops[i], "timber",
+                       meets=(0.3 if i == 0 else 0.0, thick if i < 2 else 0.3))
         for y0, y1 in ((1.0, 1.0 + thick), (d - 0.5 - thick, d - 0.5)):
             b.prism(m @ frame((0, 0, 0), (1, 0, 0), (0, -1, 0)), [(w, wall_top), (w + 4.0, wall_top), (w, 3.96)], -y1, -y0, "boards_tarred")
     with b.deco():
@@ -623,8 +628,8 @@ def sawmill(b, m, name, w=12.0, d=8.0, wheel_r=3.2, seed=0):
     inside, r, ridge = _barn(b, m, name, "mill", (0.0, 0.0, w, d), 1.2, 4.6, 40, "boards_grey", "shingle", 0.2, wins, seed)
     # Steps up to its doors, as wide as they are.
     st.stone_flight(b, m @ frame((w + 0.33, 0, 0), (0, 1, 0), (-1, 0, 0)) @ Matrix.Translation((3.0, -7 * 0.26, -0.1)), 1.3, 2.8, 0.26, mat="ashlar", floor=-1.2)
-    # The wheel, on its axle out from the south wall, and its pit wheel inside.
-    wm = m @ Matrix.Translation((w * 0.45, -1.6, 1.6)) @ Matrix.Rotation(math.radians(90), 4, "Y")
+    # The wheel, on its axle out from the south wall, turning along it.
+    wm = m @ Matrix.Translation((w * 0.45, -1.35, 1.6)) @ Matrix.Rotation(math.radians(-90), 4, "X")
     with b.deco():
         seg = 16
         for side in (-0.7, 0.7):
@@ -639,7 +644,11 @@ def sawmill(b, m, name, w=12.0, d=8.0, wheel_r=3.2, seed=0):
             p = (math.cos(a) * (wheel_r - 0.2), math.sin(a) * (wheel_r - 0.2))
             b.hull([wm @ Vector((p[0] + math.cos(a) * dr, p[1] + math.sin(a) * dr, z)) for dr in (-0.4, 0.4) for z in (-0.72, 0.72)]
                    + [wm @ Vector((p[0] + math.cos(a) * dr - math.sin(a) * 0.06, p[1] + math.sin(a) * dr + math.cos(a) * 0.06, z)) for dr in (-0.4, 0.4) for z in (-0.72, 0.72)], "timber")
-        b.cylinder(wm, 0.25, 0.25, -1.0, 1.6, 8, "iron")
+        b.cylinder(wm, 0.2, 0.2, -1.25, 1.4, 8, "iron")
+        # What its far end lies on.
+        for s in (-1, 1):
+            b.beam(m, (w * 0.45 + s * 0.75, -2.42, -0.4), (w * 0.45 + s * 0.12, -2.42, 1.3), 0.17, 0.15)
+        b.box(m, w * 0.45 - 0.34, w * 0.45 + 0.34, -2.53, -2.31, 1.24, 1.42, "timber")
     # Logs and boards.
     for i in range(7):
         y, z = d + 2.0 + (i % 3) * 0.7, (i // 3) * 0.6

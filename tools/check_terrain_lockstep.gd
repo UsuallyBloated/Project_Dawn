@@ -23,7 +23,9 @@ extends SceneTree
 #   NPC       an NPC in the server's npcs.toml has no node in the scene, stands
 #             somewhere else in XZ, or does not stand on its floor (5 cm): the
 #             ground, or a building's floor no more than a step over it, as the
-#             server reads its height (world/npcs.rs).
+#             server reads its height (world/npcs.rs); or its name, less the
+#             trade after the dash, is not the server's: /con sends that name
+#             and its model is found by it.
 #
 # Exit code 1 on any problem, 2 when a file cannot be read, 0 otherwise.
 # Read-only. The scene reader, the hash and the ground sampler are the
@@ -217,6 +219,8 @@ func _check_npcs(scene: Dictionary, toml: Dictionary, npcs: Array, problems: Arr
 		if node.is_empty():
 			problems.append("NPC %s is in npcs.toml at %s but has no node in world.tscn" % [name, pos])
 			continue
+		if String(node["name"]).get_slice(" — ", 0) != name:
+			problems.append("NPC %s is called \"%s\" in the scene" % [name, node["name"]])
 		var at: Vector3 = node["pos"]
 		if absf(at.x - pos.x) > NPC_TOLERANCE or absf(at.z - pos.z) > NPC_TOLERANCE:
 			problems.append("NPC %s stands at x=%s z=%s in the scene, x=%s z=%s on the server" % [name, str(at.x), str(at.z), str(pos.x), str(pos.z)])
