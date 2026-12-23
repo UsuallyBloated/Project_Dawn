@@ -65,8 +65,16 @@ Every sign's text fits its window. Not measured: a weaker graphics card.
 
 ## 7. Open
 
-- The portal: idea 1 is built; idea 2, or something else, is the user's to say.
+- The portal: idea 1 is built; the user chose idea 2 the same evening ("I like it tucked away like
+  this"). Not built.
 - The weather (call 8 of the zone questions) had no answer.
 - The Bandit Scout is a capsule until there is a Human.
 - The closed roads wait. The bridge builder has an empty list.
 - Seen on the map and never from inside: long straight creases in the mountains to the north-east.
+
+## 8. Deployed
+
+The user redeployed the R720 on 2026-12-23 at 00:44 UTC (the evening of the 22nd): `build="b4c4df5"
+min_client=0.10.0 dev_cmds=false`, terrain `a45ef5341205`, obstacles `c3b0578b0361`, five tarns, the
+Coldrun and the bay, 113 animals, four corpses, nobody online at the stop, `ledger check mismatches=0`:
+the rehearsed boot line to the letter. The process it stopped had been up since 12-17, build `9a5023a`.

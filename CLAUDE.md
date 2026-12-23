@@ -6798,6 +6798,66 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   redeploy and the zip to every tester in the same hour (0.9.3 and older are refused at login from
   then). **Open:** portal idea 2 or another (idea 1 is built); the weather, unanswered; the closed
   roads, later.
+  **DEPLOYED 2026-12-23 00:44 UTC** (R720 boot line `build="b4c4df5" min_client=0.10.0
+  dev_cmds=false roamers=on`, the terrain and obstacle hashes as above, `wandering wildlife slots=89
+  animals=113`, four corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
+  mismatches=0`). The host had run `9a5023a` since 12-17, so this one redeploy carries every server
+  change merged between. The zip to send is `cfb46e4`; `valley_checklist.md` is runnable.
+  **The portal: idea 2 CHOSEN 2026-12-22 (user: "looks pretty sick, and pulls the portal out of direct
+  view on top of the hill. I like it tucked away like this."), not built**: a round pit in the hill, the
+  gate on an island in a pool at the bottom, broken terraces and stairs down to it, a cracked bell on
+  the rim (`Project_Dawn_Source/astra/valley/painted/portal_2.png`). It replaces the House of Names'
+  courts and rides the next zip and redeploy together.
+  **Design started the same evening (user: "Go ahead, start Astra on the pit design")**, in
+  `Project_Dawn_Source/astra/portal_pit`; the models wait for Astra's week to reset (Sat 12-26).
+  **Found in play the same evening (user, with a screenshot): Coldrun's keep floats** about 20 m over
+  the ground at map (-830, -520). It was built for the Anvil, the 25 m hill behind the town, which the
+  valley's ground does not have; the town's other 5,011 solids stand on something. No check asks
+  whether a built piece is held up (`scan_floating_solids.gd` lists head-height gaps only), so the fix
+  comes with one. The same picture shows the Gnome flat white: its model has never had a material (art
+  list item 31).
+  **The pit's third sketch APPROVED 2026-12-22 (user: "Pit 3 is looking good.")**, not built
+  (`astra/portal_pit`: `layout_v3.json`, `renders/rim_v3.png`, `shore_v3.png`, `plan_v3.png`): one
+  spiral floor sinking 68 m to the pool, a second steep old stair, the bell at the arrival, the rim open
+  east and south-west. To fix while the stone is made: collapsed walls back in, the rim's slate as a few
+  great slabs, falls that drop straight into basins, larger ruins, and the gate's hiding measured again
+  with the pieces standing.
+- [ ] **The keep's mountain, the keep and the town, redesigned as one by Astra** *(user, 2026-12-22, on
+  the floating keep: "it is supposed to be on a mountain. We will get the mountain back in there, so dont
+  worry about the hill. we will also redesign that keep to look more interesting like the image at the
+  login screen. The mountain it sits on should be daunting aswell. We will also have Astra redesign the
+  town, and that might be best to do at the same time. It should flow together in some capacity, like the
+  houses are built against he mountain the keep sits on.")*. The picture meant is
+  `assets/ui/login/backdrop.png`: a sheer flat-topped rock over the roofs, the keep on its lip with a
+  teal beacon, houses climbing its foot. Not designed. The old hill is NOT put back. To carry into the
+  design: the ship, the harbour's approved pieces and the six townsfolk's jobs; a new character's arrival
+  point and the server's safe area, NPC table and gates (`check_town_lockstep.gd`); Penny Graves, the
+  level 1 skeletons at (-805, -357), and the Charter Road stand where a larger mountain would spread. New
+  ground and solids, so a zip, a redeploy and a raised minimum client together.
+  **Sketched 2026-12-23 (user: "Ready to proceed. Go ahead with astra.", then "Let's follow your rec.
+  go ahead."), three rounds, the third waiting on the user's eye**
+  (`Project_Dawn_Source/astra/coldrun_rock`: `layout_v3.json`, `check_v3.txt`, `renders/*_v3.png`;
+  thread `01a2a33f-f839-7b50-a004-273e2d17577c`). A rock with its top at 120 to 142 m and one sheer sea
+  face, a fortress along its lip, a town of bent streets and gabled houses, houses climbing its shoulder
+  to about 54 m, a stair of 474 m (95 s) cut into the cliff and over a bridge to the keep, a curved mole.
+  Read against the valley: the ground's edge meets it, every tower stands on ground or rock. Astra's own
+  check: no reachable ground between 45 and 60 degrees, all six townsfolk within 120 m, about 254,000
+  triangles. For the real models: four thin slabs at the back (map (-975, -587), (-982, -541),
+  (-907, -514), (-747, -572)) hang out over nothing; the cliff wants deep cracks and scree; the lower
+  town still has bare ground.
+  **Sketch 3 APPROVED 2026-12-23 (user: "This is looking good."), as the design to build after the pit.**
+  Astra makes everything seen (the stone, the keep, a house-making tool and the houses, the harbour);
+  Claude places it, makes it solid, moves the townsfolk and the arrival, tests and ships.
+  **The floating keep taken out, BUILT 2026-12-23 on `feat/portal-pit` in both repos** (user: "Please
+  proceed"; client `e565b81` in `F:\Projects\Project_Dawn-pit`, server `126ccbe` in
+  `F:\Projects\server-pit`; local, not pushed, merged or exported: it ships with the pit; session note
+  `session_2026_12_23_pit_update.md`). With it: `tools/check_held_up.gd` (nothing built or planted hangs in
+  the air; in `check_all.ps1`), which also found and closed the ship on the stocks standing in the bay, the
+  fish hall's roof over its posts and four hovering stones; the town built again on the valley's ground
+  (the sawmill had stood 1.3 m in it); the Gnome in one plain skin colour. Obstacles 44,426 prisms, hash
+  `987f7b59ac8f`; minimum client **0.10.1** on both sides. 30 client checks, the whole server suite, 59 of
+  60 probes: `probe_window_geometry.gd` fails the same on the deploy branch (it reads the chat window's
+  place saved on this machine; the fixture was recorded with another).
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
