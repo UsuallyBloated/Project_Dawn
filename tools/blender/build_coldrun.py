@@ -479,8 +479,12 @@ def export():
     os.makedirs(OUT_DIR, exist_ok=True)
     parts = []
     for name, b in PARTS.items():
-        solids = [{"corners": [world_point(c) for c in corners], "standable": standable, "camera": camera}
-                  for (corners, standable, camera) in b.solids]
+        solids = []
+        for (corners, standable, camera, door) in b.solids:
+            solid = {"corners": [world_point(c) for c in corners], "standable": standable, "camera": camera}
+            if door:
+                solid["door"] = True
+            solids.append(solid)
         triangles = b.triangles
         # A part all of whose pieces have models of their own (drawn_as) is
         # solids alone: no mesh to write.

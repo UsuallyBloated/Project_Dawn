@@ -26,6 +26,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paint_interior_textures import PRINTS, SWATCHES  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEXTURES = os.path.join(REPO, "assets", "textures", "town")
 
@@ -40,9 +43,17 @@ TILE = {
     "slate": 2.2, "slate_green": 2.2, "shingle": 1.9, "tile_red": 2.4,
     "glass": 0.7, "iron": 1.0, "paint_compact": 1.4, "paint_red": 1.4, "paint_green": 1.4, "door": 1.0,
     "dressed": 1.8,
+    # Indoors (paint_interior_textures.py).
+    "floor_oak": 1.7, "oak": 1.5, "limewash": 3.0, "flagstone": 2.4, "firebrick": 1.1, "linen": 1.2, "straw": 1.1,
+    "wool_red": 1.0, "wool_blue": 1.0, "wool_ochre": 1.0, "rug": 1.0, "books": 1.2,
 }
 # Wood and metal look the same from any side: their grain follows the piece.
-GRAINED = {"timber", "timber_new", "iron"}
+GRAINED = {"timber", "timber_new", "iron", "oak"}
+# The two sheets small things are cut from. A material written "swatch:clay"
+# or "prints:chart" is that square of the sheet: the picture's own name before
+# the colon, and only that square's part of it on the face.
+SHEETS = {"swatch": [n for n, _ in SWATCHES], "prints": PRINTS}
+SHEET_SIDE = {"swatch": 8, "prints": 4}
 
 _materials = {}
 
@@ -169,6 +180,14 @@ class Builder:
         # Off inside `drawn_as`; and what is drawn instead: [piece, placement].
         self.drawn = True
         self.models = []
+        # Off inside `ghost`: the flush-face check leaves those pieces out.
+        self.checked = True
+        # The door whose shut leaf the solids being built are, or None.
+        self.door_leaf = False
+        # The doors hung so far (interior_kit.py `hang_door`) and the insides
+        # built (interior_kit.py `Inside`), for the export.
+        self.doors = []
+        self.insides = []
 
     @contextlib.contextmanager
     def flags(self, solid=None, standable=None, camera=None):
@@ -213,7 +232,22 @@ class Builder:
         """Pieces that stop nothing: `with b.deco(): ...`."""
         return self.flags(solid=False)
 
+    @contextlib.contextmanager
+    def ghost(self, standable=False, camera=False, door=False):
+        """Solids alone: the pieces inside the `with` stop a body and are
+        neither drawn nor checked for flush faces. For what is drawn in more
+        detail than a body needs to be stopped by (a stair's treads, a chair),
+        and for a door's shut leaf, which the game draws (`door`)."""
+        old = (self.solid, self.standable, self.camera, self.drawn, self.checked, self.door_leaf)
+        self.solid, self.standable, self.camera = True, standable, camera
+        self.drawn, self.checked, self.door_leaf = False, False, door
+        try:
+            yield self
+        finally:
+            (self.solid, self.standable, self.camera, self.drawn, self.checked, self.door_leaf) = old
+
     def _mat_index(self, name):
+        name = name.split(":")[0]
         if name not in self.mats:
             self.mats.append(name)
         return self.mats.index(name)
@@ -238,7 +272,7 @@ class Builder:
         bmesh.ops.dissolve_limit(tmp, angle_limit=math.radians(0.5), verts=tmp.verts[:], edges=tmp.edges[:])
         tmp.normal_update()
         if self.solid and tmp.verts:
-            self.solids.append(([v.co.copy() for v in tmp.verts], self.standable, self.camera))
+            self.solids.append(([v.co.copy() for v in tmp.verts], self.standable, self.camera, self.door_leaf))
         center = sum((v.co for v in tmp.verts), Vector()) / max(1, len(tmp.verts))
         sx, sy = shift if shift is not None else (self.rng.random() * 9.0, self.rng.random() * 9.0)
         if grain is None and (mat in GRAINED if isinstance(mat, str) else False):
@@ -265,10 +299,14 @@ class Builder:
             newf.normal_update()
             self._project(newf, name, grain, sx, sy)
             self.triangles += len(f.verts) - 2
-        self.pieces.append((faces, len(faces) >= 4, _maker(), self.loose_id))
+        if self.checked:
+            self.pieces.append((faces, len(faces) >= 4, _maker(), self.loose_id))
         tmp.free()
 
     def _project(self, face, name, grain, sx, sy):
+        if ":" in name:
+            self._cut_from_sheet(face, name)
+            return
         n = face.normal
         t = None
         if grain is not None:
@@ -287,13 +325,137 @@ class Builder:
             p = loop.vert.co
             loop[self.uv].uv = (p.dot(t) / size + sx, p.dot(bt) / size + sy)
 
+    def _cut_from_sheet(self, face, name):
+        """Lays one square of a sheet on a face: the square's middle, moved
+        about a little with the face's place so two sides of a pot differ."""
+        sheet, _, square = name.partition(":")
+        side = SHEET_SIDE[sheet]
+        row, col = divmod(SHEETS[sheet].index(square), side)
+        n = face.normal
+        t = Vector((1, 0, 0)) if abs(n.z) > 0.92 else Vector((0, 0, 1)).cross(n).normalized()
+        bt = n.cross(t)
+        for loop in face.loops:
+            p = loop.vert.co
+            # Folded into 0..1, so no face ever reaches the next square.
+            u, v = (abs(((c * 1.7) % 2.0) - 1.0) for c in (p.dot(t), p.dot(bt)))
+            loop[self.uv].uv = ((col + 0.12 + 0.76 * u) / side, 1.0 - (row + 0.12 + 0.76 * v) / side)
+
+    def picture(self, m, corners, name):
+        """One face wearing a whole picture: a sheet's square ("prints:chart")
+        or a texture of its own ("rug"). The local corners go round from the
+        picture's bottom left, anticlockwise seen from its front (in a frame
+        turned over the picture is turned over with it)."""
+        if ":" in name:
+            sheet, _, square = name.partition(":")
+            side = SHEET_SIDE[sheet]
+            row, col = divmod(SHEETS[sheet].index(square), side)
+            u0, u1 = (col + 0.02) / side, (col + 0.98) / side
+            v0, v1 = 1.0 - (row + 0.98) / side, 1.0 - (row + 0.02) / side
+        else:
+            u0, u1, v0, v1 = 0.0, 1.0, 0.0, 1.0
+        pts = [m @ Vector(c) for c in corners]
+        uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        if m.determinant() < 0:
+            pts.reverse()
+            uvs.reverse()
+        self.quad(pts, name, uvs=uvs)
+
+    def _skin(self, corners, mat, outward, grain=None, shift=(0.0, 0.0)):
+        """One face of a piece made of more than hulls, turned to look
+        `outward`."""
+        pts = [Vector(c) for c in corners]
+        n = Vector((0.0, 0.0, 0.0))
+        for i in range(len(pts)):
+            n += (pts[i] - pts[0]).cross(pts[(i + 1) % len(pts)] - pts[0])
+        if n.length < 1e-9:
+            return
+        if n.dot(outward) < 0:
+            pts.reverse()
+        if not self.drawn:
+            return
+        f = self.bm.faces.new([self.bm.verts.new(p) for p in pts])
+        f.material_index = self._mat_index(mat)
+        f.normal_update()
+        self._project(f, mat, grain, *shift)
+        self.triangles += len(pts) - 2
+
+    def lathe(self, m, profile, mat, sides=6, phase=0.0, cx=0.0, cy=0.0):
+        """A turned piece: `profile` [(height, radius)] from the bottom up,
+        spun round the local z at (cx, cy). Its ends are closed where the
+        radius there is not nothing. Trim: it is no solid."""
+        shift = (self.rng.random() * 9.0, self.rng.random() * 9.0)
+        rings = []
+        for z, r in profile:
+            rings.append([m @ Vector((cx + r * math.cos(phase + 2 * math.pi * i / sides),
+                                      cy + r * math.sin(phase + 2 * math.pi * i / sides), z)) for i in range(sides)])
+        up = (m.to_3x3() @ Vector((0, 0, 1))).normalized()
+        for k in range(len(rings) - 1):
+            middle = m @ Vector((cx, cy, (profile[k][0] + profile[k + 1][0]) / 2))
+            for i in range(sides):
+                j = (i + 1) % sides
+                pts = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
+                if profile[k][1] < 1e-4:
+                    pts = pts[1:]
+                elif profile[k + 1][1] < 1e-4:
+                    pts = pts[:3]
+                c = sum(pts, Vector()) / len(pts)
+                self._skin(pts, mat, c - middle, up if mat in GRAINED else None, shift)
+        for ring, (_, r), way in ((rings[0], profile[0], -up), (rings[-1], profile[-1], up)):
+            if r > 0.02:
+                self._skin(ring, mat, way, None, shift)
+
+    def sweep(self, m, path, profile, mat, caps=True, plumb=True):
+        """A moulding: the convex `profile` [(out, up)] carried along the local
+        points `path`, mitred where it turns. `out` is to the right of the way
+        it goes, level; `up` is plumb (a handrail's and a string's section is
+        cut upright), or square to the path when `plumb` is off (a rope).
+        Trim: it is no solid."""
+        shift = (self.rng.random() * 9.0, self.rng.random() * 9.0)
+        pts = [Vector(p) for p in path]
+        n = len(pts)
+        ways = [(pts[i + 1] - pts[i]).normalized() for i in range(n - 1)]
+        rings = []
+        for i, p in enumerate(pts):
+            before, after = ways[max(0, i - 1)], ways[min(n - 2, i)]
+            sides = []
+            for way in (before, after):
+                flat = Vector((way.x, way.y, 0.0))
+                if flat.length < 1e-6:
+                    flat = Vector((0, 1, 0))
+                flat.normalize()
+                sides.append(Vector((flat.y, -flat.x, 0.0)))
+            side = (sides[0] + sides[1])
+            side = side.normalized() if side.length > 1e-6 else sides[0]
+            stretch = 1.0 / max(0.45, side.dot(sides[0]))
+            along = (before + after).normalized() if (before + after).length > 1e-6 else before
+            up = Vector((0, 0, 1)) if plumb else side.cross(along).normalized()
+            rings.append([m @ (p + side * (o * stretch) + up * u) for (o, u) in profile])
+        world = m.to_3x3()
+        for i in range(n - 1):
+            middle = (sum(rings[i], Vector()) + sum(rings[i + 1], Vector())) / (2 * len(profile))
+            grain = (world @ ways[i]).normalized()
+            for j in range(len(profile)):
+                k = (j + 1) % len(profile)
+                quad = [rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]]
+                c = sum(quad, Vector()) / 4
+                # Square to the path from its middle, which lies on the skin's side.
+                off = c - middle
+                off -= grain * off.dot(grain)
+                self._skin(quad, mat, off, grain, shift)
+        if caps:
+            self._skin(rings[0], mat, -(world @ ways[0]), None, shift)
+            self._skin(rings[-1], mat, world @ ways[-1], None, shift)
+
     def quad(self, corners, mat, uvs=None):
         """One face (a decal: a door, a pane), its UVs given or projected."""
+        if not self.drawn:
+            return
         f = self.bm.faces.new([self.bm.verts.new(Vector(c)) for c in corners])
         f.material_index = self._mat_index(mat)
         f.normal_update()
-        self.pieces.append(([([Vector(c) for c in corners], f.normal.copy().normalized(), mat)], False, _maker(),
-                            self.loose_id))
+        if self.checked:
+            self.pieces.append(([([Vector(c) for c in corners], f.normal.copy().normalized(), mat)], False, _maker(),
+                                self.loose_id))
         if uvs:
             for loop, uv in zip(f.loops, uvs):
                 loop[self.uv].uv = uv
