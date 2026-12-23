@@ -133,23 +133,37 @@ is slice 1c and, at the merge, the items under "When it ships".*
   crosses the open sea like a swimmer and the plate's hold is its edge. At the merge: a test
   that a boat sailed at the plate's edge over the sea is held there, and `BreathUpdate`'s
   always-false `fatigue` flag dropped with the bump to PD_W0035.
-- When it ships, once, with their word (the merge items changed on 2026-12-16, read them
-  again then):
-  - **The wire id.** The coast shipped as `PD_W0034` on the deploy branch, the id this branch
-    took for vehicles. At the merge this branch takes `PD_W0035` (the protocol crate's id, the
-    DLL rebuilt, CLAUDE.md's protocol line), or the two builds would name different enums the
-    same.
-  - **The minimum client.** The deploy branch holds 0.7.0 (the coast); `feat/public-hosting`
-    holds 0.8.0 for itself. The merge raises the deploy branch's minimum above 0.7.0 (rule L4),
-    and whichever of this and the hosting branch ships second moves above the other, as the
-    hosting branch did on 2026-12-16.
-  - `Board` and `Disembark` placed in `feat/public-hosting`'s `intent_class`; the DLL rebuilt
-    from the merged server; the zip and the redeploy together.
-  - **The coast on this branch.** The merge brings the sea (a `[[sea]]` water over an
-    outline, the floor at -60, the bay's obstacles). A boat reads water through
-    `water_level`, so the bay floats boats once merged; regenerate the step fixtures if the
-    merge moves any shared rule, read the survey on the merged zone, and add the bay to the
-    sheet.
+- When it ships, once, with their word. **Done on the branch by 2026-12-22:** the wire is
+  `PD_W0035` and the minimum client 0.11.0 on both sides (the deploy branch holds `PD_W0034` and
+  0.10.0); both deploy branches are merged in (the valley: server `9cb25ac`, client `600e8a8`),
+  the step's and the deck's fixtures agree with the merged rules, the sheets name the valley's
+  places and the water was surveyed on it. **Left for that day:**
+  - whatever the deploy branches have gained since, merged in (if a wire change has shipped by
+    then, the next id; if a newer minimum client, one above it), and the DLL rebuilt from the
+    merged server and copied into `addons/gdext_net/`;
+  - `Board` and `Disembark` placed in `feat/public-hosting`'s `intent_class` when it next takes
+    the deploy branch in, and its own minimum client moved above;
+  - the zip and the redeploy together (no migration, no SQL), then the three sheets, the planner
+    and the Trello board.
+- **The fixes on this branch that are for holes live on the R720 could ship ahead of the vehicles**
+  on the user's word: an ordinary redeploy, no zip, no migration, nothing on the wire (what they
+  are: `vehicles.md`, "The reviews of slice 1c"). Proved 2026-12-23 in a scratch copy: the deployed
+  version (`b4c4df5`) with these commits picked onto it, in this order, and nothing else of this
+  branch, builds and passes its whole suite (660 unit and 229 world tests): `eeecd32` (the clock on
+  Windows, and the pacing the tests wait by), `22c612c`, `cc5d734`, `ff6e410`, `b079614`,
+  `d82015e`, `6d1716a`, `2d3fe3f`, `b6fcbfc`, `074b9d0`, `10df8cf`, the hold that holds in the tick
+  it lands (the `acting_direction` part of `256294c`, taken out of that commit by hand), `84fe89a`,
+  `acc9efd`, `0bd494f`, `87d212d`, `6dcca1b` and `04c9aad`. By hand in the picks:
+  `world/fuzzing.rs`, `fuzz/Cargo.toml` and `fuzz/README.md` name the vehicles' soak beside the
+  keep-away one (it stays out); `template` in `fuzzing/mobs.rs` wants `pub(super)`; the vehicle
+  test files that `eeecd32` drags along are left out; the lanes of `acc9efd` wanted
+  `Obstacles::top_under`, which came with `2f9d4ff`, and the copy takes it out again once `6dcca1b`
+  no longer asks it; and `tests/world/spells.rs` is taken as it is here (its interrupted-cast test
+  wanted a mana from a bar broken as it began). The copy is kept as a git bundle, twenty-two
+  commits on `b4c4df5`, `F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle` (branch
+  `live-holes` inside it); no branch was made in the repo. To use it: `git fetch <the bundle>
+  live-holes` in a new worktree of the server repo, look at it, then fast-forward the deploy branch
+  to it.
 
 ## Traps met in this slice
 

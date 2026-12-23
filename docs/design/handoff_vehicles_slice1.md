@@ -18,8 +18,9 @@ Every anchor below was read in the code on 2026-12-13, on `feat/player-flight` (
 > (`PD_WRITE_FIXTURES=1` rewrites the fixtures; `tools/check_vehicle_step.gd` then holds the
 > client's copy to them).
 >
-> **Slice 1b is BUILT too (2026-12-15), not yet reviewed.** What is left of it is
-> `handoff_vehicles_slice1b_finish.md`: start there, then section 3.
+> **Slice 1b is BUILT and reviewed (2026-12-16), and slice 1c is BUILT (2026-12-22)**: "As
+> built: slice 1b" and "As built: slice 1c". So this whole file is history, but for section 4
+> (the traps) and what `handoff_vehicles_slice1b_finish.md` lists under "When it ships".
 
 ## 0. Before writing any code
 

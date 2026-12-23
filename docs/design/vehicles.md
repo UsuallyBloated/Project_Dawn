@@ -1,9 +1,9 @@
 # Vehicles: ships, boats, mounts and machines that carry people
 
-*Designed 2026-12-13. **Slice 1a (seats) BUILT 2026-12-14 and 12-15** on `feat/player-flight`
-in both repos, local and unshipped: section "As built: slice 1a" says what exists and where it
-differs from the sections above it. Slices 1b (boats) and 1c (walking on decks) are not
-started. Asked for by the user on 2026-12-12 and 12-13: "a solid
+*Designed 2026-12-13. **Slices 1a (seats, 2026-12-15), 1b (boats, 12-16) and 1c (walking on
+decks, 12-22) are BUILT** on `feat/player-flight` in both repos, local and unshipped: the
+sections "As built" say what exists and where it differs from the sections above them. The later
+slices of section 7 are not started. Asked for by the user on 2026-12-12 and 12-13: "a solid
 design for vehicles would be very wise", then "multiple characters should be able to ride on
 the same vehicle and move around on the same vehicle without killing the server", with Space
 Engineers and Star Citizen as references, then "Go ahead with the design doc". Reviewed
@@ -686,7 +686,12 @@ What section 3.4 and the handoff did not say, or said differently:
   Mere (624 of its 636 m) but for the Barrow Bridge. Rapids stop a boat on the Coldrun (1,004
   of 1,663 m are rowed, in three stretches: the last 30 m above the Meeting Pool among them),
   the Eastrun (344 of 389 m), the Merebeck (343 of 371 m) and the Tarnrun (799 of 913 m).
-- **No boat passes a bridge.** A Rowboat needs 2.10 m clear over the water (its top less its
+  **That map went on 2026-12-22.** On the valley that took its place a Rowboat floats on all five
+  tarns and in the whole harbour, from the quay's edge, the piers and the mole, and rows 2,269 of
+  the Coldrun's 2,923 m in three stretches, held at the two rapids between them; the last runs
+  1,400 m from the foot of the lower rapid (`/loc` 178, 178) to the sea, over the ford at the
+  Sounding. No bridge stands over water a boat floats on.
+- **No boat passed a bridge of the old map.** A Rowboat needs 2.10 m clear over the water (its top less its
   draft). The Barrow Bridge's timber is 1.50 m over the water, with a pier on the river's
   line; the Tarn Bridge's lowest stone is 1.89 to 2.07 m over it; the Eastrun Bridge's 1.32 to
   1.51 m. A boat is put away, carried past and launched again. Raising a bridge or lowering a
@@ -735,7 +740,7 @@ What section 3.4 and the handoff did not say, or said differently:
 
 **Flagged, the user's to judge after play:**
 
-- No boat passes any of the three bridges (above).
+- No boat passed any of the old map's three bridges (above); the valley has none in its way.
 - Rapids and chutes stop a boat; a swimmer rides them down.
 - An empty boat does not drift; a boat with a helm that touches nothing does.
 - Climbing out always goes into the water under the boat, even against the bank.
@@ -814,6 +819,323 @@ and the commit that carries this section.
   band, the current left out of the frame's step and of the speed the bands are measured by,
   the turn from the heading drawn, the bend's grade), each failing `probe_vehicles.gd` or
   `check_vehicle_step.gd`.
+
+## As built: slice 1c (2026-12-22)
+
+Walking on decks, on `feat/player-flight` in both repos, local: nothing pushed, merged into the
+deploy branches, exported or deployed. Wire `PD_W0035`; no migration. Rule A15 in
+`docs/reference/invariants.md` is new; the sheet is
+`docs/playtest_notes/vehicles_slice1c_decks_checklist.md` (two seats).
+
+What section 3 and the handoff did not say, or said differently:
+
+- **A deck is a table of the kind's row** (`[vehicle.deck]` in `data/vehicles.toml`, `deck` in
+  the client's copy, compared number by number): a floor height, a capacity (everyone aboard,
+  in seats and on the deck together), a convex outline, gangways, boxes and round posts. All of
+  it is in the vehicle's own frame: x to the right, z aft, y up from the base of the hull. The
+  load checks: the outline inside the hull's circles, nothing on the deck outside them or over
+  the kind's top; a jump from the highest thing that can be stood on keeps the head under the
+  top; every gangway has room for a body on the deck and ends 0.4 to 3 m from the hull;
+  everyone can get up out of every seat. A thing on the deck is a floor when it is no more than
+  2 m over the deck and a wall when it is taller, so no fall on a deck hurts.
+- **The airship** (the Airship Bell, 12,000 c, Hadrik): 12 m/s, turning 0.6 rad/s, 22 m long
+  under a gas bag and 12.6 m tall. A deck of 15 m by 4.6 m, 1.6 m over the base: a raised stern
+  with the wheel, a cabin walked into, a chart table, benches at both rails and the stern, a
+  mast, barrels, crates to climb. Nine seats, twelve aboard, a gangway on each side. It waits
+  five minutes empty.
+- **A body aboard has one place**: a seat, or its feet on the deck (`Place::Seat`,
+  `Place::Deck`). On the wire a deck is seat 254 (`ON_DECK`) of `PlayerAboard`, which now says
+  where on the deck and facing which way; `Board` with 254 asks to be up out of a seat.
+- **Every Move says what its sender stands on** (`Move.frame`: the ground, a seat, a deck). A
+  Move made for another place than the server has the body in is heard and asks for nothing. The
+  client learns of a change of place half a round trip after it happened, and its Moves of that
+  long were made for where it was: a run along a quay would have been a pull on the helm, a
+  facing in the world a facing on the deck. This also ends 1a's flagged drift of a vehicle
+  boarded on the run.
+- **The walk** (`world/decks.rs`, one step a tick for each body on a deck) is the ground's own:
+  the solids rule, the half-metre step up, the jump and the fall, a run at the speed the body
+  has on the ground (load, buffs and snares with it), a crouch at half. Three things are a
+  deck's own. A wall stands round the outline at every height, so no step, jump or slide leaves
+  the deck. A fall costs nothing. And a body stays up on a thing until no part of it is over
+  that thing, then falls beside it: the ground's client lets a body roll off an edge by its
+  physics, and there is no physics under a deck on either side.
+- **Coming aboard** is up the nearest gangway onto the deck; the owner goes straight to the
+  wheel when it is free. No seat is taken from the ground: a seat is walked to, and taken from
+  within 2 m along a clear run (not through the cabin's wall). Getting up puts the body where
+  the seat is. **Leaving** is down the gangway nearest on the deck whose foot is a place for a
+  body, else under the ship's middle, by the landing rule as before. Between two places on one
+  deck the wait is half a second; coming aboard and leaving keep their two seconds.
+- **What is sent.** To a walker themself, their place every tick (`PassengerPosition`, under the
+  sequence of the last Move taken into it), which their own client checks its walk against. To
+  the players who can see the ship, a walker's place when it has changed (half a centimetre, or
+  a thousandth of a radian) and otherwise twice a second. Nothing at all for anyone in a seat.
+- **The client.** `DeckWalk` is the server's step, `DeckWalker` the local body's prediction (one
+  step for each Move, the picture between the last two of them, brought to the server's word
+  only when that is off the way it walked) and `DeckTrack` everyone else's place, a tenth of a
+  second behind, as the ship is drawn. The ship's node puts each of them on her every frame, so
+  nothing she does moves anybody on her. The body is no physics body on a deck. The model's feet
+  go by its steps on the deck and not by the ship's way (`RaceAnimator.set_carrier`).
+- **The camera turns with the vehicle** (decision 11) for a passenger and on a deck: the body
+  is turned as the ship turns. At the helm the ship turns to the camera's body, as before.
+- **Clicks.** Right-click the ship from the ground to come aboard; on her, a seat to take it, a
+  gangway to step ashore, the hull for the nearest seat. The sit key, or a walking key pressed
+  since sitting down, gets up. `/seat` takes the nearest, `/seat <n>`, `/seat helm`, `/seat
+  deck` name a place. A left-click goes through a vehicle, to whoever is on it. A right-click
+  now passes through one's own body, everywhere in the game: the camera rides behind it, so
+  what one faces was behind it on the screen (and a Gnome's blocker is as tall as a Human's).
+- **The Rowboat is the art agent's boat** (`scripts/rowboat_model.gd`), the blue one moored about
+  Coldrun's harbour: the same length, waterline and floor as the kind's row, by chance to the
+  centimetre. The pair of oars that lies in it there is left out (two riders sat in them), the
+  bailer moved from under a third, and what a helm needs is cut from the boat's own planks: a
+  bench, a rudder and tiller, a pole with a ship's lantern that lights at dusk with the town's.
+  The oars on its locks square to the water on the pull and go back flat.
+- **What stands on her deck is drawn from the deck's table** (`scripts/airship_model.gd`), so what
+  is seen is what stops a body, and everything drawn lies inside the hull's circles and under
+  the kind's top (a check). Inside the cabin the camera stays in it: walls on the camera's own
+  layer, which nothing else reads. The airship is placeholder shapes in the zone's paints with
+  the art agent's crates, barrels, rope and lanterns; a model of its own is the art agent's.
+
+**What it costs** (section 4's three measurements):
+
+1. **The step alone** (`tick/vehicles/cost.rs`: an airship under way over the shipped zone,
+   fifty aboard, twenty of them walking, 1,200 ticks, a release build): the vehicle step takes
+   0.13 ms a tick at the median and 0.17 ms at the 99th percentile, the relay 0.05 and 0.13 ms;
+   the two together 0.29 ms at the 99th percentile, against a target of 2 ms and a tick of 50.
+   With the airship's own twelve aboard and five walking, 0.08 ms.
+2. **The wire, counted** in the same run: fifty aboard cost 968 messages and 24 KB a tick, where
+   the same fifty standing together on the ground cost 2,500 messages; her own twelve cost 66
+   messages and 1.7 KB, against 144.
+3. **Twelve real clients** (`tests/world/deck_load.rs`, by hand, release, every client over its
+   own socket on one machine, 10 s ashore and 40 s under way): ashore 144 messages a tick and
+   a tick of 0.51 ms at the median, 0.74 ms at the 99th percentile; aboard, five walking, 84
+   messages, 0.54 and 0.77 ms. The ship's place and each walker's own reached every client for
+   every tick of the 800, the longest wait between two of them 125 ms. The one long tick of the
+   run (88 ms) is the minute's save of twelve characters and not the ship.
+
+So a ship full of people is cheaper to carry than the same people standing in a field, which is
+what the model was for ("without killing the server").
+
+**Found on the way: a server run on Windows ticked 16 times a second.** Its loop counted each
+tick's fifty milliseconds from when the last one ran, and Windows wakes a sleeper up to 16 ms
+late, so every tick pushed the next one back. Every client walks, flies and rides at twenty a
+second, so on a local server each of them was pulled back a fifth of its way, all the time. The
+clock is a fixed grid now (`world_clock` in `tick/mod.rs`, with a test). The R720 runs Linux,
+whose timers are never that late: it ticked 1,200 times a minute before and does now.
+
+**Tested, on the final tips** (server `04c9aad`; client `5ccfd35` and the records after it):
+
+- **Server:** `cargo fmt --check` and clippy (`--all-targets`, `-D warnings`) clean; the library
+  builds with the fuzzing feature on; the whole suite green: 721 unit tests and the sixteen
+  soaks at their everyday sizes, 246 world tests (real clients over real sockets), 29 protocol
+  tests, and the auth, persistence, ledger, migration and report tests: 1,030 in all. Three
+  more are run by hand: two that print a map, and the twelve-client load run.
+- **Long soaks** (a release build): a million keep-aways of the cheat's soak (700,000 of them on a
+  second seed), 400,000 chases of the mob soak and 20,000 voyages of the vehicle soak (18 million
+  ticks; 46,381 summons, 17,745 boardings, 427,449 ticks walked on a deck, 183,903 of them under
+  way, 13,282 jumps on a deck), all on the final tip; 60,000 voyages and a million walks of the
+  walk soak on the tips before, whose code the last commits leave alone. On the zone's own ground:
+  40,000 grounds of ways, 4,000 pairs of zone chases, and two people out of a mob's reach round
+  27,000 mobs in 123,764 fights, none of which has it for more than its second. All clean.
+- **Fuzzing:** in WSL: an hour of all four targets on `87d212d` (`vehicle_voyage` 25,144 runs,
+  `mob_chase` 472,454, `walk` 808,561, `mob_keep_away` 92,354), an hour of the two mob targets on
+  `6dcca1b` (645,671 and 121,233) and half an hour of them on the final tip (386,984 and 74,109):
+  no crash, no timeout, nothing out of memory.
+- **Client:** all 33 checks (`check_all.ps1` against the vehicles server; `check_invariants.gd`: 42
+  rules held by 445 named tests) and 62 of the 63 probes. The one that fails,
+  `probe_window_geometry.gd`, fails on this machine only: it reads the player's saved chat
+  layout, which was changed in play on 2026-12-22 (the chat window sits 5 px from the fixture).
+  It is the UI's probe and was left as it is. `probe_decks.gd` steps by its own clock and exits
+  2 at any frame rate but its own.
+- **Planted faults:** 35 in the server's deck code, 84 in what the reviews left (the mob's rule,
+  the lobby's door, a vehicle's ending) and 16 in the client's vehicle code, one at a time, each
+  caught by a test. Every one that got past at first ended as a test that holds its rule now, or
+  as a line taken out because nothing turned on it.
+- **The costs again**, after the reviews (the vehicle code the final tip has), with the machine
+  busy (the user's game and six fuzzers running): fifty aboard and twenty walking, the step 0.12 ms at the median and 0.29 ms at the
+  99th percentile, the relay 0.06 and 0.22 ms, the two together 0.44 ms at the 99th percentile,
+  968 messages and 24.3 KB a tick; her own twelve with five walking, the two together 0.14 ms,
+  66 messages. Twelve real clients: ashore 144 messages a tick and ticks of 0.64 ms at the
+  median, 1.63 ms at the 99th percentile; aboard 84 messages, 0.66 and 1.70 ms; the ship's place
+  and each walker's own on 99.9% of the ticks at the least, the longest wait 142 ms; the one
+  long tick (110 ms, a minute in) is the minute's save. The figures further up, taken on a quiet
+  machine, are the ones to plan by.
+
+**Flagged, the user's to judge after play:**
+
+- Nobody rests aboard: sitting on a deck gives no seated regeneration, and a seat gives none
+  (`regen::sitting_bonus_applies`: nothing can reach anyone aboard, so a deck over a camp would
+  be a place to rest between pulls that no mob ever finds). Sitting on a deck does count for
+  `/camp` and for memorizing a spell; a seat counts for `/camp` alone. (This note first said a
+  deck's sitter regenerated as seated; the code never did.)
+- A pet stands and takes it while its owner is aboard: it is stood down every tick, hit or not.
+- A body that comes down against the side of something on a deck (off a bench along a crate) is
+  put aside by up to its own radius.
+- A fall on a deck costs nothing, whatever it is from.
+- An airship hovering under three metres comes to rest on the ground when her driver gets up.
+- A stranger's corpse under a hull does not take a right-click: the click comes aboard. (One's
+  own does.)
+- After a refusal for want of room a deed waits half a second.
+- The airship's numbers: its speed and turn, twelve aboard, 12,000 c.
+- A walking key gets a passenger up out of a seat on a deck (not out of the wheel).
+- Half a second between two places on one deck.
+- A mast, a wheel or a rail does not stop anything outside the ship: nobody outside meets a
+  vehicle at all (decision 6).
+- On an edge a body stands with part of it over the side, and falls only when none of it is.
+
+**Not in 1c:** fighting aboard, sleeping quarters, doors that shut, ladders, a second deck, cargo
+that holds anything, an airship that is hired and not owned, vehicles on vehicles.
+
+### The reviews of slice 1c (2026-12-22 and 12-23)
+
+On the user's word ("Swarm that shit."), four rounds in one night, each a handful of read-only
+agents on Opus with a lens apiece: the slice itself (eleven agents, the second half of them
+trying to refute the first: 32 findings, and of the 22 checked that way 21 stood), then what had
+been changed for the round before (nine agents, 32 findings; nine, 17; five, 11). Each finding
+was read in the source before anything was changed, fixed by one pair of hands, and given a test
+that fails without the fix. What the fourth round found in the perch rule was then taken up by
+the soak, made strict, over several million fights.
+
+**Older than vehicles, and live on the R720 until its next redeploy.** None of these needs a
+client, a migration or a change on the wire, so they could ship ahead of the vehicles; in a
+scratch copy the deployed version with only these fixes on it builds and passes its whole suite
+(660 unit and 229 world tests; `handoff_vehicles_slice1b_finish.md` has the commits in order).
+
+- **A mob that could not reach its attacker could still be killed at no risk** (rule C5). Held
+  out, it is meant to be worth one second of blows, to evade, and after eight seconds to go home
+  and heal. Nearly every way of being out of its reach had a gap in that, as old as the rule:
+  somebody on a rock (it swung wide at each corner; every new stuck clock had a second of its
+  own, and a change of target, a walk of a metre along a roof, a root, a stun, a charm or a hop
+  into its reach and out again each began one), on a bridge or a roof with open ground under it
+  (nothing was ever asked: open for 2,376 ticks of 2,400), across water or over a cliff's edge,
+  behind a wall (all along a fence met at a shallow angle), and two people in two such places who
+  turned it to and fro before it got to either. A held mob now takes the walk to its target in its
+  head, by the very steps its feet would take, and is held for as long as that does not get
+  there. (First it looked for a way in lanes beside the line. The last long run of the soak found
+  the hole in that, a rock whose one side leads round and whose other the mob slides to, and a
+  search of the zone's own ground found places like it everywhere.) The rule in
+  `invariants.md` lists the ways out of its reach, what lets go of a held mob (a swing of its
+  own, a second of running free, the end of the fight, and nothing else) and the two things left
+  open. Server `22c612c`, `cc5d734`, `ff6e410`, `2d3fe3f`, `074b9d0`, `acc9efd`, `6dcca1b`, `04c9aad`.
+- **One run in 37 off a cliff stopped at its edge**, for players and mobs alike, and stayed there
+  while the key was held: a last step ending a hair past the edge, and still a little higher than
+  it began, was refused as a climb onto the face. On a player's own screen they were over the
+  edge and falling. A step over a crest climbs nothing, and the body has left the ground in the
+  next tick, key or no key (`84fe89a`; rule A5).
+- **A mob led along a raised floor by a wall would not step off that floor's end**, since the way
+  to whoever it was after lay behind it by then: it went to and fro up there until it gave up
+  (`acc9efd`).
+- **A client that held back its EnterWorld was a ghost.** It walked the zone unseen by mobs and
+  players and entered, or was saved, where it liked; it rested at the seated rate, and ran a cast
+  bar nothing could break, to come in with the spell finished. From the lobby a character comes
+  in or goes, and nothing else (`b079614`, `b6fcbfc`; rule A16).
+- **A diver out of air had a fresh breath** for a login, a quit from the lobby and a login; and a
+  window closed on the character screen left its character linkdead for thirty seconds in a world
+  it was not in (`10df8cf`).
+- **A root, a stun or a mez held a body only from its next Move**, so a client that kept its Moves
+  back walked on under one for half a second (on the ground that is PvP only). One reading for
+  the ground, a deck and a helm, `PerConnection::acting_direction` (in `256294c`; rule A17).
+- **A hostile spell that did no damage angered nothing**: a snare, a root or a slow from beyond a
+  mob's sight was a free opener. Whatever lands on a mob is resented, and only damage is credit
+  for the kill (`074b9d0`, `0bd494f`; rule C6).
+
+**In the deck's step** (server `2f9d4ff`, client `c4cf214`): a jump mounted what stood a jump and
+a step up (1.7 m, not 1.2); a body whose side had got over such a thing came to stand in the air
+beside it; a body run off a low top stood half a metre under it, in the air, until its next
+step. A jump is a jump, a body on its feet stands on something, and one that comes down against
+the side of a thing is put out of it by as far as it was into it, never further than its own
+radius.
+
+**In places aboard, endings and lines of view** (server `256294c`, `9439454`, `48aa015`,
+`fc8b81d`, `3159749`):
+
+- A body set down from a vehicle walked off on the direction, and jumped on the jump, it had
+  asked for in the deck's frame.
+- A pet left on guard took a target the moment it was hit and earned for an owner safe in a
+  seat. It is stood down every tick its owner is aboard or in flight.
+- A thousand deeds used in one tick had a thousand places looked for. One vehicle request a
+  player a tick, and a deed refused for want of room waits half a second.
+- **A long hull with its bow over a cliff's top counted as low while its middle was over the
+  valley**: getting off, putting it away, or having it end set bodies down on the valley's floor
+  at no cost, a free way down any height; and the low side's gangway of a ship at rest across a
+  slope was one of eight metres. How low a vehicle is, is read where the body would be put
+  (`rules::under_the_hull`), under the middle or the nearest part of the hull that will do; a
+  gangway's foot is held to the same; however an air vehicle ends, one that is low has landed
+  (nobody has fallen, her owner included); and whoever is saved or dies aboard one that has
+  landed is where they could have stepped off it.
+- A fall and drowning refused a seat for ten seconds, as a fight does, so a swimmer out of air
+  could not climb into the boat beside them. Only a blow taken, a swing or a hostile cast is a
+  fight (`last_struck_at`).
+- An air vehicle let go low over the ground came to rest only when its driver stepped straight
+  down from the helm; left by way of another seat or the deck it hung up to three metres up for
+  as long as it stood empty. It comes to rest however its helm emptied (`rules::rest_pose`).
+- A spell's bar ran on in a seat, where no blow could break it, and went off on stepping down. A
+  cast ends where its caster goes aboard.
+- A watcher and a vehicle that crossed a line of view in the same tick left the watcher's client
+  with the riders standing where the vehicle had been. A vehicle shown at a crossing is shown
+  with who is aboard (`handlers::send_riders`).
+- Where a vehicle was let go was told only with its next keepalive, up to half a second on, so
+  every client drew it where it had been and then jumped it. It is told in the tick its helm
+  empties.
+
+**On the client** (`b296404`, `717318e`, `5ccfd35`): a vehicle parked over the player's own
+corpse, a bag, a sign or somebody who serves took every right-click meant for it (what lies under
+it has the click now; what lies beyond it does not); the airship's click box was a rectangle with
+a corner of open air each side of her bow; a dead rider was drawn at the seat's height until they
+respawned, the corpse on the ground below; a run latched with the autorun key was carried into a
+seat and ashore; a vehicle whose stream had been quiet hung and then jumped most of the way to its
+next place, and one lost message was taken for such a quiet; the body's own pace left the snare
+out, so a snared walker on a deck surged ahead and was pulled back; and memorizing a spell on the
+deck broke off half a metre on, because the ship had moved.
+
+**In the sheets:** fourteen rows said what the code does not do (among them that sitting on a deck
+regenerates as seated, and that a pet's fight is no bar to a seat). Each was read against the
+source and corrected, and the three sheets have rows for everything above (94, 62 and 76 rows).
+
+**The deck probe went by the wall clock** and failed some runs on a busy machine (the user's
+game was running): the vehicle was drawn by the wall clock while the probe stepped frames of a
+sixtieth, so a frame the machine took long over moved the ship further than a frame's worth.
+Everything a vehicle draws from the server's word now reads one clock
+(`RemoteVehicleManager.deck_clock`): the wall clock, unless a tool sets `clock_source` to its own
+count of frames, as the probe and the film do. The probe's check lines are the same on every
+run, and two checks keep it so (a ship under way is drawn going evenly; held to one moment of
+the clock she is given, she and whoever walks her hold still).
+
+**What holds the perch rule now.** Nobody had tested it but from the top of one crate. The
+keep-away soak (`world/fuzzing/keep_away.rs`, fuzz target `mob_keep_away`) plays the cheat: one or
+two people whom a random mob can never reach, by a flood of its own steps, standing, running,
+swimming, hopping, dancing, rooting and stunning, and striking whenever a blow would land; every
+tick of every fight is held to one second, counted tick by tick in four ways (people on a top;
+nothing but solids between; from the ground's first stop on; from the first turn on). Most of the
+holes above were its own finds or were found by reading what it could not see yet, and the last
+of them were faults of the new rule itself: a walk in 25 cm pieces that hopped over a narrow
+face, a pool or a low stone, a leg pushed back and back that was taken for walked, a way round
+promised where a mob's own step never looks for one, and at the last a way round one side of a
+rock where the mob's feet slide to the other. So the walk is the mob's own, step for step
+(`Entity::own_walk`), and what it says of a way is held beside what mobs do that are sent down
+it (`a_way_found_is_a_way_taken`): over 40,000 random grounds, of 164,816 ways it calls open,
+none ends at anything solid, and two end at a face that begins on the very line walked. The
+zone's own ground is searched as well, for two places near a mob that it gets to neither of
+(`two_people_out_of_reach_have_one_second_of_a_mob`): in 123,764 such fights beside the zone's
+rocks and walls no mob is open past its second, where the lanes had 186 in 144,814 open for as
+long as anyone liked. The other half is held too: mobs set down on the zone's own ground still
+get to people as they did, and are open on the way (`world/fuzzing/zone_chases.rs`, 4,000
+pairs):
+
+| Whoever it is after | In the open: got there, evading | Among solids: got there, evading |
+|---|---|---|
+| stands | 98.9%, 0.00% of the way | 94.7%, 0.87% |
+| runs for twenty seconds | 58.4%, 0.04% | 55.9%, 0.47% |
+| two who draw it off each other | 100.0%, 0.02% | 99.8%, 0.98% |
+
+And a mob set on each of the zone's 1,145 floors a body can walk (1,128 of them raised) is open to
+whoever stands there with it.
+
+**Left open, flagged:** the two things C5 names; a mob slowed by a snare may give up going round
+a wide rock, since eight seconds are eight seconds for it too; a mob whose way leads in under the
+edge of one of the valley's leaning rocks stands there until it gives up, one chase in sixty on
+the zone's ground (its head would meet the rock, and it looks for no way round that; it evades
+meanwhile, so nobody gains by it); and a body wedged between two solids on a deck has no rule of
+its own (not met in any voyage of the soak).
 
 ## The review of 2026-12-13
 
