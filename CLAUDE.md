@@ -5687,7 +5687,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Monsters and Memories tires a swimmer. The open sea now tires nobody and the plate's hold is
   the edge (the Water and swimming entry above has the build).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
-  entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
+  entry above since 2026-12-01.) **Locks (user, 2026-12-22, on the doors build: "none for now okay,
+  but we need it eventually. Make note in to-do"):** the doors of Coldrun open for everyone; locks,
+  keys and a lockpicking skill come later, on the same doors (EQEmu's shape: a key carried in the bags,
+  or a lockpicking skill at least equal to the door's lock value; the server decides, and a locked door
+  opens from the inside). **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
   mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
   `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
@@ -6681,6 +6685,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   whether a built piece is held up (`scan_floating_solids.gd` lists head-height gaps only), so the fix
   comes with one. Not built: put the hill back under it, or bring the keep down (the user's call). The
   same picture shows the Gnome flat white: its model has never had a material (art list item 31).
+- [ ] **Interiors and doors in Coldrun** *(user, 2026-12-17: "Every building needs an interior and the
+  doors need to open and close."; the eight decisions answered 2026-12-22 with "Start cranking on this
+  plan.": every storey reached by stairs, "Design the stairs well. dont just make them a stack of
+  blocks, please"; the towers, gatehouses and keep climbed to their tops; doors shut by themselves
+  after 10 seconds and by a click on an open one; humanoids and the undead open doors, animals don't;
+  no locks yet; Brom and Thalia served indoors; windows seen through both ways; doors and interiors in
+  one zip and one redeploy)*. **BUILD STARTED 2026-12-22 on `feat/interiors` in both repos** (worktrees
+  `F:\Projects\Project_Dawn-interiors` and `F:\Projects\server-interiors`; design
+  `docs/design/interiors_and_doors.md`). It takes `PD_W0035` and minimum client 0.11.0; the vehicles
+  branch, which meant to take `PD_W0035`, takes the next number if it merges second.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
