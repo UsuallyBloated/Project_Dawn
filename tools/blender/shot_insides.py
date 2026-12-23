@@ -4,7 +4,7 @@
 #
 #   blender --background --factory-startup --python tools/blender/shot_insides.py -- stairs <out_dir> [names] [--no-render]
 #   blender --background --factory-startup --python tools/blender/shot_insides.py -- furniture <out_dir> [names]
-#   blender --background --factory-startup --python tools/blender/shot_insides.py -- house <out_dir> <building,building> [--from-inside]
+#   blender --background --factory-startup --python tools/blender/shot_insides.py -- house <out_dir> <building,building> [--from-inside [--rooms=loft,dorm]]
 #
 # "house" builds a whole building of HOUSES: its storeys cut open and seen from
 # above, its front, and with --from-inside what a body sees in each room.
@@ -24,6 +24,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture_kit as fk  # noqa: E402
+import hall_kit  # noqa: E402
 import house_kit as hk  # noqa: E402
 import interior_kit as ik  # noqa: E402
 import render_harbour_samples as rs  # noqa: E402
@@ -35,6 +36,7 @@ import zfight  # noqa: E402
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--no-render" not in ARGS
 FROM_INSIDE = "--from-inside" in ARGS
+ROOMS = next((a.split("=")[1].split(",") for a in ARGS if a.startswith("--rooms=")), None)
 ARGS = [a for a in ARGS if not a.startswith("--")]
 
 H0, H1 = 3.04, 2.8
@@ -215,7 +217,12 @@ HOUSES = {
     "home_d": _town(4, w=6.7, d=9.0, floors=4, ground="ashlar_old", upper="plaster_rose", right=True, back_from=0.0),
     "shop_a": _town(5, w=6.4, ground="ashlar", upper="plaster_ochre", shop="general"),
     "shop_b": _town(6, w=6.1, shop="draper", floors=4),
+    "cottage": lambda b: hk.fisher_cottage(b, k.at(0, 0, 0), "cottage", 6.0, 4.8, 2.4, 0.0, -2.0, seed=3),
 }
+# Where the walk to it begins, for one that does not stand on the street.
+START = {"cottage": (0.6, -1.2, 2.4)}
+for _name in ("counting_house", "smithy", "inn", "chapel", "watch_house", "fish_hall", "sawmill", "yard_shed"):
+    HOUSES[_name] = lambda b, _n=_name: getattr(hall_kit, _n)(b, Matrix.Identity(4), _n)
 
 
 def whole(b):
@@ -271,7 +278,7 @@ def check_house(name, b):
     walk = walk_check.Solids(solids, ground=0.0)
     pts = [c for s in solids for c in s.corners]
     bounds = (min(c.x for c in pts) - 1.5, min(c.y for c in pts) - 2.0, max(c.x for c in pts) + 1.5, max(c.y for c in pts) + 1.5)
-    seen = walk.flood((bounds[0] + 0.5, bounds[1] + 0.5, 0.0), bounds, drop=0.6, limit=2000000)
+    seen = walk.flood(START.get(name, (bounds[0] + 0.5, bounds[1] + 0.5, 0.0)), bounds, drop=0.6, limit=2000000)
     spots = [s for i in b.insides for s in i.spots]
     for what, p in spots:
         if not walk_check.reached(seen, p.x, p.y, p.z):
@@ -327,9 +334,11 @@ def shoot_house(name, b, out):
                                        clear_outer=up, clear_inner=not up)
         part.object()
 
-    def light(z_from, z_to, power=1.0):
+    def light(z_from, z_to, power=1.0, near=None):
+        for o in [o for o in bpy.data.objects if o.name.startswith("in_")]:
+            bpy.data.objects.remove(o, do_unlink=True)
         for i, l in enumerate(lamps):
-            if z_from <= l["pos"].z <= z_to:
+            if z_from <= l["pos"].z <= z_to and (near is None or (l["pos"] - near).length < 7.5):
                 rs.point_light("in_%d" % i, l["pos"] - Vector((0, 0, 0.1)), (1.0, 0.72, 0.45), (95 if l["kind"] == "fire" else 60) * power, 0.12)
 
     mid = Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0))
@@ -349,10 +358,20 @@ def shoot_house(name, b, out):
     cam = rs.camera(name, (mid.x + 5.2, -10.5, 4.6), Vector((mid.x, 1.0, 5.2)), 30)
     rs.shoot(cam, os.path.join(out, "%s_front.png" % name))
     if FROM_INSIDE:
+        # A look, not a portrait: only the lamps about the room are lit, which
+        # is most of the time a picture takes.
+        scene.eevee.use_raytracing = False
+        scene.eevee.taa_render_samples = 16
+        scene.render.resolution_x, scene.render.resolution_y = 720, 800
         for n, r in enumerate(rooms):
+            if r.kind == "alcove" or (ROOMS and r.kind not in ROOMS):
+                continue
+            light(r.z, r.z + 3.4, 1.2, Vector((*r.mid, r.z + 1.5)))
             best = None
-            for cx in (r.x0 + 0.45, r.x1 - 0.45):
-                for cy in (r.y0 + 0.45, r.y1 - 0.45):
+            for cx in (r.x0 + 0.45, r.x1 - 0.45, r.mid[0]):
+                for cy in (r.y0 + 0.45, r.y1 - 0.45, r.mid[1]):
+                    if (cx, cy) == tuple(r.mid) or r.over(cx, cy) < 2.1:
+                        continue
                     gap = min([math.hypot(max(s.rect[0] - cx, 0, cx - s.rect[2]), max(s.rect[1] - cy, 0, cy - s.rect[3])) for s in r.stood if s.top > 1.4] + [3.0])
                     if best is None or gap > best[0]:
                         best = (gap, cx, cy)

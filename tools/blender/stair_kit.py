@@ -209,7 +209,7 @@ def flight(b, m, width, z0, rise, going, treads, look, under="closed", floor=Non
                 pts.append((y_from, nosing(y_from) - below))
             b.prism(f, pts, -x1, -x0, mat)
 
-        board(0.006, 0.036, 0.07, 0.24, look["string"], string_from, run + 0.02)
+        board(0.006, 0.048, 0.07, 0.24, look["string"], string_from, run + 0.02)
         board(inner + slim, inner + STRING - slim, 0.05, 0.27, look["string"], string_from, run)
         # The open string's cap, which the balusters stand on, and a bead
         # along its foot.
@@ -395,7 +395,7 @@ def dog_leg(b, m, height, look, width=1.0, under="closed", going=None, more=0):
             for (x, y, z) in hold:
                 b.box(m, x - 0.008, line + 0.012, y - 0.012, y + 0.012, z - 0.06, z - 0.02, "iron")
         rail(b, m, [(line - 0.075, 0.02, rise + 0.02 * s + RAIL), (line - 0.075, run - 0.08, rise + (run - 0.08) * s + RAIL)], look)
-        _cupboard_front(b, m @ k.frame((line + 0.03, 0.002, 0), (1, 0, 0), (0, -1, 0)), line - 0.035, height - 0.2, look)
+        _cupboard_front(b, m @ k.frame((line + 0.052, -0.014, 0), (1, 0, 0), (0, -1, 0)), line - 0.057, height - 0.218, look)
     foot, head = (0.02 + width / 2, -0.45), (total - 0.02 - width / 2, -0.45)
     return Stair(total, run + deep, foot, (0, 1), head, (0, -1), n, height)
 
@@ -448,7 +448,7 @@ def quarter_turn(b, m, height, look, width=1.0, under="closed", going=None, befo
             grain = m.to_3x3() @ way
             b.hull([m @ (p + Vector((0, 0, z))) for p in nosed for z in (top - THICK, top - 0.0004 * (i + 1))], look["tread"], grain=grain)
             r0, r1 = pts[0] - front * 0.004, pts[1] - front * 0.004
-            b.hull([m @ (p - front * t + Vector((0, 0, z))) for p in (r0, r1) for t in (0.0, 0.016)
+            b.hull([m @ (p - front * t + Vector((0, 0, z))) for p in (r0, r1) for t in (0.0, 0.032)
                     for z in (top - rise - 0.012, top - THICK + 0.004)], look["riser"], grain=grain)
         with b.ghost(standable=True):
             end = pts[-1] - pts[0]

@@ -65,7 +65,7 @@ ASTRA = {
     "barrel_ale": (0.82, 0.82, 0.9), "barrel_water": (0.82, 0.82, 0.9), "barrel_grey": (0.82, 0.82, 0.9), "barrel_fish": (0.82, 0.82, 0.9),
     "crate_plain": (0.92, 0.92, 0.86), "crate_strapped": (0.92, 0.92, 0.86), "crate_compact": (0.92, 0.92, 0.86),
     "sack_grain": (0.54, 0.44, 0.71), "sack_open": (0.54, 0.44, 0.56), "basket_herring": (0.72, 0.54, 0.43), "basket_empty": (0.72, 0.54, 0.43),
-    "coil_round": (0.7, 0.6, 0.08),
+    "coil_round": (0.7, 0.6, 0.08), "folded_canvas": (0.78, 0.58, 0.37), "lobster_pots": (1.52, 0.74, 0.9),
 }
 # How high a piece stands against a wall where that is more than its size says
 # (a mirror over it): nothing so high goes under a window.
@@ -137,7 +137,7 @@ class Inside:
         self.lamps = []     # {"pos", "kind"}
         self.spots = []     # [what it is, the point]: a body must come to each
         self.rooms = []
-        self.storeys = []   # [x0, y0, x1, y1, floor, ceiling]: the light in each
+        self.keeper = None  # where the one who serves here stands
         part.insides.append(self)
 
     # --- What stands in it --------------------------------------------------------
@@ -193,26 +193,43 @@ class Inside:
                 if e - a > 0.02 and f - c > 0.02:
                     self.b.box(self.m, a, e, c, f, z - thick, z, "floor_oak")
 
-    def partition(self, way, at, lo, hi, z, top, gaps=(), head=WAY_HEAD, thick=PART, door=None):
+    def partition(self, way, at, lo, hi, z, top, gaps=(), head=WAY_HEAD, thick=PART, door=None, under=None):
         """A wall inside: along x at y = `at` (`way` "x"), or along y at x =
         `at`, from lo to hi, its middle on `at`. `gaps` are the middles of its
-        doorways, or (middle, width); `door` hangs doors in them, in that
-        picture. What is seen of it is the rooms' own linings; the cases of
-        its doorways are drawn here. Returns the doorways as (lo, hi)."""
+        doorways, or (middle, width[, door]); `door` hangs doors in them, in
+        that picture. `under` is the room beside it when that is open to a roof
+        whose slopes the wall runs up against. What is seen of it is the rooms'
+        own linings; the cases of its doorways are drawn here. Returns the
+        doorways as (lo, hi)."""
         b = self.b
         fm = self.m @ (frame((lo, at - thick / 2, 0), (1, 0, 0), (0, -1, 0)) if way == "x" else frame((at + thick / 2, lo, 0), (0, 1, 0), (1, 0, 0)))
-        ways = []
+        ways, hung = [], {}
         for g in gaps:
-            mid, wide = g if isinstance(g, tuple) else (g, WAY)
+            mid, wide, style = (tuple(g) + (door,))[:3] if isinstance(g, tuple) else (g, WAY, door)
             ways.append((mid - lo - wide / 2, mid - lo + wide / 2))
+            hung[ways[-1]] = style
         ways.sort()
+
+        def block(xa, xb, low):
+            if under is None:
+                b.box(fm, xa, xb, -thick, 0.0, low, top + 0.06, "limewash")
+                return
+            # In steps that keep under the slopes, or it would stand out of
+            # the roof.
+            n = max(1, math.ceil((xb - xa) / 0.7))
+            for i in range(n):
+                u, v = xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n
+                high = min(under.over(*((lo + u, at) if way == "x" else (at, lo + u))), under.over(*((lo + v, at) if way == "x" else (at, lo + v))))
+                if z + high > low + 0.05:
+                    b.box(fm, u, v, -thick, 0.0, low, z + high, "limewash")
+
         with b.ghost(camera=True, opaque=True):
             x = -0.03
             for (a, c) in ways + [(hi - lo + 0.03, None)]:
                 if a - x > 0.01:
-                    b.box(fm, x, a, -thick, 0.0, z - 0.05, top + 0.06, "limewash")
+                    block(x, a, z - 0.05)
                 if c is not None:
-                    b.box(fm, a, c, -thick, 0.0, z + head, top + 0.06, "limewash")
+                    block(a, c, z + head)
                     x = c
         wood = self.look["wood"]
         for (a, c) in ways:
@@ -221,8 +238,8 @@ class Inside:
                     b.box(fm, xa, xb, -thick - 0.012, 0.012, z - 0.01, z + head - 0.03, wood)
                 b.box(fm, a, c, -thick - 0.012, 0.012, z + head - 0.03, z + head, wood)
                 b.box(fm, a, c, -thick, 0.0, z - 0.02, z + 0.006, "oak")
-            if door:
-                k.hang_door(b, fm, a + 0.03, c - 0.03, z + 0.006, z + head - 0.03, thick, door, hand=-1 if self.rng.random() < 0.5 else 1,
+            if hung[(a, c)]:
+                k.hang_door(b, fm, a + 0.03, c - 0.03, z + 0.006, z + head - 0.03, thick, hung[(a, c)], hand=-1 if self.rng.random() < 0.5 else 1,
                             out=self.rng.random() < 0.5)
         return [(a + lo, c + lo) for (a, c) in ways]
 
@@ -248,7 +265,7 @@ class Flight:
 
     def __init__(self, s, x, y, yaw):
         self.s = s
-        m = k.at(x, y, 0, yaw)
+        self.at = m = k.at(x, y, 0, yaw)
 
         def to(p):
             q = m @ Vector((p[0], p[1], 0))
@@ -259,6 +276,89 @@ class Flight:
         self.foot, self.head = to(s.foot), to(s.head)
         turn = m.to_3x3()
         self.foot_way, self.head_way = (turn @ Vector((*w, 0)) for w in (s.foot_way, s.head_way))
+
+
+def doors_between(inside, way, at, lo, hi, z, top, gaps, near, far, **more):
+    """A partition with doorways, cut into the rooms on either side of it:
+    `near` those before it (toward -y or -x), `far` those behind."""
+    sides = ("back", "front") if way == "x" else ("right", "left")
+    for (a, c) in inside.partition(way, at, lo, hi, z, top, gaps, **more):
+        for rooms, side in ((near, sides[0]), (far, sides[1])):
+            for r in rooms:
+                u0, u1 = r.span(side)
+                if u0 - 0.01 <= a and c <= u1 + 0.01:
+                    r.gap(side, a, c, clear=1.2 if more.get("door") else 0.95)
+
+
+def rail_round(room, flight, walls=()):
+    """The balustrade in the room a stack of dog-leg stairs ends in, round the
+    hole in its floor and open where the last flight comes up. `walls`: which
+    of its sides stand at a wall, "left", "back" or "right" of the way in, by
+    how far off it stands ({"left": 0.15}, or a tuple of names: against it)."""
+    walls = walls if isinstance(walls, dict) else dict.fromkeys(walls, 0.0)
+    room.stair_down(flight)
+    x0, y0, x1, y1 = flight.hole
+    room.stood.append(Stood("rail", 0, 0, 0, None, (x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1), 0.0))
+    w, long, e = flight.s.width, flight.s.length, 0.038
+    loop = [("front", (w / 2, -e), (-e, -e)), ("left", (-e, -e), (-e, long + e)), ("back", (-e, long + e), (w + e, long + e)),
+            ("right", (w + e, long + e), (w + e, -e))]
+    lines = []
+    for side, a, c in loop:
+        if side in walls:
+            continue
+        if lines and lines[-1][-1] == a:
+            lines[-1].append(c)
+        else:
+            lines.append([a, c])
+    for pts in lines:
+        # An end at a wall runs on to it.
+        ends = []
+        for p, q in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+            v = (Vector(p) - Vector(q)).normalized()
+            free = p in ((w / 2, -e), (w + e, -e))
+            wall = "back" if v.y > 0.5 else "left" if v.x < -0.5 else "right"
+            ends.append(p if free else tuple(Vector(p) + v * (walls.get(wall, 0.0) + 0.002 - e)))
+        pts = [ends[0]] + pts[1:-1] + [ends[1]]
+        world = [flight.at @ Vector((x, y, 0)) for (x, y) in pts]
+        room.inside.balustrade([(p.x, p.y) for p in world], room.z, posts=(False, pts[-1] == (w + e, -e)))
+
+
+# --- Windows and doors through an outer wall ------------------------------------------------
+
+class Window:
+    """A window (or a door) of a storey's outer wall in the building's own
+    numbers: which side it is in and where along it (x or y)."""
+
+    def __init__(self, side, u, width, sill, head, kind="window", **more):
+        self.side, self.u, self.width, self.sill, self.head, self.kind, self.more = side, u, width, sill, head, kind, more
+
+
+def openings(rect, windows):
+    """The four lists storey() takes, front first, from a storey's Windows."""
+    x0, y0, x1, y1 = rect
+    out = [[], [], [], []]
+    for w in windows:
+        i = SIDES.index(w.side)
+        along = (w.u - x0, w.u - y0, x1 - w.u, y1 - w.u)[i]
+        out[i].append(k.Opening(along, w.width, w.sill, w.head, w.kind, **w.more))
+    return out
+
+
+def let_in(rooms, windows, z0, thick=0.35):
+    """Cuts each window and door of an outer wall into the room behind it."""
+    for w in windows:
+        for r in rooms:
+            lo, hi = r.span(w.side)
+            on = {"front": min(q.y0 for q in rooms) == r.y0, "back": max(q.y1 for q in rooms) == r.y1,
+                  "left": min(q.x0 for q in rooms) == r.x0, "right": max(q.x1 for q in rooms) == r.x1}[w.side]
+            if not on or not lo <= w.u <= hi:
+                continue
+            a, c = w.u - w.width / 2, w.u + w.width / 2
+            if w.kind == "window":
+                r.gap(w.side, a, c, z0 + w.sill - r.z, z0 + w.head - r.z, "window", thick + LINING - k.recess(thick), w.more.get("arch", False))
+            else:
+                r.gap(w.side, a, c, 0.0, z0 + w.head - r.z, "door", 0.0, False, clear=1.15)
+            break
 
 
 # --- Rooms --------------------------------------------------------------------------------------
@@ -293,6 +393,7 @@ class Room:
         self.x0, self.y0, self.x1, self.y1, self.z, self.top = x0, y0, x1, y1, z, top
         self.look = dict(inside.look, **(look or {}))
         self.floor = floor
+        self.off = 0.05 if self.look["panel"] else 0.03     # how far off a wall its furniture stands
         self.gaps = {s: [] for s in SIDES}
         self.holes = []      # in its floor
         self.wells = []      # in its ceiling
@@ -302,6 +403,9 @@ class Room:
         self.hung = {s: [] for s in SIDES}
         self.posts = []      # points that must stay joined
         self.roof = None     # open_to_roof
+        self.sides = SIDES   # those with a wall; past the others it runs on into the next room
+        self.low = 0.0       # how far in from its low walls a roof is over a body's head
+        self.alcoves = []    # [(low x, high x, ceiling)] into dormers, in the front slope
         self.rng = random.Random(_seed(inside.name, kind, round(x0, 1), round(y0, 1), round(z, 1)))
         inside.rooms.append(self)
 
@@ -340,22 +444,59 @@ class Room:
             self.posts.append(self.spot_at(side, (lo + hi) / 2, 0.5))
         return g
 
+    def open_to(self, other, side):
+        """Runs on into the room beside it with no wall between: the shorter
+        of the two sides is no wall, the other is cut as wide as that."""
+        back = {"front": "back", "back": "front", "left": "right", "right": "left"}[side]
+        for r, s, q in ((self, side, other), (other, back, self)):
+            lo, hi = r.span(s)
+            a, c = q.span(s)
+            if hi - lo <= c - a + 1e-6:
+                r.sides = tuple(x for x in r.sides if x != s)
+            r.gap(s, max(lo, a), min(hi, c), 0.0, r.top - r.z, "alcove")
+
     def swing(self, side, hinge, wide, way):
         """Keeps the ground a door's leaf sweeps free: hinged at `hinge` along
         the side, its shut leaf running `way` (+1 or -1) from there."""
         a, c = self.spot_at(side, hinge - 0.08 * way, 0.0), self.spot_at(side, hinge + wide * way, wide)
         self.keep.append((min(a[0], c[0]), min(a[1], c[1]), max(a[0], c[0]), max(a[1], c[1])))
 
+    def stair_up(self, flight):
+        """A flight from this room up through its ceiling: it stands on the
+        floor, and the ground before its foot stays free."""
+        self.stood.append(Stood("stair", 0, 0, 0, None, flight.hole, 3.0))
+        self.wells.append(flight.hole)
+        self.landing(flight.foot)
+
+    def stair_down(self, flight):
+        """The head of a flight from below, through this room's floor."""
+        self.holes.append(flight.hole)
+        self.landing(flight.head)
+
+    def landing(self, p):
+        """Where a body steps on or off a stair in this room."""
+        self.posts.append(p)
+        self.keep.append((p[0] - 0.5, p[1] - 0.5, p[0] + 0.5, p[1] + 0.5))
+
+    def breast(self, side, u, wide=1.04, deep=0.84):
+        """A chimney on its way up through the room against a side, from the
+        floor to the roof over it."""
+        a, c = self.spot_at(side, u - wide / 2, -0.01), self.spot_at(side, u + wide / 2, deep)
+        rect = (min(a[0], c[0]), min(a[1], c[1]), max(a[0], c[0]), max(a[1], c[1]))
+        self.inside.b.hull([self.inside.m @ Vector((x, y, z)) for x in (rect[0], rect[2]) for y in (rect[1], rect[3])
+                            for z in (self.z - 0.01, self.z + self.over(x, y) + 0.08)], "limewash")
+        self.stood.append(Stood("stack", 0, 0, 0, side, rect, 4.0))
+
     # --- Its walls, floor and ceiling ---------------------------------------------------
 
-    def finish(self, joists=True, skirt=True, sides=SIDES, ceiling=True, wainscot=0.78):
+    def finish(self, joists=True, skirt=True, sides=None, ceiling=True, wainscot=0.78):
         """Draws the room: linings, wainscot, skirting, the cases of its
         doorways and windows, the floor, and the ceiling with its joists, or
         the roof's boards and rafters."""
         b, m, look = self.inside.b, self.inside.m, self.look
         frames = dict(zip(SIDES, side_frames(self.x0, self.y0, self.x1, self.y1)))
         with b.deco():
-            for side in sides:
+            for side in sides or self.sides:
                 fm, length = frames[side]
                 self._line(m @ fm, length, self._local(side), skirt, wainscot if look["panel"] else 0.0, side)
             for r in _less(self.box, self.holes):
@@ -365,7 +506,7 @@ class Room:
             elif ceiling:
                 for r in _less(self.box, self.wells):
                     b.face(m, [(r[0], r[1], self.top), (r[2], r[1], self.top), (r[2], r[3], self.top), (r[0], r[3], self.top)],
-                           "limewash" if look["wall"] != "boards_grey" else "boards_grey", (0, 0, -1))
+                           self._boards(), (0, 0, -1))
                 if joists:
                     self._joists()
 
@@ -376,7 +517,48 @@ class Room:
         self.roof = (ridge, foot, tan)
         half = (self.wide if ridge == "y" else self.deep) / 2
         self.peak = foot + half * tan
-        self.top = foot + half * tan * 0.42     # the collars, which lamps hang from
+        self.top = max(foot + half * tan * 0.42, self.z + 2.75)     # the collars, which lamps hang from
+        self.low = max(0.0, (self.z + 2.04 - foot) / tan)
+
+    def over(self, x, y):
+        """How high the ceiling or the roof is over the floor there."""
+        if not self.roof:
+            return self.top - self.z
+        ridge, foot, tan = self.roof
+        u = min(x - self.x0, self.x1 - x) if ridge == "y" else min(y - self.y0, self.y1 - y)
+        return foot + max(0.0, u) * tan - self.z
+
+    def _walkable(self, x, y):
+        """Whether a body's middle keeps off the walls there, and off the low
+        part of a roof."""
+        dx, dy = min(x - self.x0, self.x1 - x), min(y - self.y0, self.y1 - y)
+        if self.low:
+            if self.roof[0] == "y":
+                dx -= self.low
+            else:
+                dy -= self.low
+        return min(dx, dy) >= BODY - 0.05
+
+    def alcove(self, mid, w, front, eave):
+        """Opens the room into a dormer of town_kit's in its front slope: its
+        middle, its outer width, the outer face of its window's wall, the eave
+        it stands at."""
+        lo, hi, y0 = mid - w / 2 + 0.12 + LINING, mid + w / 2 - 0.12 - LINING, front + 0.12 + LINING
+        head = eave + k.DORMER_HEAD
+        _, foot, tan = self.roof
+        self.alcoves.append((lo, hi, head))
+        self.gaps["front"].append(Gap(lo, hi, 0.0, foot - self.z, "alcove"))
+        a = Room(self.inside, "alcove", lo, y0, hi, self.y0, self.z, head, self.look, self.floor)
+        a.gap("front", mid - 0.49, mid + 0.49, eave + 0.72 - self.z, eave + 1.82 - self.z, "window", 0.12 + LINING - k.recess(0.12))
+        a.finish(joists=False, sides=("front",), wainscot=0.0)
+        b, m, back = self.inside.b, self.inside.m, self.y0 + (head - foot) / tan
+        for x, way in ((lo, 1), (hi, -1)):
+            b.face(m, [(x, y0, self.z), (x, self.y0, self.z), (x, self.y0, foot), (x, back, head), (x, y0, head)], self.look["wall"], (way, 0, 0))
+        b.face(m, [(lo, self.y0, head), (hi, self.y0, head), (hi, back, head), (lo, back, head)], self._boards(), (0, 0, -1))
+        return a
+
+    def _boards(self):
+        return "limewash" if self.look["wall"] != "boards_grey" else "boards_grey"
 
     def _roofline(self, side, length):
         """How high a wall's lining goes, along it, and where that turns."""
@@ -399,10 +581,16 @@ class Room:
         def p(u, v, z):
             return (u, v, z) if along_y else (v, u, z)
 
-        boards = "limewash" if look["wall"] != "boards_grey" else "boards_grey"
+        boards = self._boards()
         for u in (u0, u1):
             way = p(mid - u, 0, -1.0 / tan * abs(mid - u))
-            b.face(m, [p(u, v0, foot), p(u, v1, foot), p(mid, v1, self.peak), p(mid, v0, self.peak)], boards, way)
+            v = v0
+            for (lo, hi, head) in sorted(self.alcoves if u == u0 else ()) + [(v1, None, None)]:
+                b.face(m, [p(u, v, foot), p(u, lo, foot), p(mid, lo, self.peak), p(mid, v, self.peak)], boards, way)
+                if hi is not None:
+                    a = u + (head - foot) / tan
+                    b.face(m, [p(a, lo, head), p(a, hi, head), p(mid, hi, self.peak), p(mid, lo, self.peak)], boards, way)
+                    v = hi
         n = max(2, round((v1 - v0) / 0.95))
         # Square to the slope, half a rafter's depth under the boards.
         lean = math.atan(tan)
@@ -411,6 +599,9 @@ class Room:
             v = v0 + (v1 - v0) * (i + 0.5) / n
             for u, s in ((u0, 1), (u1, -1)):
                 a, c = Vector(p(u, v, foot)), Vector(p(mid, v, self.peak))
+                for (lo, hi, head) in self.alcoves if u == u0 else ():
+                    if lo - 0.06 < v < hi + 0.06:       # stopped at the dormer's head
+                        a = Vector(p(u + (head - foot) / tan, v, head))
                 shift = off[0] * (s * 0.045) - Vector((0, 0, off[1] * 0.045))
                 b.beam(m, a + shift, c + shift, 0.085, 0.11, look["beam"]) if along_y else _beam_x(b, m, a + shift, c + shift, 0.085, 0.11, look["beam"])
             if i % 2 == 1 or n < 4:
@@ -475,7 +666,8 @@ class Room:
                 a, c = head(g, xa), head(g, xb)
             sheet(xa, xb, a, c, line(xa), line(xb))
         for (lo, hi, g) in gaps:
-            self._case(fm, lo, hi, g)
+            if g.kind != "alcove":
+                self._case(fm, lo, hi, g)
         # The skirting runs on under the windows, and the wainscot too where
         # they are high enough.
         for reach, draw in ((0.05, "skirting"), (panel + 0.03, "wainscot")):
@@ -498,7 +690,8 @@ class Room:
         w, out = 0.085, -0.024
         if g.arch:
             # Its reveal alone, following the arch.
-            pts = k.Opening((lo + hi) / 2, hi - lo, g.sill, g.head, arch=True).outline(z)
+            # (A hair inside the wall's own cut, whose planes it would share.)
+            pts = k.Opening((lo + hi) / 2, hi - lo - 0.026, g.sill + 0.013, g.head - 0.013, arch=True).outline(z)
             mid = Vector(((lo + hi) / 2, 0, (zs + zh) / 2))
             for (ax, az), (cx, cz) in zip(pts, pts[1:] + pts[:1]):
                 c = Vector(((ax + cx) / 2, 0, (az + cz) / 2))
@@ -533,7 +726,7 @@ class Room:
         for i in range(n + 1):
             x = x0 + (x1 - x0) * i / n
             b.box(fm, max(x0, x - 0.04), min(x1, x + 0.04), -0.026, 0.03, z0 + 0.05, z1 - 0.04, mat)
-        b.box(fm, x0, x1, -0.036, 0.03, z1 - 0.1, z1 - 0.012, mat)
+        b.box(fm, x0, x1, -0.036, 0.018, z1 - 0.1, z1 - 0.012, mat)
         b.sweep(fm, [(x0, 0.0, z1), (x1, 0.0, z1)], [(0.0, -0.03), (0.034, -0.03), (0.046, -0.008), (0.046, 0.012), (0.0, 0.012)], wood)
 
     def _joists(self):
@@ -555,15 +748,27 @@ class Room:
 
     # --- Standing things in it --------------------------------------------------------------
 
+    def _drapes(self):
+        """Where curtains hang at the windows, and how low they come."""
+        for side in SIDES:
+            for g in self.gaps[side]:
+                if g.kind == "window" and not g.arch and g.hi - g.lo < 2.0:
+                    a, c = self.spot_at(side, g.lo - 0.33, 0.0), self.spot_at(side, g.hi + 0.33, 0.145)
+                    yield (min(a[0], c[0]), min(a[1], c[1]), max(a[0], c[0]), max(a[1], c[1])), g.head - 1.48
+
     def free(self, rect, top, reach=None, on_keep=False):
         """Whether a thing of this height may stand on `rect`."""
         if rect[0] < self.x0 - 0.004 or rect[1] < self.y0 - 0.004 or rect[2] > self.x1 + 0.004 or rect[3] > self.y1 + 0.004:
             return False
         if any(not _apart(rect, h) for h in self.holes):
             return False
+        if self.roof and min(self.over(x, y) for x in (rect[0], rect[2]) for y in (rect[1], rect[3])) < top + 0.08:
+            return False
         if not on_keep and any(not _apart(rect, q) for q in self.keep):
             return False
         if any(not _apart(rect, s.rect) for s in self.stood) or any(not _apart(rect, q) for q, _ in self.reach):
+            return False
+        if any(top > low and not _apart(rect, q) for (q, low) in self._drapes()):
             return False
         return reach is None or all(_apart(reach, s.rect) for s in self.stood)
 
@@ -582,7 +787,7 @@ class Room:
             y = self.y0 + j * step
             for i in range(nx):
                 x = self.x0 + i * step
-                if min(x - self.x0, self.x1 - x, y - self.y0, self.y1 - y) < BODY - 0.05 and not self._in_way(x, y):
+                if not self._walkable(x, y) and not self._in_way(x, y):
                     continue
                 for r in blocks:
                     dx, dy = max(r[0] - x, 0.0, x - r[2]), max(r[1] - y, 0.0, y - r[3])
@@ -644,7 +849,7 @@ class Room:
         pts = [m @ Vector((px, py, 0)) for px in (-w / 2, w / 2) for py in (lo, hi)]
         return (x + min(p.x for p in pts), y + min(p.y for p in pts), x + max(p.x for p in pts), y + max(p.y for p in pts))
 
-    def wall(self, name, corner=0.0, window=0.0, near=None, facing=None, sides=SIDES, gap=0.03, loose=0.0, far=None):
+    def wall(self, name, corner=0.0, window=0.0, near=None, facing=None, sides=SIDES, loose=0.0, far=None):
         """Stands a piece with its back to a wall, where it likes best:
         `corner` draws it into one, `window` under one, `near` a point towards
         it, `far` away from one, `facing` before the point it looks at. None
@@ -657,24 +862,27 @@ class Room:
         best = []
         for side in sides:
             lo, hi = self.span(side)
-            u0, u1 = lo + w / 2 + 0.02, hi - w / 2 - 0.02
+            u0, u1 = lo + w / 2 + self.off + 0.012, hi - w / 2 - self.off - 0.012
             if u1 < u0:
                 continue
             n = max(1, int((u1 - u0) / 0.12))
             for i in range(n + 1):
                 u = u0 + (u1 - u0) * i / n
-                bad = False
+                bad = curtain = False
                 under = 0.0
                 for g in self.gaps[side]:
                     # (A window's curtains hang a little beyond it.)
-                    by = 0.36 if g.kind == "window" and tall > g.sill - 0.15 else 0.1
+                    by = 0.36 if g.kind == "window" else 0.1
                     if g.hi + by > u - w / 2 and g.lo - by < u + w / 2:
-                        if g.kind != "window" or tall > g.sill + 0.02:
+                        if g.kind != "window" or tall > g.sill - 0.045:
                             bad = True
                             break
+                        curtain = True
                         under = max(under, 1.0 - abs((g.lo + g.hi) / 2 - u))
                 if bad:
                     continue
+                # (Under a window it leaves room for the curtain behind it.)
+                gap = max(self.off, 0.15 if curtain else 0.0)
                 x, y = self.spot_at(side, u, gap + back)
                 rect = self._ground(name, x, y, self.YAW[side])
                 reach = None
@@ -767,7 +975,7 @@ class Room:
             u = lo - gap - w / 2 if e < 0 else hi + gap + w / 2
             if any(g.hi + 0.1 > u - w / 2 and g.lo - 0.1 < u + w / 2 and (g.kind != "window" or tall > g.sill + 0.2) for g in self.gaps[other.side]):
                 continue
-            x, y = self.spot_at(other.side, u, 0.03)
+            x, y = self.spot_at(other.side, u, self.off)
             rect = self._ground(name, x, y, self.YAW[other.side])
             if self.free(rect, tall) and self.joined(rect, tall):
                 return self.stand(name, x, y, self.YAW[other.side], other.side, rect)
@@ -778,7 +986,7 @@ class Room:
         a desk). It may stand on the ground kept for that piece."""
         w, d, _ = size_of(name)
         mid = (other.rect[0] + other.rect[2]) / 2 if other.side in ("front", "back") else (other.rect[1] + other.rect[3]) / 2
-        x, y = self.spot_at(other.side, mid + slip, 0.03 + size_of(other.name)[1] + gap + d / 2 - 0.1)
+        x, y = self.spot_at(other.side, mid + slip, self.off + size_of(other.name)[1] + gap + d / 2 - 0.1)
         rect = self._ground(name, x, y, self.YAW[other.side])
         mine = [r for r in self.reach if r[1] is other]
         for r in mine:
@@ -822,6 +1030,8 @@ class Room:
                 a, c = u - w / 2 - 0.05, u + w / 2 + 0.05
                 if any(g.hi + 0.12 > a and g.lo - 0.12 < c for g in self.gaps[side]) or any(p[1] > a and p[0] < c for p in self.hung[side]):
                     continue
+                if self.roof and min(self.over(*self.spot_at(side, q, 0.0)) for q in (a, c)) < 2.4:
+                    continue
                 deep = [self.spot_at(side, a, 0.0), self.spot_at(side, c, 0.35)]
                 rect = (min(p[0] for p in deep), min(p[1] for p in deep), max(p[0] for p in deep), max(p[1] for p in deep))
                 if any(s.top > low and not _apart(rect, s.rect) for s in self.stood) or any(not _apart(rect, h) for h in self.holes):
@@ -856,8 +1066,11 @@ class Room:
                 # Not down the stairs: off to the wider side of them.
                 x = (self.x0 + hx0) / 2 if hx0 - self.x0 > self.x1 - hx1 else (self.x1 + hx1) / 2
         z = self.top
+        great = name == "wheel_light"
+        if great and z - self.z < 3.3:
+            name, great = "lantern", False
         if self.roof and z - self.z > 3.0:
-            z = self.z + 2.85
+            z = min(z, self.z + (4.3 if great else 2.85))
             with self.inside.b.deco():
                 self.inside.b.cbox(self.inside.m, x, y, z, 0.012, 0.012, self.top - z, "iron")
         self.inside.put(name, x, y, z, self.rng.uniform(0, 90))
@@ -875,7 +1088,7 @@ class Room:
         for i in range(1, int(self.wide / 0.2)):
             for j in range(1, int(self.deep / 0.2)):
                 x, y = self.x0 + i * 0.2, self.y0 + j * 0.2
-                if min(x - self.x0, self.x1 - x, y - self.y0, self.y1 - y) < 0.5:
+                if min(x - self.x0, self.x1 - x, y - self.y0, self.y1 - y) < 0.5 or not self._walkable(x, y):
                     continue
                 blocks = [s.rect for s in self.stood] + list(self.holes)
                 gap = min([math.hypot(max(r[0] - x, 0.0, x - r[2]), max(r[1] - y, 0.0, y - r[3])) for r in blocks] + [9.0])

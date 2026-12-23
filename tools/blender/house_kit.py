@@ -12,12 +12,13 @@
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import furniture_kit as fk
 import interior_kit as ik
 import room_kit
 import town_kit as k
+from interior_kit import Window, let_in, openings
 from town_kit import Opening, frame, side_frames
 
 WALL = 0.35
@@ -28,42 +29,6 @@ TOP = 2.6
 DOOR_W = 1.14
 LOOK_NAMES = ("lime", "ochre", "rose", "compact", "green", "oak", "plain")
 DOOR_STYLES = ("door_red", "door_green", "door_compact", "door_plain")
-
-
-class Window:
-    """A window (or a door) of a storey's outer wall in the building's own
-    numbers: which side it is in and where along it (x or y)."""
-
-    def __init__(self, side, u, width, sill, head, kind="window", **more):
-        self.side, self.u, self.width, self.sill, self.head, self.kind, self.more = side, u, width, sill, head, kind, more
-
-
-def openings(rect, windows):
-    """The four lists storey() takes, front first, from a storey's Windows."""
-    x0, y0, x1, y1 = rect
-    out = [[], [], [], []]
-    for w in windows:
-        i = ik.SIDES.index(w.side)
-        along = (w.u - x0, w.u - y0, x1 - w.u, y1 - w.u)[i]
-        out[i].append(Opening(along, w.width, w.sill, w.head, w.kind, **w.more))
-    return out
-
-
-def let_in(rooms, windows, z0, thick=WALL):
-    """Cuts each window and door of an outer wall into the room behind it."""
-    for w in windows:
-        for r in rooms:
-            lo, hi = r.span(w.side)
-            on = {"front": min(q.y0 for q in rooms) == r.y0, "back": max(q.y1 for q in rooms) == r.y1,
-                  "left": min(q.x0 for q in rooms) == r.x0, "right": max(q.x1 for q in rooms) == r.x1}[w.side]
-            if not on or not lo <= w.u <= hi:
-                continue
-            a, c = w.u - w.width / 2, w.u + w.width / 2
-            if w.kind == "window":
-                r.gap(w.side, a, c, z0 + w.sill - r.z, z0 + w.head - r.z, "window", thick + ik.LINING - k.RECESS, w.more.get("arch", False))
-            else:
-                r.gap(w.side, a, c, 0.0, z0 + w.head - r.z, "door", 0.0, False, clear=1.15)
-            break
 
 
 def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", upper="plaster", roof="slate", trim="timber", shop=None,
@@ -174,7 +139,7 @@ def townhouse(b, m, name, w=6.0, d=9.5, floors=3, jetty=0.45, ground="plaster", 
         else:
             gable = Window("front", w / 2, 0.8, 0.85, 1.75)
             pitch = 52 + rng.uniform(-3, 4)
-            _garret(inside, (x0, y0, x1, y1), foot, z1, pitch, well, hand, wins, gable, z0, (stack_side, stack_x, _stack_y(y0, hall_y, hall_deep, y1, fires_front)))
+            _garret(inside, (x0, y0, x1, y1), foot, z1, pitch, well, wins, gable, z0, (stack_side, _stack_y(y0, hall_y, hall_deep, y1, fires_front)), flight)
 
     # The roof's ridge runs back from the street: it is built in a frame
     # turned so its x runs along the house's depth.
@@ -234,7 +199,7 @@ def _storey(inside, f, kinds, rect, z, top, hall_y, hall_deep, well, way_mid, wi
         r.spot("%s %d" % (r.kind, f))
 
 
-def _garret(inside, rect, z, eave, pitch, well, hand, wins, gable, z0, stack):
+def _garret(inside, rect, z, eave, pitch, well, wins, gable, z0, stack, flight):
     """The top storey, open to the rafters, the last flight coming up into it
     behind a balustrade."""
     x0, y0, x1, y1 = rect
@@ -243,33 +208,74 @@ def _garret(inside, rect, z, eave, pitch, well, hand, wins, gable, z0, stack):
     r.open_to_roof("y", eave - 0.08 + (WALL + ik.LINING) * tan, tan)
     let_in([r], wins, z0)
     let_in([r], [gable], eave)
-    r.holes.append(well)
-    side, sx, sy = stack
-    # The chimney's breast, on its way up through the roof.
-    lo, hi = (sx - 0.66, sx) if side == "right" else (sx, sx + 0.66)
-    with inside.b.flags(camera=False):
-        inside.b.box(inside.m, lo + (0 if side == "right" else -0.01), hi + (0.01 if side == "right" else 0), sy - 0.5, sy + 0.5, z - 0.01, eave + 1.2, "firebrick")
-    r.stood.append(ik.Stood("stack", 0, 0, 0, side, (lo, sy - 0.5, hi, sy + 0.5), 4.0))
-    # Round the well: open where the flight comes up, which is the half of its
-    # edge its second run is in.
-    if hand < 0:
-        edge, head_y = well[2] + 0.038, well[3] - 0.52
-        pts = [(edge, well[1] + (well[3] - well[1]) / 2), (edge, well[1] - 0.038), (x0, well[1] - 0.038)]
-        rest = [(x0, well[3] + 0.038), (edge, well[3] + 0.038)]
-    else:
-        edge, head_y = well[0] - 0.038, well[1] + 0.52
-        pts = [(edge, well[1] + (well[3] - well[1]) / 2), (edge, well[3] + 0.038), (x1, well[3] + 0.038)]
-        rest = [(x1, well[1] - 0.038), (edge, well[1] - 0.038)]
-    inside.balustrade(pts, z, posts=(False, False))
-    inside.balustrade(rest, z, posts=(False, True))
-    r.stood.append(ik.Stood("rail", 0, 0, 0, None, (min(edge, well[0]) - 0.06, well[1] - 0.1, max(edge, well[2]) + 0.06, well[3] + 0.1), 0.0))
-    out = edge + 0.45 * (1 if hand < 0 else -1)
-    r.posts.append((out, head_y))
-    r.keep.append((min(edge, out + 0.5 * (1 if hand < 0 else -1)), head_y - 0.6, max(edge, out + 0.5 * (1 if hand < 0 else -1)), head_y + 0.6))
+    r.breast(*stack)
+    ik.rail_round(r, flight, ("back",))
     room_kit.fill(r)
     r.curtains("curtains_linen")
     r.light("lantern", r.mid[0], (y0 + well[1]) / 2)
     r.light("lantern", r.mid[0], (well[3] + y1) / 2)
     r.finish()
     r.spot("garret front")
-    r.inside.spot("garret head", out, head_y, z)
+    r.inside.spot("garret head", *flight.head, z)
+
+
+def fisher_cottage(b, m, name, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5, seed=0):
+    """A fisher's cottage on piles over the river mouth: tarred boards, a
+    shingle roof with a store leant against one side, a deck round it, a
+    ladder to the water, a net hung out to dry; inside, one room open to the
+    rafters with a stove."""
+    # The piles and the deck.
+    px = [-1.2, w * 0.33, w * 0.66, w + 1.2]
+    py = [-2.0, d * 0.5, d + 0.6]
+    with b.deco():
+        for x in px:
+            for y in py:
+                b.cylinder(m @ Matrix.Translation((x, y, 0)), 0.17, 0.15, bed, deck_z - 0.25, 6, "timber", phase=x * 3.1)
+        b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.25, deck_z - 0.08, "timber")
+    with b.flags(standable=True):
+        b.box(m, -1.5, w + 1.5, -2.3, d + 0.9, deck_z - 0.08, deck_z, "deck")
+    # The rail at the deck's front, and the ladder down to the water.
+    fr = frame((-1.45, -2.25, 0), (1, 0, 0), (0, -1, 0))
+    for x in [0.0, 2.0, 4.2, 6.4, w + 2.9]:
+        b.box(m @ fr, x, x + 0.1, -0.1, 0.0, deck_z, deck_z + 0.97, "timber")
+    # The rail stands a centimetre proud of the posts, its top over theirs.
+    b.box(m @ fr, -0.012, w + 3.012, -0.12, 0.012, deck_z + 0.9, deck_z + 1.0, "timber")
+    lx = w * 0.55
+    with b.deco():
+        for s in (0, 0.55):
+            b.beam(m, (lx + s, -2.45, water - 0.5), (lx + s, -2.32, deck_z + 0.9), 0.08, 0.08)
+        for i in range(7):
+            z = water + 0.1 + i * (deck_z - water) / 6.5
+            b.box(m, lx, lx + 0.55, -2.44, -2.38, z, z + 0.05, "timber")
+    # The cottage.
+    thick, pitch, eave, rect = 0.15, 42, deck_z + 2.6, (0.0, 0.0, w, d)
+    wins = [Window("front", w * 0.3, 1.1, 0.0, 2.3, "door", style="door_plain"), Window("front", w * 0.74, 0.9, 0.95, 1.95, shutters="paint_red"),
+            Window("back", w * 0.42, 1.2, 0.95, 1.9), Window("left", d * 0.5, 0.8, 0.95, 1.9)]
+    ops = openings(rect, wins)
+    with b.flags(camera=True):
+        k.storey(b, m, 0, 0, w, d, deck_z, eave, thick, "boards_tarred", ops, "timber")
+        for i in (1, 3):
+            k.gable_wall(b, m @ side_frames(*rect)[i][0], d, eave, pitch, "boards_tarred", thick, (), "timber")
+    q, tan = thick + ik.LINING, math.tan(math.radians(pitch))
+    ridge = k.gable_roof(b, m, 0, w, 0, d, eave, pitch, "shingle", "timber", overhang=0.4, gable_over=0.3, over_room=q)
+    inside = ik.Inside(b, m, name, "boards", seed)
+    r = ik.Room(inside, "cottage", q, q, w - q, d - q, deck_z + k.SILL, eave)
+    r.open_to_roof("x", eave - 0.08 + q * tan, tan)
+    let_in([r], wins, deck_z, thick)
+    inside.slab(0.08, 0.08, w - 0.08, d - 0.08, deck_z + k.SILL, thick=0.3)
+    # The stove in the corner by the store, its pipe up through the roof.
+    sx, sy = w - q - 0.5, d - q - 0.62
+    r.stand("stove", sx, sy, 0.0)
+    r.keep.append((sx - 0.5, sy - 0.9, sx + 0.4, sy - 0.3))
+    room_kit.furnish([r])
+    # The store leant against its east side.
+    b.box(m, w, w + 1.8, 0.6, d - 0.4, deck_z, deck_z + 2.0, "boards_grey")
+    b.hull([m @ Vector((w - 0.1, y, z)) for y in (0.3, d - 0.1) for z in (deck_z + 2.4, deck_z + 2.55)]
+           + [m @ Vector((w + 2.1, y, z)) for y in (0.3, d - 0.1) for z in (deck_z + 1.75, deck_z + 1.9)], "timber", roof="shingle")
+    with b.deco():
+        b.cylinder(m @ Matrix.Translation((sx, sy + 0.1, 0)), 0.09, 0.09, deck_z + k.SILL + 2.55, ridge + 0.5, 6, "iron")
+        b.cylinder(m @ Matrix.Translation((sx, sy + 0.1, 0)), 0.17, 0.05, ridge + 0.5, ridge + 0.68, 6, "iron")
+        # A net drying on two poles.
+        for x in (-1.2, 1.4):
+            b.cylinder(m @ Matrix.Translation((x, -1.9, 0)), 0.06, 0.05, deck_z, deck_z + 2.4, 5, "timber")
+    return inside
