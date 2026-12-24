@@ -16,7 +16,9 @@ extends SceneTree
 # 207 bodies, their width counted, seven of them beside a top that stands within
 # half a millimetre of a step; and where 140 bodies in the air land, forty of them
 # beside a stair with a wall at its corner, where a body falls on past the tread
-# it first comes down to), and this check builds the same scenery here,
+# it first comes down to; and the footing of thirty more that step off that
+# stair's side, each of them past a tread too), and this check builds the same
+# scenery here,
 # asks the GDScript rule the same questions, and fails on any answer that differs.
 #
 # Run from the client repo root:
@@ -31,10 +33,11 @@ const DEFAULT_FIXTURES := "F:/Projects/server/crates/projectdawn-server/data/obs
 # only cases whose answer does not hang on that.
 const TOLERANCE := 0.0005
 # How many of each kind the file must hold, so an emptied file cannot pass.
-const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 450, "top": 100, "ceiling": 100, "leave": 100, "room": 100, "rim": 100, "floor": 150, "landing": 140}
+const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 450, "top": 100, "ceiling": 100, "leave": 100, "room": 100, "rim": 100, "floor": 150, "landing": 170}
 # How many of the landings must come down past the floor the body first comes down
-# to: the cases the landing rule is there for (the server writes forty).
-const MIN_LANDINGS_PAST := 40
+# to: the cases the landing rule is there for (the server writes forty in the air
+# and thirty by a step, a footing).
+const MIN_LANDINGS_PAST := 70
 
 
 func _initialize() -> void:

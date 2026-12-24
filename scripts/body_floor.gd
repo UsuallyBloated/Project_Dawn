@@ -73,14 +73,14 @@ static func under(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: 
 	return rim[0]
 
 
-# The floor a body in the air over `at` with its feet at `y` comes down onto
+# The floor a body over `at` with its feet at `y` comes to, in the air or by a step
 # (`under`), which is one it rests on: a top the body would be let down from in its
-# next frame (`under`, asked from that top) is no landing, and it falls on past it
-# to where it would be let down to (terrain.rs `landing_floor`). The two can
-# differ: on its way down a body headed for the ground is stopped by the side of a
-# top that one headed for a tread just under it steps over, so the tread is where
-# it would land; standing on the tread it has that top a step over its feet, no
-# wall, and room to come down.
+# next frame (`under`, asked from that top) is no landing and no footing, and it goes
+# on past it to where it would be let down to (terrain.rs `landing_floor`, which
+# `body_footing` takes too). The two can differ: on its way down a body headed for
+# the ground is stopped by the side of a top that one headed for a tread just under
+# it steps over, so the tread is where it would come to; standing on the tread it
+# has that top a step over its feet, no wall, and room to come down.
 static func landing(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: float, up: float) -> float:
 	var floor_y := under(terrain, scenery, at, y, up)
 	# (Lower every time, and there are only so many tops under a rim.)

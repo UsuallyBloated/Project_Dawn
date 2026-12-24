@@ -9,8 +9,8 @@ extends SceneTree
 # block by a jump and down off it, under a bridge, and with its head never
 # into the bridge when it jumps under it; and over a gap between two crates that
 # it does not fit in, held up by their edges; and down past the side of a stair
-# with a wall at its corner, onto the ground and never onto a tread it would not
-# rest on. No scenery is a physics body
+# with a wall at its corner, falling or stepping off it, onto the ground and never
+# onto a tread it would not rest on. No scenery is a physics body
 # (invariant L2): the floor is a plain plane at 0, and everything else is the
 # obstacle data. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_standing_on_scenery.gd
@@ -23,6 +23,8 @@ const PLAYER_SCENE := "res://scenes/player.tscn"
 const STAND := 7
 # A wall: it stops a body and blocks sight, and nothing stands on it.
 const WALL := 3
+# A run under the quickest song (Selos' Melody at its full effect).
+const QUICKENED := 1.65
 
 var _fails: int = 0
 
@@ -332,6 +334,60 @@ func _run() -> void:
 	_check(came_down == 6 and stood_on_a_tread == 0,
 		"and bodies that fall there come down to the ground beside the stair and stand on no tread on their way (%d of 6 down, %d frames on a tread)" % [
 			came_down, stood_on_a_tread])
+
+	# The same on foot (the server's `body_footing`; the fuzzer's second find of
+	# that day): bodies on the seventh tread run off the stair's side, close by
+	# the wall. Headed for the ground one has no room there, and a tread under its
+	# rim would take it for a frame and let it down in the next. It takes no such
+	# footing: wherever it is at rest on its way, it rests (a lower tread at the
+	# stair's very edge holds it by its rim, as a ledge does), and it comes down
+	# to the ground. At a run quickened by a song, since the tread it would not
+	# rest on is its first floor only a hand's breadth clear of the stair, further
+	# than a plain run goes in a frame (a server tick goes there at a walk). From
+	# eight starts an eighth of a frame's step apart, so that whatever the frame
+	# it leaves the stair in, one of them steps there.
+	var buffs := root.get_node("BuffManager")
+	buffs.add_speed_buff(QUICKENED, 600.0, "probe")
+	var tread := 0.166 * 7.0
+	var frame_step := 5.0 * QUICKENED / 60.0
+	var rested_where_nothing_rests := 0
+	var stepped_clear := 0
+	var walked_down := 0
+	for start in 8:
+		var off_side := _body_at(43.02, stair)
+		off_side.global_position = Vector3(43.02, tread, 62.3 + frame_step * start / 8.0)
+		off_side.rotation.y = 0.0
+		off_side._on_deck = true
+		await _wait_physics(3)
+		var began_on_its_tread: bool = off_side._on_deck and absf(off_side.global_position.y - tread) < 0.001
+		var was := off_side.global_position
+		off_side._autorun = true
+		for _i in 90:
+			await physics_frame
+			var feet := off_side.global_position.y
+			var here := Vector2(off_side.global_position.x, off_side.global_position.z)
+			if off_side._on_deck and feet > 0.3 \
+					and BodyFloor.under(null, stair, here, feet, BodyFloor.DECK_EPS) < feet - BodyFloor.DECK_EPS:
+				rested_where_nothing_rests += 1
+			# The step this case is for: off its own tread to where the first
+			# floor under it is one it would not rest on.
+			if absf(was.y - tread) < 0.001 and was.z >= 62.1 and here.y < 62.1 \
+					and BodyFloor.landing(null, stair, here, tread, ZoneObstacles.STEP_UP) \
+						< BodyFloor.under(null, stair, here, tread, ZoneObstacles.STEP_UP) - 0.001:
+				stepped_clear += 1
+			was = off_side.global_position
+			if here.y < 61.4:
+				break
+		off_side._autorun = false
+		await _wait_physics(30)
+		if began_on_its_tread and absf(off_side.global_position.y) < 0.01 and off_side.global_position.z < 61.7:
+			walked_down += 1
+		off_side.queue_free()
+		await _wait_physics(2)
+	buffs._speed_buff = {}
+	_check(walked_down == 8 and stepped_clear > 0 and rested_where_nothing_rests == 0,
+		"and bodies that run off its side there come down to the ground and are at rest on their way only where they rest (%d of 8 down, %d stepped where a tread would take them for a frame, %d frames on a tread that would not hold them)" % [
+			walked_down, stepped_clear, rested_where_nothing_rests])
 
 	print("standing on scenery probe: %d failed" % _fails)
 	quit(1 if _fails > 0 else 0)
