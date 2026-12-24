@@ -285,7 +285,11 @@ test): a second, nearer search (a door within 6 m in plain view, on any step tha
 aside) and a door counted as a way to one side of a creature that is held. With either gone the soaks
 and the six hundred chases came out the same to the last number, and the first weighed doors on every
 glance off a street corner. A third uncaught fault was a real gap in a test, now closed: the house test
-had counted how long a creature could be struck only where it never arrived.
+had counted how long a creature could be struck only where it never arrived. A fourth pointed at the
+check for a door straight ahead (`Feet::step_to`): one of its two conditions changed nothing and is
+gone, but the check itself is needed. With only doors that change a step asked for, a creature held at
+a door it is not lined up with set off along the wall (7 of 39,165 ways not taken); three of those
+grounds are in the daily test now.
 
 **Limits, known and left:** one door and not two in a row (a back room behind a second shut door); no stairs after a player
 (upstairs is a perch: the creature evades after a second and gives up after eight); from the far side
@@ -328,7 +332,24 @@ along the wall, and nobody out of a room with the doors shut.
 
 And one in where a body is put. A login, a respawn, a port or a resurrection looked for level ground to
 walk away over, and from a stair or a narrow landing found it through a wall. A player goes back where
-they stood if a walk, a stair or a jump leads away from there (`Obstacles::place_player`).
+they stood if a walk, a stair or a jump leads away from there (`Obstacles::place_player`). That search
+has an allowance (`CLIMB_WALK`, 16,000 steps of 0.1 m): searched to the last corner, a closed gap in
+the town cost one login two seconds of the world loop. The allowance is sized from every nook in the
+zone a player can stand in and leave (4,384 on a half-metre grid; the longest search walks 8,612
+steps), and a proof over the zone fails when scenery makes one that takes more than two thirds of it
+(the session note of 2026-12-23, section 7).
+
+**Four more rules from two fuzz hours on that fix (2026-12-24; the session note's section 8).** The
+doors a creature holds to be wall to it (the ones that led it nowhere, or that it went through) are
+forgotten at its first step after its target has left the spot, and stay forgotten when the target
+comes back: a door must never be wall to a creature standing in its doorway. A body in a solid that
+the search for a way out gives back its own place is searched for once from there, and again only
+when a door has moved (`Obstacles::door_moves`; anything else that ever moves a solid while the world
+runs, a vehicle's deck for one, must count as a move too). A falling body lands only on a floor
+it would rest on (`Terrain::landing_floor`, the client's `BodyFloor.landing`): the floor it first
+comes down to can be a tread the next tick lets it down from. And a step takes its footing by the
+same rule (`Terrain::body_footing`; the client's `_deck_step`): where the floor a body rests on is
+out of the step's reach, it has left the ground where it stepped off.
 
 **Beyond the plan.** An NPC's height is the floor laid over the ground at its place, so Brom and Thalia
 stand on their buildings' floors. The town wall can be walked from the harbour round to the harbour,

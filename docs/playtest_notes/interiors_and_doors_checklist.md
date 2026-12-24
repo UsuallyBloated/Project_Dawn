@@ -85,6 +85,7 @@ for client errors. A place you get stuck in: `/loc` and a screenshot.
 - [ ] **In a one-room house with the door shut, stand in each corner in turn while a gnoll comes from the street the door is on** → it comes in after you every time, wherever in the room you stand. notes:
 - [ ] **Stand in the street with a house between you and a gnoll (its door on the gnoll's side)** → it goes round the house to you. It does not go in and stand at the far wall. notes:
 - [ ] **Get a gnoll to follow you into a house, then leave by the door and stand outside to one side of it** → it comes out by the door after you. notes:
+- [ ] **With a gnoll that has followed you into a house: walk out by the door, let it follow you out, then step back in through the same door while it stands in the doorway or just outside** → it turns and follows you in again. It is never thrown sideways out of the doorway, and it does not stand outside a door that is open. notes:
 - [ ] **Stand in a house while a gnoll comes from behind it, the side with no door** → write down what it does: it comes round to the door and in, or it gives up after about eight seconds and walks home (either is the rule today; say which, and how far round it had to go). notes:
 - [ ] **From a window, cast at a gnoll while it comes round the house to the door** → after its first second the casts are refused ("Your target is evading.") until it is through the door; then it fights you, and can be struck. notes:
 - [ ] **Stand in a back room with two shut doors between you and a gnoll, then upstairs with a gnoll below** → it is likely held (it evades after a second, takes no damage, and gives up after about eight). Nothing is killed from there. Write down what you see. notes:
@@ -109,6 +110,7 @@ for client errors. A place you get stuck in: `/loc` and a screenshot.
 - [ ] **Run across gaps narrower than yourself: between crates, between two boulders, along the harbour's stacked cargo** → you run across level; you do not drop in. notes:
 - [ ] **Stand over such a gap and jump** → you jump and land there again. notes:
 - [ ] **Jump down between two rocks that you do fit between** → you go down, and can jump or walk out. notes:
+- [ ] **Jump off the side of a staircase where a wall stands close to it (the inn's stairs, a townhouse's), from a few steps up, several times; then walk off the side the same way** → you land once, on the floor below or on a step, and stay where you land. You never touch down on a step's edge and then drop again. notes:
 - [ ] **Swim under the piers and come up under them** → your head stops at the planks. notes:
 - [ ] **Run about the valley and the camps for ten minutes** → no sudden shifts of more than a step, nowhere you are held fast. notes:
 

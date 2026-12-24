@@ -512,7 +512,10 @@ on two legs opens a shut door where its own walk through that door gets to its t
 (`Entity::way_through`), and an animal is held at a shut door as at a wall (C5). A door that leads
 nowhere for a creature is a wall to it, open or shut, to its feet and to the walk in its head alike
 (`ShutDoors`), until its target has moved: the two never differ, or C5's second is open again (its
-"never answer this with a guess at the way"). On its way to a doorway a creature is held, as along
+"never answer this with a guess at the way"). Once its target has moved, those doors are doors to it
+again for good, also when the target steps back onto the old spot: no door is wall to a creature
+standing in its doorway (one that had followed its target back through an open door was put out of
+the leaf as out of a wall, half a metre in a tick, when they did; the fuzzer, 2026-12-24). On its way to a doorway a creature is held, as along
 any wall: those steps are no run at its target, and one that could be struck on them was open for
 six seconds a time on its way round a house (2026-12-23). Nobody is put out of a room because its
 door is shut: a placement counts every door as open. A click meets a door only where it is seen:
@@ -541,8 +544,11 @@ Held by: `a_shut_door_is_a_wall_and_an_open_one_is_not_there`,
 `the_doors_left_shut_are_the_newest_few`,
 `a_gnoll_opens_the_door_that_was_shut_on_it`, `a_fast_body_is_seen_coming_from_further_off`,
 `a_login_in_a_shut_room_stays_in_the_room`, `a_body_put_in_a_shut_room_stays_there`,
+`the_chases_the_fuzzer_found_keep_the_rules` (its fourth: a door gone through is no wall when the
+target comes back),
 `probe_doors.gd` (what a click asks, and that a hidden door takes none), the walk and chase soaks,
-whose grounds have doors that open and shut as their bytes say, and the keep-away soak and
+whose grounds have doors that open and shut as their bytes say (both mob soaks ask before every
+step that no door is wall to a mob standing in its doorway), and the keep-away soak and
 `a_way_found_is_a_way_taken`, one in eight of whose grounds has doors and a mob that opens them.
 
 ### A19. Every room is walked to and left again, and only by its doors
@@ -567,7 +573,20 @@ has room on its feet as well (a top half a millimetre more than a step over the 
 on the way down and one to the body standing there; found by the walk fuzzer, 2026-12-23). A body
 that is wedged all the same goes only where a straight way leads that its own feet could take. And a
 player goes back where they stood (a login, a respawn, a port, a resurrection) when a walk, a stair
-or a jump leads away from there (`Obstacles::place_player`), on a deck over deep water too. Why: a
+or a jump leads away from there (`Obstacles::place_player`), on a deck over deep water too, and
+never further up than a step from their feet: one found inside a solid a later build stood there is
+put beside it, not on its top. The search for a way out of a spot has an allowance (`CLIMB_WALK`), so
+no placement holds the world up, and nothing in the zone makes a nook a player can leave that the
+allowance does not reach (a search to the last corner of a closed gap, asked again of every spot near
+it, took two seconds of the world loop for one login; found 2026-12-24 from the fuzzer's slow inputs,
+before it shipped). A body standing in a solid that the search gives back its own place is looked
+for once from there, and again only when a door has moved (`PerConnection::no_way_out`; it was
+searched for on every tick), and no body the placement puts down anywhere in the zone is left in a
+solid. A falling body lands only on a floor it would rest on, and a step takes only such a footing
+(`Terrain::landing_floor`, which `Terrain::body_footing` takes; the client's `BodyFloor.landing`):
+beside a stair with a wall at its corner the floor it first comes down to is a tread the next tick
+would let it down from. It landed there for a tick, one fall counted as two, and a step off the
+stair's side set it down there for a tick before it fell (the fuzzer, 2026-12-24, twice). Why: a
 jump on a stair used to end between two treads, and the search that puts a buried body somewhere
 free set it down in the street, through the wall of the house (found 2026-12-23 by the proof in A19;
 the same rule was live until then). A login on a stair ended the same way; and one on a pier or the
@@ -586,11 +605,22 @@ Held by: `a_gap_a_body_does_not_fit_in_is_no_floor_for_it`,
 `a_swimmer_comes_up_under_a_pier_no_further_than_its_head_has_room`,
 `a_body_on_a_stair_is_put_back_where_it_stood`, `a_player_left_in_a_pocket_is_put_out_of_it`,
 `a_body_put_somewhere_is_not_put_behind_the_wall_beside_it`,
+`a_body_found_inside_a_block_is_not_put_up_on_it`,
+`a_search_for_a_way_out_costs_no_more_than_its_allowance`,
+`the_search_for_a_way_out_reaches_every_nook_a_body_can_leave`,
+`a_body_against_the_wall_of_a_shut_room_is_put_just_outside_it`,
+`a_body_nothing_frees_is_looked_for_once_until_a_door_moves`,
+`a_body_put_in_any_solid_comes_free_and_is_looked_for_once` (every solid in the zone, the real step
+played after each placement),
+`a_step_off_the_side_of_a_stair_by_a_wall_is_one_fall_from_where_it_was_taken`,
+`a_fall_past_the_side_of_a_stair_by_a_wall_is_one_fall_to_the_ground`,
 `a_character_left_aboard_the_ship_comes_back_aboard`,
 `with_the_doors_shut_nobody_leaves_a_room_by_walking_and_jumping` (no tick carries a body further
 than its step and a push of its own radius, and a body put back at any place it reached is there
-again), `probe_stairs.gd`, `probe_standing_on_scenery.gd` (seated and dead on a floor, too), and
-the walk soak (`random_walks_never_break_the_rules_of_where_a_body_may_be`), which finds a body with
+again), `probe_stairs.gd`, `probe_standing_on_scenery.gd` (seated and dead on a floor, too, and
+bodies falling past the side of a stair or running off it, which are at rest only where they rest),
+`check_obstacle_rule.gd` (170 landings and footings replayed through the client's copy, seventy of
+them past the floor first come down to), and the walk soak (`random_walks_never_break_the_rules_of_where_a_body_may_be`), which finds a body with
 room, or a push away from it, after every tick it was not already wedged in.
 
 ### D1. Dev tools are gated and audited, or refused
