@@ -82,6 +82,12 @@ for client errors. A place you get stuck in: `/loc` and a screenshot.
 - [ ] **The same with a wolf** → it is held at the shut door, stops taking damage after a second, and gives up after about eight. notes:
 - [ ] **With the wolf at the door, open it** → in it comes. notes:
 - [ ] **Go into the shipyard's shed by its wide door, shut it, and have a gnoll come at you from far along the wall** → it opens the door as it reaches it, without running past. notes:
+- [ ] **In a one-room house with the door shut, stand in each corner in turn while a gnoll comes from the street the door is on** → it comes in after you every time, wherever in the room you stand. notes:
+- [ ] **Stand in the street with a house between you and a gnoll (its door on the gnoll's side)** → it goes round the house to you. It does not go in and stand at the far wall. notes:
+- [ ] **Get a gnoll to follow you into a house, then leave by the door and stand outside to one side of it** → it comes out by the door after you. notes:
+- [ ] **Stand in a house while a gnoll comes from behind it, the side with no door** → write down what it does: it comes round to the door and in, or it gives up after about eight seconds and walks home (either is the rule today; say which, and how far round it had to go). notes:
+- [ ] **From a window, cast at a gnoll while it comes round the house to the door** → after its first second the casts are refused ("Your target is evading.") until it is through the door; then it fights you, and can be struck. notes:
+- [ ] **Stand in a back room with two shut doors between you and a gnoll, then upstairs with a gnoll below** → it is likely held (it evades after a second, takes no damage, and gives up after about eight). Nothing is killed from there. Write down what you see. notes:
 - [ ] **Fight a gnoll on a stair and round a table** → it follows you; neither of you is thrown about. notes:
 - [ ] **A pet: walk through a house, up a stair and down** → it keeps up, or comes to you. notes:
 - [ ] **Go up a storey and leave the pet below** → within about ten seconds it is beside you. notes:

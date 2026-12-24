@@ -107,7 +107,8 @@ stands, and a check holds the two lists to each other.
 - **Mobs and doors** (decision 4). A mob that can open doors (everything but an animal) counts a
   shut door as a way through when it looks for one, and opens it when it gets there. Every other mob
   held at a shut door is held there like at any wall: it evades after a second and gives up after
-  8 s (rule C5). A pet opens doors by the same rule: a skeleton does, a wolf waits.
+  8 s (rule C5). A pet opens doors by the same rule: a skeleton does, a wolf waits. (As built, a
+  door is opened only where it leads to the target: section 9, "Creatures and doors".)
 - **Placement treats every door as open.** The pocket test (`can_leave`) and `place` always do, so
   a body is never moved out of a room merely because its door is shut. A body inside a shut room
   can open the door itself.
@@ -246,8 +247,50 @@ and a door with nothing behind it are each half a feature.
 (`world/doors.rs`), a door shuts itself after 10 s, a hand works one at most every quarter of a second,
 and a door about to be walked into (0.4 s ahead at a run) counts as having someone in it. A leaf stands
 in a door prism of the obstacle file, whose flags are the wall's and one more; `ZoneDoors` hangs the
-drawn leaves on them. A creature held at a shut door it can open opens it (`Entity::held_at_door`).
-275 doors.
+drawn leaves on them. 275 doors.
+
+**Creatures and doors** (built again 2026-12-23, after the first version was measured: a bandit got to
+somebody standing in a one-room house in 264 of 600 chases, and walked into any house that merely
+stood in its way). The rule now, in `world/entity.rs` with its numbers as `DOOR_*` in `world/mod.rs`:
+
+- A creature that opens doors opens one **only where its own walk through it gets to its target**. The
+  walk is taken in its head, by the steps its feet would take (`Entity::own_walk`, the live holes'
+  machinery), lined up in the doorway (`Feet::doorway_of`, `Entity::way_through`).
+- A door is weighed **wherever it changes a step** (`Feet::step_to`, `turned_by_door`): held at it,
+  slid along it at a slant, or turned by it on the way along a wall. The walk in its head takes every
+  such door as open, so feet that went past one took another way than the head, and a creature that
+  said it had a way did not get there (55 of 9,245 ways on grounds with doors, 2026-12-23; none now,
+  and none of 39,165 on 10,000 grounds that all have doors).
+- A door that leads nowhere for it is **a wall to it, open or shut** (`ShutDoors`, the `but` of a
+  `Span`), until its target has moved half a metre (`DOOR_SHUN_M`). It keeps the newest eight in mind.
+- A **doorway is a place to walk to** (`Through`): the spot before the door, then the spot beyond it.
+  Held (stopped, or walking along a wall) it looks for the nearest door within 18 m, round a corner if
+  need be (`DOOR_FAR_M`). Until it is lined up, that door is wall to it, so it does not cut the corner
+  of the frame; once through, the door is wall to it again, so it does not walk back out.
+- **On its way to a doorway it is held** (`step_on`, `by_door`): those steps are no run at its
+  target, so the stuck clock runs and the evade rule holds, as along any wall. The step that brings it
+  through is progress (`came_through`), and the clock is put aside as for a metre nearer. (The first
+  version left those steps free: a creature coming round a house to its door could be struck all the
+  way, for up to six seconds, and then went home. Found by counting, 2026-12-23.)
+- A pet, and a mob walking home, still ask for any door they are held at, as before. An animal is held
+  at a shut door as at a wall.
+
+Measured the same way afterwards: 544 of 600, all 175 from the door's own side, and a creature open
+for its one second and no more on its way to a doorway, whether or not it arrives. The keep-away soak
+and `a_way_found_is_a_way_taken` (`world/fuzzing/keep_away.rs`) play one fight in eight with doors on
+the ground and a mob that opens them.
+
+**Two things built and taken out again** (2026-12-23, when faults planted in them were caught by no
+test): a second, nearer search (a door within 6 m in plain view, on any step that something turned
+aside) and a door counted as a way to one side of a creature that is held. With either gone the soaks
+and the six hundred chases came out the same to the last number, and the first weighed doors on every
+glance off a street corner. A third uncaught fault was a real gap in a test, now closed: the house test
+had counted how long a creature could be struck only where it never arrived.
+
+**Limits, known and left:** one door and not two in a row (a back room behind a second shut door); no stairs after a player
+(upstairs is a perch: the creature evades after a second and gives up after eight); from the far side
+of a large building the eight seconds a held mob is given run out before it is round. **A locked door**,
+when locks come, has to be wall on the walk in its head as well as to its feet (`Doors::Open`'s note).
 
 **Interiors.** 75 buildings with 619 rooms, landings and lookouts, in the kits of `tools/blender/`:
 
