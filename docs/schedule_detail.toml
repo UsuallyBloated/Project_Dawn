@@ -428,6 +428,44 @@ todo = "The valley: the zone redesigned by Astra"
 done_when = "Every row of the valley sheet marked."
 
 [[row]]
+id = "b13"
+week = "w2"
+lane = "build"
+day = "Tue Dec 22 to Wed Dec 23"
+what = "The live holes: fixes for faults in the game that is live, found by the reviews of the vehicles work, shipped ahead of it on the user's word. A mob that cannot reach its attacker (on a rock, a roof, a bridge, in water) is worth one second of blows and then goes home; a run off a cliff never stops at its edge; nothing can be done before entering the world; a spell that does no damage still angers its target; a relog keeps its cooldowns. Server only: merged and pushed, no zip."
+who = "Claude (the vehicles session)"
+model = "Claude Opus 5.6, then Claude Fable 5.2"
+days = 2
+waits_on = ["o7"]
+todo = "The live holes of December 23"
+done_when = "The server's deploy branch at 1f83186, pushed."
+
+[[row]]
+id = "o8"
+week = "w2"
+lane = "operate"
+day = "any evening from Wed Dec 23"
+what = "The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold."
+who = "the user over SSH"
+hours = 0.5
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b13"]
+todo = "The live holes of December 23"
+done_when = "The boot line shows build=\"1f83186\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0."
+
+[[row]]
+id = "v13"
+week = "w2"
+lane = "verify"
+day = "after the fixes land"
+what = "The live holes' sheet: a mob below a great rock evades after one second and goes home; mobs still come round trees and rocks to a player they can reach; twenty runs off an edge; a snare from far off brings the mob; Gate and Feign Death still on cooldown after a relog. One section needs two seats."
+who = "user at a desk, a GM account; one section with a second player"
+checklist = "live_holes_checklist.md"
+waits_on = ["o8"]
+todo = "The live holes of December 23"
+done_when = "Every row of the live holes sheet marked."
+
+[[row]]
 id = "b2"
 week = "w2"
 lane = "build"

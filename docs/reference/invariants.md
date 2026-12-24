@@ -152,6 +152,19 @@ cutover day, with the old build already stopped (found 2026-11-30 by rehearsing 
 Held by: `every_shipped_migration_keeps_its_bytes`,
 `every_migration_is_embedded_with_lf_line_endings`
 
+### S6. A cooldown outlives the connection that earned it
+What a character still has on cooldown when it leaves the world (a spell's own, a skill's, the
+global one) is kept by the server, by character, and handed back when the character comes in
+again, by way of the lobby or not. It runs on while its owner is away and is over when it would
+have been. Kept in the server's memory, as the air is (A8): a restart forgets it, with everyone
+out of the world. Why: cooldowns lived on the connection and went with it, so a quit and a
+login were a fresh Gate, a fresh Evade or any other long cooldown, and a clean quit is instant
+(found 2026-12-23; as old as cooldowns).
+Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
+`a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
+`a_return_never_shortens_a_cooldown`
+
+
 ## Death
 
 ### X1. A death stands

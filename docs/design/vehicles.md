@@ -996,9 +996,10 @@ that fails without the fix. What the fourth round found in the perch rule was th
 the soak, made strict, over several million fights.
 
 **Older than vehicles, and live on the R720 until its next redeploy.** None of these needs a
-client, a migration or a change on the wire, so they could ship ahead of the vehicles; in a
-scratch copy the deployed version with only these fixes on it builds and passes its whole suite
-(660 unit and 229 world tests; `handoff_vehicles_slice1b_finish.md` has the commits in order).
+client, a migration or a change on the wire, so they shipped ahead of the vehicles on 2026-12-23,
+on the user's word: the deployed version with only these fixes on it, and a ledger that keeps a
+relog's cooldowns, is the server's deploy branch at `1f83186` (664 unit and 230 world tests;
+`handoff_vehicles_slice1b_finish.md` has the commits in order).
 
 - **A mob that could not reach its attacker could still be killed at no risk** (rule C5). Held
   out, it is meant to be worth one second of blows, to evade, and after eight seconds to go home

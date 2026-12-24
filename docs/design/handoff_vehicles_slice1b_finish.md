@@ -145,8 +145,13 @@ is slice 1c and, at the merge, the items under "When it ships".*
     the deploy branch in, and its own minimum client moved above;
   - the zip and the redeploy together (no migration, no SQL), then the three sheets, the planner
     and the Trello board.
-- **The fixes on this branch that are for holes live on the R720 could ship ahead of the vehicles**
-  on the user's word: an ordinary redeploy, no zip, no migration, nothing on the wire (what they
+- **The fixes on this branch that are for holes live on the R720 SHIPPED AHEAD of the vehicles on
+  2026-12-23** (user: "the live fixes ahead of vehicles: Go ahead."): the copy described below,
+  with one more commit for a relog's cooldowns, is the server's deploy branch at `1f83186`, pushed
+  and waiting on the R720's redeploy. This branch has the deploy branch merged in again with its
+  own tree kept (`54417c6`) and the cooldown ledger picked on top (`cc127bf`). What follows is how
+  the copy was made.
+  They were proved apart first: an ordinary redeploy, no zip, no migration, nothing on the wire (what they
   are: `vehicles.md`, "The reviews of slice 1c"). Proved 2026-12-23 in a scratch copy: the deployed
   version (`b4c4df5`) with these commits picked onto it, in this order, and nothing else of this
   branch, builds and passes its whole suite (660 unit and 229 world tests): `eeecd32` (the clock on
@@ -161,9 +166,8 @@ is slice 1c and, at the merge, the items under "When it ships".*
   no longer asks it; and `tests/world/spells.rs` is taken as it is here (its interrupted-cast test
   wanted a mana from a bar broken as it began). The copy is kept as a git bundle, twenty-two
   commits on `b4c4df5`, `F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle` (branch
-  `live-holes` inside it); no branch was made in the repo. To use it: `git fetch <the bundle>
-  live-holes` in a new worktree of the server repo, look at it, then fast-forward the deploy branch
-  to it.
+  `live-holes` inside it). It is history now: the deploy branch was fast-forwarded to that copy,
+  with the cooldown commit on it, on 2026-12-23.
 
 ## Traps met in this slice
 

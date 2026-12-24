@@ -173,7 +173,9 @@ crest under a swimmer, where the soak still had the old rule (`87d212d`).
 with only these commits on it, and `eeecd32`, `d82015e` and `6d1716a` for the tests and the
 fuzzing, builds and passes its whole suite,
 660 unit and 229 world tests. No branch was made in either repo; the copy is kept as a git bundle,
-`F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle`.
+`F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle`. **Shipped 2026-12-23 (evening), on the
+user's word:** that copy, with a twenty-third commit that keeps a relog's cooldowns, is the
+server's deploy branch at `1f83186`; `session_2026_12_23_live_holes.md` has it.
 
 **The deck probe failed some runs and passed others** on this machine (a game was running on
 it). The vehicle was drawn by the wall clock while the probe stepped frames of a sixtieth, so a

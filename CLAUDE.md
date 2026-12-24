@@ -1152,81 +1152,109 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
+  redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
+  its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
+  whether to ship the fixes ahead of the vehicles: "Go ahead.")*. Server only: 23 commits on
+  `b4c4df5` (`f9db5e5` to `1f83186`), **MERGED AND PUSHED 2026-12-23**. No wire change, no
+  migration, no SQL, no zip, the minimum client unchanged (0.10.0): an ordinary redeploy whose boot
+  line must read `build="1f83186" min_client=0.10.0 dev_cmds=false roamers=on`, the terrain and
+  obstacle hashes unchanged (`a45ef5341205`, `c3b0578b0361`), `ledger check mismatches=0`. Proved
+  apart from the vehicles on the deployed version, and again on the deploy checkout: fmt and clippy
+  clean, 664 unit and 230 world tests, the fuzzing build. On the vehicles branch, where the same
+  fixes were built first: 84 planted faults each caught, a million keep-away fights, 400,000
+  chases, 123,764 fights searched for on the zone's own rocks and two and a half hours of fuzzing,
+  clean. `live_holes_checklist.md` (33 rows); session note `session_2026_12_23_live_holes.md`. The
+  seven entries below are what it closes. **Left, the user's:** the redeploy (stop, copy, start).
 - [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
   *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
-  rule, and LIVE on the R720)*. A mob that cannot reach its target is meant to be worth one second
-  of blows, then to take no damage, and after eight to go home and heal (rule C5). Nearly every way
-  of being out of its reach had a gap in that: a rock (it swung wide at each corner, and every new
-  stuck clock had a second of its own, which a second player, a hop into its reach, a root, a stun
-  or a step along the top each began), a bridge or a roof with open ground under it (nothing was
-  ever asked: open for good), water, a cliff's edge, a fence met at a shallow angle, and two people
-  in two such places turning it to and fro. It never went home, never healed, and died for nothing.
-  **BUILT on `feat/player-flight` (server `22c612c`, `cc5d734`, `ff6e410`, `2d3fe3f`, `074b9d0`,
-  `acc9efd`, `6dcca1b`, `04c9aad`), local, pending a redeploy and a playtest** (two players on one
-  rock over a mob: it evades, goes home and heals). A held mob takes the walk to its target in its
-  head, by the very steps its feet would take, and is held for as long as that does not get there;
-  what it has used of its second stays used until it swings at somebody, has run free for a second
-  or leaves the fight. Held by some sixty tests, by a new soak that plays the cheat (one or two
-  people a random mob can never reach, doing everything a player can; fuzz target `mob_keep_away`),
-  by a search of the zone's own rocks for two places a mob can get to neither of (`PD_ZONE_FARMS`),
-  and by the other half: on the zone's own ground a mob gets to people as often as before and is
-  open on the way. Server only: no wire change, no migration, no zip. **Flagged, not changed:** a
-  mob whose way leads in under the edge of one of the valley's leaning rocks stands there, evading,
-  until it gives up (one chase in sixty on the zone's ground); a snared mob may give up going round
-  a wide rock, since the eight seconds are flat.
+  rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
+  is meant to be worth one second of blows, then to take no damage, and after eight to go home and
+  heal (rule C5). Nearly every way of being out of its reach had a gap in that: a rock (it swung
+  wide at each corner, and every new stuck clock had a second of its own, which a second player, a
+  hop into its reach, a root, a stun or a step along the top each began), a bridge or a roof with
+  open ground under it (nothing was ever asked: open for good), water, a cliff's edge, a fence met
+  at a shallow angle, and two people in two such places turning it to and fro (on the valley's own
+  rocks: 186 of 144,814 searched fights had a mob open past its second; 0 of 123,764 now). It never
+  went home, never healed, and died for nothing. **BUILT, on the deploy branch (in
+  `f9db5e5..1f83186`), pending the redeploy and the playtest** (`live_holes_checklist.md` sections
+  1, 2 and 5). A held mob takes the walk to its target in its head, by the very steps its feet
+  would take, and is held for as long as that does not get there; what it has used of its second
+  stays used until it swings at somebody, has run free for a second or leaves the fight. Held by
+  some sixty tests, by a soak that plays the cheat (one or two people a random mob can never reach,
+  doing everything a player can; fuzz target `mob_keep_away`), by a search of the zone's own rocks
+  for two places a mob can get to neither of (`PD_ZONE_FARMS`), and by the other half: on the
+  zone's own ground a mob gets to people as often as before and is open on the way. **Flagged, not
+  changed:** a mob whose way leads in under the edge of one of the valley's leaning rocks stands
+  there, evading, until it gives up, about one chase in sixty on the zone's ground (the user,
+  2026-12-23: "Can the mob not traverse the rock? is the player standing on top of the rock?" The
+  player stands on the ground beyond the rock, where the mob could walk by going round; its head
+  would meet the rock's underside on the straight way, and it looks for a way round a wall, not
+  round a low ceiling. Nobody gains: it takes no damage there. Teaching it the way round is a
+  change to the chase rule, offered, not built); a snared mob may give up going round a wide rock,
+  since the eight seconds are flat; a mob that has not yet met what will hold it is open, rooted
+  or not (an ordinary root-and-nuke).
 - [ ] **One run in 37 off a cliff stopped at its edge, players and mobs alike** *(found 2026-12-23
-  by the same soak; LIVE on the R720)*. The last step ending a hair past the edge, and still a
-  little higher than it began, was refused as a climb onto the cliff's face, and refused again in
-  every tick after, while the player's own screen had them over the edge. **BUILT on
-  `feat/player-flight` (server `84fe89a`), local, pending a redeploy**: a step over a crest climbs
-  nothing. The body has left the ground in the next tick, key or no key. Tests
-  `a_step_over_a_crest_is_no_climb`,
+  by the same soak; live until the redeploy of `1f83186`)*. The last step ending a hair past the
+  edge, and still a little higher than it began, was refused as a climb onto the cliff's face, and
+  refused again in every tick after, while the player's own screen had them over the edge. **BUILT,
+  on the deploy branch (server `e7579f6`, `a47fe62`), pending the redeploy and the playtest**
+  (`live_holes_checklist.md` section 3): a step over a crest climbs nothing. The body has left the
+  ground in the next tick, key or no key. Tests `a_step_over_a_crest_is_no_climb`,
   `a_body_that_comes_over_a_crest_is_off_the_ground_in_the_next_tick` and the walk soak. Rule A5.
 - [ ] **A client that held back its EnterWorld was a ghost** *(found 2026-12-22 by the reviews of
-  vehicles slice 1c; as old as the lobby, and LIVE on the R720)*. A connection that has connected
-  and not yet entered the world is in nobody's sight: no mob can find it, no player is told of it,
-  it neither breathes nor falls. Its Moves moved it all the same: a modified client walked the whole
-  zone unseen and unhurt, was told at each cell it crossed who and what was there, and then entered
-  (or quit and was saved) where it liked. It rested at the seated rate in there, trained by it, and
-  ran a cast bar nothing could break, to come in with the spell finished. A window closed on the
-  character screen left its character linkdead for thirty seconds in a world it was not in; and a
-  diver out of air had a fresh breath for a login, a quit from there and a login. **BUILT on
-  `feat/player-flight` (server `b079614`, `b6fcbfc`, `10df8cf`), local, pending a redeploy**: from
-  the lobby a character can come in or go, and nothing else. Tests
+  vehicles slice 1c; as old as the lobby, and live until the redeploy of `1f83186`)*. A connection
+  that has connected and not yet entered the world is in nobody's sight: no mob can find it, no
+  player is told of it, it neither breathes nor falls. Its Moves moved it all the same: a modified
+  client walked the whole zone unseen and unhurt, was told at each cell it crossed who and what was
+  there, and then entered (or quit and was saved) where it liked. It rested at the seated rate in
+  there, trained by it, and ran a cast bar nothing could break, to come in with the spell finished.
+  A window closed on the character screen left its character linkdead for thirty seconds in a world
+  it was not in; and a diver out of air had a fresh breath for a login, a quit from there and a
+  login. **BUILT, on the deploy branch (server `b2efdee`, `0916cbd`, `4cd5b26`), pending the
+  redeploy**: from the lobby a character can come in or go, and nothing else. Tests
   `nobody_walks_the_world_before_entering_it` and its neighbours in `tests/world/`. Rule A16. Ticks
   on the tests once it is live: an honest client cannot reach any of it.
-- [ ] **A hostile spell that did no damage angered nothing** *(found 2026-12-23 by the reviews; LIVE
-  on the R720)*. A snare, a root or a slow cast from beyond a mob's sight left it standing at home
-  with nobody on its list: a free opener. And a mob charmed, worn down and let go stood at home with
-  its wounds. **BUILT on `feat/player-flight` (server `074b9d0`, tests `0bd494f`), local, pending a
-  redeploy**: whatever lands on a mob is resented (a point of hate, as a missed swing is), only
-  damage is credit for the kill, and a mob nobody it hates is near goes home and heals. Rule C6.
-- [ ] **A root, a stun or a mez held a body only from its next Move** *(found 2026-12-22; PvP only
-  on the ground, and LIVE on the R720)*. A direction stored the moment before the hold landed was
-  walked until the body's next Move came, and a Move stays fresh for half a second: a client that
-  kept its Moves back walked on 2.5 m under every root, stun and mez. **BUILT on
-  `feat/player-flight` (inside server `256294c`), local**: the direction a body acts on is read
-  every tick through `PerConnection::acting_direction`, on the ground, on a deck and at a helm. Test
-  `a_held_body_walks_nowhere_on_the_direction_it_had`. Rule A17.
-- [ ] **All of the above can ship ahead of the vehicles** *(proved 2026-12-23 in a scratch copy; no
-  branch made; the user's word)*. The deployed version (`b4c4df5`) with only these fixes on it, and
-  the two below, builds and passes its whole suite (660 unit and 229 world tests): an ordinary
-  redeploy, no zip, no migration, no wire change. The copy is kept as a git bundle
-  (`F:\Projects\flight_renders\ship_ahead_2026_12_23.bundle`); the commits, in order, are in
-  `docs/design/handoff_vehicles_slice1b_finish.md`.
-- [ ] **A relog clears every spell and skill cooldown** *(found 2026-12-23 by the reviews; older
-  than all of this, LIVE; nothing built)*. Cooldowns live on the connection and are not saved or
-  held over, so leaving and coming back clears them: worth it for a long one, since a clean quit is
-  instant. Shape: keep them by character in memory across a leave, as the air ledger does (rule A8),
-  or save them. The user's call.
-- [ ] **The fuzz targets have not built on the deploy branch since Coldrun** *(found 2026-12-22)*.
+- [ ] **A hostile spell that did no damage angered nothing** *(found 2026-12-23 by the reviews; live
+  until the redeploy of `1f83186`)*. A snare, a root or a slow cast from beyond a mob's sight left
+  it standing at home with nobody on its list: a free opener. And a mob charmed, worn down and let
+  go stood at home with its wounds. **BUILT, on the deploy branch (inside server `9b88646`, tests
+  `f906505`), pending the redeploy and the playtest** (`live_holes_checklist.md` section 4):
+  whatever lands on a mob is resented (a point of hate, as a missed swing is), only damage is
+  credit for the kill, and a mob nobody it hates is near goes home and heals. Rule C6.
+- [ ] **A root, a stun or a mez held a body only from its next Move** *(found 2026-12-22; PvP only,
+  and live until the redeploy of `1f83186`)*. A direction stored the moment before the hold landed
+  was walked until the body's next Move came, and a Move stays fresh for half a second: a client
+  that kept its Moves back walked on 2.5 m under every root, stun and mez. **BUILT, on the deploy
+  branch (server `1e68bec`), pending the redeploy**: the direction a body acts on is read every
+  tick through `PerConnection::acting_direction`. Test
+  `a_held_body_walks_nowhere_on_the_direction_it_had`. Rule A17. Ticks on the test once it is live:
+  an honest client always sends its Moves.
+- [ ] **A relog cleared every spell and skill cooldown** *(found 2026-12-23 by the reviews; as old
+  as cooldowns; the user, 2026-12-23: "relog/cooldown reset def needs to be fixed you can make note
+  of it or fix it yourself.")*. Cooldowns lived on the connection and went with it, so a quit and a
+  login were a fresh Gate (five minutes), Evacuate, Charm or Feign Death (a minute each), and a
+  clean quit is instant. **BUILT 2026-12-23 (server `1f83186`), on the deploy branch with the
+  rest, pending the redeploy and the playtest** (`live_holes_checklist.md` section 6): what is
+  still running when a character leaves (a spell's own cooldown, a skill's, the global one) is
+  kept by character in the server's memory (`tick/cooldown_ledger.rs`, the air ledger's shape) and
+  handed back when the character comes in again, by way of the lobby or not. It runs on while its
+  owner is away and is over when it would have been; a restart forgets it, with everyone out of
+  the world. Tests: four unit tests and `a_relog_keeps_what_was_on_cooldown` (a Rogue's Evade
+  refused after a quit, a login to the lobby, a quit from there and a login; an Enchanter's second
+  Gate refused after a relog), three planted faults each caught. Rule S6. **Flagged, not built:**
+  the client draws a relogged gem as ready and learns otherwise from the server's refusal (telling
+  it needs a wire message, so a bump); buffs and debuffs still end at a relog, as they always have
+  (resurrection sickness, a PvP snare or DoT: flagged on the Res-sickness entry in October), the
+  user's call.
+- [ ] **The fuzz targets had not built on the deploy branch since Coldrun** *(found 2026-12-22)*.
   Since `9a5023a` (2026-12-17) the bank soak reads the banker's place from `npcs::all()`, which was
-  gated to test builds, so none of the `cargo-fuzz` targets compiled. **BUILT on
-  `feat/player-flight` (server `d82015e`)**: the gate is the one its neighbours have, and the
-  on-demand CI checks the library with the fuzzing feature on. Two more of the same kind there: a
-  server run on Windows ticked 16 times a second, not 20 (`eeecd32`; the R720 runs Linux and never
-  did), and a swimming test failed about half its runs on a server that ticks a true twenty
-  (`6d1716a`).
+  gated to test builds, so none of the `cargo-fuzz` targets compiled. **BUILT, on the deploy branch
+  (server `4351824`)**: the gate is the one its neighbours have, and the on-demand CI checks the
+  library with the fuzzing feature on. Two more of the same kind with it: a server run on Windows
+  ticked 16 times a second, not 20 (`f9db5e5`; the R720 runs Linux and never did), and a swimming
+  test failed about half its runs on a server that ticks a true twenty (`678a5f4`). No playtest
+  surface: ticks on the builds and tests.
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -5708,6 +5736,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `docs/design/brief_airship_model.md`, and no run has been made); and, noted and not built, the
   boarding filter (all, group, friends), boats that pass what they fit under, ground vehicles,
   building your own.
+  **2026-12-23 (evening), the user's answers to the report.** The fixes for the live holes
+  shipped ahead (the Security entries above; server `1f83186` on the deploy branch), so this
+  server branch has the deploy branch merged in again with its own tree kept (`54417c6`: every
+  one of those fixes already stands here in its own commit) and the new cooldown ledger picked on
+  top (`cc127bf`); the client's records are merged to `3d0dc4a`. Shipping the vehicles:
+  "understood", still the user's word to give. **The airship will be expensive, in money, in
+  materials or in both (user: "i think it will be expensive in either money, materiels or
+  both")**: she costs 1 gold 20 silver now, a testing price; the number and the materials are the
+  user's, and materials wait on server-side tradeskills. **Her model waits for Saturday 12-26**
+  (user: "waiting for saturday"; the art agent's week resets then, the brief is written, and no
+  run is made without the user's word). The interiors branch took the same wire id and client
+  version (PD_W0035, 0.11.0): whichever of the two ships second moves up.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
