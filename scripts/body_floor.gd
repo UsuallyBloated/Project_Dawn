@@ -14,6 +14,9 @@ const DECK_EPS := 0.02
 # How far under a top a body has come down past it: the obstacle file's own
 # millimetre.
 const PAST_A_TOP := 0.001
+# How many tops a body in the air is let down past, at most, on its way to one
+# it rests on (obstacles.rs `PLACE_STEPS`).
+const LANDING_STEPS := 16
 
 
 # The ground under a world point.
@@ -68,6 +71,25 @@ static func under(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: 
 		if _comes_down_to(terrain, scenery, at, y, rim[i], in_its_way):
 			return rim[i]
 	return rim[0]
+
+
+# The floor a body in the air over `at` with its feet at `y` comes down onto
+# (`under`), which is one it rests on: a top the body would be let down from in its
+# next frame (`under`, asked from that top) is no landing, and it falls on past it
+# to where it would be let down to (terrain.rs `landing_floor`). The two can
+# differ: on its way down a body headed for the ground is stopped by the side of a
+# top that one headed for a tread just under it steps over, so the tread is where
+# it would land; standing on the tread it has that top a step over its feet, no
+# wall, and room to come down.
+static func landing(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: float, up: float) -> float:
+	var floor_y := under(terrain, scenery, at, y, up)
+	# (Lower every time, and there are only so many tops under a rim.)
+	for _i in LANDING_STEPS:
+		var rests_on := under(terrain, scenery, at, floor_y, DECK_EPS)
+		if not (rests_on < floor_y - DECK_EPS):
+			break
+		floor_y = rests_on
+	return floor_y
 
 
 # Whether a body over `at` has room from `y` all the way down to `to`, past the

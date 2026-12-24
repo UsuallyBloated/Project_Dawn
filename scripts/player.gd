@@ -876,7 +876,8 @@ func _take_footing(terrain: TerrainMesh, frame_start: Vector2, feet_before: floa
 # steps onto a top no more than STEP_UP over its feet, and down onto the next floor
 # as far as the server follows one down (`_reach_down`), so it goes down a stair on
 # its treads and does not sail over them; in the air it lands on one it comes down
-# onto, or could step up onto from the floor it was over (`up`). Off a top it is
+# onto, or could step up onto from the floor it was over (`up`), and only on one it
+# would rest on (`BodyFloor.landing`, the server's `landing_floor`). Off a top it is
 # set down on the ground within that reach, where the collider takes it over, or
 # falls. Going up, a step higher than it has risen lifts it, and its head stops
 # under the underside of anything over it. False where its head has no room for
@@ -887,7 +888,8 @@ func _deck_step(terrain: TerrainMesh, feet_before: float, up: float, grounded: b
 	_on_deck = false
 	var at := Vector2(global_position.x, global_position.z)
 	var ground := _ground_of(terrain, at.x, at.y)
-	var top := BodyFloor.under(terrain, _obstacles, at, feet_before, up)
+	var top := BodyFloor.under(terrain, _obstacles, at, feet_before, up) if grounded \
+			else BodyFloor.landing(terrain, _obstacles, at, feet_before, up)
 	var on_scenery := top > ground
 	if (velocity.y > 0.0 or not grounded) and on_scenery \
 			and BodyFloor.head_meets(_obstacles, feet_before, at, top):

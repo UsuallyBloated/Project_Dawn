@@ -81,6 +81,7 @@ const PAIRS := [
 	["world/terrain.rs",    "SLOPE_LIMIT_DEG",         "res://scripts/player.gd",          "SWIM_BANK_LIMIT_DEG",    "eq"],
 	["world/terrain.rs",    "DECK_EPS",                "res://scripts/body_floor.gd",      "DECK_EPS",               "eq"],
 	["world/terrain.rs",    "PAST_A_TOP",              "res://scripts/body_floor.gd",      "PAST_A_TOP",             "eq"],
+	["world/obstacles.rs",  "PLACE_STEPS",             "res://scripts/body_floor.gd",      "LANDING_STEPS",          "eq"],
 	["world/mod.rs",        "DEFAULT_FLY_SPEED",       "res://scripts/player.gd",          "DEFAULT_FLY_SPEED",      "eq"],
 	["world/mod.rs",        "MIN_FLY_SPEED",           "res://scripts/player.gd",          "MIN_FLY_SPEED",          "eq"],
 	["world/mod.rs",        "MAX_FLY_SPEED",           "res://scripts/player.gd",          "MAX_FLY_SPEED",          "eq"],

@@ -8,7 +8,9 @@ extends SceneTree
 # step and off it again, held at a block higher than a step, up onto that
 # block by a jump and down off it, under a bridge, and with its head never
 # into the bridge when it jumps under it; and over a gap between two crates that
-# it does not fit in, held up by their edges. No scenery is a physics body
+# it does not fit in, held up by their edges; and down past the side of a stair
+# with a wall at its corner, onto the ground and never onto a tread it would not
+# rest on. No scenery is a physics body
 # (invariant L2): the floor is a plain plane at 0, and everything else is the
 # obstacle data. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_standing_on_scenery.gd
@@ -19,6 +21,8 @@ const PLAYER_SCENE := "res://scenes/player.tscn"
 # 0.3 m thick with its underside 2.5 m up at x 22 to 26 (the server's
 # movement tests use the same yard, tick/movement.rs).
 const STAND := 7
+# A wall: it stops a body and blocks sight, and nothing stands on it.
+const WALL := 3
 
 var _fails: int = 0
 
@@ -280,6 +284,54 @@ func _run() -> void:
 	_check(absf(apart.global_position.y) < 0.01 and absf(apart.global_position.x - 81.4) < 0.01,
 		"and one comes down to the ground through a gap it fits in, pushed off the crate it was over (x %.3f, y %.3f)" % [
 			apart.global_position.x, apart.global_position.y])
+
+	# A stair with a wall at its corner (the server's fixtures' own scene,
+	# world/obstacles.rs `fixture_prisms`). A body that comes down past the
+	# stair's side, close by the wall, is stopped on its way to the ground by the
+	# side of an upper tread, which pushes it into the wall, and so first comes
+	# down to a lower tread; standing there it would be let down the next frame.
+	# It lands on the ground and never stands on the tread on its way
+	# (`BodyFloor.landing`, the server's terrain.rs `landing_floor`; the fuzzer's
+	# find of 2026-12-24: one fall counted as two).
+	apart.queue_free()
+	await _wait_physics(2)
+	var stair_floats := PackedFloat32Array()
+	for k in 9:
+		var x0 := 41.74 + 0.205 * k
+		stair_floats.append_array(ZoneObstacles.encode_prism(STAND, 0.0, 0.166 * (k + 1), 1.0, PackedVector2Array([
+			Vector2(x0, 62.1), Vector2(x0 + 0.205, 62.1), Vector2(x0 + 0.205, 63.0), Vector2(x0, 63.0)])))
+	stair_floats.append_array(ZoneObstacles.encode_prism(WALL, 0.0, 3.0, 1.0, PackedVector2Array([
+		Vector2(40.598, 60.2), Vector2(42.598, 60.2), Vector2(42.598, 62.05), Vector2(40.598, 62.05)])))
+	var stair := ZoneObstacles.from_bytes(ZoneObstacles.encode_file(10, stair_floats))
+	var over_side := Vector2(43.02, 61.92)
+	_check(BodyFloor.under(null, stair, over_side, 1.36, 0.2) > 0.5
+			and BodyFloor.landing(null, stair, over_side, 1.36, 0.2) == 0.0,
+		"beside a stair with a wall at its corner a body first comes down to a tread (%.3f) and lands on the ground (%.3f)" % [
+			BodyFloor.under(null, stair, over_side, 1.36, 0.2), BodyFloor.landing(null, stair, over_side, 1.36, 0.2)])
+	# Falling fast, as from a cliff, since a frame's fall has to take the feet
+	# from over the upper treads to the lower one in one go (a server tick is
+	# three frames long, and does it from a two metre drop). From six heights, so
+	# that whatever the frame the fall passes the treads in, one of them has its
+	# feet where the tread is its first floor.
+	var stood_on_a_tread := 0
+	var came_down := 0
+	for drop in 6:
+		var faller := _body_at(over_side.x, stair)
+		faller.global_position = Vector3(over_side.x, 3.0 + 0.094 * drop, over_side.y)
+		faller.velocity = Vector3(0.0, -34.0, 0.0)
+		for _i in 20:
+			await physics_frame
+			if faller._on_deck and faller.global_position.y > 0.3:
+				stood_on_a_tread += 1
+		if absf(faller.global_position.y) < 0.01 \
+				and stair.is_free_at(Vector2(faller.global_position.x, faller.global_position.z),
+					ZoneObstacles.BODY_RADIUS, Vector2(faller.global_position.y, ZoneObstacles.STEP_UP)):
+			came_down += 1
+		faller.queue_free()
+		await _wait_physics(2)
+	_check(came_down == 6 and stood_on_a_tread == 0,
+		"and bodies that fall there come down to the ground beside the stair and stand on no tread on their way (%d of 6 down, %d frames on a tread)" % [
+			came_down, stood_on_a_tread])
 
 	print("standing on scenery probe: %d failed" % _fails)
 	quit(1 if _fails > 0 else 0)

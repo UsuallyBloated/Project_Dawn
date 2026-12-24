@@ -14,7 +14,9 @@ extends SceneTree
 # whether a body put at each of 150 places could walk away; of 150 bodies in the
 # air each, where one has room and which tops are under its rim; and the floor of
 # 207 bodies, their width counted, seven of them beside a top that stands within
-# half a millimetre of a step), and this check builds the same scenery here,
+# half a millimetre of a step; and where 140 bodies in the air land, forty of them
+# beside a stair with a wall at its corner, where a body falls on past the tread
+# it first comes down to), and this check builds the same scenery here,
 # asks the GDScript rule the same questions, and fails on any answer that differs.
 #
 # Run from the client repo root:
@@ -29,7 +31,10 @@ const DEFAULT_FIXTURES := "F:/Projects/server/crates/projectdawn-server/data/obs
 # only cases whose answer does not hang on that.
 const TOLERANCE := 0.0005
 # How many of each kind the file must hold, so an emptied file cannot pass.
-const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 450, "top": 100, "ceiling": 100, "leave": 100, "room": 100, "rim": 100, "floor": 150}
+const MIN_CASES := {"step": 500, "clear": 100, "sight": 300, "stepat": 450, "top": 100, "ceiling": 100, "leave": 100, "room": 100, "rim": 100, "floor": 150, "landing": 140}
+# How many of the landings must come down past the floor the body first comes down
+# to: the cases the landing rule is there for (the server writes forty).
+const MIN_LANDINGS_PAST := 40
 
 
 func _initialize() -> void:
@@ -78,6 +83,9 @@ func _initialize() -> void:
 	for kind in MIN_CASES:
 		counts[kind] = 0
 	var wrong := 0
+	# The landings that are lower than the floor the body first comes down to: the
+	# ones the landing rule changes.
+	var falls_past := 0
 	for t in cases:
 		var kind: String = t[0]
 		counts[kind] = int(counts.get(kind, 0)) + 1
@@ -127,6 +135,13 @@ func _initialize() -> void:
 				var got := BodyFloor.under(null, obstacles, Vector2(float(t[1]), float(t[2])), float(t[3]), float(t[4]))
 				if not _same_height(got, t[6]):
 					said = "its floor is %s" % got
+			"landing":
+				var over := Vector2(float(t[1]), float(t[2]))
+				var got := BodyFloor.landing(null, obstacles, over, float(t[3]), float(t[4]))
+				if not _same_height(got, t[6]):
+					said = "it lands on %s" % got
+				elif got < BodyFloor.under(null, obstacles, over, float(t[3]), float(t[4])):
+					falls_past += 1
 			"sight":
 				var blocked := obstacles.sight_blocked(Vector3(float(t[1]), float(t[2]), float(t[3])), Vector3(float(t[4]), float(t[5]), float(t[6])))
 				if blocked != (t[8] == "1"):
@@ -143,12 +158,15 @@ func _initialize() -> void:
 		print("FAIL  the fixtures set %d doors (%s) and the scenery has %d (every one, and at least two each way)" % [
 			doors.size(), ways, obstacles.door_count()])
 		fails += 1
+	if falls_past < MIN_LANDINGS_PAST:
+		print("FAIL  %d of the landings come down past their first floor (at least %d expected)" % [falls_past, MIN_LANDINGS_PAST])
+		fails += 1
 	for kind in MIN_CASES:
 		if int(counts[kind]) < int(MIN_CASES[kind]):
 			print("FAIL  the fixtures hold %d %s cases (at least %d expected)" % [counts[kind], kind, MIN_CASES[kind]])
 			fails += 1
-	print("%d prisms, %d doors; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings, %d ways out, %d rooms, %d rims, %d bodies' floors replayed; %d differ" % [
-		prisms, doors.size(), counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], counts["leave"], counts["room"], counts["rim"], counts["floor"], wrong])
+	print("%d prisms, %d doors; %d steps, %d placements, %d sight lines, %d steps at a height, %d floors, %d ceilings, %d ways out, %d rooms, %d rims, %d bodies' floors, %d landings (%d past the first floor) replayed; %d differ" % [
+		prisms, doors.size(), counts["step"], counts["clear"], counts["sight"], counts["stepat"], counts["top"], counts["ceiling"], counts["leave"], counts["room"], counts["rim"], counts["floor"], counts["landing"], falls_past, wrong])
 	quit(1 if fails > 0 else 0)
 
 
