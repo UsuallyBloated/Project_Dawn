@@ -7014,9 +7014,18 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **Limits, flagged, not built:** a creature follows through one door, not two in a row; it climbs no
   stairs after anyone (upstairs is a perch: it evades after a second and gives up after eight, so
   nothing is killed from there); from the far side of a large building it gives up before it is round.
-  One answer to all three is a creature that follows the way its target went, as EverQuest's did: the
+  One answer to all three is a creature that follows the way its target went: the
   user's call, since it touches the live holes' chase rule and its soaks. A pet, and a mob walking
   home, open any door their step is held or turned by.
+  **Corrected and scoped 2026-12-24 (user: "what needs to be built?"), nothing built:** this entry said
+  "as EverQuest's did", which no source supports. EQEmu routes its creatures over a walkable map baked
+  for each zone (its docs: a navmesh in `maps/nav/`, the older path-node files deprecated); nothing
+  found says a creature there retraces the player's own steps. Two ways to build it, written up in
+  the session note's section 11 with the pieces, the exploit ledger and five calls for the user: (A)
+  the target's trail, the server keeping the last hundred metres each player walked and a held
+  creature walking it, each step still its own (server only, about three days with its soaks); (B) a
+  map of routes as EQEmu has, from our own building generators (it also finds somebody who logged in
+  upstairs; two weeks or more). Recommended: A now, B when dungeons come.
   **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
   fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
   branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`, and

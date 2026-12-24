@@ -240,7 +240,8 @@ running beside it.
 behind a second shut door is found only by luck. It does not climb stairs after anyone: upstairs is a
 perch like a crate (it evades after a second and gives up after eight, so nothing is killed from there).
 From the far side of a large building it gives up before it is round. One answer to all three would be a
-creature that follows the way its target went, as EverQuest's did; that touches the chase rule the live
+creature that follows the way its target went (first written here "as EverQuest's did", which no
+source supports: section 11); that touches the chase rule the live
 holes rebuilt and its soaks, so it is a question for the user, not built.
 
 **Fuzzed again, on the merged code, and the find was the soak's own fault.** An hour in WSL on
@@ -542,7 +543,160 @@ the dev box on the 24th (SSH timed out), so what it runs today is not known here
 - After any merge that changes what stands in the zone or where a body may be put,
   `how_long_a_placement_takes` is run by hand.
 
-**Asked and not answered.** Whether a creature should follow the way its target went, as EverQuest's
-did: through two doors in a row, up a stair, round a large building. It would be one answer to the
+**Asked and not answered.** Whether a creature should follow the way its target went: through two
+doors in a row, up a stair, round a large building. (First written "as EverQuest's did"; no source
+supports that, see section 11.) It would be one answer to the
 three limits in the To-Do entry, and it touches the live holes' chase rule and its soaks. Not built;
 it waits on the user's word.
+
+## 11. A creature that follows where its target went: what it would take (2026-12-24)
+
+The user: "Whether creatures follow the path a player took: what needs to be built?" Nothing is
+built; this is the answer in full. The code read is the server's deploy branch at `e8512e1`
+(`world/entity.rs`, `tick/enemy_ai.rs`, `tick/movement.rs`).
+
+**A correction first.** Section 7 and the To-Do entry said such a creature would follow its target's
+way "as EverQuest's did". No source supports that. What was found on 2026-12-24:
+
+- EQEmu's documentation: the server holds a navigation mesh for each zone (`maps/nav/<zone>.nav`),
+  which is what it uses to decide where creatures can walk, built with its map editor; the older
+  path-node files (`maps/path/`) are deprecated; a "preferred path" can be drawn through tight places
+  such as doorways. (https://docs.eqemu.io/server/maps/editing-maps/, https://github.com/EQEmu/maps)
+- Two EQEmu forum threads, read only as search summaries (the forum refuses automated readers, HTTP
+  403): a developer's account from 2010 has a creature with line of sight and no large drop run
+  straight at the player, otherwise go by the zone's path nodes, and with no route run straight
+  whatever is in the way; a poster's recollection of the live game has creatures outdoors run
+  straight and creatures in dungeons and cities keep to a grid. Recollection, not a source for the
+  live game. (https://www.eqemulator.org/forums/showthread.php?p=191785,
+  https://eqemulator.org/forums/showthread.php?p=98545)
+- Nothing found says a creature there retraces the player's own steps.
+
+So EverQuest's family answers this with a map of routes made for each zone, not with the player's
+trail. Both are laid out below.
+
+**What a creature does today.**
+
+- It is a straight walker. Each tick it takes one step toward where its target stands now
+  (`step_on`, `Feet::step_to`), is turned aside by what stands in the way as a player is, and, held
+  at a wall, walks along it until its run at the target is clear (`detour`). There is no pathfinder.
+- It knows one doorway at a time. Held, with a door within 18 m (`DOOR_FAR_M`), it takes the walk
+  through that door in its head (`leads`, `own_walk`: its own steps, up to forty seconds of them) and
+  makes for the doorway if that walk arrives (`through`); a door that leads nowhere is wall to it
+  (`shuns`).
+- Its feet do climb a stair that lies on its run (`a_deck_on_the_way_holds_nobody_who_can_get_there`
+  has one climb seven steps and strike).
+- The AI step is told where its targets stand now and nothing else (`tick_ai(targets: &[(EntityId,
+  Vec3f)], ..)`). The server keeps no record of where a player has walked, and no map of ways through
+  the zone (the wanderers' roam map is floors on the 10 m ground grid, not rooms).
+- A creature that cannot get to its target is worth one second of blows, evades after it, and gives
+  up after eight (rule C5). "Cannot get to" is what its own walk in its head says (`own_walk`), with
+  `cut_off_from` and `under_its_perch`.
+
+**Where the three limits come from.**
+
+- Two doors in a row: after the first doorway it runs at its target again, and the second door is
+  found only if that run is held near it and the walk through it arrives.
+- Stairs: its target is over its head on something, so it is held from its first step
+  (`under_its_perch`), and nothing tells it that the stair across the room is the way up.
+- The far side of a large building: on its way round it gets no nearer for longer than the eight
+  seconds its clock gives it (`MOB_STUCK_SECS`).
+
+**Two ways to build it.**
+
+A. *The target's trail.* The server keeps, for each player, the last stretch they walked. A creature
+that is held picks the trail up and walks it, point by point, until it has a clear run at its target
+again.
+
+- For it: nothing to bake and nothing new in the zone's files; it works in every zone as soon as the
+  zone is built; a trail is a way a body of the same width has just walked; the creature's own step
+  still decides every step, so a wrong point costs it time and nothing else. Its failure is the safe
+  one: with no trail the creature does what it does today.
+- Against it: it only finds somebody who walked there lately. Somebody who logged in upstairs, was
+  resurrected there, or got up by jumping, is on a perch as today (the creature evades and gives up).
+  It walks the player's detours where it cannot cut a corner.
+
+B. *A map of routes*, EQEmu's way: a graph of the ways through the zone (doorways, the foot and head
+of each stair, the gates), and a route search over it.
+
+- For it: a creature finds its target however they got there, walks home by the same map, and a pet
+  finds its owner. Our buildings come from generators that know every door and stair
+  (`tools/blender/house_kit.py`, `hall_kit.py`, `stair_kit.py`), so the build could write the map
+  with no hand work, and the redesigned town would bring its own.
+- Against it: a far bigger build. A new data file with its export, hash and tests; a route search
+  with doors that open and shut, creatures that open none, and decks that move; and rule C5 proved
+  again against a map. A way the map shows and the feet cannot take is a creature that says it is
+  coming and never arrives, which is the hole the live holes closed for the straight walker
+  (`a_way_found_is_a_way_taken`), on a surface as large as the map.
+
+Recommended: A now; B when dungeons come (the multi-zone epic), where creatures must find their way
+with nobody to follow.
+
+**What A needs.** Server only: no wire change, no zip, no migration.
+
+1. *The trail.* On the connection, a ring of the last points walked (about 64: a point each metre or
+   at each turn, so about the last hundred metres), written by the movement step after it has moved
+   the body (`tick/movement.rs`, `move_body`). It is the server's own word on where the body went,
+   never anything a client sends. Cut by every server move (`teleport_to`: a port, a respawn, a
+   resurrection summon) and at death; none kept for a flier.
+2. *Handing it to the creatures.* `tick_ai` is given its targets' trails beside their positions
+   (`tick/enemy_ai.rs` builds the list of targets and would build this). `tick_ai` has 76 call sites
+   in six files, most of them tests and soaks.
+3. *Following.* One more piece of a creature's state beside `through` (the doorway it is making for):
+   the point of the trail it is making for. Taken up where a doorway is weighed today, when it is
+   held: the newest point it has a clear run to, or failing that the newest its own walk gets to.
+   Its feet then aim at that point and the ones after it, by the same step as always, opening the
+   doors it opens where the trail goes through them, and skipping ahead whenever a later point is a
+   clear run. A clear run at its target ends it.
+4. *The walk in its head takes the same trail* (`own_walk`, `Feet`), so that what it says of a way is
+   still what it would do on it.
+5. *Rule C5 on a trail* (below).
+6. *Pets* (a call): the follow branch of `tick_pet_ai` takes its owner's trail the same way, before
+   it falls back on the warp it has today.
+7. *The way home* (a call, later): a creature that gives up upstairs is held by the walls and warps
+   home after eight seconds, as one below a face does today. It could keep its own trail and walk
+   it back.
+
+**The rule that keeps it honest.** The trail says where to aim and never where a creature may step:
+every step is still its own, by the rule that holds a player's. And on a trail a creature is on no
+run at its target, so it is held, as it is today on its way to a doorway: one second of blows, then
+it evades until it has a clear run at its target or swings. Each point reached is progress (the
+clock that makes it give up is put aside, as coming through a doorway does now), and what it has
+used of its second stays used. A point it cannot get to (a jump up, deep water, a face, a shut door
+for an animal) holds it there, and it gives up in its eight seconds as today.
+
+The other choice, a creature that can be struck all the way along a trail, is a farm: lead it up the
+wall's stair, strike it from the walk the whole way, jump down as it arrives, and do it again.
+
+**What could go wrong, and what holds it.**
+
+1. A trail used to draw a creature where it can be struck for nothing: it evades on a trail.
+2. A trail broken on purpose (a jump off the wall) to strand it: it gives up, evading, goes home and
+   heals. No worse than a perch today.
+3. A forged path: the trail is the server's record of its own steps.
+4. Two people drawing it to and fro: the trail is its target's; a change of target drops it, and the
+   hold goes with the creature as it does today (`turn_to`).
+5. A creature led about for ever, evading, so that nobody else can kill it: a bound on the time on a
+   trail without a swing (the forty seconds its longest walk in its head has), then it gives up.
+6. Cost: the trail is short; the walk in its head is taken as seldom as now (`Look`); the world
+   health line read before and after, and a chase's cost measured as a placement's was.
+7. Somewhere a creature should not get to: nowhere a player did not walk, and no step a creature
+   cannot take.
+8. A locked door, when locks come: wall to the walk in its head as to its feet, as the door rule
+   already notes (`Doors::Open`).
+
+**Proving it.** As the door rule was proved: unit tests (two doors in a row, a stair with a turn,
+round a hall, a jump that ends the trail, a door shut behind, a wolf held at it, a port that cuts
+it); the keep-away soak and `a_way_found_is_a_way_taken` laying trails; the measured chases (into a
+back room, to an upstairs room, to a tower's top, on Coldrun's own buildings); a real client led up
+the inn's stair; planted faults; fuzz hours on both mob targets; rows on the sheet.
+
+**Size.** A: about three days with its soaks and fuzz nights, then an ordinary redeploy. Pets and the
+way home, about half a day each. B: two weeks or more.
+
+**Calls for the user.**
+
+1. A now and B with the dungeons (recommended), B now, or neither.
+2. On a trail the creature evades after its one second (recommended), or can be struck all the way.
+3. The trail's length: about the last hundred metres walked, with no time limit (recommended).
+4. Pets follow their owner's trail (recommended: yes, with the warp kept behind it).
+5. A creature that gives up walks its own trail home (recommended: later).
