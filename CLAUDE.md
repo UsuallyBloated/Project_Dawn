@@ -207,7 +207,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0034** (`crates/protocol`; since the coast build, 2026-12-16); the client
+  protocol is **PD_W0035** (`crates/protocol`; since the open doors build, 2026-12-24); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
