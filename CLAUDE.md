@@ -1170,6 +1170,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   today the same login ends the server. The interiors' placement search cures it (65 ms at worst, and
   the player stays where they stood); it is not a small patch for the live branch, whose rule for a
   spot a body can leave is an older one. Flagged, the user's call.
+  **PUSHED 2026-12-24 (user: "Go ahead. And I'll handle the redeploy."), pending the R720 redeploy:**
+  the server's deploy branch took `aafd980` and then the interiors on top of it (`e8512e1`, the entry
+  "Interiors and doors in Coldrun"), so the one redeploy carries this fix, the live holes below and
+  the interiors, whose placement search cures the slow spot on the ship's deck as well. Boot line
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false`; it needs the `b39dd2a` zip. Ticks on the test
+  (`a_character_left_aboard_the_ship_comes_back_aboard`) once it is live.
 - [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
   redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
   its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
@@ -1184,6 +1190,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   chases, 123,764 fights searched for on the zone's own rocks and two and a half hours of fuzzing,
   clean. `live_holes_checklist.md` (33 rows); session note `session_2026_12_23_live_holes.md`. The
   seven entries below are what it closes. **Left, the user's:** the redeploy (stop, copy, start).
+  **2026-12-24:** the login on a deck and the open doors build went onto the deploy branch on top
+  of these (server `e8512e1`). If the redeploy of `1f83186` had not been made by then, the one
+  redeploy carries all three: its boot line reads `build="e8512e1" min_client=0.11.0` and the
+  obstacle line `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`,
+  and it needs the `b39dd2a` zip in the same hour. Whether `1f83186` ever ran on the R720 by itself
+  is not known here (the host could not be reached from the dev box on the 24th); the entries
+  below read "until the redeploy of `1f83186`" and mean the first redeploy at or past it.
 - [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
   *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
   rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
@@ -7019,6 +7032,28 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   After any merge that changes what stands in the zone or where a body may be put (the vehicles'
   decks, the pit, the new town), `how_long_a_placement_takes` is run by hand; the proof that no nook
   is beyond the search's allowance runs in every `cargo test`.
+  **MERGED, PUSHED AND EXPORTED 2026-12-24 (user, asked whether to push the login fix and to ship
+  the interiors or hold them for the new town: "Go ahead. And I'll handle the redeploy."), pending
+  the R720 redeploy and the playtest.** The login fix went onto the server's deploy branch first
+  (`aafd980`, pushed) and was merged into `feat/interiors` as the notes above say (server `e8512e1`,
+  the same tree as `7c180d1`). Neither deploy branch had moved otherwise, so both fast-forwarded to
+  `feat/interiors` and were pushed by name: server `e8512e1`, client `b39dd2a`. On the deploy
+  checkouts: fmt and clippy clean, the whole server suite (720 unit and 238 world tests, 1,005 in
+  all), all 31 client checks and all 62 probes (after a `--import`, with the wire layer built from
+  the deploy server for `PD_W0035`). The zip `builds/ProjectDawn-alpha-b39dd2a.zip` (182,037,004
+  bytes; stamped `b39dd2a`, a release export, the DLL `2e2a1796`) replaces `cfb46e4` and every zip
+  before it; unpacked, it boots clean headless and passes `check_wire_layer`, `check_interiors`,
+  `probe_doors`, `probe_stairs`, `probe_town`, `probe_zone_world_loads`, `check_zone_scenery` and
+  `probe_standing_on_scenery` from inside the pack. Rehearsed on a copy of the dev database:
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor
+  -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+  db4793308c8d`, `wandering wildlife roamers=on slots=89 animals=113`, `ledger check mismatches=0`.
+  No migration, no SQL. The one redeploy carries the live holes (`1f83186`) and the login on a deck
+  with it. Until the town is redesigned with its mountain, the keep stands on the ground with rooms
+  in it. **Left, the user's:** the redeploy (stop, copy, start) and the zip to every tester in the
+  same hour (0.10.0 and older are refused at login from the first start); then
+  `interiors_and_doors_checklist.md` (69 rows). **Left for the other branches:** `feat/portal-pit`,
+  `feat/player-flight` and `feat/public-hosting` merge the deploy branch in, as the notes above say.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at

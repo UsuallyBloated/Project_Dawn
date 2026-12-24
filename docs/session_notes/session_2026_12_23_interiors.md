@@ -1,4 +1,4 @@
-# Session 2026-12-22 and 12-23: every building entered, every door opened
+# Session 2026-12-22 to 12-24: every building entered, every door opened
 
 The user, on the deployed Coldrun (2026-12-18): "Every building needs an interior and the doors need
 to open and close." The plan (`docs/design/interiors_and_doors.md`) had eight decisions; on 12-22 they
@@ -488,3 +488,61 @@ saying so.
   `feat/portal-pit` also changes the obstacle file. Whichever merges second re-exports it.
 - `feat/public-hosting` places `UseDoor` in `intent_class`, and its minimum client goes above 0.11.0, at
   its next merge.
+
+## 10. Shipped (2026-12-24)
+
+The user, asked whether to push the login fix, and whether to ship the interiors now or hold them for
+the new town: "Go ahead. And I'll handle the redeploy. Thank you!"
+
+In order:
+
+1. **The login fix first.** The server's deploy branch went from `1f83186` to `aafd980` (one commit: the
+   fix and its test) and was pushed.
+2. **The fix merged into the interiors.** `feat/interiors` took the deploy branch in (server `e8512e1`).
+   One conflict, in `tests/world/common/mod.rs`: the fix's harness helper `start_in_the_zone` is this
+   branch's `start_in_the_town` under another name (this branch's kept). The fix's copy of the test in
+   `tests/world/sea.rs` was dropped: the test lives in `tests/world/rooms.rs` here. The merged tree is
+   byte for byte the tree of `7c180d1`, the commit section 8's proofs were made on
+   (`git diff --quiet 7c180d1 HEAD`).
+3. **The server's deploy branch** fast-forwarded to `e8512e1`. On the deploy checkout: fmt and clippy
+   clean, the fuzzing-feature check, the whole suite (720 unit and 238 world tests, 1,005 in all).
+   Pushed by name.
+4. **The client.** `b39dd2a` names the wire protocol in the project notes (`PD_W0035`). The deploy branch
+   fast-forwarded from `3d0dc4a` to it. On the deploy checkout, after a `--import` (the branch adds
+   classes and models) and with the wire layer built from the deploy server (`gdext_net.dll` `2e2a1796`,
+   4,567,552 bytes): all 31 checks and all 62 probes. Pushed by name.
+5. **The export**, from the clean, pushed checkout: `[BuildStamp] stamped b39dd2a`, a release export, no
+   error line. `builds/ProjectDawn-alpha-b39dd2a.zip`, 182,037,004 bytes (the exe is 311 MB). It
+   replaces `cfb46e4` and every zip before it.
+6. **From inside the unpacked zip:** a headless boot with no error, and `check_wire_layer` (complete,
+   `send_use_door` among its sends), `check_interiors` (275 doors hung in the obstacle file's 275),
+   `probe_doors`, `probe_stairs`, `probe_town`, `probe_zone_world_loads`, `check_zone_scenery` and
+   `probe_standing_on_scenery`, each passing.
+7. **The boot rehearsed** with the deploy checkout's binary on a copy of the dev database:
+   `build="e8512e1" min_client=0.11.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor
+   -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+   db4793308c8d`, then the `water` line, `wandering wildlife roamers=on slots=89 animals=113`, and
+   `ledger check mismatches=0`; no error or warning.
+
+**What the redeploy is.** No migration and no SQL: stop, copy, start. It carries three things at once:
+the live holes of December 23 (`1f83186`, if that redeploy was not made by itself), the login on a
+deck, and the open doors. From its first start a 0.10.0 build (the `cfb46e4` zip) and anything older is
+refused at login, so the zip goes to every tester in the same hour. The R720 could not be reached from
+the dev box on the 24th (SSH timed out), so what it runs today is not known here.
+
+**Left.**
+
+- The user's: the redeploy and the zip; then `interiors_and_doors_checklist.md` (69 rows).
+- For the other branches, each by its own session: `feat/portal-pit`, `feat/player-flight` and
+  `feat/public-hosting` merge the deploy branch in. The pit takes the keep out, where here it stands on
+  the ground with rooms in it: keep this branch's town and that branch's fuller `check_held_up.gd`, and
+  export the obstacles again. The vehicles take `PD_W0036`, and a deck that moves must count as a door
+  that moved (`Obstacles::door_moves`), since the movement step keeps what it found until that number
+  changes. The hosting branch places `UseDoor` in `intent_class` and goes above 0.11.0.
+- After any merge that changes what stands in the zone or where a body may be put,
+  `how_long_a_placement_takes` is run by hand.
+
+**Asked and not answered.** Whether a creature should follow the way its target went, as EverQuest's
+did: through two doors in a row, up a stair, round a large building. It would be one answer to the
+three limits in the To-Do entry, and it touches the live holes' chase rule and its soaks. Not built;
+it waits on the user's word.

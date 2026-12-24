@@ -182,7 +182,7 @@ summary = "The freeze began with the redeploy of server 31b9238 (Saturday night)
 id = "w2"
 starts = 2026-12-21
 title = "Melee and the first half of the world"
-summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting."
+summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. Shipped this week on the user's word: the valley (the 22nd, on the R720 that night), the live-hole fixes (pushed the 23rd) and the open doors build (every building in Coldrun entered, 275 doors; server e8512e1, zip b39dd2a, minimum client 0.11.0; pushed and exported the 24th). The last two wait on one redeploy."
 
 [[week]]
 id = "w3"
@@ -445,13 +445,13 @@ id = "o8"
 week = "w2"
 lane = "operate"
 day = "any evening from Wed Dec 23"
-what = "The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold."
+what = "The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold. Since December 24 the open doors build sits on top of these on the deploy branch, so a redeploy made from then on is o9's (server e8512e1, with its zip) and carries these fixes with it."
 who = "the user over SSH"
 hours = 0.5
 needs = ["everyone logged out", "the R720 over SSH"]
 waits_on = ["b13"]
 todo = "The live holes of December 23"
-done_when = "The boot line shows build=\"1f83186\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0."
+done_when = "The boot line shows build=\"1f83186\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; or, made together with o9, that row's boot line (build=\"e8512e1\")."
 
 [[row]]
 id = "v13"
@@ -464,6 +464,44 @@ checklist = "live_holes_checklist.md"
 waits_on = ["o8"]
 todo = "The live holes of December 23"
 done_when = "Every row of the live holes sheet marked."
+
+[[row]]
+id = "b14"
+week = "w2"
+lane = "build"
+day = "Tue Dec 22 to Thu Dec 24"
+what = "The open doors build (user, 2026-12-18: \"Every building needs an interior and the doors need to open and close\"; 2026-12-24, asked whether to ship it now or hold it for the new town: \"Go ahead. And I'll handle the redeploy.\"): 75 of Coldrun's buildings with 619 rooms walked into, stairs to every storey, furniture, windows seen through both ways, the towers and the town wall climbed, and 275 doors the server opens and shuts. With it, the fix for a login on a pier or the ship ending the live server. Merged, pushed and exported with minimum client 0.11.0 and a new wire protocol (PD_W0035)."
+who = "Claude"
+model = "Claude Opus 5.6, then Claude Fable 5.2"
+days = 3
+waits_on = ["b13"]
+todo = "Interiors and doors in Coldrun"
+done_when = "Both deploy branches at the open doors build (server e8512e1, client b39dd2a), pushed; the zip b39dd2a in builds/."
+
+[[row]]
+id = "o9"
+week = "w2"
+lane = "operate"
+day = "any evening from Thu Dec 24"
+what = "The open doors build lands on the R720: stop, copy, start at server e8512e1, and the zip b39dd2a to every tester the same hour (0.10.0 and older are refused at login from the restart). No migration, no SQL. If the live-hole redeploy (o8) has not been made by itself, this one redeploy carries it, and the login fix with it."
+who = "the user over SSH and for sending"
+hours = 0.75
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b14"]
+todo = "Interiors and doors in Coldrun"
+done_when = "The boot line shows build=\"e8512e1\" min_client=0.11.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "v14"
+week = "w2"
+lane = "verify"
+day = "after the open doors build lands"
+what = "The interiors and doors sheet: doors opened, shut by a click and shutting by themselves; the houses, the public buildings and the keep walked into and up their stairs; the wall's walk; Brom and Thalia served indoors; a bandit following through a door and a wolf held at one; a login indoors and on the ship. Two sections want a second seat."
+who = "user at a desk, a GM account; two sections with a second player"
+checklist = "interiors_and_doors_checklist.md"
+waits_on = ["o9"]
+todo = "Interiors and doors in Coldrun"
+done_when = "Every row of the interiors and doors sheet marked."
 
 [[row]]
 id = "b2"
