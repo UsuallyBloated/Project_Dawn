@@ -152,6 +152,19 @@ cutover day, with the old build already stopped (found 2026-11-30 by rehearsing 
 Held by: `every_shipped_migration_keeps_its_bytes`,
 `every_migration_is_embedded_with_lf_line_endings`
 
+### S6. A cooldown outlives the connection that earned it
+What a character still has on cooldown when it leaves the world (a spell's own, a skill's, the
+global one) is kept by the server, by character, and handed back when the character comes in
+again, by way of the lobby or not. It runs on while its owner is away and is over when it would
+have been. Kept in the server's memory, as the air is (A8): a restart forgets it, with everyone
+out of the world. Why: cooldowns lived on the connection and went with it, so a quit and a
+login were a fresh Gate, a fresh Evade or any other long cooldown, and a clean quit is instant
+(found 2026-12-23; as old as cooldowns).
+Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
+`a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
+`a_return_never_shortens_a_cooldown`
+
+
 ## Death
 
 ### X1. A death stands
@@ -211,7 +224,10 @@ Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `i
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a
 player's step up a slope is what the client's body could take and no step climbs a face past
-the limit however short or however slanted (a diagonal or a zigzag up a cliff), a mob or pet
+the limit however short or however slanted (a diagonal or a zigzag up a cliff), while one that
+ends just over a crest, on ground that falls away ahead, climbs nothing and is taken, the body
+off the ground in the next tick (refused, one run in 37 off a cliff stopped at the edge for as
+long as the key was held, until 2026-12-23), a mob or pet
 climbs nothing a player cannot and gives up on a target above a face, taking no damage while
 it is held there or walks home (it cannot answer), and nothing targeted
 reaches through the terrain: a spell, an arrow, an AoE's reach or an idle mob's notice. A fall is the server's too: it begins where
@@ -238,7 +254,8 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_quit_in_mid_air_still_takes_the_landing`,
 `a_fall_to_zero_leaves_the_corpse_where_the_body_landed`,
 `a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
-`a_diagonal_climbs_no_face`, `nobody_walks_out_of_the_zone`,
+`a_diagonal_climbs_no_face`, `a_step_over_a_crest_is_no_climb`,
+`a_body_that_comes_over_a_crest_is_off_the_ground_in_the_next_tick`, `nobody_walks_out_of_the_zone`,
 `a_gap_in_the_mountains_is_a_way_out`,
 `a_way_round_the_western_headland_is_a_way_out`, `nobody_swims_off_the_plate`,
 `nobody_steps_off_the_plate`, `a_walk_to_the_plates_edge_ends_at_the_edge`,
@@ -333,8 +350,9 @@ alone) and draws a bar; nothing it sends changes its air, its drowning or its Sw
 (the server rolls it, one roll per six seconds of swimming that moved the body, and a
 swimmer's speed and air are what the server's score gives). A body that leaves the world
 under water lingers and goes on breathing like any other; when it comes back it is where it
-was, at its depth, with the air it left with (kept in the server's memory by character; a
-restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
+was, at its depth, with the air it left with (kept in the server's memory by character, and
+kept through a login that goes no further than the lobby; a restart forgets it, with everyone
+out of the world). Water breathing (Enduring Breath) is a
 buff the server puts on and the server reads: its bearer breathes under water as above it,
 for as long as the server's own buff lasts (by the caster's level); the client only shows it.
 Nothing else uses air: the open sea tires nobody with its head out (since 2026-12-17; its
@@ -453,6 +471,36 @@ would run into is a wall), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cli
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
 
+*(A12 to A15 are the vehicles' rules and arrive with them.)*
+
+### A16. From the lobby a character can come in or go, and nothing else
+A connection that has not entered the world (`EnterWorld`) is in nobody's sight: no mob can
+find it, no player is told of it, it neither breathes nor falls. So the one door is at the top
+of the message handler: `Connect`, `EnterWorld`, `Heartbeat` and `Disconnect` are heard from
+there, and every other message is dropped before anything reads it. The movement step moves
+only bodies that are in the world. Why: a client that held its EnterWorld back walked the whole
+zone unseen and unhurt, was told at each cell it crossed who and what was there, and entered (or
+quit and was saved) where it liked: past every camp, at a corpse, at a named mob's door; it sat
+and rested at the seated rate, trained Meditate, and came in with a cast bar already full
+(found 2026-12-22 and 12-23; as old as the lobby). A character in the lobby gets its standing
+regeneration, as it always has. One that vanishes from there leaves no body behind to linger:
+it is gone in that tick, with its account free again, however it went (a dropped link, a kick,
+a panic of its own), and what it owed when it logged in it still owes (its air, A8).
+Held by: `nobody_walks_the_world_before_entering_it`,
+`nobody_rests_or_casts_before_entering_the_world`,
+`a_client_that_vanishes_from_its_lobby_holds_nothing`,
+`a_body_that_leaves_under_water_comes_back_as_it_left` (by way of the lobby once), and
+`random_client_messages_never_panic_the_handler` (every random message is sent from the lobby
+too, and may change nothing about the character)
+
+### A17. What holds a body holds it in that tick
+A root, a stun or a mez stops a body in the tick it lands. The direction a body last asked
+for is read through one function (`PerConnection::acting_direction`), which answers nothing
+while the body is held. Why: the hold used to take effect only from the body's next Move, so
+a client that kept its Moves back walked on under a root for the half second a Move stays
+fresh (found 2026-12-22; as old as roots, and PvP only).
+Held by: `a_held_body_walks_nowhere_on_the_direction_it_had`
+
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
 was queued; one that cannot be recorded is refused. A refused attempt writes nothing and
@@ -511,42 +559,173 @@ Held by: `a_respawn_never_lands_beside_a_player`,
 `a_wanderer_appears_in_its_region_clear_of_every_body`,
 `a_pack_is_refilled_beside_its_leader_while_one_member_lives`
 
-### C5. A mob is as wide as a player, and one that cannot reach its target takes no damage
+### C5. A mob is as wide as a player, and one that cannot reach its target is worth one second of blows
 A mob or a pet is stopped by the same solids as a player, at the same body radius, so there
 is nowhere a player fits and a mob does not. A mob held at a wall tries to walk round it;
 while its steps are not going as aimed, past a second's grace, it takes no damage, and after
 eight seconds with no way found it gives up on that target (the rule for a mob below a
-cliff, A5). A tree on the way costs it a step aside and never makes it immune. Only a step
-with the whole way to its target open counts toward the clear second that ends a mob's being
-held; a glance never does. So a mob circling a crate or a roof whose top holds its target
-gives up after eight seconds, walks home and heals, whatever it lost meanwhile (before
-2026-12-12 it swung wide at each corner, ran back in clear and started over, circled for
-good, and could be chipped down from the top at no risk). A step aimed (nearly) straight up
-or down at its target is held too: a mob under a bridge or an arch its target stands on can
-get no closer, and before 2026-12-12 it stood there for good, neither evading nor giving up,
-open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
-step high slides clear of that top's side, or does not step: left overlapping it, its next
-step began inside a solid and the placement search shoved it metres in a tick (the soak's
-second find), and that slide must leave it a real step's worth further along its aim or
-the step is held: a mob beside a crate a step over its spot, the ground falling away toward
-it, was slid back where it began (or round a loop of a few steps) and stood there for good
-(the fuzzer's finds, 2026-12-12). A stuck clock cleared by coming a metre closer leaves a
-mark, and one that starts again on the same target within eight seconds counts progress from
-that mark: a mob held along a wall that worked a metre closer, drifted back out and was held
-again cleared its clock every five-second lap and never gave up (the fuzzer's third find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
-is a place to kill from in safety.
+cliff, A5), turns on the next it has hate for, and with nobody left walks home and heals.
+
+**That second is one, wherever its target is out of its reach and whatever they do there.** Until
+2026-12-23 each of these was a way to hit a mob for longer, several of them for as long as
+anyone liked, at no risk:
+
+- **On something** (a crate, a rock, a roof, a ship at rest): a held mob stays held through every
+  step it swings round the thing, and the first step the thing turns aside holds it, whether it
+  was stopped, slid along or slid clear as it stepped down. (One led round a rock by somebody
+  walking the top ahead of it was never stopped, so nothing was ever asked. A crate it can
+  strike over the edge of is no such place.)
+- **Over its own head** (a bridge it has walked under, the roof of the house it is in): held from
+  its first step under there, with no bump first, however the target paces or hops up there. A
+  beam or a roof over the way to somebody it can walk to holds nobody.
+- **Across water, over a cliff's edge, on a far bank:** a mob the ground itself has stopped asks
+  whether a straight walk would bring it within reach (`Terrain::walk_reaches`), with every face
+  and every pool on the line asked, however narrow. If it would not, none of its steps is
+  progress, nor is any distance made good: that is the target's moving. (Hills and ponds lie on
+  the line of half of all chases, so one that has only bumped a tree does not ask.)
+- **Behind a wall:** a held mob takes the walk to its target in its head, by the very steps its
+  feet would take (`Entity::own_walk`, `Feet::step`), with the clock it would have. If that walk
+  does not get there it is held, whether or not its next step meets anything: by a house, a pen, a
+  long fence met at a shallow angle, a rock that it slides round to the side where there is a
+  cliff, a wall that ends at the edge of the ground. Where its walk meets something solid and
+  then the ground, the two keep it out together and it is held at once; where the ground alone
+  lies between them, it is held when it comes to that (the line above). What it saw is good for
+  two seconds of somebody who stands, and that it gets there for not a tick of somebody who
+  moves (a tick out in the open bought seven more). A tree is nothing, and neither is
+  a wood, a raised floor with a drop beside it or a beam over the way. What a mob stands under or
+  before without looking for a way round (the edge of a leaning rock) holds it, though there may
+  be a way. **Never answer this with a guess at the way** (lanes beside the line, the next few
+  metres): wherever the guess and the feet part, two people have a farm, and the zone's own rocks
+  had them everywhere (2026-12-23).
+- **However many they are:** a mob turned off somebody it is kept from, by hate, by giving up on
+  them or by their going, is no nearer to a fight for it: its clock goes with it with what it has
+  used of its second, and one that had met nothing yet has its clock begin then. (Two on two
+  rocks, on two banks or in two pens, who turned it each time before it got to either, had it
+  open for good.) Somebody gone in that tick is judged by where they last stood. Turned off
+  somebody it could have got to, it has bumped a tree at most, and that is nothing to whoever it
+  turns on.
+- **A root, a stun, a mez, a charm:** the clock runs on through the first three while its target is
+  where it cannot get to them, for the ground or for a wall, and a charmed mob is handed back
+  with what it had used.
+- **A touch:** coming within its reach lets go of nothing. A hop in and out of it from a crate was a
+  new second of everybody's blows each time.
+- **A dance:** a mob whose target steps out of its reach is after them again in the same tick.
+  Somebody in its reach for one tick and out of it for the next had a mob beside them that
+  neither stepped nor swung nor was held, for good, on open ground too (it took a speed buff).
+- **A moment in the open:** a mob goes on evading for half a second (`EVADE_REFUSAL_RECENT_SECS`)
+  after the last thing that held it, whatever lets go of its clock.
+
+What lets go of it (`Entity::let_go`), and nothing else does: a swing of its own (it is open from
+that tick); a second of running free, every step taken as aimed and the whole way open; as long
+without being held again as it takes to give up; the end of the fight. A tree on the way costs a
+step aside and never makes a mob immune: on the zone's own ground a mob evades for one tick in a
+hundred of its way to somebody it can reach among solids, and for none in the open.
+
+Two things stay open, as they are anywhere. A mob on its way that has not yet met what will hold
+it is, rooted or stunned there or not: a cliff's edge it has not come to, a wall it only slides
+along yet (a chain of roots from a cliff's top is worth what it is worth on a meadow). It is not
+if it was drawn off somebody it was kept from. And so is one running free after somebody faster
+than it is.
+
+Older finds of the soaks that the rule still turns on (2026-12-12): a step aimed (nearly)
+straight up or down at a target is held; a mob stepping off a top more than a step high slides
+clear of that top's side by as far as it was into it, and only if that leaves it a real step
+further along, or does not step (left overlapping, its next step was spent getting out by the
+placement search, metres in a tick; slid back where it began, it stood there for good). Further
+along is along the wall for a mob that follows one: judged by the way to its goal, which lay
+behind it, one led along a raised floor went to and fro up there until it gave up (2026-12-23). A
+wall that ends in deep water, at a face or under something low sends it back the other way, as a
+corner does; the way round something is forgotten with whoever it led to.
+
+Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever, is a place to
+kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
+`a_mob_that_has_run_free_has_its_second_back`, `a_mob_running_through_a_wood_is_open`,
 `a_mob_in_a_dead_end_evades_and_gives_up`,
 `a_mob_below_a_crate_gives_up_on_a_player_on_its_top`,
+`a_mob_held_below_a_top_evades_without_a_gap`,
+`two_on_one_top_have_one_second_of_grace_between_them`,
+`a_mob_glancing_round_a_rock_is_held_out_of_it`,
+`a_change_of_target_is_no_second_of_grace`, `a_target_walking_a_top_is_no_progress`,
+`a_target_pacing_a_deck_is_no_progress_for_the_mob_under_it`,
+`two_on_one_deck_have_one_second_of_grace_between_them`,
+`a_mob_outside_a_house_whose_roof_holds_its_target_evades_without_a_gap`,
+`a_deck_on_the_way_holds_nobody_who_can_get_there`,
+`a_target_beyond_water_or_a_cliff_is_no_clean_run`,
+`a_walk_goes_over_no_facet_that_would_stop_a_step`,
+`a_walk_goes_through_no_pool_that_would_stop_a_step`, `a_way_found_is_a_way_taken` (what the walk
+says of a way, beside what mobs do that are sent down it, over random grounds),
+`a_metre_nearer_behind_a_fence_is_no_second_of_grace`,
+`a_wall_is_what_a_mob_finds_no_way_round`,
+`in_its_head_a_mob_has_the_patience_it_has_left`,
+`a_mob_rooted_under_a_deck_is_held_there`,
+`two_behind_one_wall_have_one_second_of_grace_between_them`,
+`two_along_a_long_wall_have_one_second_between_them`,
+`a_mob_drawn_to_and_fro_is_held_on_the_way_as_well`,
+`a_mob_turned_before_it_gets_to_either_of_two_is_held`,
+`a_mob_that_gives_up_on_one_is_held_on_the_way_to_the_next`,
+`a_target_gone_is_judged_by_where_it_stood`,
+`a_tree_on_the_way_to_one_is_nothing_to_the_next`,
+`a_mob_drawn_between_two_it_can_walk_to_is_open`,
+`a_mob_led_along_from_a_top_is_held_from_the_first_touch`,
+`a_mob_led_down_off_a_ledge_is_held_from_there`,
+`a_wall_that_ends_in_water_or_at_a_cliff_is_walked_the_other_way`,
+`a_wall_that_ends_under_a_beam_or_at_a_gap_is_walked_the_other_way`,
+`a_way_round_is_forgotten_with_whoever_it_led_to`,
+`a_mob_drawn_off_a_crate_to_somebody_on_the_ground_is_open_again`,
+`a_pet_and_a_mob_going_home_are_not_asked_about_the_ground`,
+`a_pond_it_never_comes_to_does_not_hold_a_mob`,
+`a_pond_is_met_when_it_is_met_after_somebody_in_the_open`,
+`a_crate_it_can_strike_over_is_no_perch`,
+`a_root_does_not_open_a_mob_held_below_its_target`,
+`a_rooted_mob_is_open_to_who_comes_into_the_open`, `a_long_root_gives_no_second_back`,
+`what_held_a_mob_long_ago_is_forgotten`,
+`a_stun_or_a_mez_does_not_open_a_mob_held_below_its_target`,
+`a_stun_in_the_tick_of_a_touch_does_not_open_it`,
+`a_mob_frozen_on_its_way_to_somebody_is_open`, `a_charm_is_no_new_second_of_grace`,
+`a_touch_of_its_reach_is_no_second_of_grace`, `a_swing_is_worth_a_second`,
+`a_mob_danced_in_and_out_of_reach_still_comes_on`,
+`a_dance_at_the_edge_of_its_reach_is_worth_one_second`, `a_dip_into_the_open_is_no_open_mob`,
 `a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`,
 `random_chases_never_break_the_rules_of_a_fight_with_a_mob` (the mob soak: random chases on
 random grounds with perches, bridges and water, every tick held to where a mob may be, its
-reach, and a chase and a walk home that end; fuzz target `mob_chase`,
-`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again)
+reach, and a chase and a walk home that end; fuzz target `mob_chase`),
+`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again),
+`random_keep_aways_are_worth_one_second` (the keep-away soak: one or two players who are never
+in a random mob's reach, on tops, in water, across it and behind walls, standing, running,
+hopping and striking whenever a blow would land, with every trick above among what they do, and
+a second counted from the soak's own signs that something keeps the mob off, not from the mob's
+clock; fuzz target `mob_keep_away`),
+`the_keep_aways_that_broke_the_rule_keep_it` and
+`the_keep_aways_a_mob_misjudged_its_way_in_keep_the_rule` (its finds, played again),
+`two_people_out_of_reach_have_one_second_of_a_mob` (the same by the zone's own rocks and walls:
+two in places a mob gets to neither of, taking turns),
+`a_mob_that_can_walk_to_somebody_is_open_on_the_way` (the other half: mobs set down on the
+zone's own ground get to people as often as they did under the old rule, whether those stand,
+run or take turns drawing it, and are open on the way),
+`a_mob_on_a_floor_of_the_zone_is_open_to_those_on_it` (the same on every raised floor the zone has)
+
+### C6. Whatever is done to a mob, it resents, and one left alone is whole again
+A spell or a song's pulse that lands on a mob puts its caster on the mob's list, damage or none:
+a root, a snare or a slow counts for as much as a missed swing (one point). So the mob comes for
+whoever did it, from as far as the spell reached. It is told apart from credit: only damage earns
+the kill (`aggro`), while everybody the mob hated answers for its death in standing. An entry of
+nothing is no hate: it answers for no kill. A mob that evades is touched by none of it, a
+song's pulse included.
+A mob that nobody it hates is near enough to go for forgets them all, and if it was hurt it goes
+home and heals: no wound waits for the next pull, a charm's end included.
+Why: a snare or a root from beyond a mob's sight was a free opener (it stood there, held, and
+did not know by whom); a mob charmed, worn down and let go stood at home with its wounds; a name
+on its list with nothing against it answered for its death.
+Held by: `a_mob_struck_or_held_from_afar_turns_on_the_caster`,
+`whoever_a_mob_hated_answers_for_its_death`,
+`an_idle_mob_is_not_left_wounded`, `a_sleeper_wakes_to_whoever_is_still_there`,
+`idle_enemy_ignores_threat_beyond_leash`,
+`released_from_charm_returns_the_same_mob_scaled_once`
 
 ## Client and server agree
 
