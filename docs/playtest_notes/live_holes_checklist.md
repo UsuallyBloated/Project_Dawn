@@ -1,9 +1,12 @@
 # The Live Holes Playtest Checklist — 2026-12-23
 
 Server fixes for holes that were live on the R720, found by the reviews of the vehicles work and
-shipped ahead of it (server `1f83186`, 23 commits on `b4c4df5`). **Needs the R720 redeployed at
-`1f83186`** (boot line `build="1f83186" min_client=0.10.0 dev_cmds=false`). No new zip: any
-`cfb46e4` client. Sections 1 to 4 and 6 are one seat with a GM account; section 5 is two seats.
+shipped ahead of it (server `1f83186`, 23 commits on `b4c4df5`). **Needs the R720 on `1f83186` or
+later.** Since 2026-12-24 the login-on-a-deck fix (`aafd980`) and the open doors build sit on top
+of these on the deploy branch (server `e8512e1`), so the redeploy that carries them is that one:
+boot line `build="e8512e1" min_client=0.11.0 dev_cmds=false`, and it needs the `b39dd2a` zip
+(older zips are refused at login). Sections 1 to 4 and 6 are one seat with a GM account; section 5
+is two seats.
 
 What changed, in one table:
 
@@ -23,7 +26,7 @@ Getting on top of a rock as a GM: `/fly 10`, fly up, land on the top, `/fly off`
 notice a flier, so pull it after landing (a nuke or an arrow).
 
 ## Setup
-- [ ] R720 redeployed; boot line reads `build="1f83186" min_client=0.10.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `c3b0578b0361`, `ledger check mismatches=0`. notes:
+- [ ] R720 redeployed; boot line reads `build="e8512e1" min_client=0.11.0 dev_cmds=false`, terrain hash `a45ef5341205`, `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, `ledger check mismatches=0`; the client is the `b39dd2a` zip. notes:
 - [ ] A GM account with a caster or an archer of level 10 or more (Level Up on the Test Panel); for section 6 a class with Gate at level 8 (the nine pure casters, or a Bard) and a Monk. notes:
 
 ## 1 — A mob that cannot reach you is worth one second
