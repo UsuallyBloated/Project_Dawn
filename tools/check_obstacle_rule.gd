@@ -13,7 +13,8 @@ extends SceneTree
 # blocks or on a stair, 150 floors under a point and 150 ceilings over a body;
 # whether a body put at each of 150 places could walk away; of 150 bodies in the
 # air each, where one has room and which tops are under its rim; and the floor of
-# 200 bodies, their width counted), and this check builds the same scenery here,
+# 207 bodies, their width counted, seven of them beside a top that stands within
+# half a millimetre of a step), and this check builds the same scenery here,
 # asks the GDScript rule the same questions, and fails on any answer that differs.
 #
 # Run from the client repo root:

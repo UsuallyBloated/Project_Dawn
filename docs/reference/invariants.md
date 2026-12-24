@@ -498,17 +498,21 @@ Held by: `every_room_in_coldrun_is_walked_to_from_the_arrival_point_and_left_aga
 The floor of a player's body counts its width: it comes down to the lowest floor it can reach with
 room all the way (`Terrain::body_floor`), so it is held up over a gap it does not fit in and runs
 across it, and a jump between two walls comes down on what is between them. What it could step onto
-from the floor under it is no wall to it on its way up or down. A body that is wedged all the same
-goes only where a straight way leads that its own feet could take. And a player goes back where they
-stood (a login, a respawn, a port, a resurrection) when a walk, a stair or a jump leads away from
-there (`Obstacles::place_player`), on a deck over deep water too. Why: a jump on a stair used to end
-between two treads, and the search that puts a buried body somewhere free set it down in the street,
-through the wall of the house (found 2026-12-23 by the proof in A13; the same rule was live until
-then). A login on a stair ended the same way; and one on a pier or the ship ended the world for
-everyone, the floor there being higher than a body floats.
+from the floor under it is no wall to it on its way up or down, and it comes down only to where it
+has room on its feet as well (a top half a millimetre more than a step over the ground was no wall
+on the way down and one to the body standing there; found by the walk fuzzer, 2026-12-23). A body
+that is wedged all the same goes only where a straight way leads that its own feet could take. And a
+player goes back where they stood (a login, a respawn, a port, a resurrection) when a walk, a stair
+or a jump leads away from there (`Obstacles::place_player`), on a deck over deep water too. Why: a
+jump on a stair used to end between two treads, and the search that puts a buried body somewhere
+free set it down in the street, through the wall of the house (found 2026-12-23 by the proof in A13;
+the same rule was live until then). A login on a stair ended the same way; and one on a pier or the
+ship ended the world for everyone, the floor there being higher than a body floats.
 Held by: `a_gap_a_body_does_not_fit_in_is_no_floor_for_it`,
 `a_body_is_held_up_where_a_push_brings_it_against_a_lower_top`,
 `a_top_over_a_bodys_feet_holds_nothing_up_when_it_can_come_down_from_there`,
+`a_top_a_hair_over_a_step_holds_up_a_body_that_has_no_room_beside_it`,
+`the_walks_the_fuzzer_found_keep_the_rules`,
 `a_body_runs_level_over_a_gap_it_does_not_fit_in_and_jumps_from_it`,
 `a_body_comes_down_on_a_gap_it_does_not_fit_in_and_through_one_it_does`,
 `a_jump_on_a_flight_between_two_walls_comes_down_on_it`,

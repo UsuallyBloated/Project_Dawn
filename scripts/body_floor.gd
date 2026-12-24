@@ -49,7 +49,10 @@ static func support(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, m
 # there is no floor for it, so it runs from one to the other, and a jump comes down
 # on them. `has_room` is asked from each height where a top near it comes into its
 # way to the next, and a top within a step of the floor asked for is in nobody's way
-# there. Where the body has room to come down to none of them, the highest.
+# there. And it has room standing there, asked as the next frame will ask it: on its
+# way down a top a hair more than a step over the floor is no wall to it
+# (`ZoneObstacles.over_floor`'s slack), on its feet there it is one. Where the body
+# has room to come down to none of them, the highest.
 static func under(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: float, up: float) -> float:
 	var floor_y := support(terrain, scenery, at, y + up)
 	var over := floor_y + ZoneObstacles.STEP_UP
@@ -69,26 +72,27 @@ static func under(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: 
 
 # Whether a body over `at` has room from `y` all the way down to `to`, past the
 # tops in its way (the highest first): from its own height, then from just past
-# each, as far as the next.
+# each, as far as the next; and on its feet at the end of it.
 static func _comes_down_to(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, y: float, to: float,
 		in_its_way: PackedFloat32Array) -> bool:
 	var from := maxf(y, to)
 	for top in in_its_way:
 		if top <= to + ZoneObstacles.STEP_UP:
 			break
-		if not has_room(terrain, scenery, at, from, top, to):
+		if not has_room(terrain, scenery, at, ZoneObstacles.over_floor(from, to), top, to):
 			return false
 		from = top - PAST_A_TOP
-	return has_room(terrain, scenery, at, from, to, to)
+	return has_room(terrain, scenery, at, ZoneObstacles.over_floor(from, to), to, to) \
+			and has_room(terrain, scenery, at, Vector2(to, ZoneObstacles.STEP_UP), to, to)
 
 
-# Whether a body over `at` with its feet at `feet`, on its way to `floor_y`, has
-# room as far down as `next` among what stands there, or a push off what its rim is
-# over makes it some: on the plate, over ground no higher than that or a step over
-# the floor, and with room for its head there.
-static func has_room(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, feet: float, next: float,
+# Whether a body over `at` filling `span`, on its way to `floor_y`, has room as far
+# down as `next` among what stands there, or a push off what its rim is over makes
+# it some: on the plate, over ground no higher than that or a step over the floor,
+# and with room for its head there.
+static func has_room(terrain: TerrainMesh, scenery: ZoneObstacles, at: Vector2, span: Vector2, next: float,
 		floor_y: float) -> bool:
-	var room := scenery.room_at(at, ZoneObstacles.BODY_RADIUS, ZoneObstacles.over_floor(feet, floor_y))
+	var room := scenery.room_at(at, ZoneObstacles.BODY_RADIUS, span)
 	if room == at:
 		return true
 	if is_nan(room.x) \
