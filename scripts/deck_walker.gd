@@ -168,7 +168,13 @@ func _put_right(i: int, pos: Vector3) -> void:
 		var under := _deck.floor_at(p, pos.y + LEVEL)
 		var edge := _deck.solids.top_under(p, DeckWalk.BODY_RADIUS, pos.y + LEVEL)
 		if absf(pos.y - under) <= LEVEL or (not is_nan(edge) and absf(pos.y - edge) <= LEVEL):
-			body.stand()
+			# (But a body this one had going up is not stood there: a jump up
+			# a step is taken as a jump, so the server lifts a rising body
+			# onto the top it came over and it goes on up from there
+			# (`DeckWalk._vertical`). Stood on the step, it was pulled down
+			# and up again by every answer until the server's jump landed.)
+			if not (body.airborne and body.vy > 0.0):
+				body.stand()
 		elif not body.airborne:
 			body.airborne = true
 			body.vy = 0.0

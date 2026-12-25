@@ -857,7 +857,7 @@ func _shoot_hud(hud: CanvasLayer) -> void:
 	buffs.call("add_mp_regen_buff", 2.0, 1500.0, "Clarity")
 	buffs.call("add_water_breathing", 1620.0, "Enduring Breath")
 	net.world_hunger.emit(9000.0, 1200.0, 14400.0, 1.0)
-	net.world_breath.emit(23.0, 30.0, false)
+	net.world_breath.emit(23.0, 30.0)
 
 	net.world_group_roster.emit(1, 7, PackedInt64Array([7, 9, 11]), PackedStringArray(["Sigrid", "Orm", "Hale"]),
 		0, PackedInt32Array([14, 12, 9]), PackedStringArray(["Cleric", "Warrior", "Necromancer"]))

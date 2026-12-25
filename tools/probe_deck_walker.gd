@@ -233,6 +233,23 @@ func _the_servers_word_on_whether_it_stands() -> void:
 	walker.observe(1, start + Vector3(0.0, 0.7, 0.0))
 	_check("in the air where it thought it stood, it is in a jump from the floor under it",
 			walker.airborne() and absf(walker._body.from_y - 1.6) < 0.001, "from %.2f" % walker._body.from_y)
+	# A jump toward the step up to the stern (its top at 2.05, z 3.7 to 4.3):
+	# this body rose free, short of the step; the server had it a little
+	# further on, lifted onto the step and still going up. It is put there and
+	# goes on with its jump: a jump up a step is taken as a jump.
+	var before_step := Vector3(0.0, 1.6, 3.2)
+	var on_step := Vector3(0.0, 2.05, 3.8)
+	walker = DeckWalker.new(deck, before_step)
+	walker.take(1, Vector3(0.0, 0.0, 1.0), RUN, true)
+	var rising: bool = walker.airborne() and walker._body.vy > 0.0
+	walker.observe(1, on_step)
+	_check("lifted onto a step in a jump, it is still in the jump",
+			rising and walker.corrections == 1 and walker.airborne() and walker._body.vy > 0.0
+			and walker.at().distance_to(on_step) < 0.001,
+			"rising %s, airborne %s, vy %.1f at %s" % [rising, walker.airborne(), walker._body.vy, walker.at()])
+	for i in 3:
+		walker.take(2 + i, Vector3.ZERO, RUN, false)
+	_check("and goes on up from the step", walker.at().y > on_step.y + 0.4, "%.3f" % walker.at().y)
 
 
 # A third of a second with no frame, walking: the server walked on.
