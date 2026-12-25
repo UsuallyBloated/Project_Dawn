@@ -3217,6 +3217,33 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and hits them), failing on the previous code at the EntityTarget. Server only, no export.
   **DEPLOYED 2026-11-10 14:56 UTC** (R720 boot line `build="e358270" dev_cmds=false`,
   nobody online at the stop, `saved=0 unsaved=0`, `ledger check mismatches=0` at the boot).
+- [ ] **Creatures that find their way** *(user, 2026-12-24, on the limits of the open doors build:
+  "Since EQ wasnt the most cutting edge npc intelligence, would you look into other games like WoW.
+  Im not sure if there is any difference, but i would like if our mobs werent complete dipshits.")*.
+  **RESEARCHED 2026-12-24: `docs/design/mob_navigation_research.md`, four calls waiting on the user
+  (its section 9), nothing built.** Read in the games' own source: the servers that rebuild WoW
+  (TrinityCore, AzerothCore) and EverQuest (EQEmu) all route creatures over a map of the walkable
+  world made automatically from the world's geometry (Recast and Detour, the library inside Unity,
+  Unreal and Godot), with a route search whose answer is a way, the nearest point, or none; WoW's
+  answer to a target that cannot be reached is ours (evade: 5 s there, with health regeneration).
+  Original EverQuest ran straight and cheated (through the wall, or summon); L2J still walks through
+  the wall; Ragnarok drops the target. Today ours run straight at the target, follow a wall round
+  small things and look for one doorway (`world/entity.rs`); they lack a route, spreading round a
+  target, camp-mates helping (wolf packs only), running away and spells; they have the evade rule
+  and, unlike the emulators, every step tested against the world. **Recommended: a route map made
+  from our own ground, solids, standable tops, doors and water, made again with each obstacle
+  export, server only (no zip), in place of the trail and of route points from the building
+  generators** (the entry "Interiors and doors in Coldrun" has those two); a two-day trial on
+  Coldrun first (the Rust port `rerecast` against a map flooded by our own step rule), then a design
+  note. A few weeks, most of it proving rule C5 again on routes. **Calls (user):** (1) build it in
+  place of the trail; (2) spreading round the target meanwhile (small, no change to difficulty);
+  (3) camp-mates joining a fight and creatures running for help (both make camps harder, as in
+  EverQuest and WoW); (4) left as they are unless said otherwise: the leash (ours follows a kiter
+  anywhere), the shore (land creatures do not swim, the 12-01 decision), evade as the only answer to
+  a perch (the other honest one is summon or snap, for named creatures and dungeons). Exploit lens:
+  the map says where to aim, never where a creature may step, so a wrong map leaves a creature held
+  and evading, never a free kill; nothing a client sends reaches it; the route search needs a budget
+  so nobody can make a camp plan again every tick.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it
@@ -7026,6 +7053,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   creature walking it, each step still its own (server only, about three days with its soaks); (B) a
   map of routes as EQEmu has, from our own building generators (it also finds somebody who logged in
   upstairs; two weeks or more). Recommended: A now, B when dungeons come.
+  **Superseded the same day by research into WoW and the rest** (the entry "Creatures that find their
+  way" under Combat / weapons): a route map made from the world itself is recommended in place of
+  both.
   **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
   fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
   branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`, and

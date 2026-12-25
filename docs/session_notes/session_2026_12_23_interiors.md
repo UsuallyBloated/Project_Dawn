@@ -700,3 +700,47 @@ way home, about half a day each. B: two weeks or more.
 3. The trail's length: about the last hundred metres walked, with no time limit (recommended).
 4. Pets follow their owner's trail (recommended: yes, with the warp kept behind it).
 5. A creature that gives up walks its own trail home (recommended: later).
+
+## 12. How other games get a creature to its target (2026-12-24)
+
+The user, on section 11: "Since EQ wasnt the most cutting edge npc intelligence, would you look into
+other games like WoW. Im not sure if there is any difference, but i would like if our mobs werent
+complete dipshits."
+
+Researched and written up in `docs/design/mob_navigation_research.md`. Research only: nothing built,
+nothing decided. What it found:
+
+- **There is a difference, and both families have since converged.** EverQuest in 1999 ran a creature
+  straight at its target and cheated when that failed (through the wall, or summon). WoW found real
+  routes and had the evade rule we have. Today the servers that rebuild WoW (TrinityCore,
+  AzerothCore) and EverQuest (EQEmu) all use one open-source library, Recast and Detour: a map of
+  the walkable world made automatically from the world's geometry, and a route search over it. It
+  is the library inside Unity, Unreal and Godot.
+- **Read in their source:** TrinityCore's chase, path search, map builder, the 5 second "cannot
+  reach" evade with health regeneration, call for help at 10 yards, flee to fetch help at 30, leash
+  from home unless recently damaged; AzerothCore's circling round a target; EQEmu's Detour search
+  and its four "stuck" settings (run straight, warp, nothing, evade); L2J going "disregarding
+  geodata" at a target it has no path to; rAthena's flat grid and dropped target.
+- **The four answers to a target that cannot be reached:** evade (WoW, ours), bring the two together
+  (EverQuest's summon, WoW's snapping), go through the wall (old EverQuest, L2J, EQEmu's default),
+  drop the target (Ragnarok).
+- **What it does to section 11's two ways.** The trail (A) is a real but minor technique; no online
+  game was found using it for this. B as I described it, route points from our building
+  generators, is the 1999 way, the one EQEmu calls deprecated. The answer the research gives is a
+  third, **C: a route map made from the world itself** (ground, solids, standable tops, doors,
+  water), made again with each obstacle export, server only. Recommended in place of A.
+- **Rust crates that exist for it** (crates.io, read today, none tried): `rerecast` 1.0.0 (the map
+  generator ported to Rust), `landmass` 0.9.4 and `polyanya` 0.18.0 (route search over such a map).
+- **Our creatures against WoW's**, read in the server at `e8512e1`: ours lack route-finding,
+  spreading round a target, camp-mates helping, running away, spells; ours have the evade rule, wolf
+  packs, and every step tested against the world, which the emulators do not do.
+
+**Calls for the user** (the research note's section 9): build C in place of A, starting with a
+two-day trial on Coldrun; whether to add spreading round the target meanwhile; whether camp-mates
+should join a fight and creatures run for help (both make camps harder); and three things left as
+they are unless the user says otherwise (the leash, the shore, evade as the only answer to a perch).
+
+**How it was done.** Alone, no agents. Source files fetched from the projects' public repositories
+into the scratch folder and read there; two wiki pages read as their own text; the Project 1999 and
+EQEmu documentation sites refused the fetch, so the Summon page is quoted from a search summary
+only and is marked so.
