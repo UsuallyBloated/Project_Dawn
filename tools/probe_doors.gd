@@ -193,6 +193,21 @@ func _run() -> void:
 	_check(targeting.interact_at(on_shut) and said.size() == 2 and asked.is_empty(),
 		"and from the floor above, and asks nothing")
 
+	# From a seat or a deck a door is not worked: nothing is asked, and the line
+	# is the server's own for anyone aboard (`handlers.rs::ABOARD_REFUSAL`).
+	var vehicles: Node = root.get_node("RemoteVehicleManager")
+	var me: int = net.get_player_id()
+	body.global_position = Vector3(3.0, 0.02, 0.0)
+	await _wait_physics(3)
+	vehicles._set_aboard(me, 4_000_000_001, 1)
+	_check(targeting.interact_at(on_shut) and asked.is_empty() and said.size() == 3
+			and said[2] == root.get_node("Combat").ABOARD_LINE,
+		"from aboard a vehicle a click on a door asks nothing and says why (%s)" % [said])
+	vehicles._set_aboard(me, 0, 0)
+	_check(targeting.interact_at(on_shut) and asked == [[0, true]] and said.size() == 3,
+		"and on foot again it asks (%s)" % [asked])
+	asked.clear()
+
 	# Somebody seven metres off, behind the door: who a click is on.
 	var combat: Node = root.get_node("Combat")
 	var body_script = load("res://scripts/remote_entity.gd")

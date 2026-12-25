@@ -448,7 +448,8 @@ func top_under(p: Vector2, radius: float, max_y: float) -> float:
 		return NAN
 	var best := NAN
 	for i in walk_near(p, radius):
-		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _blocks(i, p, radius - FREE_SLACK):
+		if _flags[i] & FLAG_STAND == 0 or _top[i] > max_y or not _blocks(i, p, radius - FREE_SLACK) \
+				or _is_open_leaf(i):
 			continue
 		if is_nan(best) or _top[i] > best:
 			best = _top[i]

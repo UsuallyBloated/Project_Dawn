@@ -247,6 +247,11 @@ func _door_under(space: PhysicsDirectSpaceState3D, origin: Vector3, end: Vector3
 
 # A right-click on a door's leaf: a shut door is asked open, an open one shut.
 func _use_door(leaf: DoorLeaf, feet: Vector3) -> void:
+	# Nobody works a door from a seat or a deck: the server refuses with the
+	# same words (`handlers.rs::ABOARD_REFUSAL`).
+	if RemoteVehicleManager.is_aboard(Net.get_player_id()):
+		CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
+		return
 	if not ZoneDoors.within_reach(leaf, feet):
 		CombatLog.add_line("That door is too far away.", CombatLog.MsgType.INFO)
 		return
