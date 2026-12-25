@@ -5881,7 +5881,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   mismatches=0`). **The fuzz hours:** the first, on `10500c4`, ran the two mob targets clean
   (`mob_chase` 332,518 runs, `mob_keep_away` 204,412) and stopped the other two on the soaks'
   own rules; the second, on `222f227`, ran `walk` (646,553 runs) and `vehicle_voyage` (170,566)
-  clean; the review's fixes came after it and have had the voyage soak and no fuzz hour.
+  clean; the third, `vehicle_voyage` alone on `d6296e2` with the review's fixes in, 289,529
+  runs clean.
   **Found by the readers and not touched, the user's calls** (all older than both builds but
   the second): a relog brings a Beast Master's warder back at full health at once (its respawn
   timer is not in the cooldown ledger); a relog clears the ten seconds "in a fight" that stop a

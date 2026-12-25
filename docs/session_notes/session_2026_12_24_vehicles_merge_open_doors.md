@@ -157,8 +157,9 @@ fmt and clippy clean.
 `mob_keep_away` 204,412 runs, clean; `walk` and `vehicle_voyage` stopped on the two soak rules
 above. The second hour, on `222f227` with those corrected: `walk` 646,553 runs and
 `vehicle_voyage` 170,566 runs, no crash, timeout or out-of-memory. The review's fixes
-(section 8, server `d6296e2`) came after that hour: they have had the 60,000-voyage soak and
-no fuzz hour of their own.
+(section 8, server `d6296e2`) came after that hour, so `vehicle_voyage` was given a third hour
+on that tip: 289,529 runs, no crash, timeout or out-of-memory. (`walk` was not run again: the
+review changed nothing the walk soak plays.)
 
 ## 6. Records
 
