@@ -5806,6 +5806,50 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (user: "waiting for saturday"; the art agent's week resets then, the brief is written, and no
   run is made without the user's word). The interiors branch took the same wire id and client
   version (PD_W0035, 0.11.0): whichever of the two ships second moves up.
+  **2026-12-24: the open doors build merged in, local** (user: "Go ahead with the merge."; server
+  `a6bc287` the merge, `10500c4` the rules and `222f227` two soak rules corrected, client
+  `6fb7068`, `8041a4d` and `4d8cab1`; nothing
+  pushed, merged into a deploy branch, exported or deployed; session note
+  `session_2026_12_24_vehicles_merge_open_doors.md`; the design's "The open doors build merged
+  in"). The open doors build shipped first with `PD_W0035` and 0.11.0, so **the vehicles are wire
+  `PD_W0036` and minimum client 0.12.0** on both sides (test
+  `the_compiled_minimum_is_above_the_last_build_without_vehicles`; the login test refuses 0.11.0).
+  The doors' messages keep their places on the wire and the vehicles' follow them; the world loop
+  runs the doors, then the vehicles, then the movement. A deck walks by the ground's own step,
+  which the interiors changed, so the deck fixtures are recorded again and the client's deck walk
+  follows. **Three things were wrong where a door and a vehicle meet, none live, each fixed with a
+  test that fails without the fix:** a rider's click on a door was answered with the flier's
+  words (refused with the rider's own line now, and the client asks nothing); a door could shut on
+  a hull standing in its doorway and leave the vehicle inside a wall (a door waits for a hull as
+  for a body, `doors::doorway_held_by_hull`, and a hand is told "Something is in the doorway.");
+  and a doorway could be the spot a vehicle remembered for setting people down, so a door shut on
+  it since sent everyone aboard to the town's arrival point, a free trip home from wherever a door
+  stands (a doorway is never a set-down spot, open or shut, `Obstacles::in_doorway`). An open leaf
+  is no floor. Rules A13 and A18. **On the committed tips:** fmt and clippy clean, 783 unit tests
+  and 17 soaks, 256 tests with real clients, the small suites; all 35 client checks and all 65
+  probes against that server; five planted faults each caught. Four door rows on the decks sheet
+  (section 9). **The long runs** on the merged server: 200,000 walks, 20,000 chases, 20,000
+  keep-aways (and 20,000 with doors), 20,000 ways, every solid's placements and the placement's
+  cost (17 microseconds on average over Coldrun, as on the deploy branch) clean; **60,000 voyages
+  stopped at voyage 684 and the fuzzer stopped two targets, both on the soaks' own rules, neither
+  a fault of the game's** (server `222f227`, tests only). On a deck a jump beside a step now peaks
+  about 1.4 m over its footing, not 1.225 m: the ground's rule since the interiors carries a
+  rising body onto a floor it meets and lets it rise on, and a deck is walked by the ground's
+  rule; nothing new is reached and the outline is a wall at every height; the voyage soak's book
+  asks that rule tick by tick now, and the old bug planted back (the step going up with the body)
+  is caught by it. And the walk soak counted a top within 2 cm over a body's feet as its floor
+  where its head had no room on it (a GM flown into a rock and flung up under a slab): the walk
+  is the eighth of the found walks. **That walk fails the same way on the deploy branch
+  (`e8512e1`): the gap is in the open doors build's soak as shipped; the server is right in it
+  and only a GM's flight and fling lead there, so it holds no redeploy.** After the corrections:
+  200,000 walks and 60,000 voyages clean. **Flagged, not built:** the voyage soak's sceneries have no doors; a hull at rest
+  on a shut gate's top hangs when the gate opens, until it moves; a parked vehicle holds a door
+  open, which matters once doors lock. The interiors' note that a moving deck must count as a
+  door that moved does not apply (bodies on the ground do not collide with vehicles). **To ship
+  both in one redeploy** (the user asked, 2026-12-24): the vehicles must be shipped first (both
+  branches to the deploy branches, a fast-forward each as of this note; the wire layer from the
+  deploy server; a new zip; the boot rehearsed), the boot line then reading `min_client=0.12.0`
+  and the `b39dd2a` zip refused at login. That push and export wait on the user's word.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

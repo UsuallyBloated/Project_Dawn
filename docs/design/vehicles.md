@@ -823,7 +823,8 @@ and the commit that carries this section.
 ## As built: slice 1c (2026-12-22)
 
 Walking on decks, on `feat/player-flight` in both repos, local: nothing pushed, merged into the
-deploy branches, exported or deployed. Wire `PD_W0035`; no migration. Rule A15 in
+deploy branches, exported or deployed. Wire `PD_W0035` as built (`PD_W0036` since the merge of
+2026-12-24, below); no migration. Rule A15 in
 `docs/reference/invariants.md` is new; the sheet is
 `docs/playtest_notes/vehicles_slice1c_decks_checklist.md` (two seats).
 
@@ -1137,6 +1138,58 @@ edge of one of the valley's leaning rocks stands there until it gives up, one ch
 the zone's ground (its head would meet the rock, and it looks for no way round that; it evades
 meanwhile, so nobody gains by it); and a body wedged between two solids on a deck has no rule of
 its own (not met in any voyage of the soak).
+
+## The open doors build merged in (2026-12-24)
+
+The interiors and doors of Coldrun shipped first (wire `PD_W0035`, minimum client 0.11.0, with the
+live holes and the login on a deck), so the vehicles are wire `PD_W0036` and minimum client
+0.12.0 since this merge: server `a6bc287` (the merge) and `10500c4` (the rules below), client
+`6fb7068` and `8041a4d`, local on `feat/player-flight`. On the wire the doors' messages keep the
+places they shipped with and the vehicles' follow them. The world loop runs the doors, then the
+vehicles, then the movement. A deck walks by the ground's own step, which the interiors changed
+(a body's floor counts its width; a jump up a step is taken as a jump), so the deck's fixtures
+were recorded again and the client's deck walk follows.
+
+The two builds were made apart. Read together, three things were wrong, each fixed with a test
+that fails without the fix:
+
+1. **A rider's click on a door.** It was answered with the flier's words. Nobody works the world
+   from a seat or a deck: refused with the rider's own line, and the client asks nothing.
+2. **A door shutting on a vehicle.** A leaf is a solid once it is shut. A door that closed on a
+   hull standing in its doorway left the vehicle inside a wall. A door waits for a hull as it
+   waits for a body (`doors::doorway_held_by_hull`: every hull circle, at every height the hull
+   fills); a hand that tries is told "Something is in the doorway."
+3. **A doorway as a set-down spot.** A vehicle remembers the last spot that answered
+   (`Vehicle::set_down`). Had that been a doorway whose door then shut, nobody aboard had
+   anywhere to be put, and the guard behind it sends them to the town's arrival point: a free
+   trip home from wherever a door stands. A doorway is never a spot, open or shut
+   (`Obstacles::in_doorway`), so what a place answers does not change when a door moves.
+
+With them, an open leaf is no floor (`top_under`, both sides).
+
+What the interiors' notes asked of this merge, and the answer: "a deck that moves must count as
+a door that moved" does not apply. That note is about the movement step's memory of a body it
+found no way out for (`PerConnection::no_way_out`, keyed by the place and by `door_moves`).
+Bodies on the ground do not collide with vehicles, and a deck's solids are the deck's own, in
+the ship's frame (`Deck::solids`), so a vehicle moving changes nothing that memory was made
+from.
+
+**What the long runs found** (server `222f227`, tests only): the voyage soak's book of a jump on
+a deck was written for the old step rule. Since the interiors a rising body that meets a floor
+is carried onto it and keeps rising (`fall::vertical_step`), so on a deck a jump beside a step
+peaks about 1.4 m over its footing, not 1.225 m. Nothing new is reached by it and the outline is
+a wall at every height. The book now asks, tick by tick, that a body in the air goes up by its
+own speed or onto a top no more than a step over where it left its footing; the old bug (the
+step going up with the body) planted back is caught by it. And the walk soak counted a top
+within 2 cm over a body's feet as its floor even where its head had no room up there (a GM flung
+inside a rock, under a slab): a top is a floor to the soak only as far up as the head has room.
+That walk fails the same way on the deploy branch; the server is right in it.
+
+**Flagged, not built:** the voyage soak's sceneries have no doors (the property test over every
+kind of hull at a gate, and the test with real clients, hold rule 2; a soak with doors is the
+next step if doors and vehicles are to be trusted together in the open); a hull at rest on a
+shut gate's top hangs in the air when the gate opens, until it next moves; a parked vehicle
+holds a door open for as long as it stands there, which will matter when doors have locks.
 
 ## The review of 2026-12-13
 

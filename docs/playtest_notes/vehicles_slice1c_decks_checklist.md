@@ -4,7 +4,7 @@ An airship is a vehicle with a deck (docs/design/vehicles.md, "As built: slice 1
 people aboard, nine seats, and everyone out of a seat walks about on her while she flies. The deck
 is walked in the ship's own frame on both sides, so nothing she does should move anyone on her.
 **Needs both sides from `feat/player-flight`:** the server built and running from
-`F:\Projects\server-flight` (wire `PD_W0035`), and the client run from
+`F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
 `F:\Projects\Project_Dawn-flight` (or an export of it). Two seats: A owns the ship, B is the other
 player. Run `vehicles_slice1a_checklist.md` first if it has not been run: this sheet assumes seats
 work.
@@ -134,6 +134,13 @@ appear. Lines the player is told come on the System channel.
 - [ ] **Left-click a player standing behind or on a vehicle** → expected: they are targeted; the vehicle never swallows the click. notes:
 - [ ] **On a local server (Windows): run about for a minute** → expected: steadier than before (a Windows server used to tick 16 times a second and pulled everyone back a little, all the time). notes:
 - [ ] **Journal (server log) after the sitting** → expected: no `error` line; `vehicle ended` with the `why` that fits. notes:
+
+## 9 — Doors (added 2026-12-24, with the open doors build merged in)
+Most doorways are too narrow for a vehicle to stand in (the walls either side stop the hull), so the second row needs the widest doorway you can find; if none will take a hull, mark it `[-]`: the server's tests hold the rule (`a_door_does_not_shut_on_a_vehicle_and_is_not_worked_from_one`, `a_door_that_may_shut_is_never_in_a_hull`).
+- [ ] **In a seat, or standing on the airship's deck, with a door within reach: right-click the door** → expected: the door does not move; "You cannot do that while aboard." on every such click. On foot again the same click opens it. notes:
+- [ ] **Open a doorway wide enough for a griffon or a gyrocopter, summon or land it standing in the doorway, and wait 20 s; B right-clicks the open door** → expected: the door stays open for as long as the vehicle is in it; B is told "Something is in the doorway."; put the vehicle away and the door shuts by itself within about 10 s. notes:
+- [ ] **Land beside a doorway with the door open, so that a seat is over the doorway, and step off; then again with the door shut** → expected: both times you are set down beside the doorway, never in it, and at the same spot whether the door is open or shut. notes:
+- [ ] **A holds the airship low over a doorway, so that her hull is over the door; B, on the ground within reach of the door, right-clicks the door through her** → expected: the door opens (or shuts); the ship does not take the click, and B does not go aboard. notes:
 
 ## Notes / observations
 -

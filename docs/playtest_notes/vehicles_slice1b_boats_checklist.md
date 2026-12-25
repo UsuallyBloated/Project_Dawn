@@ -4,7 +4,7 @@ Boats (docs/design/vehicles.md, "As built: slice 1b"). A rowboat is a vehicle li
 a server entity summoned by a deed, steered by whoever sits at its helm. It lies only on water
 deep and gentle enough to float all of it, the river carries it, and everyone who leaves it
 goes into the water where it lay. **Needs both sides from `feat/player-flight`:** the server
-built and running from `F:\Projects\server-flight` (wire `PD_W0035`), and the client run from
+built and running from `F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
 `F:\Projects\Project_Dawn-flight` (or an export of it). Two seats (A owns the boat, B is the
 other player) from section 4 on. Run `vehicles_slice1a_checklist.md` first if it has not been
 run: this sheet assumes seats work. *(Places rewritten 2026-12-22 for the valley: the rivers,

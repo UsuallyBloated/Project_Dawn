@@ -5,7 +5,7 @@ by a deed its owner holds; whoever sits at the helm steers it, everyone else rid
 flying mounts of 2026-12-12 are now one-seat vehicles, and the Gnomish Gyrocopter carries a
 passenger. This sheet replaces `player_flight_checklist.md` (the mount build it tested is gone).
 **Needs both sides from `feat/player-flight`:** the server built and running from
-`F:\Projects\server-flight` (wire `PD_W0035`), and the client run from
+`F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
 `F:\Projects\Project_Dawn-flight` (its DLL is built from that server) or an export of it. Two
 seats (A owns the vehicle, B is the other player) from section 4 on. *(Places rewritten
 2026-12-22 for the valley.)*

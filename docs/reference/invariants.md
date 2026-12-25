@@ -583,6 +583,11 @@ bed where it is waded): under the boat's middle for whoever climbs out, and the 
 spot its middle lay over for every other way out. Nobody leaves a boat for the bank, a pier
 or a bridge, and nobody falls from one; a climb out where there is no room under the boat is
 refused, never sent back to an earlier spot.
+A doorway is never a spot, on the ground or in the water, whether its door stands open or shut
+(`Obstacles::in_doorway`): a vehicle remembers the last spot that answered, a door is the one
+solid that comes and goes (A18), and a door shut on that spot since would leave everyone aboard
+nowhere to be put but the town's arrival point, a free trip home from wherever a door stands.
+So what a place answers does not change when a door moves.
 A seat is taken from within the kind's reach of the hull along a run a body could walk
 (never through a wall), with no floor or roof between the body and the hull where the hull
 is nearest it (never through a deck from under it or a roof from inside), on a vehicle moving
@@ -618,7 +623,8 @@ seat is taken only by someone who might, and whoever leaves one is on the ground
 landing spot, unhurt unless they let their own deed go in the air; from a boat, in the water
 where it lay), `a_body_leaves_a_boat_into_the_water`,
 `a_rowboat_is_launched_rowed_and_left_into_the_water`,
-`a_hull_is_not_boarded_through_a_floor_or_a_roof`, and `probe_vehicles.gd`
+`a_hull_is_not_boarded_through_a_floor_or_a_roof`,
+`a_doorway_is_no_spot_to_set_a_body_down_open_or_shut`, and `probe_vehicles.gd`
 (a Teleport takes the local body out of its seat at once).
 
 ### A14. A boat lies only where all of it floats, and climbs no rapid and crosses no wall of water
@@ -767,7 +773,12 @@ the leaf as out of a wall, half a metre in a tick, when they did; the fuzzer, 20
 any wall: those steps are no run at its target, and one that could be struck on them was open for
 six seconds a time on its way round a house (2026-12-23). Nobody is put out of a room because its
 door is shut: a placement counts every door as open. A click meets a door only where it is seen:
-one behind a wall takes no click from what is there. Why: a modified client that walks through a
+one behind a wall takes no click from what is there. Nor does a door shut on a vehicle: while any
+part of a hull is where the leaf would be, at any height the hull fills, the door waits, by itself
+and for a hand alike ("Something is in the doorway."), since a leaf shut inside a hull would be a
+wall the vehicle could never leave (`doors::doorway_held_by_hull`); and nobody works a door from a
+seat or a deck (A12: refused with the rider's own line, and the client asks nothing). An open leaf
+is no floor either (`Obstacles::top_under`). Why: a modified client that walks through a
 door it draws open; one that works a door from across the street or through a floor; and a leaf
 that pushes a body through to the other side.
 Held by: `a_shut_door_is_a_wall_and_an_open_one_is_not_there`,
@@ -792,9 +803,12 @@ Held by: `a_shut_door_is_a_wall_and_an_open_one_is_not_there`,
 `the_doors_left_shut_are_the_newest_few`,
 `a_gnoll_opens_the_door_that_was_shut_on_it`, `a_fast_body_is_seen_coming_from_further_off`,
 `a_login_in_a_shut_room_stays_in_the_room`, `a_body_put_in_a_shut_room_stays_there`,
+`a_door_stays_open_for_a_hull_in_its_way`, `a_door_that_may_shut_is_never_in_a_hull`,
+`a_door_does_not_shut_on_a_vehicle_and_is_not_worked_from_one`,
 `the_chases_the_fuzzer_found_keep_the_rules` (its fourth: a door gone through is no wall when the
 target comes back),
-`probe_doors.gd` (what a click asks, and that a hidden door takes none), the walk and chase soaks,
+`probe_doors.gd` (what a click asks, that a hidden door takes none, and that a click from aboard
+asks nothing), the walk and chase soaks,
 whose grounds have doors that open and shut as their bytes say (both mob soaks ask before every
 step that no door is wall to a mob standing in its doorway), and the keep-away soak and
 `a_way_found_is_a_way_taken`, one in eight of whose grounds has doors and a mob that opens them.
