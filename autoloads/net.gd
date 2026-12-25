@@ -231,7 +231,15 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
-# Vehicles (PD_W0035, docs/design/vehicles.md): things with seats that carry
+# The doors (PD_W0035): one opened or shut, and, on entering the world, the
+# whole word on them all. `open_doors` holds the ones standing open as the
+# server last said (door number -> true), since that word arrives before the
+# zone is built; ZoneDoors reads it and swings the leaves.
+signal world_door_state(door: int, open: bool)
+signal world_door_states
+var open_doors: Dictionary = {}
+
+# Vehicles (PD_W0036, docs/design/vehicles.md): things with seats that carry
 # players. A vehicle came into view (it leaves by `world_entity_despawn`);
 # `kind` is a row of data/vehicle_definitions.gd, `owner` the player whose
 # deed summoned it. Before the spawn of anyone aboard it.
@@ -433,6 +441,14 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
 			+ "signal); other players will look standing whatever they do. Rebuild the "
 			+ "DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the doors (every one stays shut on
+	# screen and cannot be worked), not the client.
+	if has_signal("door_state") and has_signal("door_states"):
+		connect("door_state", _on_door_state)
+		connect("door_states", _on_door_states)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates doors (no door_state signal); "
+			+ "rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the vehicles, not the client.
 	if has_signal("vehicle_spawn") and has_signal("vehicle_position") and has_signal("player_aboard"):
 		connect("vehicle_spawn", _on_vehicle_spawn)
@@ -595,7 +611,7 @@ func is_gm() -> bool:
 # the body's facing (PD_W0029), which the server relays to peers as sent.
 # `crouching` (PD_W0033) is read by the server into the pose other players
 # are told (the pose relay) and into nothing else.
-# `frame` (PD_W0035) is what this body stands on: the ground, a seat, or a
+# `frame` (PD_W0036) is what this body stands on: the ground, a seat, or a
 # deck, whose Moves are in the vehicle's own frame, facing and all. One made
 # for another place than the server has the body in asks for nothing.
 # Returns the Move's sequence number (the one the server echoes on the Position
@@ -1432,6 +1448,26 @@ func _on_player_jumped(id: int) -> void:
 
 func _on_player_pose(id: int, pose: String) -> void:
 	world_player_pose.emit(id, pose)
+
+func _on_door_state(door: int, open: bool) -> void:
+	if open:
+		open_doors[door] = true
+	else:
+		open_doors.erase(door)
+	world_door_state.emit(door, open)
+
+func _on_door_states(open: PackedInt32Array) -> void:
+	open_doors.clear()
+	for door in open:
+		open_doors[door] = true
+	world_door_states.emit()
+
+# Ask the server to open or shut a door (by name: an older DLL has no such
+# message). It answers with the door's new state, to everyone, or with a line
+# of chat that says why not.
+func use_door(door: int, open: bool) -> bool:
+	return _state == State.CONNECTED_APP and has_method("send_use_door") \
+			and bool(call("send_use_door", door, open))
 
 func _on_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: float) -> void:
 	world_vehicle_spawn.emit(id, kind, owner, pos, yaw)

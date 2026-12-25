@@ -473,4 +473,5 @@ def main():
         print("board: " + board_path)
 
 
-main()
+if __name__ == "__main__":
+    main()

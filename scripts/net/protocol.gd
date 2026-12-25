@@ -46,9 +46,12 @@ extends RefCounted
 # closed heaps where there are caves now, and no bandits' palisade.
 # 0.10.0 with the valley (2026-12-22): a 0.9.4 build draws another zone than the
 # server walks everyone over.
-# 0.11.0 with vehicles, and PD_W0035: a build before it has no vehicle in it and
+# 0.11.0 with doors and interiors, and PD_W0035 (2026-12-22): a 0.10.0 build
+# draws closed houses where the server has rooms, stairs and doors, and cannot
+# open one.
+# 0.12.0 with vehicles, and PD_W0036: a build before it has no vehicle in it and
 # draws a rider standing in the air.
-const CLIENT_VERSION := "0.11.0"
+const CLIENT_VERSION := "0.12.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

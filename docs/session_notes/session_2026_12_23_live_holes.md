@@ -109,3 +109,35 @@ rows), `docs/schedule_detail.toml` and its outputs (rows b13, o8, v13).
   merge is the vehicles' own text wherever they differ, plus today's cooldown ledger).
 - Not in this ship and not this session's: the interiors session's fix for a login on a pier
   (`fix/login-on-a-deck`), which waits on the user's word.
+
+## 8. 2026-12-24: the login fix, and what the one redeploy now is
+
+The user, asked whether to add the login-on-a-deck fix to the server's deploy branch: "Yes, add
+the login-crash fix and push it". **It was already there.** The interiors session had pushed it
+that morning on the user's word to it (`aafd980`, the same patch as `f22f7a9`: the two have one
+patch id), and then merged the open doors build on top (`e8512e1`). Nothing was left to push for
+the server. Checked here, not taken on trust:
+
+- GitHub's deploy tip is `e8512e1` (`git ls-remote`), and `aafd980` and `1f83186` are both in it.
+- The guard is in the code at the tip (`tick/session.rs`: the float height is used only when the
+  body's floor is not above it, so `f32::clamp`'s limits never cross).
+- The fix's test passes on the deploy checkout at the tip
+  (`rooms::a_character_left_aboard_the_ship_comes_back_aboard`; the interiors keep it in
+  `tests/world/rooms.rs`, not `sea.rs`).
+
+**So the redeploy is no longer the ordinary one section 7 names.** A pull on the R720 builds
+`e8512e1`: boot line `build="e8512e1" min_client=0.11.0 dev_cmds=false`, the terrain hash
+unchanged (`a45ef5341205`), `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+db4793308c8d`; it needs the `b39dd2a` zip in the same hour, since `cfb46e4` and older are refused
+at login from its first start. No migration, no SQL. `live_holes_checklist.md`'s header and setup
+row now say so (they named `1f83186`, 0.10.0 and "no new zip").
+
+**The vehicles branches are behind the deploy branch again**, by the login fix and the open doors
+build (server: 44 files, about 11,000 lines). A dry run of that merge into the vehicles server
+branch (`git merge-tree`, nothing changed) stops in eleven files: `protocol/src/world.rs`,
+`gdext-net/src/lib.rs`, `config.rs`, `world/mod.rs`, `world/terrain.rs`, `tick/fanout.rs`,
+`tick/mod.rs`, `tick/movement.rs`, `tick/state.rs` and the world tests' `main.rs` and
+`common/mod.rs`. At that merge the vehicles take `PD_W0036` and a minimum client above 0.11.0, a
+deck that moves must count as a door that moved (`Obstacles::door_moves`), and the login fix
+arrives with it (not cherry-picked alone: the interiors moved its test, and a copy would be left
+behind). Not started; it waits on the user's word.

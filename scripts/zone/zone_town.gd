@@ -27,6 +27,10 @@ const TEXTURE_DIR := "res://assets/textures/town"
 # The streets: stones laid in world space so the pattern never repeats (the
 # painted cobble texture stays on the edges of a paved slab).
 const COBBLE_SHADER := "res://assets/materials/town_cobble.gdshader"
+# The glass of a window with a room behind it (the plain "glass" is on windows
+# with nothing behind them, and on lamps).
+const PANE := "pane"
+const PANE_SHADER := "res://assets/materials/town_pane.gdshader"
 # What the street shader lays: the streets' cobbles, and the quay's broad
 # flagstones (each the size of a stone in metres, how far its corners wander,
 # how high it stands, the picture on a slab's edges).
@@ -56,6 +60,7 @@ func _apply_night(night: float) -> void:
 	super(night)
 	if _glass != null:
 		_glass.emission_energy_multiplier = lerpf(GLASS_DAY, GLASS_NIGHT, night)
+	(material_for(PANE) as ShaderMaterial).set_shader_parameter("glow", lerpf(GLASS_DAY, GLASS_NIGHT, night))
 
 
 # --- Coldrun ------------------------------------------------------------------
@@ -94,7 +99,7 @@ func _build_coldrun() -> void:
 		mi.mesh = mesh
 		for s in mesh.get_surface_count():
 			var surface_mat := mesh.surface_get_material(s)
-			mi.set_surface_override_material(s, _material_for(surface_mat.resource_name if surface_mat != null else ""))
+			mi.set_surface_override_material(s, material_for(surface_mat.resource_name if surface_mat != null else ""))
 		mi.visibility_range_end = float(p.get("range", 1200.0))
 		if NO_SHADOW_PARTS.has(part_name):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -115,7 +120,7 @@ func _build_coldrun() -> void:
 	for s in m.get("smoke", []):
 		add_smoke(_vec3(s["pos"]), float(s.get("size", 1.6)))
 	if _glass == null:
-		_glass = _material_for("glass") as StandardMaterial3D
+		_glass = material_for("glass") as StandardMaterial3D
 
 
 static func _vec3(a: Array) -> Vector3:
@@ -142,7 +147,9 @@ static func _load_mesh(glb: String) -> Mesh:
 # A part's solids: each is one convex piece of a wall, a roof, a step or a
 # deck, in world space; "standable" marks the decks and steps built to be
 # stood on (the bake's built floors), "camera" the walls and roofs of a
-# building a body walks into (the camera stops at them whatever their size).
+# building a body walks into (the camera stops at them whatever their size),
+# "opaque" what hides what is behind it however thin it is (a partition, a
+# floor), "door" a door's shut leaf (zone_doors.gd).
 func _add_solids(path: String) -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (data is Dictionary):
@@ -152,20 +159,34 @@ func _add_solids(path: String) -> void:
 		var corners := PackedVector3Array()
 		for c in solid["corners"]:
 			corners.append(Vector3(c[0], c[1], c[2]))
-		_volumes.append([corners, 1.0, bool(solid["standable"])])
+		var forced := 0
+		if solid.get("opaque", false):
+			forced |= ZoneObstacles.FLAG_SIGHT
+		if solid.get("door", false):
+			forced |= ZoneObstacles.FLAG_DOOR
+		_volumes.append([corners, 1.0, bool(solid["standable"]), forced])
 		if solid["camera"]:
 			_camera_volumes.append(corners)
 
 
 # One material per texture of the town's kit, shared by every part, so the
 # whole town is drawn in a few dozen batches. The glass glows at night (its
-# lit panes are the texture's mask); fire is unlit and brighter than white;
-# the cobbles and flagstones are the street shader (PAVING).
-static func _material_for(texture_name: String) -> Material:
+# lit panes are the texture's mask) and a window's pane is seen through from
+# near by; fire is unlit and brighter than white; the cobbles and flagstones
+# are the street shader (PAVING).
+static func material_for(texture_name: String) -> Material:
 	if _materials.has(texture_name):
 		return _materials[texture_name]
 	if texture_name == "glass":
 		return PieceModels.glass()
+	if texture_name == PANE:
+		var pm := ShaderMaterial.new()
+		pm.shader = load(PANE_SHADER)
+		pm.render_priority = 1
+		pm.set_shader_parameter("painted_tex", load("%s/glass.png" % TEXTURE_DIR))
+		pm.set_shader_parameter("panes_tex", load("%s/glass_emit.png" % TEXTURE_DIR))
+		_materials[texture_name] = pm
+		return pm
 	if PAVING.has(texture_name):
 		var laid: Dictionary = PAVING[texture_name]
 		var sm := ShaderMaterial.new()

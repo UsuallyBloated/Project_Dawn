@@ -6,7 +6,8 @@ extends SceneTree
 # same bytes the server compiles in):
 #
 #   PEOPLE    each of the town's people stands on free ground, on the terrace
-#             they serve from, at the spot the town was built round
+#             they serve from or on the floor of a building there (Thalia and
+#             Brom behind their counters), at the spot the town was built round
 #             (tools/check_town_lockstep.gd holds the spot itself).
 #   CAMERA    Coldrun's walk-in buildings hand their walls and roofs to the
 #             camera's blockers (zone_camera_blockers.gd), whatever their size.
@@ -21,7 +22,8 @@ extends SceneTree
 #   PAINT     every surface of Coldrun's models wears its painted texture
 #             (the material name the .glb carries picks it), or glows: a
 #             model exported without its material names comes out grey.
-#             The streets are the street shader (town_cobble.gdshader).
+#             The streets are the street shader (town_cobble.gdshader), and
+#             the windows the glass one sees through (town_pane.gdshader).
 #   NIGHT     Coldrun's windows and lamps are lit by night and dark by day,
 #             its fires burn through both, and the lanterns out in
 #             the zone follow the same clock.
@@ -46,9 +48,10 @@ const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 # upper town.
 const TERRACES := [2.5, 8.0, 15.0]
 # How many of Coldrun's solids the camera must stop at, at the least: the
-# walls and roofs of the buildings a body walks into, the smithy and the inn
-# (build_coldrun.py marks them; 60 on 2026-12-17).
-const CAMERA_SOLIDS_AT_LEAST := 40
+# walls, floors and roofs of its sixty buildings with rooms (build_coldrun.py
+# marks them).
+const CAMERA_SOLIDS_AT_LEAST := 3000
+const PANE_SHADER := "res://assets/materials/town_pane.gdshader"
 # The node each of the town's people is, by the name the manifest knows them by.
 const PEOPLE_NODES := {
 	"Thalia Mourne": "ThaliaTheBanker",
@@ -117,6 +120,7 @@ func _check_paint(world: Node) -> void:
 		return
 	var surfaces := 0
 	var cobbled := 0
+	var glazed := 0
 	var bare: Array[String] = []
 	for part in town.get_children():
 		if not (part is MeshInstance3D and String(part.name).begins_with("Coldrun_")):
@@ -128,7 +132,9 @@ func _check_paint(world: Node) -> void:
 			if any_mat is ShaderMaterial:
 				# The street shader: its painted texture for a slab's edges.
 				var sm := any_mat as ShaderMaterial
-				if sm.shader == null or sm.get_shader_parameter("albedo_tex") == null:
+				if sm.shader != null and sm.shader.resource_path == PANE_SHADER:
+					glazed += 1
+				elif sm.shader == null or sm.get_shader_parameter("albedo_tex") == null:
 					bare.append("%s surface %d" % [mi.name, s])
 				else:
 					cobbled += 1
@@ -139,6 +145,7 @@ func _check_paint(world: Node) -> void:
 				bare.append("%s surface %d" % [mi.name, s])
 	_check(surfaces > 0 and bare.is_empty(), "PAINT every one of Coldrun's %d surfaces wears its texture (bare: %s)" % [surfaces, ", ".join(bare.slice(0, 6)) if not bare.is_empty() else "none"])
 	_check(cobbled > 0, "PAINT Coldrun's streets are laid by the street shader (%d surfaces), not the repeating texture" % cobbled)
+	_check(glazed > 0, "PAINT Coldrun's windows are glass to see through (%d surfaces)" % glazed)
 
 
 # --- PEOPLE ----------------------------------------------------------------
@@ -152,7 +159,9 @@ func _check_people(world: Node, obstacles: ZoneObstacles) -> void:
 			_check(false, "PEOPLE %s has a node in the scene" % person)
 			continue
 		var at := node.global_position
-		_check(TERRACES.has(snappedf(at.y, 0.01)), "PEOPLE %s stands on one of Coldrun's terraces (%.2f m up)" % [person, at.y])
+		var laid := obstacles.stand_top(Vector2(at.x, at.z), at.y + 0.01)
+		var on_floor := TERRACES.any(func(level: float) -> bool: return at.y > level and at.y <= level + ZoneObstacles.STEP_UP) and absf(laid - at.y) < 0.01
+		_check(TERRACES.has(snappedf(at.y, 0.01)) or on_floor, "PEOPLE %s stands on one of Coldrun's terraces, or a floor laid on it (%.2f m up)" % [person, at.y])
 		_check(obstacles.is_free_at(Vector2(at.x, at.z), ZoneObstacles.BODY_RADIUS, Vector2(at.y, ZoneObstacles.STEP_UP)), "PEOPLE %s stands on free ground" % person)
 		_check(ZoneLayout.in_coldrun(ZoneLayout.to_map(at)), "PEOPLE %s stands in Coldrun" % person)
 
@@ -283,7 +292,7 @@ func _check_night(world: Node) -> void:
 	if town == null:
 		_check(false, "NIGHT world.tscn has a Town node")
 		return
-	var glass := ZoneTown._material_for("glass") as StandardMaterial3D
+	var glass := ZoneTown.material_for("glass") as StandardMaterial3D
 	town._apply_night(1.0)
 	var lit_night := _lit(town)
 	var glass_night := glass.emission_energy_multiplier

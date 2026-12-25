@@ -207,7 +207,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0034** (`crates/protocol`; since the coast build, 2026-12-16); the client
+  protocol is **PD_W0035** (`crates/protocol`; since the open doors build, 2026-12-24); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -1152,6 +1152,30 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **A login on a pier or on the ship at the quay ends the live server** *(found 2026-12-23 by the
+  review of the interiors, proved on the live commit with a real login)*. The login holds the saved
+  height between the bed and the height a swimmer floats at (`tick/session.rs`, since 2026-12-01); on a
+  deck over deep water the floor is the higher of the two, and `f32::clamp` panics: the world loop ends
+  for everyone, each time that character logs in, until its saved position is changed by hand. Reachable
+  by any player: log out on the pier. **FIXED on a local branch, `fix/login-on-a-deck` (server
+  `aafd980`: one commit on the deploy tip `1f83186`, a one-line fix and its test; the whole suite green
+  on the pair, 664 unit and 231 world tests), waiting on the user's word to push and redeploy** (server
+  only: no zip, no migration; pushed before the redeploy the live holes below wait for, that one
+  redeploy carries both). `feat/interiors` has it too.
+  **One thing is left on the live code with only this fix shipped (measured 2026-12-24 on `1f83186`):**
+  a login at one spot on the ship's deck, the gap between her two stairs that is boxed in by the rails
+  and the capstan's bars, takes about a second of the world loop (0.4 to 1.4 s on this machine: the
+  search for somewhere near to put the body tries sixteen straight walks from every spot it weighs),
+  and the character is put a pace away. A hitch for everyone each time somebody logs in there, where
+  today the same login ends the server. The interiors' placement search cures it (65 ms at worst, and
+  the player stays where they stood); it is not a small patch for the live branch, whose rule for a
+  spot a body can leave is an older one. Flagged, the user's call.
+  **PUSHED 2026-12-24 (user: "Go ahead. And I'll handle the redeploy."), pending the R720 redeploy:**
+  the server's deploy branch took `aafd980` and then the interiors on top of it (`e8512e1`, the entry
+  "Interiors and doors in Coldrun"), so the one redeploy carries this fix, the live holes below and
+  the interiors, whose placement search cures the slow spot on the ship's deck as well. Boot line
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false`; it needs the `b39dd2a` zip. Ticks on the test
+  (`a_character_left_aboard_the_ship_comes_back_aboard`) once it is live.
 - [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
   redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
   its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
@@ -1166,6 +1190,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   chases, 123,764 fights searched for on the zone's own rocks and two and a half hours of fuzzing,
   clean. `live_holes_checklist.md` (33 rows); session note `session_2026_12_23_live_holes.md`. The
   seven entries below are what it closes. **Left, the user's:** the redeploy (stop, copy, start).
+  **2026-12-24:** the login on a deck and the open doors build went onto the deploy branch on top
+  of these (server `e8512e1`). If the redeploy of `1f83186` had not been made by then, the one
+  redeploy carries all three: its boot line reads `build="e8512e1" min_client=0.11.0` and the
+  obstacle line `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`,
+  and it needs the `b39dd2a` zip in the same hour. Whether `1f83186` ever ran on the R720 by itself
+  is not known here (the host could not be reached from the dev box on the 24th); the entries
+  below read "until the redeploy of `1f83186`" and mean the first redeploy at or past it.
 - [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
   *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
   rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
@@ -6006,7 +6037,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Monsters and Memories tires a swimmer. The open sea now tires nobody and the plate's hold is
   the edge (the Water and swimming entry above has the build).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
-  entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
+  entry above since 2026-12-01.) **Locks (user, 2026-12-22, on the doors build: "none for now okay,
+  but we need it eventually. Make note in to-do"):** the doors of Coldrun open for everyone; locks,
+  keys and a lockpicking skill come later, on the same doors (EQEmu's shape: a key carried in the bags,
+  or a lockpicking skill at least equal to the door's lock value; the server decides, and a locked door
+  opens from the inside). **Two ways round a lock to close when locks are built (noted 2026-12-24):**
+  the search that puts a body somewhere it can stand counts every door as open (`Span::past_doors`),
+  and a body it finds shut in is put at the nearest good spot, through a wall if nothing nearer will
+  do (`Obstacles::place`); so a login must never be put on the far side of a locked door, and a room
+  behind one must not be a "good spot" for a body that was not in it. And a creature opens any door
+  its walk leads through. **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
   mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
   `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
@@ -7042,6 +7082,203 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `987f7b59ac8f`; minimum client **0.10.1** on both sides. 30 client checks, the whole server suite, 59 of
   60 probes: `probe_window_geometry.gd` fails the same on the deploy branch (it reads the chat window's
   place saved on this machine; the fixture was recorded with another).
+- [ ] **Interiors and doors in Coldrun** *(user, 2026-12-18: "Every building needs an interior and the
+  doors need to open and close."; the eight decisions answered 2026-12-22 with "Start cranking on this
+  plan.": every storey reached by stairs, "Design the stairs well. dont just make them a stack of
+  blocks, please"; the towers, gatehouses and keep climbed to their tops; doors shut by themselves
+  after 10 seconds and by a click on an open one; humanoids and the undead open doors, animals don't;
+  no locks yet; Brom and Thalia served indoors; windows seen through both ways; doors and interiors in
+  one zip and one redeploy)*. **BUILT 2026-12-22 and 12-23 on `feat/interiors` in both repos, pending
+  the user's word to merge, the export and the redeploy together, and the playtest** (worktrees
+  `F:\Projects\Project_Dawn-interiors` and `F:\Projects\server-interiors`, local, not pushed;
+  `interiors_and_doors_checklist.md`, 69 rows; design `docs/design/interiors_and_doors.md`, its section 9 the
+  as-built account; session note `session_2026_12_23_interiors.md`). Wire `PD_W0035` (`UseDoor`,
+  `DoorState`, `DoorStates`), minimum client **0.11.0**, no migration, no SQL, the terrain unchanged;
+  the boot line reads `min_client=0.11.0`, `terrain=... hash a45ef5341205` and `obstacles=57941 prisms
+  (46512 walk, 48330 sight, 275 doors), hash db4793308c8d` (rehearsed on a copy of the dev database,
+  `ledger check mismatches=0`).
+  **75 buildings with 619 rooms, landings and lookouts** and **275 doors**: townhouses, shops, the
+  counting house, inn, smithy, chapel, Watch house, fish hall, sawmill, shed, cottages, nine towers,
+  four gatehouses, the harbour light and the keep to its roof; the town wall walked from harbour to
+  harbour. Everything is made by generators in `tools/blender/` (stairs of ten kinds, 76 pieces of
+  furniture, rooms, houses, halls, walls), and the pieces are named, so a model of Astra's takes a
+  piece's place and the new town of sketch 3 (the entry above) reuses the lot. The doors are the
+  server's (`world/doors.rs`; rules A18 to A20 in `invariants.md`). **The rule for a body's floor
+  changed with it:** it counts the body's width, so nobody drops into a gap they do not fit in, and no
+  step or jump is ever put right by carrying the body through a wall (live until this ships).
+  **Held by:** `check_rooms.sh` (Blender walks a body to every room), `check_interiors.gd`,
+  `check_held_up.gd`, `probe_doors.gd`, `probe_stairs.gd`, and in the server the real step walking
+  every room from the arrival point and back, and nobody leaving a room with its doors shut. A review
+  by five readers and three sceptics (2026-12-23) found eleven things, nine mended here (the session
+  note, section 3), two mended since on the server's deploy branch (the live holes, `1f83186`), which
+  is merged in. Frames, on this
+  machine's integrated chip (`tools/bench_zone.gd`): the market 29 to 41 ms, the upper street 37 to 52, about
+  what the deep wood has always cost (50); not measured on a player's card. Pictures:
+  `F:\Projects\terrain_sample_renders\interiors_2026_12_23`.
+  **Fuzzed, the deploy branches merged in, and how a creature uses a door built again, 2026-12-23
+  (evening)** (server `4ab5cc7`, `a68125a`, `ea45b62`, `f99aed5` and `92ff7f2`, local; the session
+  note's section 7; the design's section 9).
+  The first fuzz run stopped on a find, mended (server `f19ed56`, client `d3a6f21`: a body let down
+  beside a top came to rest where its feet had no room), and an hour then ran clean. Both deploy
+  branches (the live holes: server `1f83186`, client `3d0dc4a`) are merged into `feat/interiors`, and
+  their chase rule (the walk a held mob takes in its head) carries the door rule now. **Measured first,
+  a bandit got to somebody standing in a one-room house in 264 of 600 chases, and walked into any house
+  that only stood in its way. Built again:** a door is opened only where the creature's own walk
+  through it gets to its target; a doorway is a place it walks to (lined up before the door, through,
+  and no turning back); a door that leads nowhere is wall to it, open or shut. 544 of the 600 now, and
+  every one from the door's side. **Two holes of that rebuild, found by measuring and closed the same
+  evening:** on its way round a house to the door a creature could be struck for up to six seconds and
+  then went home (it is held on that way now: one second, whether or not it arrives); and a creature
+  that said it had a way through a door walked past the door in 55 of 9,245 ways on random grounds (a
+  door that changes a step is asked for: 0 now, and 0 of 39,165 with doors on every ground). The live
+  holes' keep-away soak and way test play doors (one fight in eight; `PD_SOAK_DOORS=1` for all of
+  them). **Held by:** ten new unit tests, the two soaks, and the planted faults: 51 rules of the
+  movement, placement and door code (18 of them the doors') broken one at a time in a copy, each
+  caught by a test. Five were caught by nothing at first, and each was a missing test or code that
+  did nothing: two pieces of the rebuild were taken out again (a second, nearer door search, and a
+  door counted as a way to one side), one condition that changed nothing went, and three tests were
+  added or made to hold more (the session note has each). On the
+  merged pair: server 712 unit and 238 world tests, fmt and clippy clean; all 31 client checks; and the
+  long soaks on that code (20,000 keep-aways three ways, 20,000 chases, 200,000 walks, 2,000 zone
+  chases, 600 zone farms, 20,000 ways). A live-holes test that swam by the clock and failed once on a
+  busy machine has its diver's depth set beforehand (`a_body_that_leaves_under_water_comes_back_as_it_left`).
+  **Fuzzed on the merged code:** an hour on `4ab5cc7` ran the two mob targets clean (`mob_chase` 305,149
+  runs, `mob_keep_away` 134,978) and stopped `walk` after 19 minutes on a find that was the soak's own
+  fault, not the server's: a GM's flight ended inside a low block under a lintel exactly a body's height
+  over the block's top; the server stands that body on the top, the last digit of a number low, and the
+  soak took it for a body left under the block. Server `ea45b62` mends the soak's comparison and plays
+  that walk in every `cargo test` (it fails with the comparison put back; 200,000 walks pass). Then an
+  hour on `ea45b62`: `walk` 222,730 runs, `mob_chase` 356,692, `mob_keep_away` 167,949, no crash,
+  timeout or out-of-memory.
+  **That hour's slow inputs were a real cost, found and mended before anything shipped (server
+  `f99aed5`, 2026-12-24): one login could hold the world loop up for two seconds.** The search that
+  decides where a body is put (`Obstacles::place_player`, `place`) went through a closed gap to its
+  last corner with every kind of stride, then asked the same of every spot near it. Measured on
+  Coldrun's own file (309,174 placements): 82 microseconds on average, 2.08 s at worst. It has an
+  allowance now (`CLIMB_WALK`: 16,000 steps of 0.1 m for the spot asked for, 2,000 for the spots near
+  it together), sized from the whole zone: of 4,562 nooks on a half-metre grid a player can leave
+  4,384, and the longest search for the way out walks 8,612 steps. A player's searches go long strides
+  first (the ship's deck between her stairs took 12,222 steps the other way round, 6,310 now). The
+  worst placement is 65 ms and the average 17 microseconds; nobody who stood where they could leave is
+  moved (60 of the 309,174, every one a body asked for inside a solid or shut in, come out at another
+  spot near by). Held by three new tests, one of them over every nook in the zone, which fails when scenery makes
+  a nook that takes over two thirds of the allowance (rule A20); the measurement is kept as a test run
+  by name (`how_long_a_placement_takes`, server `df01fc4`, in `commands.md`). On `92ff7f2`: 715 unit
+  and 238 world tests, the boot rehearsed, all 31 client checks, the long soaks, and the planted
+  faults (58, of which 57 were caught; the one missed, the placement's second look, has a test since).
+  **Two fuzz hours on that fix found four more things, all mended (2026-12-24; server `c7c856f`,
+  `2c5a84c`, `74b586e`, `2e351ed` and `f851505`, client `c30ddbc` and `5f2bba3`, local; the
+  session note's section 8).** The hour on `f99aed5` ran `mob_keep_away` clean (143,982 runs) and
+  stopped the other two targets on finds; with those mended, the hour on `74b586e` ran both mob
+  targets clean (`mob_chase` 355,481 runs, `mob_keep_away` 122,492) and stopped `walk` after 29
+  minutes on a fourth. Each was the game's fault and none the soaks', and none is live (doors, and a
+  body's floor that counts its width, exist only on this branch). (1) A door a creature had gone
+  through was wall to it
+  again when its target stepped back onto the old spot, and a creature standing in that doorway was
+  put out of the leaf as out of a wall, 0.59 m in a tick: the doors a creature holds to be wall are
+  forgotten at its first step after its target has left. (2) A body in a solid that nothing could
+  free (a GM's flight ended in a rock at the plate's edge) was searched for a way out on every tick,
+  3 ms of each: it is looked for once from a place, and again only when a door has moved; on the real
+  zone 1,042,578 placements over every solid leave nobody stuck, with that memory or without. (3)
+  Beside a stair with a wall at its corner a falling body landed for one tick on a tread it could not
+  rest on, one fall counted as two: a falling body lands only on a floor it would rest on
+  (`Terrain::landing_floor`). (4) The same on foot, and older than the landing rule (the fuzzer's
+  walk fails the same way on `92ff7f2`): a step off the edge of a stack of crates set a body down a
+  hand lower, on a top under its rim that let it down a tick later; a step takes its footing by the
+  landing's rule now (`Terrain::body_footing`), and where the floor it rests on is out of the step's
+  reach the body has left the ground where it stepped off. The client's body follows both
+  (`BodyFloor.landing`, in the air and on foot), and the shared fixtures hold the two copies to 170
+  landings and footings, seventy of them past the floor first come down to. Each find's input is
+  played in every `cargo test` and fails with its fix taken out; rules A18 and A20. Found on the way:
+  the wall-clock test
+  `the_world_ticks_twenty_times_a_second` failed in two runs of the suite once a fifth proof that
+  uses every core ran beside it; those tests run one at a time now (test code only).
+  **Two more stops of `walk` were the soak's own rules, not the game's (server `621d7c8` and the
+  tip `7c180d1`, test code only):** the hour on `f851505` ran both mob targets clean (`mob_chase`
+  359,756 runs, `mob_keep_away` 123,370) and stopped `walk` after six minutes on the rule added for
+  the second find (a body the search HAD found a way out for, put down on the same spot again by a
+  respawn, is rightly found one again; the soak remembers a spot only when the search left the body
+  on it); `walk` alone on `621d7c8` then stopped after 13 minutes where the soak's copy of the room
+  rule asked more than the server's of a body with room where it is (a body buried in a stair under
+  a low deck came to rest a tread lower than the soak allowed, free and held; the client's copy
+  already asked as the server does). Both walks are kept in the found walks (seven now) and fail
+  with the soak as it was; with the real fault of the second find planted, the mended rule still
+  catches it. **Then an hour of `walk` on `7c180d1` ran clean: 335,351 runs, no crash, timeout or
+  out-of-memory.** (Every stop hides whatever lies behind it, so each fix was given a fresh hour.)
+  **On `f851505` and client `5f2bba3`:** the whole server suite (720 unit and 238 world tests, 1,005
+  in all), fmt and clippy clean, the boot rehearsed (`build="f851505"`, the same hashes, `ledger
+  check mismatches=0`), all 31 client checks and all 62 probes, and the long soaks again (20,000
+  keep-aways three ways, 20,000 chases, 200,000 walks with a report identical to the last, 20,000
+  ways and 10,000 with doors, 2,000 zone chases, 600 zone farms). **On the tip `7c180d1`** (the
+  game unchanged since `f851505`): the unit suite, fmt and clippy, 200,000 walks, every solid's
+  placements once more (1,042,578, nobody left in a solid), the placement's cost measured again
+  (309,174 placements in Coldrun, 19 microseconds on average, 69 ms at worst), and the planted
+  faults (66 rules broken
+  one at a time in a copy, 66 caught, the eight for these fixes among them; one of them was caught
+  at first only by a test that never ended, the fixture writer's search for its landings, which is
+  bounded now and fails with a message, `2e351ed`).
+  **The live build has the same fault in a milder form, cured when this ships:** on the code the R720
+  runs, a login at one spot on the ship's deck (between her two stairs) takes about a second of the
+  world loop (0.4 to 1.4 s measured here) and a creature respawning in one den 20 ms. Today that login
+  ends the server instead (the entry under Security); with only that fix shipped it is a one-second
+  hitch for everyone, each time somebody logs in there.
+  **A scratch export, never for sending,** proved a zip can be made from this
+  branch: 18 seconds, the exe 311 MB (287 MB in the live zip), the ten room models, the door leaves and
+  the server's obstacle file in the pack (hash `db4793308c8d`); from inside it `check_wire_layer`,
+  `probe_doors`, `probe_stairs`, `probe_town`, `check_interiors`, `probe_zone_world_loads` and
+  `check_zone_scenery` pass, and a plain boot logs no error.
+  **Limits, flagged, not built:** a creature follows through one door, not two in a row; it climbs no
+  stairs after anyone (upstairs is a perch: it evades after a second and gives up after eight, so
+  nothing is killed from there); from the far side of a large building it gives up before it is round.
+  One answer to all three is a creature that follows the way its target went: the
+  user's call, since it touches the live holes' chase rule and its soaks. A pet, and a mob walking
+  home, open any door their step is held or turned by.
+  **Corrected and scoped 2026-12-24 (user: "what needs to be built?"), nothing built:** this entry said
+  "as EverQuest's did", which no source supports. EQEmu routes its creatures over a walkable map baked
+  for each zone (its docs: a navmesh in `maps/nav/`, the older path-node files deprecated); nothing
+  found says a creature there retraces the player's own steps. Two ways to build it, written up in
+  the session note's section 11 with the pieces, the exploit ledger and five calls for the user: (A)
+  the target's trail, the server keeping the last hundred metres each player walked and a held
+  creature walking it, each step still its own (server only, about three days with its soaks); (B) a
+  map of routes as EQEmu has, from our own building generators (it also finds somebody who logged in
+  upstairs; two weeks or more). Recommended: A now, B when dungeons come.
+  **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
+  fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
+  branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`, and
+  a deck that moves must count as a door that moved (`Obstacles::door_moves`), since the movement
+  step keeps what it found until that number changes;
+  its rules are A12 to A15, the live holes' A16 and A17, this branch's A18 to A20. `feat/public-hosting`
+  places `UseDoor` in `intent_class` and goes above 0.11.0. If the login fix (`aafd980`, the entry under
+  Security) is pushed first, the server's deploy branch is merged in once more, and the merge changes
+  nothing here (tried 2026-12-24 on a throwaway branch): `tick/session.rs` merges by itself to this
+  branch's text; the one conflict is in `tests/world/common/mod.rs`, where the fix's harness helper
+  `start_in_the_zone` is this branch's `start_in_the_town` under another name (keep this branch's); and
+  the fix's test in `tests/world/sea.rs` is already here in `tests/world/rooms.rs` (drop the copy).
+  After any merge that changes what stands in the zone or where a body may be put (the vehicles'
+  decks, the pit, the new town), `how_long_a_placement_takes` is run by hand; the proof that no nook
+  is beyond the search's allowance runs in every `cargo test`.
+  **MERGED, PUSHED AND EXPORTED 2026-12-24 (user, asked whether to push the login fix and to ship
+  the interiors or hold them for the new town: "Go ahead. And I'll handle the redeploy."), pending
+  the R720 redeploy and the playtest.** The login fix went onto the server's deploy branch first
+  (`aafd980`, pushed) and was merged into `feat/interiors` as the notes above say (server `e8512e1`,
+  the same tree as `7c180d1`). Neither deploy branch had moved otherwise, so both fast-forwarded to
+  `feat/interiors` and were pushed by name: server `e8512e1`, client `b39dd2a`. On the deploy
+  checkouts: fmt and clippy clean, the whole server suite (720 unit and 238 world tests, 1,005 in
+  all), all 31 client checks and all 62 probes (after a `--import`, with the wire layer built from
+  the deploy server for `PD_W0035`). The zip `builds/ProjectDawn-alpha-b39dd2a.zip` (182,037,004
+  bytes; stamped `b39dd2a`, a release export, the DLL `2e2a1796`) replaces `cfb46e4` and every zip
+  before it; unpacked, it boots clean headless and passes `check_wire_layer`, `check_interiors`,
+  `probe_doors`, `probe_stairs`, `probe_town`, `probe_zone_world_loads`, `check_zone_scenery` and
+  `probe_standing_on_scenery` from inside the pack. Rehearsed on a copy of the dev database:
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor
+  -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+  db4793308c8d`, `wandering wildlife roamers=on slots=89 animals=113`, `ledger check mismatches=0`.
+  No migration, no SQL. The one redeploy carries the live holes (`1f83186`) and the login on a deck
+  with it. Until the town is redesigned with its mountain, the keep stands on the ground with rooms
+  in it. **Left, the user's:** the redeploy (stop, copy, start) and the zip to every tester in the
+  same hour (0.10.0 and older are refused at login from the first start); then
+  `interiors_and_doors_checklist.md` (69 rows). **Left for the other branches:** `feat/portal-pit`,
+  `feat/player-flight` and `feat/public-hosting` merge the deploy branch in, as the notes above say.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at

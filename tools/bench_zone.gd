@@ -11,12 +11,18 @@ const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 const SIZE := Vector2i(1600, 900)
 const SETTLE := 40
 const FRAMES := 120
-# [name, eye (height over the ground), look at], world coordinates.
+# [name, eye (height over the ground), look at], world coordinates; with a true
+# after them the heights are the world's own (a room upstairs, a roof).
 const PLACES := [
 	["the lowlands from Hide Rack", Vector3(-600, 1.8, -190), Vector3(-300, 10, -60)],
 	["the House of Names", Vector3(1100, 2.0, -1040), Vector3(1100, 14, -1260)],
 	["the deep wood", Vector3(-1460, 1.8, -620), Vector3(-1200, 4, -560)],
 	["Coldrun market", Vector3(-822, 1.7, 739), Vector3(-820, 18, 690)],
+	["Coldrun quay", Vector3(-760, 1.7, 788), Vector3(-900, 4, 780)],
+	["Coldrun upper street", Vector3(-760, 1.7, 690), Vector3(-880, 18, 670)],
+	["in Brom's shop", Vector3(-834.6, 9.8, 717.0), Vector3(-834.6, 9.5, 730.0), true],
+	["in the inn's common room", Vector3(-896.0, 9.9, 722.0), Vector3(-886.0, 9.3, 715.0), true],
+	["the keep's roof, over the town", Vector3(-830, 63.4, 525.0), Vector3(-830, 8, 740), true],
 	["over the whole zone", Vector3(0, 300, 1200), Vector3(0, 0, -600)],
 ]
 
@@ -67,8 +73,9 @@ func _run() -> void:
 	for place in PLACES.slice(0, places):
 		var eye: Vector3 = place[1]
 		var at: Vector3 = place[2]
-		eye.y += terrain.height_at(eye.x, eye.z)
-		at.y += terrain.height_at(at.x, at.z)
+		if place.size() == 3:
+			eye.y += terrain.height_at(eye.x, eye.z)
+			at.y += terrain.height_at(at.x, at.z)
 		camera.look_at_from_position(eye, at)
 		for i in SETTLE:
 			await process_frame
@@ -80,7 +87,7 @@ func _run() -> void:
 			await process_frame
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
-		print("%-26s gpu %5.2f ms  cpu %5.2f ms  draws %5d  triangles %.2f M" % [place[0], gpu / FRAMES, cpu / FRAMES,
+		print("%-31s gpu %5.2f ms  cpu %5.2f ms  draws %5d  triangles %.2f M" % [place[0], gpu / FRAMES, cpu / FRAMES,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 	quit()

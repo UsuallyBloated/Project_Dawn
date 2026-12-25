@@ -189,6 +189,28 @@ class Checker:
             if len(fp) >= 3:
                 self.faces.append(Face(piece, fp, n, mat))
 
+    def cover(self, part, faces):
+        """A solid that is not drawn as one but hides what is in it (a floor
+        between two storeys, a partition: what is seen of them is the rooms'
+        linings)."""
+        piece = Piece(part, -1, [(n, n.dot(fp[0])) for (fp, n, _m) in faces], [p for f in faces for p in f[0]])
+        for c in _cells(piece.lo, piece.hi):
+            self._piece_grid.setdefault(c, []).append(piece)
+
+    def add_inside(self, inside, models=None):
+        """A building's rooms (interior_kit.py `Inside`): their linings, and
+        with `models` (its MODELS) the furniture and stairs that stand in
+        them."""
+        for faces in inside.b.covers:
+            self.cover("inside", faces)
+        for faces, convex, maker, _ in inside.b.pieces:
+            self.add("inside " + maker, faces, convex, None)
+        for key, m in inside.pieces if models else ():
+            if key in models:
+                turn = m.to_3x3()
+                for faces, convex, maker, _ in models[key].pieces:
+                    self.add(key + " " + maker, [([m @ c for c in cs], (turn @ n).normalized(), mat) for cs, n, mat in faces], convex, None)
+
     def covered(self, p):
         if self.ground is not None and p.z < self.ground(p.x, p.y) - 0.005:
             return True
@@ -265,7 +287,7 @@ class Checker:
                 continue
             for cell in _cells(pa.lo, pa.hi):
                 for pb in self._piece_grid.get(cell, ()):
-                    if pb is pa or pb.loose == pa.loose:
+                    if pb is pa or pb.index < 0 or pb.loose == pa.loose:
                         continue
                     key = (min(pa.index, pb.index), max(pa.index, pb.index))
                     if key in seen:

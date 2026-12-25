@@ -8,6 +8,10 @@ extends SceneTree
 # one file; tools/check_obstacle_lockstep.gd (in check_all.ps1) fails when
 # they are not, or when the scenery has changed since they were written.
 #
+# Beside the server's file it writes town_rooms.txt, the list of Coldrun's
+# rooms (assets/models/town/insides.json) the server's own proof walks a body
+# to (world/rooms_content.rs). It names the obstacle file it goes with.
+#
 # Run from the client repo root after any change to the scenery or the ground:
 #   godot --headless --path . -s tools/export_obstacles.gd
 #   godot --headless --path . -s tools/export_obstacles.gd -- <path to the server's obstacles.bin>
@@ -18,6 +22,7 @@ extends SceneTree
 
 const DEFAULT_SERVER_OUTPUT := "F:/Projects/server/crates/projectdawn-server/data/obstacles.bin"
 const WORLD_SCENE := "res://scenes/world.tscn"
+const ROOMS_FILE := "town_rooms.txt"
 # Nodes of the world scene that are not scenery and need a running game.
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 
@@ -62,14 +67,46 @@ func _run() -> void:
 		f.store_buffer(bytes)
 		f.close()
 		print("Wrote %s" % path)
-	print("%d prisms (%d stand in a body's way, %d block sight), %d bytes, hash %s, baked in %d ms" % [
-		baked["count"], baked["walk"], baked["sight"], bytes.size(), loaded.hash_hex(), Time.get_ticks_msec() - started])
+	print("%d prisms (%d stand in a body's way, %d block sight, %d doors), %d bytes, hash %s, baked in %d ms" % [
+		baked["count"], baked["walk"], baked["sight"], baked["doors"], bytes.size(), loaded.hash_hex(), Time.get_ticks_msec() - started])
+	var rooms_path := server_path.get_base_dir().path_join(ROOMS_FILE)
+	var rooms := room_list(loaded.hash_hex())
+	var list := FileAccess.open(rooms_path, FileAccess.WRITE)
+	if rooms.is_empty() or list == null:
+		printerr("Cannot write the town's rooms to %s." % rooms_path)
+		quit(2)
+		return
+	list.store_string(rooms)
+	list.close()
+	print("Wrote %s (%d rooms and landings)" % [rooms_path, rooms.count("\nspot ")])
 	var sources: Dictionary = baked["sources"]
 	var names := sources.keys()
 	names.sort()
 	for source in names:
 		print("  %-12s %d" % [source, sources[source]])
 	quit(0)
+
+
+# Every place in Coldrun a body must be able to walk to, a building at a time:
+# its box on the ground (x0 z0 x1 z1), then a point on the floor of each of
+# its rooms, landings and walks. For the server's proof; "" when the town's
+# rooms cannot be read.
+static func room_list(obstacle_hash: String) -> String:
+	var rooms: Variant = JSON.parse_string(FileAccess.get_file_as_string(ZoneInsides.MANIFEST_PATH))
+	if not (rooms is Dictionary):
+		return ""
+	var lines := PackedStringArray([
+		"# Written by tools/export_obstacles.gd (client repo) beside obstacles.bin. Do not edit.",
+		"obstacles " + obstacle_hash,
+	])
+	for inside: Dictionary in rooms["insides"]:
+		var from: Array = inside["from"]
+		var to: Array = inside["to"]
+		lines.append("building %s %.4f %.4f %.4f %.4f" % [inside["name"], from[0], from[2], to[0], to[2]])
+		for spot: Array in inside["spots"]:
+			var at: Array = spot[1]
+			lines.append("spot %.4f %.4f %.4f %s" % [at[0], at[1], at[2], spot[0]])
+	return "\n".join(lines) + "\n"
 
 
 # The world scene with its scenery built and nothing that needs a running

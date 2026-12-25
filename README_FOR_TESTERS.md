@@ -8,7 +8,17 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **The valley build (late December 2026).** New this time: **the land round Coldrun is a new
+> **The open doors build (end of December 2026).** New this time: **you can go into every
+> building in Coldrun.** Seventy-five of them, from the cottages on stilts to the roof of the
+> keep, each with its rooms, stairs, furniture and lamps, and windows you can see through from
+> both sides. **Right-click a door to open it, and right-click it again to shut it**; left
+> alone it shuts by itself after ten seconds, and never on anyone. Brom is behind the counter
+> inside his shop now, and Thalia inside the counting house. The gates and towers have stairs
+> up to the town wall, which you can walk from one side of the harbour round to the other.
+> People and the walking dead open a door you shut on them. Animals cannot. No door is locked
+> yet.
+>
+> **The valley build (late December 2026).** New then: **the land round Coldrun is a new
 > place.** Same size, same town, same bay and mountains, and everything between them made
 > again: a long valley cut by an old flood, with slate rocks as tall as towers standing about in
 > it, pinewoods, tarns, one river from the snow to the sea, and three roads. **The Charter
@@ -159,9 +169,9 @@ This is the single biggest thing to know before you play.
   gates and the furthest about ten. Three roads cross it, and signposts stand where they part. Bind your soul with Sister
   Maelis before you go far: a death far out is a long walk back to your corpse.
 - **Coldrun is built on three levels, and everyone you need is in it.** You arrive in the
-  market by its cross. Elara's stall and Brom's shop are on the market. Down the stairs to
-  the south is the quay: Thalia keeps the counting house there and Hadrik's forge is at its
-  west end. Up the stairs to the north is the upper town: Sister Maelis serves Vethis in the
+  market by its cross. Elara's stall is on the market, and Brom is in his shop on its north
+  side. Down the stairs to the south is the quay: Thalia is inside the counting house there
+  and Hadrik's forge is at its west end. Up the stairs to the north is the upper town: Sister Maelis serves Vethis in the
   chapel, and Aldric the Guard stands by the Charter Gate, where the Charter Road leaves for
   the north. Four gates: the Charter Gate (north-east), the Water Gate (east, onto the
   shore), the Shore Gate (west, to the shipyard and the dunes) and a postern behind the keep.
@@ -171,7 +181,8 @@ This is the single biggest thing to know before you play.
   Lamps and windows light at dusk and go dark at dawn. A plank walk runs out over the harbour
   to the fisher cottages on stilts.
 - **Walls, houses, trees and rocks are solid.** You stop at them and slide along them; use
-  the town's gates and a building's doorways. They also block spells and arrows: a cast at something behind a tree or
+  the town's gates and a building's doors (right-click one to open it). They also block spells and arrows, a shut door
+  too, and a window does not: a cast at something behind a tree or
   a house says `You cannot see your target.` and costs nothing, so step to one side. **Anything
   solid can be stood on**: jump onto a crate, a barrel, a wall, a rock or a cart, and climb
   taller things one onto the next. You stand level with the top, even on a rounded rock. Tree
@@ -221,7 +232,7 @@ This is the single biggest thing to know before you play.
 | **X** | Crouch |
 | **Z** | Sit / Rest (boosts HP/MP regen; suppressed in combat) |
 | **Right-click + drag** | Camera control |
-| **Right-click** (tap) | Interact: talk to an NPC, loot a corpse or bag, inspect a player's gear |
+| **Right-click** (tap) | Interact: talk to an NPC, open or shut a door, loot a corpse or bag, inspect a player's gear |
 | **Left-click** | Click-target an enemy, NPC or corpse (targeting only — right-click interacts) |
 | **Tab** | Cycle target |
 | **F1** | Target self |

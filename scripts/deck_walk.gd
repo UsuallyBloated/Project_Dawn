@@ -78,33 +78,12 @@ class Body extends RefCounted:
 		from_y = other.from_y
 
 
-# The deck's solids under the zone's own rule. A deck has a few dozen in two or
-# three of the rule's cells, and a body meets three of them, so the ones nowhere
-# near it are left out first: a push moves a body by less than NEAR, so the
-# answer is the one the whole list would give.
+# The deck's solids under the zone's own rule, which leaves out the ones nowhere
+# near a body by itself (`ZoneObstacles._touching`: each solid's own box, as the
+# server's rule does).
 class Solids extends ZoneObstacles:
-	const NEAR := 1.0
-	var _lo := PackedVector2Array()
-	var _hi := PackedVector2Array()
-
 	func add(flags: int, base: float, top: float, corners: PackedFloat32Array) -> void:
 		_add(flags, base, top, 1.0, corners)
-		var lo := Vector2(INF, INF)
-		var hi := Vector2(-INF, -INF)
-		for k in corners.size() / 2:
-			var c := Vector2(corners[2 * k], corners[2 * k + 1])
-			lo = lo.min(c)
-			hi = hi.max(c)
-		_lo.append(lo)
-		_hi.append(hi)
-
-	func walk_near(p: Vector2, reach: float) -> PackedInt32Array:
-		var out := PackedInt32Array()
-		var far := reach + NEAR
-		for i in _lo.size():
-			if p.x + far >= _lo[i].x and p.x - far <= _hi[i].x and p.y + far >= _lo[i].y and p.y - far <= _hi[i].y:
-				out.append(i)
-		return out
 
 
 var floor_y := 0.0
@@ -319,6 +298,11 @@ func _vertical(body: Body, y: float, under: float, across: float, dt: float) -> 
 	var next := y + body.vy * dt - 0.5 * GRAVITY * dt * dt
 	body.vy -= GRAVITY * dt
 	if next <= under:
+		# Still going up, it has come over a floor higher than it has risen (a
+		# jump up onto a bench): it is lifted onto it and goes on up from
+		# there, as on the ground (`fall::vertical_step`).
+		if body.vy > 0.0:
+			return under
 		body.stand()
 		return under
 	return next

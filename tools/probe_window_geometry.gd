@@ -26,6 +26,9 @@ const STRIP_PLAYER_ID := 7
 const HOTBAR_SCRIPT := "res://scripts/hotbar.gd"
 const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 const SCREEN := Vector2i(1920, 1080)
+# Where the chat window is measured, whoever ran this: it opens where the player
+# of this machine last left it.
+const CHAT_AT := Rect2(4, 795, 460, 278)
 const WINDOW_TOLERANCE_PX := 1.0
 const DEFAULT_CHILD_TOLERANCE_PX := 8.0
 const WATCHDOG_SECS := 120.0
@@ -219,6 +222,10 @@ func _run() -> void:
 
 	var windows := _find_windows(hud, hotbar, test_panel)
 	_check(windows.size() >= 20, "found the windows (%d)" % windows.size())
+	for pair in windows:
+		if String(pair[1]).begins_with("chat/"):
+			(pair[0] as Control).position = CHAT_AT.position
+			(pair[0] as Control).size = CHAT_AT.size
 
 	# The two strips of icons take no room while they are empty, so they are
 	# recorded holding icons: what holds the player back by the server's

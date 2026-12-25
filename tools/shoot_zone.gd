@@ -20,6 +20,9 @@ extends SceneTree
 # the season picks which, or design=<0..2> does: the battle lines, the marching
 # stars, the ash eye.
 # lower=<deg> aims that far below the body, to get the ground into the picture.
+# doors=<metres> stands every door that near the eye open; they are shut without it.
+# level=1 reads heights as the world's own (/loc raw's y, a room's floor in
+# assets/models/town/insides.json) instead of over the ground: for a room upstairs.
 # sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
 # to <to hour> (past 24 runs into the next day), saving <name>_000.png on, for
 # tools/blender/frames_to_mp4.py or ffmpeg; with look= the camera follows the
@@ -54,6 +57,8 @@ const LOOK_ARG := "look="    # moon, sun or planet: aim every shot at that body 
 const SWEEP_ARG := "sweep="  # <to hour>/<frames>: a time-lapse from the hour given
 const LOWER_ARG := "lower="  # degrees to aim below the body named by look=
 const HOLD_ARG := "hold="    # 1: a time-lapse aims at the body once and holds still
+const DOORS_ARG := "doors="  # metres from the eye within which doors stand open
+const LEVEL_ARG := "level="  # 1: heights are the world's own, not over the ground
 # Frames between time-lapse pictures: the sky moves a little each step, so the
 # light it gives the ground needs less time to catch up than a first shot.
 const SWEEP_SETTLE_FRAMES := 20
@@ -134,6 +139,8 @@ func _run() -> void:
 	var sweep_to := -1.0
 	var lower := 0.0
 	var hold := false
+	var doors_open := 0.0
+	var world_heights := false
 	var sweep_frames := 0
 	var wanted: Array[String] = []
 	var shots: Array = SHOTS + layout_shots()
@@ -152,6 +159,10 @@ func _run() -> void:
 			design = clampi(int(args[i].substr(DESIGN_ARG.length())), -1, 2)
 		elif args[i].begins_with(LOOK_ARG):
 			look_body = args[i].substr(LOOK_ARG.length())
+		elif args[i].begins_with(DOORS_ARG):
+			doors_open = float(args[i].substr(DOORS_ARG.length()))
+		elif args[i].begins_with(LEVEL_ARG):
+			world_heights = args[i].substr(LEVEL_ARG.length()) == "1"
 		elif args[i].begins_with(HOLD_ARG):
 			hold = args[i].substr(HOLD_ARG.length()) == "1"
 		elif args[i].begins_with(LOWER_ARG):
@@ -223,9 +234,10 @@ func _run() -> void:
 			continue
 		var eye: Vector3 = shot[1]
 		var target: Vector3 = shot[2]
-		if terrain != null:
+		if terrain != null and not world_heights:
 			eye.y += _top_at(terrain, eye)
 			target.y += _top_at(terrain, target)
+		_stand_doors(world.get_node_or_null("Doors"), eye, doors_open)
 		if sweep_frames > 0 and clock != null:
 			# A time-lapse: the clock runs while the camera follows the body
 			# named by look=, or holds still on the shot's own look-at.
@@ -266,6 +278,14 @@ func _run() -> void:
 		taken += 1
 	print("%d shot(s)." % taken)
 	quit(0 if taken > 0 else 1)
+
+
+# Stands the doors within `reach` of `eye` open and every other one shut.
+func _stand_doors(doors: Node, eye: Vector3, reach: float) -> void:
+	if doors == null:
+		return
+	for leaf in doors.get_children():
+		leaf.stand((leaf.get_meta("door_middle") as Vector3).distance_to(eye) <= reach, true)
 
 
 # A body's direction, tipped `lower` degrees down toward the horizon.

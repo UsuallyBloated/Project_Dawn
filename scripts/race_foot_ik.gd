@@ -50,6 +50,9 @@ const SLOPE_PROBE: float = 0.12
 var body: Node3D
 ## Whether the body is on its feet, so the feet should be put on the ground.
 var wanted: bool = false
+## How far over the body's soles the model is drawn (on a stair, whose steps the
+## picture rides as a ramp): the feet go down, or up, to the treads by as much.
+var lift: float = 0.0
 ## Where the ground is under a world point, for tests: called with (x, z,
 ## highest) and returning the height; empty for the zone's own ground.
 var ground_fn: Callable
@@ -131,7 +134,7 @@ func _process_modification() -> void:
 		var ankle_w: Vector3 = to_world * skel.get_bone_global_pose(leg["foot"]).origin
 		var tip_w: Vector3 = to_world * skel.get_bone_global_pose(leg["tip"]).origin
 		var ground: float = _ground(ankle_w.x, ankle_w.z, body_y)
-		var shift: float = clampf(ground - under, -FOOT_SHIFT_MAX, FOOT_SHIFT_MAX)
+		var shift: float = clampf(ground - under - lift, -FOOT_SHIFT_MAX, FOOT_SHIFT_MAX)
 		var eased: float = shift if delta <= 0.0 else lerpf(_shift[leg["side"]], shift, 1.0 - exp(-delta / FOOT_SETTLE))
 		_shift[leg["side"]] = eased
 		lowest = minf(lowest, eased)
