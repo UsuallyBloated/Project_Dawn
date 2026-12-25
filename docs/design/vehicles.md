@@ -1185,11 +1185,37 @@ within 2 cm over a body's feet as its floor even where its head had no room up t
 inside a rock, under a slab): a top is a floor to the soak only as far up as the head has room.
 That walk fails the same way on the deploy branch; the server is right in it.
 
+**What a second read found** (five read-only readers, one seam each, the same evening; each
+finding checked in the source, fixed with a test that fails without the fix; the session note's
+section 8 has the detail):
+
+4. **The tick of boarding.** A `UseDoor` or a loot that arrives while the body is still on the
+   ground is only stored; the door and loot steps run after the boarding step. Sent with a
+   `Board` in one tick, both were done from the seat. Each step asks again when it acts
+   (`handlers::untouchable_refusal`).
+5. **Open sky over a point is not open sky over a body.** `landing_spot` asked whether a top
+   stood over the point under a body's middle. A point fits through the crack between the two
+   halves of a roof: on Coldrun, fourteen sampled spots inside one shut house answered as
+   landing spots. The question is asked of the body's whole width (`Obstacles::bare_over`),
+   and going aboard from below asks the same of the underside (`nothing_between`). A proof
+   over the real town holds it: every landing spot in and about each of the 75 buildings is
+   ground the real step walks to from the street with every door shut.
+6. **A hung leaf.** `bare_over` counts a door's leaf open or shut, so the ground under a leaf
+   hung over open ground answers the same whichever way it stands.
+7. **The client's correction on a deck** stood a rising body on a step the server had carried
+   it onto in a jump; it leaves a rising body in the air (`DeckWalker._put_right`).
+
 **Flagged, not built:** the voyage soak's sceneries have no doors (the property test over every
 kind of hull at a gate, and the test with real clients, hold rule 2; a soak with doors is the
 next step if doors and vehicles are to be trusted together in the open); a hull at rest on a
 shut gate's top hangs in the air when the gate opens, until it next moves; a parked vehicle
-holds a door open for as long as it stands there, which will matter when doors have locks.
+holds a door open for as long as it stands there, which will matter when doors have locks; a
+hole in a roof wider than a body would still be a way down (the town proof finds none and fails
+if scenery makes one); three nooks on the quay a set-down body has to jump out of
+(`landing_spot` runs every tick for every vehicle, and the search that would rule them out is
+too dear to run there); merchants, quest turn-ins and the bank answer a body in a seat within
+their range (a design question); a relog clears the ten seconds "in a fight" that stop a
+boarding (a clean quit is an instant exit by design, so it is low).
 
 ## The review of 2026-12-13
 

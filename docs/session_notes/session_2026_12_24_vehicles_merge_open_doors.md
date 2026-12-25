@@ -151,17 +151,26 @@ right, so it is no reason to hold the redeploy. The correction is on this branch
 the deploy branch when the vehicles ship, or by a cherry-pick of the walk half of `222f227`.
 
 After the corrections: 200,000 walks and 60,000 voyages clean, 783 unit tests and 17 soaks,
-fmt and clippy clean. The fuzz hour on `222f227` (`walk`, `vehicle_voyage`) and the first hour's
-two mob targets: see the To-Do entry for how they ended.
+fmt and clippy clean.
+
+**How the fuzz hours ended.** The first hour, on `10500c4`: `mob_chase` 332,518 runs and
+`mob_keep_away` 204,412 runs, clean; `walk` and `vehicle_voyage` stopped on the two soak rules
+above. The second hour, on `222f227` with those corrected: `walk` 646,553 runs and
+`vehicle_voyage` 170,566 runs, no crash, timeout or out-of-memory. The review's fixes
+(section 8, server `d6296e2`) came after that hour: they have had the 60,000-voyage soak and
+no fuzz hour of their own.
 
 ## 6. Records
 
 `docs/reference/invariants.md` (A13: a doorway is no spot; A18: a door and a vehicle),
 `docs/design/vehicles.md` ("The open doors build merged in"), the handoff, the three vehicle
 sheets (the new wire and client numbers; four door rows on the decks sheet, its section 9),
-the vehicles entry in the To-Do.
+the vehicles entry in the To-Do. Section 8's findings are in the same places.
 
 ## 7. To ship both in one redeploy
+
+(Written before section 8; the tips to ship are now server `d6296e2` and the client tip that
+carries this note.)
 
 The R720 still runs `b4c4df5`. What is on the deploy branches today is the open doors build
 (`e8512e1`, minimum client 0.11.0, zip `b39dd2a`). For one redeploy to carry the vehicles too,
@@ -169,3 +178,96 @@ they have to be shipped first: both `feat/player-flight` branches pushed to the 
 (each is a fast-forward as of this note), the wire layer built from the deploy server, a new zip
 exported, and the boot rehearsed. The boot line would then read `min_client=0.12.0`, and the
 `b39dd2a` zip would be refused at login from the first start.
+
+## 8. The merge read by five more readers (late evening)
+
+The user allowed Opus assistants for this once ("if it would be beneficial for you to swarm
+this issue with some Opus 5.6 assistants, you have my authorization"). Five read-only readers,
+one seam each: the wire, the client, movement with decks and placement, doors against vehicles,
+and the message handlers. Each finding was then checked in the source and, where it was a
+fault, fixed with a test that fails without the fix. None is live: every one needs both builds.
+
+**Fixed.**
+
+1. **A door worked, or a bag looted, from the seat, in the tick of boarding.** The handler
+   refuses a rider's `UseDoor` and loot when the message arrives. But a message that arrives
+   while the body still stands on the ground is only stored, and the door and loot steps run
+   after the boarding step in the same tick: `Board`, `UseDoor` and `LootAll` sent together
+   were all done, the last two by a body already in its seat. The door step and both loot steps
+   now ask again when they act (`handlers::untouchable_refusal`, one home for "aboard or
+   flying" and its line). Test with real clients:
+   `what_is_asked_in_the_tick_of_boarding_is_not_done_from_the_seat`; with the door step's
+   check out it fails "the gate was worked from the seat", with the loot step's out "the loaf
+   was taken from the seat". (The loot-to-cursor step has the same check and no test of its
+   own.)
+2. **A vehicle could set its riders down inside a closed house.** `landing_spot` asked whether
+   the sky was open over the POINT under a body's middle. A point fits through a crack between
+   the two halves of a roof, and Coldrun's roofs have such cracks. Measured on the town before
+   the fix: 14 sampled spots along one waterfront house (`waterfront_9_0`) where no foot comes
+   with the doors shut. A way into any room, and past a lock when doors have them. The question
+   is now asked of a body's whole width (`Obstacles::bare_over`), and going aboard from below
+   asks for no underside over a body's width either (`nothing_between`), so a hull resting on a
+   roof is not boarded through the crack from inside. Tests:
+   `a_crack_between_two_roofs_is_no_way_down_and_no_way_aboard`, and over the real town
+   `a_vehicle_sets_nobody_down_where_no_foot_comes_with_the_doors_shut` (every landing spot in
+   and about each of the 75 buildings is ground the real step walks to from the street with
+   every door shut: 12,252 spots, none unreached; with the old rule planted back it fails on the
+   fourteen).
+3. **A leaf hung over open ground changed what the ground under it answered.** An open leaf is
+   no floor, so a door hung 2 m or more over bare ground made the ground under it a set-down
+   spot only while it stood open. `bare_over` counts a leaf open or shut. Test:
+   `the_ground_under_a_hung_leaf_answers_the_same_open_or_shut`.
+4. **The client stood a rising body on a step.** On a deck the server carries a jumping body
+   onto a step and lets it rise on; the client's correction (`DeckWalker._put_right`) stood it
+   there, a visible hitch in a jump beside a ship's stair. It leaves a rising body in the air.
+   Two checks in `probe_deck_walker.gd`.
+5. `tools/shot_windows.gd` still gave the breath signal its removed third argument.
+
+The scan behind (2), on a 0.1 m grid over Coldrun: 9,434,443 landing spots by the old rule,
+56,692 of them with part of the body under a standable top; 9,377,750 by the new rule, none.
+
+**Wrong in my own records.** The merge commit `6fb7068` says a left click "still stops at a
+door". It does not: a left click passes through every door, as on the deploy branch, and only
+the right click works one. The code is right; the sentence is wrong.
+
+**Found and not touched (the user's calls).** All older than both builds unless marked.
+
+- A relog brings a Beast Master's warder back at full health at once: its respawn timer is not
+  in the cooldown ledger that the live holes build added for spells and skills.
+- A relog clears the ten seconds "in a fight" that stop a body going aboard (vehicles branch
+  only). Low: a clean quit is an instant exit by the user's decision of 2026-12-01.
+- `Consider` has no range or view check, so a client can ask which mob ids are alive anywhere
+  in the zone, and ids are handed out in order.
+- `/pet attack` on a player's id answers "Unable to attack <name>." from anywhere: an id to
+  name map and an is-online test, of the kind closed for spells and skills in October.
+- Merchants, quest turn-ins and the bank work from a seat within the NPC's range. Not refused,
+  on purpose so far: a design question, not a hole.
+- Three spots on the quay (about (-770, 793)) are nooks a set-down body must jump out of.
+  `landing_spot` runs every tick for every vehicle, and the search that would rule them out
+  costs up to tens of milliseconds a call, so it was not added.
+- A hole in a roof wider than a body would still be a way down. The town proof above finds
+  none today and fails if scenery ever makes one.
+
+**No findings:** the wire (every message, both sides, in order), movement with decks and
+placement (no lifting by a chain of bodies, the deck's outline holds at every height, the login
+clamp is guarded, a body saved aboard comes back at the set-down spot).
+
+**On the final tips** (server `d6296e2`, client `489d4db` and the records commit after it):
+
+- server: fmt clean, clippy clean with and without the fuzzing feature, 786 unit tests and 17
+  soaks, the small suites, 257 tests with real clients run alone (1 ignored, as before), 60,000
+  voyages clean
+- planted faults for the review's fixes, each caught by its test: the door step's check out,
+  the loot step's out, the point-wide underside back in `nothing_between`, open leaves skipped
+  in `bare_over`, the point rule back in `landing_spot` (the town proof: 14 unreached spots)
+- client: all 35 checks against that server, all 65 probes, every rule's named tests found
+  (46 rules, 524 names)
+- the boot rehearsed on a copy of the dev database: `build="d6296e2" min_client=0.12.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash a45ef5341205
+  obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, then the
+  water line, `wandering wildlife ... slots=89 animals=113`, `flight map flyable_share=75.7%`,
+  `vehicle table kinds=5`, `ledger check mismatches=0`; no error
+
+Three rows added to the decks sheet's section 9 (getting off over the roofs of Coldrun,
+boarding from inside a house under a hull on its roof, a jump at the airship's stern step).
+Rules A12, A13 and A18 carry the new sentences and the four new tests.

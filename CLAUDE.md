@@ -5850,6 +5850,47 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   branches to the deploy branches, a fast-forward each as of this note; the wire layer from the
   deploy server; a new zip; the boot rehearsed), the boot line then reading `min_client=0.12.0`
   and the `b39dd2a` zip refused at login. That push and export wait on the user's word.
+  **The merge read again the same night by five read-only readers** (the user: "if it would be
+  beneficial for you to swarm this issue with some Opus 5.6 assistants, you have my
+  authorization."; one seam each: the wire, the client, movement with decks and placement, doors
+  against vehicles, the handlers; the session note's section 8). Each finding was checked in the
+  source; four were faults, none live, each fixed with a test that fails without the fix
+  (server `d6296e2`, client `489d4db`, local). (1) **A door worked, or a bag looted, from the
+  seat, in the tick of boarding:** a `UseDoor` or a loot that arrives while the body still stands
+  on the ground is only stored, and the door and loot steps run after the boarding step; each
+  asks again when it acts now (`handlers::untouchable_refusal`; test
+  `what_is_asked_in_the_tick_of_boarding_is_not_done_from_the_seat`). (2) **A vehicle could set
+  its riders down inside a shut house:** `landing_spot` asked whether the sky was open over the
+  point under a body's middle, and a point fits through the crack between the two halves of a
+  roof; on Coldrun fourteen sampled spots inside one waterfront house answered, a way into any
+  such room and, once doors lock, past a lock. It asks a body's whole width now
+  (`Obstacles::bare_over`), and going aboard from below asks the same of the underside, so a
+  hull at rest on a roof is not boarded through the crack; tests
+  `a_crack_between_two_roofs_is_no_way_down_and_no_way_aboard` and, over the real town,
+  `a_vehicle_sets_nobody_down_where_no_foot_comes_with_the_doors_shut` (every landing spot in
+  and about each of the 75 buildings is ground the real step walks to from the street with every
+  door shut: 12,252 spots, none unreached; the old rule planted back fails on the fourteen).
+  (3) The ground under a leaf hung over open ground answers the same open or shut
+  (`the_ground_under_a_hung_leaf_answers_the_same_open_or_shut`). (4) The client stood a rising
+  body on a step the server had carried it onto in a jump on a deck, a hitch beside a ship's
+  stair (`DeckWalker._put_right`; two probe checks). Rules A12, A13 and A18; three rows added to
+  the decks sheet's section 9. **On the final tips:** fmt and clippy clean, 786 unit tests and
+  17 soaks, 257 tests with real clients, 60,000 voyages, all 35 client checks and all 65
+  probes; the boot rehearsed (`build="d6296e2" min_client=0.12.0 dev_cmds=false`, the terrain
+  and obstacle hashes those of the open doors build, `vehicle table kinds=5`, `ledger check
+  mismatches=0`). **The fuzz hours:** the first, on `10500c4`, ran the two mob targets clean
+  (`mob_chase` 332,518 runs, `mob_keep_away` 204,412) and stopped the other two on the soaks'
+  own rules; the second, on `222f227`, ran `walk` (646,553 runs) and `vehicle_voyage` (170,566)
+  clean; the review's fixes came after it and have had the voyage soak and no fuzz hour.
+  **Found by the readers and not touched, the user's calls** (all older than both builds but
+  the second): a relog brings a Beast Master's warder back at full health at once (its respawn
+  timer is not in the cooldown ledger); a relog clears the ten seconds "in a fight" that stop a
+  boarding (low: a clean quit is an instant exit by design); `Consider` has no range or view
+  check, so a client can ask which mob ids are alive anywhere in the zone; `/pet attack` on a
+  player's id answers "Unable to attack <name>." from anywhere (an id-to-name map and an
+  is-online test, of the kind closed for spells in October); merchants, quest turn-ins and the
+  bank answer a body in a seat within their range (a design question); three nooks on the quay
+  (about (-770, 793)) a set-down body must jump out of.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

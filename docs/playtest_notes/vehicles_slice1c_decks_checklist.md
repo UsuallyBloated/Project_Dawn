@@ -141,6 +141,9 @@ Most doorways are too narrow for a vehicle to stand in (the walls either side st
 - [ ] **Open a doorway wide enough for a griffon or a gyrocopter, summon or land it standing in the doorway, and wait 20 s; B right-clicks the open door** → expected: the door stays open for as long as the vehicle is in it; B is told "Something is in the doorway."; put the vehicle away and the door shuts by itself within about 10 s. notes:
 - [ ] **Land beside a doorway with the door open, so that a seat is over the doorway, and step off; then again with the door shut** → expected: both times you are set down beside the doorway, never in it, and at the same spot whether the door is open or shut. notes:
 - [ ] **A holds the airship low over a doorway, so that her hull is over the door; B, on the ground within reach of the door, right-clicks the door through her** → expected: the door opens (or shuts); the ship does not take the click, and B does not go aboard. notes:
+- [ ] **Fly a griffon or a gyrocopter low over the roofs of Coldrun (the waterfront houses first), hold still over a roof and press the key to get off; try over the ridge of a roof, over its eaves, and over the gap between two houses** → expected: over a roof you are refused or set down in the street beside the house, never inside it; with every door of that house shut you are never in a room you could not have walked into. notes:
+- [ ] **Land a gyrocopter on a flat roof, get off, walk into the house below and stand under where it rests; try to board it from inside** → expected: "That seat is too far away." from inside the house; from the roof beside it you board as usual. notes:
+- [ ] **On the airship's waist, jump toward the step up to the raised deck at the stern, from beside it and from in front of it** → expected: one smooth jump that carries you onto the step and on up; no hitch or snap as you pass the step, on your own screen or a partner's. notes:
 
 ## Notes / observations
 -

@@ -140,7 +140,8 @@ is slice 1c and, at the merge, the items under "When it ships".*
   places and the water was surveyed on it. **2026-12-24:** the open doors build shipped first with
   `PD_W0035` and 0.11.0, so the vehicles are `PD_W0036` and 0.12.0 since that day's merge (server
   `a6bc287` and `10500c4`, client `6fb7068` and `8041a4d`; `vehicles.md`, "The open doors build
-  merged in"). **Left for that day:**
+  merged in"; the tips after that night's second read are server `d6296e2` and client `489d4db`
+  with its records). **Left for that day:**
   - whatever the deploy branches have gained since, merged in (if a wire change has shipped by
     then, the next id; if a newer minimum client, one above it), and the DLL rebuilt from the
     merged server and copied into `addons/gdext_net/`;

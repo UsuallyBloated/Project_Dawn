@@ -515,7 +515,10 @@ seat is, or where it stands on the deck (A15).
 From aboard, seated or on a deck, nothing is fought, cast, dropped, looted or bound, mobs do
 not see anyone aboard, nobody fights to or from a vehicle (`combat::can_attack`; a pet left on the ground is
 fair game), and nothing is earned there: a kill credited to someone aboard pays nothing, and
-nobody aboard takes an XP share. A seat counts as sitting for `/camp`, and so does sitting
+nobody aboard takes an XP share. What a body asked for on the ground and the server has not
+yet done is not done from the seat either: a door and a bag are worked by steps that run after
+the boarding step, so each asks again when it acts (`handlers::untouchable_refusal`), or a
+`Board` sent with a `UseDoor` and a loot in one tick had all three done. A seat counts as sitting for `/camp`, and so does sitting
 down on a deck, but a helm that steers is not sitting still: steering ends a camp, as a step
 does on foot or on a deck.
 The client draws a vehicle and predicts its driver's step with the same numbers and the same
@@ -542,7 +545,9 @@ Held by: `a_seat_is_refused_in_a_fight_and_taken_after_it`,
 `a_hull_rests_on_the_highest_ground_under_it`, `a_bad_kind_does_not_load` (a kind too fast,
 too thin, in two pieces, or whose tick outruns its sweep),
 `every_deed_names_a_vehicle_in_the_table`, `no_rider_reaches_the_rim_of_the_compiled_zone`,
-`nobody_fights_to_or_from_a_seat_or_the_air`, `a_kill_credited_to_someone_aboard_pays_nothing`,
+`nobody_fights_to_or_from_a_seat_or_the_air`,
+`what_is_asked_in_the_tick_of_boarding_is_not_done_from_the_seat`,
+`a_kill_credited_to_someone_aboard_pays_nothing`,
 `nobody_aboard_takes_an_xp_share`, `an_owner_flies_their_griffon_and_gets_off_near_the_ground`,
 `a_helm_that_steers_is_not_sitting_still`,
 `an_owner_alone_camps_only_while_it_holds_and_lands_before_putting_away`,
@@ -557,7 +562,11 @@ and 10 frames a second).
 ### A13. Nobody leaves a vehicle to wherever their seat happened to be
 A body leaves a seat for the ground, and only for a spot the server chose: a landing spot
 (`landing_spot`: bare, dry ground a foot reaches from the town, with room for a body; never
-on or under a top). Asking to get off (`Disembark`) is let only while the vehicle is within
+on or under a top, asked of the body's whole width, `Obstacles::bare_over`: a point fits
+through the crack between the two halves of a roof and a body does not, and under a roof is
+the inside of a house. On Coldrun's roofs the point's answer was fourteen sampled spots inside
+one shut house, 2026-12-24. A door's leaf counts as a top there open or shut, so the ground
+under a hung leaf answers the same whichever way it stands). Asking to get off (`Disembark`) is let only while the vehicle is within
 `VEHICLE_LAND_HEIGHT` (3 m) of the floor under its hull and there is a landing spot no further
 under it than that (`under_the_hull`): under its middle or, where that will not do, under the
 part of the hull nearest the middle where it will. (A long hull with its bow over a cliff's top
@@ -590,7 +599,8 @@ nowhere to be put but the town's arrival point, a free trip home from wherever a
 So what a place answers does not change when a door moves.
 A seat is taken from within the kind's reach of the hull along a run a body could walk
 (never through a wall), with no floor or roof between the body and the hull where the hull
-is nearest it (never through a deck from under it or a roof from inside), on a vehicle moving
+is nearest it (never through a deck from under it or a roof from inside, asked over a body's
+width, so not through a crack in the roof either), on a vehicle moving
 no faster than a run, and only when it is free;
 the seat asked for or, with none named, the helm for the owner and a passenger seat for
 anyone else. A vehicle that is not there (made up, or gone) and one out of reach are refused
@@ -624,7 +634,12 @@ landing spot, unhurt unless they let their own deed go in the air; from a boat, 
 where it lay), `a_body_leaves_a_boat_into_the_water`,
 `a_rowboat_is_launched_rowed_and_left_into_the_water`,
 `a_hull_is_not_boarded_through_a_floor_or_a_roof`,
-`a_doorway_is_no_spot_to_set_a_body_down_open_or_shut`, and `probe_vehicles.gd`
+`a_doorway_is_no_spot_to_set_a_body_down_open_or_shut`,
+`a_crack_between_two_roofs_is_no_way_down_and_no_way_aboard`,
+`the_ground_under_a_hung_leaf_answers_the_same_open_or_shut`,
+`a_vehicle_sets_nobody_down_where_no_foot_comes_with_the_doors_shut` (the real town: every
+landing spot in and about each building is ground the real step walks to from the street with
+every door shut), and `probe_vehicles.gd`
 (a Teleport takes the local body out of its seat at once).
 
 ### A14. A boat lies only where all of it floats, and climbs no rapid and crosses no wall of water
@@ -777,7 +792,8 @@ one behind a wall takes no click from what is there. Nor does a door shut on a v
 part of a hull is where the leaf would be, at any height the hull fills, the door waits, by itself
 and for a hand alike ("Something is in the doorway."), since a leaf shut inside a hull would be a
 wall the vehicle could never leave (`doors::doorway_held_by_hull`); and nobody works a door from a
-seat or a deck (A12: refused with the rider's own line, and the client asks nothing). An open leaf
+seat or a deck (A12: refused with the rider's own line when the message comes and again when the
+door step acts, and the client asks nothing). An open leaf
 is no floor either (`Obstacles::top_under`). Why: a modified client that walks through a
 door it draws open; one that works a door from across the street or through a floor; and a leaf
 that pushes a body through to the other side.
