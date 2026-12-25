@@ -3,9 +3,7 @@
 Boats (docs/design/vehicles.md, "As built: slice 1b"). A rowboat is a vehicle like the griffon:
 a server entity summoned by a deed, steered by whoever sits at its helm. It lies only on water
 deep and gentle enough to float all of it, the river carries it, and everyone who leaves it
-goes into the water where it lay. **Needs both sides from `feat/player-flight`:** the server
-built and running from `F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
-`F:\Projects\Project_Dawn-flight` (or an export of it). Two seats (A owns the boat, B is the
+goes into the water where it lay. **Shipped 2026-12-25: runs on the R720 once it is redeployed at server `d6296e2` (boot line `min_client=0.12.0`, `vehicle table kinds=5`) with the `4aa36ce` zip** (wire `PD_W0036`; a dev box needs the server from `F:\Projects\server` and the client from `F:\Projects\Project_Dawn`). Two seats (A owns the boat, B is the
 other player) from section 4 on. Run `vehicles_slice1a_checklist.md` first if it has not been
 run: this sheet assumes seats work. *(Places rewritten 2026-12-22 for the valley: the rivers,
 meres and bridges this sheet first named went with the old map.)*
@@ -36,8 +34,8 @@ Server log anchors: `vehicle summoned`, `vehicle boarded`, `vehicle left`, `vehi
 hold them; set down` should never appear. Lines the player is told come on the System channel.
 
 ## Setup
-- [ ] Server running from `server-flight`; the boot line shows the build's sha and `dev_cmds` as you mean it → expected: no error. notes:
-- [ ] Two clients from `Project_Dawn-flight` (or its export), both in the world near the town → expected: each sees the other. notes:
+- [ ] The R720 redeployed at server `d6296e2`; the boot line shows `build="d6296e2" min_client=0.12.0 dev_cmds=false` and `vehicle table kinds=5` → expected: no error. notes:
+- [ ] Two clients from the `4aa36ce` zip, both in the world near the town → expected: each sees the other. notes:
 - [ ] A has a Rowboat Oar (buy it from Elara for 6 silver, or GM `/give`); B has a Griffon Feather → expected: in the bags. notes:
 
 > **Known gotcha:** a boat is launched only from the water's edge or from in the water. A

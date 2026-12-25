@@ -3,9 +3,7 @@
 An airship is a vehicle with a deck (docs/design/vehicles.md, "As built: slice 1c"): up to twelve
 people aboard, nine seats, and everyone out of a seat walks about on her while she flies. The deck
 is walked in the ship's own frame on both sides, so nothing she does should move anyone on her.
-**Needs both sides from `feat/player-flight`:** the server built and running from
-`F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
-`F:\Projects\Project_Dawn-flight` (or an export of it). Two seats: A owns the ship, B is the other
+**Shipped 2026-12-25: runs on the R720 once it is redeployed at server `d6296e2` (boot line `min_client=0.12.0`, `vehicle table kinds=5`) with the `4aa36ce` zip** (wire `PD_W0036`; a dev box needs the server from `F:\Projects\server` and the client from `F:\Projects\Project_Dawn`). Two seats: A owns the ship, B is the other
 player. Run `vehicles_slice1a_checklist.md` first if it has not been run: this sheet assumes seats
 work.
 
@@ -42,8 +40,8 @@ for the wheel), `vehicle left`,
 appear. Lines the player is told come on the System channel.
 
 ## Setup
-- [ ] Server running from `server-flight`; the boot line shows the build's sha and `dev_cmds` as you mean it → expected: no error. notes:
-- [ ] Two clients from `Project_Dawn-flight` (or its export), both in the world outside the town's walls → expected: each sees the other. notes:
+- [ ] The R720 redeployed at server `d6296e2`; the boot line shows `build="d6296e2" min_client=0.12.0 dev_cmds=false` and `vehicle table kinds=5` → expected: no error. notes:
+- [ ] Two clients from the `4aa36ce` zip, both in the world outside the town's walls → expected: each sees the other. notes:
 - [ ] A has an Airship Bell (Hadrik, or GM `/give`); if you can, one of the two is a Gnome (the only race with a body that walks) → expected: in the bag. notes:
 
 ## 1 — Calling her

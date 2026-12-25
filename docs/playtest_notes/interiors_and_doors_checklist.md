@@ -25,7 +25,7 @@ for client errors. A place you get stuck in: `/loc` and a screenshot.
 
 ## 0. Setup
 
-- [ ] **Boot line** → `min_client=0.11.0`, `dev_cmds=false`, the terrain hash unchanged (`a45ef5341205`), `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, `ledger check mismatches=0`. notes:
+- [ ] **Boot line** → `min_client=0.12.0` with `build="d6296e2"` (the vehicles shipped on top on 2026-12-25; the zip is then `4aa36ce`), or `min_client=0.11.0` with `build="e8512e1"` and the `b39dd2a` zip if the redeploy was made before that; `dev_cmds=false`, the terrain hash unchanged (`a45ef5341205`), `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, `ledger check mismatches=0`. notes:
 - [ ] **Log in with the previous zip (0.10.0)** → refused: the copy of the game is out of date. notes:
 - [ ] **Log in with a character left anywhere in Coldrun** → it stands clear of every wall and table. notes:
 

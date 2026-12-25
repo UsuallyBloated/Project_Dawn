@@ -5,7 +5,9 @@ shipped ahead of it (server `1f83186`, 23 commits on `b4c4df5`). **Needs the R72
 later.** Since 2026-12-24 the login-on-a-deck fix (`aafd980`) and the open doors build sit on top
 of these on the deploy branch (server `e8512e1`), so the redeploy that carries them is that one:
 boot line `build="e8512e1" min_client=0.11.0 dev_cmds=false`, and it needs the `b39dd2a` zip
-(older zips are refused at login). Sections 1 to 4 and 6 are one seat with a GM account; section 5
+(older zips are refused at login). **Since 2026-12-25 the vehicles sit on top again (server
+`d6296e2`, minimum client 0.12.0): a redeploy made from then on reads `build="d6296e2"
+min_client=0.12.0` and needs the `4aa36ce` zip.** Sections 1 to 4 and 6 are one seat with a GM account; section 5
 is two seats.
 
 What changed, in one table:
@@ -26,7 +28,7 @@ Getting on top of a rock as a GM: `/fly 10`, fly up, land on the top, `/fly off`
 notice a flier, so pull it after landing (a nuke or an arrow).
 
 ## Setup
-- [ ] R720 redeployed; boot line reads `build="e8512e1" min_client=0.11.0 dev_cmds=false`, terrain hash `a45ef5341205`, `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, `ledger check mismatches=0`; the client is the `b39dd2a` zip. notes:
+- [ ] R720 redeployed; boot line reads `build="d6296e2" min_client=0.12.0 dev_cmds=false` (or `build="e8512e1" min_client=0.11.0` if the redeploy was made before the vehicles shipped on 12-25), terrain hash `a45ef5341205`, `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`, `ledger check mismatches=0`; the client is the `4aa36ce` zip (`b39dd2a` on `e8512e1`). notes:
 - [ ] A GM account with a caster or an archer of level 10 or more (Level Up on the Test Panel); for section 6 a class with Gate at level 8 (the nine pure casters, or a Bard) and a Monk. notes:
 
 ## 1 — A mob that cannot reach you is worth one second

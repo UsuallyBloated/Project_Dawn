@@ -4,9 +4,7 @@ Vehicles with seats (docs/design/vehicles.md, slice 1a). A vehicle is a server e
 by a deed its owner holds; whoever sits at the helm steers it, everyone else rides. The two
 flying mounts of 2026-12-12 are now one-seat vehicles, and the Gnomish Gyrocopter carries a
 passenger. This sheet replaces `player_flight_checklist.md` (the mount build it tested is gone).
-**Needs both sides from `feat/player-flight`:** the server built and running from
-`F:\Projects\server-flight` (wire `PD_W0036`, client 0.12.0, since the open doors build was merged in on 2026-12-24), and the client run from
-`F:\Projects\Project_Dawn-flight` (its DLL is built from that server) or an export of it. Two
+**Shipped 2026-12-25: runs on the R720 once it is redeployed at server `d6296e2` (boot line `min_client=0.12.0`, `vehicle table kinds=5`) with the `4aa36ce` zip** (wire `PD_W0036`; a dev box needs the server from `F:\Projects\server` and the client from `F:\Projects\Project_Dawn`). Two
 seats (A owns the vehicle, B is the other player) from section 4 on. *(Places rewritten
 2026-12-22 for the valley.)*
 
@@ -25,8 +23,8 @@ Server log anchors: `vehicle summoned`, `vehicle boarded`, `vehicle left`, `vehi
 hold them; set down` should never appear. Lines the player is told come on the System channel.
 
 ## Setup
-- [ ] Server running from `server-flight`; the boot line shows the build's sha and `dev_cmds` as you mean it → expected: no error. notes:
-- [ ] Two clients from `Project_Dawn-flight` (or its export), both in the world near the town → expected: each sees the other. notes:
+- [ ] The R720 redeployed at server `d6296e2`; the boot line shows `build="d6296e2" min_client=0.12.0 dev_cmds=false` and `vehicle table kinds=5` → expected: no error. notes:
+- [ ] Two clients from the `4aa36ce` zip, both in the world near the town → expected: each sees the other. notes:
 - [ ] Coin for the deeds (GM: `/give` the three deeds to A, a Griffon Feather to B) → expected: in the bags. notes:
 
 ## 1 — One seat: getting on

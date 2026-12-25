@@ -1175,7 +1175,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   "Interiors and doors in Coldrun"), so the one redeploy carries this fix, the live holes below and
   the interiors, whose placement search cures the slow spot on the ship's deck as well. Boot line
   `build="e8512e1" min_client=0.11.0 dev_cmds=false`; it needs the `b39dd2a` zip. Ticks on the test
-  (`a_character_left_aboard_the_ship_comes_back_aboard`) once it is live.
+  (`a_character_left_aboard_the_ship_comes_back_aboard`) once it is live. **2026-12-25:** the
+  vehicles shipped on top (server `d6296e2`, zip `4aa36ce`, minimum client 0.12.0), so a
+  redeploy made from now on reads `build="d6296e2" min_client=0.12.0` and carries this fix with
+  it.
 - [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
   redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
   its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
@@ -1197,6 +1200,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and it needs the `b39dd2a` zip in the same hour. Whether `1f83186` ever ran on the R720 by itself
   is not known here (the host could not be reached from the dev box on the 24th); the entries
   below read "until the redeploy of `1f83186`" and mean the first redeploy at or past it.
+  **2026-12-25:** the vehicles went onto the deploy branch too (server `d6296e2`, minimum client
+  0.12.0, zip `4aa36ce`): the one redeploy made from now on reads `build="d6296e2"
+  min_client=0.12.0` with the same terrain and obstacle lines, and carries all four.
 - [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
   *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
   rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
@@ -5892,6 +5898,40 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   is-online test, of the kind closed for spells in October); merchants, quest turn-ins and the
   bank answer a body in a seat within their range (a design question); three nooks on the quay
   (about (-770, 793)) a set-down body must jump out of.
+  **MERGED, PUSHED AND EXPORTED 2026-12-25 (user, asked whether to ship so that one redeploy
+  carries flying and buildings: "Excellent work. Go ahead."), pending the R720 redeploy and the
+  playtest.** Neither deploy branch had moved overnight, so both fast-forwarded to
+  `feat/player-flight` and were pushed by name: server `d6296e2`, client `4aa36ce` (the testers'
+  guide and checklist name the vehicles: what there is to ride, the deeds' prices and sellers,
+  the keys, ten rows 29l to 29u). Wire `PD_W0036`, minimum client **0.12.0**, no migration, no
+  SQL; the terrain and the obstacles are the open doors build's. On the deploy checkouts: fmt
+  and clippy clean with and without the fuzzing feature, the whole server suite (786 unit tests,
+  17 soaks, 257 tests with real clients, the small suites), all 35 client checks and all 65
+  probes (after an `--import`, with the wire layer built from the deploy server). A third fuzz
+  hour ran on `d6296e2` before the push (`vehicle_voyage`, 289,529 runs, clean). The zip
+  `builds/ProjectDawn-alpha-4aa36ce.zip` (182,263,636 bytes; stamped `4aa36ce`, a release
+  export from the clean pushed checkout, the DLL built from the deploy server) replaces
+  `b39dd2a` and every zip before it; unpacked, it boots with nothing in its log and passes
+  `check_wire_layer`, `probe_vehicles`, `probe_decks`, `probe_deck_walker`, `probe_doors`,
+  `probe_town`, `probe_zone_world_loads`, `probe_standing_on_scenery`, `check_zone_scenery`,
+  `check_interiors` and `check_vehicle_lockstep` from inside the pack. Rehearsed on a copy of
+  the dev database with the deploy checkout's release binary: `build="d6296e2"
+  min_client=0.12.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash
+  a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`,
+  then the water line, `wandering wildlife roamers=on slots=89 animals=113`, `flight map
+  flyable_share=75.7%`, `vehicle table kinds=5`, `ledger check mismatches=0`. **The one
+  redeploy now carries the live holes (`1f83186`), the login on a deck (`aafd980`), the open
+  doors build (`e8512e1`) and the vehicles.** **Left, the user's:** the redeploy (stop, copy,
+  start) and the zip to every tester in the same hour (0.11.0 and older are refused at login
+  from the first start); then `vehicles_slice1a_checklist.md`,
+  `vehicles_slice1b_boats_checklist.md` and `vehicles_slice1c_decks_checklist.md`, beside the
+  interiors and live holes sheets. **Left for the other branches:** `feat/public-hosting` takes
+  the deploy branch in, places `UseDoor`, `Board` and `Disembark` in `intent_class` and goes
+  above 0.12.0; `feat/portal-pit` and `feat/gnome-animation` take it in (the riding pose is
+  wired to `RaceAnimator.set_riding` then). **Still open, the user's calls:** who may board (an
+  owner's filter: all, group, friends), the airship's price (1 g 20 s is a testing price; she
+  is to be expensive), her model (the brief waits for the user's word to send it to Astra), and
+  the six things the readers found and left.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
@@ -7395,6 +7435,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   same hour (0.10.0 and older are refused at login from the first start); then
   `interiors_and_doors_checklist.md` (69 rows). **Left for the other branches:** `feat/portal-pit`,
   `feat/player-flight` and `feat/public-hosting` merge the deploy branch in, as the notes above say.
+  **2026-12-25: the vehicles shipped on top of this build** (server `d6296e2`, client and zip
+  `4aa36ce`, wire `PD_W0036`, minimum client 0.12.0; the entry "Player flight: a small airplane
+  or a flying creature"). A redeploy made from now on reads `build="d6296e2" min_client=0.12.0`
+  with the same terrain and obstacle lines and needs the `4aa36ce` zip; the `b39dd2a` zip is
+  for a host still on `e8512e1`. Where a door and a vehicle meet (a rider works no door, a door
+  never shuts on a hull, a doorway and the inside of a house are never a set-down spot) is in
+  that entry and in rules A12, A13 and A18.
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at

@@ -272,3 +272,53 @@ clamp is guarded, a body saved aboard comes back at the set-down spot).
 Three rows added to the decks sheet's section 9 (getting off over the roofs of Coldrun,
 boarding from inside a house under a hull on its roof, a jump at the airship's stern step).
 Rules A12, A13 and A18 carry the new sentences and the four new tests.
+
+## 9. Shipped (2026-12-25, morning)
+
+The user, asked whether to ship the vehicles so that one redeploy carries flying and buildings
+together: "Excellent work. Go ahead."
+
+- Neither deploy branch had moved overnight. Before the push, on the vehicles branch: the
+  testers' guide and checklist name the vehicles (a paragraph at the head of the guide, rows in
+  its controls and commands tables, what to hammer on; ten rows on the checklist, 29l to 29u),
+  and the project notes name `PD_W0036` (client `4aa36ce`).
+- Both deploy checkouts fast-forwarded to `feat/player-flight`: server `d6296e2`, client
+  `4aa36ce`. Verified there before pushing: fmt and clippy clean (both feature sets), 786 unit
+  tests, 17 soaks, the small suites, 257 tests with real clients run alone; the wire layer
+  built from the deploy server; an `--import`; all 35 client checks and all 65 probes.
+- Pushed by name, server first: `e8512e1..d6296e2` and `123c890..4aa36ce`.
+- The zip: `builds/ProjectDawn-alpha-4aa36ce.zip`, 182,263,636 bytes, stamped `4aa36ce`, a
+  release export from the clean pushed checkout. Unpacked into a scratch folder with its own
+  `APPDATA`: a plain boot with nothing in the game's log (the engine's own lines at the end are
+  from the timer stopping it), and from inside the pack `check_wire_layer` (complete),
+  `probe_vehicles`, `probe_decks`, `probe_deck_walker` (25), `probe_doors`, `probe_town`,
+  `probe_zone_world_loads`, `probe_standing_on_scenery`, `check_zone_scenery`,
+  `check_interiors` and `check_vehicle_lockstep` all pass.
+- The boot rehearsed with the deploy checkout's release binary on a copy of the dev database:
+  `build="d6296e2" min_client=0.12.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m,
+  floor -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors),
+  hash db4793308c8d`, the water line, `wandering wildlife roamers=on slots=89 animals=113`,
+  `flight map flyable_share=75.7%`, `vehicle table kinds=5`, `ledger check mismatches=0`.
+- A trap met: PowerShell 5.1's `Compress-Archive` writes backslashes as the zip's path
+  separators. The zip was made again with Python's `zipfile`, with forward slashes, as the
+  earlier zips have.
+- Records: the vehicles entry in the To-Do, a line each on the interiors, live holes and
+  login-on-a-deck entries (the one redeploy now carries all four), the five sheets that name
+  the build to run on, the planner (rows b15, o10 and v15; o8 and o9 point at o10).
+
+**Left, the user's:** the redeploy and the zip to every tester in the same hour. From the first
+start on `d6296e2` every zip before `4aa36ce` is refused at login. No migration, no SQL.
+
+```
+sudo -u projectdawn -H bash
+cd /opt/projectdawn/src && git pull && cargo build --release
+exit
+sudo systemctl stop projectdawn
+sudo -u projectdawn cp /opt/projectdawn/src/target/release/projectdawn-server /opt/projectdawn/projectdawn-server
+sudo systemctl start projectdawn
+journalctl -u projectdawn -n 20 --no-pager
+```
+
+**Left for the other branches:** `feat/public-hosting` (takes the deploy branch in, places
+`UseDoor`, `Board` and `Disembark`, and goes above 0.12.0), `feat/portal-pit`,
+`feat/gnome-animation` (the riding pose).

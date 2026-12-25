@@ -134,10 +134,10 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Thu Dec 24<span class="stat-sub">repo b39dd2a</span></div></div>
-<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">582 rows<span class="stat-sub">scheduled, in 6 checklist(s); 83 in two-seat sections</span></div></div>
-<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">17.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
-<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">76.5 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Fri Dec 25<span class="stat-sub">repo 4aa36ce</span></div></div>
+<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">821 rows<span class="stat-sub">scheduled, in 9 checklist(s); 111 in two-seat sections</span></div></div>
+<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">29.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
+<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">101.75 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
 <div class="rule-note"><p><b>This page carries no status.</b> It says what happens, who does it, what it needs, how long it takes, what it waits on, and where the result gets written down. Whether a row passed lives in the checklist it names or in the To-Do entry it names, never here. The open-row counts are the size of the sitting still to run, read from the checklist files when this page was generated. They are not a verdict.</p></div>
 </header>
@@ -296,8 +296,8 @@
 </section>
 <section>
 <h2><span class="week-head"><span>Melee and the first half of the world</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
-<p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. Shipped this week on the user&#x27;s word: the valley (the 22nd, on the R720 that night), the live-hole fixes (pushed the 23rd) and the open doors build (every building in Coldrun entered, 275 doors; server e8512e1, zip b39dd2a, minimum client 0.11.0; pushed and exported the 24th). The last two wait on one redeploy.</p>
-<div class="week-meta"><span>the user's time: 31.5 h</span><span>Claude build days: 8.5</span></div>
+<p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. Shipped this week on the user&#x27;s word: the valley (the 22nd, on the R720 that night), the live-hole fixes (pushed the 23rd) and the open doors build (every building in Coldrun entered, 275 doors; server e8512e1, zip b39dd2a, minimum client 0.11.0; pushed and exported the 24th), and the vehicles (a griffon, an ornithopter, a gyrocopter, a rowboat and an airship with a deck to walk on; server d6296e2, zip 4aa36ce, minimum client 0.12.0; pushed and exported the 25th). The last three wait on one redeploy.</p>
+<div class="week-meta"><span>the user's time: 56.75 h</span><span>Claude build days: 20.5</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
@@ -341,6 +341,16 @@
 <td class="done">Both deploy branches at the open doors build (server e8512e1, client b39dd2a), pushed; the zip b39dd2a in builds/.<span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
 </tr>
 <tr>
+<td class="id">b15</td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Mon Dec 14 to Fri Dec 25</span>Vehicles (user, 2026-12-12: &quot;a flying system for the game&quot;, then a solid design for vehicles with many riders on one who can move about on it; 2026-12-25, asked whether to ship so that one redeploy carries flying and buildings: &quot;Excellent work. Go ahead.&quot;): a griffon and a clockwork ornithopter (one rider each), a gnomish gyrocopter (two), a rowboat (six) and an airship whose deck twelve people walk about on while she flies. Each comes out of a deed bought in Coldrun; the server flies them, and nothing is fought, cast, looted or opened from aboard. The open doors build was merged in under them on the 24th and the join read twice. Merged, pushed and exported with minimum client 0.12.0 and a new wire protocol (PD_W0036).</td>
+<td>Claude (the vehicles session)<br><span class="chip model">Claude Fable 5.2, with Claude Opus 5.6</span></td>
+<td class="needs">nothing</td>
+<td class="time">12 Claude days</td>
+<td class="id">b14</td>
+<td class="done">Both deploy branches at the vehicles (server d6296e2, client 4aa36ce), pushed; the zip 4aa36ce in builds/.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
+</tr>
+<tr>
 <td class="id">b2</td>
 <td><span class="chip build">Build</span></td>
 <td class="what"><span class="day">after each part comes back</span>Marks copied back, ticks proposed, findings fixed (as b1).</td>
@@ -373,22 +383,32 @@
 <tr>
 <td class="id">o8</td>
 <td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening from Wed Dec 23</span>The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold. Since December 24 the open doors build sits on top of these on the deploy branch, so a redeploy made from then on is o9&#x27;s (server e8512e1, with its zip) and carries these fixes with it.</td>
+<td class="what"><span class="day">any evening from Wed Dec 23</span>The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold. Since December 24 the open doors build sits on top of these on the deploy branch, so a redeploy made from then on is o9&#x27;s (server e8512e1, with its zip) and carries these fixes with it. Since December 25 the vehicles sit on top again: the redeploy to make now is o10&#x27;s (server d6296e2, zip 4aa36ce), which carries all of it.</td>
 <td>the user over SSH</td>
 <td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
 <td class="time">0.5 h</td>
 <td class="id">b13</td>
-<td class="done">The boot line shows build=&quot;1f83186&quot; min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; or, made together with o9, that row&#x27;s boot line (build=&quot;e8512e1&quot;).<span class="ref">To-Do entry: <code>The live holes of December 23</code></span></td>
+<td class="done">The boot line shows build=&quot;1f83186&quot; min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; or, made together with o9 or o10, that row&#x27;s boot line (build=&quot;e8512e1&quot; or build=&quot;d6296e2&quot;).<span class="ref">To-Do entry: <code>The live holes of December 23</code></span></td>
 </tr>
 <tr>
 <td class="id">o9</td>
 <td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening from Thu Dec 24</span>The open doors build lands on the R720: stop, copy, start at server e8512e1, and the zip b39dd2a to every tester the same hour (0.10.0 and older are refused at login from the restart). No migration, no SQL. If the live-hole redeploy (o8) has not been made by itself, this one redeploy carries it, and the login fix with it.</td>
+<td class="what"><span class="day">any evening from Thu Dec 24</span>The open doors build lands on the R720: stop, copy, start at server e8512e1, and the zip b39dd2a to every tester the same hour (0.10.0 and older are refused at login from the restart). No migration, no SQL. If the live-hole redeploy (o8) has not been made by itself, this one redeploy carries it, and the login fix with it. Since December 25 the vehicles are on the deploy branch too, so the redeploy to make now is o10&#x27;s (server d6296e2, zip 4aa36ce, minimum client 0.12.0): it carries this build with it, and the b39dd2a zip is only for a host still on e8512e1.</td>
 <td>the user over SSH and for sending</td>
 <td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
 <td class="time">0.75 h</td>
 <td class="id">b14</td>
-<td class="done">The boot line shows build=&quot;e8512e1&quot; min_client=0.11.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
+<td class="done">The boot line shows build=&quot;e8512e1&quot; min_client=0.11.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, ledger check mismatches=0; the zip is sent. Or, made as o10, that row&#x27;s boot line (build=&quot;d6296e2&quot; min_client=0.12.0) and its zip.<span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
+</tr>
+<tr>
+<td class="id">o10</td>
+<td><span class="chip operate">Operate</span></td>
+<td class="what"><span class="day">any evening from Fri Dec 25</span>One redeploy for everything shipped this week: stop, copy, start at server d6296e2, and the zip 4aa36ce to every tester the same hour (0.11.0 and older are refused at login from the restart). It carries the live-hole fixes (o8), the login fix and the open doors build (o9) and the vehicles. No migration, no SQL.</td>
+<td>the user over SSH and for sending</td>
+<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
+<td class="time">0.75 h</td>
+<td class="id">b15</td>
+<td class="done">The boot line shows build=&quot;d6296e2&quot; min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
 </tr>
 <tr>
 <td class="id">p0</td>
@@ -459,6 +479,36 @@
 <td class="time">7 h</td>
 <td class="id">o9</td>
 <td class="done">Every row of the interiors and doors sheet marked.<span class="ref">checklist: <a href="playtest_notes/interiors_and_doors_checklist.md"><code>interiors_and_doors_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
+</tr>
+<tr>
+<td class="id">v15</td>
+<td><span class="chip verify">Verify</span></td>
+<td class="what"><span class="day">after the vehicles land</span>The seats sheet: the griffon, the ornithopter and the gyrocopter with a passenger. Calling one from its deed, flying, what the mountains, walls and roofs stop, getting off low and being refused high, what is refused from aboard, a fight refusing a seat, logging out in the air. Two seats from its section 4.</td>
+<td>user at a desk, a GM account, with a second player from section 4</td>
+<td class="needs"><ul><li>checklist vehicles_slice1a_checklist.md: 94 rows to run, 17 of them in a two-seat section</li></ul></td>
+<td class="time">9.5 h</td>
+<td class="id">o10</td>
+<td class="done">Every row of the seats sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1a_checklist.md"><code>vehicles_slice1a_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
+</tr>
+<tr>
+<td class="id">v16</td>
+<td><span class="chip verify">Verify</span></td>
+<td class="what"><span class="day">after the seats sheet</span>The boats sheet: the rowboat on Coldrun&#x27;s harbour, the bay, the river and the tarns. Launched from the quay and from the water, rowed where the water floats it and held at rapids and banks, six aboard, climbing out into the water, the current carrying it.</td>
+<td>user at a desk, a GM account, with a second player from section 4</td>
+<td class="needs"><ul><li>checklist vehicles_slice1b_boats_checklist.md: 62 rows to run, 11 of them in a two-seat section</li></ul></td>
+<td class="time">6.5 h</td>
+<td class="id">v15</td>
+<td class="done">Every row of the boats sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1b_boats_checklist.md"><code>vehicles_slice1b_boats_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
+</tr>
+<tr>
+<td class="id">v17</td>
+<td><span class="chip verify">Verify</span></td>
+<td class="what"><span class="day">after the seats sheet</span>The airship sheet: calling her, walking, running and jumping about her deck while she flies and turns, seats and the wheel, gangways, twelve aboard, and where she meets doors and roofs (nobody set down inside a house, no door worked from her).</td>
+<td>user at a desk, a GM account, with a second player throughout</td>
+<td class="needs"><ul><li>checklist vehicles_slice1c_decks_checklist.md: 83 rows to run</li></ul></td>
+<td class="time">8.5 h</td>
+<td class="id">v15</td>
+<td class="done">Every row of the airship sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1c_decks_checklist.md"><code>vehicles_slice1c_decks_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
 </tr>
 </tbody></table></div>
 </section>
@@ -673,5 +723,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-24 at repo b39dd2a</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-25 at repo 4aa36ce</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>
