@@ -8,7 +8,20 @@ rough edges are real and the point of this build is to find them.
 
 **Your character can be wiped at any time.** Treat anything you build as throwaway.
 
-> **The open doors build (end of December 2026).** New this time: **you can go into every
+> **The flying build (end of December 2026).** New this time: **things to ride.** A griffon
+> and a clockwork ornithopter (one rider each), a gnomish gyrocopter (two), a rowboat (six),
+> and an airship whose deck twelve people can walk about on while she flies. Each comes out of
+> an item you buy, its deed: Elara sells the **Griffon Feather** (12 silver) and the **Rowboat
+> Oar** (6 silver); Hadrik sells the **Clockwork Ornithopter Key** (15 silver), the **Gyrocopter
+> Key** (25 silver) and the **Airship Bell** (1 gold 20 silver). Stand somewhere with room
+> (outside the walls; a boat wants water beside you), **right-click the deed in your bags**,
+> and you are at the helm. **W A S D fly where you face, Space climbs, Shift descends.**
+> Right-click someone else's vehicle to ride with them. Come down low and press **Z** to get
+> off; right-click the deed again to put the vehicle away. Nothing is fought, cast, looted or
+> opened from aboard, creatures leave riders alone, and the mountains are closed to fliers as
+> they are to walkers. The vehicles are plain shapes for now; their real models are coming.
+>
+> **The open doors build (end of December 2026).** New then: **you can go into every
 > building in Coldrun.** Seventy-five of them, from the cottages on stilts to the roof of the
 > keep, each with its rooms, stairs, furniture and lamps, and windows you can see through from
 > both sides. **Right-click a door to open it, and right-click it again to shut it**; left
@@ -230,7 +243,8 @@ This is the single biggest thing to know before you play.
 | **Space** | Jump; in the water, swim up |
 | **Shift** | In the water, swim down |
 | **X** | Crouch |
-| **Z** | Sit / Rest (boosts HP/MP regen; suppressed in combat) |
+| **Z** | Sit / Rest (boosts HP/MP regen; suppressed in combat); aboard a vehicle, get off (when it is low) or get up out of a seat |
+| **At a helm** | W A S D fly or row where you face, Space climbs, Shift descends (a boat has no up or down) |
 | **Right-click + drag** | Camera control |
 | **Right-click** (tap) | Interact: talk to an NPC, open or shut a door, loot a corpse or bag, inspect a player's gear |
 | **Left-click** | Click-target an enemy, NPC or corpse (targeting only — right-click interacts) |
@@ -288,7 +302,8 @@ known just saves you writing them up from scratch.
 - **Tradeskills (mining, crafting, skinning) are not available online yet.** They refuse with a
   clear message rather than pretending to work.
 - **No sound at all.** Combat, spells, ambience and music are all coming.
-- **No mounts or weather** yet. Factions are new: `/con` your target to see how it
+- **Vehicles are plain shapes**, the airship most of all: her real model is coming. No
+  weather yet. Factions are new: `/con` your target to see how it
   regards you. PvP exists only as a `/pvp on` toggle for testing; both sides must turn it
   on.
 - **No player portrait.**
@@ -321,6 +336,11 @@ box per step.** The loose version, if you would rather roam:
   stood where you should not be able to.
 - **Walk the beach and swim out to sea**, then turn back, and tell us anywhere
   the land and the water do not meet cleanly.
+- **Fly and row everywhere you can.** What we most want to hear: a vehicle that got you
+  somewhere you could not have walked or swum to (inside a shut house, onto a mountain, past
+  the edge of the world), out of a fight for free, or through anything solid; a rider who
+  could still fight, loot or open a door; anyone on the airship's deck who slid, sank or fell
+  off while she flew.
 
 Anything that vanishes, duplicates, or gives you something you should not have is the
 highest-value bug you can find.
@@ -339,6 +359,8 @@ got, and **Tab** in an empty chat line addresses it for you.
 | `/loc` | Your position, for bug reports and for meeting up: metres north, then west, then height, as EverQuest printed it (negative is south or east). `/loc raw` gives the world's x, y, z |
 | `/ping` | Round trip to the server and packet loss, for lag reports |
 | `/camp` | Sit first; a 30-second logout to the desktop, the EverQuest way |
+| `/board`, `/disembark` | Go aboard the nearest vehicle in reach (a right-click on it does the same); get off when it is low |
+| `/seat`, `/seat 2`, `/seat helm`, `/seat deck` | Aboard: which seat you are in; move to another free one; get up onto an airship's deck |
 | `/pet attack`, `/pet follow`, `/pet guard`, `/pet back` | Pet commands; the pet window has buttons for them |
 | `/stopsong` | Stop the song you are singing |
 | `/inspect` | Your targeted player's gear (a right-click on them does the same) |

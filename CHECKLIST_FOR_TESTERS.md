@@ -126,6 +126,22 @@ column at its right).
 - [ ] **29j. Log out to the character list, press New Character and click a few class emblems** → the one clicked lights up, its name shows beside "Class" and its description under the grid; the character you create is that class. notes:
 - [ ] **29k. Drag the three strokes at the right end of the chat line** → the chat window grows and shrinks from that corner. notes:
 
+## 6c. Things to ride (this build)
+
+The deeds cost real coin (6 silver to 1 gold 20 silver). If you are short, ask the GM for a
+deed or the coin: the point tonight is to fly, not to save up.
+
+- [ ] **29l. Buy a Griffon Feather from Elara (12 silver) or a Clockwork Ornithopter Key from Hadrik (15 silver), walk out of a gate, and right-click it in your bags** → "You take the helm of your Griffon." and you are sitting on it; the screen reads "At the helm of the Griffon"; the feather is still in your bags. Inside a building or a narrow lane it says there is no room. notes:
+- [ ] **29m. Fly: W A S D go where you face (hold right-click and drag to turn), Space climbs, Shift descends. Go over the town, a wood, a tall rock and the river** → you never pass through a wall, a roof, a rock or a tree; you cannot cross the mountains, and you stop climbing about 120 m over the ground. notes:
+- [ ] **29n. High up, press Z; then come down low and press Z again; then right-click the feather once more** → high up: "You are too high to get off. Fly lower first."; low: you are standing on the ground, unhurt, and the griffon is gone (a one-seater waits for nobody); the feather calls it again. notes:
+- [ ] **29o. Let something hit you, then right-click the feather at once** → "You cannot board in the middle of a fight." until about ten seconds after the last blow. notes:
+- [ ] **29p. While riding: try to attack, cast a spell, loot a bag and right-click a door; fly low past a camp** → "You cannot do that while aboard." each time; the creatures ignore you until you get off. notes:
+- [ ] **29q. With a friend, a Gyrocopter Key (Hadrik, 25 silver): you take the helm, they right-click the gyrocopter** → they sit behind you and ride where you fly; both of you see the same flight; they can press Z to get off when you are low. notes:
+- [ ] **29r. A Rowboat Oar (Elara, 6 silver): stand at the edge of the quay in Coldrun's harbour and right-click it; row out of the harbour and back; press Z** → a boat on the water with you at the stern, up to six aboard; it goes only where the water floats it; Z puts you in the water beside it. notes:
+- [ ] **29s. An Airship Bell (Hadrik, 1 gold 20 silver) on open ground outside the Water Gate; friends right-click the ship to come aboard, then walk, run and jump about her deck while you fly and turn** → nobody slides, sinks or falls off; right-click a bench to sit, the sit key or a walking key to get up; when she is low, right-click a gangway to step ashore. notes:
+- [ ] **29t. Fly low over the roofs of Coldrun and press Z over a house, over the gap between two houses, and over a street** → over a street you are set down in it; over a roof you are refused ("You cannot get off here.") or set down in the street beside the house, never inside a building. notes:
+- [ ] **29u. As a passenger high in the air, sit tight and type `/camp`; log back in** → you are standing on the ground, unhurt, never in the air and never on a mountain. notes:
+
 ## 7. Leaving
 
 - [ ] **30. Sit (Z) and type `/camp`** → a 30-second countdown, then the game closes. Log back in → you are where you camped, with everything. notes:
