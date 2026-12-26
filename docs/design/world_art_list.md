@@ -30,7 +30,38 @@ The order is the working order: roughest first, weighted by how early a new play
 
 ## Progress: 43 of 67 made, 6 retired with the old map; past the list, the valley and its great rocks, the House of Names, the UI and the sky (2026-12-21 and 22)
 
-## The next group (set 2026-12-19, in this order)
+## What is left for Astra (gathered 2026-12-26)
+
+From this list, `art_assets_checklist.md`, the To-Do, the session notes and the other Claude sessions.
+
+**Agreed, in this order**
+
+| # | What | Where it stands |
+|---|---|---|
+| 1 | **The pit round the portal** | Sketch 3 approved 2026-12-23. One finished slice first (started 2026-12-26), then the other five sixths, the island, the bell |
+| 2 | **The Gnome's skin and face** (31) | Never painted; a plain tan stands in on `feat/portal-pit`. Promised for right after the pit |
+| 3 | **The mountain, the keep and the town as one** (55 to 62) | Sketch 3 approved 2026-12-23. A house-making tool first, then the rock, the keep, the houses, the harbour |
+| 4 | **The airship** | Brief written, not sent (`brief_airship_model.md`); the owner, 2026-12-24: "waiting for saturday". Opens with two or three sketches to choose from |
+| 5 | **The other things to ride**: gyrocopter, ornithopter, griffon | Same brief. Built from plain shapes today; the griffon needs a skeleton and clips. The rowboat is done |
+| 6 | **Five missing item icons**: Airship Bell, Rowboat Oar, Gyrocopter Key, Clockwork Ornithopter Key, Griffon Feather | The other 181 items have theirs |
+
+**Waiting on the owner**
+
+| What | The question |
+|---|---|
+| **The people**: Thalia, Aldric, Hadrik, Sister Maelis, Brom, Elara, the Bandit Scout (24 to 30), then the other 15 races (32) | The Human is parked (2026-12-20). To be taken up from the owner's own body |
+| **Worn armour and held weapons** | None are made. They have to fit the bodies, so they come after the people |
+| **The three closed roads** (47) | Drawn, version 4; "skip the closed roads for now. might be interesting later though." |
+| **The furniture in Coldrun's houses**, 76 kinds | Made by our own generators; each can be swapped for one of Astra's. Not asked for |
+
+**Ideas and wishes, nobody has said go**
+
+- A wind-up before a creature's big hit (Rotfang rearing back), for the "swing and dodge" fighting the owner
+  liked the sound of on 2026-12-18. The creatures exist; it would be new clips and a server change.
+- Mouse cursors, a portrait for each race, map art: on the old wish list, never started.
+- Ore veins and crafting stations: when tradeskills come back online.
+
+## The group before (set 2026-12-19; A, B and D done, C and E parked with the Human)
 
 The first group, the creatures, is done and in the game. This one is everything a new player walks
 through in the first evening. Boxes stay in the tables below; this is only the order.
@@ -40,7 +71,7 @@ through in the first evening. Boxes stay in the tables below; this is only the o
 | A | **The harbour pieces already made, put in the game**: crates and barrels, lamp posts and banners, boats, signs, the loot bag | 5 to 9 | Claude | **In the game: zip `b33c792`, 2026-12-19.** Client only: each is drawn where its old box still stops a body |
 | B | **The first graves**: the bones and skeletons lying about, the Bonepile, the Shallow Graves | 66, 33, 34 | Astra | **In the game: zip `b33c792`, 2026-12-19.** The old skeletons hung in the air; laid down, they change what is solid, so this one needs the server too |
 | C | **The first people**: a new Human, then the Bandit Scout, then Aldric the Guard | 30, 25 | Astra | **Parked by the owner, 2026-12-20**, after a third Human and three designs (`astra/human3`: "Feet and hands look awful"). When he is taken up again, start from the owner's own body, `Project_Dawn_Source/models/characters/human/human.blend` (1.79 m, flat planes, 1,442 triangles), not from drawings; hair, beard and brows always separate pieces |
-| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | Made 2026-12-21, on `feat/camps` (local; not merged or exported): `docs/session_notes/session_2026_12_20_camps.md` |
+| D | **The camps the creatures live in**: dens, gnoll camp, bandit outpost, the Mound, the Spider Copse, the war camp | 35 to 40 | Astra | **In the game with the valley, 2026-12-22**: `docs/session_notes/session_2026_12_20_camps.md` |
 | E | **The rest of the town's people**: Thalia, Hadrik, Sister Maelis, Brom, Elara | 24, 26 to 29 | Astra, started with the owner | C settled first |
 
 Only new solids need a server redeploy; a piece made to the size of what it replaces does not. After this group: the
