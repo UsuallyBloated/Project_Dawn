@@ -1,5 +1,5 @@
 # Door Master Checklist — the road to January 15
-
+> **Not the sheet to play before the door (2026-12-28).** The user cut testing to `door_must_play_checklist.md`, 62 rows. This one waits until after the door, and its line numbers must not move: the short sheet names its rows by line.
 Every checklist row still worth playing before the friends' evening, compiled into one sheet in
 sitting order. Written 2026-12-12 from the triage of 63 sheets and 1,086 open rows: the rows a
 build had already passed, a later build had made obsolete, or that only set up a build long since

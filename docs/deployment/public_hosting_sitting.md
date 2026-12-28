@@ -125,23 +125,38 @@ cd /opt/projectdawn && sudo -u projectdawn /opt/projectdawn/src/target/release/i
 ## 4. The firewall and the router (ten minutes)
 
 ```
-sudo ufw allow 443/tcp comment 'projectdawn auth via caddy'
-sudo ufw allow 7777/udp comment 'projectdawn world'
-sudo ufw status verbose
+sudo ufw allow proto tcp from 0.0.0.0/0 to any port 443 comment 'projectdawn auth via caddy'
+sudo ufw allow proto udp from 0.0.0.0/0 to any port 7777 comment 'projectdawn world'
+sudo ufw status numbered
 ```
+
+**The public server is IPv4 only (the user, 2026-12-28).** `from 0.0.0.0/0` makes a rule for IPv4
+alone; the short form (`allow 443/tcp`) opens IPv6 too. The numbered list must show no `(v6)` line
+for 443 or 7777.
+
+**Close SSH over IPv6 in the same sitting.** The machine was set up with `ufw allow OpenSSH`, which
+adds a rule for both families, and nothing but the firewall stands in front of its IPv6 address.
+Find the `OpenSSH (v6)` line in the numbered list and delete that one by its number:
+
+```
+sudo ufw delete N                     # N = the number beside OpenSSH (v6); read the prompt before y
+sudo ufw status numbered              # OpenSSH without (v6) is still there; no (v6) line for 22, 443, 7777
+```
+
+This does not lock you out: SSH to `100.93.108.112` is IPv4 over Tailscale. Keep this window open
+and log in from a second one before closing it.
 
 Leave the old `tailscale0` rules for 8765 and 7777 in place for tonight (the auth socket is
 on loopback now, so 8765 answers nobody anyway); they come out after the cutover playtest.
-SSH stays as it is: nothing forwards port 22, so it is reachable from the LAN and the tailnet
-only.
+SSH over IPv4 stays as it is: nothing forwards port 22, so it is reachable from the LAN and the
+tailnet only.
 
 **(router)** Forward **TCP 443** and **UDP 7777** to `LAN_IP`. Nothing else. If the router
 offers "UPnP" or "DMZ", leave both off.
 
-If the R720 has a global IPv6 address (it did on 2026-10-08, `2601:...`), the router does not
-NAT it and UFW is the only thing in front of it: the two rules above apply to IPv6 as well
-(UFW adds both families by default). Keep the DuckDNS name IPv4-only unless you decide to
-publish an AAAA record; the server resolves a name to its first IPv4 address either way.
+The R720 has a global IPv6 address (seen 2026-10-08, `2601:...`), which the router does not NAT.
+Keep the DuckDNS name IPv4-only: leave its IPv6 field empty, so no AAAA record exists. The outside
+test in step 5 should find nothing answering on the IPv6 address.
 
 ## 5. The outside test, before anyone is told (fifteen minutes)
 

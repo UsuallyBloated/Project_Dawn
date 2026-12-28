@@ -134,28 +134,28 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Fri Dec 25<span class="stat-sub">repo 4aa36ce</span></div></div>
-<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">821 rows<span class="stat-sub">scheduled, in 9 checklist(s); 111 in two-seat sections</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Mon Dec 28<span class="stat-sub">repo 3d78f34</span></div></div>
+<div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">91 rows<span class="stat-sub">scheduled, in 2 checklist(s); 15 in two-seat sections</span></div></div>
 <div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">29.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
-<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">101.75 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
+<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">25 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
 <div class="rule-note"><p><b>This page carries no status.</b> It says what happens, who does it, what it needs, how long it takes, what it waits on, and where the result gets written down. Whether a row passed lives in the checklist it names or in the To-Do entry it names, never here. The open-row counts are the size of the sitting still to run, read from the checklist files when this page was generated. They are not a verdict.</p></div>
 </header>
 <section><h2>Milestones</h2>
-<p class="lede">Placed by working forward from December 14: the build frozen first so nothing is tested twice, the one-seat sheets over the holidays, the two-seat sheet on the final zip, and four quiet days before the door. A dashed top edge means the milestone waits on an approval.</p>
+<p class="lede">Placed again on December 28: one redeploy for everything built, one short sheet in place of about 1,200 rows, the final zip on Tuesday January 5, the two-seat part on it, and the door on Friday January 15. A dashed top edge means the milestone waits on an approval.</p>
 <div class="milestones">
-<div class="ms"><div class="when">Mon Dec 14</div><div class="name">The door build frozen</div><div class="means">The terrain session&#x27;s last work (server 31b9238, zip 495dd42, shipped to the deploy branches December 12) is on the R720 and in the testers&#x27; hands, and from here only fixes reach either. Every row after this is played on the build the friends will hold, give or take a fix.</div></div>
-<div class="ms"><div class="when">Sun Dec 20</div><div class="name">Town services and casters played</div><div class="means">Parts A to C of the master sheet filled (setup, windows and chat, the bank, food and water, the casters), their marks copied back.</div></div>
-<div class="ms"><div class="when">Sun Jan 3</div><div class="name">Every one-seat row played</div><div class="means">Parts D, E and G and the town sheet filled, the last two on the river build, their marks copied back; every fix they found is built.</div></div>
-<div class="ms"><div class="when">Sun Jan 10</div><div class="name">The final zip in every friend&#x27;s hands</div><div class="means">One last zip carrying every client fix, the R720 on the matching server, part F filled on it, and every friend logged in once.</div></div>
-<div class="ms"><div class="when">Fri Jan 15</div><div class="name">The door opens</div><div class="means">The full friend group&#x27;s first evening, Thursday January 15 (user, 2026-12-12).</div></div>
+<div class="ms"><div class="when">Mon Dec 14</div><div class="name">The first build of the plan on the server</div><div class="means">Server 31b9238 and the zip 495dd42 (shipped to the deploy branches December 12) on the R720 and in the testers&#x27; hands.</div></div>
+<div class="ms"><div class="when">Mon Dec 28</div><div class="name">Everything built is on the server</div><div class="means">Server d6296e2 on the R720 and the zip 4aa36ce with every tester: the valley, the open doors, the vehicles and the fixes found with them. The short sheet is played on this build.</div></div>
+<div class="ms"><div class="when">Sun Jan 3</div><div class="name">The one-seat rows played</div><div class="means">Parts 1 to 5 and part 7 of the must-play sheet filled, and every fix they found built, so the final zip carries it.</div></div>
+<div class="ms"><div class="when">Sun Jan 10</div><div class="name">The final zip in every friend&#x27;s hands</div><div class="means">One last zip carrying every client fix, the R720 public on the matching server, the two-seat part of the must-play sheet filled on it, and every friend logged in once.</div></div>
+<div class="ms"><div class="when">Fri Jan 15</div><div class="name">The door opens</div><div class="means">The full friend group&#x27;s first evening, Friday January 15 (user, 2026-12-28).</div></div>
 </div></section>
 <section><h2>Which Claude builds what</h2>
 <p class="lede">Every build row names the Claude model it runs on. Prices are Anthropic&#x27;s list prices per million tokens, from the claude-api reference (cached 2026-11-03): Claude Fable 5.2 costs twice what Claude Opus 5.5 costs, for input and for output alike. The rule: Opus by default; Fable where a wrong first design costs a rebuild or opens an exploit; for the largest jobs, Fable writes the plan and Opus builds from it. Judge the cost per finished job, not per token: a cheaper session that has to build something twice is not cheaper.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Price (in / out, per million tokens)</th><th>Gets</th><th>Why</th></tr></thead><tbody>
 <tr><td class="what"><span class="chip model">Claude Opus 5.5</span></td><td class="time">$4 in / $20 out</td><td class="needs">The default. The bounded jobs, where the shape is already written down or the change is small: copying the master sheet&#x27;s marks back and fixing what the sittings find; loot tables as data (the format was decided October 19); Sneak; Exsanguinate and Camouflage onto the server; per-race XP rates; target-of-target heal; /stuck; the small client items (the tell reply polish, nameplates, keybinds); checking stale To-Do entries; reading the Selo&#x27;s speed log; writing a decision up for the user. And building any large job from a plan Fable wrote.</td><td class="needs">Half Fable&#x27;s price. These jobs have one obvious shape and a test that says whether it holds, so extra reasoning buys little.</td></tr>
 <tr><td class="what"><span class="chip model">Claude Fable 5.2</span></td><td class="time">$8 in / $40 out</td><td class="needs">The jobs where a wrong first design costs a rebuild or opens an exploit: server-side tradeskills (rolls, ingredients, skill-ups and node state, all new server authority); fetch and delivery quests with giving to an NPC (new item flows, the quest no-drop flag, a dupe surface); factions slice 2 (guards that fight, NPCs players can attack); the return to character select (a state-reset audit of fifty autoloads before any code); the native client crash in the inventory, once someone can make it happen again.</td><td class="needs">Twice Opus&#x27;s price. It earns that where it saves a second build or catches a hole before players find it.</td></tr>
-<tr><td class="what"><span class="chip model">Fable plans, Opus builds</span></td><td class="time">Fable for one planning session, then Opus</td><td class="needs">The middle way for the largest jobs above: Fable writes the design or the handoff (decisions laid out, the exploit ledger, the test list), Opus builds from it, and Fable or a review pass reads the exploit-critical parts at the end. During the freeze this is the only build work that makes sense, because a plan costs no retesting.</td><td class="needs">Most of the cost of a big job is the building; most of the risk is in the design. This puts the expensive model only where the risk is.</td></tr>
+<tr><td class="what"><span class="chip model">Fable plans, Opus builds</span></td><td class="time">Fable for one planning session, then Opus</td><td class="needs">The middle way for the largest jobs above: Fable writes the design or the handoff (decisions laid out, the exploit ledger, the test list), Opus builds from it, and Fable or a review pass reads the exploit-critical parts at the end. A plan costs no retesting, so one can be written at any time.</td><td class="needs">Most of the cost of a big job is the building; most of the risk is in the design. This puts the expensive model only where the risk is.</td></tr>
 </tbody></table></div></section>
 <section><h2>How to read the weeks</h2>
 <p class="lede">Five lanes. Each row is one act that can be checked afterwards: one checklist sitting, one build step, one redeploy, one friend session, one decision. The time column is the user's hours, or Claude's build days, or the date a decision starts to block something. A row with a dashed edge is tentative: it waits on an approval or a decision.</p>
@@ -167,21 +167,11 @@
 <div class="lane-card"><span class="chip people">People</span><br><b>Who:</b> friends: onboarding, the rehearsal, the evening itself.</div>
 </div></section>
 <section>
-<h2><span class="week-head"><span>Freeze the build, then the town services and the casters</span><span class="when">W1 &middot; December 14 to 20</span></span></h2>
-<p class="lede">The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb), and landed on the R720 on the 15th. The coast and the open sea followed: built overnight on the 15th and shipped on the 16th (server 30c4783, zip 25ada02, minimum client 0.7.0); it waits only on the user&#x27;s redeploy, after which part E and the coast sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river&#x27;s checklist rows and merged public hosting forward on its branch.</p>
-<div class="week-meta"><span>the user's time: 15.25 h</span><span>Claude build days: 6.75</span></div>
+<h2><span class="week-head"><span>The river and the coast</span><span class="when">W1 &middot; December 14 to 20</span></span></h2>
+<p class="lede">Built and shipped on the user&#x27;s word: the river through the town (server 0115779, on the R720 on the 15th), the coast and the open sea (server 30c4783, on the 16th), and the Gnome animation merged for the next zip. Public hosting was merged forward on its branch. The sittings planned for this week were not played; on the 28th the short sheet took their place.</p>
+<div class="week-meta"><span>the user's time: 2.25 h</span><span>Claude build days: 6.25</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
-<tr>
-<td class="id">d1</td>
-<td><span class="chip decide">Decide</span></td>
-<td class="what">The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting with the final zip (January 5); the Gnome animation, planned for that zip too, was merged early, on December 16, on the user&#x27;s word. Every other feature waits on its side branch.<span class="blocks"><b>Blocks:</b> Every sitting from part D on. Without it, a later merge means playing its rows again.</span></td>
-<td>the user</td>
-<td class="needs">nothing</td>
-<td class="time">by Mon Dec 14</td>
-<td class="id"></td>
-<td class="done">The user&#x27;s yes, recorded in the session note of the day.</td>
-</tr>
 <tr>
 <td class="id">b10</td>
 <td><span class="chip build">Build</span></td>
@@ -191,16 +181,6 @@
 <td class="time">0.25 Claude days</td>
 <td class="id">b9</td>
 <td class="done">Every open row of the new sheet and of Enduring Breath&#x27;s section has a tag in the master sheet.</td>
-</tr>
-<tr>
-<td class="id">b1</td>
-<td><span class="chip build">Build</span></td>
-<td class="what"><span class="day">after each part comes back</span>Copy each filled part&#x27;s marks into the sheets its rows came from, propose the To-Do ticks those rows earn, and fix what the sittings found (a fix that needs the client waits for the final zip, o3; a server fix redeploys on its own row).</td>
-<td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
-<td class="needs">nothing</td>
-<td class="time">0.5 Claude days</td>
-<td class="id">v2, v3</td>
-<td class="done">The source sheets carry every mark; each finding has a To-Do line or a commit.</td>
 </tr>
 <tr>
 <td class="id">b9</td>
@@ -244,12 +224,12 @@
 </tr>
 <tr class="tent">
 <td class="id">o1</td>
-<td><span class="chip operate">Operate</span><span class="chip tent">tentative</span><span class="chip ms">The door build frozen</span></td>
-<td class="what"><span class="day">Mon Dec 14</span>The freeze begins: the R720 redeployed at server 31b9238 (a jump shows only when the server took it; a creature below a top gives up and heals; the creature soak&#x27;s fixes) and the zip 495dd42 (the Coldrun&#x27;s foam) sent. Both were merged, pushed and exported by the terrain session on December 12; no migration, no SQL, the minimum client unchanged, so the older zip still logs in.</td>
+<td><span class="chip operate">Operate</span><span class="chip tent">tentative</span><span class="chip ms">The first build of the plan on the server</span></td>
+<td class="what"><span class="day">Mon Dec 14</span>The R720 redeployed at server 31b9238 (a jump shows only when the server took it; a creature below a top gives up and heals; the creature soak&#x27;s fixes) and the zip 495dd42 (the Coldrun&#x27;s foam) sent. No migration, no SQL, the minimum client unchanged.</td>
 <td>the user over SSH and for sending</td>
 <td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
 <td class="time">0.75 h</td>
-<td class="id">d1</td>
+<td class="id"></td>
 <td class="done">The boot line shows build=&quot;31b9238&quot; with dev_cmds=false and ledger check mismatches=0; the zip 495dd42 is sent.<span class="ref">To-Do entry: <code>More interesting terrain: cliffs and large rocks</code></span></td>
 </tr>
 <tr>
@@ -272,44 +252,14 @@
 <td class="id">b11</td>
 <td class="done">The boot line shows build=&quot;30c4783&quot; min_client=0.7.0 dev_cmds=false, terrain hash df745666aac0 with floor -60, obstacles hash d873ae0a3e32, the water line naming the Sundered Bay, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>A coastline and an ocean</code></span></td>
 </tr>
-<tr>
-<td class="id">v2</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Town services and casters played</span></td>
-<td class="what"><span class="day">Tue Dec 15 to Wed Dec 16</span>Parts A and B of the master sheet: setup, then one seat in town: windows and chat, the bank and the vault, food and water.</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 60 rows to run</li></ul></td>
-<td class="time">6 h</td>
-<td class="id">o1</td>
-<td class="done">Every row of parts A and B marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
-</tr>
-<tr>
-<td class="id">v3</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Town services and casters played</span></td>
-<td class="what"><span class="day">Thu Dec 17 to Sun Dec 20</span>Part C: casters. The numbers, the cast rules, damage over time, Bind and Gate, Summon Food and Drink, pets and charm, factions. Two or three sittings.</td>
-<td>user at a desk, a GM account (Test Panel Level Up)</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 69 rows to run</li></ul></td>
-<td class="time">7 h</td>
-<td class="id">v2</td>
-<td class="done">Every row of part C marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
-</tr>
 </tbody></table></div>
 </section>
 <section>
-<h2><span class="week-head"><span>Melee and the first half of the world</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
-<p class="lede">A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. Shipped this week on the user&#x27;s word: the valley (the 22nd, on the R720 that night), the live-hole fixes (pushed the 23rd) and the open doors build (every building in Coldrun entered, 275 doors; server e8512e1, zip b39dd2a, minimum client 0.11.0; pushed and exported the 24th), and the vehicles (a griffon, an ornithopter, a gyrocopter, a rowboat and an airship with a deck to walk on; server d6296e2, zip 4aa36ce, minimum client 0.12.0; pushed and exported the 25th). The last three wait on one redeploy.</p>
-<div class="week-meta"><span>the user's time: 56.75 h</span><span>Claude build days: 20.5</span></div>
+<h2><span class="week-head"><span>The valley, open doors and vehicles</span><span class="when">W2 &middot; December 21 to 27</span></span></h2>
+<p class="lede">A holiday week of building: the valley (the 22nd, on the R720 that night), fixes for holes found in the live game (the 23rd), every building in Coldrun entered and 275 doors (the 24th), and the vehicles (the 25th). The last three wait on one redeploy.</p>
+<div class="week-meta"><span>the user's time: 0.75 h</span><span>Claude build days: 20</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
-<tr>
-<td class="id">d5</td>
-<td><span class="chip decide">Decide</span></td>
-<td class="what">IPv6 for the public server. The R720 has its own global IPv6 address, which no router forward guards. Recommended: keep the name IPv4-only and the firewall shut to IPv6 from outside (SSH stays on Tailscale); the other way publishes an IPv6 record and opens the two game ports on IPv6 too.<span class="blocks"><b>Blocks:</b> The host sitting (o2).</span></td>
-<td>the user</td>
-<td class="needs">nothing</td>
-<td class="time">by Mon Dec 28</td>
-<td class="id"></td>
-<td class="done">The user&#x27;s answer, recorded in the host sitting&#x27;s commands.</td>
-</tr>
 <tr>
 <td class="id">b12</td>
 <td><span class="chip build">Build</span></td>
@@ -327,7 +277,7 @@
 <td>Claude (the vehicles session)<br><span class="chip model">Claude Opus 5.6, then Claude Fable 5.2</span></td>
 <td class="needs">nothing</td>
 <td class="time">2 Claude days</td>
-<td class="id">o7</td>
+<td class="id">b12</td>
 <td class="done">The server&#x27;s deploy branch at 1f83186, pushed.<span class="ref">To-Do entry: <code>The live holes of December 23</code></span></td>
 </tr>
 <tr>
@@ -350,16 +300,6 @@
 <td class="id">b14</td>
 <td class="done">Both deploy branches at the vehicles (server d6296e2, client 4aa36ce), pushed; the zip 4aa36ce in builds/.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
 </tr>
-<tr>
-<td class="id">b2</td>
-<td><span class="chip build">Build</span></td>
-<td class="what"><span class="day">after each part comes back</span>Marks copied back, ticks proposed, findings fixed (as b1).</td>
-<td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
-<td class="needs">nothing</td>
-<td class="time">0.5 Claude days</td>
-<td class="id">v4, v5</td>
-<td class="done">The source sheets carry every mark; each finding has a To-Do line or a commit.</td>
-</tr>
 <tr class="tent">
 <td class="id">b3</td>
 <td><span class="chip build">Build</span><span class="chip tent">tentative</span></td>
@@ -380,153 +320,33 @@
 <td class="id">b12</td>
 <td class="done">The boot line shows build=&quot;b4c4df5&quot; min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>The valley: the zone redesigned by Astra</code></span></td>
 </tr>
-<tr>
-<td class="id">o8</td>
-<td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening from Wed Dec 23</span>The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold. Since December 24 the open doors build sits on top of these on the deploy branch, so a redeploy made from then on is o9&#x27;s (server e8512e1, with its zip) and carries these fixes with it. Since December 25 the vehicles sit on top again: the redeploy to make now is o10&#x27;s (server d6296e2, zip 4aa36ce), which carries all of it.</td>
-<td>the user over SSH</td>
-<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
-<td class="time">0.5 h</td>
-<td class="id">b13</td>
-<td class="done">The boot line shows build=&quot;1f83186&quot; min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; or, made together with o9 or o10, that row&#x27;s boot line (build=&quot;e8512e1&quot; or build=&quot;d6296e2&quot;).<span class="ref">To-Do entry: <code>The live holes of December 23</code></span></td>
-</tr>
-<tr>
-<td class="id">o9</td>
-<td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening from Thu Dec 24</span>The open doors build lands on the R720: stop, copy, start at server e8512e1, and the zip b39dd2a to every tester the same hour (0.10.0 and older are refused at login from the restart). No migration, no SQL. If the live-hole redeploy (o8) has not been made by itself, this one redeploy carries it, and the login fix with it. Since December 25 the vehicles are on the deploy branch too, so the redeploy to make now is o10&#x27;s (server d6296e2, zip 4aa36ce, minimum client 0.12.0): it carries this build with it, and the b39dd2a zip is only for a host still on e8512e1.</td>
-<td>the user over SSH and for sending</td>
-<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
-<td class="time">0.75 h</td>
-<td class="id">b14</td>
-<td class="done">The boot line shows build=&quot;e8512e1&quot; min_client=0.11.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, ledger check mismatches=0; the zip is sent. Or, made as o10, that row&#x27;s boot line (build=&quot;d6296e2&quot; min_client=0.12.0) and its zip.<span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
-</tr>
-<tr>
-<td class="id">o10</td>
-<td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening from Fri Dec 25</span>One redeploy for everything shipped this week: stop, copy, start at server d6296e2, and the zip 4aa36ce to every tester the same hour (0.11.0 and older are refused at login from the restart). It carries the live-hole fixes (o8), the login fix and the open doors build (o9) and the vehicles. No migration, no SQL.</td>
-<td>the user over SSH and for sending</td>
-<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
-<td class="time">0.75 h</td>
-<td class="id">b15</td>
-<td class="done">The boot line shows build=&quot;d6296e2&quot; min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
-</tr>
-<tr>
-<td class="id">p0</td>
-<td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">any evening, Dec 21 to 27</span>The router checks (public hosting plan, slice 0; the user&#x27;s own hands, nothing changes yet): the router&#x27;s outside address against the R720&#x27;s (no CGNAT), the R720&#x27;s address reserved on the router, whether a home machine can reach the public address (NAT loopback), and the DuckDNS name and token made. Report two things back: whether the addresses match, and the reserved address.</td>
-<td>the user at the router&#x27;s admin page</td>
-<td class="needs">nothing</td>
-<td class="time">1 h</td>
-<td class="id"></td>
-<td class="done">The two answers in the session note of the day; the DuckDNS name exists.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
-</tr>
-<tr>
-<td class="id">v4</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Mon Dec 21 to Tue Dec 22</span>Part D: melee, active skills, sitting under attack, Bard songs, weapons, bows and items.</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 38 rows to run</li></ul></td>
-<td class="time">4 h</td>
-<td class="id">o1</td>
-<td class="done">Every row of part D marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
-</tr>
-<tr>
-<td class="id">v5</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Sat Dec 26 to Sun Dec 27</span>Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air, Enduring Breath and the rivers (E1 to E4b). On the river build (o5).</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 73 rows to run</li></ul></td>
-<td class="time">7.5 h</td>
-<td class="id">o5</td>
-<td class="done">Every row of E1 to E4b marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
-</tr>
-<tr>
-<td class="id">v11</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">after the coast lands, beside part E</span>Part E&#x27;s coast section (E11; the coast sheet&#x27;s rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea&#x27;s fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet&#x27;s one two-seat row is in F5.</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 26 rows to run</li></ul></td>
-<td class="time">3 h</td>
-<td class="id">o6</td>
-<td class="done">Every row of E11 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span><span class="ref">To-Do entry: <code>A coastline and an ocean</code></span></td>
-</tr>
-<tr>
-<td class="id">v12</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">after the valley lands</span>The valley&#x27;s own sheet: the roads end to end, the great rocks, the tarns and the river, the camps where the signs say, the House of Names by day and night, the sky through a sunset. The camps sheet&#x27;s pieces are met on the way.</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist valley_checklist.md: 35 rows to run, 2 of them in a two-seat section</li></ul></td>
-<td class="time">3.5 h</td>
-<td class="id">o7</td>
-<td class="done">Every row of the valley sheet marked.<span class="ref">checklist: <a href="playtest_notes/valley_checklist.md"><code>valley_checklist.md</code></a></span><span class="ref">To-Do entry: <code>The valley: the zone redesigned by Astra</code></span></td>
-</tr>
-<tr>
-<td class="id">v13</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the fixes land</span>The live holes&#x27; sheet: a mob below a great rock evades after one second and goes home; mobs still come round trees and rocks to a player they can reach; twenty runs off an edge; a snare from far off brings the mob; Gate and Feign Death still on cooldown after a relog. One section needs two seats.</td>
-<td>user at a desk, a GM account; one section with a second player</td>
-<td class="needs"><ul><li>checklist live_holes_checklist.md: 33 rows to run, 3 of them in a two-seat section</li></ul></td>
-<td class="time">3.5 h</td>
-<td class="id">o8</td>
-<td class="done">Every row of the live holes sheet marked.<span class="ref">checklist: <a href="playtest_notes/live_holes_checklist.md"><code>live_holes_checklist.md</code></a></span><span class="ref">To-Do entry: <code>The live holes of December 23</code></span></td>
-</tr>
-<tr>
-<td class="id">v14</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the open doors build lands</span>The interiors and doors sheet: doors opened, shut by a click and shutting by themselves; the houses, the public buildings and the keep walked into and up their stairs; the wall&#x27;s walk; Brom and Thalia served indoors; a bandit following through a door and a wolf held at one; a login indoors and on the ship. Two sections want a second seat.</td>
-<td>user at a desk, a GM account; two sections with a second player</td>
-<td class="needs"><ul><li>checklist interiors_and_doors_checklist.md: 69 rows to run, 8 of them in a two-seat section</li></ul></td>
-<td class="time">7 h</td>
-<td class="id">o9</td>
-<td class="done">Every row of the interiors and doors sheet marked.<span class="ref">checklist: <a href="playtest_notes/interiors_and_doors_checklist.md"><code>interiors_and_doors_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Interiors and doors in Coldrun</code></span></td>
-</tr>
-<tr>
-<td class="id">v15</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the vehicles land</span>The seats sheet: the griffon, the ornithopter and the gyrocopter with a passenger. Calling one from its deed, flying, what the mountains, walls and roofs stop, getting off low and being refused high, what is refused from aboard, a fight refusing a seat, logging out in the air. Two seats from its section 4.</td>
-<td>user at a desk, a GM account, with a second player from section 4</td>
-<td class="needs"><ul><li>checklist vehicles_slice1a_checklist.md: 94 rows to run, 17 of them in a two-seat section</li></ul></td>
-<td class="time">9.5 h</td>
-<td class="id">o10</td>
-<td class="done">Every row of the seats sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1a_checklist.md"><code>vehicles_slice1a_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
-</tr>
-<tr>
-<td class="id">v16</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the seats sheet</span>The boats sheet: the rowboat on Coldrun&#x27;s harbour, the bay, the river and the tarns. Launched from the quay and from the water, rowed where the water floats it and held at rapids and banks, six aboard, climbing out into the water, the current carrying it.</td>
-<td>user at a desk, a GM account, with a second player from section 4</td>
-<td class="needs"><ul><li>checklist vehicles_slice1b_boats_checklist.md: 62 rows to run, 11 of them in a two-seat section</li></ul></td>
-<td class="time">6.5 h</td>
-<td class="id">v15</td>
-<td class="done">Every row of the boats sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1b_boats_checklist.md"><code>vehicles_slice1b_boats_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
-</tr>
-<tr>
-<td class="id">v17</td>
-<td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">after the seats sheet</span>The airship sheet: calling her, walking, running and jumping about her deck while she flies and turns, seats and the wheel, gangways, twelve aboard, and where she meets doors and roofs (nobody set down inside a house, no door worked from her).</td>
-<td>user at a desk, a GM account, with a second player throughout</td>
-<td class="needs"><ul><li>checklist vehicles_slice1c_decks_checklist.md: 83 rows to run</li></ul></td>
-<td class="time">8.5 h</td>
-<td class="id">v15</td>
-<td class="done">Every row of the airship sheet marked.<span class="ref">checklist: <a href="playtest_notes/vehicles_slice1c_decks_checklist.md"><code>vehicles_slice1c_decks_checklist.md</code></a></span><span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
-</tr>
 </tbody></table></div>
 </section>
 <section>
-<h2><span class="week-head"><span>The town, the rest of the world and the record</span><span class="when">W3 &middot; December 28 to January 3</span></span></h2>
-<p class="lede">The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator&#x27;s checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; public hosting is merged onto the frozen build and checked (the Gnome animation went in on December 16).</p>
-<div class="week-meta"><span>the user's time: 11 h</span><span>Claude build days: 2</span></div>
+<h2><span class="week-head"><span>One redeploy, one short sheet</span><span class="when">W3 &middot; December 28 to January 3</span></span></h2>
+<p class="lede">The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator&#x27;s part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet.</p>
+<div class="week-meta"><span>the user's time: 8.75 h</span><span>Claude build days: 3</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
+<td class="id">b16</td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Tue Dec 29 to Thu Dec 31</span>Public hosting brought up to the current build on its own branch: everything shipped since the coast merged into it in both repos, the new messages (doors, boarding and leaving a vehicle) placed under its rate limits, the minimum client raised above 0.12.0, the suite and every client check green, and the cutover rehearsed on a copy of the database. Nothing goes live.</td>
+<td>Claude<br><span class="chip model">Claude Opus 5.6</span></td>
+<td class="needs">nothing</td>
+<td class="time">1 Claude day</td>
+<td class="id"></td>
+<td class="done">Both hosting branches 0 behind the deploy branches; the rehearsal boots to rate_limit=true require_invite=true.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
+</tr>
+<tr>
 <td class="id">b4</td>
-<td><span class="chip build">Build</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">after each part comes back</span>Marks copied back, ticks proposed, findings fixed (as b1). Every client fix found in parts B to E is built by Sunday so the final zip (o3) carries them all.</td>
+<td><span class="chip build">Build</span><span class="chip ms">The one-seat rows played</span></td>
+<td class="what"><span class="day">after each part comes back</span>Marks copied back into the sheets the rows came from, ticks proposed, findings fixed. Every client fix found is built by Monday January 4 so the final zip (o3) carries it.</td>
 <td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
 <td class="needs">nothing</td>
 <td class="time">1 Claude day</td>
-<td class="id">v6, v7</td>
-<td class="done">Every finding from parts B to E has a commit or a To-Do line saying why it waits.</td>
+<td class="id">v18, v19, v20</td>
+<td class="done">Every finding from the one-seat parts has a commit or a To-Do line saying why it waits.</td>
 </tr>
 <tr class="tent">
 <td class="id">b5</td>
@@ -539,57 +359,77 @@
 <td class="done">A design note in docs/design/ with its decisions listed for the user.<span class="ref">To-Do entry: <code>Trade slice 2: giving to an NPC</code></span></td>
 </tr>
 <tr>
+<td class="id">o10</td>
+<td><span class="chip operate">Operate</span></td>
+<td class="what"><span class="day">Mon Dec 28</span>One redeploy for everything shipped this week: stop, copy, start at server d6296e2, and the zip 4aa36ce to every tester the same hour (0.11.0 and older are refused at login from the restart). It carries the live-hole fixes (o8), the login fix and the open doors build (o9) and the vehicles. No migration, no SQL.</td>
+<td>the user over SSH and for sending</td>
+<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
+<td class="time">0.75 h</td>
+<td class="id">b15</td>
+<td class="done">The boot line shows build=&quot;d6296e2&quot; min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
+</tr>
+<tr>
+<td class="id">p0</td>
+<td><span class="chip operate">Operate</span></td>
+<td class="what"><span class="day">any evening before Sat Jan 2</span>The router checks (public hosting plan, slice 0; the user&#x27;s own hands, nothing changes yet): the router&#x27;s outside address against the R720&#x27;s (no CGNAT), the R720&#x27;s address reserved on the router, whether a home machine can reach the public address (NAT loopback), and the DuckDNS name and token made. Report two things back: whether the addresses match, and the reserved address.</td>
+<td>the user at the router&#x27;s admin page</td>
+<td class="needs">nothing</td>
+<td class="time">1 h</td>
+<td class="id"></td>
+<td class="done">The two answers in the session note of the day; the DuckDNS name exists.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
+</tr>
+<tr>
 <td class="id">o2</td>
 <td><span class="chip operate">Operate</span></td>
-<td class="what"><span class="day">Sat Jan 2</span>The host made ready (public hosting plan, slice 4), changing nothing players see: Caddy installed with a five-line config for the DuckDNS name, the DuckDNS updater as a timer, the firewall opened for 443/tcp and 7777/udp only (SSH only on Tailscale), the router forwarding those two ports to the R720. The .env change and the outside test wait for cutover day (o3), since they need the new build.</td>
+<td class="what"><span class="day">Sat Jan 2</span>The host made ready (public hosting plan, slice 4), changing nothing players see: Caddy installed with a five-line config for the DuckDNS name, the DuckDNS updater as a timer, the firewall opened for 443/tcp and 7777/udp only, over IPv4 only (the user, 2026-12-28: the public server is IPv4 only; SSH only on Tailscale), the router forwarding those two ports to the R720. The .env change and the outside test wait for cutover day (o3), since they need the new build.</td>
 <td>the user over SSH and at the router; Claude writes the commands</td>
-<td class="needs"><ul><li>the router checks (p0)</li><li>the IPv6 answer (d5)</li></ul></td>
+<td class="needs"><ul><li>the router checks (p0)</li></ul></td>
 <td class="time">2 h</td>
-<td class="id">p0, d5</td>
+<td class="id">p0</td>
 <td class="done">Caddy running with a certificate for the name; ufw status shows only the two game ports open from outside plus SSH on tailscale0.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
 </tr>
 <tr>
-<td class="id">v1</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Mon Dec 28</span>Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: &quot;we are about to change the town by running a river through it&quot;), revised for it the same night, then finished on the river build.</td>
+<td class="id">v18</td>
+<td><span class="chip verify">Verify</span><span class="chip ms">The one-seat rows played</span></td>
+<td class="what"><span class="day">Mon Dec 28, straight after the redeploy</span>Part 1 of the must-play sheet: the boot lines, the old zip refused, an older character logged in, and a logout on the ship and on a pier, which ended the server on the build before.</td>
 <td>user at a desk</td>
-<td class="needs"><ul><li>checklist town_rebuild_checklist.md: 10 rows to run, 4 of them in a two-seat section</li></ul></td>
-<td class="time">1 h</td>
-<td class="id">o5</td>
-<td class="done">Every row of the town sheet marked.<span class="ref">checklist: <a href="playtest_notes/town_rebuild_checklist.md"><code>town_rebuild_checklist.md</code></a></span><span class="ref">To-Do entry: <code>The town rebuilt smaller</code></span></td>
+<td class="needs"><ul><li>checklist door_must_play_checklist.md: 4 rows to run</li></ul></td>
+<td class="time">0.5 h</td>
+<td class="id">o10</td>
+<td class="done">Every row of part 1 marked.<span class="ref">checklist: <a href="playtest_notes/door_must_play_checklist.md"><code>door_must_play_checklist.md</code></a></span></td>
 </tr>
 <tr>
-<td class="id">v6</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Mon Dec 28 to Wed Dec 30, after the town sheet</span>Part E, second half: standing on things and the server&#x27;s jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), Despawn All. E8 and E10 named the old zone; the valley&#x27;s sheet (v12) stands in for them.</td>
-<td>user at a desk, a GM account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 61 rows to run</li></ul></td>
-<td class="time">6.5 h</td>
-<td class="id">o7</td>
-<td class="done">Every row of E5, E6, E7 and E9 marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
+<td class="id">v19</td>
+<td><span class="chip verify">Verify</span><span class="chip ms">The one-seat rows played</span></td>
+<td class="what"><span class="day">Tue Dec 29 to Sun Jan 3</span>Parts 2 to 5 of the must-play sheet, one seat, in any order: a new player&#x27;s first hour, items neither lost nor doubled, no free kills and no way out of the zone, water and vehicles.</td>
+<td>user at a desk, a GM account and a plain one</td>
+<td class="needs"><ul><li>checklist door_must_play_checklist.md: 39 rows to run</li></ul></td>
+<td class="time">4 h</td>
+<td class="id">v18</td>
+<td class="done">Every row of parts 2 to 5 marked.<span class="ref">checklist: <a href="playtest_notes/door_must_play_checklist.md"><code>door_must_play_checklist.md</code></a></span></td>
 </tr>
 <tr>
-<td class="id">v7</td>
-<td><span class="chip verify">Verify</span><span class="chip ms">Every one-seat row played</span></td>
-<td class="what"><span class="day">Thu Dec 31 to Sat Jan 2</span>Part G: the operator&#x27;s tools, the records and the journals (admin_report, the item ledger, the GM audit, the boot and health lines).</td>
+<td class="id">v20</td>
+<td><span class="chip verify">Verify</span><span class="chip ms">The one-seat rows played</span></td>
+<td class="what"><span class="day">any evening before Sun Jan 3</span>Part 7 of the must-play sheet: a restart with a character in the world, the window closed and a relogin, a ban while playing, and the journal.</td>
 <td>user at a desk, the R720 over SSH</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 13 rows to run</li></ul></td>
-<td class="time">1.5 h</td>
-<td class="id"></td>
-<td class="done">Every row of part G marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
+<td class="needs"><ul><li>checklist door_must_play_checklist.md: 4 rows to run</li></ul></td>
+<td class="time">0.5 h</td>
+<td class="id">v18</td>
+<td class="done">Every row of part 7 marked.<span class="ref">checklist: <a href="playtest_notes/door_must_play_checklist.md"><code>door_must_play_checklist.md</code></a></span></td>
 </tr>
 </tbody></table></div>
 </section>
 <section>
 <h2><span class="week-head"><span>The final zip and two seats</span><span class="when">W4 &middot; January 4 to 10</span></span></h2>
-<p class="lede">Cutover day on Monday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far, the Gnome animation and the secure login. The friends get the zip and an invite code that day and each logs in once during the week, so the network part is settled days before the evening. Part F, the two-seat sheet, and the public hosting sheet run on that zip.</p>
-<div class="week-meta"><span>the user's time: 14.5 h</span><span>Claude build days: 0.5</span></div>
+<p class="lede">Cutover day on Tuesday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far and the secure login. The friends get the zip and an invite code and each logs in once during the week, so the network part is settled days before the evening. The two-seat part of the must-play sheet and the public hosting sheet run on that zip.</p>
+<div class="week-meta"><span>the user's time: 9 h</span><span>Claude build days: 0.5</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr>
 <td class="id">b6</td>
 <td><span class="chip build">Build</span></td>
-<td class="what"><span class="day">after part F comes back</span>Marks copied back, ticks proposed, findings fixed; a fix found in part F goes to the server where it can, so the friends do not need a second zip.</td>
+<td class="what"><span class="day">after part 6 comes back</span>Marks copied back, ticks proposed, findings fixed; a fix found in part 6 goes to the server where it can, so the friends do not need a second zip.</td>
 <td>Claude<br><span class="chip model">Claude Opus 5.5</span></td>
 <td class="needs">nothing</td>
 <td class="time">0.5 Claude days</td>
@@ -599,27 +439,27 @@
 <tr>
 <td class="id">o3</td>
 <td><span class="chip operate">Operate</span><span class="chip ms">The final zip in every friend&#x27;s hands</span></td>
-<td class="what"><span class="day">Mon Jan 5</span>Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b7, b8); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every part B to E fix, the Gnome animation, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15.</td>
+<td class="what"><span class="day">Tue Jan 5</span>Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b16); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every fix the one-seat parts found, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15.</td>
 <td>the user over SSH and at the router; Claude for the merges, the commands and the export</td>
-<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li><li>a phone hotspot for the outside test</li><li>the host made ready (o2)</li><li>every part B to E fix committed (b4)</li></ul></td>
+<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li><li>a phone hotspot for the outside test</li><li>the host made ready (o2)</li><li>every one-seat fix committed (b4)</li></ul></td>
 <td class="time">3 h</td>
-<td class="id">b4, b7, b8, o2</td>
+<td class="id">b4, b16, o2</td>
 <td class="done">The boot line shows the new build= with rate_limit=true require_invite=true dev_cmds=false and ledger check mismatches=0; the migrations applied; the outside test passed; the export log reads stamped with no -debug mark; the zip is in builds/.<span class="ref">To-Do entry: <code>Public-host hardening checklist</code></span></td>
 </tr>
 <tr>
 <td class="id">v8</td>
 <td><span class="chip verify">Verify</span><span class="chip ms">The final zip in every friend&#x27;s hands</span></td>
-<td class="what"><span class="day">Tue Jan 6 to Sat Jan 10</span>Part F: two seats (two-boxing works): groups, tells and the chat line, PvP and binding others, fighting together, seeing each other (with the Gnome animation), the plain account. On the final zip, so what the friends will see is what was played.</td>
+<td class="what"><span class="day">Wed Jan 6 to Sun Jan 10</span>Part 6 of the must-play sheet, two seats (two-boxing works): grouping and shared experience, loot rules, tells, a trade, a resurrection, seeing each other, riding together, PvP from a seat, and the plain account&#x27;s refusals. On the final zip, so what the friends will see is what was played.</td>
 <td>user at a desk, two seats, one on a plain (not GM) account</td>
-<td class="needs"><ul><li>checklist door_master_checklist.md: 66 rows to run, 66 of them in a two-seat section</li></ul></td>
-<td class="time">7 h</td>
+<td class="needs"><ul><li>checklist door_must_play_checklist.md: 15 rows to run, 15 of them in a two-seat section</li></ul></td>
+<td class="time">1.5 h</td>
 <td class="id">o3</td>
-<td class="done">Every row of part F marked.<span class="ref">checklist: <a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></span></td>
+<td class="done">Every row of part 6 marked.<span class="ref">checklist: <a href="playtest_notes/door_must_play_checklist.md"><code>door_must_play_checklist.md</code></a></span></td>
 </tr>
 <tr>
 <td class="id">v10</td>
 <td><span class="chip verify">Verify</span><span class="chip ms">The final zip in every friend&#x27;s hands</span></td>
-<td class="what"><span class="day">Tue Jan 6 to Thu Jan 8, with a friend outside the house for section 1</span>The public hosting sheet: from outside the house, invite codes (one code one account, two racing registrations), the old build refused, the limits from a real address, a network change (optional), an ordinary evening.</td>
+<td class="what"><span class="day">Wed Jan 6 to Fri Jan 8, with a friend outside the house for section 1</span>The public hosting sheet: from outside the house, invite codes (one code one account, two racing registrations), the old build refused, the limits from a real address, a network change (optional), an ordinary evening.</td>
 <td>user at a desk, one friend or a phone hotspot off the home network</td>
 <td class="needs"><ul><li>checklist public_hosting_checklist.md: 29 rows to run</li></ul></td>
 <td class="time">3 h</td>
@@ -629,7 +469,7 @@
 <tr>
 <td class="id">p1</td>
 <td><span class="chip people">People</span><span class="chip ms">The final zip in every friend&#x27;s hands</span></td>
-<td class="what"><span class="day">Mon Jan 5 to Tue Jan 6</span>Every friend gets an invite code (one each, from the invite tool), the zip, the tester README and the players&#x27; checklist, and registers and logs in once this week, so any network trouble is found days before the evening, not on it. No Tailscale needed, so the friend on Nord Meshnet comes in the same way as everyone. The Tailscale node shares come off once all are in; the operator&#x27;s SSH stays on Tailscale.</td>
+<td class="what"><span class="day">Tue Jan 5 to Wed Jan 6</span>Every friend gets an invite code (one each, from the invite tool), the zip, the tester README and the players&#x27; checklist, and registers and logs in once this week, so any network trouble is found days before the evening, not on it. No Tailscale needed, so the friend on Nord Meshnet comes in the same way as everyone. The Tailscale node shares come off once all are in; the operator&#x27;s SSH stays on Tailscale.</td>
 <td>the user, then each friend</td>
 <td class="needs"><ul><li>the final zip (o3)</li></ul></td>
 <td class="time">1.5 h</td>
@@ -639,15 +479,15 @@
 </tbody></table></div>
 </section>
 <section>
-<h2><span class="week-head"><span>The door, on a Thursday</span><span class="when">W5 &middot; January 11 to 17</span></span></h2>
-<p class="lede">A fresh character plays the starting zone for forty-five minutes on the exact build the friends hold. A fix found there goes to the server if it can; a new zip only if it must. Thursday evening the door opens. Build work after the door starts Friday, in the order under &quot;After the door opens&quot;.</p>
+<h2><span class="week-head"><span>The door, on a Friday</span><span class="when">W5 &middot; January 11 to 17</span></span></h2>
+<p class="lede">A fresh character plays the starting zone for forty-five minutes on the exact build the friends hold. A fix found there goes to the server if it can; a new zip only if it must. Friday evening the door opens.</p>
 <div class="week-meta"><span>the user's time: 4.25 h</span><span>Claude build days: 0</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
 <tr class="tent">
 <td class="id">o4</td>
 <td><span class="chip operate">Operate</span><span class="chip tent">tentative</span></td>
-<td class="what"><span class="day">Tue Jan 13, only if needed</span>A server fix from the pre-door check redeployed. A client fix waits until after the door unless it breaks the evening; then one more zip to everyone, the same day.</td>
+<td class="what"><span class="day">Wed Jan 13, only if needed</span>A server fix from the pre-door check redeployed. A client fix waits until after the door unless it breaks the evening; then one more zip to everyone, the same day.</td>
 <td>user over SSH; Claude for the fix</td>
 <td class="needs">nothing</td>
 <td class="time">0.25 h</td>
@@ -657,7 +497,7 @@
 <tr>
 <td class="id">v9</td>
 <td><span class="chip verify">Verify</span></td>
-<td class="what"><span class="day">Mon Jan 12</span>The pre-door check: a fresh character plays the starting zone for forty-five minutes on the exact build the friends hold, as a new player would. Anything odd gets a To-Do line the same day.</td>
+<td class="what"><span class="day">Tue Jan 12</span>The pre-door check: a fresh character plays the starting zone for forty-five minutes on the exact build the friends hold, as a new player would. Anything odd gets a To-Do line the same day.</td>
 <td>user at a desk, a plain account</td>
 <td class="needs">nothing</td>
 <td class="time">1 h</td>
@@ -667,7 +507,7 @@
 <tr>
 <td class="id">p2</td>
 <td><span class="chip people">People</span><span class="chip ms">The door opens</span></td>
-<td class="what"><span class="day">Thu Jan 15, evening</span>The door opens: the full friend group&#x27;s first evening on the R720.</td>
+<td class="what"><span class="day">Fri Jan 15, evening</span>The door opens: the full friend group&#x27;s first evening on the R720.</td>
 <td>the user and every friend</td>
 <td class="needs">nothing</td>
 <td class="time">3 h</td>
@@ -679,42 +519,97 @@
 <section><h2>Waiting on a yes</h2>
 <p class="lede">Every decision above, by the date it starts to block something.</p>
 <div class="scroll"><table><thead><tr><th>By</th><th>Decision</th><th>Who</th><th>Blocks</th></tr></thead><tbody>
-<tr><td class="time">Mon Dec 14</td><td class="what">The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting with the final zip (January 5); the Gnome animation, planned for that zip too, was merged early, on December 16, on the user&#x27;s word. Every other feature waits on its side branch.</td><td>the user</td><td class="needs">Every sitting from part D on. Without it, a later merge means playing its rows again.</td></tr>
-<tr><td class="time">Mon Dec 28</td><td class="what">IPv6 for the public server. The R720 has its own global IPv6 address, which no router forward guards. Recommended: keep the name IPv4-only and the firewall shut to IPv6 from outside (SSH stays on Tailscale); the other way publishes an IPv6 record and opens the two game ports on IPv6 too.</td><td>the user</td><td class="needs">The host sitting (o2).</td></tr>
 </tbody></table></div></section>
 <section><h2>Open rows this plan does not schedule</h2>
 <p class="lede">Read from the checklist folder when this page was generated. A recent one (touched in the last 30 days) needs a row above or a reason. An older one is a candidate for the next triage, which decides whether it is retired, superseded, or worth a re-run.</p>
+<p class="lede">The user cut testing to one short sheet on December 28 (&quot;cut testing to a short must-play list&quot;). These sheets wait until after the door on purpose: their rows stay open and nothing in them is ticked or thrown away.</p>
 <div class="scroll"><table><thead><tr><th>Last touched</th><th>Open</th><th>Passed</th><th>Skipped</th><th>Checklist</th></tr></thead><tbody>
+<tr><td class="time">2026-12-28 <span class="chip tent">recent</span></td><td class="time">440</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">69</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/interiors_and_doors_checklist.md"><code>interiors_and_doors_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">33</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/live_holes_checklist.md"><code>live_holes_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">94</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/vehicles_slice1a_checklist.md"><code>vehicles_slice1a_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">62</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/vehicles_slice1b_boats_checklist.md"><code>vehicles_slice1b_boats_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">83</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/vehicles_slice1c_decks_checklist.md"><code>vehicles_slice1c_decks_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-22 <span class="chip tent">recent</span></td><td class="time">21</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/camps_checklist.md"><code>camps_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-22 <span class="chip tent">recent</span></td><td class="time">113</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/ui_rime_checklist.md"><code>ui_rime_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-22 <span class="chip tent">recent</span></td><td class="time">35</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/valley_checklist.md"><code>valley_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-19 <span class="chip tent">recent</span></td><td class="time">49</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/coldrun_town_checklist.md"><code>coldrun_town_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-19 <span class="chip tent">recent</span></td><td class="time">19</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/creature_models_checklist.md"><code>creature_models_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-19 <span class="chip tent">recent</span></td><td class="time">25</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/harbour_pieces_checklist.md"><code>harbour_pieces_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-17 <span class="chip tent">recent</span></td><td class="time">31</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/coast_and_ocean_checklist.md"><code>coast_and_ocean_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-17 <span class="chip tent">recent</span></td><td class="time">50</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/swimming_air_checklist.md"><code>swimming_air_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-17 <span class="chip tent">recent</span></td><td class="time">63</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/terrain_and_swimming_checklist.md"><code>terrain_and_swimming_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-16 <span class="chip tent">recent</span></td><td class="time">24</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/coldrun_and_great_tor_checklist.md"><code>coldrun_and_great_tor_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-16 <span class="chip tent">recent</span></td><td class="time">159</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/gnome_animation_checklist.md"><code>gnome_animation_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-14 <span class="chip tent">recent</span></td><td class="time">10</td><td class="time">49</td><td class="time">1</td><td><a href="playtest_notes/town_rebuild_checklist.md"><code>town_rebuild_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">23</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/active_skills_checklist.md"><code>active_skills_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">7</td><td class="time">1</td><td class="time">0</td><td><a href="playtest_notes/bagspace_groupbars_checklist.md"><code>bagspace_groupbars_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">2</td><td class="time">15</td><td class="time">0</td><td><a href="playtest_notes/banker_slice1_checklist.md"><code>banker_slice1_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">13</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/bard_songs_checklist.md"><code>bard_songs_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">16</td><td class="time">0</td><td class="time">12</td><td><a href="playtest_notes/bind_and_gate_checklist.md"><code>bind_and_gate_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">6</td><td class="time">0</td><td class="time">7</td><td><a href="playtest_notes/cast_hardening_checklist.md"><code>cast_hardening_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">12</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/charm_retarget_checklist.md"><code>charm_retarget_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">1</td><td class="time">10</td><td class="time">0</td><td><a href="playtest_notes/charm_return_checklist.md"><code>charm_return_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/chat_wrap_and_pet_buttons_checklist.md"><code>chat_wrap_and_pet_buttons_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">4</td><td class="time">24</td><td class="time">5</td><td><a href="playtest_notes/client_authority_fixes_checklist.md"><code>client_authority_fixes_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">24</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/command_confirm_checklist.md"><code>command_confirm_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">16</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/damage_over_time_checklist.md"><code>damage_over_time_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/despawn_all_enemies_checklist.md"><code>despawn_all_enemies_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">30</td><td class="time">0</td><td class="time">9</td><td><a href="playtest_notes/eq_parity_checklist.md"><code>eq_parity_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">32</td><td class="time">0</td><td class="time">5</td><td><a href="playtest_notes/factions_checklist.md"><code>factions_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">12</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/fall_damage_by_height_checklist.md"><code>fall_damage_by_height_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">18</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/food_and_water_checklist.md"><code>food_and_water_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">11</td><td class="time">0</td><td class="time">7</td><td><a href="playtest_notes/global_cooldown_checklist.md"><code>global_cooldown_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">44</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/gm_flight_checklist.md"><code>gm_flight_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/group_levels_checklist.md"><code>group_levels_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">5</td><td class="time">36</td><td class="time">10</td><td><a href="playtest_notes/group_loot_coin_checklist.md"><code>group_loot_coin_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">1</td><td class="time">15</td><td class="time">0</td><td><a href="playtest_notes/haste_limiter_and_cast_relay_checklist.md"><code>haste_limiter_and_cast_relay_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">16</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/hunger_window_checklist.md"><code>hunger_window_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">23</td><td class="time">0</td><td class="time">9</td><td><a href="playtest_notes/inspect_range_gm_audit_ban_checklist.md"><code>inspect_range_gm_audit_ban_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/interrupt_charge_checklist.md"><code>interrupt_charge_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/nameplates_through_walls_checklist.md"><code>nameplates_through_walls_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">41</td><td class="time">0</td><td class="time">16</td><td><a href="playtest_notes/obstacle_collision_checklist.md"><code>obstacle_collision_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">22</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/pose_relay_checklist.md"><code>pose_relay_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">19</td><td class="time">35</td><td class="time">1</td><td><a href="playtest_notes/pre_door_check_checklist.md"><code>pre_door_check_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">1</td><td class="time">14</td><td class="time">5</td><td><a href="playtest_notes/regen_model_checklist.md"><code>regen_model_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">6</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/relogin_countdown_checklist.md"><code>relogin_countdown_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">13</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/res_sickness_checklist.md"><code>res_sickness_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">28</td><td class="time">0</td><td class="time">1</td><td><a href="playtest_notes/scenery_models_checklist.md"><code>scenery_models_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">13</td><td class="time">0</td><td class="time">6</td><td><a href="playtest_notes/seated_combat_checklist.md"><code>seated_combat_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">9</td><td class="time">0</td><td class="time">7</td><td><a href="playtest_notes/small_rules_checklist.md"><code>small_rules_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">2</td><td class="time">0</td><td class="time">5</td><td><a href="playtest_notes/spell_drift_life_drain_dark_shroud_checklist.md"><code>spell_drift_life_drain_dark_shroud_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">53</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/standing_on_scenery_checklist.md"><code>standing_on_scenery_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">10</td><td class="time">0</td><td class="time">7</td><td><a href="playtest_notes/summon_food_checklist.md"><code>summon_food_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">23</td><td class="time">0</td><td class="time">4</td><td><a href="playtest_notes/tell_reply_and_inspect_click_checklist.md"><code>tell_reply_and_inspect_click_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">2</td><td class="time">40</td><td class="time">4</td><td><a href="playtest_notes/track_6_post_fix_checklist.md"><code>track_6_post_fix_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">38</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/vault_grammar_checklist.md"><code>vault_grammar_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">36</td><td class="time">0</td><td class="time">3</td><td><a href="playtest_notes/wandering_wildlife_checklist.md"><code>wandering_wildlife_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">18</td><td class="time">0</td><td class="time">2</td><td><a href="playtest_notes/window_click_blocking_checklist.md"><code>window_click_blocking_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">1</td><td class="time">12</td><td class="time">1</td><td><a href="playtest_notes/xp_eligibility_and_pet_levels_checklist.md"><code>xp_eligibility_and_pet_levels_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-12 <span class="chip tent">recent</span></td><td class="time">36</td><td class="time">10</td><td class="time">12</td><td><a href="playtest_notes/zone_4km_checklist.md"><code>zone_4km_checklist.md</code></a></td></tr>
 </tbody></table></div></section>
 <section><h2>After the door opens</h2>
 <p class="lede">Undated, in the order proposed, each with the model that does it. One build at a time reaches the deploy branches and its sheet runs before the next one lands (the rule that keeps the pile of unplayed rows from growing again); side branches may run in parallel. Status for each lives in the To-Do.</p>
-<ul class="plain"><li>Loot tables as data, with the cascading rarity tiers decided October 19 (gear and humanoid coin after it). Opus 5.5: the format is decided and the tests are plain. To-Do: Quest and loot content plumbing, item (b).</li><li>Fetch and delivery quests with giving to an NPC and the quest no-drop flag: Opus 5.5 builds from the plan Fable wrote in week 3 (b5), and Fable or a review pass reads the item paths at the end. To-Do: Trade slice 2 and Quest and loot content plumbing, item (a).</li><li>Server-side tradeskills: Opus 5.5 builds from Fable&#x27;s week-2 plan (b3), slice by slice, Fable reviewing the exploit ledger before each slice reaches players. The crafting stations and ore veins go back into the world with it.</li><li>A run of small server builds, one at a time, each with its sheet: Sneak; Exsanguinate and Camouflage onto the server; per-race XP rates; target-of-target heal; /stuck. Opus 5.5 for each.</li><li>Factions slice 2: guards that fight and NPCs players can attack, with the standing that costs. Fable 5.2: new server authority over who may be attacked, and the slice that most invites abuse.</li><li>The return to character select (in place of exiting to the desktop after /camp or a kick). Fable 5.2: the session token, the auth socket and fifty autoloads&#x27; per-character state need an audit before any code.</li><li>The native client crash when moving items in the inventory, once someone can make it happen again with the console build. Fable 5.2: a crash with no script error and no symbols.</li><li>Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo&#x27;s speed log read. Opus 5.5.</li><li>The Gnome animation&#x27;s remaining clips (flying, and the riding pose wired when the flight branch merges) and the other races&#x27; models, in its own session as now.</li></ul>
+<ul class="plain"><li>The long sheets the short one replaced, in whatever order is most fun: about 1,100 rows still open.</li><li>Loot tables as data, with the cascading rarity tiers decided October 19 (gear and humanoid coin after it). Opus 5.5: the format is decided and the tests are plain. To-Do: Quest and loot content plumbing, item (b).</li><li>Fetch and delivery quests with giving to an NPC and the quest no-drop flag: Opus 5.5 builds from the plan Fable wrote in week 3 (b5), and Fable or a review pass reads the item paths at the end. To-Do: Trade slice 2 and Quest and loot content plumbing, item (a).</li><li>Server-side tradeskills: Opus 5.5 builds from Fable&#x27;s week-2 plan (b3), slice by slice, Fable reviewing the exploit ledger before each slice reaches players. The crafting stations and ore veins go back into the world with it.</li><li>A run of small server builds, one at a time, each with its sheet: Sneak; Exsanguinate and Camouflage onto the server; per-race XP rates; target-of-target heal; /stuck. Opus 5.5 for each.</li><li>Factions slice 2: guards that fight and NPCs players can attack, with the standing that costs. Fable 5.2: new server authority over who may be attacked, and the slice that most invites abuse.</li><li>The return to character select (in place of exiting to the desktop after /camp or a kick). Fable 5.2: the session token, the auth socket and fifty autoloads&#x27; per-character state need an audit before any code.</li><li>The native client crash when moving items in the inventory, once someone can make it happen again with the console build. Fable 5.2: a crash with no script error and no symbols.</li><li>Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo&#x27;s speed log read. Opus 5.5.</li><li>The Gnome animation&#x27;s remaining clips (flying, and the riding pose wired when the flight branch merges) and the other races&#x27; models, in its own session as now.</li></ul>
 </section>
 <section><h2>Risks</h2>
 <div class="scroll"><table><thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>
-<tr><td class="what"><b>About forty hours of sittings, all the user&#x27;s, across the holidays</b></td><td class="needs">If the weeks run short, part F and the final zip slide toward the door.</td><td class="needs">The one-seat parts come first and need no second seat; part F alone can move to the weekend of January 10 without moving anything else. Rows that are retired or merged on December 12 do not come back.</td></tr>
-<tr><td class="what"><b>Something merges in the middle of the sittings</b></td><td class="needs">Rows already played have to be played again: the redundant testing the user wants to avoid.</td><td class="needs">The freeze (d1), from December 14. Feature work goes on in worktrees on side branches, and Fable&#x27;s plans cost no retesting at all.</td></tr>
+<tr><td class="what"><b>The short sheet leaves most rows unplayed</b></td><td class="needs">The friends meet faults no one has seen. The rows left out are the ones judged to be a nuisance, not an evening lost.</td><td class="needs">The sheet keeps every row about lost items, cheating, crashes and new players; the pre-door check plays the start of the game fresh on the final build; the long sheets are still there after the door.</td></tr>
+<tr><td class="what"><b>Building goes on beside the testing</b></td><td class="needs">A late merge changes something already played, or lands a fault days before the door.</td><td class="needs">Whatever lands names the must-play rows it touches and those are played again; after the final zip on January 5, fixes only (recommended).</td></tr>
 <tr><td class="what"><b>A client fix found after the final zip</b></td><td class="needs">A second zip to every friend days before the evening.</td><td class="needs">Prefer server fixes after January 5; hold any client fix until after the door unless it breaks the evening.</td></tr>
 <tr><td class="what"><b>A friend cannot connect on the evening</b></td><td class="needs">The door opens without them.</td><td class="needs">Public hosting from January 5 (o3), so nobody needs Tailscale; invite codes go out the same day with a login asked for that week (p1).</td></tr>
-<tr><td class="what"><b>The marks copied back into the wrong row</b></td><td class="needs">A To-Do item ticked on a row that never ran, or a passed row left open.</td><td class="needs">Every master row names its source rows by sheet and line; a script copies them and refuses a tag that no longer points at an open row.</td></tr>
-<tr><td class="what"><b>Cutover day is the biggest single change before the door</b></td><td class="needs">The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day.</td><td class="needs">The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b7), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door.</td></tr>
+<tr><td class="what"><b>The marks copied back into the wrong row</b></td><td class="needs">A To-Do item ticked on a row that never ran, or a passed row left open.</td><td class="needs">Every row of the must-play sheet names its source rows by sheet and line; a script copies them and refuses a tag that no longer points at an open row.</td></tr>
+<tr><td class="what"><b>Cutover day is the biggest single change before the door</b></td><td class="needs">The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day.</td><td class="needs">The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b16), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door.</td></tr>
 </tbody></table></div></section>
 <section><h2>Assumptions</h2>
-<ul class="plain"><li>A checklist row takes about six minutes to run, so the door master sheet&#x27;s 381 rows (plus the town sheet&#x27;s 13) are about forty hours at a desk. <i>Source: This project&#x27;s own sittings (handoff note, 2026-10-05); the master sheet&#x27;s own sittings table.</i></li><li>The user has about twelve to fifteen hours a week for sittings over the holidays, so the sheets are spread over four weeks. <i>Source: The user, 2026-12-12 (&quot;ok&quot; to the twelve to fifteen asked).</i></li><li>Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting, which lands with the final zip on January 5, before the two-seat part. The Gnome animation, the third, was merged early, on December 16 (the user: &quot;merge it into the deploy branch&quot;; client only, nothing on the wire), so it rides the next zip. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid. <i>Source: The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice.</i></li><li>A redeploy costs the user about fifteen minutes and takes the world down for about two minutes; an export plus zipping and sending it costs about an hour. <i>Source: docs/deployment/server_operations.md; the October plan&#x27;s assumption.</i></li><li>Build steps are laid out at roughly half the pace a plan estimates, with a review pass folded into each. <i>Source: docs/schedule.md section 1.</i></li><li>The model prices are the list prices on 2026-11-03 and may change; the split between the models is about what each is good for, and holds even if the prices move. <i>Source: The claude-api reference&#x27;s model table (cached 2026-11-03).</i></li></ul>
+<ul class="plain"><li>A checklist row takes about six minutes to run, so the must-play sheet&#x27;s 62 rows are about seven hours at a desk. <i>Source: This project&#x27;s own sittings (handoff note, 2026-10-05).</i></li><li>The user has about twelve to fifteen hours a week for sittings, so the short sheet fits in one week and its two-seat part in the next, with time left to fix what they find. <i>Source: The user, 2026-12-12 (&quot;ok&quot; to the twelve to fifteen asked).</i></li><li>Building does not stop before the door. A feature that lands names the rows of the must-play sheet it touches, and only those are played again; the final zip on January 5 is what the friends play, and after it only fixes go in. <i>Source: The user, 2026-12-28: &quot;we press on&quot;, asked whether to freeze new features until the door. The line about fixes only after the final zip is Claude&#x27;s recommendation.</i></li><li>A redeploy costs the user about fifteen minutes and takes the world down for about two minutes; an export plus zipping and sending it costs about an hour. <i>Source: docs/deployment/server_operations.md; the October plan&#x27;s assumption.</i></li><li>Build steps are laid out at roughly half the pace a plan estimates, with a review pass folded into each. <i>Source: docs/schedule.md section 1.</i></li><li>The model prices are the list prices on 2026-11-03 and may change; the split between the models is about what each is good for, and holds even if the prices move. <i>Source: The claude-api reference&#x27;s model table (cached 2026-11-03).</i></li></ul>
 </section>
 <section><h2>Words used here</h2><div class="two-col">
 <div><b>The R720.</b> The physical server in the basement that runs the game for everyone. Reachable only over Tailscale, a private network each tester joins once.</div>
 <div><b>Redeploy.</b> Putting a new server build on the R720. The user&#x27;s job, about fifteen minutes; the world is down about two minutes. A server change reaches players only this way.</div>
 <div><b>Export (the zip).</b> Building a new game client (the program testers run) and zipping it. A client change reaches players only this way; the server needs nothing. The server refuses a zip older than the oldest build it accepts, so everyone moves together.</div>
 <div><b>Checklist.</b> A file in docs/playtest_notes/ with one row per thing to try in the game. Filling it is how built work becomes done. The counts on this page are rows still to run; the verdicts live in the file.</div>
-<div><b>The door master sheet.</b> One checklist compiled on December 12 from every sheet that still had rows worth playing: 381 rows in sitting order, rows that tested the same thing in several sheets merged into one. The user fills only this sheet; Claude copies each mark back into the sheet it came from, which stays the record.</div>
-<div><b>The freeze.</b> From the terrain session&#x27;s last deploy until the door, nothing new reaches the server or the zip except fixes the sheets find, so no row has to be played twice.</div>
+<div><b>The must-play sheet.</b> The one checklist that has to be played before the door: 62 rows, cut on December 28 from every sheet with open rows. A row is on it because its failure would end the evening, lose or double an item, let somebody cheat, or strand a new player. The user fills only this sheet; Claude copies each mark back into the sheets it came from.</div>
 <div><b>Second seat (two-boxing).</b> A row that needs two players in the world at once. The user can run two accounts on one machine, so no friend is required for these.</div>
 <div><b>Fable and Opus.</b> Two Claude models. Opus 5.5 is the everyday builder; Fable 5.2 is the stronger and more expensive one, kept for designs that are hard to get right the first time. See &quot;Which Claude builds what&quot;.</div>
 </div></section>
@@ -723,5 +618,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-25 at repo 4aa36ce</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-28 at repo 3d78f34</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>

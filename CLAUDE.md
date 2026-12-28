@@ -413,7 +413,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 ## Where things are documented
 
 - **Current plan, dates & sequencing** → `docs/schedule.md` — the push to a playable friends
-  build (target **Thursday 2027-01-15**, set 2026-12-12; paused from 2026-11-19, the friends busy that evening; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
+  build (target **Friday 2027-01-15**, set 2026-12-12; paused from 2026-11-19, the friends busy that evening; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
   are measured against. **There is one checkbox list in this project and it's the To-Do below.**
   The schedule holds no boxes: its per-phase bullets are the plan, and its status table is just a
   progress readout of what the To-Do already says. (Restructured 2026-09-09: the schedule's
@@ -421,8 +421,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   fold anything unfinished back into the To-Do and retire this pointer.
   `docs/schedule.html` is a browser-readable rendering of it for non-repo readers (open it
   locally); keep it in sync when the plan changes.
-  **The rows to play before the door** → `docs/playtest_notes/door_master_checklist.md` (2026-12-12: every
-  sheet's open rows triaged, the rest compiled in sitting order; fill it, and Claude copies the marks back).
+  **The rows to play before the door** → `docs/playtest_notes/door_must_play_checklist.md` (2026-12-28, user:
+  "cut testing to a short must-play list"; 62 rows in place of about 1,200; fill it, and Claude copies the marks
+  back). It names its rows by sheet and line, so never add or remove a line in the sheets it cites. Every other
+  sheet, `door_master_checklist.md` included, waits until after the door. No feature freeze ("we press on"):
+  what lands says which of the 62 rows it touches.
   **Week-by-week detail for the planner** → `docs/schedule_detail.html` (+ `.md`), generated
   from `docs/schedule_detail.toml` by `tools/schedule_detail.py`: one row per checklist sitting,
   build step, redeploy, decision or friend session, with owner, needs and dependencies. Dates
@@ -2436,6 +2439,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   A backup holds what the live database does (password hashes, and session tokens until the
   hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
   `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
+  **IPv4 ONLY, DECIDED 2026-12-28 (user: "yes, it should be IPv4").** The name publishes no IPv6
+  address and the game ports open for IPv4 alone. Found while writing it into
+  `docs/deployment/public_hosting_sitting.md` step 4: the host was set up with `ufw allow OpenSSH`,
+  which opens SSH over IPv6 too, on a machine with a global IPv6 address; the step now closes it.
+  Not checked on the host yet.
   **MERGED FORWARD 2026-12-12** across the December ships (the water build and every object
   stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
   clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting

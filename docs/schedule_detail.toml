@@ -7,8 +7,8 @@
 #
 # The October 5 to November 22 plan (the road to the paused November door) is kept as it
 # was in docs/schedule_detail_oct_nov_2026.toml, with its last generated pages beside it.
-# This file starts again on December 14 with the door on Thursday January 15, 2027
-# (user, 2026-12-12).
+# This file starts again on December 14 with the door on January 15, 2027 (user, 2026-12-12;
+# "Friday jan 15th will be the door date", 2026-12-28: it was written here as a Thursday).
 #
 # Rules this file lives by (the 2026-09-09 schedule rule, extended to the detail):
 #   - Rows carry dates, sequence, owner, needs and dependencies. Never status. The verdict
@@ -34,10 +34,12 @@ target = 2027-01-15
 hours_per_week = 30
 minutes_per_checklist_row = 6
 stale_checklist_days = 30
+unscheduled_reviewed = 2026-12-28
+unscheduled_note = "The user cut testing to one short sheet on December 28 (\"cut testing to a short must-play list\"). These sheets wait until after the door on purpose: their rows stay open and nothing in them is ticked or thrown away."
 published_url = "https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM"
 visualizer_url = "https://claude.ai/artifact/QFB8w9MDU12edBdtSzfZ84"
-plan_file = "docs/playtest_notes/door_master_checklist.md"
-milestones_note = "Placed by working forward from December 14: the build frozen first so nothing is tested twice, the one-seat sheets over the holidays, the two-seat sheet on the final zip, and four quiet days before the door."
+plan_file = "docs/playtest_notes/door_must_play_checklist.md"
+milestones_note = "Placed again on December 28: one redeploy for everything built, one short sheet in place of about 1,200 rows, the final zip on Tuesday January 5, the two-seat part on it, and the door on Friday January 15."
 model_note = "Every build row names the Claude model it runs on. Prices are Anthropic's list prices per million tokens, from the claude-api reference (cached 2026-11-03): Claude Fable 5.2 costs twice what Claude Opus 5.5 costs, for input and for output alike. The rule: Opus by default; Fable where a wrong first design costs a rebuild or opens an exploit; for the largest jobs, Fable writes the plan and Opus builds from it. Judge the cost per finished job, not per token: a cheaper session that has to build something twice is not cheaper."
 after_note = "Undated, in the order proposed, each with the model that does it. One build at a time reaches the deploy branches and its sheet runs before the next one lands (the rule that keeps the pile of unplayed rows from growing again); side branches may run in parallel. Status for each lives in the To-Do."
 
@@ -60,23 +62,23 @@ why = "Twice Opus's price. It earns that where it saves a second build or catche
 [[model]]
 model = "Fable plans, Opus builds"
 price = "Fable for one planning session, then Opus"
-gets = "The middle way for the largest jobs above: Fable writes the design or the handoff (decisions laid out, the exploit ledger, the test list), Opus builds from it, and Fable or a review pass reads the exploit-critical parts at the end. During the freeze this is the only build work that makes sense, because a plan costs no retesting."
+gets = "The middle way for the largest jobs above: Fable writes the design or the handoff (decisions laid out, the exploit ledger, the test list), Opus builds from it, and Fable or a review pass reads the exploit-critical parts at the end. A plan costs no retesting, so one can be written at any time."
 why = "Most of the cost of a big job is the building; most of the risk is in the design. This puts the expensive model only where the risk is."
 
 # ---------------------------------------------------------------------------------------
 # Assumptions.
 
 [[assumption]]
-text = "A checklist row takes about six minutes to run, so the door master sheet's 381 rows (plus the town sheet's 13) are about forty hours at a desk."
-source = "This project's own sittings (handoff note, 2026-10-05); the master sheet's own sittings table."
+text = "A checklist row takes about six minutes to run, so the must-play sheet's 62 rows are about seven hours at a desk."
+source = "This project's own sittings (handoff note, 2026-10-05)."
 
 [[assumption]]
-text = "The user has about twelve to fifteen hours a week for sittings over the holidays, so the sheets are spread over four weeks."
+text = "The user has about twelve to fifteen hours a week for sittings, so the short sheet fits in one week and its two-seat part in the next, with time left to fix what they find."
 source = "The user, 2026-12-12 (\"ok\" to the twelve to fifteen asked)."
 
 [[assumption]]
-text = "Nothing merges to the deploy branches during the sittings except fixes the sheets find and three pieces the user put in front of the door: a river through the town (about December 24, before the town sheet and part E), and public hosting, which lands with the final zip on January 5, before the two-seat part. The Gnome animation, the third, was merged early, on December 16 (the user: \"merge it into the deploy branch\"; client only, nothing on the wire), so it rides the next zip. A feature that lands in the middle would mean rerunning the rows it touches, which is exactly the redundant testing the user wants to avoid."
-source = "The user, 2026-12-12: waiting for work to finish before testing, to avoid running the same rows twice."
+text = "Building does not stop before the door. A feature that lands names the rows of the must-play sheet it touches, and only those are played again; the final zip on January 5 is what the friends play, and after it only fixes go in."
+source = "The user, 2026-12-28: \"we press on\", asked whether to freeze new features until the door. The line about fixes only after the final zip is Claude's recommendation."
 
 [[assumption]]
 text = "A redeploy costs the user about fifteen minutes and takes the world down for about two minutes; an export plus zipping and sending it costs about an hour."
@@ -110,12 +112,8 @@ term = "Checklist"
 meaning = "A file in docs/playtest_notes/ with one row per thing to try in the game. Filling it is how built work becomes done. The counts on this page are rows still to run; the verdicts live in the file."
 
 [[glossary]]
-term = "The door master sheet"
-meaning = "One checklist compiled on December 12 from every sheet that still had rows worth playing: 381 rows in sitting order, rows that tested the same thing in several sheets merged into one. The user fills only this sheet; Claude copies each mark back into the sheet it came from, which stays the record."
-
-[[glossary]]
-term = "The freeze"
-meaning = "From the terrain session's last deploy until the door, nothing new reaches the server or the zip except fixes the sheets find, so no row has to be played twice."
+term = "The must-play sheet"
+meaning = "The one checklist that has to be played before the door: 62 rows, cut on December 28 from every sheet with open rows. A row is on it because its failure would end the evening, lose or double an item, let somebody cheat, or strand a new player. The user fills only this sheet; Claude copies each mark back into the sheets it came from."
 
 [[glossary]]
 term = "Second seat (two-boxing)"
@@ -138,36 +136,36 @@ meaning = "Two Claude models. Opus 5.5 is the everyday builder; Fable 5.2 is the
 [[milestone]]
 id = "m1"
 date = 2026-12-14
-name = "The door build frozen"
-means = "The terrain session's last work (server 31b9238, zip 495dd42, shipped to the deploy branches December 12) is on the R720 and in the testers' hands, and from here only fixes reach either. Every row after this is played on the build the friends will hold, give or take a fix."
+name = "The first build of the plan on the server"
+means = "Server 31b9238 and the zip 495dd42 (shipped to the deploy branches December 12) on the R720 and in the testers' hands."
 lights_when_deployed = "31b9238"
 
 [[milestone]]
 id = "m2"
-date = 2026-12-20
-name = "Town services and casters played"
-means = "Parts A to C of the master sheet filled (setup, windows and chat, the bank, food and water, the casters), their marks copied back."
-lights_when_parts = ["A", "B", "C"]
+date = 2026-12-28
+name = "Everything built is on the server"
+means = "Server d6296e2 on the R720 and the zip 4aa36ce with every tester: the valley, the open doors, the vehicles and the fixes found with them. The short sheet is played on this build."
+lights_when_deployed = "d6296e2"
 
 [[milestone]]
 id = "m3"
 date = 2027-01-03
-name = "Every one-seat row played"
-means = "Parts D, E and G and the town sheet filled, the last two on the river build, their marks copied back; every fix they found is built."
-lights_when_parts = ["0", "D", "E", "G"]
+name = "The one-seat rows played"
+means = "Parts 1 to 5 and part 7 of the must-play sheet filled, and every fix they found built, so the final zip carries it."
+lights_when_parts = ["1", "2", "3", "4", "5", "7"]
 
 [[milestone]]
 id = "m4"
 date = 2027-01-10
 name = "The final zip in every friend's hands"
-means = "One last zip carrying every client fix, the R720 on the matching server, part F filled on it, and every friend logged in once."
-lights_when_parts = ["F"]
+means = "One last zip carrying every client fix, the R720 public on the matching server, the two-seat part of the must-play sheet filled on it, and every friend logged in once."
+lights_when_parts = ["6"]
 
 [[milestone]]
 id = "m5"
 date = 2027-01-15
 name = "The door opens"
-means = "The full friend group's first evening, Thursday January 15 (user, 2026-12-12)."
+means = "The full friend group's first evening, Friday January 15 (user, 2026-12-28)."
 
 # ---------------------------------------------------------------------------------------
 # Weeks.
@@ -175,100 +173,50 @@ means = "The full friend group's first evening, Thursday January 15 (user, 2026-
 [[week]]
 id = "w1"
 starts = 2026-12-14
-title = "Freeze the build, then the town services and the casters"
-summary = "The freeze began with the redeploy of server 31b9238 (Saturday night). The river through the town shipped early, on the 14th (server 0115779, zip 6d5fabb), and landed on the R720 on the 15th. The coast and the open sea followed: built overnight on the 15th and shipped on the 16th (server 30c4783, zip 25ada02, minimum client 0.7.0); it waits only on the user's redeploy, after which part E and the coast sheet could start any time. Parts A to C of the master sheet run this week. Overnight on the 14th Claude wrote the river's checklist rows and merged public hosting forward on its branch."
+title = "The river and the coast"
+summary = "Built and shipped on the user's word: the river through the town (server 0115779, on the R720 on the 15th), the coast and the open sea (server 30c4783, on the 16th), and the Gnome animation merged for the next zip. Public hosting was merged forward on its branch. The sittings planned for this week were not played; on the 28th the short sheet took their place."
 
 [[week]]
 id = "w2"
 starts = 2026-12-21
-title = "Melee and the first half of the world"
-summary = "A lighter week for the holiday. Part D (melee, skills, songs, items) early in the week and the first half of part E (with Enduring Breath) at the weekend, on the river build. Claude copies marks back and fixes what the sheets find; Fable starts the first post-door plan, which costs no retesting. Shipped this week on the user's word: the valley (the 22nd, on the R720 that night), the live-hole fixes (pushed the 23rd) and the open doors build (every building in Coldrun entered, 275 doors; server e8512e1, zip b39dd2a, minimum client 0.11.0; pushed and exported the 24th), and the vehicles (a griffon, an ornithopter, a gyrocopter, a rowboat and an airship with a deck to walk on; server d6296e2, zip 4aa36ce, minimum client 0.12.0; pushed and exported the 25th). The last three wait on one redeploy."
+title = "The valley, open doors and vehicles"
+summary = "A holiday week of building: the valley (the 22nd, on the R720 that night), fixes for holes found in the live game (the 23rd), every building in Coldrun entered and 275 doors (the 24th), and the vehicles (the 25th). The last three wait on one redeploy."
 
 [[week]]
 id = "w3"
 starts = 2026-12-28
-title = "The town, the rest of the world and the record"
-summary = "The town sheet, revised for the river, and the second half of part E on the river build, then part G (the operator's checks and the journals). Every one-seat row is played by the end of the week. The R720 is made ready for public hosting (Caddy, the name, the firewall, the router forward), changing nothing players see yet; public hosting is merged onto the frozen build and checked (the Gnome animation went in on December 16)."
+title = "One redeploy, one short sheet"
+summary = "The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator's part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet."
 
 [[week]]
 id = "w4"
 starts = 2027-01-04
 title = "The final zip and two seats"
-summary = "Cutover day on Monday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far, the Gnome animation and the secure login. The friends get the zip and an invite code that day and each logs in once during the week, so the network part is settled days before the evening. Part F, the two-seat sheet, and the public hosting sheet run on that zip."
+summary = "Cutover day on Tuesday: the R720 goes public (TLS, invite codes, no Tailscale needed), and one export carries every client fix found so far and the secure login. The friends get the zip and an invite code and each logs in once during the week, so the network part is settled days before the evening. The two-seat part of the must-play sheet and the public hosting sheet run on that zip."
 
 [[week]]
 id = "w5"
 starts = 2027-01-11
-title = "The door, on a Thursday"
-summary = "A fresh character plays the starting zone for forty-five minutes on the exact build the friends hold. A fix found there goes to the server if it can; a new zip only if it must. Thursday evening the door opens. Build work after the door starts Friday, in the order under \"After the door opens\"."
+title = "The door, on a Friday"
+summary = "A fresh character plays the starting zone for forty-five minutes on the exact build the friends hold. A fix found there goes to the server if it can; a new zip only if it must. Friday evening the door opens."
 
 # ---------------------------------------------------------------------------------------
 # Week 1: December 14 to 20
-
-[[row]]
-id = "d1"
-week = "w1"
-lane = "decide"
-by = 2026-12-14
-what = "The freeze: from the redeploy of server 31b9238 (o1), nothing merges to the deploy branches before January 15 except fixes the sheets find and three things the user put in front of the door: a river through the town (about December 24), then public hosting with the final zip (January 5); the Gnome animation, planned for that zip too, was merged early, on December 16, on the user's word. Every other feature waits on its side branch."
-who = "the user"
-blocks = "Every sitting from part D on. Without it, a later merge means playing its rows again."
-done_when = "The user's yes, recorded in the session note of the day."
-
 
 [[row]]
 id = "o1"
 week = "w1"
 lane = "operate"
 day = "Mon Dec 14"
-what = "The freeze begins: the R720 redeployed at server 31b9238 (a jump shows only when the server took it; a creature below a top gives up and heals; the creature soak's fixes) and the zip 495dd42 (the Coldrun's foam) sent. Both were merged, pushed and exported by the terrain session on December 12; no migration, no SQL, the minimum client unchanged, so the older zip still logs in."
+what = "The R720 redeployed at server 31b9238 (a jump shows only when the server took it; a creature below a top gives up and heals; the creature soak's fixes) and the zip 495dd42 (the Coldrun's foam) sent. No migration, no SQL, the minimum client unchanged."
 who = "the user over SSH and for sending"
 hours = 0.75
 needs = ["everyone logged out", "the R720 over SSH"]
-waits_on = ["d1"]
+waits_on = []
 milestone = "m1"
 tentative = true
 todo = "More interesting terrain: cliffs and large rocks"
 done_when = "The boot line shows build=\"31b9238\" with dev_cmds=false and ledger check mismatches=0; the zip 495dd42 is sent."
-
-[[row]]
-id = "v1"
-week = "w3"
-lane = "verify"
-day = "Mon Dec 28"
-what = "Part 0: the town sheet the user had under way, held for the river (user, 2026-12-14: \"we are about to change the town by running a river through it\"), revised for it the same night, then finished on the river build."
-who = "user at a desk"
-checklist = "town_rebuild_checklist.md"
-todo = "The town rebuilt smaller"
-waits_on = ["o5"]
-milestone = "m3"
-done_when = "Every row of the town sheet marked."
-
-[[row]]
-id = "v2"
-week = "w1"
-lane = "verify"
-day = "Tue Dec 15 to Wed Dec 16"
-waits_on = ["o1"]
-what = "Parts A and B of the master sheet: setup, then one seat in town: windows and chat, the bank and the vault, food and water."
-who = "user at a desk, a GM account"
-checklist = "door_master_checklist.md"
-sections = ["Part A", "Part B"]
-milestone = "m2"
-done_when = "Every row of parts A and B marked."
-
-[[row]]
-id = "v3"
-week = "w1"
-lane = "verify"
-day = "Thu Dec 17 to Sun Dec 20"
-what = "Part C: casters. The numbers, the cast rules, damage over time, Bind and Gate, Summon Food and Drink, pets and charm, factions. Two or three sittings."
-who = "user at a desk, a GM account (Test Panel Level Up)"
-checklist = "door_master_checklist.md"
-sections = ["Part C"]
-waits_on = ["v2"]
-milestone = "m2"
-done_when = "Every row of part C marked."
 
 [[row]]
 id = "b10"
@@ -282,46 +230,8 @@ days = 0.25
 waits_on = ["b9"]
 done_when = "Every open row of the new sheet and of Enduring Breath's section has a tag in the master sheet."
 
-[[row]]
-id = "b1"
-week = "w1"
-lane = "build"
-day = "after each part comes back"
-what = "Copy each filled part's marks into the sheets its rows came from, propose the To-Do ticks those rows earn, and fix what the sittings found (a fix that needs the client waits for the final zip, o3; a server fix redeploys on its own row)."
-who = "Claude"
-model = "Claude Opus 5.5"
-days = 0.5
-waits_on = ["v2", "v3"]
-done_when = "The source sheets carry every mark; each finding has a To-Do line or a commit."
-
 # ---------------------------------------------------------------------------------------
 # Week 2: December 21 to 27
-
-[[row]]
-id = "v4"
-week = "w2"
-lane = "verify"
-day = "Mon Dec 21 to Tue Dec 22"
-what = "Part D: melee, active skills, sitting under attack, Bard songs, weapons, bows and items."
-who = "user at a desk, a GM account"
-checklist = "door_master_checklist.md"
-sections = ["Part D"]
-waits_on = ["o1"]
-milestone = "m3"
-done_when = "Every row of part D marked."
-
-[[row]]
-id = "v5"
-week = "w2"
-lane = "verify"
-day = "Sat Dec 26 to Sun Dec 27"
-what = "Part E, first half: falls and the fling, GM flight, the cliffs and the ground, water, swimming, air, Enduring Breath and the rivers (E1 to E4b). On the river build (o5)."
-who = "user at a desk, a GM account"
-checklist = "door_master_checklist.md"
-sections = ["E1.", "E2.", "E3.", "E4.", "E4b."]
-waits_on = ["o5"]
-milestone = "m3"
-done_when = "Every row of E1 to E4b marked."
 
 [[row]]
 id = "b9"
@@ -375,20 +285,6 @@ todo = "A coastline and an ocean"
 done_when = "The boot line shows build=\"30c4783\" min_client=0.7.0 dev_cmds=false, terrain hash df745666aac0 with floor -60, obstacles hash d873ae0a3e32, the water line naming the Sundered Bay, ledger check mismatches=0; the zip is sent."
 
 [[row]]
-id = "v11"
-week = "w2"
-lane = "verify"
-day = "after the coast lands, beside part E"
-what = "Part E's coast section (E11; the coast sheet's rows were folded into the master on 2026-12-16): the walk down to the beach and its pieces, the Mere Outflow, the sea and its bed, the open sea's fatigue and the way back, a creature held at the waterline, a death at sea, the horizon and the new ripples. One seat; the sheet's one two-seat row is in F5."
-who = "user at a desk, a GM account"
-checklist = "door_master_checklist.md"
-sections = ["E11."]
-waits_on = ["o6"]
-milestone = "m3"
-todo = "A coastline and an ocean"
-done_when = "Every row of E11 marked."
-
-[[row]]
 id = "b12"
 week = "w2"
 lane = "build"
@@ -415,19 +311,6 @@ todo = "The valley: the zone redesigned by Astra"
 done_when = "The boot line shows build=\"b4c4df5\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; the zip is sent."
 
 [[row]]
-id = "v12"
-week = "w2"
-lane = "verify"
-day = "after the valley lands"
-what = "The valley's own sheet: the roads end to end, the great rocks, the tarns and the river, the camps where the signs say, the House of Names by day and night, the sky through a sunset. The camps sheet's pieces are met on the way."
-who = "user at a desk, a GM account"
-checklist = "valley_checklist.md"
-waits_on = ["o7"]
-milestone = "m3"
-todo = "The valley: the zone redesigned by Astra"
-done_when = "Every row of the valley sheet marked."
-
-[[row]]
 id = "b13"
 week = "w2"
 lane = "build"
@@ -436,34 +319,9 @@ what = "The live holes: fixes for faults in the game that is live, found by the 
 who = "Claude (the vehicles session)"
 model = "Claude Opus 5.6, then Claude Fable 5.2"
 days = 2
-waits_on = ["o7"]
+waits_on = ["b12"]
 todo = "The live holes of December 23"
 done_when = "The server's deploy branch at 1f83186, pushed."
-
-[[row]]
-id = "o8"
-week = "w2"
-lane = "operate"
-day = "any evening from Wed Dec 23"
-what = "The live-hole fixes land on the R720: the ordinary redeploy at server 1f83186 (stop, copy, start). No zip to send, no migration, no SQL; the testers keep the build they hold. Since December 24 the open doors build sits on top of these on the deploy branch, so a redeploy made from then on is o9's (server e8512e1, with its zip) and carries these fixes with it. Since December 25 the vehicles sit on top again: the redeploy to make now is o10's (server d6296e2, zip 4aa36ce), which carries all of it."
-who = "the user over SSH"
-hours = 0.5
-needs = ["everyone logged out", "the R720 over SSH"]
-waits_on = ["b13"]
-todo = "The live holes of December 23"
-done_when = "The boot line shows build=\"1f83186\" min_client=0.10.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash c3b0578b0361, ledger check mismatches=0; or, made together with o9 or o10, that row's boot line (build=\"e8512e1\" or build=\"d6296e2\")."
-
-[[row]]
-id = "v13"
-week = "w2"
-lane = "verify"
-day = "after the fixes land"
-what = "The live holes' sheet: a mob below a great rock evades after one second and goes home; mobs still come round trees and rocks to a player they can reach; twenty runs off an edge; a snare from far off brings the mob; Gate and Feign Death still on cooldown after a relog. One section needs two seats."
-who = "user at a desk, a GM account; one section with a second player"
-checklist = "live_holes_checklist.md"
-waits_on = ["o8"]
-todo = "The live holes of December 23"
-done_when = "Every row of the live holes sheet marked."
 
 [[row]]
 id = "b14"
@@ -477,31 +335,6 @@ days = 3
 waits_on = ["b13"]
 todo = "Interiors and doors in Coldrun"
 done_when = "Both deploy branches at the open doors build (server e8512e1, client b39dd2a), pushed; the zip b39dd2a in builds/."
-
-[[row]]
-id = "o9"
-week = "w2"
-lane = "operate"
-day = "any evening from Thu Dec 24"
-what = "The open doors build lands on the R720: stop, copy, start at server e8512e1, and the zip b39dd2a to every tester the same hour (0.10.0 and older are refused at login from the restart). No migration, no SQL. If the live-hole redeploy (o8) has not been made by itself, this one redeploy carries it, and the login fix with it. Since December 25 the vehicles are on the deploy branch too, so the redeploy to make now is o10's (server d6296e2, zip 4aa36ce, minimum client 0.12.0): it carries this build with it, and the b39dd2a zip is only for a host still on e8512e1."
-who = "the user over SSH and for sending"
-hours = 0.75
-needs = ["everyone logged out", "the R720 over SSH"]
-waits_on = ["b14"]
-todo = "Interiors and doors in Coldrun"
-done_when = "The boot line shows build=\"e8512e1\" min_client=0.11.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, ledger check mismatches=0; the zip is sent. Or, made as o10, that row's boot line (build=\"d6296e2\" min_client=0.12.0) and its zip."
-
-[[row]]
-id = "v14"
-week = "w2"
-lane = "verify"
-day = "after the open doors build lands"
-what = "The interiors and doors sheet: doors opened, shut by a click and shutting by themselves; the houses, the public buildings and the keep walked into and up their stairs; the wall's walk; Brom and Thalia served indoors; a bandit following through a door and a wolf held at one; a login indoors and on the ship. Two sections want a second seat."
-who = "user at a desk, a GM account; two sections with a second player"
-checklist = "interiors_and_doors_checklist.md"
-waits_on = ["o9"]
-todo = "Interiors and doors in Coldrun"
-done_when = "Every row of the interiors and doors sheet marked."
 
 [[row]]
 id = "b15"
@@ -518,9 +351,9 @@ done_when = "Both deploy branches at the vehicles (server d6296e2, client 4aa36c
 
 [[row]]
 id = "o10"
-week = "w2"
+week = "w3"
 lane = "operate"
-day = "any evening from Fri Dec 25"
+day = "Mon Dec 28"
 what = "One redeploy for everything shipped this week: stop, copy, start at server d6296e2, and the zip 4aa36ce to every tester the same hour (0.11.0 and older are refused at login from the restart). It carries the live-hole fixes (o8), the login fix and the open doors build (o9) and the vehicles. No migration, no SQL."
 who = "the user over SSH and for sending"
 hours = 0.75
@@ -530,73 +363,66 @@ todo = "Player flight: a small airplane or a flying creature"
 done_when = "The boot line shows build=\"d6296e2\" min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent."
 
 [[row]]
-id = "v15"
-week = "w2"
+id = "v18"
+week = "w3"
 lane = "verify"
-day = "after the vehicles land"
-what = "The seats sheet: the griffon, the ornithopter and the gyrocopter with a passenger. Calling one from its deed, flying, what the mountains, walls and roofs stop, getting off low and being refused high, what is refused from aboard, a fight refusing a seat, logging out in the air. Two seats from its section 4."
-who = "user at a desk, a GM account, with a second player from section 4"
-checklist = "vehicles_slice1a_checklist.md"
+day = "Mon Dec 28, straight after the redeploy"
+what = "Part 1 of the must-play sheet: the boot lines, the old zip refused, an older character logged in, and a logout on the ship and on a pier, which ended the server on the build before."
+who = "user at a desk"
+checklist = "door_must_play_checklist.md"
+sections = ["Part 1"]
 waits_on = ["o10"]
-todo = "Player flight: a small airplane or a flying creature"
-done_when = "Every row of the seats sheet marked."
+milestone = "m3"
+done_when = "Every row of part 1 marked."
 
 [[row]]
-id = "v16"
-week = "w2"
+id = "v19"
+week = "w3"
 lane = "verify"
-day = "after the seats sheet"
-what = "The boats sheet: the rowboat on Coldrun's harbour, the bay, the river and the tarns. Launched from the quay and from the water, rowed where the water floats it and held at rapids and banks, six aboard, climbing out into the water, the current carrying it."
-who = "user at a desk, a GM account, with a second player from section 4"
-checklist = "vehicles_slice1b_boats_checklist.md"
-waits_on = ["v15"]
-todo = "Player flight: a small airplane or a flying creature"
-done_when = "Every row of the boats sheet marked."
+day = "Tue Dec 29 to Sun Jan 3"
+what = "Parts 2 to 5 of the must-play sheet, one seat, in any order: a new player's first hour, items neither lost nor doubled, no free kills and no way out of the zone, water and vehicles."
+who = "user at a desk, a GM account and a plain one"
+checklist = "door_must_play_checklist.md"
+sections = ["Part 2", "Part 3", "Part 4", "Part 5"]
+waits_on = ["v18"]
+milestone = "m3"
+done_when = "Every row of parts 2 to 5 marked."
 
 [[row]]
-id = "v17"
-week = "w2"
+id = "v20"
+week = "w3"
 lane = "verify"
-day = "after the seats sheet"
-what = "The airship sheet: calling her, walking, running and jumping about her deck while she flies and turns, seats and the wheel, gangways, twelve aboard, and where she meets doors and roofs (nobody set down inside a house, no door worked from her)."
-who = "user at a desk, a GM account, with a second player throughout"
-checklist = "vehicles_slice1c_decks_checklist.md"
-waits_on = ["v15"]
-todo = "Player flight: a small airplane or a flying creature"
-done_when = "Every row of the airship sheet marked."
+day = "any evening before Sun Jan 3"
+what = "Part 7 of the must-play sheet: a restart with a character in the world, the window closed and a relogin, a ban while playing, and the journal."
+who = "user at a desk, the R720 over SSH"
+checklist = "door_must_play_checklist.md"
+sections = ["Part 7"]
+waits_on = ["v18"]
+milestone = "m3"
+done_when = "Every row of part 7 marked."
 
 [[row]]
-id = "b2"
-week = "w2"
+id = "b16"
+week = "w3"
 lane = "build"
-day = "after each part comes back"
-what = "Marks copied back, ticks proposed, findings fixed (as b1)."
+day = "Tue Dec 29 to Thu Dec 31"
+what = "Public hosting brought up to the current build on its own branch: everything shipped since the coast merged into it in both repos, the new messages (doors, boarding and leaving a vehicle) placed under its rate limits, the minimum client raised above 0.12.0, the suite and every client check green, and the cutover rehearsed on a copy of the database. Nothing goes live."
 who = "Claude"
-model = "Claude Opus 5.5"
-days = 0.5
-waits_on = ["v4", "v5"]
-done_when = "The source sheets carry every mark; each finding has a To-Do line or a commit."
+model = "Claude Opus 5.6"
+days = 1
+todo = "Public-host hardening checklist"
+done_when = "Both hosting branches 0 behind the deploy branches; the rehearsal boots to rate_limit=true require_invite=true."
 
 [[row]]
 id = "p0"
-week = "w2"
+week = "w3"
 lane = "operate"
-day = "any evening, Dec 21 to 27"
+day = "any evening before Sat Jan 2"
 what = "The router checks (public hosting plan, slice 0; the user's own hands, nothing changes yet): the router's outside address against the R720's (no CGNAT), the R720's address reserved on the router, whether a home machine can reach the public address (NAT loopback), and the DuckDNS name and token made. Report two things back: whether the addresses match, and the reserved address."
 who = "the user at the router's admin page"
 hours = 1
 todo = "Public-host hardening checklist"
 done_when = "The two answers in the session note of the day; the DuckDNS name exists."
-
-[[row]]
-id = "d5"
-week = "w2"
-lane = "decide"
-by = 2026-12-28
-what = "IPv6 for the public server. The R720 has its own global IPv6 address, which no router forward guards. Recommended: keep the name IPv4-only and the firewall shut to IPv6 from outside (SSH stays on Tailscale); the other way publishes an IPv6 record and opens the two game ports on IPv6 too."
-who = "the user"
-blocks = "The host sitting (o2)."
-done_when = "The user's answer, recorded in the host sitting's commands."
 
 [[row]]
 id = "b3"
@@ -616,53 +442,28 @@ done_when = "A design note in docs/design/ with its decisions listed for the use
 
 
 [[row]]
-id = "v6"
-week = "w3"
-lane = "verify"
-day = "Mon Dec 28 to Wed Dec 30, after the town sheet"
-what = "Part E, second half: standing on things and the server's jump, obstacles, scenery, sight and the camera, wildlife (spread over the sitting so a game day passes), Despawn All. E8 and E10 named the old zone; the valley's sheet (v12) stands in for them."
-who = "user at a desk, a GM account"
-checklist = "door_master_checklist.md"
-sections = ["E5.", "E6.", "E7.", "E9."]
-waits_on = ["o7"]
-milestone = "m3"
-done_when = "Every row of E5, E6, E7 and E9 marked."
-
-[[row]]
-id = "v7"
-week = "w3"
-lane = "verify"
-day = "Thu Dec 31 to Sat Jan 2"
-what = "Part G: the operator's tools, the records and the journals (admin_report, the item ledger, the GM audit, the boot and health lines)."
-who = "user at a desk, the R720 over SSH"
-checklist = "door_master_checklist.md"
-sections = ["Part G"]
-milestone = "m3"
-done_when = "Every row of part G marked."
-
-[[row]]
 id = "b4"
 week = "w3"
 lane = "build"
 day = "after each part comes back"
-what = "Marks copied back, ticks proposed, findings fixed (as b1). Every client fix found in parts B to E is built by Sunday so the final zip (o3) carries them all."
+what = "Marks copied back into the sheets the rows came from, ticks proposed, findings fixed. Every client fix found is built by Monday January 4 so the final zip (o3) carries it."
 who = "Claude"
 model = "Claude Opus 5.5"
 days = 1
-waits_on = ["v6", "v7"]
+waits_on = ["v18", "v19", "v20"]
 milestone = "m3"
-done_when = "Every finding from parts B to E has a commit or a To-Do line saying why it waits."
+done_when = "Every finding from the one-seat parts has a commit or a To-Do line saying why it waits."
 
 [[row]]
 id = "o2"
 week = "w3"
 lane = "operate"
 day = "Sat Jan 2"
-what = "The host made ready (public hosting plan, slice 4), changing nothing players see: Caddy installed with a five-line config for the DuckDNS name, the DuckDNS updater as a timer, the firewall opened for 443/tcp and 7777/udp only (SSH only on Tailscale), the router forwarding those two ports to the R720. The .env change and the outside test wait for cutover day (o3), since they need the new build."
+what = "The host made ready (public hosting plan, slice 4), changing nothing players see: Caddy installed with a five-line config for the DuckDNS name, the DuckDNS updater as a timer, the firewall opened for 443/tcp and 7777/udp only, over IPv4 only (the user, 2026-12-28: the public server is IPv4 only; SSH only on Tailscale), the router forwarding those two ports to the R720. The .env change and the outside test wait for cutover day (o3), since they need the new build."
 who = "the user over SSH and at the router; Claude writes the commands"
 hours = 2
-needs = ["the router checks (p0)", "the IPv6 answer (d5)"]
-waits_on = ["p0", "d5"]
+needs = ["the router checks (p0)"]
+waits_on = ["p0"]
 todo = "Public-host hardening checklist"
 done_when = "Caddy running with a certificate for the name; ufw status shows only the two game ports open from outside plus SSH on tailscale0."
 
@@ -711,12 +512,12 @@ done_when = "A design note in docs/design/ with its decisions listed for the use
 id = "o3"
 week = "w4"
 lane = "operate"
-day = "Mon Jan 5"
-what = "Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b7, b8); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every part B to E fix, the Gnome animation, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15."
+day = "Tue Jan 5"
+what = "Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b16); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every fix the one-seat parts found, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15."
 who = "the user over SSH and at the router; Claude for the merges, the commands and the export"
 hours = 3
-needs = ["everyone logged out", "the R720 over SSH", "a phone hotspot for the outside test", "the host made ready (o2)", "every part B to E fix committed (b4)"]
-waits_on = ["b4", "b7", "b8", "o2"]
+needs = ["everyone logged out", "the R720 over SSH", "a phone hotspot for the outside test", "the host made ready (o2)", "every one-seat fix committed (b4)"]
+waits_on = ["b4", "b16", "o2"]
 milestone = "m4"
 todo = "Public-host hardening checklist"
 done_when = "The boot line shows the new build= with rate_limit=true require_invite=true dev_cmds=false and ledger check mismatches=0; the migrations applied; the outside test passed; the export log reads stamped with no -debug mark; the zip is in builds/."
@@ -725,7 +526,7 @@ done_when = "The boot line shows the new build= with rate_limit=true require_inv
 id = "p1"
 week = "w4"
 lane = "people"
-day = "Mon Jan 5 to Tue Jan 6"
+day = "Tue Jan 5 to Wed Jan 6"
 what = "Every friend gets an invite code (one each, from the invite tool), the zip, the tester README and the players' checklist, and registers and logs in once this week, so any network trouble is found days before the evening, not on it. No Tailscale needed, so the friend on Nord Meshnet comes in the same way as everyone. The Tailscale node shares come off once all are in; the operator's SSH stays on Tailscale."
 who = "the user, then each friend"
 hours = 1.5
@@ -738,20 +539,20 @@ done_when = "Each friend's account appears in admin_report with a login this wee
 id = "v8"
 week = "w4"
 lane = "verify"
-day = "Tue Jan 6 to Sat Jan 10"
-what = "Part F: two seats (two-boxing works): groups, tells and the chat line, PvP and binding others, fighting together, seeing each other (with the Gnome animation), the plain account. On the final zip, so what the friends will see is what was played."
+day = "Wed Jan 6 to Sun Jan 10"
+what = "Part 6 of the must-play sheet, two seats (two-boxing works): grouping and shared experience, loot rules, tells, a trade, a resurrection, seeing each other, riding together, PvP from a seat, and the plain account's refusals. On the final zip, so what the friends will see is what was played."
 who = "user at a desk, two seats, one on a plain (not GM) account"
-checklist = "door_master_checklist.md"
-sections = ["Part F"]
+checklist = "door_must_play_checklist.md"
+sections = ["Part 6"]
 waits_on = ["o3"]
 milestone = "m4"
-done_when = "Every row of part F marked."
+done_when = "Every row of part 6 marked."
 
 [[row]]
 id = "v10"
 week = "w4"
 lane = "verify"
-day = "Tue Jan 6 to Thu Jan 8, with a friend outside the house for section 1"
+day = "Wed Jan 6 to Fri Jan 8, with a friend outside the house for section 1"
 what = "The public hosting sheet: from outside the house, invite codes (one code one account, two racing registrations), the old build refused, the limits from a real address, a network change (optional), an ordinary evening."
 who = "user at a desk, one friend or a phone hotspot off the home network"
 checklist = "public_hosting_checklist.md"
@@ -764,8 +565,8 @@ done_when = "Every row of the public hosting sheet marked."
 id = "b6"
 week = "w4"
 lane = "build"
-day = "after part F comes back"
-what = "Marks copied back, ticks proposed, findings fixed; a fix found in part F goes to the server where it can, so the friends do not need a second zip."
+day = "after part 6 comes back"
+what = "Marks copied back, ticks proposed, findings fixed; a fix found in part 6 goes to the server where it can, so the friends do not need a second zip."
 who = "Claude"
 model = "Claude Opus 5.5"
 days = 0.5
@@ -779,7 +580,7 @@ done_when = "The source sheets carry every mark; each finding has a To-Do line o
 id = "v9"
 week = "w5"
 lane = "verify"
-day = "Mon Jan 12"
+day = "Tue Jan 12"
 what = "The pre-door check: a fresh character plays the starting zone for forty-five minutes on the exact build the friends hold, as a new player would. Anything odd gets a To-Do line the same day."
 who = "user at a desk, a plain account"
 hours = 1
@@ -790,7 +591,7 @@ done_when = "A short note in the session log of the day; no ERROR lines in the s
 id = "o4"
 week = "w5"
 lane = "operate"
-day = "Tue Jan 13, only if needed"
+day = "Wed Jan 13, only if needed"
 what = "A server fix from the pre-door check redeployed. A client fix waits until after the door unless it breaks the evening; then one more zip to everyone, the same day."
 who = "user over SSH; Claude for the fix"
 hours = 0.25
@@ -802,7 +603,7 @@ done_when = "The boot line shows the fix's build= with dev_cmds=false."
 id = "p2"
 week = "w5"
 lane = "people"
-day = "Thu Jan 15, evening"
+day = "Fri Jan 15, evening"
 what = "The door opens: the full friend group's first evening on the R720."
 who = "the user and every friend"
 hours = 3
@@ -814,14 +615,14 @@ done_when = "Everyone logged in and played; the next day's session note carries 
 # Risks.
 
 [[risk]]
-risk = "About forty hours of sittings, all the user's, across the holidays"
-impact = "If the weeks run short, part F and the final zip slide toward the door."
-mitigation = "The one-seat parts come first and need no second seat; part F alone can move to the weekend of January 10 without moving anything else. Rows that are retired or merged on December 12 do not come back."
+risk = "The short sheet leaves most rows unplayed"
+impact = "The friends meet faults no one has seen. The rows left out are the ones judged to be a nuisance, not an evening lost."
+mitigation = "The sheet keeps every row about lost items, cheating, crashes and new players; the pre-door check plays the start of the game fresh on the final build; the long sheets are still there after the door."
 
 [[risk]]
-risk = "Something merges in the middle of the sittings"
-impact = "Rows already played have to be played again: the redundant testing the user wants to avoid."
-mitigation = "The freeze (d1), from December 14. Feature work goes on in worktrees on side branches, and Fable's plans cost no retesting at all."
+risk = "Building goes on beside the testing"
+impact = "A late merge changes something already played, or lands a fault days before the door."
+mitigation = "Whatever lands names the must-play rows it touches and those are played again; after the final zip on January 5, fixes only (recommended)."
 
 [[risk]]
 risk = "A client fix found after the final zip"
@@ -836,10 +637,13 @@ mitigation = "Public hosting from January 5 (o3), so nobody needs Tailscale; inv
 [[risk]]
 risk = "The marks copied back into the wrong row"
 impact = "A To-Do item ticked on a row that never ran, or a passed row left open."
-mitigation = "Every master row names its source rows by sheet and line; a script copies them and refuses a tag that no longer points at an open row."
+mitigation = "Every row of the must-play sheet names its source rows by sheet and line; a script copies them and refuses a tag that no longer points at an open row."
 
 # ---------------------------------------------------------------------------------------
 # After the door opens.
+
+[[after]]
+text = "The long sheets the short one replaced, in whatever order is most fun: about 1,100 rows still open."
 
 [[after]]
 text = "Loot tables as data, with the cascading rarity tiers decided October 19 (gear and humanoid coin after it). Opus 5.5: the format is decided and the tests are plain. To-Do: Quest and loot content plumbing, item (b)."
@@ -871,5 +675,5 @@ text = "The Gnome animation's remaining clips (flying, and the riding pose wired
 [[risk]]
 risk = "Cutover day is the biggest single change before the door"
 impact = "The server answers the internet for the first time, its database takes two migrations, and every friend changes how they connect on the same day."
-mitigation = "The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b7), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door."
+mitigation = "The host is made ready a few days early (o2), the merge is rehearsed on a copy of the live database (b16), the database is backed up first, and nobody is told until the outside test passes. The public hosting sheet runs that week, ten days before the door."
 

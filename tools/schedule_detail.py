@@ -240,7 +240,10 @@ def main() -> int:
         mtime = dt.date.fromtimestamp(p.stat().st_mtime)
         age = (today - mtime).days
         unscheduled.append({"name": p.name, "mtime": mtime, "age": age, **counts})
-        if age <= meta["stale_checklist_days"]:
+        # A sheet the user has already decided to leave unscheduled (meta.unscheduled_reviewed) only
+        # warns again once it is touched after that day.
+        reviewed = meta.get("unscheduled_reviewed")
+        if age <= meta["stale_checklist_days"] and not (reviewed and mtime <= reviewed):
             warnings.append(f"{p.name}: {counts['open']} open rows, touched {age} days ago, "
                             "and no row schedules it")
     unscheduled.sort(key=lambda u: u["mtime"], reverse=True)
@@ -451,6 +454,9 @@ def render_md(c: dict) -> str:
              "candidate for the next triage, which decides whether it is retired, superseded, or "
              "worth a re-run.")
     L.append("")
+    if meta.get("unscheduled_note"):
+        L.append(meta["unscheduled_note"])
+        L.append("")
     L.append("| Last touched | Open | Passed | Skipped | Checklist |")
     L.append("|---|---|---|---|---|")
     for u in c["unscheduled"]:
@@ -784,6 +790,8 @@ def render_html(c: dict) -> str:
              f'(touched in the last {meta["stale_checklist_days"]} days) needs a row above or a reason. An older '
              f'one is a candidate for the next triage, which decides whether it is retired, superseded, or worth '
              f'a re-run.</p>')
+    if meta.get("unscheduled_note"):
+        H.append(f'<p class="lede">{esc(meta["unscheduled_note"])}</p>')
     H.append('<div class="scroll"><table><thead><tr><th>Last touched</th><th>Open</th><th>Passed</th><th>Skipped</th><th>Checklist</th></tr></thead><tbody>')
     for u in c["unscheduled"]:
         flag = ' <span class="chip tent">recent</span>' if u["age"] <= meta["stale_checklist_days"] else ""

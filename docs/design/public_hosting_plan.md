@@ -82,6 +82,8 @@ R720 is directly addressable, so UFW alone guards it. Decide deliberately: eithe
 AAAA record and allow 443/7777 on IPv6 too (the limiter's /64 keying then matters from day
 one), or keep the DDNS name IPv4-only and keep UFW denying all IPv6 inbound except SSH on
 `tailscale0`. Either way, verify from outside that nothing else answers on the IPv6 address.
+**DECIDED 2026-12-28 (user): IPv4 only.** The name stays IPv4-only, the game ports open for IPv4
+alone, and SSH over IPv6 is closed (`docs/deployment/public_hosting_sitting.md`, step 4).
 1. The user's own router login (the runbook's open **H6** has waited on it since August).
 2. **CGNAT check:** compare the WAN address shown on the router's status page with
    `curl -s ifconfig.me` run on the R720. If they differ, the ISP shares one public IP between
