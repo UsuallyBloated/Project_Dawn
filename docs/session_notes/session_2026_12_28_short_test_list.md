@@ -34,9 +34,10 @@ writing it: the R720 was set up with `ufw allow OpenSSH`, which allows SSH over 
 machine has a global IPv6 address. Whether the router blocks it was not checked (Tailscale was down on
 the dev box). The step closes it.
 
-## Not done
+## Deployed
 
-- The R720's redeploy to `d6296e2` (the user's, given this session).
+The R720 runs `d6296e2` since 2026-12-28 19:55 UTC (the user's redeploy; every boot line as expected,
+`ledger check mismatches=0`). The zip to send is `4aa36ce`.
 
 ## 4. Public hosting brought up to the current build
 

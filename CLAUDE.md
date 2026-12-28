@@ -1182,6 +1182,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   vehicles shipped on top (server `d6296e2`, zip `4aa36ce`, minimum client 0.12.0), so a
   redeploy made from now on reads `build="d6296e2" min_client=0.12.0` and carries this fix with
   it.
+  **DEPLOYED 2026-12-28 19:55 UTC** in server `d6296e2` (R720 boot line `build="d6296e2"
+  min_client=0.12.0 dev_cmds=false`; the vehicles' entry has the rest).
 - [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
   redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
   its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
@@ -1206,6 +1208,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **2026-12-25:** the vehicles went onto the deploy branch too (server `d6296e2`, minimum client
   0.12.0, zip `4aa36ce`): the one redeploy made from now on reads `build="d6296e2"
   min_client=0.12.0` with the same terrain and obstacle lines, and carries all four.
+  **DEPLOYED 2026-12-28 19:55 UTC** in server `d6296e2` (R720 boot line `build="d6296e2"
+  min_client=0.12.0 dev_cmds=false`; the vehicles' entry has the rest).
 - [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
   *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
   rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
@@ -5956,6 +5960,12 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   owner's filter: all, group, friends), the airship's price (1 g 20 s is a testing price; she
   is to be expensive), her model (the brief waits for the user's word to send it to Astra), and
   the six things the readers found and left.
+  **DEPLOYED 2026-12-28 19:55 UTC** (R720 boot line `build="d6296e2" min_client=0.12.0
+  dev_cmds=false roamers=on`, terrain `a45ef5341205`, obstacles `57941 prisms (46512 walk, 48330
+  sight, 275 doors), hash db4793308c8d`, `flight map flyable_share=75.7%`, `vehicle table kinds=5`,
+  seven corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
+  mismatches=0`). One redeploy for the live holes, the login on a deck, the open doors and the
+  vehicles. The zip to send is `4aa36ce`; 0.11.0 and older are refused at login from now on.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
@@ -7466,6 +7476,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   for a host still on `e8512e1`. Where a door and a vehicle meet (a rider works no door, a door
   never shuts on a hull, a doorway and the inside of a house are never a set-down spot) is in
   that entry and in rules A12, A13 and A18.
+  **DEPLOYED 2026-12-28 19:55 UTC** in server `d6296e2` (R720 boot line `build="d6296e2"
+  min_client=0.12.0 dev_cmds=false`; the vehicles' entry has the rest).
 - [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
   "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
   (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
