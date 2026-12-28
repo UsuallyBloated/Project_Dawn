@@ -37,4 +37,17 @@ the dev box). The step closes it.
 ## Not done
 
 - The R720's redeploy to `d6296e2` (the user's, given this session).
-- Public hosting's merge forward (its branch is 108 commits behind on the server, 320 on the client).
+
+## 4. Public hosting brought up to the current build
+
+Server `7e20695`, client `4cc95b7` on `feat/public-hosting`; nothing merged into the deploy branches,
+exported or deployed. Five conflicts, and one thing no conflict showed: the login screen had been
+rebuilt, and its Play, Create and Delete sent straight to the socket. The hosted server closes an
+idle socket after ten minutes, so on the public host each would have done nothing. All requests made
+with a session go through `_send_in_session` now, which reconnects.
+
+Known, unchanged: a server that is down is reported after the engine's 30 s connect timeout, so the
+launcher says "Connecting" for that long (measured on Windows).
+
+Left for the cutover (Tuesday January 5): the deploy branches fast-forwarded to this pair, one
+export, and the host sitting done first.

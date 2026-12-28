@@ -2444,6 +2444,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `docs/deployment/public_hosting_sitting.md` step 4: the host was set up with `ufw allow OpenSSH`,
   which opens SSH over IPv6 too, on a machine with a global IPv6 address; the step now closes it.
   Not checked on the host yet.
+  **MERGED FORWARD 2026-12-28 across Coldrun, the new UI, the valley, the doors and the vehicles**
+  (user: "push it and start on the public hosting branch"; server `7e20695`, client `4cc95b7`, local
+  until the user says push; nothing live). The minimum client is **0.13.0** (0.12.0, the vehicles'
+  zip, has no TLS and no invite field); `UseDoor`, `Board` and `Disembark` draw on the cosmetic
+  intent budget. The login screen had been rebuilt under the branch, so its half was ported by
+  hand: the invite field, `wss://`, and one thing that would have failed on the public host only:
+  the rebuilt Play, Create and Delete sent straight to the socket, and the hosted server closes an
+  idle one after ten minutes, so each would have done nothing. They reconnect now, and an expired
+  session goes back to the password. `probe_launcher.gd` runs a small server of its own for it (109
+  checks). Green on the pair: fmt, clippy, 819 unit tests with the soaks, 259 with real clients, the small
+  suites, all 36 client checks, all 65 probes. Rehearsed on a copy of the dev database, the live
+  build first and this one on it: `0018` and `0019` applied, every character, item and vault row
+  kept, sessions cleared; `min_client=0.13.0 rate_limit=true require_invite=true dev_cmds=false`,
+  `ledger check mismatches=0`; 0.12.0 refused as out of date, no code refused, one code one
+  account. `check_held_up.gd` failed once in a parallel run ("cannot be read") and passed four times
+  after; not explained.
   **MERGED FORWARD 2026-12-12** across the December ships (the water build and every object
   stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
   clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting
