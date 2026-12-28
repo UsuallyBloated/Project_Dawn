@@ -1,7 +1,8 @@
 extends SceneTree
 # What a text looks like in the real dialogue window, and whether it fits.
-# The window is a fixed size, so a page too long for it runs out of the bottom
-# of the frame. Each page of each named dialogue tree is opened in the HUD's
+# The speech panel is as tall as its text up to a limit, and a page longer
+# than that has to be scrolled, which a notice should not need. Each page of
+# each named dialogue tree is opened in the HUD's
 # own window (no server, no character: an NPC's page shows the responses a
 # character with no quests sees), measured, and saved as a picture of the
 # window. Written for the town's notice board and signposts (2026-11-30).
@@ -74,8 +75,7 @@ func _run() -> void:
 			_names.append(entry["name"])
 	DirAccess.make_dir_recursive_absolute(_out)
 
-	var margin := window.get_node("Margin") as Control
-	var text := window.get_node("Margin/VBox/TextPanel/Text") as Label
+	var text := window.get_node("Frame/Body/VBox/Speech/Scroll/Text") as Label
 	for tree_name in _names:
 		var tree: Dictionary = DialogueDefinitions.ALL.get(tree_name, {})
 		if tree.is_empty():
@@ -90,9 +90,11 @@ func _run() -> void:
 			# A wrapped label knows its height a frame after it knows its width.
 			for i in 4:
 				await process_frame
-			var spare := window.size.y - margin.get_combined_minimum_size().y
-			var fits := spare >= 0.0 and text.get_visible_line_count() >= text.get_line_count()
-			print("%s  %s / %s: %d characters on %d lines, %d px to spare of %d" % [
+			# The speech panel grows with its text up to a limit and scrolls
+			# past it: a page fits when it needs no scrolling.
+			var spare: float = window.call("text_spare")
+			var fits: bool = window.call("text_fits")
+			print("%s  %s / %s: %d characters on %d lines, %d px to spare (window %d px tall)" % [
 				"ok  " if fits else "FAIL", tree_name, page, text.text.length(), text.get_line_count(), int(spare), int(window.size.y)])
 			if not fits:
 				_fails += 1

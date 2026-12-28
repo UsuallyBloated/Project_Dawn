@@ -195,7 +195,10 @@ of it), half a day for slice 3. No migration. One zip and one redeploy, minimum 
 ## 8. Decisions for the user
 
 **All nine DECIDED 2026-12-15 (user): "yes to all nine, go with your recommendations."** Each
-is the recommended answer below.
+is the recommended answer below. **Decisions 3 and 4 REVERSED 2026-12-17 (user): "Swimmers
+don't exhaust in open water. See EQ swimming and monster and memories swimming."** The open sea
+tires nobody; the plate's hold is the edge, EverQuest's invisible wall. Section 10 has the
+research and the build.
 
 1. **The site:** the south-west corner, as in section 3 (recommended), or somewhere else.
 2. **The Coldrun to the sea:** a new river from the Town Mere to the bay (recommended), or the
@@ -299,3 +302,34 @@ minimum client 0.7.0; both deploy branches pushed (server `30c4783`, client `25a
 `25ada02`. The SQL look proved unnecessary: a login over water holds the saved height between
 the bed and the surface, so a character saved where the bay now is comes back afloat, and the
 open sea was mountains only a GM could stand on. The redeploy is the user's.
+
+## 10. The open sea's fatigue reversed (2026-12-17)
+
+The user, on the shipped coast: "Swimmers don't exhaust in open water. See EQ swimming and
+monster and memories swimming." Read again for this:
+
+- **EverQuest.** The Allakhazam and EverQuest Legends wiki pages on swimming give a speed
+  ("greatly reduced", raised by the skill) and a limited time under water before drowning, and
+  nothing that tires a body at the surface. EQ's oceans ended at zone walls (section 1). The
+  one counterpoint is player recollection, on a 2017 Pantheon forum thread, of stamina lost
+  while swimming at EQ's 1999 launch, removed later and disputed in the same thread.
+  [Allakhazam, Swimming](https://everquest.allakhazam.com/wiki/eq:Swimming),
+  [EQ Legends wiki, Skill Swimming](https://eqlwiki.com/Skill_Swimming),
+  [Pantheon forums](https://seforums.pantheonmmo.com/content/forums/topic/1920/melee-character-resource-stamina).
+- **Monsters and Memories.** The wiki's Swimming page: speed, and possibly a little longer
+  under water, with the skill. The official patch notes (2 to 82, read 2026-12-17) change swim
+  speed, breath, currents and swimming NPCs, and add no fatigue; they also "Allow sitting while
+  swimming (and medding in Sunken Resort)" (35) and "Raise minimum swimming speed to 40% of run
+  speed" (4).
+  [M&M wiki, Skill Swimming](https://monstersandmemories.miraheze.org/wiki/Skill_Swimming),
+  [patch notes](https://account.monstersandmemories.com/community/patch_notes/4).
+
+So the fatigue was World of Warcraft's rule alone. **As built (`feat/swim-rules`, both repos):**
+the breath step drains only with the head under (`tick/breath.rs`), the open sea's outline
+stays as the far water's mark (the corpse depth cap is measured short of it, and the walk-out
+proof still allows the plate's outer rows only there), the plate's hold is the edge
+(`nobody_swims_off_the_plate`), and `BreathUpdate.fatigue` is always false until the next
+protocol bump drops it. The breath bar has no Fatigue label. With the same word the user also
+let a swimmer sit (M&M's rule, for meditating under water with Enduring Breath) and set the
+slowest swim to 40% of a run (`water_and_swimming.md`, section 9). For the vehicles: a boat
+crosses the open sea like a swimmer, and the plate's hold stops it at the edge.

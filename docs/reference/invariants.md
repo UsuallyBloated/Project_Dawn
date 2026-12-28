@@ -101,7 +101,8 @@ Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its
 `a_bag_never_goes_inside_a_banked_bag`,
 `the_quick_withdraw_never_takes_a_bag`,
 `a_bag_lifted_out_of_the_vault_dies_with_its_holder`,
-`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`
+`a_bag_is_banked_with_what_it_holds_and_comes_back_whole`,
+`splitting_a_bag_never_loses_what_it_holds`
 
 ## Saving and leaving
 
@@ -150,6 +151,19 @@ already-applied `0013_hunger.sql`; that build would have refused the host's data
 cutover day, with the old build already stopped (found 2026-11-30 by rehearsing the cutover).
 Held by: `every_shipped_migration_keeps_its_bytes`,
 `every_migration_is_embedded_with_lf_line_endings`
+
+### S6. A cooldown outlives the connection that earned it
+What a character still has on cooldown when it leaves the world (a spell's own, a skill's, the
+global one) is kept by the server, by character, and handed back when the character comes in
+again, by way of the lobby or not. It runs on while its owner is away and is over when it would
+have been. Kept in the server's memory, as the air is (A8): a restart forgets it, with everyone
+out of the world. Why: cooldowns lived on the connection and went with it, so a quit and a
+login were a fresh Gate, a fresh Evade or any other long cooldown, and a clean quit is instant
+(found 2026-12-23; as old as cooldowns).
+Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
+`a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
+`a_return_never_shortens_a_cooldown`
+
 
 ## Death
 
@@ -210,7 +224,10 @@ Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `i
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a
 player's step up a slope is what the client's body could take and no step climbs a face past
-the limit however short or however slanted (a diagonal or a zigzag up a cliff), a mob or pet
+the limit however short or however slanted (a diagonal or a zigzag up a cliff), while one that
+ends just over a crest, on ground that falls away ahead, climbs nothing and is taken, the body
+off the ground in the next tick (refused, one run in 37 off a cliff stopped at the edge for as
+long as the key was held, until 2026-12-23), a mob or pet
 climbs nothing a player cannot and gives up on a target above a face, taking no damage while
 it is held there or walks home (it cannot answer), and nothing targeted
 reaches through the terrain: a spell, an arrow, an AoE's reach or an idle mob's notice. A fall is the server's too: it begins where
@@ -237,7 +254,8 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_quit_in_mid_air_still_takes_the_landing`,
 `a_fall_to_zero_leaves_the_corpse_where_the_body_landed`,
 `a_flier_is_held_above_the_ground_on_the_plate_and_under_the_ceiling`,
-`a_diagonal_climbs_no_face`, `nobody_walks_out_of_the_zone`,
+`a_diagonal_climbs_no_face`, `a_step_over_a_crest_is_no_climb`,
+`a_body_that_comes_over_a_crest_is_off_the_ground_in_the_next_tick`, `nobody_walks_out_of_the_zone`,
 `a_gap_in_the_mountains_is_a_way_out`,
 `a_way_round_the_western_headland_is_a_way_out`, `nobody_swims_off_the_plate`,
 `nobody_steps_off_the_plate`, `a_walk_to_the_plates_edge_ends_at_the_edge`,
@@ -247,7 +265,7 @@ Held by: `micro_steps_climb_no_face`, `a_step_up_a_face_too_steep_to_climb_is_re
 `a_mob_at_a_face_stops_and_gives_up`,
 `a_mob_at_a_face_gives_up_and_walks_home`,
 `a_mob_held_below_a_face_evades_until_it_is_home`,
-`a_mob_below_the_plateau_ramp_gives_up_on_a_player_on_its_edge`
+`a_mob_below_a_rock_step_gives_up_on_a_player_on_its_lip`
 
 ### A6. What stands on the ground stops a body and a line of sight, and it is the server's
 The zone's trees, rocks, walls and set pieces are solids the server holds (the client's
@@ -260,8 +278,9 @@ have taken it to from where it was asked (never the top of a cliff over it: at t
 foot that is outside the zone), and a pet is summoned
 on its owner's side of a wall. Nothing targeted reaches through a solid: every sight check
 asks the ground, and the ground carries what stands on it. And nothing in the zone closes
-ground a body could be put on and never leave. Why: a modified client that walked through
-a wall, a cast or a pet sent through one, a body or a mob put where nothing can reach it.
+ground a body could be put on and never leave. A door is the one solid that comes and goes (A18).
+Why: a modified client that walked through a wall, a cast or a pet sent through one, a body or a
+mob put where nothing can reach it.
 Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_body_slides_round_a_trunk_and_carries_on`,
 `the_largest_step_crosses_nothing`,
@@ -273,7 +292,9 @@ Held by: `a_direction_held_through_a_house_ends_at_its_face`,
 `a_pet_summoned_at_a_wall_appears_on_its_owners_side`,
 `a_spell_through_a_house_is_refused_and_lands_round_the_corner`,
 `a_line_through_a_solid_is_blocked_and_one_over_it_is_not`,
-`the_four_gates_are_open_and_the_wall_beside_them_is_not`,
+`coldruns_four_gates_are_open_and_the_wall_beside_them_is_not`,
+`coldruns_walls_are_shut_everywhere_but_at_their_gates`,
+`every_one_of_the_towns_people_is_walked_to_from_the_arrival_point_and_back`,
 `nothing_in_the_zone_closes_a_pocket_a_body_could_be_put_in`,
 `a_file_round_trips_and_a_damaged_one_is_refused`,
 `a_body_moved_out_of_a_solid_is_stood_on_a_floor`,
@@ -330,15 +351,14 @@ alone) and draws a bar; nothing it sends changes its air, its drowning or its Sw
 (the server rolls it, one roll per six seconds of swimming that moved the body, and a
 swimmer's speed and air are what the server's score gives). A body that leaves the world
 under water lingers and goes on breathing like any other; when it comes back it is where it
-was, at its depth, with the air it left with (kept in the server's memory by character; a
-restart forgets it, with everyone out of the world). Water breathing (Enduring Breath) is a
+was, at its depth, with the air it left with (kept in the server's memory by character, and
+kept through a login that goes no further than the lobby; a restart forgets it, with everyone
+out of the world). Water breathing (Enduring Breath) is a
 buff the server puts on and the server reads: its bearer breathes under water as above it,
 for as long as the server's own buff lasts (by the caster's level); the client only shows it.
-In a sea's open sea a swimmer is fatigued (since 2026-12-15): the same count runs down there
-whether its head is under or not (once, not twice, when it is both), comes back only inside
-the open sea line, and runs into the same drowning; water breathing does not cover it. The
-server decides where the line is and tells the owner the flag with the air; the client only
-names the bar. The dead hold no breath and are hurt no
+Nothing else uses air: the open sea tires nobody with its head out (since 2026-12-17; its
+fatigue of 2026-12-15 was World of Warcraft's rule, not EverQuest's or Monsters and Memories'),
+and a seated swimmer breathes as any other. The dead hold no breath and are hurt no
 more, and a corpse lies on the bed, where its owner dives for it. Why: a modified client that
 held its breath for ever or swam at any speed, and a relog in the middle of a long dive that
 would have been a full breath for the price of a login.
@@ -354,10 +374,8 @@ Held by: `air_runs_down_under_water_and_comes_back_ten_times_as_fast`,
 `a_racial_start_above_the_cap_stands_and_waits_for_the_cap`,
 `water_breathing_needs_no_air_and_its_end_brings_the_need_back`,
 `enduring_breath_lets_a_diver_stay_under`,
-`a_swimmer_is_fatigued_past_the_open_sea_line_and_nowhere_else`,
-`fatigue_drains_with_the_head_out_and_refills_only_inside_the_line`,
-`under_and_in_the_open_sea_drains_once`, `water_breathing_covers_air_and_not_fatigue`,
-`a_swimmer_in_the_open_sea_is_fatigued_and_drowns_until_it_turns_back`, and the walk soak, which keeps
+`the_open_sea_tires_nobody_with_its_head_out`,
+`a_swimmer_sits_afloat_in_the_open_sea_and_never_tires`, and the walk soak, which keeps
 its own book of every body's air
 
 ### A9. What other players see a character doing is the server's, and it moves nothing
@@ -376,14 +394,18 @@ Held by: `a_pose_is_the_first_state_that_holds`,
 `a_newcomer_is_told_the_pose_with_the_spawn`, `a_flier_is_told_as_flying`,
 `a_watcher_on_the_bank_is_told_a_swimmer_swims`, `probe_pose_relay.gd`
 
-### A10. A current carries only a swimmer, never trains it, and never beats a run
+### A10. A current carries only a swimmer and a boat, never trains a swimmer, and never beats a run
 A river is a line of points, each with a water level and a speed, held to the client's
 `ZoneLayout.RIVERS` by `tools/check_water_lockstep.gd`; within its reach the river decides
 the water level, before any lake. The current runs along the line, strongest in the middle
 and nothing at the banks, and the server adds it to a swimmer's step before the obstacles and
 the slope rule, so a current carries a body nowhere a stroke could not. It carries a swimmer
-and nobody else: a wader, a flier, a pet, a corpse and a dropped bag stay where they are. It
-is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (35% of a run, 1.75
+and nobody else on their own: a wader, a flier, a pet, a corpse and a dropped bag stay where
+they are. Since vehicles slice 1b it carries a boat with someone at its helm as well, read
+under the boat's middle and added to the pull before the boat's own rules (A14), so it
+carries a boat nowhere an oar could not; a boat with nobody at its helm lies where it was
+left (a boat's speed is its kind's own, A12, so the two limits that follow are the
+swimmer's). It is never more than `MAX_CURRENT` (1.3 m/s), so a swimmer with no skill (40% of a run, 2.0
 m/s) always makes headway upstream, and a master swimming with it (70% of a run plus the
 current) is never faster than a run. Drift alone teaches nothing: a Swimming roll needs a
 stroke of the body's own. A river's levels never rise along its line, its grade is never
@@ -398,7 +420,9 @@ Held by: `a_rivers_level_falls_along_its_line`,
 `a_current_carries_an_idle_swimmer_and_teaches_it_nothing`,
 `a_fresh_swimmer_makes_headway_and_a_master_is_no_faster_than_a_run`,
 `a_wader_in_a_river_is_not_carried`, `a_swimmer_is_carried_down_a_river_and_can_swim_up_it`,
-`probe_river.gd`, and the walk soak, which lays a river across half its watered grounds
+`a_rivers_current_carries_a_boat`, `probe_river.gd`, the walk soak, which lays a river
+across half its watered grounds, and the vehicle soak, which holds a boat to its speed and
+the current's and a boat nobody rows to the current alone
 
 ### A11. Every solid in a body's way is a floor, and the jump is the server's
 A solid carries a standable flag or it does not, and the server's compiled obstacle file
@@ -449,12 +473,433 @@ deck stops before the head meets the underside; the walk soak's two finds of 202
 comes to rest, on the tops within a step of it),
 `probe_standing_on_scenery.gd` (its body's jump peaks at the server's 1.225 m; it peaked at
 1.283 m before 2026-12-10), `check_standables.gd` (its ON rule: every solid a body on a top
-would run into is a wall), `check_tor_climb.gd` (a body walks and
-jumps up each lookout tor and reaches every tier, so a solid set on a tier cannot cut the climb
-off; since 2026-12-10), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_is_a_way_out`
+would run into is a wall), `nobody_climbs_out_of_the_zone` and `a_stair_up_a_cliff_is_a_way_out`
 (every chain of jumps over the tops, read generously, reaches no ground outside the zone; a
 planted stair up a cliff is found; since 2026-12-11), and the walk soak, which stands
 columns, standable blocks and bridges on its grounds and jumps when its bytes say to.
+
+### A12. A vehicle goes where the server lets it, and a seat is no way out of anything
+Vehicles (`docs/design/vehicles.md`, slice 1a, since 2026-12-15; the flying mounts of
+`docs/design/player_flight.md` are its one-seat kinds): a vehicle is a server entity with
+seats, summoned by a deed its owner holds. Using the deed asks the server, which alone puts a
+vehicle in the world and a body in a seat. A seat is refused to the dead, to a GM in flight, in
+a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any mob hunting
+the player; what the world does to a body, a fall or drowning, is no fight, so a swimmer out
+of air may climb into the boat beside them), while falling, rooted, stunned or mezzed, while swimming for anything but a
+boat (a boat is boarded, and launched, from the water), and within 2 s of the last
+seat change; a vehicle appears only where its whole hull has room, and a player has one
+vehicle out at a time. One vehicle request a player is taken a tick, and a deed refused for
+want of room waits half a second before another place is looked for (the search is the
+dearest thing a request costs). Taking a seat settles the world round the boarder as a takeoff
+does: every mob forgets them, what they left ticking ends, a spell they were casting ends
+there (its bar would run on where no blow could break it), and their pet stands down and
+stays stood down for as long as they are aboard: it takes no target and lands no blow, hit
+or not.
+The server moves the vehicle (`step_air`; a boat by `step_water`, A14), from the Move of whoever sits at the helm and
+nothing else: a direction and a facing, never a position; at the kind's own speed with no
+boost, turning at the kind's own rate; holding still when the driver's Moves stop coming. An
+air vehicle nobody flies hangs where it was left or, within `VEHICLE_LAND_HEIGHT` of the floor
+under its hull, comes to rest on it, however its helm emptied; where it was let go is told in
+that tick. A vehicle shown to a player where lines of view are crossed is shown with who is
+aboard it. Its
+hull (a few circles as tall as the kind) moves whole or not at all: over the flight map's
+flyable cells only (the ground a foot reaches from the town, a margin of 120 m round it, and
+the holes it encloses; never the plate's outer ring of cells), so the mountains that close the
+zone close it to a vehicle; never into ground that rises faster than a tick's reach (a cliff
+is climbed, not flown into, and so is the wall where a lower water meets a higher one);
+stopped by every solid as a body in the air is, over the whole
+hull from its base to its top, the way there tested in pieces no circle can skip a wall
+between; never more than `VEHICLE_MAX_HEIGHT` (120 m) over the floor under it; never with
+its top in an underside. A passenger's Moves steer nothing, and a body aboard is where its
+seat is, or where it stands on the deck (A15).
+From aboard, seated or on a deck, nothing is fought, cast, dropped, looted or bound, mobs do
+not see anyone aboard, nobody fights to or from a vehicle (`combat::can_attack`; a pet left on the ground is
+fair game), and nothing is earned there: a kill credited to someone aboard pays nothing, and
+nobody aboard takes an XP share. What a body asked for on the ground and the server has not
+yet done is not done from the seat either: a door and a bag are worked by steps that run after
+the boarding step, so each asks again when it acts (`handlers::untouchable_refusal`), or a
+`Board` sent with a `UseDoor` and a loot in one tick had all three done. A seat counts as sitting for `/camp`, and so does sitting
+down on a deck, but a helm that steers is not sitting still: steering ends a camp, as a step
+does on foot or on a deck.
+The client draws a vehicle and predicts its driver's step with the same numbers and the same
+rule, both held to the server's.
+Why: a vehicle that flew out of the zone, through a wall or onto a perch; a seat taken to
+leave a fight, or to farm from where nothing can answer; a hull steered by someone who is
+not at its helm; a client whose own idea of the step flies where the server's does not.
+Held by: `a_seat_is_refused_in_a_fight_and_taken_after_it`,
+`a_board_in_a_fight_says_so_whatever_it_names_and_a_fall_is_no_fight`,
+`a_pet_left_on_guard_fights_nobody_while_its_owner_is_aboard`,
+`a_burst_of_vehicle_requests_is_one_and_a_refused_summon_waits`,
+`a_spell_being_cast_ends_where_its_caster_goes_aboard`,
+`an_air_vehicle_nobody_flies_comes_to_rest_from_low_and_no_higher`,
+`an_air_vehicle_nobody_flies_comes_to_rest_from_low`,
+`a_vehicle_whose_helm_is_let_go_is_told_at_once`,
+`a_vehicle_shown_at_a_crossing_is_shown_with_who_is_aboard`,
+`a_vehicle_is_held_inside_the_zone_and_under_its_ceiling`, `a_cliff_is_climbed_not_flown_into`,
+`a_wall_of_water_is_climbed_not_flown_into`,
+`a_vehicle_flies_over_a_house_and_never_through_it`,
+`a_vehicle_never_puts_its_top_into_an_underside`,
+`a_hull_stops_a_hair_under_a_deck_and_still_moves`,
+`a_vehicle_off_a_plateau_comes_down_a_reach_a_tick`, `a_long_hull_stops_whole_at_a_wall`,
+`a_turn_into_a_wall_is_refused`, `a_tall_hull_does_not_pass_under_a_low_bridge`,
+`a_hull_rests_on_the_highest_ground_under_it`, `a_bad_kind_does_not_load` (a kind too fast,
+too thin, in two pieces, or whose tick outruns its sweep),
+`every_deed_names_a_vehicle_in_the_table`, `no_rider_reaches_the_rim_of_the_compiled_zone`,
+`nobody_fights_to_or_from_a_seat_or_the_air`,
+`what_is_asked_in_the_tick_of_boarding_is_not_done_from_the_seat`,
+`a_kill_credited_to_someone_aboard_pays_nothing`,
+`nobody_aboard_takes_an_xp_share`, `an_owner_flies_their_griffon_and_gets_off_near_the_ground`,
+`a_helm_that_steers_is_not_sitting_still`,
+`an_owner_alone_camps_only_while_it_holds_and_lands_before_putting_away`,
+`random_voyages_never_break_the_rules_of_a_vehicle` (the vehicle soak: every tick of every
+voyage, each vehicle where one may be and no further than its kind allows, through nothing
+solid; a slow hull is flown at walls of water it cannot climb in a tick), `the_step_fixtures_are_current` and `check_vehicle_step.gd` (the server's answers for
+860 steps in the air, 60 of them at a wall of water, replayed through the client's copy of
+the step), `check_vehicle_lockstep.gd` (the kinds table), and `probe_vehicles.gd` (the body
+sits, steers and leaves only on the server's word, and the helm's prediction holds at 60, 15
+and 10 frames a second).
+
+### A13. Nobody leaves a vehicle to wherever their seat happened to be
+A body leaves a seat for the ground, and only for a spot the server chose: a landing spot
+(`landing_spot`: bare, dry ground a foot reaches from the town, with room for a body; never
+on or under a top, asked of the body's whole width, `Obstacles::bare_over`: a point fits
+through the crack between the two halves of a roof and a body does not, and under a roof is
+the inside of a house. On Coldrun's roofs the point's answer was fourteen sampled spots inside
+one shut house, 2026-12-24. A door's leaf counts as a top there open or shut, so the ground
+under a hung leaf answers the same whichever way it stands). Asking to get off (`Disembark`) is let only while the vehicle is within
+`VEHICLE_LAND_HEIGHT` (3 m) of the floor under its hull and there is a landing spot no further
+under it than that (`under_the_hull`): under its middle or, where that will not do, under the
+part of the hull nearest the middle where it will. (A long hull with its bow over a cliff's top
+is low there with its middle over the valley: getting off, or putting the vehicle away, was a
+body set down on the valley's floor at no cost. They leave by the bow, onto the top, and so
+they do from one at rest on a slope with its bow uphill.) The body is set down there, asking for
+nothing: the direction and the jump it had were made for the vehicle.
+However a vehicle ends (put away by its deed, that deed out of its owner's holdings: sold,
+traded, dropped, banked, lost with a death; its owner out of the world), an air vehicle that is
+low has landed: everyone aboard is set down where it could have been put away, and nobody has
+fallen. From anywhere else, and from a boat, they are set down at its set-down spot, the last
+landing spot its middle passed over. A body that dies aboard goes to whichever of the two that
+would be at that moment (it is set down before the corpse is made, so no corpse lies on a crag
+or past the zone's edge); and every server move of a body (a port, a resurrection summon, a
+respawn) takes it off its vehicle first. A save writes the same spot, so nobody logs in in the
+air, on a perch, or at the foot of a drop the bow lay over the top of. Only an owner whose
+deed went while they rode up there pays for the height they were at, over the floor under the
+hull or over the spot they are set down at, whichever is more; a passenger pays nothing for
+what someone else did.
+From a boat the spot is in the water, not on the ground (`water_spot`: water a swimmer
+reaches from the town, with room for a body; afloat where it is deep enough to swim, on the
+bed where it is waded): under the boat's middle for whoever climbs out, and the last such
+spot its middle lay over for every other way out. Nobody leaves a boat for the bank, a pier
+or a bridge, and nobody falls from one; a climb out where there is no room under the boat is
+refused, never sent back to an earlier spot.
+A doorway is never a spot, on the ground or in the water, whether its door stands open or shut
+(`Obstacles::in_doorway`): a vehicle remembers the last spot that answered, a door is the one
+solid that comes and goes (A18), and a door shut on that spot since would leave everyone aboard
+nowhere to be put but the town's arrival point, a free trip home from wherever a door stands.
+So what a place answers does not change when a door moves.
+A seat is taken from within the kind's reach of the hull along a run a body could walk
+(never through a wall), with no floor or roof between the body and the hull where the hull
+is nearest it (never through a deck from under it or a roof from inside, asked over a body's
+width, so not through a crack in the roof either), on a vehicle moving
+no faster than a run, and only when it is free;
+the seat asked for or, with none named, the helm for the owner and a passenger seat for
+anyone else. A vehicle that is not there (made up, or gone) and one out of reach are refused
+with one line, and what the body's own state refuses is said first, so no answer to a
+`Board` tells which vehicles are out in the zone.
+Why: a seat used as a ladder (ride over a wall, a cliff or the zone's edge and step off);
+a corpse or a login where no foot reaches; a passenger killed by an owner who logs out; a
+hand through a wall.
+Held by: `a_body_is_set_down_on_bare_reachable_ground_only`,
+`nobody_steps_off_a_hull_onto_ground_far_below_it`,
+`a_ship_at_rest_on_a_slope_lets_everyone_off`,
+`a_vehicle_is_put_away_onto_the_ground_it_is_low_over`,
+`a_ship_that_ends_was_put_away_or_her_owner_falls`,
+`whoever_is_left_aboard_a_landed_ship_is_on_the_ground_she_is_low_over`,
+`a_mob_hunts_who_it_hates`,
+`a_body_set_down_from_a_deck_asks_for_nothing_on_the_ground`,
+`a_body_aboard_is_saved_on_the_ground_and_a_port_takes_it_off`,
+`a_passenger_rides_and_is_set_down_when_the_owner_leaves`,
+`a_passenger_who_quits_in_the_air_is_saved_on_the_ground`,
+`a_port_takes_a_rider_off_their_vehicle`,
+`a_newcomer_is_shown_the_vehicle_then_who_sits_on_it`,
+`an_owner_lands_what_is_theirs_to_fly`,
+`the_owner_is_given_the_helm_and_anyone_else_a_passenger_seat`,
+`an_owner_alone_camps_only_while_it_holds_and_lands_before_putting_away`,
+`an_owner_flies_their_griffon_and_gets_off_near_the_ground` (too high to get off, the quick
+second summon refused, the deed destroyed in the air a fall its owner pays for, a made-up
+vehicle asked for in a fight answered with the fight),
+`random_voyages_never_break_the_rules_of_a_vehicle` (seats and bodies agree every tick, a
+seat is taken only by someone who might, and whoever leaves one is on the ground at a
+landing spot, unhurt unless they let their own deed go in the air; from a boat, in the water
+where it lay), `a_body_leaves_a_boat_into_the_water`,
+`a_rowboat_is_launched_rowed_and_left_into_the_water`,
+`a_hull_is_not_boarded_through_a_floor_or_a_roof`,
+`a_doorway_is_no_spot_to_set_a_body_down_open_or_shut`,
+`a_crack_between_two_roofs_is_no_way_down_and_no_way_aboard`,
+`the_ground_under_a_hung_leaf_answers_the_same_open_or_shut`,
+`a_vehicle_sets_nobody_down_where_no_foot_comes_with_the_doors_shut` (the real town: every
+landing spot in and about each building is ground the real step walks to from the street with
+every door shut), and `probe_vehicles.gd`
+(a Teleport takes the local body out of its seat at once).
+
+### A14. A boat lies only where all of it floats, and climbs no rapid and crosses no wall of water
+A boat (a vehicle whose medium is water, vehicles slice 1b, since 2026-12-15) is under A12 and
+A13 with these in place of the air's rules. It is launched by its deed on water beside its
+owner or round them (`boat_berth`: within the kind's reach of the owner along a clear run,
+the whole hull afloat), never on land. Its hull lies whole on water or does not move: under
+its middle and every point it is read at (each circle's middle and four points of its rim)
+there is water a swimmer reaches from the town (the flight map's landable water, so no boat
+is ever on a pond past the zone's edge, nor any part of its hull past the plate's, where the
+bay lies open), at least the kind's draft deep, whose surface falls
+no more steeply than `BOAT_MAX_GRADE` (0.05: a rapid, a chute or a fall is a wall to a boat
+from above and from below), and the levels under all of them are within
+`WATER_LEVEL_TOLERANCE` (0.3 m, and the most such water falls over the distance between
+them) of the level under its middle, so no hull lies across a step in the water. It rides
+with its base the kind's draft under the surface, and no solid is in it from there to its
+top: a pier or a rock stops it, and a bridge it does not fit under. Nor is any solid under it
+that a swimmer at the surface could not pass over (its top between a swimmer's feet,
+`FLOAT_DRAFT` under the surface, and the hull's base): a boat goes nowhere a swimmer could
+not. A river falls as steeply at a corner of its line (the wedge outside a bend) as the
+steeper of the stretches that meet there. A step is tested in
+pieces no longer than 1.5 of the hull's smallest radius, each one afloat by all of that and
+riding within the same tolerance of the piece before it (the points a hull is read at are a
+cross along the world's axes, which on the slant leaves room between two pieces for a wall
+of water). The driver's climb and dive are not read: a boat has no up. A boat with nobody at
+its helm does not move; one whose driver's Moves have stopped is carried by the current
+alone.
+Why: a boat rowed up a chute or over a fall, or over a sunken wall, is a road a swimmer does
+not have, and nobody aboard could climb out over what it crossed; a hull across a step in the
+water or over a shoal is a hull that is nowhere; a boat launched inland, or
+berthed past a wall, is a way through it; a small fast hull that is only asked about where
+its step ends goes through a post, over a spit and across a wall of water.
+Held by: `a_boat_rides_at_the_waterline_and_is_held_by_the_shallows`,
+`a_boat_slides_along_a_bank`, `a_boat_is_held_at_the_head_of_a_rapid`,
+`a_hull_never_lies_across_a_step_in_the_water`,
+`a_small_hull_rowed_slantwise_never_hops_a_step_in_the_water`,
+`a_fast_boat_is_tested_all_the_way`, `a_boat_fits_under_a_bridge_or_does_not`,
+`a_rivers_current_carries_a_boat`, `a_boat_is_berthed_on_the_water_beside_its_owner`,
+`a_boat_is_held_by_a_sunken_wall_a_swimmer_cannot_pass`,
+`a_bend_falls_as_steeply_as_its_steeper_stretch`, `no_boat_is_rowed_off_the_sea` (the compiled
+bay, rowed at from all along the plate's edge),
+`a_bad_kind_does_not_load` (a boat with no draft, a flier with one, a seat under the
+waterline), `a_rowboat_is_launched_rowed_and_left_into_the_water` (inland the oar launches
+nothing; a climb in the helm's Moves lifts no boat; a swimmer's flier is refused from the
+water), `random_voyages_never_break_the_rules_of_a_vehicle` (every boat afloat by the soak's
+own reading after every step, no stretch of its way longer than a piece off water it floats
+on, its middle across no wall of water, through nothing solid), `the_step_fixtures_are_current`
+and `check_vehicle_step.gd` (the server's answers for 400 boat steps and 120 berths, over
+shoals and walls in the water too, replayed through the client's copy),
+`check_water_lockstep.gd`, and `probe_vehicles.gd` (the helm's prediction rows the server's
+step, the current included, the fastest river's at low frame rates too).
+
+### A15. A deck is walked in the ship's own frame, by the server, and nobody comes off it but by a gangway
+A vehicle may have a deck (vehicles slice 1c, since 2026-12-22). Whoever is aboard one is in one
+place: a seat, or on their feet on the deck, at a place in the vehicle's frame that the server
+alone holds and steps. The walk is the ground's rule on the deck's own solids, at the speed the
+body has on the ground, with its jump and its fall; a wall stands round the deck's outline at
+every height, so no step, jump or slide leaves it, and a step that would end outside is not
+taken. A jump reaches a jump and no step more (1.2 m; it mounted 1.7 m until 2026-12-22). A
+body on its feet stands on something, the deck or a top some part of it is over, and one
+that comes down against the side of a thing it was part-way onto is put out of it by as far
+as it was into it, never further than its own radius. What the ship does moves nobody on her, and what they do moves nothing of hers.
+Every Move says what its sender stands on (`frame`: the ground, a seat, a deck). One made for
+another place than the server has the body in is heard and asks for nothing: a run along a
+quay is no pull on a helm, a facing in the world no facing on a deck.
+A deck is come aboard by the nearest gangway, never into a seat, but that the ship's owner goes
+straight to a helm nobody has; a seat is taken from within `SEAT_REACH` (2 m) of it along a
+clear run, never through a cabin's wall; the way off is the gangway nearest on the deck whose
+foot is a spot A13 allows, no further under the hull than a landing is low (3 m: on a slope the
+low side's gangway was a free way down eight), and the ship could be boarded from, else under
+her middle. No more are aboard than the kind carries, seated and standing. A
+place aboard changes at most once in half a second; coming aboard and leaving wait the two
+seconds of A12. All of A12's and A13's refusals and set-downs hold on a deck as in a seat. A
+fall on a deck costs nothing, and nothing on one that can be stood on is higher than a drop
+that costs nothing (a load check, with the deck inside the hull and every head under the
+kind's top).
+The walker is told their own place every tick, under the sequence of the Move taken into it;
+the others who can see the ship when it changes, and twice a second.
+Why: a body that slid as the ship turned would be thrown off by its pilot or left in the air; a
+place on the deck chosen by a client is a walk through her walls, off her side onto a perch,
+or into a seat out of reach; a stale Move read in the wrong frame flies a ship nobody is
+flying.
+Held by: `nobody_walks_or_jumps_off_a_deck`, `a_random_walk_never_breaks_a_deck`,
+`a_jump_reaches_a_jump_and_no_step_more`,
+`a_body_come_down_beside_a_step_it_was_part_way_onto_is_put_out_of_it`,
+`a_shipped_deck_is_walked_from_end_to_end`, `a_bench_is_a_step_and_a_crate_is_a_jump`,
+`a_jump_beside_a_step_is_not_shoved_aside`, `a_head_never_goes_into_a_beam`,
+`a_body_never_falls_into_a_gap_it_does_not_fit`, `a_step_of_no_numbers_is_no_step`,
+`a_seat_is_taken_from_beside_it`, `nothing_stood_on_is_higher_than_a_fall_that_costs_nothing`,
+`a_bad_deck_does_not_load`, `a_passenger_walks_the_deck_while_the_ship_flies`,
+`a_move_made_for_another_place_moves_nobody`,
+`seats_are_taken_from_beside_them_and_a_gangway_is_the_way_off`,
+`a_newcomer_is_shown_who_is_on_the_deck_and_its_end_sets_them_down`,
+`random_voyages_never_break_the_rules_of_a_vehicle` (decks in the air and on the water,
+walked, run and jumped about while they are flown and rowed, Moves made for the wrong place
+among them, every tick held to all of this by the soak's own reading),
+`a_crowded_ship_costs_little_and_sends_less_than_a_crowd_on_the_ground`,
+`the_deck_fixtures_are_current` and `check_deck_step.gd` (the server's walks replayed through
+the client's copy), `check_vehicle_lockstep.gd` (the deck's table), `probe_deck_walker.gd` (the
+client's own prediction on bad links) and `probe_decks.gd` (run at a fixed frame rate, on its
+own count of frames: its check lines are the same on every run).
+
+### A16. From the lobby a character can come in or go, and nothing else
+A connection that has not entered the world (`EnterWorld`) is in nobody's sight: no mob can
+find it, no player is told of it, it neither breathes nor falls. So the one door is at the top
+of the message handler: `Connect`, `EnterWorld`, `Heartbeat` and `Disconnect` are heard from
+there, and every other message is dropped before anything reads it. The movement step moves
+only bodies that are in the world. Why: a client that held its EnterWorld back walked the whole
+zone unseen and unhurt, was told at each cell it crossed who and what was there, and entered (or
+quit and was saved) where it liked: past every camp, at a corpse, at a named mob's door; it sat
+and rested at the seated rate, trained Meditate, and came in with a cast bar already full
+(found 2026-12-22 and 12-23; as old as the lobby). A character in the lobby gets its standing
+regeneration, as it always has. One that vanishes from there leaves no body behind to linger:
+it is gone in that tick, with its account free again, however it went (a dropped link, a kick,
+a panic of its own), and what it owed when it logged in it still owes (its air, A8).
+Held by: `nobody_walks_the_world_before_entering_it`,
+`nobody_rests_or_casts_before_entering_the_world`,
+`a_client_that_vanishes_from_its_lobby_holds_nothing`,
+`a_body_that_leaves_under_water_comes_back_as_it_left` (by way of the lobby once), and
+`random_client_messages_never_panic_the_handler` (every random message is sent from the lobby
+too, and may change nothing about the character)
+
+### A17. What holds a body holds it in that tick
+A root, a stun or a mez stops a body in the tick it lands. The direction a body last asked
+for is read through one function (`PerConnection::acting_direction`), which answers nothing
+while the body is held: on the ground, on a deck and at a helm alike. Why: the hold used to
+take effect only from the body's next Move, so a client that kept its Moves back walked on,
+or flew a vehicle on, under a root for the half second a Move stays fresh (found 2026-12-22;
+on the ground it is as old as roots, and PvP only).
+Held by: `a_held_body_walks_nowhere_on_the_direction_it_had`
+
+### A18. A door is the server's, and it never moves a body
+Whether a door stands open is the server's word. A shut leaf is a solid to every step, every
+creature and every sight line; an open one is not there at all. A door is opened or shut by the
+living, on their feet, within reach on the server's own position, with no wall between them and the
+doorway, and no faster than a hand could; it shuts by itself after ten seconds. No door shuts on
+anyone: while a body stands where the leaf would be, or is about to, the door waits. Whatever walks
+on two legs opens a shut door where its own walk through that door gets to its target
+(`Entity::way_through`), and an animal is held at a shut door as at a wall (C5). A door that leads
+nowhere for a creature is a wall to it, open or shut, to its feet and to the walk in its head alike
+(`ShutDoors`), until its target has moved: the two never differ, or C5's second is open again (its
+"never answer this with a guess at the way"). Once its target has moved, those doors are doors to it
+again for good, also when the target steps back onto the old spot: no door is wall to a creature
+standing in its doorway (one that had followed its target back through an open door was put out of
+the leaf as out of a wall, half a metre in a tick, when they did; the fuzzer, 2026-12-24). On its way to a doorway a creature is held, as along
+any wall: those steps are no run at its target, and one that could be struck on them was open for
+six seconds a time on its way round a house (2026-12-23). Nobody is put out of a room because its
+door is shut: a placement counts every door as open. A click meets a door only where it is seen:
+one behind a wall takes no click from what is there. Nor does a door shut on a vehicle: while any
+part of a hull is where the leaf would be, at any height the hull fills, the door waits, by itself
+and for a hand alike ("Something is in the doorway."), since a leaf shut inside a hull would be a
+wall the vehicle could never leave (`doors::doorway_held_by_hull`); and nobody works a door from a
+seat or a deck (A12: refused with the rider's own line when the message comes and again when the
+door step acts, and the client asks nothing). An open leaf
+is no floor either (`Obstacles::top_under`). Why: a modified client that walks through a
+door it draws open; one that works a door from across the street or through a floor; and a leaf
+that pushes a body through to the other side.
+Held by: `a_shut_door_is_a_wall_and_an_open_one_is_not_there`,
+`a_door_holds_a_body_until_it_is_opened_and_shuts_by_itself`,
+`a_door_is_worked_from_within_reach_by_the_living_and_not_by_a_flood`,
+`a_door_is_worked_from_in_front_of_it_and_from_behind_it`,
+`a_door_is_not_worked_through_the_wall_beside_it`,
+`a_door_waits_for_whoever_stands_in_the_doorway`, `a_door_stays_open_for_anyone_in_its_way`,
+`a_leaf_meets_a_body_in_its_doorway`, `a_spell_stops_at_a_shut_door_and_passes_an_open_one`,
+`whatever_walks_on_two_legs_opens_doors_and_animals_do_not`,
+`a_bandit_opens_the_door_and_a_wolf_is_held_at_it`,
+`a_creature_that_opens_doors_finds_the_one_along_the_wall`,
+`a_creature_opens_a_wide_door_it_meets_at_a_slant` (and slides by one that leads nowhere for it),
+`a_creature_that_opens_doors_goes_round_a_house_in_its_way`,
+`a_creature_passes_by_the_door_of_the_wrong_house_and_opens_the_right_one`,
+`a_creature_goes_round_a_row_of_houses_whose_doors_lead_nowhere`,
+`a_door_that_leads_to_nobody_is_left_shut`, `a_creature_that_opens_doors_gets_to_somebody_in_a_house`
+(and on its way to a doorway it is worth its second, whether or not it gets there),
+`a_creature_shut_in_a_house_comes_out_by_its_door`,
+`a_creature_in_a_closet_comes_out_by_the_door_beside_it`,
+`a_shut_door_keeps_out_the_walk_in_a_wolfs_head_and_not_in_a_bandits`,
+`the_doors_left_shut_are_the_newest_few`,
+`a_gnoll_opens_the_door_that_was_shut_on_it`, `a_fast_body_is_seen_coming_from_further_off`,
+`a_login_in_a_shut_room_stays_in_the_room`, `a_body_put_in_a_shut_room_stays_there`,
+`a_door_stays_open_for_a_hull_in_its_way`, `a_door_that_may_shut_is_never_in_a_hull`,
+`a_door_does_not_shut_on_a_vehicle_and_is_not_worked_from_one`,
+`the_chases_the_fuzzer_found_keep_the_rules` (its fourth: a door gone through is no wall when the
+target comes back),
+`probe_doors.gd` (what a click asks, that a hidden door takes none, and that a click from aboard
+asks nothing), the walk and chase soaks,
+whose grounds have doors that open and shut as their bytes say (both mob soaks ask before every
+step that no door is wall to a mob standing in its doorway), and the keep-away soak and
+`a_way_found_is_a_way_taken`, one in eight of whose grounds has doors and a mob that opens them.
+
+### A19. Every room is walked to and left again, and only by its doors
+Every room, landing and tower top in Coldrun is reached on foot from the arrival point and left
+again, every door is worked from both sides, and with the doors shut no walk and no jump from
+anywhere in a room gets a body out of the building: not through a window, whose panes are solids,
+and not through a wall. The town's wall holds everywhere but at its gates. Whatever is built stands
+on something. Why: a room with no way out holds whoever logs in there; a way out that is no door
+makes a shut door worth nothing.
+Held by: `every_room_in_coldrun_is_walked_to_from_the_arrival_point_and_left_again`,
+`the_walk_along_coldruns_walls_is_one_way_from_harbour_to_harbour`,
+`with_the_doors_shut_nobody_leaves_a_room_by_walking_and_jumping`,
+`coldruns_walls_are_shut_everywhere_but_at_their_gates`, `check_interiors.gd`,
+`check_held_up.gd`
+
+### A20. A body has room wherever a step brings it, and none is found for it through a wall
+The floor of a player's body counts its width: it comes down to the lowest floor it can reach with
+room all the way (`Terrain::body_floor`), so it is held up over a gap it does not fit in and runs
+across it, and a jump between two walls comes down on what is between them. What it could step onto
+from the floor under it is no wall to it on its way up or down, and it comes down only to where it
+has room on its feet as well (a top half a millimetre more than a step over the ground was no wall
+on the way down and one to the body standing there; found by the walk fuzzer, 2026-12-23). A body
+that is wedged all the same goes only where a straight way leads that its own feet could take. And a
+player goes back where they stood (a login, a respawn, a port, a resurrection) when a walk, a stair
+or a jump leads away from there (`Obstacles::place_player`), on a deck over deep water too, and
+never further up than a step from their feet: one found inside a solid a later build stood there is
+put beside it, not on its top. The search for a way out of a spot has an allowance (`CLIMB_WALK`), so
+no placement holds the world up, and nothing in the zone makes a nook a player can leave that the
+allowance does not reach (a search to the last corner of a closed gap, asked again of every spot near
+it, took two seconds of the world loop for one login; found 2026-12-24 from the fuzzer's slow inputs,
+before it shipped). A body standing in a solid that the search gives back its own place is looked
+for once from there, and again only when a door has moved (`PerConnection::no_way_out`; it was
+searched for on every tick), and no body the placement puts down anywhere in the zone is left in a
+solid. A falling body lands only on a floor it would rest on, and a step takes only such a footing
+(`Terrain::landing_floor`, which `Terrain::body_footing` takes; the client's `BodyFloor.landing`):
+beside a stair with a wall at its corner the floor it first comes down to is a tread the next tick
+would let it down from. It landed there for a tick, one fall counted as two, and a step off the
+stair's side set it down there for a tick before it fell (the fuzzer, 2026-12-24, twice). Why: a
+jump on a stair used to end between two treads, and the search that puts a buried body somewhere
+free set it down in the street, through the wall of the house (found 2026-12-23 by the proof in A19;
+the same rule was live until then). A login on a stair ended the same way; and one on a pier or the
+ship ended the world for everyone, the floor there being higher than a body floats.
+Held by: `a_gap_a_body_does_not_fit_in_is_no_floor_for_it`,
+`a_body_is_held_up_where_a_push_brings_it_against_a_lower_top`,
+`a_top_over_a_bodys_feet_holds_nothing_up_when_it_can_come_down_from_there`,
+`a_top_a_hair_over_a_step_holds_up_a_body_that_has_no_room_beside_it`,
+`the_walks_the_fuzzer_found_keep_the_rules`,
+`a_body_runs_level_over_a_gap_it_does_not_fit_in_and_jumps_from_it`,
+`a_body_comes_down_on_a_gap_it_does_not_fit_in_and_through_one_it_does`,
+`a_jump_on_a_flight_between_two_walls_comes_down_on_it`,
+`a_rising_body_is_lifted_onto_a_step_it_comes_over_and_goes_on_up`,
+`a_step_up_with_no_room_for_the_head_is_not_taken_on_the_spot_or_out_of_the_water`,
+`a_wedged_body_is_never_let_out_through_a_wall`,
+`a_swimmer_comes_up_under_a_pier_no_further_than_its_head_has_room`,
+`a_body_on_a_stair_is_put_back_where_it_stood`, `a_player_left_in_a_pocket_is_put_out_of_it`,
+`a_body_put_somewhere_is_not_put_behind_the_wall_beside_it`,
+`a_body_found_inside_a_block_is_not_put_up_on_it`,
+`a_search_for_a_way_out_costs_no_more_than_its_allowance`,
+`the_search_for_a_way_out_reaches_every_nook_a_body_can_leave`,
+`a_body_against_the_wall_of_a_shut_room_is_put_just_outside_it`,
+`a_body_nothing_frees_is_looked_for_once_until_a_door_moves`,
+`a_body_put_in_any_solid_comes_free_and_is_looked_for_once` (every solid in the zone, the real step
+played after each placement),
+`a_step_off_the_side_of_a_stair_by_a_wall_is_one_fall_from_where_it_was_taken`,
+`a_fall_past_the_side_of_a_stair_by_a_wall_is_one_fall_to_the_ground`,
+`a_character_left_aboard_the_ship_comes_back_aboard`,
+`with_the_doors_shut_nobody_leaves_a_room_by_walking_and_jumping` (no tick carries a body further
+than its step and a push of its own radius, and a body put back at any place it reached is there
+again), `probe_stairs.gd`, `probe_standing_on_scenery.gd` (seated and dead on a floor, too, and
+bodies falling past the side of a stair or running off it, which are at rest only where they rest),
+`check_obstacle_rule.gd` (170 landings and footings replayed through the client's copy, seventy of
+them past the floor first come down to), and the walk soak (`random_walks_never_break_the_rules_of_where_a_body_may_be`), which finds a body with
+room, or a push away from it, after every tick it was not already wedged in.
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
@@ -514,42 +959,178 @@ Held by: `a_respawn_never_lands_beside_a_player`,
 `a_wanderer_appears_in_its_region_clear_of_every_body`,
 `a_pack_is_refilled_beside_its_leader_while_one_member_lives`
 
-### C5. A mob is as wide as a player, and one that cannot reach its target takes no damage
+### C5. A mob is as wide as a player, and one that cannot reach its target is worth one second of blows
 A mob or a pet is stopped by the same solids as a player, at the same body radius, so there
 is nowhere a player fits and a mob does not. A mob held at a wall tries to walk round it;
 while its steps are not going as aimed, past a second's grace, it takes no damage, and after
 eight seconds with no way found it gives up on that target (the rule for a mob below a
-cliff, A5). A tree on the way costs it a step aside and never makes it immune. Only a step
-with the whole way to its target open counts toward the clear second that ends a mob's being
-held; a glance never does. So a mob circling a crate or a roof whose top holds its target
-gives up after eight seconds, walks home and heals, whatever it lost meanwhile (before
-2026-12-12 it swung wide at each corner, ran back in clear and started over, circled for
-good, and could be chipped down from the top at no risk). A step aimed (nearly) straight up
-or down at its target is held too: a mob under a bridge or an arch its target stands on can
-get no closer, and before 2026-12-12 it stood there for good, neither evading nor giving up,
-open to anyone beside it (the mob soak's first find). A mob stepping off a top more than a
-step high slides clear of that top's side, or does not step: left overlapping it, its next
-step began inside a solid and the placement search shoved it metres in a tick (the soak's
-second find), and that slide must leave it a real step's worth further along its aim or
-the step is held: a mob beside a crate a step over its spot, the ground falling away toward
-it, was slid back where it began (or round a loop of a few steps) and stood there for good
-(the fuzzer's finds, 2026-12-12). A stuck clock cleared by coming a metre closer leaves a
-mark, and one that starts again on the same target within eight seconds counts progress from
-that mark: a mob held along a wall that worked a metre closer, drifted back out and was held
-again cleared its clock every five-second lap and never gave up (the fuzzer's third find). Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever,
-is a place to kill from in safety.
+cliff, A5), turns on the next it has hate for, and with nobody left walks home and heals.
+
+**That second is one, wherever its target is out of its reach and whatever they do there.** Until
+2026-12-23 each of these was a way to hit a mob for longer, several of them for as long as
+anyone liked, at no risk:
+
+- **On something** (a crate, a rock, a roof, a ship at rest): a held mob stays held through every
+  step it swings round the thing, and the first step the thing turns aside holds it, whether it
+  was stopped, slid along or slid clear as it stepped down. (One led round a rock by somebody
+  walking the top ahead of it was never stopped, so nothing was ever asked. A crate it can
+  strike over the edge of is no such place.)
+- **Over its own head** (a bridge it has walked under, the roof of the house it is in): held from
+  its first step under there, with no bump first, however the target paces or hops up there. A
+  beam or a roof over the way to somebody it can walk to holds nobody.
+- **Across water, over a cliff's edge, on a far bank:** a mob the ground itself has stopped asks
+  whether a straight walk would bring it within reach (`Terrain::walk_reaches`), with every face
+  and every pool on the line asked, however narrow. If it would not, none of its steps is
+  progress, nor is any distance made good: that is the target's moving. (Hills and ponds lie on
+  the line of half of all chases, so one that has only bumped a tree does not ask.)
+- **Behind a wall:** a held mob takes the walk to its target in its head, by the very steps its
+  feet would take (`Entity::own_walk`, `Feet::step`), with the clock it would have. If that walk
+  does not get there it is held, whether or not its next step meets anything: by a house, a pen, a
+  long fence met at a shallow angle, a rock that it slides round to the side where there is a
+  cliff, a wall that ends at the edge of the ground. Where its walk meets something solid and
+  then the ground, the two keep it out together and it is held at once; where the ground alone
+  lies between them, it is held when it comes to that (the line above). What it saw is good for
+  two seconds of somebody who stands, and that it gets there for not a tick of somebody who
+  moves (a tick out in the open bought seven more). A tree is nothing, and neither is
+  a wood, a raised floor with a drop beside it or a beam over the way. What a mob stands under or
+  before without looking for a way round (the edge of a leaning rock) holds it, though there may
+  be a way. **Never answer this with a guess at the way** (lanes beside the line, the next few
+  metres): wherever the guess and the feet part, two people have a farm, and the zone's own rocks
+  had them everywhere (2026-12-23).
+- **However many they are:** a mob turned off somebody it is kept from, by hate, by giving up on
+  them or by their going, is no nearer to a fight for it: its clock goes with it with what it has
+  used of its second, and one that had met nothing yet has its clock begin then. (Two on two
+  rocks, on two banks or in two pens, who turned it each time before it got to either, had it
+  open for good.) Somebody gone in that tick is judged by where they last stood. Turned off
+  somebody it could have got to, it has bumped a tree at most, and that is nothing to whoever it
+  turns on.
+- **A root, a stun, a mez, a charm:** the clock runs on through the first three while its target is
+  where it cannot get to them, for the ground or for a wall, and a charmed mob is handed back
+  with what it had used.
+- **A touch:** coming within its reach lets go of nothing. A hop in and out of it from a crate was a
+  new second of everybody's blows each time.
+- **A dance:** a mob whose target steps out of its reach is after them again in the same tick.
+  Somebody in its reach for one tick and out of it for the next had a mob beside them that
+  neither stepped nor swung nor was held, for good, on open ground too (it took a speed buff).
+- **A moment in the open:** a mob goes on evading for half a second (`EVADE_REFUSAL_RECENT_SECS`)
+  after the last thing that held it, whatever lets go of its clock.
+
+What lets go of it (`Entity::let_go`), and nothing else does: a swing of its own (it is open from
+that tick); a second of running free, every step taken as aimed and the whole way open; as long
+without being held again as it takes to give up; the end of the fight. A tree on the way costs a
+step aside and never makes a mob immune: on the zone's own ground a mob evades for one tick in a
+hundred of its way to somebody it can reach among solids, and for none in the open.
+
+Two things stay open, as they are anywhere. A mob on its way that has not yet met what will hold
+it is, rooted or stunned there or not: a cliff's edge it has not come to, a wall it only slides
+along yet (a chain of roots from a cliff's top is worth what it is worth on a meadow). It is not
+if it was drawn off somebody it was kept from. And so is one running free after somebody faster
+than it is.
+
+Older finds of the soaks that the rule still turns on (2026-12-12): a step aimed (nearly)
+straight up or down at a target is held; a mob stepping off a top more than a step high slides
+clear of that top's side by as far as it was into it, and only if that leaves it a real step
+further along, or does not step (left overlapping, its next step was spent getting out by the
+placement search, metres in a tick; slid back where it began, it stood there for good). Further
+along is along the wall for a mob that follows one: judged by the way to its goal, which lay
+behind it, one led along a raised floor went to and fro up there until it gave up (2026-12-23). A
+wall that ends in deep water, at a face or under something low sends it back the other way, as a
+corner does; the way round something is forgotten with whoever it led to.
+
+A pet has come to its owner when it is near and on the owner's floor; a storey away it walks on,
+and warps when it gets no nearer.
+
+Why: a wall with a gap too narrow for a mob, or a spot a mob pushes at forever, is a place to
+kill from in safety.
 Held by: `a_mob_walks_round_a_house_to_its_target`,
 `a_mob_rounds_a_long_wall_to_a_target_close_behind_it`,
+`a_pet_a_storey_from_its_owner_has_not_arrived`,
 `a_mob_slides_round_a_trunk_and_never_evades`,
 `a_mob_glancing_along_a_wall_is_not_held`,
 `a_clean_second_ends_the_stuck_clock`,
+`a_mob_that_has_run_free_has_its_second_back`, `a_mob_running_through_a_wood_is_open`,
 `a_mob_in_a_dead_end_evades_and_gives_up`,
 `a_mob_below_a_crate_gives_up_on_a_player_on_its_top`,
+`a_mob_held_below_a_top_evades_without_a_gap`,
+`two_on_one_top_have_one_second_of_grace_between_them`,
+`a_mob_glancing_round_a_rock_is_held_out_of_it`,
+`a_change_of_target_is_no_second_of_grace`, `a_target_walking_a_top_is_no_progress`,
+`a_target_pacing_a_deck_is_no_progress_for_the_mob_under_it`,
+`two_on_one_deck_have_one_second_of_grace_between_them`,
+`a_mob_outside_a_house_whose_roof_holds_its_target_evades_without_a_gap`,
+`a_deck_on_the_way_holds_nobody_who_can_get_there`,
+`a_target_beyond_water_or_a_cliff_is_no_clean_run`,
+`a_walk_goes_over_no_facet_that_would_stop_a_step`,
+`a_walk_goes_through_no_pool_that_would_stop_a_step`, `a_way_found_is_a_way_taken` (what the walk
+says of a way, beside what mobs do that are sent down it, over random grounds),
+`a_metre_nearer_behind_a_fence_is_no_second_of_grace`,
+`a_wall_is_what_a_mob_finds_no_way_round`,
+`in_its_head_a_mob_has_the_patience_it_has_left`,
+`a_mob_rooted_under_a_deck_is_held_there`,
+`two_behind_one_wall_have_one_second_of_grace_between_them`,
+`two_along_a_long_wall_have_one_second_between_them`,
+`a_mob_drawn_to_and_fro_is_held_on_the_way_as_well`,
+`a_mob_turned_before_it_gets_to_either_of_two_is_held`,
+`a_mob_that_gives_up_on_one_is_held_on_the_way_to_the_next`,
+`a_target_gone_is_judged_by_where_it_stood`,
+`a_tree_on_the_way_to_one_is_nothing_to_the_next`,
+`a_mob_drawn_between_two_it_can_walk_to_is_open`,
+`a_mob_led_along_from_a_top_is_held_from_the_first_touch`,
+`a_mob_led_down_off_a_ledge_is_held_from_there`,
+`a_wall_that_ends_in_water_or_at_a_cliff_is_walked_the_other_way`,
+`a_wall_that_ends_under_a_beam_or_at_a_gap_is_walked_the_other_way`,
+`a_way_round_is_forgotten_with_whoever_it_led_to`,
+`a_mob_drawn_off_a_crate_to_somebody_on_the_ground_is_open_again`,
+`a_pet_and_a_mob_going_home_are_not_asked_about_the_ground`,
+`a_pond_it_never_comes_to_does_not_hold_a_mob`,
+`a_pond_is_met_when_it_is_met_after_somebody_in_the_open`,
+`a_crate_it_can_strike_over_is_no_perch`,
+`a_root_does_not_open_a_mob_held_below_its_target`,
+`a_rooted_mob_is_open_to_who_comes_into_the_open`, `a_long_root_gives_no_second_back`,
+`what_held_a_mob_long_ago_is_forgotten`,
+`a_stun_or_a_mez_does_not_open_a_mob_held_below_its_target`,
+`a_stun_in_the_tick_of_a_touch_does_not_open_it`,
+`a_mob_frozen_on_its_way_to_somebody_is_open`, `a_charm_is_no_new_second_of_grace`,
+`a_touch_of_its_reach_is_no_second_of_grace`, `a_swing_is_worth_a_second`,
+`a_mob_danced_in_and_out_of_reach_still_comes_on`,
+`a_dance_at_the_edge_of_its_reach_is_worth_one_second`, `a_dip_into_the_open_is_no_open_mob`,
 `a_mob_under_a_bridge_gives_up_on_a_player_on_its_deck`,
 `random_chases_never_break_the_rules_of_a_fight_with_a_mob` (the mob soak: random chases on
 random grounds with perches, bridges and water, every tick held to where a mob may be, its
-reach, and a chase and a walk home that end; fuzz target `mob_chase`,
-`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again)
+reach, and a chase and a walk home that end; fuzz target `mob_chase`),
+`the_chases_the_fuzzer_found_keep_the_rules` (the fuzzer's finds, played again),
+`random_keep_aways_are_worth_one_second` (the keep-away soak: one or two players who are never
+in a random mob's reach, on tops, in water, across it and behind walls, standing, running,
+hopping and striking whenever a blow would land, with every trick above among what they do, and
+a second counted from the soak's own signs that something keeps the mob off, not from the mob's
+clock; fuzz target `mob_keep_away`),
+`the_keep_aways_that_broke_the_rule_keep_it` and
+`the_keep_aways_a_mob_misjudged_its_way_in_keep_the_rule` (its finds, played again),
+`two_people_out_of_reach_have_one_second_of_a_mob` (the same by the zone's own rocks and walls:
+two in places a mob gets to neither of, taking turns),
+`a_mob_that_can_walk_to_somebody_is_open_on_the_way` (the other half: mobs set down on the
+zone's own ground get to people as often as they did under the old rule, whether those stand,
+run or take turns drawing it, and are open on the way),
+`a_mob_on_a_floor_of_the_zone_is_open_to_those_on_it` (the same on every raised floor the zone has)
+
+### C6. Whatever is done to a mob, it resents, and one left alone is whole again
+A spell or a song's pulse that lands on a mob puts its caster on the mob's list, damage or none:
+a root, a snare or a slow counts for as much as a missed swing (one point). So the mob comes for
+whoever did it, from as far as the spell reached. It is told apart from credit: only damage earns
+the kill (`aggro`), while everybody the mob hated answers for its death in standing. An entry of
+nothing is no hate: it answers for no kill and keeps nobody off a vehicle. A mob that evades is
+touched by none of it, a song's pulse included.
+A mob that nobody it hates is near enough to go for forgets them all, and if it was hurt it goes
+home and heals: no wound waits for the next pull, a charm's end included.
+Why: a snare or a root from beyond a mob's sight was a free opener (it stood there, held, and
+did not know by whom); a mob charmed, worn down and let go stood at home with its wounds; a name
+on its list with nothing against it answered for its death, and was kept off a vehicle as
+somebody it hunted.
+Held by: `a_mob_struck_or_held_from_afar_turns_on_the_caster`,
+`whoever_a_mob_hated_answers_for_its_death`, `a_mob_hunts_who_it_hates`,
+`an_idle_mob_is_not_left_wounded`, `a_sleeper_wakes_to_whoever_is_still_there`,
+`idle_enemy_ignores_threat_beyond_leash`,
+`released_from_charm_returns_the_same_mob_scaled_once`
 
 ## Client and server agree
 
@@ -562,7 +1143,8 @@ Held by: `check_spell_lockstep.gd`, `check_item_lockstep.gd`, `check_vendor_lock
 `check_active_skill_lockstep.gd`, `check_character_lockstep.gd`, `check_constant_lockstep.gd`,
 `check_discipline_lockstep.gd`, `check_faction_lockstep.gd`, `check_skill_table_lockstep.gd`,
 `check_wire_layer.gd`, `check_terrain_lockstep.gd`, `check_terrain_sight.gd`,
-`check_obstacle_lockstep.gd`, `check_obstacle_rule.gd`
+`check_obstacle_lockstep.gd`, `check_obstacle_rule.gd`, `check_vehicle_lockstep.gd`,
+`check_vehicle_step.gd`, `check_deck_step.gd`
 
 ### L2. What stops a body is one set of data and one rule, the same on both sides
 The zone's obstacles are exported once from the scenery and held as the same bytes by the
@@ -607,4 +1189,5 @@ mismatched pair gave on 2026-11-14).
 Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
 `the_compiled_minimum_is_above_the_last_build_with_the_old_wire_enum`,
 `the_compiled_minimum_is_above_the_last_build_with_the_old_town`,
+`the_compiled_minimum_is_above_the_last_build_without_doors`,
 `the_compiled_minimum_turns_the_previous_build_away_at_login`, `check_constant_lockstep.gd`

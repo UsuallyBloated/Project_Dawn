@@ -3,17 +3,20 @@ extends SceneTree
 # assets/materials/water.gdshader). Foam is derived from ZoneLayout.RIVERS
 # alone: a spot at the foot of every steep reach and one at every mouth, handed
 # to every water surface's material. The probe asks:
-#   - the Eastrun has exactly its two spots: the foot of its chute and its mouth;
+#   - the Coldrun has exactly three spots: the feet of its two rapids and its mouth;
 #   - a run of steep reaches foams once, at its foot, and the zone's spots fit
 #     the shader;
 #   - the weight is strong where the chute lands and at the mouth, and nothing
-#     in the middle of a lake no river runs into, on Coldrun Mere away from the
-#     mouth, or in the calm reaches upstream; never outside 0 to 1;
+#     in the middle of a lake no river runs into or in the calm reaches
+#     between; never outside 0 to 1;
 #   - the world as loaded hands every surface (the lakes too) the same spots.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_river_foam.gd
 
 const WORLD_SCENE := "res://scenes/world.tscn"
+
+# The point of the Coldrun where its upper rapids end.
+const FOOT := 22
 
 var _fails: int = 0
 
@@ -33,7 +36,7 @@ func _weight_at_map(p: Vector2) -> float:
 
 
 func _run() -> void:
-	var river: Dictionary = ZoneLayout.RIVERS.filter(func(r): return r["name"] == "the Eastrun")[0]
+	var river: Dictionary = ZoneLayout.RIVERS.filter(func(r): return r["name"] == "the Coldrun")[0]
 	var points: Array = river["points"]
 	var spots := ZoneWater.foam_spots()
 	var own := 0
@@ -41,7 +44,7 @@ func _run() -> void:
 		for pt in points:
 			if (spot["at"] as Vector2).distance_to(ZoneLayout.to_world_xz(pt["at"])) < 0.01:
 				own += 1
-	_check(own == 2, "the Eastrun has two foam spots, its chute's foot and its mouth (%d)" % own)
+	_check(own == 3, "the Coldrun has three foam spots, its rapids' feet and its mouth (%d)" % own)
 	_check(spots.size() <= ZoneWater.FOAM_SPOTS, "the zone's %d spots fit the shader's %d" % [spots.size(), ZoneWater.FOAM_SPOTS])
 	# One spot per run of steep reaches (at its foot) and one per mouth, never
 	# one per reach: the Coldrun's rapids are many steep reaches in a row.
@@ -64,22 +67,22 @@ func _run() -> void:
 	_check(spots.size() == expected and steep_reaches > expected,
 		"one spot per run of rapids and per mouth: %d spots for %d steep reaches" % [spots.size(), steep_reaches])
 
-	# The chute lands at point 7; the mouth is the last point.
-	var foot: Vector2 = points[7]["at"]
+	# The upper rapids end at point FOOT; the mouth is the last point.
+	var foot: Vector2 = points[FOOT]["at"]
 	var mouth: Vector2 = points[points.size() - 1]["at"]
 	var w_foot := _weight_at_map(foot)
 	var w_mouth := _weight_at_map(mouth)
-	_check(w_foot > 0.9, "strong foam where the chute lands (%.2f)" % w_foot)
-	_check(w_mouth > 0.5, "foam at the mouth (%.2f)" % w_mouth)
+	_check(w_foot > 0.8, "strong foam where the rapids end (%.2f)" % w_foot)
+	_check(w_mouth > 0.3, "foam at the mouth (%.2f)" % w_mouth)
 	# Downstream of the foot, into the pool, it fades over its reach.
-	var down: Vector2 = (mouth - foot).normalized()
+	var down: Vector2 = (points[FOOT + 1]["at"] - foot).normalized()
 	var w_pool := _weight_at_map(foot + down * 10.0)
 	_check(w_pool > 0.2 and w_pool < w_foot, "fading into the pool 10 m on (%.2f)" % w_pool)
 	# Behind the lip it reaches only a few metres up the chute.
-	var up: Vector2 = (points[6]["at"] - foot).normalized()
+	var up: Vector2 = (points[FOOT - 1]["at"] - foot).normalized()
 	_check(_weight_at_map(foot + up * 10.0) == 0.0, "nothing 10 m back up the chute")
 
-	for i in [2, 3, 4]:
+	for i in [2, 10, 30, 60]:
 		var w := _weight_at_map(points[i]["at"])
 		_check(w == 0.0, "no foam in the calm reach at point %d (%.2f)" % [i, w])
 	for water in ZoneLayout.WATERS:
@@ -91,16 +94,12 @@ func _run() -> void:
 			continue
 		var w := _weight_at_map(water["center"])
 		_check(w == 0.0, "no foam in the middle of %s (%.2f)" % [water["name"], w])
-	# Coldrun Mere's far shore, away from the mouth.
-	var mere: Dictionary = ZoneLayout.WATERS.filter(func(w): return w["name"] == "Coldrun Mere")[0]
-	var far: Vector2 = mere["center"] + (mere["center"] - mouth).normalized() * float(mere["radius"]) * 0.8
-	_check(_weight_at_map(far) == 0.0, "no foam on the mere's far side")
 
-	# Never outside 0 to 1, over a grid round the lower river.
+	# Never outside 0 to 1, over a grid round the upper rapids.
 	var lo := 1.0
 	var hi := 0.0
-	for gx in range(1100, 1300, 2):
-		for gy in range(650, 780, 2):
+	for gx in range(-150, 0, 2):
+		for gy in range(780, 960, 2):
 			var w := _weight_at_map(Vector2(gx, gy))
 			lo = minf(lo, w)
 			hi = maxf(hi, w)

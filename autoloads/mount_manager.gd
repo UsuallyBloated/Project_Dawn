@@ -1,12 +1,21 @@
 extends Node
 
-# Track 22.C — mounts. The server decides movement speed and has no mount
-# model yet, so a mount would only move you on your own screen (and
-# rubber-band back). A whistle refuses honestly, as the tradeskills do, until
-# the server rides it. The mount data stays for that port: the whistles'
-# ItemData (is_mount, mount_name, mount_speed_mult) and ZoneData.NO_MOUNT_ZONES.
+# Mounts and vehicle deeds. Two kinds of item carry `is_mount`:
 #
-# The design (locked 2026-05-24) the port should follow:
+#   - A vehicle's deed (docs/design/vehicles.md): an item with a
+#     `vehicle_kind` ("ornithopter", "griffon", "gyrocopter", "rowboat", "airship"),
+#     right-clicked in the inventory. It is used, not eaten: the server
+#     summons the vehicle where its owner stands and seats them at the helm
+#     (never in a fight, while falling or held; a flier never while
+#     swimming, and a boat only on water beside its owner, who may be
+#     swimming in it), or says why not; used again with the vehicle out, it
+#     puts the vehicle away. Everything about the vehicle is the server's
+#     (RemoteVehicleManager draws what it says).
+#   - A ground mount (the Brown Steed Whistle): the server decides movement
+#     speed and has no ground mount model yet, so a whistle refuses honestly,
+#     as the tradeskills do, until the server rides it.
+#
+# The ground mount design (locked 2026-05-24) the port should follow:
 #   - Source:    item-based whistles (ItemData.is_mount), right-clicked in
 #                the inventory. Whistles are NOT consumed on summon.
 #   - Zones:     summon refuses in a no-mount zone; entering one dismounts.
@@ -14,9 +23,15 @@ extends Node
 #   - Speed:     the mount's multiplier overrides every other speed source;
 #                encumbrance still applies on top.
 
-func summon(item: ItemData) -> bool:
+# Use the mount item at (`location`, `slot`): a vehicle's deed goes to the
+# server (which answers with the vehicle or a line saying why not); a ground
+# mount refuses.
+func summon(item: ItemData, location: String = "", slot: int = -1) -> bool:
 	if item == null or not item.is_mount:
 		CombatLog.add_line("You can't ride that.", CombatLog.MsgType.INFO)
 		return false
+	if item.vehicle_kind != "" and slot >= 0:
+		Net.broadcast_use_consumable(location, slot)
+		return true
 	CombatLog.add_line("Mounts are not available online yet.", CombatLog.MsgType.INFO)
 	return false

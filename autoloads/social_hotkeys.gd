@@ -38,13 +38,13 @@ signal library_changed
 signal skill_carry_changed(skill)
 
 var carried_skill: SkillData = null
-var _carry_ghost: Label = null
+var _carry_ghost: UISlot = null
 var _carry_layer: CanvasLayer = null
 
 func begin_skill_carry(skill: SkillData) -> void:
 	carried_skill = skill
 	_ensure_carry_ghost()
-	_carry_ghost.text = skill.skill_name
+	_carry_ghost.show_entry(Icons.skill(skill.skill_name), skill.skill_name)
 	_carry_layer.visible = true
 	skill_carry_changed.emit(skill)
 
@@ -56,6 +56,12 @@ func clear_skill_carry() -> void:
 		_carry_layer.visible = false
 	skill_carry_changed.emit(null)
 
+# The carried skill rides the mouse as a slot of its own (its picture, or
+# its name where the icon set has none), up and right of the pointer. It
+# takes no clicks.
+const CARRY_GHOST_OFFSET := Vector2(14.0, -6.0)
+const CARRY_GHOST_ALPHA := 0.92
+
 func _ensure_carry_ghost() -> void:
 	if _carry_layer != null:
 		return
@@ -63,17 +69,19 @@ func _ensure_carry_ghost() -> void:
 	_carry_layer.layer = 100
 	_carry_layer.visible = false
 	add_child(_carry_layer)
-	_carry_ghost = Label.new()
-	_carry_ghost.add_theme_font_size_override("font_size", 12)
-	_carry_ghost.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
-	_carry_ghost.add_theme_color_override("font_outline_color", Color.BLACK)
-	_carry_ghost.add_theme_constant_override("outline_size", 3)
+	_carry_ghost = UISlot.new()
 	_carry_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carry_ghost.modulate.a = CARRY_GHOST_ALPHA
 	_carry_layer.add_child(_carry_ghost)
 
 func _process(_delta: float) -> void:
 	if carried_skill != null and _carry_ghost != null:
-		_carry_ghost.position = get_viewport().get_mouse_position() + Vector2(14.0, -6.0)
+		_carry_ghost.position = get_viewport().get_mouse_position() + CARRY_GHOST_OFFSET
+
+# The slot riding the mouse while a skill is carried, or null (the probes
+# read this).
+func carried_slot() -> UISlot:
+	return _carry_ghost if _carry_layer != null and _carry_layer.visible else null
 
 func _ready() -> void:
 	_save_timer = Timer.new()
@@ -139,26 +147,28 @@ func set_slot_skill(slot: int, skill: SkillData) -> void:
 
 # A social slot stores a reference into the macro library (library_add
 # mints the entry), never inline lines.
-func set_slot_social_ref(slot: int, library_id: String) -> void:
+# `bank` names the page the slot is on; left out, it is the page showing.
+func set_slot_social_ref(slot: int, library_id: String, bank: int = -1) -> void:
 	var entry := library_get(library_id)
 	if entry.is_empty():
 		return
-	_set_slot(slot, TYPE_SOCIAL, entry["label"], "", [], library_id)
+	_set_slot(slot, TYPE_SOCIAL, entry["label"], "", [], library_id, bank)
 
 func clear_slot(slot: int) -> void:
 	banks[current_bank][slot] = _empty_slot()
 	slot_changed.emit(current_bank, slot)
 	_schedule_save()
 
-func _set_slot(slot: int, type: String, label: String, identifier: String, lines: Array, library_id: String) -> void:
-	banks[current_bank][slot] = {
+func _set_slot(slot: int, type: String, label: String, identifier: String, lines: Array, library_id: String, bank: int = -1) -> void:
+	var page := bank if bank >= 0 and bank < banks.size() else current_bank
+	banks[page][slot] = {
 		"type": type,
 		"label": label.left(MAX_LABEL_LENGTH),
 		"identifier": identifier,
 		"lines": lines,
 		"library_id": library_id,
 	}
-	slot_changed.emit(current_bank, slot)
+	slot_changed.emit(page, slot)
 	_schedule_save()
 
 func _schedule_save() -> void:
@@ -328,7 +338,10 @@ func _save() -> void:
 			"label": entry["label"],
 			"lines": entry["lines"].duplicate(),
 		})
-	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
+	# A tool run reads the player's bars as the game does and never writes
+	# them: the file with no character's name on it is what every new
+	# character on the machine is seeded from.
+	var f := FileAccess.open(ToolRun.path(_save_path()), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
 		f.close()

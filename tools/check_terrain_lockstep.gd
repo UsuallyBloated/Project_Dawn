@@ -21,7 +21,11 @@ extends SceneTree
 #             the ground is culled from above and a body sinks into the
 #             one-sided collider).
 #   NPC       an NPC in the server's npcs.toml has no node in the scene, stands
-#             somewhere else in XZ, or does not stand on the ground (5 cm).
+#             somewhere else in XZ, or does not stand on its floor (5 cm): the
+#             ground, or a building's floor no more than a step over it, as the
+#             server reads its height (world/npcs.rs); or its name, less the
+#             trade after the dash, is not the server's: /con sends that name
+#             and its model is found by it.
 #
 # Exit code 1 on any problem, 2 when a file cannot be read, 0 otherwise.
 # Read-only. The scene reader, the hash and the ground sampler are the
@@ -32,7 +36,7 @@ const DEFAULT_SERVER_DATA := "F:/Projects/server/crates/projectdawn-server/data"
 const Exporter := preload("res://tools/export_terrain.gd")
 # Two floats closer than this are the same number written differently.
 const EPSILON := 0.000001
-# An NPC may stand this far from its server position, and this far off the ground.
+# An NPC may stand this far from its server position, and this far off its floor.
 const NPC_TOLERANCE := 0.05
 # How many differing heights to name before summing the rest up.
 const MAX_LISTED := 5
@@ -71,7 +75,7 @@ func _initialize() -> void:
 
 	if problems.is_empty():
 		var heights: PackedFloat32Array = scene["heights"]
-		print("Terrain in lockstep: %d heights (%dx%d cells of %s m, floor %s), the colliders built from them, %d NPCs on the ground." % [
+		print("Terrain in lockstep: %d heights (%dx%d cells of %s m, floor %s), the colliders built from them, %d NPCs on their floors." % [
 			heights.size(), scene["grid_size"], scene["grid_size"], str(scene["cell_size"]), str(scene["floor_y"]), npcs.size()])
 		quit(0)
 		return
@@ -199,7 +203,8 @@ func _check_collider(scene: Dictionary, problems: Array[String]) -> void:
 
 
 # Every NPC the server places must have a node in the scene at the same XZ,
-# standing on the ground the server computes there.
+# standing on the floor the server computes there: the ground, or the highest
+# floor laid within a step of it.
 func _check_npcs(scene: Dictionary, toml: Dictionary, npcs: Array, problems: Array[String]) -> void:
 	var placed: Array = scene["npcs"]
 	for npc in npcs:
@@ -214,12 +219,19 @@ func _check_npcs(scene: Dictionary, toml: Dictionary, npcs: Array, problems: Arr
 		if node.is_empty():
 			problems.append("NPC %s is in npcs.toml at %s but has no node in world.tscn" % [name, pos])
 			continue
+		if String(node["name"]).get_slice(" — ", 0) != name:
+			problems.append("NPC %s is called \"%s\" in the scene" % [name, node["name"]])
 		var at: Vector3 = node["pos"]
 		if absf(at.x - pos.x) > NPC_TOLERANCE or absf(at.z - pos.z) > NPC_TOLERANCE:
 			problems.append("NPC %s stands at x=%s z=%s in the scene, x=%s z=%s on the server" % [name, str(at.x), str(at.z), str(pos.x), str(pos.z)])
-		var ground := Exporter.ground_at(toml, at.x, at.z)
-		if absf(at.y - ground) > NPC_TOLERANCE:
-			problems.append("NPC %s stands at y=%s in the scene, the ground there is %s" % [name, str(at.y), str(ground)])
+		var stands_on := Exporter.ground_at(toml, at.x, at.z)
+		var solids := ZoneObstacles.shared()
+		if solids != null:
+			var laid := solids.stand_top(Vector2(at.x, at.z), stands_on + ZoneObstacles.STEP_UP)
+			if not is_nan(laid):
+				stands_on = maxf(stands_on, laid)
+		if absf(at.y - stands_on) > NPC_TOLERANCE:
+			problems.append("NPC %s stands at y=%s in the scene, the floor there is at %s" % [name, str(at.y), str(stands_on)])
 
 
 # A line reader for the shape the exporter writes: `key = value` lines, one

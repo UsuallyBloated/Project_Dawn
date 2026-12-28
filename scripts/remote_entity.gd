@@ -52,6 +52,63 @@ const INTERP_LAG := 0.1
 var _snapshots: Array[Dictionary] = []
 var _last_seq: int = -1
 
+# A creature's own model (RemoteEnemy, RemotePet), or null while it is a capsule.
+var creature: CreatureModel = null
+# How far a nameplate stands over a model's head.
+const PLATE_OVER := 0.4
+const PLATE_LOWEST := 0.8
+const CLICK_LAYER := 4
+const CLICK_BOXES := "creature_click_boxes"
+
+# Puts the creature's model in the place of `capsule` and its nameplate over the
+# model's head. A name with no model keeps the capsule.
+func _mount_creature(creature_name: String, capsule: MeshInstance3D, plate: Label3D) -> void:
+	creature = CreatureModel.make(creature_name)
+	if creature == null:
+		return
+	add_child(creature)
+	if capsule:
+		capsule.visible = false
+	if plate:
+		plate.position.y = maxf(creature.height + PLATE_OVER, PLATE_LOWEST)
+	_add_click_box()
+
+# A click anywhere on the model picks the creature: the capsule every body has
+# is half a metre about, and a wolf's head is well outside it. An area, so the
+# player's body never meets it (Targeting reads it through `clicked`).
+func _add_click_box() -> void:
+	var box := BoxShape3D.new()
+	box.size = creature.bounds.size
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position = creature.bounds.get_center()
+	var area := Area3D.new()
+	area.name = "ClickBox"
+	area.collision_layer = CLICK_LAYER
+	area.collision_mask = 0
+	area.monitoring = false
+	area.add_to_group(CLICK_BOXES)
+	area.add_child(shape)
+	add_child(area)
+	# The body left to loot lies under a dead one.
+	died.connect(func(_who): area.queue_free(), CONNECT_ONE_SHOT)
+
+# What a click that met `collider` was on.
+static func clicked(collider: Object) -> Object:
+	if collider is Area3D and collider.is_in_group(CLICK_BOXES):
+		return collider.get_parent()
+	return collider
+
+# The server answered a blow of this body's (a hit, a miss, an evade).
+func show_swing() -> void:
+	if creature != null:
+		creature.strike()
+
+# The server hurt this body.
+func show_hurt() -> void:
+	if creature != null:
+		creature.flinch()
+
 func on_position_update(pos: Vector3, yaw: float, sequence: int) -> void:
 	# Position channel is Unreliable; drop reorders and dupes. Sequence is
 	# the server's `last_move_seq` per sender — monotone within one

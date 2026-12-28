@@ -178,7 +178,8 @@ func _on_spells_changed() -> void:
 		_save_timer.start()
 
 func _save() -> void:
-	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
+	# A tool run never writes the player's spell bar (see ToolRun).
+	var f := FileAccess.open(ToolRun.path(_save_path()), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(slots, "\t"))
 		f.close()

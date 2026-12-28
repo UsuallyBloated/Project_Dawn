@@ -1,5 +1,7 @@
 # Handoff: ten UI themes and the picker in Options, Interface
 
+> **Superseded 2026-12-21.** The owner had the UI redesigned from scratch with the art agent and chose Rime Iron (`Project_Dawn_Source/astra/ui`), then: "remove the old themes and the picker". The ten flat themes, `data/ui_theme_palettes.gd`, `tools/author_ui_themes.gd`, the lockstep check and the picker probe are gone; the theme is built by `tools/author_rime_theme.gd` and held by `tools/check_ui_theme.gd`. Kept as history.
+
 *Written 2026-11-18 for whichever session continues it (the user: "I would like the other
 UI options you listed designed and the option to change added to the options screen ->
 interface. You might want to write a plan that an opus 5.5 could follow."). Each step says

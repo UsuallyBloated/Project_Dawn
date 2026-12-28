@@ -770,6 +770,8 @@ Footprint = 0.25
 
 # Humanoid skeletons: one per playable race, at the middle of its height range
 # in docs/reference/creature_heights.md, with its build, each in its own pose.
+# (What the game holds is these bones laid down by the art agent on 2026-12-19,
+# models and solids: here they hang in the air. Do not export this kind again.)
 
 # Fae, 0.72 m: delicate, a large head, curled up on its side
 [[skeleton]]

@@ -85,6 +85,8 @@ const FIELD_MAP := {
 	"no_rent":             "no_rent",
 	# NO DROP: it never leaves the character holding it
 	"no_drop":             "no_drop",
+	# A vehicle's deed: the kind it summons (the server flies the vehicle)
+	"vehicle_kind":        "vehicle_kind",
 }
 
 # Emit order — keeps the TOML stable across runs. Path, name,
@@ -107,6 +109,7 @@ const EMIT_ORDER := [
 	"weight",
 	"no_rent",
 	"no_drop",
+	"vehicle_kind",
 ]
 
 const ALWAYS_EMIT := ["path", "name", "item_type", "stack_size"]

@@ -108,7 +108,7 @@ func spell_range_text(spell: SpellData) -> String:
 	return ""
 
 func cast_spell(spell: SpellData) -> bool:
-	if PlayerDeath.refuse_if_dead() or Combat.refuse_if_flying():
+	if PlayerDeath.refuse_if_dead() or Combat.refuse_if_untouchable():
 		return false
 	if _casting != null:
 		return false
@@ -559,6 +559,7 @@ func _load_spells() -> void:
 	for d in SpellDefinitions.ALL:
 		var s := SpellData.new()
 		s.spell_name = d["name"]
+		s.icon = Icons.spell(s.spell_name)
 		s.description = d["desc"]
 		s.mana_cost = d["mana_cost"]
 		s.cast_time = d["cast_time"]

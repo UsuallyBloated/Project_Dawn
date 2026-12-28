@@ -24,8 +24,6 @@ const LAYER := 16
 # metres) and this tall: a house, a wall, a tent, a rock the size of a cart.
 const MIN_AREA := 4.0
 const MIN_HEIGHT := 2.5
-# The scene nodes whose walk-in buildings add their own shapes.
-const DRESSING_NODES := ["Town", "Landmarks"]
 
 
 # Builds the blockers under `world` unless they are there already. Returns
@@ -60,10 +58,8 @@ static func ensure(world: Node) -> int:
 		var holder := CollisionShape3D.new()
 		holder.shape = shape
 		body.add_child(holder)
-	for dressing_name in DRESSING_NODES:
-		var dressing := world.get_node_or_null(dressing_name) as ZoneDressing
-		if dressing == null:
-			continue
+	# The walk-in buildings add their own shapes.
+	for dressing in ZoneDressing.all_in(world):
 		var xf := dressing.global_transform
 		for corners in dressing.camera_volumes():
 			var shape := ConvexPolygonShape3D.new()

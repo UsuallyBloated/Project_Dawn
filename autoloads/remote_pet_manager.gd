@@ -197,8 +197,9 @@ func _instantiate_into(id: int, scene: Node) -> void:
 	rp.rotation.y = data["yaw"]
 	_by_id[id] = rp
 
+# The pets' range ends where the vehicles' begins (RemoteVehicleManager).
 func _is_pet_id(id: int) -> bool:
-	return id >= PET_ID_BASE
+	return id >= PET_ID_BASE and id < VehicleDefinitions.ID_BASE
 
 # Public lookup — for callers that need to resolve a server-originated
 # pet id (e.g. a damage shield triggered by a pet hit) to the live node.

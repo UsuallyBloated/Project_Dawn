@@ -26,7 +26,8 @@ HISTORY_FROM = dt.date(2026, 10, 5)
 INDEX_ROW_RE = re.compile(r"\|\s*(\d{4}-\d\d-\d\d)\s*\|\s*\[([^\]]+)\]\([^)]*\)\s*\|\s*(.*)\|\s*$")
 DEPLOYED_RE = re.compile(r"DEPLOYED (\d{4}-\d\d-\d\d)(?: (\d\d:\d\d) UTC)?")
 TODO_TITLE_RE = re.compile(r"\n- \[[ x]\] \*\*([\s\S]+?)\*\*")
-MASTER_SHEET = REPO / "docs" / "playtest_notes" / "door_master_checklist.md"
+# The short sheet of 2026-12-28 stands where the long door_master_checklist.md stood.
+MASTER_SHEET = REPO / "docs" / "playtest_notes" / "door_must_play_checklist.md"
 PART_RE = re.compile(r"^##\s+Part\s+([0-9A-Z])\b")
 ROW_RE = re.compile(r"^\s*- \[(.)\]")
 

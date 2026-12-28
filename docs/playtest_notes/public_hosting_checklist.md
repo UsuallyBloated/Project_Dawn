@@ -45,8 +45,8 @@ logs in fresh on cutover day.
 - [ ] **Log in on later launches with the invite field empty** → works; the field is not needed again. notes:
 
 ## 3 — The old build is gone
-- [ ] **Launch the October 9 zip, log in against the DDNS name** → refused with `version_mismatch` (the host raised `PROJECTDAWN_MIN_CLIENT_VERSION`). notes:
-- [ ] **Launch the October 9 zip against `100.93.108.112:8765`** → cannot reach (the node shares are removed, and the auth port now binds loopback). notes:
+- [ ] **Launch the last tailnet zip (`4aa36ce`, 0.12.0) and log in against the DDNS name** → `Connection failed`, whatever is typed: it puts plain `ws://` in front of the name and the public port speaks only TLS. notes:
+- [ ] **Launch the same zip against `100.93.108.112:8765`** → cannot reach (the node shares are removed, and the auth port now binds loopback). notes:
 
 ## 4 — The limits, from a real address
 - [ ] **Six wrong passwords in a row** → the sixth says `Too many login attempts. Please wait a minute and try again.`; the log line reads `budget=Source` with the tester's public IP, never `127.0.0.1`. notes:

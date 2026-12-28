@@ -1,6 +1,11 @@
 extends Node
 
 const SAVE_PATH := "user://settings.cfg"
+# Where a run started with a script of its own saves (godot -s tools/...,
+# every check and probe). Such a run reads the player's settings as the game
+# does and must never write them: a test that binds a key or moves a chat
+# window would otherwise leave that in the player's own file.
+const TOOL_SAVE_PATH := "user://settings_tool_run.cfg"  # ToolRun.path(SAVE_PATH)
 
 # Reserved keys cannot be rebound: they're hardcoded for chat (Enter, and
 # "/", which opens the chat line with the slash typed) and menu navigation
@@ -17,8 +22,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 
 const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{id = "toggle_character",  label = "Character Window",  category = "Windows",  default_key = KEY_C},
-	{id = "toggle_inventory",  label = "Inventory Window",  category = "Windows",  default_key = KEY_I},
-	{id = "toggle_paperdoll",  label = "Paperdoll Window",  category = "Windows",  default_key = KEY_P},
+	{id = "toggle_inventory",  label = "Inventory",          category = "Windows",  default_key = KEY_I},
 	{id = "toggle_crafting",   label = "Tradeskill Window", category = "Windows",  default_key = KEY_K},
 	{id = "toggle_spell_book",    label = "Spellbook",         category = "Windows",  default_key = KEY_B},
 	{id = "toggle_quest_journal", label = "Quest Journal",     category = "Windows",  default_key = KEY_J},
@@ -76,11 +80,9 @@ var floating_text_damage:  bool = true
 var floating_text_heals:   bool = true
 var floating_text_misses:  bool = true
 var floating_text_xp:      bool = false
-# The UI theme (Options, Interface): a palette id from data/ui_theme_palettes.gd.
-# The Theme resource under assets/ui/themes/ goes on the root window, so every
-# Control inherits it, and UITheme takes the same palette for the code that
-# colours at runtime (those pieces change when they are next built).
-var ui_theme: String = UIThemePalettes.DEFAULT_ID
+# The UI colour (Options, Interface): "" for Rime Iron as painted, else an html
+# colour the kit is recoloured to (RimeTheme.tinted).
+var ui_color: String = ""
 
 # Keybinds: action_id -> Key enum value
 var keybinds: Dictionary = {}
@@ -97,30 +99,39 @@ func apply_all() -> void:
 	apply_audio()
 	apply_graphics()
 	apply_keybinds()
-	apply_ui_theme()
+	apply_ui_color()
 
-# ── UI theme ─────────────────────────────────────────────────────────────────
+# ── UI colour ────────────────────────────────────────────────────────────────
 
-func apply_ui_theme() -> void:
-	if not UIThemePalettes.is_known(ui_theme):
-		ui_theme = UIThemePalettes.DEFAULT_ID
-	var theme := load(UIThemePalettes.theme_path(ui_theme)) as Theme
-	if theme == null:
-		push_warning("GameSettings: no theme file for %s" % ui_theme)
+# The project theme (gui/theme/custom, Rime Iron as painted) is what every
+# Control falls back to: the HUD sits under CanvasLayers, which break theme
+# inheritance from the root window. So a colour is applied by building the
+# theme again from the recoloured kit and pouring it into that resource in
+# place; its change signal repaints every Control at once. As painted and never
+# changed, nothing needs doing.
+var _ui_color_applied := ""
+# The mouse pointers are the kit's too, and are set once even when the colour
+# is the painted one.
+var _pointers_applied := false
+
+func apply_ui_color() -> void:
+	if ui_color == _ui_color_applied:
+		if not _pointers_applied:
+			RimeTheme.apply_pointers(RimeTheme.load_kit())
+			_pointers_applied = true
 		return
-	# The HUD's Controls sit under CanvasLayers, which break theme inheritance
-	# from the root window (a Control under a CanvasLayer has no theme owner),
-	# so a theme on the root would reach almost nothing. Every Control falls
-	# back to the PROJECT theme (gui/theme/custom) instead, so the chosen
-	# theme is poured into that resource in place; its change signal repaints
-	# every Control at once.
+	var kit := RimeTheme.load_kit()
+	var target := RimeTheme.base_color(kit) if ui_color == "" else Color.from_string(ui_color, RimeTheme.base_color(kit))
+	kit = RimeTheme.tinted(kit, target)
+	var theme := RimeTheme.build(kit)
 	var project := ThemeDB.get_project_theme()
-	if project != null and project != theme:
+	if theme != null and project != null:
 		project.clear()
 		project.merge_with(theme)
-	else:
-		get_tree().root.theme = theme
-	UITheme.apply_palette(ui_theme)
+	UITheme.apply_kit(kit)
+	RimeTheme.apply_pointers(kit)
+	_pointers_applied = true
+	_ui_color_applied = ui_color
 
 # ── Audio ─────────────────────────────────────────────────────────────────────
 
@@ -206,11 +217,16 @@ func save_settings() -> void:
 	cfg.set_value("interface", "floating_text_heals",   floating_text_heals)
 	cfg.set_value("interface", "floating_text_misses",  floating_text_misses)
 	cfg.set_value("interface", "floating_text_xp",      floating_text_xp)
-	cfg.set_value("interface", "ui_theme",              ui_theme)
+	cfg.set_value("interface", "ui_color",              ui_color)
 	for action: Dictionary in REBINDABLE_ACTIONS:
 		cfg.set_value("keybinds", action.id, keybinds.get(action.id, action.default_key))
 	cfg.set_value("chat", "windows", chat_windows)
-	cfg.save(SAVE_PATH)
+	cfg.save(save_path())
+
+# The file a save goes to: the player's, or the scratch file in a tool run
+# (ToolRun has the rule; everything that writes a player file keeps it).
+func save_path() -> String:
+	return ToolRun.path(SAVE_PATH)
 
 func is_reserved_key(keycode: int) -> bool:
 	return keycode in RESERVED_KEYS
@@ -232,7 +248,7 @@ func load_settings() -> void:
 	floating_text_heals   = cfg.get_value("interface", "floating_text_heals",   true)
 	floating_text_misses  = cfg.get_value("interface", "floating_text_misses",  true)
 	floating_text_xp      = cfg.get_value("interface", "floating_text_xp",      false)
-	ui_theme              = str(cfg.get_value("interface", "ui_theme", UIThemePalettes.DEFAULT_ID))
+	ui_color              = str(cfg.get_value("interface", "ui_color", ""))
 	var sanitized := false
 	for action: Dictionary in REBINDABLE_ACTIONS:
 		var saved: int = cfg.get_value("keybinds", action.id, action.default_key)

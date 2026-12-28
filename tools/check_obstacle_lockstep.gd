@@ -8,11 +8,15 @@ extends SceneTree
 #            the ground without exporting.
 #   SERVER   the client's file is the server's data/obstacles.bin: the body
 #            the client draws stops where the server stops it.
+#   ROOMS    the list of Coldrun's rooms beside the server's file
+#            (town_rooms.txt) is the town's own list, with this file's hash: the
+#            server's proof walks to the rooms there are.
 #   SAME     a second bake gives the same bytes: every machine exports the
 #            same file.
 #   LOADS    the file loads as the game loads it.
-#   EXPORT   export_presets.cfg ships the file (it is no Godot resource, so
-#            an export leaves it out unless the include filter names it).
+#   EXPORT   export_presets.cfg ships the file, and the zone's kinds of ground
+#            (data/valley/kinds.bin): neither is a Godot resource, so
+#            an export leaves them out unless the include filter names them.
 #   CAMERA   the camera's blockers (scripts/zone/zone_camera_blockers.gd) are
 #            on a layer the player's body does not read: the one set of
 #            physics shapes made from the scenery stops the camera and
@@ -78,25 +82,29 @@ func _run() -> void:
 		first["count"], baked.size(), "" if baked == held else ": the scenery or the ground changed since the last export"])
 	_check(held == served, "SERVER the client's file is the server's (%s)%s" % [
 		server_path, "" if held == served else ": the two repos hold different exports"])
+	# (Git may have given the checkout Windows line ends.)
+	var listed := FileAccess.get_file_as_string(server_path.get_base_dir().path_join(Exporter.ROOMS_FILE)).replace("\r\n", "\n")
+	var problem: Array = []
+	var loaded := ZoneObstacles.load_file(ZoneObstacles.FILE_PATH, problem)
+	_check(loaded != null and not listed.is_empty() and listed == Exporter.room_list(loaded.hash_hex()),
+		"ROOMS the server's list of the town's rooms is the town's (%d)" % listed.count("\nspot "))
 	var second: PackedByteArray = ZoneObstacleBake.bake(world)["bytes"]
 	_check(second == baked, "SAME a second bake gives the same bytes")
 
-	var problem: Array = []
-	var loaded := ZoneObstacles.load_file(ZoneObstacles.FILE_PATH, problem)
 	_check(loaded != null, "LOADS the file loads%s" % ("" if loaded != null else ": " + ", ".join(problem)))
 	if loaded != null:
 		print("      %d prisms, hash %s (the server's boot line prints the same twelve digits)" % [loaded.size(), loaded.hash_hex()])
 
 	var presets := FileAccess.get_file_as_string(EXPORT_PRESETS)
-	var file_name := ZoneObstacles.FILE_PATH.get_file()
-	var shipped := 0
-	var preset_count := 0
-	for line in presets.split("\n"):
-		if line.begins_with("include_filter="):
-			preset_count += 1
-			if line.contains(file_name) or line.contains("*.bin"):
-				shipped += 1
-	_check(preset_count > 0 and shipped == preset_count, "EXPORT every export preset's include filter ships %s (%d of %d)" % [file_name, shipped, preset_count])
+	for path: String in [ZoneObstacles.FILE_PATH, ZoneGround.PATH]:
+		var shipped := 0
+		var preset_count := 0
+		for line in presets.split("\n"):
+			if line.begins_with("include_filter="):
+				preset_count += 1
+				if line.contains(path.get_file()) or line.contains("*.bin"):
+					shipped += 1
+		_check(preset_count > 0 and shipped == preset_count, "EXPORT every export preset's include filter ships %s (%d of %d)" % [path.get_file(), shipped, preset_count])
 
 	var player: CharacterBody3D = load("res://scenes/player.tscn").instantiate()
 	_check(player.collision_mask & ZoneCameraBlockers.LAYER == 0 and player.collision_layer & ZoneCameraBlockers.LAYER == 0,

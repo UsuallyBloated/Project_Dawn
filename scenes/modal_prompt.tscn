@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/modal_prompt.gd" id="1_modal"]
+[ext_resource type="PackedScene" path="res://scenes/question_window.tscn" id="2_question"]
+
+[node name="ModalPrompt" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.45)
+script = ExtResource("1_modal")
+
+[node name="Question" parent="." instance=ExtResource("2_question")]
+layout_mode = 0

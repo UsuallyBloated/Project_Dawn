@@ -8,6 +8,12 @@ signal player_took_damage(attacker_name: String, amount: int)
 # Fired when the auto-attack toggle flips. UI subscribers (e.g. a HUD
 # indicator) and combat_log render based on this.
 signal auto_attack_toggled(on: bool)
+# Fired as a melee swing goes out to the server, with the hand it was swung
+# with: what the player's model swings to. A bow's shot is not a swing.
+signal player_swung(is_offhand: bool)
+# Fired as a bow's shot goes out to the server: what the player's model draws
+# and looses to. The arrow is drawn flying from the moment the model lets go.
+signal player_shot
 
 const MELEE_RANGE             := 3.0
 const RANGED_RANGE            := 25.0
@@ -16,6 +22,9 @@ const NO_AMMUNITION_LINE      := "You have no ammunition."
 # The server's line for a GM in flight who swings, casts or uses a skill
 # (`handlers.rs::FLYING_REFUSAL`).
 const FLYING_LINE             := "You cannot do that while flying."
+# The server's line for anyone aboard a vehicle who swings, casts, uses a
+# skill, sits, drops or loots (`handlers.rs::ABOARD_REFUSAL`).
+const ABOARD_LINE             := "You cannot do that while aboard."
 const EVASION_PER_AGI         := 0.005
 const EVASION_MAX             := 0.50
 const CRIT_PER_DEX            := 0.003
@@ -48,25 +57,42 @@ func is_player_seated() -> bool:
 func is_player_flying() -> bool:
 	return is_instance_valid(_player) and _player.is_flying
 
-# Said "You cannot do that while flying." during this flight already (the
-# dead gate's rule: once, not a line per press).
-var _told_flying := false
+# Vehicles (docs/design/vehicles.md): nor does anyone aboard one.
+func is_player_aboard() -> bool:
+	return is_instance_valid(_player) and _player.is_aboard()
 
-## For a swing, a cast, a skill or a pet attack: true while flying, with the
-## server's own line said once per flight, so the caller refuses before
-## anything is sent, announced or put on cooldown. The server refuses the same
-## way for a client that sends anyway.
-func refuse_if_flying() -> bool:
-	if not is_player_flying():
+# Seated as /camp asks (the server's `seated_for_camp`): sitting on the
+# ground, or in a seat aboard a vehicle.
+func is_player_seated_for_camp() -> bool:
+	return is_player_seated() or (is_instance_valid(_player) and _player.is_in_seat())
+
+# Said the line during this flight or this ride already (the dead gate's
+# rule: once, not a line per press).
+var _told_untouchable := false
+
+## For a swing, a cast, a skill or a pet attack: true in a GM's flight and
+## aboard a vehicle (the server's `untouchable`: nothing can answer from
+## there, so nothing is dealt from there), with the server's own line said
+## once per flight or ride, so the caller refuses before anything is sent,
+## announced or put on cooldown. The server refuses the same way for a client
+## that sends anyway.
+func refuse_if_untouchable() -> bool:
+	var line := ""
+	if is_player_aboard():
+		line = ABOARD_LINE
+	elif is_player_flying():
+		line = FLYING_LINE
+	else:
 		return false
-	if not _told_flying:
-		CombatLog.add_line(FLYING_LINE, CombatLog.MsgType.INFO)
-		_told_flying = true
+	if not _told_untouchable:
+		CombatLog.add_line(line, CombatLog.MsgType.INFO)
+		_told_untouchable = true
 	return true
 
-# Taking off disengages auto-attack: no swing goes out from the air.
-func on_flight_started() -> void:
-	_told_flying = false
+# Taking off, or taking a seat, disengages auto-attack: no swing goes out
+# from the air or from a vehicle.
+func on_untouchable_started() -> void:
+	_told_untouchable = false
 	if is_auto_attacking:
 		is_auto_attacking = false
 		auto_attack_toggled.emit(false)
@@ -94,14 +120,26 @@ func _ready() -> void:
 	PlayerDeath.player_died.connect(_on_player_died)
 
 func set_target(node) -> void:
-	if current_target == node:
+	# A freed object compares equal to null, so a target that was freed is
+	# not "already no target": it still has to be cleared and everyone told.
+	var was_freed: bool = typeof(current_target) == TYPE_OBJECT and not is_instance_valid(current_target)
+	if current_target == node and not (node == null and was_freed):
 		return
-	if is_instance_valid(current_target) and current_target.has_method("set_targeted"):
-		current_target.set_targeted(false)
+	if is_instance_valid(current_target):
+		if current_target.has_method("set_targeted"):
+			current_target.set_targeted(false)
+		if current_target.tree_exiting.is_connected(_on_target_leaving):
+			current_target.tree_exiting.disconnect(_on_target_leaving)
 	current_target = node
 	if node != null and is_instance_valid(node):
 		if node.has_method("set_targeted"):
 			node.set_targeted(true)
+		# A target that leaves the world (a despawn, a body looted empty, a
+		# player gone out of view) is no longer the target. A despawn only
+		# frees the node, so nothing else said so, and the target frame kept
+		# its name and bars.
+		if not node.tree_exiting.is_connected(_on_target_leaving):
+			node.tree_exiting.connect(_on_target_leaving)
 		# Subscribe to death so the timer stops when the target dies
 		# even if the player keeps auto-attack engaged. RemotePlayer
 		# is included here so the targeting bookkeeping still fires;
@@ -129,6 +167,9 @@ func set_target(node) -> void:
 	# Tell the server, so the players who can see us draw our target in
 	# their target-of-target frame. 0 means no target.
 	Net.broadcast_set_target(target_server_id(current_target))
+
+func _on_target_leaving() -> void:
+	set_target(null)
 
 func _target_display_name(node) -> String:
 	if node == null:
@@ -158,8 +199,9 @@ func target_server_id(node) -> int:
 	return 0
 
 func toggle_auto_attack() -> void:
-	# Switching it on is refused while dead or flying; switching it off never is.
-	if not is_auto_attacking and (PlayerDeath.refuse_if_dead() or refuse_if_flying()):
+	# Switching it on is refused while dead, flying or aboard a vehicle;
+	# switching it off never is.
+	if not is_auto_attacking and (PlayerDeath.refuse_if_dead() or refuse_if_untouchable()):
 		return
 	is_auto_attacking = not is_auto_attacking
 	auto_attack_toggled.emit(is_auto_attacking)
@@ -289,7 +331,10 @@ func _on_auto_attack() -> void:
 	# comes back as a Miss (RemotePlayerManager draws it).
 	deal_damage_to_target(calc_damage())
 	if is_ranged_weapon and is_instance_valid(current_target):
-		_spawn_arrow_fx(current_target.global_position)
+		player_shot.emit()
+		_arrow_at_release(current_target)
+	elif not is_ranged_weapon:
+		player_swung.emit(false)
 	# Weapon procs are server-authoritative (PD_W0025): the server rolls
 	# proc_chance on the landed swing, applies proc_damage, and sends
 	# ProcTriggered, which RemotePlayerManager renders. The client no longer
@@ -328,6 +373,7 @@ func _on_offhand_attack() -> void:
 		return
 	# The server rolls the off-hand miss too (see _on_auto_attack).
 	deal_damage_to_target(calc_offhand_damage(), NetProtocol.DamageType.PHYSICAL, true)
+	player_swung.emit(true)
 	# Procs are server-authoritative now (see the main-hand note in _on_auto_attack).
 	_update_offhand_interval()
 
@@ -564,6 +610,16 @@ func spell_color(damage_type: SpellData.DamageType) -> Color:
 		SpellData.DamageType.SPIRIT:    return Color(0.70, 0.50, 1.0)
 		SpellData.DamageType.SHADOW:    return Color(0.50, 0.10, 0.80)
 	return Color.WHITE
+
+# The arrow flies when the player's model lets go of the string (its bow shot's
+# release; at once for a model with none), at where the target is by then.
+func _arrow_at_release(target: Node3D) -> void:
+	var wait: float = _player.shot_release() if is_instance_valid(_player) and _player.has_method("shot_release") else 0.0
+	if wait > 0.0:
+		await get_tree().create_timer(wait).timeout
+	if is_instance_valid(target):
+		_spawn_arrow_fx(target.global_position)
+
 
 func _spawn_arrow_fx(target_pos: Vector3) -> void:
 	if not is_instance_valid(_player):

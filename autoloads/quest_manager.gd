@@ -129,8 +129,8 @@ func apply_server_progress(quest_id: String, objective_index: int, count: int) -
 	_check_ready(q)
 
 # The server confirmed a turn-in paid out. Its reward XP arrives right after via
-# XpGained; flag the next XP as quest-sourced so the chat line reads "quest
-# experience" instead of the generic kill/party wording (the server sends
+# XpGained; flag the next XP as quest-sourced so a grouped player's chat line
+# does not call it party experience (the server sends
 # QuestCompleted just BEFORE the XpGained, so this lands first). Item rewards
 # are the server's and arrive as InventoryDelta.
 func on_server_completed(quest_id: String) -> void:

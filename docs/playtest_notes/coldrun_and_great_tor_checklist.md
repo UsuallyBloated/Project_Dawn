@@ -1,6 +1,6 @@
 # The Coldrun, the Town on Its Rise, the Bridges and the Great Tor Playtest Checklist — 2026-12-14
 
-> **Triage 2026-12-14 (the door plan).** Nothing retired. Every open row is in `door_master_checklist.md` under the tag CG.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+> **Triage 2026-12-14 (the door plan).** Nothing retired then; on 2026-12-16 the two setup rows (27, 28) were retired, superseded by the coast build. Every open row is in `door_master_checklist.md` under the tag CG.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
 
 What shipped on 2026-12-14 (server `0115779`, client and zip `6d5fabb`, minimum client 0.6.0;
 no wire change, no migration): the town raised onto a 10 m rise; the Coldrun across the zone
@@ -24,8 +24,8 @@ height costs (up to about 110 HP at the deepest) and there is no rail, by the us
 ("Guard rails are for cowards.").
 
 ## Setup
-- [ ] **The R720's boot line** → `build="0115779"` or later, `min_client=0.6.0`, `dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0, hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`, `water waters=` naming the new waters, `ledger check mismatches=0`. notes:
-- [ ] **Launch the previous zip (`495dd42`) and log in** → refused on the login screen with the out-of-date line (0.5.1 against 0.6.0). notes:
+- [-] **The R720's boot line** → `build="0115779"` or later, `min_client=0.6.0`, `dev_cmds=false`, `terrain=400x400 cells of 10 m, floor 0, hash 105bf318e7ec`, `obstacles=44349 prisms (31072 walk, 32295 sight), hash 9fcf0750358c`, `water waters=` naming the new waters, `ledger check mismatches=0`. notes: triage 2026-12-16: superseded by the coast build (server `30c4783`, minimum client 0.7.0), whose boot line and old-zip refusal are part A of the master (CO.28, CO.33).
+- [-] **Launch the previous zip (`495dd42`) and log in** → refused on the login screen with the out-of-date line (0.5.1 against 0.6.0). notes: triage 2026-12-16: superseded by the coast build (server `30c4783`, minimum client 0.7.0), whose boot line and old-zip refusal are part A of the master (CO.28, CO.33).
 
 ## 1 — The town on its rise
 - [ ] **Log in a new character** → the square, with `/loc`'s height about 10; the six people stand on the ground, not sunk or floating. notes:

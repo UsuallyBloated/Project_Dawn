@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_name = "Rowboat Oar"
+description = "A worn ash oar with a boat's name burned into the blade. Right-click it at the water's edge, or while swimming, to launch a rowboat: six seats, the stern one the helm's. Anyone beside it may climb in from the bank or from the water (right-click it, or /board). It goes where the water is deep and gentle, and stops at rapids. /disembark climbs out into the water; right-click the oar again to put the boat away. Not in a fight."
+type = 10
+rarity = 2
+stack_size = 1
+is_mount = true
+mount_name = "Rowboat"
+vehicle_kind = "rowboat"
+vendor_price = 600
+weight = 1.0

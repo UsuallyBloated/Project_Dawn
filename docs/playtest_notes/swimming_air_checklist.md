@@ -20,7 +20,7 @@ is at `/loc` 478, -890. A GM account helps (levels and hit points).
 | Drowning | 10, then 20, 40, 80, 160... every 2 s, the first hit 2 s after the air runs out |
 | Swimming skill cap | 5 x level + 5, at most 200 (level 39) |
 | Born with | a Kel`varath 25, a Troll 5, everyone else 0 |
-| Swim speed | 35% of run speed with no skill, 70% at 200 |
+| Swim speed | 40% of run speed with no skill (35% before 2026-12-17), 70% at 200 |
 
 Tip: the journal has a `drowning` line for every hit (`damage`, `step`, `hp`). The chat line is
 "You are drowning! You take N damage."

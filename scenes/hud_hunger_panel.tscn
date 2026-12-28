@@ -3,56 +3,63 @@
 [ext_resource type="Script" path="res://scripts/hud_hunger_panel.gd" id="1"]
 
 [node name="HungerPanel" type="Panel"]
-offset_right = 310.0
-offset_bottom = 44.0
-mouse_filter = 0
+offset_right = 340.0
+offset_bottom = 66.0
+theme_type_variation = &"HudPlate"
 script = ExtResource("1")
+draws_fade = false
+resizable = false
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="Frame" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = 4.0
-offset_right = -6.0
-offset_bottom = -4.0
-theme_override_constants/separation = 3
+offset_left = 13.0
+offset_top = 13.0
+offset_right = -13.0
+offset_bottom = -13.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="FoodRow" type="HBoxContainer" parent="VBox"]
+[node name="FoodRow" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="FoodLabel" type="Label" parent="VBox/FoodRow"]
-custom_minimum_size = Vector2(38, 0)
+[node name="FoodMark" type="TextureRect" parent="Frame/FoodRow"]
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
-mouse_filter = 0
-theme_override_font_sizes/font_size = 11
-text = "Food"
-vertical_alignment = 1
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
-[node name="FoodBar" type="ProgressBar" parent="VBox/FoodRow"]
+[node name="FoodBar" type="ProgressBar" parent="Frame/FoodRow"]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+mouse_filter = 1
 show_percentage = false
 
-[node name="DrinkRow" type="HBoxContainer" parent="VBox"]
+[node name="DrinkRow" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="DrinkLabel" type="Label" parent="VBox/DrinkRow"]
-custom_minimum_size = Vector2(38, 0)
+[node name="DrinkMark" type="TextureRect" parent="Frame/DrinkRow"]
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
-mouse_filter = 0
-theme_override_font_sizes/font_size = 11
-text = "Water"
-vertical_alignment = 1
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
-[node name="DrinkBar" type="ProgressBar" parent="VBox/DrinkRow"]
+[node name="DrinkBar" type="ProgressBar" parent="Frame/DrinkRow"]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+mouse_filter = 1
 show_percentage = false

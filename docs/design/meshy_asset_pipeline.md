@@ -291,6 +291,10 @@ automatic top-ups exist, so that switch is the one thing the hook cannot see.
 - **Rigs:** each Meshy character comes with its own rig. The art checklist wants one
   shared master humanoid rig plus a shared animation library (§5, §7). Retargeting onto
   that rig, in Blender or Godot, stays our job.
+  *(2026-12-02: the first animated model does not come from Meshy's rig or animations. The
+  hand-made Gnome has its own Rigify rig, and its clips are keyed by our own script,
+  `tools/blender/build_gnome_anims.py`, see `docs/reference/commands.md`. Whether the other
+  races share that script's clips with per-race numbers is still open.)*
 - **Topology:** generated meshes need remeshing to meet our low-poly budget (see the top of
   this page). Meshy's docs (read 2026-10-15) say `target_polycount` (100 to 300,000, default
   30,000) and `topology` apply only when `should_remesh` is on, that the result "may deviate

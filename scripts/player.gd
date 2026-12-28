@@ -24,6 +24,9 @@ const FLY_BOOST = 2.0
 const FLY_CEILING = 1000.0
 # Two jump presses this close together toggle flight (Minecraft's gesture).
 const FLY_DOUBLE_TAP_SECS = 0.3
+# Vehicles (docs/design/vehicles.md): how often a body aboard one asks to get
+# off while the key is held. The server's answer, not the key, sets it down.
+const DISEMBARK_ASK_SECS = 0.5
 # The body's frame step (_process, which flies it) runs ahead of every node at
 # the default priority 0. Net is one of those: an autoload, so otherwise first
 # in the frame, and its frame step is what puts queued messages on the wire. A
@@ -72,6 +75,17 @@ const SERVER_SNAP_THRESHOLD := 1.0  # metres
 # 17.3 /sec ≈ 95% convergence in ~167ms (matches the original 0.25-per-frame
 # feel at 60 fps, but stays stable when frame rate dips).
 const SERVER_LERP_RATE := 17.3
+# Which floor of a house the body is on. The check above is of the ground plan,
+# and the rooms of a house lie one over another: a body that lost its footing
+# on a stair the server kept it on would go on through the room below. Both
+# heights still (LEVEL_STILL) and this far apart (LEVEL_APART) for this many
+# Positions running (LEVEL_WORDS, a quarter of a second), the server's holds.
+const LEVEL_APART := 0.6
+const LEVEL_STILL := 0.05
+const LEVEL_WORDS := 5
+# How fast (metres a second) a body set down on the ground from a step feels for
+# it, until its collider has found the floor.
+const SETTLE_SPEED := 1.0
 
 # Online the server decides how fast you move: its RUN_SPEED (the same 5 m/s
 # as SPEED) times the speed buffs, snare and encumbrance it applies itself
@@ -105,6 +119,30 @@ var _fly_recon := FlyReconciler.new()
 var _fly_vel := Vector3.ZERO
 var _last_jump_tap_at: float = -1.0
 signal flight_changed(flying: bool, speed: float)
+# Vehicles (docs/design/vehicles.md): the vehicle this body is aboard (0 on
+# foot) and its seat (-1 on foot, ON_DECK on a ship's deck), as the server says
+# (RemoteVehicleManager relays its `player_aboard`). Aboard, the body is where
+# its seat is, or where it has walked to on the deck: the vehicle's node puts
+# it there each frame. At the helm (seat 0) this body's keys fly the vehicle,
+# predicted by `_driver` over `_vehicle_world`. On a deck they walk it about,
+# predicted by `_walker` in the deck's own frame.
+var aboard_vehicle := 0
+var aboard_seat := -1
+var _driver: VehicleDriver = null
+var _vehicle_world: VehicleStep.World = null
+var _walker: DeckWalker = null
+# The way the vehicle was drawn heading when it last carried this body (NAN
+# before it has).
+var _carried_heading := NAN
+# A walking key gets a passenger up out of a seat on a deck: one pressed since
+# the seat was taken, not the one still held from walking to it.
+var _keys_let_go := false
+var _up_asked_at := -INF
+var _disembark_asked_at := -INF
+# A one-seat vehicle held down onto the floor asked to land already: it asks
+# once for each time it is held down there, not for as long as the key is held.
+var _landing_asked := false
+signal aboard_changed(aboard: bool)
 
 # Swimming (docs/design/water_and_swimming.md, slice 1). The server carries a
 # body in swimming-depth water between the bed and the floating height
@@ -185,12 +223,30 @@ var _obstacles: ZoneObstacles
 # physics body (invariant L2), so the collider never stands it there: the
 # frame's deck step below does, by the server's rule (`stand_top`).
 var _on_deck := false
+# Whether it was set down on the ground off a step this frame, and its collider
+# has yet to meet it there (`_deck_step`).
+var _settling := false
+# How far over its feet the body is drawn and looked from: its way up a stair
+# made a ramp (scripts/step_ease.gd).
+var _step_lag := 0.0
+var _camera_base_y := STAND_CAMERA_Y
+var _visual_pose_y := 1.0
+# The server's height and the body's at the last Position, and for how many of
+# them running the two have stood still on different floors (`_watch_level`).
+var _level_server := INF
+var _level_own := INF
+var _level_words := 0
 var _last_server_seq: int = -1
 var _received_first_pos: bool = false
 var _move_send_accum: float = 0.0
-# The direction the last physics step worked out for its Move (sent or not:
-# one goes out per server tick). Kept so tools/probe_swimming.gd can swim a
-# model server on the body's own Moves.
+# How many server ticks went by up to the last Move that was due: more than one
+# when a frame took longer than a tick.
+var _ticks_due := 1
+# The direction the body last worked out for its Move: on foot each physics
+# step's (sent or not: one goes out per server tick), aboard a vehicle the one
+# that went out. Kept so the probes can read the body's own Moves
+# (tools/probe_swimming.gd swims a model server on them; tools/probe_vehicles.gd
+# holds a passenger's to nothing).
 var _move_dir := Vector3.ZERO
 # Whether a text field has the keyboard, as the last physics step found it.
 # The answer walks the whole scene tree (about a millisecond in the zone), so
@@ -212,6 +268,12 @@ var _pre_death_zoom: float = 0.0
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var visual: MeshInstance3D = $Visual
+# The race model's animator (scripts/race_animator.gd), told when the body
+# jumps and lands; null for a race that keeps the capsule.
+var _race_anim: RaceAnimator
+# Seconds before a standing jump leaves the ground: a model with a wind-up
+# bends its knees first (RaceAnimator.wind_up). Under 0 when none is running.
+var _jump_windup := -1.0
 # The pose drawn on the visual (`_draw_own_pose`) and the visual's standing
 # height, the capsule's centre above the feet.
 var _own_pose_drawn := "standing"
@@ -220,8 +282,9 @@ var _visual_base_y := 1.0
 func _ready() -> void:
 	# Swap the capsule for the local player's race model (no-op for races
 	# without a custom model). Remote peers do the same from their own race.
-	RaceModel.apply(visual, PlayerStats.race)
+	_race_anim = RaceModel.apply(visual, PlayerStats.race)
 	_visual_base_y = visual.position.y
+	_visual_pose_y = _visual_base_y
 	process_priority = FRAME_STEP_PRIORITY
 	_obstacles = ZoneObstacles.shared()
 	# The camera stops at walls and buildings (zone_camera_blockers.gd): shapes
@@ -258,38 +321,91 @@ func _ready() -> void:
 	# a resurrection summon, a fling all arrive as a Teleport; a death as HP 0).
 	Net.world_teleport.connect(_on_world_teleport)
 	PlayerDeath.player_died.connect(_on_died_in_flight)
+	PlayerDeath.player_died.connect(_on_died_model)
+	PlayerDeath.player_respawned.connect(_on_respawned_model)
+	Combat.player_swung.connect(_on_swung_model)
+	Combat.player_shot.connect(_on_shot_model)
+	Combat.auto_attack_toggled.connect(_on_auto_attack_model)
+	Skills.skill_used.connect(_on_skill_used_model)
+	Spells.casting_started.connect(_on_cast_begun_model)
+	Spells.casting_cancelled.connect(_on_cast_broken_model)
+	Spells.spell_cast.connect(_on_cast_released_model)
+	RemoteVehicleManager.aboard_changed.connect(_on_aboard_changed)
+	RemoteVehicleManager.vehicle_moved.connect(_on_vehicle_moved)
+	RemoteVehicleManager.walked.connect(_on_walked)
+	# A body made while its character is already aboard takes its seat at once.
+	var me := Net.get_player_id()
+	if RemoteVehicleManager.is_aboard(me):
+		_on_aboard_changed(me, RemoteVehicleManager.vehicle_of(me), RemoteVehicleManager.seat_of(me))
 
 func _exit_tree() -> void:
 	Combat.unregister_player()
 	Regen.unregister_player()
 	Targeting.unregister_player()
 
+# The body leaves the ground in a jump (a wind-up, if there was one, is done).
+func _leave_ground(delta: float) -> void:
+	_jump_windup = -1.0
+	# Half a frame of gravity off the jump's speed, so every frame from here
+	# moves the body at its average speed over that frame and the arc is the
+	# exact parabola the server's jump takes (1.225 m at the top). At full
+	# speed on this frame and the frame's end speed after, the body rose an
+	# extra half frame of gravity every frame: 1.283 m at 60 Hz, a top in
+	# between landed on here and refused there.
+	velocity.y = JUMP_VELOCITY + GRAVITY * delta * 0.5
+	# The server is told now, not at the press: it jumps the body on the Move
+	# that carries the flag, so the two rise together after the wind-up.
+	_jump_pending = true
+	_on_deck = false
+	_settling = false
+	if _race_anim:
+		_race_anim.jumped()
+
+
+# A jump still winding up is called off (death, sitting down, the ground gone).
+func _cancel_jump_windup() -> void:
+	if _jump_windup < 0.0:
+		return
+	_jump_windup = -1.0
+	if _race_anim:
+		_race_anim.stop_actions()
+
+
 func _enter_state(new_state: PlayerState) -> void:
 	state = new_state
+	if _race_anim:
+		_race_anim.set_crouched(state == PlayerState.CROUCHING)
+		_race_anim.set_seated(state == PlayerState.SITTING)
 	var shape := collision_shape.shape as CapsuleShape3D
 	match state:
 		PlayerState.CROUCHING:
 			shape.height = CROUCH_HEIGHT
 			collision_shape.position.y = CROUCH_HEIGHT / 2.0
-			camera_pivot.position.y = CROUCH_CAMERA_Y
+			_camera_base_y = CROUCH_CAMERA_Y
 		_:
 			shape.height = STAND_HEIGHT
 			collision_shape.position.y = STAND_HEIGHT / 2.0
-			camera_pivot.position.y = STAND_CAMERA_Y
+			_camera_base_y = STAND_CAMERA_Y
+	camera_pivot.position.y = _camera_base_y + _step_lag
 	state_changed.emit(state)
 
+# A swimmer sits too, afloat or at any depth (Monsters and Memories allows
+# it; the user, 2026-12-17): a caster meditates in the water, and with
+# Enduring Breath under it. The seated body holds its depth, a current still
+# carries it, and other players see it treading water (the Swimming pose).
 func sit() -> void:
-	if _refuse_sit_in_water():
+	if _refuse_sit_aboard():
 		return
 	if state != PlayerState.SITTING:
 		_enter_state(PlayerState.SITTING)
 
-# Nobody sits in swimming-depth water (the server refuses it with the same
-# line; this is the courtesy that saves the round trip).
-func _refuse_sit_in_water() -> bool:
-	if not is_swimming:
+# Nobody sits down in a vehicle's seat: it is a seat already (the server
+# refuses it with the same line). On a deck a body sits as it does on the
+# ground.
+func _refuse_sit_aboard() -> bool:
+	if not is_in_seat():
 		return false
-	CombatLog.add_line("You cannot sit while swimming.", CombatLog.MsgType.INFO)
+	CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
 	return true
 
 func stand() -> void:
@@ -428,20 +544,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_last_jump_tap_at = now
 		if event.is_action("toggle_crouch"):
-			if state == PlayerState.STANDING:
+			if is_in_seat():
+				pass  # a seat is a seat
+			elif state == PlayerState.STANDING:
 				_enter_state(PlayerState.CROUCHING)
 			elif state == PlayerState.CROUCHING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_sit"):
-			if state == PlayerState.STANDING:
-				if not _refuse_sit_in_water():
-					_enter_state(PlayerState.SITTING)
+			if is_in_seat():
+				# Standing up out of a seat is getting off, or up onto the deck.
+				rise_from_seat()
+			elif state == PlayerState.STANDING:
+				_enter_state(PlayerState.SITTING)
 			elif state == PlayerState.SITTING:
 				_enter_state(PlayerState.STANDING)
 		elif event.is_action("toggle_mouselook"):
 			_mouselook_toggled = not _mouselook_toggled
 		elif event.is_action("toggle_autorun"):
-			_autorun = not _autorun
+			# (Not from a seat: nothing shows it latched there, and the body
+			# ran off by itself the moment it got up or was set down.)
+			if not is_in_seat():
+				_autorun = not _autorun
 		elif event.is_action("cycle_view"):
 			_view_index = (_view_index + 1) % VIEW_PRESETS.size()
 			spring_arm.spring_length = VIEW_PRESETS[_view_index]
@@ -495,12 +618,14 @@ func _physics_process(delta: float) -> void:
 	# twitching corpse (playtest 2026-08-12). Stop predicting and stop sending;
 	# the camera stays live so you can look around while awaiting respawn.
 	if PlayerDeath.is_dead:
-		velocity = Vector3.ZERO
 		_swim_vel = Vector3.ZERO
-		move_and_slide()
+		_keep_still(delta)
 		return
-	# Flight moves the body every rendered frame, in _process.
-	if is_flying:
+	# Flight moves the body every rendered frame, in _process; aboard a
+	# vehicle the body is where its seat is, and the vehicle's node puts it
+	# there every rendered frame.
+	if is_flying or is_aboard():
+		_draw_lag(0.0)
 		return
 	# Both buttons held → run forward, steered by the right-button mouselook.
 	var mouse_run := is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -527,13 +652,17 @@ func _physics_process(delta: float) -> void:
 			Input.is_action_pressed("move_left") or
 			Input.is_action_pressed("move_backward") or
 			Input.is_action_pressed("move_right") or
-			Input.is_action_pressed("jump")
+			Input.is_action_pressed("jump") or
+			(is_swimming and Input.is_action_pressed("fly_down"))
 		))
 		if moving:
 			_enter_state(PlayerState.STANDING)
+		elif is_swimming:
+			# Seated in the water: the swim branch below holds it at its depth
+			# with no keys held, and carries it on a current as the server does.
+			_cancel_jump_windup()
 		else:
-			velocity = Vector3.ZERO
-			move_and_slide()
+			_keep_still(delta)
 			return
 
 	# In swimming-depth water the body is carried, not dropped: no gravity, no
@@ -544,12 +673,16 @@ func _physics_process(delta: float) -> void:
 	if swimming != is_swimming:
 		is_swimming = swimming
 		swimming_changed.emit(swimming)
+		if _race_anim:
+			_race_anim.set_swimming(swimming)
 		if swimming:
 			# Walking down a bank or dropping in from above, the body comes to
-			# rest at the floating height, as the server puts it there. The way
-			# it had along the ground carries on into the water (the swim
-			# branch below cuts it to a swimmer's speed); its fall does not.
-			global_position.y = float_here
+			# rest at the floating height, or as near it as its head has room
+			# for, as the server puts it there. The way it had along the ground
+			# carries on into the water (the swim branch below cuts it to a
+			# swimmer's speed); its fall does not.
+			global_position.y = BodyFloor.rise_to(_obstacles,
+				Vector2(global_position.x, global_position.z), global_position.y, float_here)
 			_swim_vel = Vector3(velocity.x, 0.0, velocity.z)
 			if state == PlayerState.CROUCHING:
 				_enter_state(PlayerState.STANDING)
@@ -564,26 +697,28 @@ func _physics_process(delta: float) -> void:
 	# whole velocity is the glide's, set in the swim branch below.
 	# The jump is the server's (it takes one only from a body standing on its
 	# footing, the ground or a top); this body jumps with it, from the ground
-	# or a deck, so the picture rises when the server's body does.
-	var grounded := is_on_floor() or _on_deck
+	# or a deck, so the picture rises when the server's body does. Standing, a
+	# model with a wind-up bends its knees first, and the jump, with the word of
+	# it to the server, leaves as that ends (`_leave_ground`).
+	var grounded := is_on_floor() or _on_deck or _settling
+	var was_on_deck := _on_deck
 	if swimming:
 		_on_deck = false
+		_settling = false
 	elif grounded:
-		if not chat_focused and Input.is_action_pressed("jump") and state != PlayerState.SITTING:
-			# Half a frame of gravity off the jump's speed, so every frame from
-			# here moves the body at its average speed over that frame and the
-			# arc is the exact parabola the server's jump takes (1.225 m at the
-			# top). At full speed on this frame and the frame's end speed after,
-			# the body rose an extra half frame of gravity every frame: 1.283 m
-			# at 60 Hz, a top in between landed on here and refused there.
-			velocity.y = JUMP_VELOCITY + GRAVITY * delta * 0.5
-			_jump_pending = true
-			_on_deck = false
+		if _jump_windup < 0.0 and not chat_focused and Input.is_action_pressed("jump") \
+				and state != PlayerState.SITTING:
+			_jump_windup = _race_anim.wind_up() if _race_anim else 0.0
+			if _jump_windup <= 0.0:
+				_leave_ground(delta)
 		elif _on_deck:
 			velocity.y = 0.0
+		elif _settling and not is_on_floor():
+			velocity.y = -SETTLE_SPEED
 		else:
 			velocity.y = maxf(velocity.y, 0.0)
 	else:
+		_cancel_jump_windup()   # off an edge while winding up: a fall, not a jump
 		velocity.y += GRAVITY * delta
 
 	var direction := Vector3.ZERO
@@ -602,11 +737,19 @@ func _physics_process(delta: float) -> void:
 	if mouse_run or _autorun:
 		direction -= transform.basis.z
 
+	# A wind-up runs out its time on the spot; stepping off during it jumps at once
+	# (a body that slips into the water meanwhile does not: the server takes no
+	# jump from a swimmer).
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if swimming:
+			_cancel_jump_windup()
+		elif _jump_windup <= 0.0 or direction != Vector3.ZERO:
+			_leave_ground(delta)
+
 	var base_speed := CROUCH_SPEED if state == PlayerState.CROUCHING else SPEED
-	# The local prediction of the server's speed: run speed, the speed buff,
-	# then encumbrance (carry weight vs STR; see autoloads/encumbrance.gd).
-	var current_speed := base_speed * BuffManager.get_speed_mult() \
-			* Encumbrance.get_speed_mult()
+	# The local prediction of the server's speed (`_run_speed`).
+	var current_speed := _run_speed(base_speed)
 	# What goes to the server as this body's direction: on foot, the horizontal
 	# heading scaled by how much of a run it is (a crouch is half); swimming,
 	# the whole three-dimensional heading.
@@ -631,8 +774,7 @@ func _physics_process(delta: float) -> void:
 				swim_dir += Vector3.DOWN
 		if swim_dir.length() > 1.0:
 			swim_dir = swim_dir.normalized()
-		var swim_speed := SPEED * BuffManager.get_speed_mult() \
-				* Encumbrance.get_speed_mult() * UtilitySkills.swim_speed_share()
+		var swim_speed := _run_speed() * UtilitySkills.swim_speed_share()
 		var swim_target := swim_dir * swim_speed
 		# The body gathers way and drifts to a stop (scripts/swim_glide.gd):
 		# its velocity eases toward what the keys ask for. The Move carries
@@ -688,12 +830,18 @@ func _physics_process(delta: float) -> void:
 	# sent between frames): the start of the step the obstacles judge below.
 	var frame_start := Vector2(global_position.x, global_position.z)
 	var feet_before := global_position.y
+	# What of the scenery's tops it may step over: on foot a step, in the air
+	# what is left of one over the floor under it, in the water nothing.
+	var step_up := 0.0
+	if grounded and not swimming:
+		step_up = ZoneObstacles.STEP_UP
+	elif not swimming and _obstacles != null:
+		step_up = ZoneObstacles.over_floor(feet_before,
+			BodyFloor.under(terrain, _obstacles, frame_start, feet_before, BodyFloor.DECK_EPS)).y
 	if swimming:
 		_swim_step(swim_move, terrain, float_here)
 	else:
 		move_and_slide()
-		_deck_step(terrain, feet_before, grounded)
-		_hold_head_under(frame_start, feet_before, grounded)
 
 	# Track 2 — blend horizontal position toward server truth. Local prediction
 	# (move_and_slide above) and the lerp below run concurrently every frame; the
@@ -733,42 +881,119 @@ func _physics_process(delta: float) -> void:
 	# the step it takes for this player, so the two agree; this is only the
 	# picture. No scenery is a physics body (invariant L2).
 	if _obstacles != null:
-		# What is in the way is what meets the body's own span: on foot a top
-		# within a step is no wall, in the air or the water nothing is
-		# stepped onto, and a deck whose underside clears the head is walked
-		# under (docs/design/standing_on_scenery.md).
-		var span := Vector2(feet_before, ZoneObstacles.STEP_UP if grounded and not swimming else 0.0)
-		var held := _obstacles.resolve_at(frame_start, Vector2(global_position.x, global_position.z), ZoneObstacles.BODY_RADIUS, span)
+		# What is in the way is what meets the body's own span: a top it can
+		# step over is no wall, and a deck whose underside clears the head is
+		# walked under (docs/design/standing_on_scenery.md).
+		var held := _obstacles.resolve_at(frame_start, Vector2(global_position.x, global_position.z),
+			ZoneObstacles.BODY_RADIUS, Vector2(feet_before, step_up))
 		if _obstacles.last_deflected:
 			global_position = _hold_to_plate(frame_start,
 				Vector3(held.x, global_position.y, held.y), terrain)
+		if not swimming:
+			_take_footing(terrain, frame_start, feet_before, step_up, grounded)
+	# On steps the picture rides up and down a ramp; anywhere else it is where
+	# the feet are.
+	var stepped := grounded and not swimming and (was_on_deck or _on_deck)
+	_draw_lag(StepEase.after(_step_lag, global_position.y - feet_before if stepped else 0.0,
+		Vector2(velocity.x, velocity.z).length(), delta))
+	# Down again after a jump (the animator ignores this on any other frame).
+	if _race_anim and (is_on_floor() or _on_deck):
+		_race_anim.landed()
 
-# The standable scenery under the body after its frame's step, by the server's
-# rule (terrain.rs `support`, obstacles.rs `stand_top`): on foot it steps onto
-# a top no more than STEP_UP over its feet; in the air it lands on one it comes
-# down onto, never one above its feet. Off a top it is the collider's again (it
-# walks down onto the ground or falls). Going up, its head stops under the
-# underside of anything over it.
-func _deck_step(terrain: TerrainMesh, feet_before: float, grounded: bool) -> void:
-	if _obstacles == null:
-		_on_deck = false
+# A frame of a body that is not to move: a seated one, a dead one. On a deck the
+# engine takes no step for it. A deck is no physics body, so all the engine sees
+# is the ground under it, and it would set the body down on that, through the
+# floor of the room.
+func _keep_still(delta: float) -> void:
+	_cancel_jump_windup()
+	velocity = Vector3.ZERO
+	if not _on_deck:
+		move_and_slide()
+	_draw_lag(StepEase.after(_step_lag, 0.0, 0.0, delta))
+
+# What the frame's step comes to where the scenery has let it go: the floor there
+# (`_deck_step`). Where the body's head has no room for that floor the step is not
+# taken, and it rises or falls where the frame began, or with none there either,
+# down past it (the server's tick/movement.rs `come_to`).
+func _take_footing(terrain: TerrainMesh, frame_start: Vector2, feet_before: float, up: float, grounded: bool) -> void:
+	var carried_to := global_position.y
+	var fall := velocity.y
+	if _deck_step(terrain, feet_before, up, grounded):
+		_hold_head_under(frame_start, feet_before, grounded)
 		return
+	var here := Vector3(frame_start.x,
+		maxf(carried_to, _ground_of(terrain, frame_start.x, frame_start.y)), frame_start.y)
+	for up_here: float in [up, 0.0]:
+		global_position = here
+		velocity.y = fall
+		if _deck_step(terrain, feet_before, up_here, grounded):
+			return
+
+# The scenery under the body after its frame's step, which is a floor it would rest
+# on (`BodyFloor.landing`, the server's `landing_floor`, by a step as in the air): on
+# foot it steps onto a top no more than STEP_UP over its feet, and down onto the next
+# floor as far as the server follows one down (`_reach_down`), so it goes down a stair
+# on its treads and does not sail over them; in the air it lands on one it comes down
+# onto, or could step up onto from the floor it was over (`up`). A top it would be let
+# down from in the next frame is neither a footing nor a landing: the body goes on
+# past it, or has left the ground. Off a top it is set down on the ground within that
+# reach, where the collider takes it over, or falls. Going up, a step higher than it
+# has risen lifts it, and its head stops under the underside of anything over it.
+# False where its head has no room for the step up.
+func _deck_step(terrain: TerrainMesh, feet_before: float, up: float, grounded: bool) -> bool:
+	var was_on_deck := _on_deck or _settling
+	_settling = false
+	_on_deck = false
 	var at := Vector2(global_position.x, global_position.z)
+	var ground := _ground_of(terrain, at.x, at.y)
+	var top := BodyFloor.landing(terrain, _obstacles, at, feet_before, up)
+	var on_scenery := top > ground
+	if (velocity.y > 0.0 or not grounded) and on_scenery \
+			and BodyFloor.head_meets(_obstacles, feet_before, at, top):
+		return false
 	if velocity.y > 0.0:
-		var over := _obstacles.ceiling(at, ZoneObstacles.BODY_RADIUS, feet_before + ZoneObstacles.BODY_HEIGHT)
-		if not is_nan(over) and global_position.y + ZoneObstacles.BODY_HEIGHT > over:
-			global_position.y = maxf(over - ZoneObstacles.BODY_HEIGHT, feet_before)
+		if on_scenery:
+			global_position.y = maxf(global_position.y, top)
+		var rises_to := BodyFloor.rise_to(_obstacles, at, feet_before, global_position.y)
+		if rises_to < global_position.y:
+			global_position.y = rises_to
 			velocity.y = 0.0
-		_on_deck = false
-		return
-	var up := ZoneObstacles.STEP_UP if grounded else 0.0
-	var top := _obstacles.stand_top(at, feet_before + up)
-	if not is_nan(top) and top > _ground_of(terrain, at.x, at.y) and global_position.y <= top + 0.02:
-		global_position.y = top
+		return true
+	var down := _reach_down() if grounded and was_on_deck else BodyFloor.DECK_EPS
+	if on_scenery:
+		if global_position.y <= top + down:
+			global_position.y = top
+			velocity.y = 0.0
+			_on_deck = true
+	elif grounded and was_on_deck and not is_on_floor() and global_position.y <= ground + down \
+			and _is_floor(terrain, at.x, at.y):
+		global_position.y = ground
 		velocity.y = 0.0
-		_on_deck = true
-	else:
-		_on_deck = false
+		_settling = true
+	return true
+
+# How far down a body on foot follows its floor instead of falling: the server's
+# `fall::max_drop` for the step it takes in a tick.
+func _reach_down() -> float:
+	return FLOOR_SNAP_LENGTH + tan(deg_to_rad(FLOOR_MAX_ANGLE_DEG)) \
+			* Vector2(velocity.x, velocity.z).length() * MOVE_SEND_INTERVAL
+
+# Whether the ground there is a floor and not a face (the server's `is_floor`).
+func _is_floor(terrain: TerrainMesh, x: float, z: float) -> bool:
+	if terrain == null:
+		return true
+	return terrain.slope_at(x - terrain.global_position.x, z - terrain.global_position.z) \
+			<= tan(deg_to_rad(FLOOR_MAX_ANGLE_DEG))
+
+# Draws the body, and hangs the camera, `lag` over its feet.
+func _draw_lag(lag: float) -> void:
+	if lag == _step_lag:
+		return
+	_step_lag = lag
+	visual.position.y = _visual_pose_y + lag
+	camera_pivot.position.y = _camera_base_y + lag
+	if _race_anim:
+		_race_anim.set_lift(lag)
 
 # A step up a slope or onto a top under a deck is not taken where it would put
 # the head into the deck's underside: the body stays where its frame began.
@@ -781,9 +1006,8 @@ func _hold_head_under(frame_start: Vector2, feet_before: float, grounded: bool) 
 		return
 	if not _obstacles.is_free_at(frame_start, ZoneObstacles.BODY_RADIUS, Vector2(feet_before, ZoneObstacles.STEP_UP)):
 		return
-	var over := _obstacles.ceiling(Vector2(global_position.x, global_position.z),
-		ZoneObstacles.BODY_RADIUS, feet_before + ZoneObstacles.BODY_HEIGHT)
-	if not is_nan(over) and global_position.y + ZoneObstacles.BODY_HEIGHT > over:
+	if BodyFloor.head_meets(_obstacles, feet_before, Vector2(global_position.x, global_position.z),
+			global_position.y):
 		global_position = Vector3(frame_start.x, feet_before, frame_start.y)
 
 # Whether a Move is due: one per server tick (20 Hz), whatever the frame rate.
@@ -795,6 +1019,7 @@ func _move_due(delta: float) -> bool:
 	_move_send_accum += delta
 	if _move_send_accum < MOVE_SEND_INTERVAL:
 		return false
+	_ticks_due = int(_move_send_accum / MOVE_SEND_INTERVAL)
 	_move_send_accum = fmod(_move_send_accum, MOVE_SEND_INTERVAL)
 	return true
 
@@ -805,8 +1030,13 @@ func _move_due(delta: float) -> bool:
 # travel at 25 m/s and 3.3 m at 200, which the camera riding the body shows as
 # judder on any display faster than the physics rate.
 func _process(delta: float) -> void:
-	if is_flying and not PlayerDeath.is_dead:
-		_fly_tick(delta, _text_focused)
+	if not PlayerDeath.is_dead:
+		if is_on_deck():
+			_deck_tick(delta, _text_focused)
+		elif is_aboard():
+			_aboard_tick(delta, _text_focused)
+		elif is_flying:
+			_fly_tick(delta, _text_focused)
 	_draw_own_pose()
 
 # What this body is doing, drawn on its own capsule as other players are told
@@ -815,6 +1045,14 @@ func _process(delta: float) -> void:
 func own_pose() -> String:
 	if PlayerDeath.is_dead:
 		return "standing"
+	if is_in_seat():
+		# A seat is a seat on every screen (the pose relay says the same), but
+		# for the ones one stands at or sits astride. On a deck a body stands,
+		# crouches and sits as it does on the ground, below.
+		var seat_pose := RemoteVehicleManager.seat_pose_of(Net.get_player_id())
+		if seat_pose == "riding" and not (_race_anim and _race_anim.draws_pose("riding")):
+			return "sitting"
+		return seat_pose if seat_pose != "" else "sitting"
 	if is_flying:
 		return "flying"
 	if is_swimming:
@@ -831,7 +1069,16 @@ func _draw_own_pose() -> void:
 	if now_pose == _own_pose_drawn:
 		return
 	_own_pose_drawn = now_pose
-	PoseCapsule.apply(visual, now_pose, _visual_base_y)
+	# A pose the race model has clips for is its animator's, and the visual
+	# stays as it stands. On foot the animator was told of the seat and the
+	# crouch as they were taken (`_enter_state`); a vehicle's seats are told here.
+	var clipped: bool = _race_anim != null and _race_anim.draws_pose(now_pose)
+	if _race_anim:
+		_race_anim.set_riding(clipped and now_pose == "riding")
+		_race_anim.set_seated(clipped and now_pose == "sitting")
+	PoseCapsule.apply(visual, "standing" if clipped else now_pose, _visual_base_y)
+	_visual_pose_y = visual.position.y
+	visual.position.y += _step_lag
 
 # Whether this body may take to the air: a GM account (display gating; the
 # server's gate is the rule), alive, in the world and past the first Position.
@@ -839,16 +1086,339 @@ func can_fly() -> bool:
 	return Net.is_gm() and not PlayerDeath.is_dead and Net.is_app_ready() and _received_first_pos
 
 func toggle_flight() -> void:
+	if is_aboard():
+		# At a helm the jump key climbs, so two quick presses are two nudges
+		# up and no takeoff. (`/fly` from a seat says why not: start_flight.)
+		return
 	if is_flying:
 		stop_flight()
 	else:
 		start_flight(fly_speed)
+
+# ── Vehicles (docs/design/vehicles.md) ───────────────────────────────────────
+
+func is_aboard() -> bool:
+	return aboard_vehicle != 0
+
+func is_at_helm() -> bool:
+	return aboard_vehicle != 0 and aboard_seat == VehicleDefinitions.HELM
+
+# On its feet on a ship's deck, or in one of its seats (the helm among them).
+func is_on_deck() -> bool:
+	return aboard_vehicle != 0 and aboard_seat == VehicleDefinitions.ON_DECK
+
+func is_in_seat() -> bool:
+	return aboard_vehicle != 0 and aboard_seat != VehicleDefinitions.ON_DECK
+
+# The server's word on who is where aboard: this body came aboard, took
+# another place, or is on foot again. Another player's place is their own
+# body's business and the vehicle's.
+func _on_aboard_changed(id: int, vehicle_id: int, seat: int) -> void:
+	if id != Net.get_player_id():
+		return
+	if vehicle_id == 0:
+		_leave_seat()
+		return
+	var boarding := not is_aboard()
+	if seat != VehicleDefinitions.HELM or vehicle_id != aboard_vehicle:
+		_release_helm()
+	if vehicle_id != aboard_vehicle:
+		_carried_heading = NAN
+	aboard_vehicle = vehicle_id
+	aboard_seat = seat
+	if boarding:
+		_settle_into_seat()
+	_take_place()
+	aboard_changed.emit(true)
+
+# The body's place aboard: a seat, or its own feet on the deck from where the
+# server has it stand.
+func _take_place() -> void:
+	_walker = null
+	_keys_let_go = false
+	_jump_pending = false
+	_cancel_jump_windup()
+	if not is_on_deck():
+		# A seat taken ends a run, from the deck as from the ground.
+		_autorun = false
+	if is_on_deck():
+		var deck := DeckWalk.of(VehicleDefinitions.kind(RemoteVehicleManager.kind_id_of(aboard_vehicle)))
+		var track := RemoteVehicleManager.track_of(Net.get_player_id())
+		if deck != null and track != null:
+			_walker = DeckWalker.new(deck, track.newest())
+	elif state != PlayerState.STANDING:
+		_enter_state(PlayerState.STANDING)
+	if _race_anim:
+		_race_anim.set_carrier(RemoteVehicleManager.get_vehicle(aboard_vehicle), not is_on_deck())
+
+# The body comes aboard: whatever it was doing on foot stops. The server has
+# done the same on its side (every mob forgot it, its song stopped, its pet
+# stood down).
+func _settle_into_seat() -> void:
+	velocity = Vector3.ZERO
+	_swim_vel = Vector3.ZERO
+	_jump_pending = false
+	_autorun = false
+	_on_deck = false
+	if is_swimming:
+		is_swimming = false
+		swimming_changed.emit(false)
+	if state != PlayerState.STANDING:
+		_enter_state(PlayerState.STANDING)
+	if Spells.is_casting():
+		Spells.cancel_cast()
+	BardSongs.stop_singing()
+	Combat.on_untouchable_started()
+
+# On foot again, where the server put the body (its Teleport came first).
+func _leave_seat() -> void:
+	if not is_aboard():
+		return
+	_release_helm()
+	aboard_vehicle = 0
+	aboard_seat = -1
+	_walker = null
+	_carried_heading = NAN
+	_landing_asked = false
+	_jump_pending = false
+	# (Set down, the body stands: a run latched aboard is not carried ashore.)
+	_autorun = false
+	_cancel_jump_windup()
+	if _race_anim:
+		_race_anim.set_carrier(null)
+	velocity = Vector3.ZERO
+	visual.rotation.y = 0.0
+	_server_pos_target = global_position
+	aboard_changed.emit(false)
+
+# The helm let go (a move to another seat, a set-down, the vehicle gone): the
+# vehicle is drawn from the server's positions again.
+func _release_helm() -> void:
+	if _driver == null:
+		return
+	_driver = null
+	_vehicle_world = null
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if vehicle != null:
+		vehicle.set_driven(false)
+
+# Called by the vehicle this body is aboard, each frame, with the way it is
+# drawn heading. A passenger, and anyone on the deck, is turned with it, and
+# the camera that rides the body too: a ship that comes about does not leave
+# its people looking over the side. At the helm the body keeps its own facing,
+# which is what the vehicle turns toward. What is drawn of a body in a seat
+# faces the way the vehicle heads, as every other player sees it.
+func carry(heading: float) -> void:
+	if not is_nan(_carried_heading) and not is_at_helm():
+		rotation.y = wrapf(rotation.y + wrapf(heading - _carried_heading, -PI, PI), -PI, PI)
+	_carried_heading = heading
+	visual.rotation.y = 0.0 if is_on_deck() else wrapf(heading - rotation.y, -PI, PI)
+
+# Where on the deck this body is drawn now, in the deck's frame (the vehicle's
+# node asks, each frame, and puts it there).
+func deck_place() -> Vector3:
+	if _walker != null:
+		return _walker.drawn(_move_send_accum / MOVE_SEND_INTERVAL)
+	var track := RemoteVehicleManager.track_of(Net.get_player_id())
+	return track.newest() if track != null else Vector3.ZERO
+
+# Where the server has this body on the deck, once it had taken a Move of its.
+func _on_walked(deck_pos: Vector3, sequence: int) -> void:
+	if _walker != null:
+		_walker.observe(sequence, deck_pos)
+
+# Ask the server to let this body off its vehicle (it sets a body down only
+# from a vehicle low over ground a foot reaches). A held key asks at most
+# every DISEMBARK_ASK_SECS; the server's answer, not this, ends the ride.
+# True when the request went out.
+func request_disembark() -> bool:
+	if not is_aboard():
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _disembark_asked_at < DISEMBARK_ASK_SECS:
+		return false
+	_disembark_asked_at = now
+	Net.disembark()
+	return true
+
+# Up out of a seat: onto the deck of a vehicle that has one, wherever it is;
+# off any other. A held key asks at most every DISEMBARK_ASK_SECS.
+func rise_from_seat() -> void:
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if vehicle == null or not VehicleDefinitions.has_deck(vehicle.kind):
+		request_disembark()
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _up_asked_at < DISEMBARK_ASK_SECS:
+		return
+	_up_asked_at = now
+	RemoteVehicleManager.request_board(vehicle, VehicleDefinitions.ON_DECK)
+
+# Whether a key that would walk this body is held.
+func _walking_key_held() -> bool:
+	for action in ["move_forward", "move_backward", "move_left", "move_right", "jump"]:
+		if Input.is_action_pressed(action):
+			return true
+	return false
+
+# The driven vehicle's newest position from the server: the helm's prediction
+# is held to it (scripts/vehicle_driver.gd).
+func _on_vehicle_moved(vehicle_id: int, pos: Vector3, yaw: float, driver_ack: int) -> void:
+	if _driver != null and vehicle_id == aboard_vehicle:
+		_driver.observe(driver_ack, pos, yaw)
+
+# One rendered frame in a seat. The vehicle's node puts this body in it
+# (RemoteVehicle.place_riders); in a passenger seat that is all, but that on a
+# vehicle with a deck a walking key gets the body up onto it. At the helm this
+# body's keys fly the vehicle: WASD in the body's facing, jump up,
+# fly_down down, at the kind's speed with no boost, the heading following the
+# facing at the kind's turn rate. A boat has no up or down: WASD rows it. The
+# server moves it; this predicts the server's own step and is brought to its
+# word (scripts/vehicle_driver.gd).
+# A Move goes out each server tick either way: the helm's carries where the
+# ease takes the vehicle over the next tick, a passenger's only its facing.
+func _aboard_tick(delta: float, chat_focused: bool) -> void:
+	var vehicle := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	var wish := Vector3.ZERO
+	var descending := false
+	if is_at_helm() and vehicle != null and not vehicle.kind.is_empty():
+		if _driver == null:
+			_driver = VehicleDriver.new(vehicle.kind, vehicle.server_pos, vehicle.server_yaw)
+			_vehicle_world = VehicleStep.zone_world(_zone_terrain(), _obstacles)
+			vehicle.set_driven(true)
+		if not chat_focused:
+			if Input.is_action_pressed("move_forward"):
+				wish -= transform.basis.z
+			if Input.is_action_pressed("move_backward"):
+				wish += transform.basis.z
+			if Input.is_action_pressed("move_left"):
+				wish -= transform.basis.x
+			if Input.is_action_pressed("move_right"):
+				wish += transform.basis.x
+			if not _driver.is_boat():
+				if Input.is_action_pressed("jump"):
+					wish += Vector3.UP
+				if Input.is_action_pressed("fly_down"):
+					wish -= Vector3.UP
+					descending = true
+		if is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			wish -= transform.basis.z
+		if wish != Vector3.ZERO:
+			wish = wish.normalized()
+		_driver.advance(_vehicle_world, wish, rotation.y, delta)
+		vehicle.set_driven_pose(_driver.pos, _driver.yaw)
+		if not is_look_active and (is_camera_active or wish != Vector3.ZERO):
+			var recenter := 1.0 - exp(-CAM_YAW_RECENTER_RATE * delta)
+			_cam_yaw = lerp_angle(_cam_yaw, 0.0, recenter)
+			_apply_camera_pivot()
+	else:
+		_release_helm()
+		if vehicle != null and not chat_focused and not is_at_helm() and VehicleDefinitions.has_deck(vehicle.kind):
+			if not _walking_key_held():
+				_keys_let_go = true
+			elif _keys_let_go:
+				rise_from_seat()
+
+	if Net.is_app_ready() and _move_due(delta):
+		# A passenger's Move carries its facing and no direction.
+		_move_dir = _driver.plan(wish) if _driver != null else Vector3.ZERO
+		var seq := Net.send_movement(_move_dir, false, rotation.y, false, Net.FRAME_SEAT)
+		if _driver != null and seq >= 0:
+			_driver.record(_vehicle_world, seq, _move_dir, rotation.y)
+
+	# A vehicle with one seat is a mount: held down onto the floor, its rider
+	# asks to get off, as a GM's flight lands. One with more stays where it is
+	# put down (the sit key or /disembark gets off). It asks once each time
+	# it is held down there: on a floor nobody may be set down on (a roof, a
+	# lake) the server's refusal is said once, not twice a second for as long
+	# as the key is held.
+	var held_down: bool = descending and _driver != null \
+			and VehicleDefinitions.seat_count(vehicle.kind) == 1 \
+			and VehicleStep.height_over_floor(_vehicle_world, vehicle.kind, _driver.pos, _driver.yaw) <= 0.01
+	if not held_down:
+		_landing_asked = false
+	elif not _landing_asked:
+		_landing_asked = request_disembark()
+
+# One rendered frame on a ship's deck: on foot as on the ground (the run, the
+# crouch, sitting down, the jump with its wind-up), but across the deck and in
+# its frame, so nothing the ship does moves this body over it. The server walks
+# the body (`world/decks.rs`), one step for each Move; `_walker` takes the same
+# step as each goes out and is brought to the server's word. The ship's node
+# puts the body where `deck_place` says on the ship as she is drawn.
+func _deck_tick(delta: float, chat_focused: bool) -> void:
+	var ship := RemoteVehicleManager.get_vehicle(aboard_vehicle)
+	if ship == null or _walker == null:
+		return
+	# The way the keys ask for, in the body's own frame.
+	var wish := Vector3.ZERO
+	if not chat_focused:
+		if Input.is_action_pressed("move_forward"):
+			wish.z -= 1.0
+		if Input.is_action_pressed("move_backward"):
+			wish.z += 1.0
+			_autorun = false
+		if Input.is_action_pressed("move_left"):
+			wish.x -= 1.0
+		if Input.is_action_pressed("move_right"):
+			wish.x += 1.0
+	if _autorun or (is_camera_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		wish.z -= 1.0
+	wish = wish.normalized()
+	var jumping := not chat_focused and Input.is_action_pressed("jump")
+	if state == PlayerState.SITTING and (wish != Vector3.ZERO or jumping):
+		_enter_state(PlayerState.STANDING)
+
+	# The jump, as on the ground: a standing one bends the knees first, and the
+	# word of it leaves with the Move that begins it.
+	if _walker.airborne():
+		_cancel_jump_windup()
+	elif _jump_windup < 0.0 and jumping and not _jump_pending:
+		_jump_windup = _race_anim.wind_up() if _race_anim else 0.0
+		if _jump_windup <= 0.0:
+			_leave_ground(delta)
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if _jump_windup <= 0.0 or wish != Vector3.ZERO:
+			_leave_ground(delta)
+
+	if not is_look_active and (is_camera_active or wish != Vector3.ZERO):
+		var recenter := 1.0 - exp(-CAM_YAW_RECENTER_RATE * delta)
+		_cam_yaw = lerp_angle(_cam_yaw, 0.0, recenter)
+		_apply_camera_pivot()
+
+	if Net.is_app_ready() and _move_due(delta):
+		# Which way across the deck, and how much of a run; and the facing,
+		# on the deck too.
+		var facing := wrapf(rotation.y - ship.rotation.y, -PI, PI)
+		_move_dir = wish.rotated(Vector3.UP, facing) * (CROUCH_SPEED / SPEED if is_crouching else 1.0)
+		var seq := Net.send_movement(_move_dir, _jump_pending, facing, is_crouching, Net.FRAME_DECK)
+		if seq >= 0:
+			_walker.take(seq, _move_dir, _run_speed(), _jump_pending, _ticks_due - 1)
+		_jump_pending = false
+	_walker.settle(delta)
+	# Down again after a jump (the animator ignores this on any other frame).
+	if _race_anim and not _walker.airborne() and not _jump_pending:
+		_race_anim.landed()
+
+# The pace the server moves this body at (its `run_speed`): `base` times the
+# speed buff, the snare and the load it applies itself, predicted here so the
+# two agree on the ground, in the water and on a deck. Never told to the
+# server. (The snare was left out: on a deck, where the body is put right in
+# steps, a snared walker surged ahead and was pulled back again and again.)
+func _run_speed(base: float = SPEED) -> float:
+	return base * BuffManager.get_speed_mult() * BuffManager.get_snare_mult() \
+			* Encumbrance.get_speed_mult()
 
 # Take to the air at `speed` m/s (or change speed in flight). The server is
 # told first (`fly <m/s>`, dev-gated and audited there); the body then flies
 # itself and predicts what the server does.
 func start_flight(speed: float) -> void:
 	if not can_fly():
+		return
+	if is_aboard():
+		# Nobody takes to the air out of a seat (the server refuses it).
+		CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
 		return
 	if not (is_finite(speed) and speed >= MIN_FLY_SPEED and speed <= MAX_FLY_SPEED):
 		CombatLog.add_line(
@@ -865,11 +1435,18 @@ func start_flight(speed: float) -> void:
 		_fly_vel = FlyGlide.carry_over(_fly_vel, fly_speed, FLY_BOOST)
 		flight_changed.emit(true, fly_speed)
 		return
+	_take_off()
+
+# The body leaves the ground (a GM's `fly`).
+func _take_off() -> void:
 	is_flying = true
 	velocity = Vector3.ZERO
 	_fly_vel = Vector3.ZERO
 	_swim_vel = Vector3.ZERO
 	_jump_pending = false
+	_jump_windup = -1.0
+	if _race_anim:
+		_race_anim.stop_actions()   # a jump taken to the air ends here
 	_autorun = false
 	if state != PlayerState.STANDING:
 		_enter_state(PlayerState.STANDING)
@@ -879,7 +1456,7 @@ func start_flight(speed: float) -> void:
 		Spells.cancel_cast()
 	BardSongs.stop_singing()
 	_fly_recon.reset()
-	Combat.on_flight_started()
+	Combat.on_untouchable_started()
 	flight_changed.emit(true, fly_speed)
 
 # Land: the server is told (`fly off`) unless the server itself ended the
@@ -901,6 +1478,10 @@ func _on_world_teleport(pos: Vector3) -> void:
 	# reconciler must aim there too, or it would pull the body back toward
 	# the track it was on before the teleport.
 	stop_flight(false)
+	# Every server move of a body takes it off its vehicle first: it is on
+	# foot from here, whenever the `player_aboard` that says so arrives.
+	if is_aboard():
+		RemoteVehicleManager.local_left()
 	_server_pos_target = pos
 	_fly_recon.reset()
 	# A swimmer moved by the server (a port, a summon) arrives at rest.
@@ -1001,15 +1582,8 @@ func _fly_tick(delta: float, chat_focused: bool) -> void:
 func _zone_terrain() -> TerrainMesh:
 	return get_tree().get_first_node_in_group(TerrainMesh.GROUP) as TerrainMesh
 
-# Whether a world point is on the plate: within the terrain mesh's extent, its
-# edge included (the server's `Terrain::on_plate`). No terrain, no plate.
 func _on_plate(terrain: TerrainMesh, x: float, z: float) -> bool:
-	if terrain == null:
-		return false
-	var extent: float = terrain.grid_size * terrain.cell_size
-	var lx := x - terrain.global_position.x + extent * 0.5
-	var lz := z - terrain.global_position.z + extent * 0.5
-	return lx >= 0.0 and lx <= extent and lz >= 0.0 and lz <= extent
+	return BodyFloor.on_plate(terrain, x, z)
 
 # The nearest point on the plate, the height kept (`Terrain::clamp_to_plate`).
 func _clamp_to_plate(p: Vector3, terrain: TerrainMesh) -> Vector3:
@@ -1055,7 +1629,9 @@ func _swim_step(move: Vector3, terrain: TerrainMesh, float_here: float) -> void:
 	var ground := _ground_of(terrain, to.x, to.z)
 	if ground > from.y + 0.02 and terrain != null:
 		var steep := terrain.slope_at(to.x - terrain.global_position.x, to.z - terrain.global_position.z)
-		if steep > tan(deg_to_rad(SWIM_BANK_LIMIT_DEG)):
+		if steep > tan(deg_to_rad(SWIM_BANK_LIMIT_DEG)) \
+				or (_obstacles != null
+					and BodyFloor.head_meets(_obstacles, from.y, Vector2(to.x, to.z), ground)):
 			# Held where it is; it still rises and dives.
 			to.x = from.x
 			to.z = from.z
@@ -1065,10 +1641,7 @@ func _swim_step(move: Vector3, terrain: TerrainMesh, float_here: float) -> void:
 	var float_there := _float_height_at(terrain, to.x, to.z)
 	var wanted_y := to.y
 	# Under a deck or a bridge the head stops at its underside.
-	if _obstacles != null:
-		var over := _obstacles.ceiling(Vector2(to.x, to.z), ZoneObstacles.BODY_RADIUS, from.y + ZoneObstacles.BODY_HEIGHT)
-		if not is_nan(over):
-			to.y = minf(to.y, maxf(over - ZoneObstacles.BODY_HEIGHT, from.y))
+	to.y = BodyFloor.rise_to(_obstacles, Vector2(to.x, to.z), from.y, to.y)
 	if float_there > -INF:
 		to.y = clampf(to.y, ground, float_there)
 	else:
@@ -1098,10 +1671,7 @@ func _float_height_at(terrain: TerrainMesh, x: float, z: float) -> float:
 	return ZoneLayout.float_height_over(ZoneLayout.to_map_xz(Vector2(x, z)), _ground_of(terrain, x, z))
 
 func _ground_of(terrain: TerrainMesh, x: float, z: float) -> float:
-	if terrain == null:
-		return 0.0
-	return terrain.height_at(x - terrain.global_position.x, z - terrain.global_position.z) \
-			+ terrain.global_position.y
+	return BodyFloor.ground_of(terrain, x, z)
 
 func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequence: int) -> void:
 	# Track 2 — own-player reconciliation only. Other-player replication is Track 3.
@@ -1113,6 +1683,11 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 	if sequence <= _last_server_seq and _received_first_pos:
 		return
 	_last_server_seq = sequence
+
+	# Aboard a vehicle the server sends this body no Position (it is where its
+	# seat is); one already on its way when the seat was taken is not followed.
+	if is_aboard():
+		return
 
 	if is_flying and _received_first_pos:
 		# In flight the error is measured against the prediction for this very
@@ -1143,6 +1718,25 @@ func _on_world_position(id: int, pos: Vector3, _vel: Vector3, yaw: float, sequen
 		_server_pos_target = global_position
 	else:
 		_server_pos_target = Vector3(pos.x, global_position.y, pos.z)
+		_watch_level(pos)
+
+# Puts the body on the floor the server has it on when the two have stood on
+# different ones for a while (LEVEL_WORDS). A jump, a fall and a slope move both
+# heights and are left alone; a swimmer's depth is blended every frame.
+func _watch_level(pos: Vector3) -> void:
+	var own := global_position.y
+	var still := absf(pos.y - _level_server) < LEVEL_STILL and absf(own - _level_own) < LEVEL_STILL
+	_level_server = pos.y
+	_level_own = own
+	if is_swimming or not still or absf(pos.y - own) < LEVEL_APART:
+		_level_words = 0
+		return
+	_level_words += 1
+	if _level_words >= LEVEL_WORDS:
+		_level_words = 0
+		global_position.y = _height_from_server(pos, pos.y)
+		velocity.y = 0.0
+		_server_pos_target.y = global_position.y
 
 # The height to put the body at when the server's position replaces it whole
 # (the first one, a snap): on foot the height is otherwise this body's own (its
@@ -1167,6 +1761,74 @@ func _on_death_camera() -> void:
 	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(spring_arm, "spring_length", DEATH_CAM_DISTANCE, DEATH_CAM_TWEEN_SECS)
 	tw.parallel().tween_property(camera_pivot, "rotation:x", DEATH_CAM_PITCH, DEATH_CAM_TWEEN_SECS)
+
+
+# The race model falls and lies where it died, and is on its feet again at the
+# respawn. A model with no death of its own stays as it stood.
+func _on_died_model() -> void:
+	if _race_anim:
+		_race_anim.died()
+
+
+func _on_respawned_model() -> void:
+	if _race_anim:
+		_race_anim.revived()
+
+
+# The race model swings with the hand the swing went out for. A skill that
+# strikes (Backstab, Kick) is a swing of the main hand; with a bow it is a shot.
+# Auto-attack on: the model takes its combat stance when it stands.
+func _on_auto_attack_model(on: bool) -> void:
+	if _race_anim:
+		_race_anim.set_combat(on)
+
+
+# The race model draws and looses a bow shot as it goes out; the arrow is drawn
+# flying from the moment it lets go (Combat asks `shot_release`).
+func _on_shot_model() -> void:
+	if _race_anim:
+		_race_anim.shoot()
+
+
+func shot_release() -> float:
+	return _race_anim.shot_release() if _race_anim else 0.0
+
+
+# The race model flinches at a hit the server says landed on us
+# (RemotePlayerManager), hard for a big bite of our hit points.
+func show_hit(amount: int) -> void:
+	if _race_anim and amount > 0:
+		_race_anim.hit_taken(RaceAnimator.is_hard_hit(amount, PlayerStats.max_hp))
+
+
+func _on_swung_model(is_offhand: bool) -> void:
+	if _race_anim:
+		_race_anim.swing(is_offhand)
+
+
+func _on_skill_used_model(skill: SkillData) -> void:
+	if _race_anim and skill.target_type == SkillData.TargetType.ENEMY and skill.damage_multiplier > 0.0:
+		if Combat.wields_ranged_weapon():
+			_race_anim.shoot()
+		else:
+			_race_anim.swing()
+
+
+# The race model's hands work while a spell's bar runs, push out as it goes off
+# (an instant spell is that push alone) and fall when the cast is stopped.
+func _on_cast_begun_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_begun()
+
+
+func _on_cast_broken_model() -> void:
+	if _race_anim:
+		_race_anim.cast_broken()
+
+
+func _on_cast_released_model(_spell: SpellData) -> void:
+	if _race_anim:
+		_race_anim.cast_released()
 
 
 func _on_respawn_camera() -> void:

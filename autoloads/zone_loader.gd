@@ -54,11 +54,10 @@ func get_spawn_position() -> Vector3:
 	for entry in get_tree().get_nodes_in_group("zone_entries"):
 		if entry.entry_id == id:
 			return entry.global_position
-	# No entry: the town square, on the town's level (the server's
-	# STARTER_SPAWN), where the server's first Position puts the body anyway.
-	# At the origin the body stood inside the town's rise on the Floor plane,
-	# and with the floor under the sea it would fall until that Position came.
-	return Vector3(0.0, ZoneLayout.TOWN_LEVEL, 0.0)
+	# No entry: Coldrun's market, on its terrace (the server's STARTER_SPAWN),
+	# where the server's first Position puts the body anyway. Anywhere else
+	# the body would stand inside the ground or fall until that Position came.
+	return ZoneLayout.to_world(ZoneLayout.COLDRUN_ARRIVAL, ZoneLayout.COLDRUN_ARRIVAL_LEVEL)
 
 func _fade_to(target_alpha: float, on_done: Callable) -> void:
 	if _tween and _tween.is_running():

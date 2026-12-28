@@ -32,11 +32,30 @@ extends RefCounted
 # 0.7.0 with the coast and the open sea, and PD_W0034 (2026-12-16): a 0.6.0
 # build draws mountains where the server holds the Sundered Bay, no floor below
 # 0 and no Mere Outflow, and is never told it is tiring in the open sea.
-# 0.8.0 with the public host: wss:// for any server that is not local, and
-# registration by invite code. A 0.7.0 build speaks plain ws:// to a host
-# name and sends no invite, so it can neither reach the auth service through
-# the TLS proxy nor make an account.
-const CLIENT_VERSION := "0.8.0"
+# 0.9.0 with Coldrun, the harbour town under the Anvil (2026-12-17; 0.8.0 is
+# the hosting branch's, for TLS and invites): a 0.7.0 build draws the town at
+# the crossroads and an open shore where the server stands Coldrun's walls and
+# quay, every NPC and the spawn.
+# 0.9.1 with Coldrun's fixes (2026-12-17): a 0.9.0 build draws the crates and
+# barrels where the server no longer stands them.
+# 0.9.2 with The Abstention (2026-12-18): a 0.9.1 build draws open water where
+# the server stands her hull and decks.
+# 0.9.3 with the fallen laid where they fell (2026-12-19): a 0.9.2 build draws
+# the old skeletons, and no carts or pots on the quay.
+# 0.9.4 with the camps, dens and lairs rebuilt (2026-12-20): a 0.9.3 build draws
+# closed heaps where there are caves now, and no bandits' palisade.
+# 0.10.0 with the valley (2026-12-22): a 0.9.4 build draws another zone than the
+# server walks everyone over.
+# 0.11.0 with doors and interiors, and PD_W0035 (2026-12-22): a 0.10.0 build
+# draws closed houses where the server has rooms, stairs and doors, and cannot
+# open one.
+# 0.12.0 with vehicles, and PD_W0036: a build before it has no vehicle in it and
+# draws a rider standing in the air.
+# 0.13.0 with the public host: wss:// for any server that is not local, and
+# registration by invite code (the hosting branch, which took 0.8.0 first). A
+# 0.12.0 build speaks plain ws:// to a host name and sends no invite, so it can
+# neither reach the auth service through the TLS proxy nor make an account.
+const CLIENT_VERSION := "0.13.0"
 
 # ─── Auth: message type tags ────────────────────────────────────────
 

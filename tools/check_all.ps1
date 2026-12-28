@@ -40,6 +40,7 @@ $serverPaths = @{
     "check_character_lockstep.gd"    = "$serverSrc/char_data.rs"
     "check_compass.gd"               = $serverData
     "check_constant_lockstep.gd"     = $serverSrc
+    "check_deck_step.gd"             = "$serverData/deck_step_fixtures.txt"
     "check_discipline_lockstep.gd"   = "$serverSrc/world/skills.rs"
     "check_faction_lockstep.gd"      = "$serverData/factions.toml"
     "check_invariants.gd"            = ""
@@ -49,6 +50,9 @@ $serverPaths = @{
     "check_skill_table_lockstep.gd"  = "$serverSrc/world/skills.rs"
     "check_spell_lockstep.gd"        = "$serverData/spells.toml"
     "check_terrain_lockstep.gd"      = $serverData
+    "check_town_lockstep.gd"         = $serverSrc
+    "check_vehicle_lockstep.gd"      = "$serverData/vehicles.toml"
+    "check_vehicle_step.gd"          = "$serverData/vehicle_step_fixtures.txt"
     "check_vendor_lockstep.gd"       = "$serverData/npcs.toml"
     "check_water_lockstep.gd"        = $serverData
 }

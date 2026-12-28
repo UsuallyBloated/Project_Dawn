@@ -14,7 +14,8 @@ extends SceneTree
 # is shown alone and clicked on a grid of points: nothing may reach the
 # sentinel. Then the stacking rules: an opened window is on top of one that
 # overlaps it, a clicked window comes to the front, the disconnect notice
-# covers everything, the debug console blocks only its own panel.
+# covers everything, the debug console (shown by its own key) blocks what it
+# covers like any window.
 #   godot --headless --path . -s tools/check_window_click_blocking.gd
 
 const HUD_SCENE := "res://scenes/hud.tscn"
@@ -23,6 +24,7 @@ const TEST_PANEL_SCRIPT := "res://scripts/test_panel.gd"
 const SCREEN := Vector2i(1920, 1080)
 const GRID := 16.0   # px between the probe points over a window
 const WATCHDOG_SECS := 240.0
+const STRIP_PLAYER_ID := 7
 
 var _fails := 0
 var _sentinel: Control
@@ -88,7 +90,7 @@ func _is_window_root(n: Node) -> bool:
 	if s == null:
 		return false
 	var file: String = s.resource_path.get_file()
-	return file == "debug_console.gd" or file == "hud_disconnect_notice.gd"
+	return file == "hud_disconnect_notice.gd" or file == "modal_prompt.gd"
 
 func _label(n: Node) -> String:
 	if n == null:
@@ -116,11 +118,22 @@ func _stop_child_outside(w: Control, avoid: Rect2) -> Control:
 	return null
 
 func _hud_window(script_file: String) -> Control:
-	for child in _hud.get_children():
+	for child in _hud_pieces(_hud):
 		var s = child.get_script()
 		if s != null and s.resource_path.get_file() == script_file:
 			return child
 	return null
+
+# The HUD's pieces: its children, and the children of a bare layer it holds
+# (the disconnect notice and the modal question each have one).
+static func _hud_pieces(hud: Node) -> Array:
+	var found: Array = []
+	for child in hud.get_children():
+		if child is CanvasLayer and child.get_script() == null:
+			found.append_array(child.get_children())
+		else:
+			found.append(child)
+	return found
 
 # ── The scan of one window ───────────────────────────────────────────────────
 # Middle button: the picking is the same for every button, and a middle press
@@ -199,6 +212,18 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	# The two strips of icons take no room while they are empty (an empty
+	# strip must not take a click meant for the world), so each is scanned
+	# holding icons: what holds the player back by the server's snapshot, then
+	# buffs put in by hand (the buff book drops what a snapshot does not list).
+	var net: Node = root.get_node("/root/Net")
+	net.set("_player_id", STRIP_PLAYER_ID)
+	net.world_buff_snapshot.emit(STRIP_PLAYER_ID, PackedStringArray(["Snare", "Slow"]), PackedFloat32Array([400.0, 300.0]))
+	var buff_book: Node = root.get_node("/root/BuffManager")
+	buff_book.call("add_speed_buff", 1.3, 600.0, "Spirit of Wolf")
+	buff_book.call("add_haste_buff", 0.3, 600.0, "Haste")
+	await process_frame
+
 	# Sanity: the sentinel is the world. A point with nothing over it.
 	var clear := Vector2(1500.0, 700.0)
 	var h := _hover(clear)
@@ -207,7 +232,7 @@ func _run() -> void:
 	# 1. The windows, and the invariant: no window root carries z_index.
 	var windows: Array = []
 	for child in _hud.get_children():
-		if child is DraggablePanel or (child.get_script() != null and child.get_script().resource_path.get_file() == "debug_console.gd"):
+		if child is DraggablePanel:
 			windows.append([child, "hud/" + _label(child)])
 	for child in hotbar.get_children():
 		if child is DraggablePanel:
@@ -229,8 +254,6 @@ func _run() -> void:
 		_check(w.z_index == 0, "%s carries no z_index (%d)" % [pair[1], w.z_index])
 	for pair in windows:
 		var w: Control = pair[0]
-		if w.get_script() != null and w.get_script().resource_path.get_file() == "debug_console.gd":
-			continue   # its own section below: it blocks only its panel
 		await _scan_window(w, pair[1])
 
 	# The loot window is opened per bag from its scene (Loot.show_window);
@@ -338,37 +361,71 @@ func _run() -> void:
 	else:
 		_check(false, "the HUD holds the disconnect notice and the bank")
 
-	# 5. The debug console blocks its own panel and nothing else.
+	# 4b. A question that must be answered first (the drop and destroy
+	# confirms) covers everything too, and goes when it is answered.
+	var modal := _hud_window("modal_prompt.gd")
+	if modal != null and bank != null:
+		bank.visible = true
+		await process_frame
+		modal.call("ask", "Drop Item", "Drop Bread Loaf on the ground?", "Drop", "Keep")
+		await process_frame
+		await process_frame
+		_check(modal.get_global_rect().size == Vector2(SCREEN), "the question's dim fills the screen (%s)" % modal.get_global_rect())
+		var got := _owner_window(_hover(bank.get_global_rect().get_center()))
+		_check(got == modal or (got != null and modal.is_ancestor_of(got)),
+			"with a question up, a click over the bank reaches the question (it went to %s)" % _label(got))
+		var before := _sentinel_hits
+		_hover(clear)
+		_press(clear, MOUSE_BUTTON_LEFT)
+		_check(_sentinel_hits == before and _owner_window(_hover(clear)) == modal,
+			"with a question up, a click on open ground never reaches the world")
+		var journal := _hud_window("quest_journal.gd")
+		if journal != null:
+			journal.visible = true
+			await process_frame
+			await process_frame
+			got = _owner_window(_hover(journal.get_global_rect().get_center()))
+			_check(got == modal or (got != null and modal.is_ancestor_of(got)),
+				"a window opened under the question stays beneath it (the click went to %s)" % _label(got))
+			journal.visible = false
+		modal.call("withdraw")
+		await process_frame
+		_check(_owner_window(_hover(clear)) == _sentinel, "with the question answered, open ground is the world's again")
+		bank.visible = false
+		await process_frame
+	else:
+		_check(false, "the HUD holds the modal prompt and the bank")
+
+	# 5. The debug console, shown and hidden by its own key, is a window like
+	# any other: it blocks what it covers and nothing else.
 	var console := _hud_window("debug_console.gd")
 	if console != null and bank != null:
 		console.call("toggle")
 		await process_frame
 		await process_frame
-		var bg: Control = console.get("_bg")
-		_check(console.visible and bg != null, "the console toggles on")
-		if bg != null:
-			var inside := bg.get_global_rect().get_center()
-			var got := _owner_window(_hover(inside))
-			_check(got == console, "a click on the console's panel stays on the console (it went to %s)" % _label(got))
-			got = _owner_window(_hover(clear))
-			_check(got == _sentinel, "with the console open, a click on open ground still reaches the world (it went to %s)" % _label(got))
-			# A window opened while the console is up sits above it; a click on the
-			# console's panel brings the console back.
-			bank.visible = true
+		_check(console.visible, "the console toggles on")
+		var console_rect := console.get_global_rect()
+		var got := _owner_window(_hover(console_rect.get_center()))
+		_check(got == console, "a click on the console stays on the console (it went to %s)" % _label(got))
+		got = _owner_window(_hover(clear))
+		_check(got == _sentinel, "with the console open, a click on open ground still reaches the world (it went to %s)" % _label(got))
+		# A window opened while the console is up sits above it; a click on the
+		# console brings the console back.
+		bank.visible = true
+		await process_frame
+		await process_frame
+		var overlap := console_rect.intersection(bank.get_global_rect())
+		if overlap.size.x > 20.0 and overlap.size.y > 20.0:
+			got = _owner_window(_hover(overlap.get_center()))
+			_check(got == bank, "the bank opened over the console gets their overlap (it went to %s)" % _label(got))
+			var corner := console_rect.position + Vector2(8.0, 8.0)
+			_hover(corner)
+			_press(corner, MOUSE_BUTTON_LEFT)
 			await process_frame
 			await process_frame
-			var overlap := bg.get_global_rect().intersection(bank.get_global_rect())
-			if overlap.size.x > 20.0 and overlap.size.y > 20.0:
-				got = _owner_window(_hover(overlap.get_center()))
-				_check(got == bank, "the bank opened over the console gets their overlap (it went to %s)" % _label(got))
-				var corner := Vector2(bg.get_global_rect().position.x + 8.0, bg.get_global_rect().position.y + 8.0)
-				_hover(corner)
-				_press(corner, MOUSE_BUTTON_LEFT)
-				await process_frame
-				await process_frame
-				got = _owner_window(_hover(overlap.get_center()))
-				_check(got == console, "a click on the console brings it back over the bank (the overlap then went to %s)" % _label(got))
-			bank.visible = false
+			got = _owner_window(_hover(overlap.get_center()))
+			_check(got == console, "a click on the console brings it back over the bank (the overlap then went to %s)" % _label(got))
+		bank.visible = false
 		console.call("toggle")
 		await process_frame
 	else:

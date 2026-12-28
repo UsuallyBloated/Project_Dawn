@@ -37,7 +37,7 @@ const CURSOR_BAG_KEY := 255
 const NO_DROP_REFUSAL := "That item is NO DROP: it cannot leave you."
 var cursor_bag_contents: Array = []
 
-var _cursor_ghost: Label = null
+var _cursor_ghost: UISlot = null
 var _cursor_layer: CanvasLayer = null
 
 func _ready() -> void:
@@ -50,6 +50,7 @@ func _ready() -> void:
 	# (loot, MoveItem, drop) arrive as InventoryDelta.
 	Net.world_inventory_snapshot.connect(_on_inventory_snapshot)
 	Net.world_inventory_delta.connect(_on_inventory_delta)
+	cursor_changed.connect(_withdraw_stale_question)
 
 # Track 13.2 / 14.3 — apply a server-authoritative snapshot. Wipes
 # the current base_slots / bag_contents and rebuilds from the wire
@@ -431,10 +432,13 @@ func all_slots() -> Array:
 	return result
 
 # ── PD_W0027: the held-item render ───────────────────────────────────────────
-# The server-cursor stack rides the mouse as a name label (items have no
-# icons yet; the name-label fallback is the project's precedent). Same
-# pattern as SocialHotkeys' skill-carry ghost: a top CanvasLayer + a
-# MOUSE_FILTER_IGNORE label following the cursor in _process.
+# The stack in hand rides the mouse as a slot of its own: the item's picture
+# (its name where the icon set has none) and its count, a little down and
+# right of the pointer so the pointer's tip stays on what it is over. It
+# takes no clicks. Same pattern as SocialHotkeys' carried skill: a top
+# CanvasLayer and a piece that follows the mouse in _process.
+const CURSOR_GHOST_OFFSET := Vector2(14.0, 10.0)
+const CURSOR_GHOST_ALPHA := 0.92
 
 func _ensure_cursor_ghost() -> void:
 	if _cursor_layer != null:
@@ -443,12 +447,9 @@ func _ensure_cursor_ghost() -> void:
 	_cursor_layer.layer = 100
 	_cursor_layer.visible = false
 	add_child(_cursor_layer)
-	_cursor_ghost = Label.new()
-	_cursor_ghost.add_theme_font_size_override("font_size", 12)
-	_cursor_ghost.add_theme_color_override("font_color", Color(0.95, 0.95, 0.85))
-	_cursor_ghost.add_theme_color_override("font_outline_color", Color.BLACK)
-	_cursor_ghost.add_theme_constant_override("outline_size", 3)
+	_cursor_ghost = UISlot.new()
 	_cursor_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cursor_ghost.modulate.a = CURSOR_GHOST_ALPHA
 	_cursor_layer.add_child(_cursor_ghost)
 
 func _update_cursor_ghost() -> void:
@@ -457,36 +458,40 @@ func _update_cursor_ghost() -> void:
 			_cursor_layer.visible = false
 		return
 	_ensure_cursor_ghost()
-	var n: int = cursor_slot["count"]
-	_cursor_ghost.text = cursor_slot["item"].item_name if n <= 1 \
-		else "%s x%d" % [cursor_slot["item"].item_name, n]
+	_cursor_ghost.show_stack(cursor_slot)
 	_cursor_layer.visible = true
 
 func _process(_delta: float) -> void:
 	if cursor_slot != null and _cursor_ghost != null:
-		_cursor_ghost.position = get_viewport().get_mouse_position() + Vector2(14.0, 10.0)
+		_cursor_ghost.position = get_viewport().get_mouse_position() + CURSOR_GHOST_OFFSET
+
+# The slot riding the mouse while an item is in hand, or null with an empty
+# hand (the probes read this).
+func held_slot() -> UISlot:
+	return _cursor_ghost if _cursor_layer != null and _cursor_layer.visible else null
 
 # ── PD_W0027 slice 1.5: drop the held item by clicking the world ──────────────
 # The inventory's Drop cell is gone; clicking terrain or sky while holding is
 # the drop, behind the same confirm the old cell used. Lives here rather than
-# in the inventory window so it works with every window closed.
-var _drop_dialog: ConfirmationDialog = null
+# in the Character window's inventory column so it works with every window
+# closed.
+const DROP_TITLE := "Drop Item"
+const DROP_ONE := "Drop %s on the ground?"
+const DROP_STACK := "Drop %d x %s on the ground?"
+const DROP_NOTE := "Anyone who finds it may pick it up."
+const DROP_YES := "Drop"
+const DROP_NO := "Keep"
 
-# The confirm dialogs are native popup Windows, so a click on one is invisible
-# to the main viewport's hovered-control check, and player.gd's hardware
-# button poll still reads it as a world tap. Without a guard, the very click
-# that answers a dialog immediately re-opens the drop prompt (playtest
-# 2026-09-09: "clicks pass through the window"). Any interested dialog calls
-# note_modal_closed() when it hides; request_ground_drop ignores taps that
-# land inside the echo window.
+# The question is asked through the HUD's modal prompt (ModalPrompt), whose
+# dim takes the click that answers it, so that click is never read as a world
+# tap. Second lock, kept from the days the prompt was an engine pop-up a
+# click passed through (playtest 2026-09-09: the click that answered the
+# prompt opened it again): a tap inside MODAL_ECHO_MS of the prompt closing
+# is ignored.
 const MODAL_ECHO_MS := 400
-var _last_modal_closed_ms: int = -100000
-
-func note_modal_closed() -> void:
-	_last_modal_closed_ms = Time.get_ticks_msec()
 
 # Full-bags-move: a held bag with contents can be PLACED but not dropped
-# or trashed (the server refuses both — contents would strand). True when
+# or trashed (the server refuses both, since the contents would strand). True when
 # the hand holds a non-empty bag; callers mirror the refusal up front
 # instead of letting the player confirm a no-op.
 func cursor_holds_full_bag() -> bool:
@@ -505,24 +510,62 @@ func request_ground_drop() -> void:
 		return
 	if refuse_no_drop(NetProtocol.INV_LOCATION_CURSOR, 0):
 		return
-	if _drop_dialog != null and _drop_dialog.visible:
+	var prompt := ModalPrompt.find(get_tree())
+	if prompt == null or prompt.is_asking():
 		return
-	if Time.get_ticks_msec() - _last_modal_closed_ms < MODAL_ECHO_MS:
+	if Time.get_ticks_msec() - prompt.last_closed_ms < MODAL_ECHO_MS:
 		return
-	if _drop_dialog == null:
-		_drop_dialog = ConfirmationDialog.new()
-		_drop_dialog.title = "Drop Item"
-		_drop_dialog.confirmed.connect(_confirm_ground_drop)
-		_drop_dialog.visibility_changed.connect(func():
-			if not _drop_dialog.visible:
-				note_modal_closed())
-		add_child(_drop_dialog)
 	var n: int = cursor_slot["count"]
 	var nm: String = cursor_slot["item"].item_name
-	_drop_dialog.dialog_text = ("Drop %d x %s on the ground?" % [n, nm]) if n > 1 else ("Drop %s on the ground?" % nm)
-	_drop_dialog.popup_centered()
+	ask_about_held(DROP_TITLE, (DROP_STACK % [n, nm]) if n > 1 else (DROP_ONE % nm),
+		DROP_YES, DROP_NO, DROP_NOTE, _confirm_ground_drop)
 
 func _confirm_ground_drop() -> void:
 	if cursor_slot == null:
 		return
 	Net.broadcast_drop_item(NetProtocol.INV_LOCATION_CURSOR, 0, cursor_slot["count"])
+
+# ── A question about what the hand holds ─────────────────────────────────────
+# Drop and Destroy each ask about the item in hand, and name it and its
+# count. The answer is for that stack only. The hand can change while the
+# question is up (a trade commits, the server places or swaps the stack, a
+# death strips it), so the question comes down the moment the hand no longer
+# holds what it named, and a Yes that arrives anyway does nothing: "Destroy
+# Bread Loaf?" can never destroy the sword that took the loaf's place.
+
+# What the open question was asked about: "item", "count" and the question's
+# own "text"; empty when no such question is up.
+var _asked := {}
+
+# Asks about the stack in hand through the HUD's modal prompt. `act` runs on
+# Yes, and only while the hand still holds that stack.
+func ask_about_held(title: String, text: String, yes_label: String, no_label: String,
+		note: String, act: Callable) -> void:
+	var prompt := ModalPrompt.find(get_tree())
+	if prompt == null or prompt.is_asking() or cursor_slot == null:
+		return
+	_asked = {"item": cursor_slot["item"], "count": int(cursor_slot["count"]), "text": text}
+	prompt.ask(title, text, yes_label, no_label,
+		func() -> void:
+			var asked := _asked
+			_asked = {}
+			if _hand_holds(asked):
+				act.call(),
+		func() -> void: _asked = {},
+		note)
+
+func _hand_holds(asked: Dictionary) -> bool:
+	return not asked.is_empty() and cursor_slot != null \
+		and cursor_slot["item"] == asked["item"] and int(cursor_slot["count"]) == int(asked["count"])
+
+# The hand changed: a question about what it held is taken down unanswered.
+func _withdraw_stale_question() -> void:
+	if _asked.is_empty() or _hand_holds(_asked):
+		return
+	var text := String(_asked["text"])
+	_asked = {}
+	var prompt := ModalPrompt.find(get_tree())
+	# Only the question asked here: the prompt may since have been closed and
+	# asked something else.
+	if prompt != null and prompt.is_asking() and prompt.question().shown_text() == text:
+		prompt.withdraw()

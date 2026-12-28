@@ -24,15 +24,22 @@ var recent_lines: Array[Dictionary] = []
 var _file: FileAccess = null
 var _line_count: int = 0
 
+# The file this run writes: the player's log in the game, a scratch log in a
+# tool run (ToolRun). Every check and probe used to open the player's log for
+# writing, so each one started it over: the log of the last play session on a
+# machine was gone the moment a check ran.
+func log_path() -> String:
+	return ToolRun.path(LOG_PATH)
+
 func _ready() -> void:
-	_file = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+	_file = FileAccess.open(log_path(), FileAccess.WRITE)
 	if _file == null:
-		push_warning("DebugLog: could not open %s for writing (error %d)" % [LOG_PATH, FileAccess.get_open_error()])
+		push_warning("DebugLog: could not open %s for writing (error %d)" % [log_path(), FileAccess.get_open_error()])
 		return
 	# Print the resolved absolute path so the dev can locate the file
 	# even when running from the launcher (where the user:// dir lives
 	# under %APPDATA%\Godot\app_userdata\...).
-	print("DebugLog: writing to ", ProjectSettings.globalize_path(LOG_PATH))
+	print("DebugLog: writing to ", ProjectSettings.globalize_path(log_path()))
 	_write_raw("=== Session started %s ===" % Time.get_datetime_string_from_system())
 	_write_raw("=== %s ===" % BuildInfo.one_line())
 
@@ -93,10 +100,10 @@ func _write_raw(line: String) -> void:
 
 func _rotate() -> void:
 	_file.close()
-	var old_path := LOG_PATH.replace(".log", "_prev.log")
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(LOG_PATH),
+	var old_path := log_path().replace(".log", "_prev.log")
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(log_path()),
 		ProjectSettings.globalize_path(old_path))
-	_file = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+	_file = FileAccess.open(log_path(), FileAccess.WRITE)
 	_line_count = 0
 	if _file != null:
 		_write_raw("=== Log rotated (prev saved to debug_prev.log) ===")

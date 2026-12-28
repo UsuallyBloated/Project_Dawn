@@ -82,6 +82,10 @@ func accept_invite() -> void:
 		return
 	Net.broadcast_group_accept_invite(pending_invite_from)
 	pending_invite_from = 0
+	# The invitation is answered: the plate stops offering it at once. (It
+	# kept "Follow" up until a roster came, and a second press, or one after
+	# the server had let the invitation lapse, invited the player's target.)
+	group_updated.emit(true)
 
 func leave_group() -> void:
 	if not in_group:

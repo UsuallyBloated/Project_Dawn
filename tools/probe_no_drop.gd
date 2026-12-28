@@ -64,9 +64,17 @@ func _run() -> void:
 
 	inv.cursor_slot = {"item": staff, "count": 1}
 	_check(inv.refuse_no_drop("cursor", 0), "a held staff is refused")
+	# The drop question is the HUD's modal prompt; one stands in here.
+	var prompt = load("res://scenes/modal_prompt.tscn").instantiate()
+	root.add_child(prompt)
+	await process_frame
 	inv.request_ground_drop()
-	_check(inv._drop_dialog == null or not inv._drop_dialog.visible,
-		"no drop confirm opens for a held NO DROP item")
+	_check(not prompt.is_asking(), "no drop question opens for a held NO DROP item")
+	inv.cursor_slot = {"item": bread, "count": 3}
+	inv.request_ground_drop()
+	_check(prompt.is_asking() and bread.item_name in prompt.question().shown_text(),
+		"an ordinary held item does open the drop question (%s)" % prompt.question().shown_text())
+	prompt.withdraw()
 	inv.cursor_slot = null
 
 	print("")

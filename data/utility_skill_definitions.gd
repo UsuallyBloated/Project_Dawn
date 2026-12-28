@@ -31,8 +31,9 @@ const RACIAL_SWIM_START: Dictionary = {
 
 # A swimmer's share of its run speed with no Swimming skill and with all of
 # it, a straight line between (the server's SWIM_SPEED_SHARE and
-# SWIM_SPEED_SHARE_MASTER).
-const SWIM_SPEED_SHARE: float = 0.35
+# SWIM_SPEED_SHARE_MASTER). With none, Monsters and Memories' minimum of 40%
+# (the user, 2026-12-17; it was 35%).
+const SWIM_SPEED_SHARE: float = 0.40
 const SWIM_SPEED_SHARE_MASTER: float = 0.70
 
 

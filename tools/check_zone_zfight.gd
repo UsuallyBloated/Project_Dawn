@@ -73,7 +73,6 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var list_all := OS.get_cmdline_user_args().has("--list")
 	LowPoly.record_faces = true
 	var packed := load(WORLD_SCENE) as PackedScene
 	if packed == null:
@@ -113,7 +112,12 @@ func _run() -> void:
 
 	_find_flush()
 	_find_in_ground(terrain)
+	_report(started)
 
+
+# Every hit, and the exit code.
+func _report(started: int) -> void:
+	var list_all := OS.get_cmdline_user_args().has("--list")
 	var pairs := _hits.keys()
 	pairs.sort()
 	for pair in pairs:
@@ -306,10 +310,8 @@ func _test_pair(ti: Array, tj: Array) -> void:
 			at = p
 	if not open:
 		return
-	if n.y < -0.999:
-		var ground := _terrain.global_position.y + _terrain.height_at(at.x - _terrain.global_position.x, at.z - _terrain.global_position.z)
-		if at.y - ground < UNDERSIDE_REACH:
-			return
+	if n.y < -0.999 and at.y - _ground_under(at) < UNDERSIDE_REACH:
+		return
 	var a: String = _prims[ti[5]]["piece"]
 	var b: String = _prims[tj[5]]["piece"]
 	_hit("FLUSH %s + %s" % [a, b] if a <= b else "FLUSH %s + %s" % [b, a], at, "%.0f cm2, facing (%.2f, %.2f, %.2f)" % [area * 10000.0, n.x, n.y, n.z])
@@ -318,6 +320,11 @@ func _test_pair(ti: Array, tj: Array) -> void:
 			var prim: Dictionary = _prims[index]
 			var size: Vector3 = (prim["hi"] as Vector3) - (prim["lo"] as Vector3)
 			print("          solid %d: %.2f x %.2f x %.2f m, from %.2f to %.2f m up, plane offset %.4f" % [index, size.x, size.y, size.z, (prim["lo"] as Vector3).y, (prim["hi"] as Vector3).y, float(ti[1]) if index == ti[5] else float(tj[1])])
+
+
+func _ground_under(at: Vector3) -> float:
+	var origin := _terrain.global_position
+	return origin.y + _terrain.height_at(at.x - origin.x, at.z - origin.z)
 
 
 func _flat(corners: Array, origin: Vector3, u: Vector3, v: Vector3) -> PackedVector2Array:

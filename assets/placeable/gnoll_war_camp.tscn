@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/zone/placed_asset.gd" id="1_yorx6"]
+
+[node name="GnollWarCamp" type="Node3D"]
+script = ExtResource("1_yorx6")
+asset = "gnoll_war_camp"

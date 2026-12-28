@@ -22,7 +22,7 @@ const ALL: Dictionary = {
 	"Aldric the Guard": {
 		"npc_title": "Town Guard",
 		"root": {
-			"text": "Halt. State your business in Valdis.",
+			"text": "Halt. State your business in Coldrun.",
 			"responses": [
 				# Quest offer — only if wolf_threat not yet started
 				{
@@ -78,7 +78,7 @@ const ALL: Dictionary = {
 				},
 				# Champion's Crypt (phase 4)
 				{
-					"text": "What is the broken crypt north of town?",
+					"text": "What is the crypt up the Walk of Names?",
 					"goto": "crypt_offer",
 					"quest_condition": {"id": "champions_crypt", "status": "none"}
 				},
@@ -94,7 +94,7 @@ const ALL: Dictionary = {
 				},
 				# The Undying (phase 4 finale)
 				{
-					"text": "Something is wrong in the western barrow.",
+					"text": "Something is wrong in the old king's barrow.",
 					"goto": "undying_offer",
 					"quest_condition": {"id": "the_undying", "status": "none"}
 				},
@@ -120,14 +120,14 @@ const ALL: Dictionary = {
 			]
 		},
 		"area": {
-			"text": "Valdis sits at the edge of the settled lands. East is the Gnoll Flats — bad country. North is Greywood, worse. The wilds are full of things that don't want us here. We hold the line as best we can.",
+			"text": "Coldrun sits at the mouth of a valley the ice left, the only harbour on this coast. The Charter Road runs north up the valley floor: gnolls watch it from the high lip on the west side. Climb the east side and you come to the old people's ruins, and those are worse. The wilds are full of things that don't want us here. We hold the line as best we can.",
 			"responses": [
 				{"text": "Sounds grim.", "goto": "root"},
 				{"text": "Farewell.", "action": "close"}
 			]
 		},
 		"work_offer": {
-			"text": "As a matter of fact, yes. Wolves have been harassing travelers on the eastern road — three attacks in the last fortnight. I need someone to thin the pack. Kill five and I'll see you paid.",
+			"text": "As a matter of fact, yes. Wolves have been harassing travelers on the Charter Road — three attacks in the last fortnight. I need someone to thin the pack. Kill five and I'll see you paid.",
 			"responses": [
 				{
 					"text": "I'll do it.",
@@ -139,7 +139,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"wolf_accepted": {
-			"text": "Good. The pack hunts south of the road, about a quarter mile out. Don't go alone if you can help it.",
+			"text": "Good. The pack dens at Fern Fold, under a tilted slab a quarter mile north of the Charter Gate, between the road and the Shepherd's Loop. Don't go alone if you can help it.",
 			"responses": [
 				{"text": "I'll be careful.", "action": "close"}
 			]
@@ -180,7 +180,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"rotfang_accepted": {
-			"text": "You'll know it by its size and the black streak across its muzzle. Its den is in the old rock formation south of the mill. Good luck — you'll need it.",
+			"text": "You'll know it by its size and the black streak across its muzzle. It dens at Red Jaw, behind two bloodied stones east of the Wool Road, half a mile down from the fork. Good luck — you'll need it.",
 			"responses": [
 				{"text": "I'll find it.", "action": "close"}
 			]
@@ -209,7 +209,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"bones_offer": {
-			"text": "You noticed that too. The dead have been clawing out of the ground west of the walls — slow, stupid things, but a farmer with a hoe is no match for even one. Break eight of them and the garrison will owe you. There's a leather cap in the stores with your name on it.",
+			"text": "You noticed that too. The dead have been clawing out of the ground north of the walls — slow, stupid things, but a farmer with a hoe is no match for even one. Break eight of them and the garrison will owe you. There's a leather cap in the stores with your name on it.",
 			"responses": [
 				{
 					"text": "I'll see them buried properly.",
@@ -221,7 +221,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"bones_accepted": {
-			"text": "The Bonepile is west of town, past the old markers. The rotting ones by the eastern graves count the same — a broken bone is a broken bone.",
+			"text": "Penny Graves is nearest, where they buried dockers under ballast stones: a quarter mile north, off the Shepherd's Loop. The rotting ones at Drift Chapel, further along the loop, count the same — a broken bone is a broken bone.",
 			"responses": [
 				{"text": "Understood.", "action": "close"}
 			]
@@ -250,7 +250,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"crypt_offer": {
-			"text": "The Broken Crypt. Old — older than Valdis, older than the road. The dead inside wear armour and keep discipline, which frightens me more than the shambling kind. Put six of its champions down so I know it can be done. The garrison will pay in iron.",
+			"text": "The Roll of Honour. Old — older than this harbour, older than any road. The last guard of the drowned people kept their register there, and they keep it still, in armour, in ranks, which frightens me more than the shambling kind. Put six of its champions down so I know it can be done. The garrison will pay in iron.",
 			"responses": [
 				{
 					"text": "The crypt gets its reckoning.",
@@ -262,7 +262,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"crypt_accepted": {
-			"text": "Due north, past the far graves — you'll know it by the fallen stones. Take a friend. I mean that.",
+			"text": "Up the Charter Road nearly a mile and a half, to where the Walk of Names turns off, and a quarter mile north of the turning. You'll know it by the fallen stones. Take a friend. I mean that.",
 			"responses": [
 				{"text": "I will.", "action": "close"}
 			]
@@ -291,7 +291,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"undying_offer": {
-			"text": "I'll speak plainly. The Sunken Barrow in the western hills wasn't dug to bury something — it was dug to HOLD something. The wards are failing, and the thing inside, the old records only call it the Undying, is awake. The garrison's finest blade goes to whoever ends it. I don't expect volunteers.",
+			"text": "I'll speak plainly. The First Interment, high in the north-east, wasn't dug to bury something — it was dug to HOLD something. The wards are failing, and the thing inside, the old records only call it the Undying, is awake. The garrison's finest blade goes to whoever ends it. I don't expect volunteers.",
 			"responses": [
 				{
 					"text": "Then it dies by my hand.",
@@ -303,7 +303,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"undying_accepted": {
-			"text": "The barrow mouth is beyond the western hills, past the bone fields. The records say fire is how they held it the first time. Flamebrand waits for your return.",
+			"text": "The barrow is beyond the Roll of Honour, a quarter mile further up to the north-east, under the peaks. The records say fire is how they held it the first time. Flamebrand waits for your return.",
 			"responses": [
 				{"text": "Keep it ready.", "action": "close"}
 			]
@@ -345,14 +345,14 @@ const ALL: Dictionary = {
 			]
 		},
 		"town": {
-			"text": "Valdis is growing, believe it or not. A year ago this was just a watchtower and three buildings. Now we've got merchants, a garrison, even a few crafters. The frontier draws people — sometimes those running from something, sometimes those looking for it.",
+			"text": "Coldrun is growing, believe it or not. A year ago this was an empty beach under the old keep. Now we've got a quay, merchants, a garrison, shipwrights on the sand, even a few crafters. The frontier draws people — sometimes those running from something, sometimes those looking for it.",
 			"responses": [
 				{"text": "Interesting.", "goto": "root"},
 				{"text": "Farewell.", "action": "close"}
 			]
 		},
 		"news": {
-			"text": "Nothing good. Supply caravans from the capital have been delayed — gnoll raids on the eastern road. And I've heard stranger things from traders coming in from the north. Something in the Greywood has them spooked. Won't say what.",
+			"text": "Nothing good. Supply caravans from the capital have been delayed — gnoll raids on the road inland. And I've heard stranger things from traders coming down from the north. Something up the Walk of Names has them spooked. Won't say what.",
 			"responses": [
 				{"text": "I'll keep my eyes open.", "goto": "root"},
 				{"text": "Farewell.", "action": "close"}
@@ -392,7 +392,7 @@ const ALL: Dictionary = {
 				},
 				# Gnoll quest active
 				{
-					"text": "Still fighting gnolls out east.",
+					"text": "Still fighting gnolls up the valley.",
 					"goto": "gnoll_active",
 					"quest_condition": {"id": "gnoll_raiders", "status": "ACTIVE"}
 				},
@@ -404,7 +404,7 @@ const ALL: Dictionary = {
 				},
 				# Road Toll (phase 4) — offer / active / turn-in
 				{
-					"text": "Heard about trouble on the northwest road?",
+					"text": "Heard about trouble on the Lantern Road?",
 					"goto": "toll_offer",
 					"quest_condition": {"id": "road_toll", "status": "none"}
 				},
@@ -420,7 +420,7 @@ const ALL: Dictionary = {
 				},
 				# The Silk Harvest (phase 4)
 				{
-					"text": "Work for someone who isn't afraid of the eastern trees?",
+					"text": "Work for someone who isn't afraid of spiders?",
 					"goto": "silk_offer",
 					"quest_condition": {"id": "silk_harvest", "status": "none"}
 				},
@@ -434,7 +434,7 @@ const ALL: Dictionary = {
 					"goto": "silk_turn_in",
 					"quest_condition": {"id": "silk_harvest", "status": "READY"}
 				},
-				{"text": "What's the road east like?", "goto": "east_road"},
+				{"text": "What's the road inland like?", "goto": "east_road"},
 				{"text": "Farewell.", "action": "close"}
 			]
 		},
@@ -446,7 +446,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"rat_offer": {
-			"text": "Rats have gotten into my storage cellar — fat ones, aggressive. They've ruined half my winter stock already. Kill eight of them and I'll make it worth your time.",
+			"text": "Rats have gotten into my storage cellar — fat ones, aggressive. They've ruined half my winter stock already, and they keep coming back. Kill eight of them where they breed and I'll make it worth your time.",
 			"responses": [
 				{
 					"text": "I'll handle it.",
@@ -458,19 +458,19 @@ const ALL: Dictionary = {
 			]
 		},
 		"rat_accepted": {
-			"text": "Cellar entrance is around back, left of the barrels. Mind your step — the floor's rotten in spots.",
+			"text": "They come up from the Riddle: gravel banks beside the Lantern Road, just under half a mile east of the Water Gate, where the sea leaves its rubbish. Mind your ankles.",
 			"responses": [
 				{"text": "Got it.", "action": "close"}
 			]
 		},
 		"rat_active": {
-			"text": "They're still down there? Nasty things. Keep at it.",
+			"text": "They're still out there? Nasty things. Keep at it.",
 			"responses": [
 				{"text": "I will.", "action": "close"}
 			]
 		},
 		"rat_turn_in": {
-			"text": "Finally! I can breathe again. That cellar's been keeping me up at night. No coin this time, I'm afraid — took a loss on the spoiled stock — but you have my thanks.",
+			"text": "Finally! I can breathe again. That scratching's been keeping me up at night. No coin this time, I'm afraid — took a loss on the spoiled stock — but you have my thanks.",
 			"responses": [
 				{
 					"text": "Glad to help.",
@@ -487,7 +487,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"gnoll_offer": {
-			"text": "Those gnoll scouts are going to bring a full war party down on us if someone doesn't hit them first. Kill eight of their raiders east of town and maybe they'll think twice. I'll pay in equipment — good boots, better than anything you'd find out there.",
+			"text": "Those gnoll scouts are going to bring a full war party down on us if someone doesn't hit them first. Kill eight of their raiders above the Charter Road and maybe they'll think twice. I'll pay in equipment — good boots, better than anything you'd find out there.",
 			"responses": [
 				{
 					"text": "Consider it done.",
@@ -499,7 +499,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"gnoll_accepted": {
-			"text": "They camp in the rocky flats a third of a mile east, north of the road. Hit them fast and don't let them surround you.",
+			"text": "They dry their hides on the high lip west of the road, at Hide Rack: half a mile north of here, and a quarter mile west of the ford. Hit them fast and don't let them surround you.",
 			"responses": [
 				{"text": "I'll be ready.", "action": "close"}
 			]
@@ -528,7 +528,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"toll_offer": {
-			"text": "Bandits have set up in the northwest hills — calling it a 'road toll', taking a cut of every caravan through. My suppliers pay it, which means I pay it. Kill six of them and I'll pay YOU instead. Good chain coif in it for you, caravan-guard quality.",
+			"text": "Bandits have put a toll gate on the Lantern Road — no charter, just a pole and a grin, and a cut of every caravan through. My suppliers pay it, which means I pay it. Kill six of them and I'll pay YOU instead. Good chain coif in it for you, caravan-guard quality.",
 			"responses": [
 				{
 					"text": "Consider the toll cancelled.",
@@ -540,7 +540,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"toll_accepted": {
-			"text": "Their outpost is up in the northwest hills, past the graves. They're trained — not like the rats. They watch each other's backs, so watch yours.",
+			"text": "Tithe Bend, they call it. Out of the Water Gate and most of a mile along the Lantern Road. They're trained — not like the rats. They watch each other's backs, so watch yours.",
 			"responses": [
 				{"text": "I'll be careful.", "action": "close"}
 			]
@@ -569,7 +569,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"silk_offer": {
-			"text": "The trees east of the far graves are webbed roof to root — giant spiders, big as hounds. That silk is worth more than anything in this shop, but no harvester will go near it. Kill ten and clear the paths. I'll pay in good leather.",
+			"text": "There's a hollow in the eastern rocks they call the Spindle, webbed from wall to wall — giant spiders, big as hounds. That silk is worth more than anything in this shop, but no harvester will go near it. Kill ten and clear the paths. I'll pay in good leather.",
 			"responses": [
 				{
 					"text": "The spiders die today.",
@@ -581,7 +581,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"silk_accepted": {
-			"text": "The copse is east, past the festering mound. If the webbing gets thick overhead, that's when they drop on you. Don't stop moving.",
+			"text": "Follow the Lantern Road to Tithe Bend, then climb north-east a little under half a mile. If the webbing gets thick overhead, that's when they drop on you. Don't stop moving.",
 			"responses": [
 				{"text": "Noted.", "action": "close"}
 			]
@@ -613,7 +613,8 @@ const ALL: Dictionary = {
 
 	# Soul Binder. Binding sets where you wake up after dying. Before bind points
 	# existed you always respawned exactly where you fell, which beside a live mob
-	# was an unwinnable loop. Stationed by the town spawn so a newly respawned
+	# was an unwinnable loop. Her chapel is in Coldrun's upper town, up the
+	# stairs from the market where an unbound player rises, so a newly respawned
 	# player can reach her without a corpse run.
 	"Sister Maelis": {
 		"npc_title": "Soul Binder",
@@ -626,7 +627,7 @@ const ALL: Dictionary = {
 			]
 		},
 		"explain": {
-			"text": "Bind your soul here and this ground will call you back. Fall anywhere in the world and you will rise here instead, whole enough to walk. Leave it unbound and you return to the town square, as all the unbound do.",
+			"text": "Bind your soul here and this ground will call you back. Fall anywhere in the world and you will rise here instead, whole enough to walk. Leave it unbound and you return to Coldrun's market, as all the unbound do.",
 			"responses": [
 				{"text": "Then bind me here.", "action": "bind_soul", "goto": "bound"},
 				{"text": "I will think on it.", "action": "close"}
@@ -640,15 +641,16 @@ const ALL: Dictionary = {
 		}
 	},
 
-	# Things to read, not people: the notice board in the square and the
-	# signpost outside each gate (scripts/readable_sign.gd; placed from
+	# Things to read, not people: the notice board on Coldrun's market, the
+	# signpost outside its Charter Gate and one at each fork of the valley's
+	# roads (scripts/readable_sign.gd; placed from
 	# ZoneLayout.READABLES, whose names are the keys here). Reading is
 	# client-only and gives nothing: the board says who pays for what and where
 	# it is, and the work is still taken from Aldric and Brom. Every direction
 	# and distance below is read off data/zone_layout.gd (a mile is 1,600 m);
 	# a camp or a road that moves there moves here.
 	"Notice Board": {
-		"npc_title": "The town square",
+		"npc_title": "Coldrun's market",
 		"root": {
 			"text": "Bills are nailed three deep under the board's little roof: the Watch's bounties, a provisioner's wants, warnings in a traveller's hand, and a plan of the town drawn small.",
 			"responses": [
@@ -660,28 +662,28 @@ const ALL: Dictionary = {
 			]
 		},
 		"watch": {
-			"text": "BY ORDER OF THE WATCH. Coin is paid for wolves, the pack that runs south of the east road a quarter mile out. For the restless dead, wherever bones walk: the Bonepile west of the walls is nearest. For Rotfang the Feared, who dens in the old rocks south of the mill and has killed three hunters. For the champions of the Broken Crypt, through the pass in the Greywood ridge. For the thing called the Undying, in the Sunken Barrow under the western hills. See Aldric the Guard at his post on the square. He gives each task to those he judges ready for it.",
+			"text": "BY ORDER OF THE WATCH. Coin is paid for wolves, the pack at Fern Fold, a quarter mile north of the Charter Gate. For the restless dead, wherever bones walk: Penny Graves is nearest, then Drift Chapel, both off the Shepherd's Loop. For Rotfang the Feared, who dens at Red Jaw east of the Wool Road and has killed three hunters. For the champions of the Roll of Honour, north of the Walk of Names. For the thing called the Undying, in the First Interment above them. See Aldric the Guard at his post by the Charter Gate. He gives each task to those he judges ready for it.",
 			"responses": [
 				{"text": "Read something else.", "goto": "root"},
 				{"text": "Step away.", "action": "close"}
 			]
 		},
 		"brom": {
-			"text": "WANTED BY BROM, PROVISIONER. Rats killed in the warrens beyond the north-east wall. Gnoll raiders driven off the flats east of town. The bandits who take a toll on the road, at their outpost in the hills to the north-west. Spiders, in the copse east of the flats, for their silk. Brom pays at his shop on the south side of the square.",
+			"text": "WANTED BY BROM, PROVISIONER. Rats killed at the Riddle, the gravel banks beside the Lantern Road half a mile out of the Water Gate. Gnoll raiders driven off Hide Rack, the high lip west of the Charter Road's ford. The bandits who take a toll at Tithe Bend, most of a mile along the Lantern Road. Spiders, in the Spindle above it, for their silk. Brom pays at his shop on the north side of the market.",
 			"responses": [
 				{"text": "Read something else.", "goto": "root"},
 				{"text": "Step away.", "action": "close"}
 			]
 		},
 		"warnings": {
-			"text": "In a traveller's hand, and no coin offered. Sable the Dark keeps a roost above Bat Hollow, under the ridge, north and a little west. Something old lives under the webs of the Spider Copse; the trappers call it the Ancient Crawler. Greth Bonecrusher holds the gnoll war camp at the end of the south road, a mile out. The Ossuary on the western crest and the Wraith Gate on the eastern cliff are not places to go alone. The roads are shut at all three doors.",
+			"text": "In a traveller's hand, and no coin offered. Sable the Dark keeps the tooth above Whistle Fissure, north-west of Hide Rack. Something old lives uphill of the Spindle's webs; the trappers call it the Ancient Crawler. Greth Bonecrusher holds the Dog Parliament on the eastern heights, behind a double stockade. The White Keel, and the House of Names where the gate still answers, are not places to go alone.",
 			"responses": [
 				{"text": "Read something else.", "goto": "root"},
 				{"text": "Step away.", "action": "close"}
 			]
 		},
 		"town": {
-			"text": "North of the square: Hadrik's forge, and the shrine garden where Sister Maelis binds souls. East: Thalia Mourne's bank, and the Watch's post on the street to the tower gate. South: Brom's shop, and the inn. West: Elara's stall. A gate at the end of each street, a road beyond each gate, and a signpost on every road.",
+			"text": "Three terraces above the bay. On the quay: the Compact's counting-house, where Thalia Mourne keeps the bank, the fish hall, and Hadrik's forge at the west end. Up the stairs, the market: Elara's stall, Brom's shop on its north side, the cross, the well and the inn. Up again, the upper town: the chapel, where Sister Maelis binds souls, and the Watch's post by the Charter Gate. The Charter Gate opens on the Charter Road, the Water Gate on the Lantern Road, the Shore Gate on the beach and the shipyard. The postern behind the chapel climbs to the keep.",
 			"responses": [
 				{"text": "Read something else.", "goto": "root"},
 				{"text": "Step away.", "action": "close"}
@@ -689,40 +691,40 @@ const ALL: Dictionary = {
 		}
 	},
 
-	"East Road Signpost": {
+	"Charter Road Signpost": {
 		"npc_title": "Signpost",
 		"root": {
-			"text": "EAST ROAD. Wolves run south of the road, a quarter mile out. The Gnoll Flats, a third of a mile: the raiders camp north of the road, past a wrecked wagon. The Spider Copse, three quarters of a mile, north of the road. The road ends at a rockslide, under the cliff the Wraith Gate stands on.",
+			"text": "CHARTER ROAD. The Shepherd's Loop turns off a furlong and a half out, for Penny Graves and Drift Chapel. Fern Fold, under half a mile, west of the road: wolves. The Sounding, two thirds of a mile, where the road fords the Coldrun; gnolls at Hide Rack on the lip to the west. The Walk of Names turns off short of a mile and a half. The road ends under the northern peaks, past the Ice Lock.",
 			"responses": [
 				{"text": "Step away.", "action": "close"}
 			]
 		}
 	},
 
-	"North Road Signpost": {
+	"Wool Fork Signpost": {
 		"npc_title": "Signpost",
 		"root": {
-			"text": "NORTH ROAD. Rats, in the warrens east of the road, close under the walls. Bat Hollow, a third of a mile, west of the road. The pass through the Greywood ridge, half a mile. Beyond the pass, the Greywood, and the Broken Crypt in it. The road ends at fallen trees.",
+			"text": "LANTERN ROAD, straight on. The Riddle, a furlong, north of the road: rats. Bramble Spit, a third of a mile, north of the road: wild boar. Tithe Bend, half a mile: men who will ask you for money. The road runs on to the eastern cliffs. WOOL ROAD, south. Red Jaw, half a mile, east of the road: dire wolves, and worse. The Wool Exchange, a roofless tally house, stands off to the west. The road ends below the southern peaks.",
 			"responses": [
 				{"text": "Step away.", "action": "close"}
 			]
 		}
 	},
 
-	"West Track Signpost": {
+	"Shepherd's Loop Signpost": {
 		"npc_title": "Signpost",
 		"root": {
-			"text": "WEST TRACK. The farms. The Bonepile, north of the track and close by. The Boar Thicket, to the south-west. The track climbs past the bone fields to an overlook in the western hills, most of a mile out. The Sunken Barrow lies below the overlook and the Ossuary above it.",
+			"text": "SHEPHERD'S LOOP. Penny Graves, a furlong, north of the track: keep to the track after dark. Drift Chapel, half a mile, south of the track where the sea took the chancel. Cradle Rock, at the end of the track above the beach.",
 			"responses": [
 				{"text": "Step away.", "action": "close"}
 			]
 		}
 	},
 
-	"South Road Signpost": {
+	"Walk of Names Signpost": {
 		"npc_title": "Signpost",
 		"root": {
-			"text": "SOUTH ROAD. The mill, a quarter mile. The old rocks beyond it, half a mile: dire wolves den there. The gnoll war camp, a mile, on its shelf above the road. The road ends at the gnolls' stakes.",
+			"text": "WALK OF NAMES. Widow's Turn, a quarter mile, where the first broken mourner stands. The Petitioners, half a mile, and the bridge to the House of Names. THE CHARTER ROAD goes on north to the Ice Lock. The Roll of Honour lies a quarter mile north of this post, off any road.",
 			"responses": [
 				{"text": "Step away.", "action": "close"}
 			]

@@ -56,15 +56,43 @@ var cast_duration: float = 0.0
 var cast_start_time: float = 0.0
 
 # The visual's resting height (the pose capsule is drawn from it). A jump
-# needs nothing of its own: the server simulates it, so its arc arrives in
-# this body's Positions (docs/design/standing_on_scenery.md).
+# needs no hop of its own: the server simulates it, so its arc arrives in this
+# body's Positions (docs/design/standing_on_scenery.md). The race model is told
+# when the body is seen to rise after the jump cue, and when it is down again
+# (`_follow_jump`).
 var _visual_base_y := 0.0
+# The race model's animator; null for a race that keeps the capsule.
+var _race_anim: RaceAnimator
+# Seconds after the jump cue in which a rise is taken for that jump (the arc
+# comes a moment after the cue, by the interpolation's delay); under 0 when
+# no jump is cued.
+var _jump_cued := -1.0
+# Seconds since the model's jump began; under 0 when it is not jumping. And
+# whether the body has been seen coming down since it rose.
+var _jump_t := -1.0
+var _jump_fell := false
+var _last_y := 0.0
+var _have_last_y := false
+const JUMP_CUE_WINDOW := 0.6
+# Metres a second up (or down) that is a jump's rise (or fall), well under the
+# jump's own 7 m/s and well over a walk up a slope.
+const JUMP_RISE_SPEED := 1.5
+# A jump that has neither come down nor stopped after this long is over (one
+# that landed on a top above where it began has nothing to fall from).
+const JUMP_GIVE_UP := 1.5
+# Under this many milliseconds after the body was made, a seat it is told of is
+# one it already sat in: drawn seated at once, not sitting down.
+const SEAT_AT_ONCE_MS := 500
+var _born_msec := 0
 
 # What this player is doing, as the server tells it (the pose relay,
 # docs/design/pose_relay.md): "standing", "crouching", "sitting", "lying",
-# "swimming" or "flying". Drawn on the capsule (PoseCapsule) until the race
-# has clips; a race's animator is handed it in `_draw_pose`.
+# "swimming" or "flying". A pose the race model has clips for (the seat, the
+# crouch, and lying, which a feign death is) is its animator's; any other is drawn on the
+# capsule (PoseCapsule).
 var pose := "standing"
+# Whether the model has been laid down for a feign death (lying while alive).
+var _feigning := false
 
 @onready var name_label: Label3D = $NameLabel
 
@@ -74,8 +102,9 @@ func _ready() -> void:
 	mob_name = player_name
 	# Show this peer with their race model so a gnome reads as a gnome to
 	# everyone, not just to themselves. race is set pre-add by the manager.
-	RaceModel.apply($Visual, race)
+	_race_anim = RaceModel.apply($Visual, race)
 	_visual_base_y = $Visual.position.y
+	_born_msec = Time.get_ticks_msec()
 	# Same group enemies use for "the local target can be set to this" —
 	# Targeting.click_target / Combat.set_target branch on the group.
 	add_to_group("remote_players")
@@ -126,6 +155,8 @@ func apply_cast_start(spell_name: String, duration: float) -> void:
 	cast_duration = maxf(duration, 0.0)
 	cast_start_time = Time.get_unix_time_from_system()
 	cast_started.emit(spell_name, duration)
+	if _race_anim and not is_dead:
+		_race_anim.cast_begun()
 
 func apply_cast_complete(_spell_name: String) -> void:
 	if cast_spell_name == "":
@@ -133,6 +164,8 @@ func apply_cast_complete(_spell_name: String) -> void:
 	cast_spell_name = ""
 	cast_duration = 0.0
 	cast_ended.emit()
+	if _race_anim and not is_dead:
+		_race_anim.cast_released()
 
 func apply_cast_fail(_reason: String) -> void:
 	if cast_spell_name == "":
@@ -140,6 +173,8 @@ func apply_cast_fail(_reason: String) -> void:
 	cast_spell_name = ""
 	cast_duration = 0.0
 	cast_ended.emit()
+	if _race_anim:
+		_race_anim.cast_broken()
 
 # Track 22.H — server-fanned EntityTarget for this peer. ToT HUD
 # subscribes via target_changed; refreshes on any transition
@@ -176,13 +211,23 @@ func apply_death() -> void:
 		return
 	is_dead = true
 	died.emit(self)
-	# The corpse falls as a standing body falls, whatever the pose was.
+	_jump_cued = -1.0
+	_jump_t = -1.0
+	_feigning = false
+	if _race_anim:
+		_race_anim.stop_actions()
+	# A model with a death of its own falls and lies by itself; any other body
+	# falls as a standing body falls, whatever the pose was.
 	PoseCapsule.apply($Visual, "standing", _visual_base_y)
-	var tw := create_tween()
-	tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
-	if name_label:
-		var faded := Color(0.6, 0.6, 0.6, 1.0)
-		tw.parallel().tween_property(name_label, "modulate", faded, 0.5)
+	var model_falls: bool = _race_anim != null and _race_anim.has_death()
+	if model_falls:
+		_race_anim.died()
+	if not model_falls or name_label:
+		var tw := create_tween().set_parallel(true)
+		if not model_falls:
+			tw.tween_property(self, "rotation:x", PI * 0.5, 0.5)
+		if name_label:
+			tw.tween_property(name_label, "modulate", Color(0.6, 0.6, 0.6, 1.0), 0.5)
 
 func _apply_respawn() -> void:
 	is_dead = false
@@ -192,17 +237,39 @@ func _apply_respawn() -> void:
 	# to snap (cold-start branch in _physics_process).
 	_snapshots.clear()
 	_last_seq = -1
+	if _race_anim:
+		_race_anim.revived()
 	_draw_pose()
-	var tw := create_tween()
+	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "rotation:x", 0.0, 0.3)
 	if name_label:
-		tw.parallel().tween_property(name_label, "modulate", Color.WHITE, 0.3)
+		tw.tween_property(name_label, "modulate", Color.WHITE, 0.3)
 
-## The jump relay's cue. The arc is in the Positions; this is where a race's
-## jump clip will be started. A corpse does not jump.
+## This player was seen to swing at something in reach (RemotePlayerManager, from
+## the hit, miss or evade the server sent): the model swings. A corpse does not.
+func show_swing() -> void:
+	if _race_anim and not is_dead:
+		_race_anim.swing_seen()
+
+## This player was seen to shoot at something out of melee reach (RemotePlayerManager):
+## the model draws and looses a bow. A corpse does not.
+func show_shot() -> void:
+	if _race_anim and not is_dead:
+		_race_anim.shot_seen()
+
+## This player took a hit of `amount` (RemotePlayerManager, from the server's
+## hit): the model flinches, hard for a big bite of its hit points. A corpse does not.
+func show_hit(amount: int) -> void:
+	if _race_anim and not is_dead and amount > 0:
+		_race_anim.hit_taken(RaceAnimator.is_hard_hit(amount, max_hp))
+
+## The jump relay's cue. The arc is in the Positions, a moment behind the cue
+## (the interpolation's delay), so the race model's jump starts when the body
+## is seen to rise (`_follow_jump`). A corpse does not jump.
 func play_jump() -> void:
 	if is_dead:
 		return
+	_jump_cued = JUMP_CUE_WINDOW
 
 ## The pose relay's cue: the server's word on what this player is doing. Kept
 ## while dead (the corpse lies as it fell) and drawn again on the respawn.
@@ -211,8 +278,123 @@ func set_pose(new_pose: String) -> void:
 	if not is_dead:
 		_draw_pose()
 
-func _draw_pose(lift: float = 0.0) -> void:
-	PoseCapsule.apply($Visual, pose, _visual_base_y, lift)
+# The pose as the server told it; in a seat aboard a vehicle, that seat's (one
+# stands at a ship's wheel, and sits astride a griffon where the model can).
+func _pose_to_draw() -> String:
+	var seat_pose := RemoteVehicleManager.seat_pose_of(char_id)
+	if seat_pose == "":
+		return pose
+	if seat_pose == "riding" and (_race_anim == null or not _race_anim.draws_pose("riding")):
+		return "sitting"
+	return seat_pose
+
+func _draw_pose() -> void:
+	var now_pose := _pose_to_draw()
+	var clipped: bool = _race_anim != null and _race_anim.draws_pose(now_pose)
+	PoseCapsule.apply($Visual, "standing" if clipped else now_pose, _visual_base_y)
+	if _race_anim == null:
+		return
+	var lying: bool = clipped and now_pose == "lying"
+	if lying != _feigning:
+		_feigning = lying
+		if lying:
+			_race_anim.died()
+		else:
+			_race_anim.revived()
+	_race_anim.set_swimming(clipped and now_pose == "swimming")
+	_race_anim.set_crouched(clipped and now_pose == "crouching")
+	_race_anim.set_riding(clipped and now_pose == "riding")
+	_race_anim.set_seated(clipped and now_pose == "sitting",
+			Time.get_ticks_msec() - _born_msec < SEAT_AT_ONCE_MS)
+
+# One physics step: aboard a vehicle the vehicle's node places the body, so
+# there is nothing to interpolate (`_sync_aboard`). On its deck a jump is
+# followed by how the body rises over the deck, whatever the ship does; in a
+# seat there is none.
+func _physics_process(delta: float) -> void:
+	if _sync_aboard():
+		if RemoteVehicleManager.is_on_deck(char_id):
+			_follow_jump(delta, deck_height)
+		return
+	super(delta)
+	_follow_jump(delta, global_position.y)
+
+# The race model's jump, from how the body moves: begun when the body rises
+# after a cue, ended when it has come down and stopped (or after JUMP_GIVE_UP).
+func _follow_jump(delta: float, y: float) -> void:
+	var up := (y - _last_y) / delta if _have_last_y and delta > 0.0 else 0.0
+	_last_y = y
+	_have_last_y = true
+	if _race_anim == null or is_dead:
+		return
+	if _jump_cued >= 0.0:
+		_jump_cued -= delta
+		if up > JUMP_RISE_SPEED:
+			_jump_cued = -1.0
+			_jump_t = 0.0
+			_jump_fell = false
+			_race_anim.jumped()
+		return
+	if _jump_t < 0.0:
+		return
+	_jump_t += delta
+	if up < -JUMP_RISE_SPEED:
+		_jump_fell = true
+	elif (_jump_fell and up > -0.05) or _jump_t > JUMP_GIVE_UP:
+		_jump_t = -1.0
+		_race_anim.landed()
+
+# Vehicles (docs/design/vehicles.md): aboard one, this player has no position
+# of their own. They are where their seat is, or where they stand on its deck,
+# and the vehicle's node puts the body there each frame
+# (RemoteVehicle.place_riders); the server sends no Position for them. So the
+# interpolation stands down while RemoteVehicleManager has them aboard, and
+# starts over when they are on foot again: the Positions resume from wherever
+# the server set the body down, and the first of them is taken whole.
+var _was_aboard := 0
+# Just off a vehicle, and not placed by the server's word yet
+# (`on_position_update`).
+var _set_down_due := false
+var _was_seat := -1
+# How high on the deck the body is drawn (set with its place).
+var deck_height := 0.0
+
+# Whether this player is aboard a vehicle now. On a change of place the
+# interpolation starts over, before anything else is done with it, and the
+# model is told what carries it, so its feet go by its steps on a deck and not
+# by the ship's way over the ground.
+func _sync_aboard() -> bool:
+	var vehicle := RemoteVehicleManager.vehicle_of(char_id)
+	var seat := RemoteVehicleManager.seat_of(char_id)
+	if vehicle != _was_aboard or seat != _was_seat:
+		# Off a vehicle, the body was last drawn where the vehicle had it.
+		_set_down_due = _was_aboard != 0 and vehicle == 0
+		_was_aboard = vehicle
+		_was_seat = seat
+		_snapshots.clear()
+		_last_seq = -1
+		_have_last_y = false
+		if _race_anim:
+			_race_anim.set_carrier(RemoteVehicleManager.get_vehicle(vehicle),
+					vehicle != 0 and seat != VehicleDefinitions.ON_DECK)
+		if not is_dead:
+			_draw_pose()
+	return vehicle != 0
+
+func on_position_update(pos: Vector3, yaw: float, sequence: int) -> void:
+	if _sync_aboard():
+		return
+	if _set_down_due:
+		# The first place the server tells after a vehicle is where it set
+		# the body down, alive or dead. A dead body takes no positions, so
+		# one killed by the fall as its vehicle ended in the air was drawn
+		# dead at its seat's height until it respawned, its corpse on the
+		# ground below.
+		_set_down_due = false
+		if is_dead:
+			global_position = pos
+			rotation.y = yaw
+	super(pos, yaw, sequence)
 
 func _process(delta: float) -> void:
 	super(delta)
@@ -227,4 +409,6 @@ func _process(delta: float) -> void:
 		cast_spell_name = ""
 		cast_duration = 0.0
 		cast_ended.emit()
+		if _race_anim:
+			_race_anim.cast_broken()
 

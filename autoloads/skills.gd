@@ -39,7 +39,7 @@ func setup_for_class(_player_class: String) -> void:
 	skills_changed.emit()
 
 func use_skill(skill: SkillData) -> bool:
-	if PlayerDeath.refuse_if_dead() or Combat.refuse_if_flying():
+	if PlayerDeath.refuse_if_dead() or Combat.refuse_if_untouchable():
 		return false
 	if Combat.is_player_seated():
 		CombatLog.add_line("You cannot use skills while sitting.", CombatLog.MsgType.INFO)
@@ -118,6 +118,7 @@ func _load_skills() -> void:
 	for d in SkillDefinitions.ALL:
 		var s := SkillData.new()
 		s.skill_name = d["name"]
+		s.icon = Icons.skill(s.skill_name)
 		s.description = d["desc"]
 		s.cooldown = d["cooldown"]
 		s.stamina_cost = d["stamina_cost"]

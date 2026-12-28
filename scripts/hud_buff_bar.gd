@@ -1,156 +1,103 @@
 extends DraggablePanel
+# The player's own buffs, beside the player frame: one BuffIcon each (the
+# picture of the spell or skill that gave it, the time left under it), eight
+# to a row. The strip has no frame of its own, is exactly as big as its
+# icons, and is hidden while there are none, so an empty strip never takes a
+# click meant for the world. Drag it by an icon.
+#
+# BuffManager holds the buffs (the server's word); this only draws them.
 
-@onready var _hbox: HBoxContainer = $HBox
-var _timer_labels: Dictionary = {}
+const COLUMNS := 8
+# The absorb shield with no spell named for it.
+const UNNAMED_SHIELD := "Shield"
+# The buff book's single-buff readers, each with the name shown when the buff
+# carries none of its own.
+const NAMELESS := {
+	"speed": "Spirit of Wolf",
+	"haste": "Haste",
+	"mp_regen": "Clarity",
+	"stat": "Focused",
+	"breath": "Enduring Breath",
+	"damage_shield": "Thorns",
+}
 
-# The strip is scenes/hud_buff_bar.tscn: directly below the player stat
-# panel at top-left (left 32, right 342, 8 px under the panel's bottom at
-# 133) and as wide as it; DraggablePanel lets the player move it. This
-# script fills it with the icons.
+@onready var _grid: GridContainer = $Grid
+# One per icon: {"icon": BuffIcon, "read": Callable}. `read` gives the
+# seconds left (a float) or a word for the time's place (a String).
+var _entries: Array = []
+
 func _ready() -> void:
-	BuffManager.buffs_changed.connect(_on_buffs_changed)
-	_on_buffs_changed()
+	_grid.columns = COLUMNS
+	fit_content(_grid, 0.0)
+	BuffManager.buffs_changed.connect(_rebuild)
+	_rebuild()
 
 func _process(_delta: float) -> void:
-	_update_timers()
+	for entry: Dictionary in _entries:
+		var now: Variant = (entry["read"] as Callable).call()
+		var icon: BuffIcon = entry["icon"]
+		if now is String:
+			icon.set_note(now)
+		else:
+			icon.set_time(float(now))
 
-func _on_buffs_changed() -> void:
-	_timer_labels.clear()
-	for child in _hbox.get_children():
+func _rebuild() -> void:
+	_entries.clear()
+	for child in _grid.get_children():
+		_grid.remove_child(child)
 		child.queue_free()
-	for h in BuffManager.get_hots():
-		_timer_labels["hot:%s" % h.spell_name] = _add_icon("hot", h.spell_name)
+
+	for hot in BuffManager.get_hots():
+		var hot_name: String = hot.spell_name
+		_add(hot_name, func() -> Variant: return _named_remaining(BuffManager.get_hots(), "spell_name", hot_name))
 	if BuffManager.get_absorb_hp() > 0.0:
-		var absorb_label: String = BuffManager.get_absorb_source()
-		if absorb_label == "":
-			absorb_label = "Shield"
-		_timer_labels["absorb"] = _add_icon("absorb", absorb_label)
+		var source := BuffManager.get_absorb_source()
+		_add(source if source != "" else UNNAMED_SHIELD, func() -> Variant: return "%d hp" % int(BuffManager.get_absorb_hp()))
 	if BuffManager.get_evade_remaining() > 0.0:
-		_timer_labels["evade"] = _add_icon("evade", "Evade")
-	var spd := BuffManager.get_speed_buff()
-	if not spd.is_empty():
-		_timer_labels["speed"] = _add_icon("speed", spd.get("buff_name", "SoW"))
-	var haste := BuffManager.get_haste_buff()
-	if not haste.is_empty():
-		_timer_labels["haste"] = _add_icon("haste", haste.get("buff_name", "Haste"))
-	var mp_r := BuffManager.get_mp_regen_buff()
-	if not mp_r.is_empty():
-		_timer_labels["mp_regen"] = _add_icon("mp_regen", mp_r.get("buff_name", "Clarity"))
-	var stat := BuffManager.get_stat_buff()
-	if not stat.is_empty():
-		_timer_labels["stat"] = _add_icon("stat", stat.get("buff_name", "Focused"))
-	for pstat in BuffManager.get_primary_stat_buffs():
-		_timer_labels["primary_stat:%s" % pstat.buff_name] = _add_icon("primary_stat", pstat.buff_name)
-	var breath := BuffManager.get_water_breathing()
-	if not breath.is_empty():
-		_timer_labels["breath"] = _add_icon("breath", breath.get("buff_name", "Breath"))
-	var dshield := BuffManager.get_damage_shield()
-	if not dshield.is_empty():
-		_timer_labels["damage_shield"] = _add_icon("damage_shield", dshield.get("buff_name", "Thorns"))
+		_add("Evade", func() -> Variant: return BuffManager.get_evade_remaining())
+	var singles := {
+		"speed": BuffManager.get_speed_buff,
+		"haste": BuffManager.get_haste_buff,
+		"mp_regen": BuffManager.get_mp_regen_buff,
+		"stat": BuffManager.get_stat_buff,
+		"breath": BuffManager.get_water_breathing,
+		"damage_shield": BuffManager.get_damage_shield,
+	}
+	for key: String in singles:
+		var reader: Callable = singles[key]
+		var buff: Dictionary = reader.call()
+		if not buff.is_empty():
+			_add(String(buff.get("buff_name", NAMELESS[key])),
+				func() -> Variant: return float((reader.call() as Dictionary).get("remaining", 0.0)))
+	for stat_buff in BuffManager.get_primary_stat_buffs():
+		var stat_name: String = stat_buff.buff_name
+		_add(stat_name, func() -> Variant: return _named_remaining(BuffManager.get_primary_stat_buffs(), "buff_name", stat_name))
 	if BuffManager.is_stealthed():
-		_timer_labels["stealth"] = _add_icon("stealth", "Hidden")
+		_add("Hidden", func() -> Variant: return BuffManager.get_stealth_remaining())
 	if BuffManager.is_lich_form():
-		_timer_labels["lich"] = _add_icon("lich", "Lich")
+		_add("Lich Form", func() -> Variant: return "On")
 
-func _add_icon(type: String, spell_name: String) -> Label:
-	var icon := Panel.new()
-	icon.custom_minimum_size = Vector2(44.0, 44.0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.05, 0.85)
-	match type:
-		"hot":      style.border_color = Color(0.25, 0.65, 0.25)
-		"absorb":   style.border_color = Color(0.30, 0.50, 0.90)
-		"evade":    style.border_color = Color(0.80, 0.70, 0.20)
-		"speed":    style.border_color = Color(0.40, 0.85, 0.40)
-		"haste":    style.border_color = Color(0.95, 0.85, 0.10)
-		"mp_regen": style.border_color = Color(0.30, 0.50, 1.00)
-		"stat":     style.border_color = Color(0.70, 0.40, 0.90)
-		"primary_stat":  style.border_color = Color(0.95, 0.80, 0.35)
-		"damage_shield": style.border_color = Color(0.85, 0.40, 0.20)
-		"breath":   style.border_color = Color(0.30, 0.75, 0.80)
-		"stealth":  style.border_color = Color(0.45, 0.45, 0.55)
-		"lich":     style.border_color = Color(0.55, 0.10, 0.80)
-		_:          style.border_color = UITheme.C_BORDER
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(3)
-	icon.add_theme_stylebox_override("panel", style)
-	_hbox.add_child(icon)
+	visible = not _entries.is_empty()
+	set_process(visible)
+	_process(0.0)
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 2; vbox.offset_top = 2
-	vbox.offset_right = -2; vbox.offset_bottom = -2
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 1)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.add_child(vbox)
+func _add(shown_name: String, read: Callable) -> void:
+	var icon := BuffIcon.new()
+	icon.show_buff(shown_name)
+	_grid.add_child(icon)
+	_entries.append({"icon": icon, "read": read})
 
-	var name_lbl := Label.new()
-	name_lbl.text = spell_name.left(7)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 8)
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_lbl.clip_text = true
-	vbox.add_child(name_lbl)
+# The seconds left on the buff of that name in a list the buff book gave.
+static func _named_remaining(buffs: Array, name_key: String, wanted: String) -> float:
+	for buff in buffs:
+		if buff.get(name_key) == wanted:
+			return float(buff.get("remaining"))
+	return 0.0
 
-	var timer_lbl := Label.new()
-	timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	timer_lbl.add_theme_font_size_override("font_size", 10)
-	timer_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 0.7))
-	timer_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(timer_lbl)
-	return timer_lbl
-
-func _update_timers() -> void:
-	for key in _timer_labels:
-		var lbl: Label = _timer_labels[key]
-		if key == "absorb":
-			lbl.text = "%dhp" % int(BuffManager.get_absorb_hp())
-		elif key == "evade":
-			lbl.text = "%ds" % ceili(BuffManager.get_evade_remaining())
-		elif key.begins_with("hot:"):
-			var sname: String = key.substr(4)
-			for h in BuffManager.get_hots():
-				if h.spell_name == sname:
-					lbl.text = "%ds" % ceili(h.remaining)
-					break
-		elif key == "speed":
-			var b := BuffManager.get_speed_buff()
-			if not b.is_empty():
-				lbl.text = "%ds" % ceili(b.remaining)
-		elif key == "haste":
-			var b := BuffManager.get_haste_buff()
-			if not b.is_empty():
-				lbl.text = "%ds" % ceili(b.remaining)
-		elif key == "mp_regen":
-			var b := BuffManager.get_mp_regen_buff()
-			if not b.is_empty():
-				lbl.text = "%ds" % ceili(b.remaining)
-		elif key == "stat":
-			var b := BuffManager.get_stat_buff()
-			if not b.is_empty():
-				lbl.text = "%ds" % ceili(b.remaining)
-		elif key.begins_with("primary_stat:"):
-			var sname: String = key.substr(13)
-			for b in BuffManager.get_primary_stat_buffs():
-				if b.buff_name == sname:
-					lbl.text = "%ds" % ceili(b.remaining)
-					break
-		elif key == "breath":
-			var b := BuffManager.get_water_breathing()
-			if not b.is_empty():
-				lbl.text = _minutes_or_seconds(b.remaining)
-		elif key == "damage_shield":
-			var b := BuffManager.get_damage_shield()
-			if not b.is_empty():
-				lbl.text = "%ds" % ceili(b.remaining)
-		elif key == "stealth":
-			lbl.text = "%ds" % ceili(BuffManager.get_stealth_remaining())
-		elif key == "lich":
-			lbl.text = "ON"
-
-
-# A long buff's time left: minutes while a minute or more is left (a
-# 27-minute buff reads "27m", not "1620s"), seconds after.
-func _minutes_or_seconds(secs: float) -> String:
-	return "%dm" % ceili(secs / 60.0) if secs >= 60.0 else "%ds" % ceili(secs)
+# What the strip shows, in order, as "name time" (the probes read this).
+func shown() -> PackedStringArray:
+	var out := PackedStringArray()
+	for entry: Dictionary in _entries:
+		var icon: BuffIcon = entry["icon"]
+		out.append(("%s %s" % [icon.buff_name, icon.shown_time()]).strip_edges())
+	return out

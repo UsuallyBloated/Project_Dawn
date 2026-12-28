@@ -33,16 +33,19 @@ func _process(_delta: float) -> void:
 	var night_t := TimeOfDay.night_factor()
 	var vision: String = CharacterData.RACE_DATA.get(PlayerStats.race, {}).get("vision", "normal")
 
+	# What the whole picture is multiplied by after the tonemap. The sky is told
+	# (TimeOfDay.view_gain) and paints itself that much darker: night vision
+	# lights the ground, and the stars stay everyone's.
+	var gain := 1.0
 	match vision:
 		"ultravision":
-			if _environment:
-				_environment.adjustment_brightness = lerpf(1.0, 4.0, night_t)
+			gain = lerpf(1.0, 2.9, night_t)
 			_tint_rect.color = Color(0, 0, 0, 0)
 		"infravision":
-			if _environment:
-				_environment.adjustment_brightness = lerpf(1.0, 2.0, night_t)
+			gain = lerpf(1.0, 2.0, night_t)
 			_tint_rect.color = Color(0.04, 0.14, 0.02, night_t * 0.12)
 		_:
-			if _environment:
-				_environment.adjustment_brightness = 1.0
 			_tint_rect.color = Color(0, 0, 0, 0)
+	if _environment:
+		_environment.adjustment_brightness = gain
+	TimeOfDay.view_gain = gain

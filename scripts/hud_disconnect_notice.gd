@@ -16,20 +16,22 @@ const NO_REASON := "The connection to the server was lost."
 # refused until it is gone (README_FOR_TESTERS says up to about 45 seconds).
 const RELOGIN_HINT := "Your character stays in the world for a short while after a disconnect. If logging back in is refused, wait about 45 seconds and try again."
 
-@onready var _title: Label = $Panel/Margin/VBox/Title
-@onready var _reason: Label = $Panel/Margin/VBox/Reason
-@onready var _hint: Label = $Panel/Margin/VBox/Hint
-@onready var _quit_btn: Button = $Panel/Margin/VBox/QuitBtn
+@onready var _header: WindowHeader = $Panel/Frame/Header
+@onready var _reason: Label = $Panel/Frame/Body/VBox/Reason
+@onready var _hint: Label = $Panel/Frame/Body/VBox/Hint
+@onready var _quit_btn: Button = $Panel/Frame/Body/VBox/QuitBtn
 
 # The frame is scenes/hud_disconnect_notice.tscn: a full-screen dim (anchors
 # and offsets both, so it has a real size under a CanvasLayer) that swallows
-# clicks, drawn above the death screen (z 110: being disconnected outranks
-# being dead; picking ignores z_index, so the notice also moves to the front
-# of the tree when it shows, see _on_disconnected), with the panel centred.
+# clicks, with the window frame in its middle: the title on the rail, the
+# reason, the relogin hint and Quit. The HUD gives it a layer of its own
+# over every other layer of the UI; hosted beside windows instead (a tool
+# run), it moves to the front of them when it shows (see _on_disconnected),
+# which is both the draw order and the order clicks are picked in.
 func _ready() -> void:
 	# A window raised while the notice is up goes back beneath it.
 	add_to_group(DraggablePanel.MODAL_OVERLAY_GROUP)
-	_title.text = TITLE
+	_header.title = TITLE
 	_hint.text = RELOGIN_HINT
 	_quit_btn.pressed.connect(func(): get_tree().quit())
 	Net.app_disconnected.connect(_on_disconnected)
@@ -50,3 +52,10 @@ func _on_disconnected(reason: String) -> void:
 	# The same line in chat, so it is still on screen in the log behind the
 	# notice and lands in any chat window the player kept open.
 	CombatLog.add_line("Disconnected: %s" % _reason.text, CombatLog.MsgType.INFO)
+
+# What the notice says (the probes read these).
+func shown_title() -> String:
+	return _header.title
+
+func shown_reason() -> String:
+	return _reason.text if visible else ""

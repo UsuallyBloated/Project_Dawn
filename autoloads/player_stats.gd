@@ -270,7 +270,7 @@ func apply_server_level(new_level: int, new_xp: int, new_xp_to_next: int) -> voi
 # `apply_remote_xp` with no source on the wire, so a quest turn-in can't be told
 # from a kill by default. `QuestManager.on_server_completed` sets this to
 # "quest" right before the reward XpGained lands (the server sends QuestCompleted
-# first), so the chat line reads "quest experience". Consumed + reset on use.
+# first), so the chat line never calls it party experience. Consumed + reset on use.
 var _next_xp_source: String = "kill"
 
 func note_next_xp_source(source: String) -> void:

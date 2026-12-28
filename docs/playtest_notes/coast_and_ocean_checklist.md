@@ -1,9 +1,11 @@
 # Coast and Ocean Playtest Checklist — 2026-12-15
 
+> **Triage 2026-12-16 (the door plan).** Two rows retired, both covered by part E of the master on this same build (the lakes and rivers in E4 and E10; the rest of the zone in E5 to E10). Every row still open is in `door_master_checklist.md` under the tag CO.n (n = the line here); fill that sheet, and Claude copies its marks back into this one.
+
 The zone's south-west corner is now a sea, the Sundered Bay (docs/design/coast_and_ocean.md):
 a sandy beach along the basin's southern edge with rocky headlands either side, a new river
 (the Mere Outflow) from the Town Mere down to the bay, deep water past an open sea line where a
-swimmer tires (fatigue), and a horizon. A wreck, upturned boats and driftwood lie on the sand.
+swimmer tired (fatigue, reversed 2026-12-17: nothing tires a swimmer now), and a horizon. A wreck, upturned boats and driftwood lie on the sand.
 
 **Build prerequisite:** the server and the client move together (new ground, new water, a wire
 change). The redeploy and the new zip go out in the same hour, and the previous zip is refused
@@ -16,7 +18,7 @@ client 0.7.0 (so the `6d5fabb` zip is refused).
 | The beach, middle | about -735, 1000 | sand from the dunes down to the water |
 | The wreck | about -729, 1302 | a hull on its side, ribs standing up, a broken mast |
 | The river mouth | about -915, 760 | the Mere Outflow running into the bay |
-| The open sea line | north -1550 (west 1020 to 2200), north -1750 (west 600 to 1020) | past it, fatigue |
+| The open sea line | north -1550 (west 1020 to 2200), north -1750 (west 600 to 1020) | past it, the deep water (no fatigue since 2026-12-17) |
 
 Tip: `server.log` anchors are `drowning` (with `step` and `hp`) and the boot line's `water`
 line, which must list the Sundered Bay and the Mere Outflow. In the in-game console, a breath
@@ -48,18 +50,16 @@ bar change is the server's `BreathUpdate`.
   water. notes:
 - [ ] **Swim back and walk out up the beach** → you stand and walk on the sand. notes:
 
-## 3 — The open sea and fatigue
-- [ ] **Swim south past the open sea line** → the breath bar appears even with your head out of
-  the water, labelled `Fatigue`, in its own colour, and runs down. notes:
-- [ ] **Stay out** → when it is empty, "You are drowning! You take 10 damage.", then 20, 40...
-  with your head out of the water. notes:
-- [ ] **Turn back inside the line** → the bar says `Air` again and fills quickly; no more
-  damage. notes:
-- [ ] **(If you have it) Enduring Breath in the open sea** → it keeps you breathing under water
-  but does not stop fatigue. notes:
-- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge (you will
-  likely be out of fatigue first); nobody swims off the map. notes:
-- [ ] **Relog while fatigued** → you come back with the bar where it was, not full. notes:
+## 3 — The open sea (nothing tires a swimmer since 2026-12-17)
+- [ ] **Swim south past the open sea line with your head out of the water** → no bar appears and
+  nothing hurts you, however long you stay. notes:
+- [ ] **Sit afloat out there for a minute** → you stay seated where you are, treading water; no
+  bar, no damage. notes:
+- [ ] **Dive in the open sea** → the Air bar runs down as anywhere; come up and it fills. notes:
+- [ ] **(If you have it) Enduring Breath in the open sea, under water** → you breathe there as
+  anywhere. notes:
+- [ ] **Keep swimming out to the edge of the map** → you stop at the plate's edge; nobody swims
+  off the map. notes:
 
 ## 4 — Death at sea
 - [ ] **Drown (or die) in the bay** → your corpse lies on the sea bed under you, within a dive
@@ -83,16 +83,34 @@ bar change is the server's `BreathUpdate`.
 ## 7 — Creatures and other players (two seats)
 - [ ] **Pull a creature to the beach and swim out** → it follows to the water's edge, stops
   where it would have to swim, and gives up; while it stands there it cannot be hurt. notes:
-- [ ] **Watch another player swim** → they are drawn swimming, and their fatigue is theirs
-  alone (no bar on your screen). notes:
+- [ ] **Watch another player swim, then sit afloat** → they are drawn swimming, then treading
+  water; no bar on your screen. notes:
 
 ## 8 — Regression
-- [ ] **The lakes, the Coldrun and the Eastrun** → swimming, air and the rivers' currents as
-  before. notes:
+- [-] **The lakes, the Coldrun and the Eastrun** → swimming, air and the rivers' currents as
+  before. notes: triage 2026-12-16: covered by part E of the master on this build (E4 and E10 for the waters, E5 to E10 for the zone).
 - [ ] **Falls into the bay** (GM fling over deep water) → a fall into 2 m or more of water costs
   nothing. notes:
-- [ ] **The rest of the zone** → the town, the camps, the Great Tor and the bridges unchanged.
-  notes:
+- [-] **The rest of the zone** → the town, the camps, the Great Tor and the bridges unchanged.
+  notes: triage 2026-12-16: covered by part E of the master on this build (E4 and E10 for the waters, E5 to E10 for the zone).
+
+## 9. The water's ripples (added 2026-12-16)
+The ripples were rebuilt so they never repeat and fade cleanly with distance (client only, the
+zip `builds/ProjectDawn-alpha-13d83f0.zip`; `docs/session_notes/session_2026_12_16_water_ripples.md`).
+Every water draws them, the lakes and rivers too. Before-and-after pictures:
+`F:\Projects\terrain_sample_renders\water_ripples\compare\`.
+- [ ] **From the high ground behind the beach (or GM flight about 30 m up), look out over the
+  bay** → no grid of crossing lines and no stripes toward the horizon; the far water is smooth
+  with a soft shine. notes:
+- [ ] **Stand at the water's edge for a minute** → the ripples run mostly one way, calmer and
+  rougher patches drift slowly across, and nothing repeats; no straight lines or seams across the
+  water. notes:
+- [ ] **The lakes and the rivers** → the same ripples; the rivers' foam (the Eastrun's drop, the
+  river mouths) as before. notes:
+- [ ] **Swim under the surface and look up** → the surface from below as before (a bright window
+  overhead). notes:
+- [ ] **Your frame rate looking out over the open sea** → no drop you can feel against the
+  previous zip (the new ripples do more work per pixel and have not been timed). notes:
 
 ## Notes / observations
 -

@@ -3,23 +3,24 @@
 [ext_resource type="Script" path="res://scripts/hud_debuff_bar.gd" id="1_debuffs"]
 
 [node name="DebuffBar" type="Panel"]
-clip_contents = true
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 320.0
-offset_top = -200.0
-offset_right = 620.0
-offset_bottom = -152.0
-theme_type_variation = &"BarStrip"
+visible = false
+offset_left = 372.0
+offset_top = 82.0
+offset_right = 412.0
+offset_bottom = 140.0
+theme_type_variation = &"BarePanel"
 script = ExtResource("1_debuffs")
+draws_fade = false
+resizable = false
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="Grid" type="GridContainer" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-theme_override_constants/separation = 4
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 2
+columns = 8

@@ -183,7 +183,9 @@ read `debug.log`, and it keeps working even if file IO is broken (it reads
 - **Color-coded by level:** ERROR (red), WARN (yellow), COMBAT (blue), info (gray).
 - **The loop:** instrument the suspect path with `DebugLog.info/warn/error/combat(msg)`,
   run the game, and watch it live in the console. Lines also persist to `debug.log`
-  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading.
+  (rotates to `debug_prev.log` at 2000 lines) for after-the-fact reading. A tool run
+  (`godot -s tools/...`: every check, probe and screenshot) writes `debug_tool_run.log`
+  instead, so running a check never starts the player's log over.
 - Especially valuable here because it's a client/server game — there's no easy debugger
   across the wire, so logging the live path is often the only window into a bug.
 
@@ -205,7 +207,7 @@ Keep the main model for design, code, and any exploit or verification work.
   simulation** (renet, 20 Hz): server-authoritative movement, combat, regen, enemy AI,
   pets, inventory/equipment, four-tier currency + coin loot drops, group state + loot
   rights, passive skills, XP/leveling, player corpses + resurrection, quests. Wire
-  protocol is **PD_W0034** (`crates/protocol`; since the coast build, 2026-12-16); the client
+  protocol is **PD_W0036** (`crates/protocol`; since the vehicles, 2026-12-25); the client
   bridges it via the `gdext_net` GDExtension (source in the server repo, shares the
   `protocol` crate). (This line was "auth-only, world not built" through ~early 2026 — long stale.)
 - **The project is multiplayer-only.** There is no supported solo mode — don't scope
@@ -273,7 +275,9 @@ Keep the main model for design, code, and any exploit or verification work.
 - `data/` — game data as GDScript consts (`spell_definitions.gd`, `loot_tables.gd`, etc.)
 - `assets/` — game-ready art/audio imported by Godot (`models/ textures/ materials/ sprites/ fonts/ audio/`)
 - `addons/`, `tools/`, `builds/`
-- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`
+- `docs/` — `concepts/ design/ reference/ playtest_notes/ session_notes/`. Its `.gdignore` keeps
+  Godot from importing or packing anything in it (since 2026-12-16), so an image or data file a
+  build needs lives in `assets/` or `data/` (the exe's icon is `assets/ui/PD_Logo_discord_icon.png`).
 - `../Project_Dawn_Source/` — raw source (`.blend`, `.psd`, `.kra`); kept outside the
   project to keep Godot's import DB lean. Export game-ready files into `assets/`.
 
@@ -409,7 +413,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 ## Where things are documented
 
 - **Current plan, dates & sequencing** → `docs/schedule.md` — the push to a playable friends
-  build (target **Thursday 2027-01-15**, set 2026-12-12; paused from 2026-11-19, the friends busy that evening; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
+  build (target **Friday 2027-01-15**, set 2026-12-12; paused from 2026-11-19, the friends busy that evening; before that 11-19, slipped from 09-14 on 09-09, from 10-05 on 09-27, from 11-08 on 11-05, then from 11-12 on 11-13), with the phases, the critical path, and the velocity the estimates
   are measured against. **There is one checkbox list in this project and it's the To-Do below.**
   The schedule holds no boxes: its per-phase bullets are the plan, and its status table is just a
   progress readout of what the To-Do already says. (Restructured 2026-09-09: the schedule's
@@ -417,8 +421,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   fold anything unfinished back into the To-Do and retire this pointer.
   `docs/schedule.html` is a browser-readable rendering of it for non-repo readers (open it
   locally); keep it in sync when the plan changes.
-  **The rows to play before the door** → `docs/playtest_notes/door_master_checklist.md` (2026-12-12: every
-  sheet's open rows triaged, the rest compiled in sitting order; fill it, and Claude copies the marks back).
+  **The rows to play before the door** → `docs/playtest_notes/door_must_play_checklist.md` (2026-12-28, user:
+  "cut testing to a short must-play list"; 62 rows in place of about 1,200; fill it, and Claude copies the marks
+  back). It names its rows by sheet and line, so never add or remove a line in the sheets it cites. Every other
+  sheet, `door_master_checklist.md` included, waits until after the door. No feature freeze ("we press on"):
+  what lands says which of the 62 rows it touches.
   **Week-by-week detail for the planner** → `docs/schedule_detail.html` (+ `.md`), generated
   from `docs/schedule_detail.toml` by `tools/schedule_detail.py`: one row per checklist sitting,
   build step, redeploy, decision or friend session, with owner, needs and dependencies. Dates
@@ -428,6 +435,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   door, and the road before the plan from the session index and the To-Do's deploy lines. Its
   data, `schedule.json`, is written by `tools/schedule_visualizer_data.py` inside every
   `schedule_detail.py` run.
+- **Rules for the art agent** (Codex / Astra, visuals only, since 2026-12-18) → `AGENTS.md`. It writes only in
+  `F:\Projects\Project_Dawn_Source\astra\`; Claude brings an approved piece into the game from
+  its `HANDOFF.md` and runs the checks. Keep the file under 32 KB. Start Codex only through
+  `tools/codex_live/codex_live.py run`, so the user's live page shows it (`docs/reference/commands.md`).
 - **What systems exist & how they work** → `docs/concepts/architecture/systems_overview.md`
 - **The rules that must always hold** (an item in one place, a death stands, leaving is no way
   out, the server decides outcomes, a refusal costs nothing...) → `docs/reference/invariants.md`.
@@ -1144,6 +1155,154 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (`inspect_range_gm_audit_ban_checklist.md` §6).
 
 ### Security / exploits
+- [ ] **A login on a pier or on the ship at the quay ends the live server** *(found 2026-12-23 by the
+  review of the interiors, proved on the live commit with a real login)*. The login holds the saved
+  height between the bed and the height a swimmer floats at (`tick/session.rs`, since 2026-12-01); on a
+  deck over deep water the floor is the higher of the two, and `f32::clamp` panics: the world loop ends
+  for everyone, each time that character logs in, until its saved position is changed by hand. Reachable
+  by any player: log out on the pier. **FIXED on a local branch, `fix/login-on-a-deck` (server
+  `aafd980`: one commit on the deploy tip `1f83186`, a one-line fix and its test; the whole suite green
+  on the pair, 664 unit and 231 world tests), waiting on the user's word to push and redeploy** (server
+  only: no zip, no migration; pushed before the redeploy the live holes below wait for, that one
+  redeploy carries both). `feat/interiors` has it too.
+  **One thing is left on the live code with only this fix shipped (measured 2026-12-24 on `1f83186`):**
+  a login at one spot on the ship's deck, the gap between her two stairs that is boxed in by the rails
+  and the capstan's bars, takes about a second of the world loop (0.4 to 1.4 s on this machine: the
+  search for somewhere near to put the body tries sixteen straight walks from every spot it weighs),
+  and the character is put a pace away. A hitch for everyone each time somebody logs in there, where
+  today the same login ends the server. The interiors' placement search cures it (65 ms at worst, and
+  the player stays where they stood); it is not a small patch for the live branch, whose rule for a
+  spot a body can leave is an older one. Flagged, the user's call.
+  **PUSHED 2026-12-24 (user: "Go ahead. And I'll handle the redeploy."), pending the R720 redeploy:**
+  the server's deploy branch took `aafd980` and then the interiors on top of it (`e8512e1`, the entry
+  "Interiors and doors in Coldrun"), so the one redeploy carries this fix, the live holes below and
+  the interiors, whose placement search cures the slow spot on the ship's deck as well. Boot line
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false`; it needs the `b39dd2a` zip. Ticks on the test
+  (`a_character_left_aboard_the_ship_comes_back_aboard`) once it is live. **2026-12-25:** the
+  vehicles shipped on top (server `d6296e2`, zip `4aa36ce`, minimum client 0.12.0), so a
+  redeploy made from now on reads `build="d6296e2" min_client=0.12.0` and carries this fix with
+  it.
+- [ ] **The live holes of December 23: closed on the server's deploy branch, pending the R720
+  redeploy and the playtest** *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and
+  its soaks; every one older than the vehicles and live on the R720; the user, 2026-12-23, asked
+  whether to ship the fixes ahead of the vehicles: "Go ahead.")*. Server only: 23 commits on
+  `b4c4df5` (`f9db5e5` to `1f83186`), **MERGED AND PUSHED 2026-12-23**. No wire change, no
+  migration, no SQL, no zip, the minimum client unchanged (0.10.0): an ordinary redeploy whose boot
+  line must read `build="1f83186" min_client=0.10.0 dev_cmds=false roamers=on`, the terrain and
+  obstacle hashes unchanged (`a45ef5341205`, `c3b0578b0361`), `ledger check mismatches=0`. Proved
+  apart from the vehicles on the deployed version, and again on the deploy checkout: fmt and clippy
+  clean, 664 unit and 230 world tests, the fuzzing build. On the vehicles branch, where the same
+  fixes were built first: 84 planted faults each caught, a million keep-away fights, 400,000
+  chases, 123,764 fights searched for on the zone's own rocks and two and a half hours of fuzzing,
+  clean. `live_holes_checklist.md` (33 rows); session note `session_2026_12_23_live_holes.md`. The
+  seven entries below are what it closes. **Left, the user's:** the redeploy (stop, copy, start).
+  **2026-12-24:** the login on a deck and the open doors build went onto the deploy branch on top
+  of these (server `e8512e1`). If the redeploy of `1f83186` had not been made by then, the one
+  redeploy carries all three: its boot line reads `build="e8512e1" min_client=0.11.0` and the
+  obstacle line `obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`,
+  and it needs the `b39dd2a` zip in the same hour. Whether `1f83186` ever ran on the R720 by itself
+  is not known here (the host could not be reached from the dev box on the 24th); the entries
+  below read "until the redeploy of `1f83186`" and mean the first redeploy at or past it.
+  **2026-12-25:** the vehicles went onto the deploy branch too (server `d6296e2`, minimum client
+  0.12.0, zip `4aa36ce`): the one redeploy made from now on reads `build="d6296e2"
+  min_client=0.12.0` with the same terrain and obstacle lines, and carries all four.
+- [ ] **A mob that could not reach its attacker could still be killed at no risk (the perch rule)**
+  *(found 2026-12-22 and 12-23 by the reviews of vehicles slice 1c and a new soak; as old as the
+  rule, and live on the R720 until the redeploy of `1f83186`)*. A mob that cannot reach its target
+  is meant to be worth one second of blows, then to take no damage, and after eight to go home and
+  heal (rule C5). Nearly every way of being out of its reach had a gap in that: a rock (it swung
+  wide at each corner, and every new stuck clock had a second of its own, which a second player, a
+  hop into its reach, a root, a stun or a step along the top each began), a bridge or a roof with
+  open ground under it (nothing was ever asked: open for good), water, a cliff's edge, a fence met
+  at a shallow angle, and two people in two such places turning it to and fro (on the valley's own
+  rocks: 186 of 144,814 searched fights had a mob open past its second; 0 of 123,764 now). It never
+  went home, never healed, and died for nothing. **BUILT, on the deploy branch (in
+  `f9db5e5..1f83186`), pending the redeploy and the playtest** (`live_holes_checklist.md` sections
+  1, 2 and 5). A held mob takes the walk to its target in its head, by the very steps its feet
+  would take, and is held for as long as that does not get there; what it has used of its second
+  stays used until it swings at somebody, has run free for a second or leaves the fight. Held by
+  some sixty tests, by a soak that plays the cheat (one or two people a random mob can never reach,
+  doing everything a player can; fuzz target `mob_keep_away`), by a search of the zone's own rocks
+  for two places a mob can get to neither of (`PD_ZONE_FARMS`), and by the other half: on the
+  zone's own ground a mob gets to people as often as before and is open on the way. **Flagged, not
+  changed:** a mob whose way leads in under the edge of one of the valley's leaning rocks stands
+  there, evading, until it gives up, about one chase in sixty on the zone's ground (the user,
+  2026-12-23: "Can the mob not traverse the rock? is the player standing on top of the rock?" The
+  player stands on the ground beyond the rock, where the mob could walk by going round; its head
+  would meet the rock's underside on the straight way, and it looks for a way round a wall, not
+  round a low ceiling. Nobody gains: it takes no damage there. Teaching it the way round is a
+  change to the chase rule, offered, not built); a snared mob may give up going round a wide rock,
+  since the eight seconds are flat; a mob that has not yet met what will hold it is open, rooted
+  or not (an ordinary root-and-nuke).
+- [ ] **One run in 37 off a cliff stopped at its edge, players and mobs alike** *(found 2026-12-23
+  by the same soak; live until the redeploy of `1f83186`)*. The last step ending a hair past the
+  edge, and still a little higher than it began, was refused as a climb onto the cliff's face, and
+  refused again in every tick after, while the player's own screen had them over the edge. **BUILT,
+  on the deploy branch (server `e7579f6`, `a47fe62`), pending the redeploy and the playtest**
+  (`live_holes_checklist.md` section 3): a step over a crest climbs nothing. The body has left the
+  ground in the next tick, key or no key. Tests `a_step_over_a_crest_is_no_climb`,
+  `a_body_that_comes_over_a_crest_is_off_the_ground_in_the_next_tick` and the walk soak. Rule A5.
+- [ ] **A client that held back its EnterWorld was a ghost** *(found 2026-12-22 by the reviews of
+  vehicles slice 1c; as old as the lobby, and live until the redeploy of `1f83186`)*. A connection
+  that has connected and not yet entered the world is in nobody's sight: no mob can find it, no
+  player is told of it, it neither breathes nor falls. Its Moves moved it all the same: a modified
+  client walked the whole zone unseen and unhurt, was told at each cell it crossed who and what was
+  there, and then entered (or quit and was saved) where it liked. It rested at the seated rate in
+  there, trained by it, and ran a cast bar nothing could break, to come in with the spell finished.
+  A window closed on the character screen left its character linkdead for thirty seconds in a world
+  it was not in; and a diver out of air had a fresh breath for a login, a quit from there and a
+  login. **BUILT, on the deploy branch (server `b2efdee`, `0916cbd`, `4cd5b26`), pending the
+  redeploy**: from the lobby a character can come in or go, and nothing else. Tests
+  `nobody_walks_the_world_before_entering_it` and its neighbours in `tests/world/`. Rule A16. Ticks
+  on the tests once it is live: an honest client cannot reach any of it.
+- [ ] **A hostile spell that did no damage angered nothing** *(found 2026-12-23 by the reviews; live
+  until the redeploy of `1f83186`)*. A snare, a root or a slow cast from beyond a mob's sight left
+  it standing at home with nobody on its list: a free opener. And a mob charmed, worn down and let
+  go stood at home with its wounds. **BUILT, on the deploy branch (inside server `9b88646`, tests
+  `f906505`), pending the redeploy and the playtest** (`live_holes_checklist.md` section 4):
+  whatever lands on a mob is resented (a point of hate, as a missed swing is), only damage is
+  credit for the kill, and a mob nobody it hates is near goes home and heals. Rule C6.
+- [ ] **A root, a stun or a mez held a body only from its next Move** *(found 2026-12-22; PvP only,
+  and live until the redeploy of `1f83186`)*. A direction stored the moment before the hold landed
+  was walked until the body's next Move came, and a Move stays fresh for half a second: a client
+  that kept its Moves back walked on 2.5 m under every root, stun and mez. **BUILT, on the deploy
+  branch (server `1e68bec`), pending the redeploy**: the direction a body acts on is read every
+  tick through `PerConnection::acting_direction`. Test
+  `a_held_body_walks_nowhere_on_the_direction_it_had`. Rule A17. Ticks on the test once it is live:
+  an honest client always sends its Moves.
+- [ ] **A relog cleared every spell and skill cooldown** *(found 2026-12-23 by the reviews; as old
+  as cooldowns; the user, 2026-12-23: "relog/cooldown reset def needs to be fixed you can make note
+  of it or fix it yourself.")*. Cooldowns lived on the connection and went with it, so a quit and a
+  login were a fresh Gate (five minutes), Evacuate, Charm or Feign Death (a minute each), and a
+  clean quit is instant. **BUILT 2026-12-23 (server `1f83186`), on the deploy branch with the
+  rest, pending the redeploy and the playtest** (`live_holes_checklist.md` section 6): what is
+  still running when a character leaves (a spell's own cooldown, a skill's, the global one) is
+  kept by character in the server's memory (`tick/cooldown_ledger.rs`, the air ledger's shape) and
+  handed back when the character comes in again, by way of the lobby or not. It runs on while its
+  owner is away and is over when it would have been; a restart forgets it, with everyone out of
+  the world. Tests: four unit tests and `a_relog_keeps_what_was_on_cooldown` (a Rogue's Evade
+  refused after a quit, a login to the lobby, a quit from there and a login; an Enchanter's second
+  Gate refused after a relog), three planted faults each caught. Rule S6. **Flagged, not built:**
+  the client draws a relogged gem as ready and learns otherwise from the server's refusal (telling
+  it needs a wire message, so a bump); buffs and debuffs still end at a relog, as they always have
+  (resurrection sickness, a PvP snare or DoT: flagged on the Res-sickness entry in October), the
+  user's call.
+- [ ] **The fuzz targets had not built on the deploy branch since Coldrun** *(found 2026-12-22)*.
+  Since `9a5023a` (2026-12-17) the bank soak reads the banker's place from `npcs::all()`, which was
+  gated to test builds, so none of the `cargo-fuzz` targets compiled. **BUILT, on the deploy branch
+  (server `4351824`)**: the gate is the one its neighbours have, and the on-demand CI checks the
+  library with the fuzzing feature on. Two more of the same kind with it: a server run on Windows
+  ticked 16 times a second, not 20 (`f9db5e5`; the R720 runs Linux and never did), and a swimming
+  test failed about half its runs on a server that ticks a true twenty (`678a5f4`). No playtest
+  surface: ticks on the builds and tests.
+- [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
+  Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
+  bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
+  only a modified client could, and it lost its own items (the books then mismatch); never a
+  dupe. **BUILT 2026-12-18, pending the redeploy**: a bag with something in it is refused ("That
+  stack won't split like that."); test `splitting_a_bag_never_loses_what_it_holds`, rule I7.
+  Server only, no wire change, no migration. Ticks on the test once it is live, since an honest
+  client cannot reach it.
 - [ ] **Housekeeping audit 2026-10-23: the hotfix (Phase 0) and the later phases** *(the
   user asked for the code to be compared with the kodr-skills standards; findings and every
   id: `docs/security/housekeeping_audit_2026_10_23.md`)*. **Phase 0 DONE + playtested
@@ -2280,10 +2439,27 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   A backup holds what the live database does (password hashes, and session tokens until the
   hashed sessions of `0019`), so before any public exposure: the directory to 750 and a
   `umask 077` in `scripts/backup.sh`, and the runbook's `ls` check gains a `sudo`. Not built.
+  **IPv4 ONLY, DECIDED 2026-12-28 (user: "yes, it should be IPv4").** The name publishes no IPv6
+  address and the game ports open for IPv4 alone. Found while writing it into
+  `docs/deployment/public_hosting_sitting.md` step 4: the host was set up with `ufw allow OpenSSH`,
+  which opens SSH over IPv6 too, on a machine with a global IPv6 address; the step now closes it.
+  Not checked on the host yet.
   **MERGED FORWARD 2026-12-12** across the December ships (the water build and every object
   stood on): server `45fe431`, client `d80ceec`, both pushed; clean merges, fmt and clippy
   clean, the suite green (585 unit, 12 auth, 222 world), the DLL rebuilt from the hosting
   server (`b5c838c0`), all 26 client checks green on the pair.
+  **MERGED FORWARD 2026-12-16 across the coast, the minimum client raised to 0.8.0** (user:
+  "fix the hosting branch"; server `e6cec2d`, client `56eb1e6`, both pushed). The coast took
+  0.7.0 on the deploy branch, the number this branch had taken for TLS and invites, so the
+  coast's zip would have logged in to the public host over plain `ws://` with no invite field;
+  `MIN_CLIENT_VERSION` and `CLIENT_VERSION` are 0.8.0 here, the test
+  `the_compiled_minimum_is_above_the_last_build_without_tls_and_invites` names 0.7.0 as the
+  build turned away, and the login test refuses 0.7.0. PD_W0034 adds no client intent, so
+  `intent_class` is unchanged; no migration changed. fmt and clippy clean, the suite green (603
+  unit, 228 world, 12 auth, the rest), the DLL rebuilt from the hosting server (`7020cf7e`),
+  all 27 client checks green on the pair; a boot on a copy of the dev database read
+  `min_client=0.8.0`, the coast's ground and sea, `ledger check mismatches=0`. The cutover's
+  boot line reads `min_client=0.8.0`.
 - [ ] **Exploit-audit finding 10 residuals (Low)** *(`docs/security/exploit_audit_2026-07-08.md`
   §Finding 10; the only audit finding with open parts, never given a To-Do home until
   2026-09-29)*. (a) `InspectPlayer` has no range or line-of-sight gate (any in-world paperdoll
@@ -3055,6 +3231,33 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and hits them), failing on the previous code at the EntityTarget. Server only, no export.
   **DEPLOYED 2026-11-10 14:56 UTC** (R720 boot line `build="e358270" dev_cmds=false`,
   nobody online at the stop, `saved=0 unsaved=0`, `ledger check mismatches=0` at the boot).
+- [ ] **Creatures that find their way** *(user, 2026-12-24, on the limits of the open doors build:
+  "Since EQ wasnt the most cutting edge npc intelligence, would you look into other games like WoW.
+  Im not sure if there is any difference, but i would like if our mobs werent complete dipshits.")*.
+  **RESEARCHED 2026-12-24: `docs/design/mob_navigation_research.md`, four calls waiting on the user
+  (its section 9), nothing built.** Read in the games' own source: the servers that rebuild WoW
+  (TrinityCore, AzerothCore) and EverQuest (EQEmu) all route creatures over a map of the walkable
+  world made automatically from the world's geometry (Recast and Detour, the library inside Unity,
+  Unreal and Godot), with a route search whose answer is a way, the nearest point, or none; WoW's
+  answer to a target that cannot be reached is ours (evade: 5 s there, with health regeneration).
+  Original EverQuest ran straight and cheated (through the wall, or summon); L2J still walks through
+  the wall; Ragnarok drops the target. Today ours run straight at the target, follow a wall round
+  small things and look for one doorway (`world/entity.rs`); they lack a route, spreading round a
+  target, camp-mates helping (wolf packs only), running away and spells; they have the evade rule
+  and, unlike the emulators, every step tested against the world. **Recommended: a route map made
+  from our own ground, solids, standable tops, doors and water, made again with each obstacle
+  export, server only (no zip), in place of the trail and of route points from the building
+  generators** (the entry "Interiors and doors in Coldrun" has those two); a two-day trial on
+  Coldrun first (the Rust port `rerecast` against a map flooded by our own step rule), then a design
+  note. A few weeks, most of it proving rule C5 again on routes. **Calls (user):** (1) build it in
+  place of the trail; (2) spreading round the target meanwhile (small, no change to difficulty);
+  (3) camp-mates joining a fight and creatures running for help (both make camps harder, as in
+  EverQuest and WoW); (4) left as they are unless said otherwise: the leash (ours follows a kiter
+  anywhere), the shore (land creatures do not swim, the 12-01 decision), evade as the only answer to
+  a perch (the other honest one is summon or snap, for named creatures and dungeons). Exploit lens:
+  the map says where to aim, never where a creature may step, so a wrong map leaves a creature held
+  and evading, never a free kill; nothing a client sends reaches it; the route search needs a budget
+  so nobody can make a camp plan again every tick.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it
@@ -4289,6 +4492,70 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   corpses loaded, `ledger check mismatches=0`; the host's `.env` still asks for 0.1.0 and is
   overruled with the warning, so that line can come out). The zip to send is `fb88546`;
   `05ccfdd` is refused at login from now on. `town_rebuild_checklist.md` is runnable now.
+- [ ] **Coldrun: the town moved to the coast, the old crossroads made the Old Watch** *(user,
+  2026-12-17, after "The buildings in our world are nondescript boxes", "Please use Blender
+  Give it some style ... Perhaps the whole town needs to be moved closer to the ocean and have
+  docks. Plan first. Try to impress me!"; plan `docs/design/harbour_town_plan.md`; all nine
+  decisions the same day, the last "Build directly into the game. Go nuts.")*. **BUILT
+  2026-12-17 on `feat/coldrun-town` in BOTH repos** (server `9a5023a`, client `ff5145b`; session
+  note `session_2026_12_17_coldrun_town.md`; the plan's section 10 is the as-built account).
+  **Coldrun**, a walled harbour town on the Sundered Bay under the Anvil, built in Blender
+  (`tools/blender/build_coldrun.py`, kits `town_kit.py` and `harbour_kit.py`) on terraces the
+  terrain author sets (the quay 2.5 m, the market 8 m, the upper town 15 m, the basin -4 m, the
+  shipyard's hard 0.8 m): eleven textured parts (220,124 triangles, 4,873 solids, 24 lights,
+  24 painted tiling textures in `assets/textures/town/`), the walls and four gates, the keep,
+  the counting house, the smithy, the fish hall, the inn, the chapel, the watch house,
+  townhouses, the quay, the mole and its light, piers and a crane, the Stilts, the shipyard,
+  the sawmill. The six NPCs spread through it (Elara and Brom in the market, Thalia and Hadrik
+  on the quay, Sister Maelis, who serves Vethis, and Aldric in the upper town); a new character
+  arrives by the market cross. The old town is **the Old Watch** (a tower, a palisade, a yard).
+  The newbie camps, quest and dialogue texts, the notice board and signposts moved with the
+  town. Server: `STARTER_SPAWN` and `ARRIVAL_LEVEL`, `npcs.toml`, two safe areas, the camps,
+  wildlife clear of both settlements, the 15 m test replaced, a walk test to every NPC and
+  back, the gates held open and the walls shut; minimum client **0.9.0** on both sides. Terrain
+  hash `842fd9fb6caf`, obstacles 48,423 prisms, hash `e0ef54aed177`. Checks: all 27 client
+  checks, `tools/check_town_lockstep.gd` new, `probe_town.gd` rewritten (57 checks, PAINT among
+  them, which caught the models exported with no material names, every surface grey); server
+  fmt, clippy, 586 unit and 226 world tests. **Calls made in the build, the user's to
+  overrule:** the stair steps are not obstacles (each pokes 0.2 m above the bank under it, so a
+  body walks the bank); the scenery check's budgets went to 40 lights and 320,000 set-piece
+  triangles; characters made earlier keep their saved spot and their bind at the Old Watch.
+  **MERGED, PUSHED AND EXPORTED 2026-12-17 (user: "Go ahead!"), pending the R720 redeploy and
+  the playtest.** Both deploy branches fast-forwarded to `feat/coldrun-town` and pushed by name:
+  server `9a5023a`, client `ff5145b`, then the testers' sheet rewritten for Coldrun (rows 3 to 6,
+  17, 19, 20, 24, 28g, and new 4b, 28k, 28l; client `00daaf6`). On the deploy checkouts: fmt and
+  clippy clean, 586 unit and 226 world tests, all 27 client checks. The zip
+  `builds/ProjectDawn-alpha-00daaf6.zip` (51,893,059 bytes; stamped `00daaf6`, a release export,
+  the DLL unchanged) replaces `13d83f0`; unpacked, it boots clean headless and passes
+  `check_wire_layer`, `probe_town`, `probe_zone_world_loads` and `check_zone_scenery` from inside
+  it. Rehearsed on a copy of the dev database: `build="9a5023a" min_client=0.9.0 dev_cmds=false
+  roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf`, `obstacles=48423
+  prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife ... slots=78
+  animals=96`, `ledger check mismatches=0`. No migration, no SQL. **Left, the user's:** the
+  redeploy (stop, backup, copy, start) and the zip to every tester in the same hour (from the
+  first start `13d83f0` is refused at login); then `coldrun_town_checklist.md`. Also left: the
+  planner regenerated and republished, and `feat/public-hosting` takes the deploy branch in again
+  with its own minimum moved above 0.9.0.
+  **DEPLOYED 2026-12-17 22:52 UTC** (R720 boot line `build="9a5023a" min_client=0.9.0
+  dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf
+  obstacles=48423 prisms (33683 walk, 36026 sight), hash e0ef54aed177`, `wandering wildlife
+  roamers=on slots=78 animals=96`, 4 corpses loaded, nobody online at the stop, `saved=0
+  unsaved=0`, `ledger check mismatches=0`). The zip to send is `00daaf6`; `13d83f0` is refused
+  at login from now on. `coldrun_town_checklist.md` is runnable.
+  **Fixes after the first look, SHIPPED 2026-12-18 (user: "go ahead"), pending the R720 redeploy**
+  (user, on the deployed build: crates sunk into each other, flicker at the house corners, "the
+  ground tiling is extremely repetitive"). The Blender build checks every piece before it exports
+  (`tools/blender/zfight.py`: faces flush in one plane, faces in the ground, a crate or barrel
+  sunk into another solid; 5,172 flush faces found, all fixed; signs and wall lanterns had been
+  built inside their buildings); cargo placed by footprint; the streets a world-space cobble
+  shader (`assets/materials/town_cobble.gdshader`) that never repeats. Minimum client **0.9.1** on
+  both sides (a 0.9.0 build draws the crates where the server no longer stands them). Server
+  `d8456b8`, client `7f5e7d3`, both pushed; obstacles 48,389 prisms, hash `3b903a5d6776`; the zip
+  `builds/ProjectDawn-alpha-7f5e7d3.zip` replaces `00daaf6`. Server 587 unit and 226 world
+  tests, all 27 client checks; the unpacked zip boots clean and passes `check_wire_layer`,
+  `probe_town` and `check_zone_scenery`; the rehearsal boot read `build="d8456b8"
+  min_client=0.9.1 dev_cmds=false`, `ledger check mismatches=0`. No migration, no SQL, no wire
+  change. Checklist section 5b (7 rows); testers' row 28m.
 - [ ] **More interesting terrain: cliffs and large rocks** *(user, 2026-12-01: "I would really
   like to see some more interesting terrain. some cliffs and large rocks to break up the
   scenery for instance. I think you can tackle this. Let me know when you're ready.")*.
@@ -4717,6 +4984,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   32174 sight), hash 46f73ed1402d`, the `water` line, nobody online at the stop, `saved=0
   unsaved=0`, one corpse loaded, the ledger's sweep `carried=230 deleted=230`, `ledger check
   mismatches=0`). The zip to send is `495dd42`; `b0a93c5` still logs in.
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **Water and swimming** (breath, drowning) *(split out of the weather line 2026-12-01;
   user: "You will also have to tackle swimming at some point.")*. Not designed, nothing built
   on either side: no water exists in the zone, the server knows one ground height per spot
@@ -4999,7 +5268,45 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   lockstep check kept the quotes on a quoted key (`"Beast Master" = 25`); fixed. **Not
   built:** the Fish Scales reagent (no reagents exist), the line to bystanders, a worn item
   with the effect.
-- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
+  **The open sea tires nobody, a swimmer may sit, and the slowest swim is 40% of a run: BUILT
+  2026-12-17, local on `feat/swim-rules` in both repos, pending the ship and the playtest**
+  (user: "Swimmers don't exhaust in open water. See EQ swimming and monster and memories
+  swimming", then "Allow sitting while swimming. This will allow players to use enduring breath
+  for dungeons. SItting allows casters to regen mana. Follow the slowest swim speed also.";
+  worktrees `F:\Projects\server-swim` and `F:\Projects\Project_Dawn-swim`; session note
+  `session_2026_12_17_swim_rules.md`). Researched first: the EverQuest wikis (Allakhazam, EQ
+  Legends) give swimming a speed and a breath under water and nothing that tires a body at the
+  surface, and EQ's oceans ended at zone walls; the Monsters and Memories wiki and its official
+  patch notes (2 to 82) give speed, breath and currents, no fatigue, "Allow sitting while
+  swimming (and medding in Sunken Resort)" (patch notes 35) and "Raise minimum swimming speed to
+  40% of run speed" (patch notes 4). The coast's fatigue was World of Warcraft's rule. **Server:**
+  the breath bar runs down only with the head under, everywhere; the open sea's outline stays as
+  the far water's mark (corpse depth, where the sea meets the plate) and the plate's hold is the
+  edge; `BreathUpdate.fatigue` is always false and goes at the next protocol bump, so no wire
+  change; Sit is no longer refused in water (the seated body holds its depth, a current still
+  carries it, drowning stands it like any hit, so a camp under water without Enduring Breath
+  ends at the first drowning hit); `SWIM_SPEED_SHARE` 0.35 to 0.40 (70% at skill 200 stays).
+  **Client:** a swimmer sits and stays seated afloat or under (the swim step holds it, a current
+  carries it; any key, Space or Shift stands it); other players and a Gnome's own model see it
+  treading water (the Swimming pose, unchanged); the breath bar has no Fatigue label; the swim
+  share 0.40. **Tests:** server unit `the_open_sea_tires_nobody_with_its_head_out` (seated or
+  not, three breaths afloat, no hurt, a full bar; under water and Enduring Breath as anywhere),
+  the swim speed test pinned at 40, 55 and 70% of a run, `a_walker_swims_the_lake_and_dives_to_its_bed`
+  now sits on the bed and camps, and `a_swimmer_sits_afloat_in_the_open_sea_and_never_tires`
+  (35 s seated far out on the compiled sea, never a short bar or a drowning line, the camp
+  accepted) in place of the five fatigue tests; three planted faults (fatigue back, the sit
+  refused, 35%) each caught; `probe_swimming.gd` sits afloat and holds still,
+  `probe_breath_bar.gd` ignores the old flag. **Not changed:** the pose relay draws a seated
+  swimmer swimming, not sitting (a sit pose afloat would put the head under the surface; a
+  floating-seat clip is the animation work's if wanted). **For the vehicles merge:** the
+  open-sea question is closed: boats cross the open sea like swimmers, and the plate's hold is
+  the edge.
+  **MERGED AND PUSHED 2026-12-17 (user: "merge and push both branches"), pending the R720
+  redeploy and the next zip:** both deploy branches fast-forwarded (server `0e352fa`, client
+  `186aa2a`); on the deploy checkouts all 26 client checks and the 584 server unit tests green.
+  No wire change and no migration: an ordinary redeploy (boot line `build="0e352fa"`, the same
+  hashes); the zip `13d83f0` keeps working (it draws no Fatigue bar once the server stops
+  sending one, but refuses a sit in water until the next zip).- [ ] **The ridge's south face climbs where the bandit knoll meets it, and a body walked into
   a face sinks into it a little** *(the hills sheet's F2.2, 2026-11-09; recorded here when the
   height model entry ticked)*. (a) The knoll (radius 25 at z = 60) reaches the ridge's foot at
   z = 70 and lifts it, so the face there is under the 60° rule and can be walked up: content, a
@@ -5020,6 +5327,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   at (-600, 640), 150 m clear of the ridge's foot, every triangle of the ridge's faces is a
   face (the author's walk report holds the crest unreachable), and the boot line reads `hash
   35a3f1a15f4f`.
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **NPC placeholder capsules sit half in the ground** *(user, 2026-11-06, part A of the master
   sheet, with a screenshot: "This isnt an issue now, but i want to make sure it wont be an issue
   when they get models")*. Verified: `dialogue_npc.tscn`, `vendor_npc.tscn` and `banker_npc.tscn`
@@ -5157,6 +5466,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   mismatches=0`). The zip to send is `6d5fabb`; `495dd42` is refused at login from now on. The
   same morning the backup folder on the host was closed to all but the `projectdawn` group, the
   operator added to it (the hosting branch's runbook step, done early).
+  **Superseded 2026-12-22 by the valley** (its entry, by the camps'): the ground this entry
+  describes is gone; the rules it set stand.
 - [ ] **Multi-zone epic** *(deliberately out of every phase so far: phase 4 plan §4.5, phase 5
   plan Track D item 5, the procedural dungeon memory; audit 2026-09-29 gives it a home)*.
   The server simulates one zone (`conn.zone` unpopulated, `npcs.toml` has no zone field);
@@ -5293,6 +5604,342 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   wall or out of the zone; no perch from the air to kill a mob that cannot reach (the evade
   rule, C5); `nobody_walks_out_of_the_zone` has a flying counterpart; position saved and
   restored on the ground or as a fall, never left hanging. Not a friends-build item.
+  **BUILT 2026-12-12 (user: "Take your time and build it. dont worry too much. its for fun.")
+  on `feat/player-flight` in BOTH repos, local, pending the merge, the export and the redeploy
+  together, and the playtest** (worktrees `F:\Projects\server-flight` and
+  `F:\Projects\Project_Dawn-flight`, from the deploy tips `31b9238` / `238b9e6`; design as
+  built `docs/design/player_flight.md`; `player_flight_checklist.md`, 49 rows; session note
+  `session_2026_12_12_player_flight.md`; rule A12). Two mounts: the Clockwork Ornithopter Key
+  (Hadrik, 1500 c, 20 m/s) and the Griffon Feather (Elara, 1200 c, 16 m/s); right-click to fly
+  (WASD, Space up, Shift down, no boost), land by holding Shift onto the ground, `/dismount`
+  or the item again. Wire `PD_W0034` (`Dismount`, `PlayerMount { id, kind, speed }`), no
+  migration. Server: GM flight with a `Mount` on it; `flight_map.rs` (fly within 120 m of
+  ground a foot reaches from the town and over the holes it encloses, never the plate's rim;
+  land only on that ground); `movement::mount_step` (solids stop a rider, a cliff is climbed,
+  120 m over the floor at most, skims water); `tick/mounts.rs` (refused in a fight, while
+  falling, swimming or held, 2 s between changes; off only within 3 m of the floor; a rider
+  who no longer holds the item is set down at its last landing spot and pays for the height;
+  the rider and the players in view told, a newcomer with the spawn); no PvP to or from the
+  air. Client: the body flies on the server's word through the
+  GM flight code; `MountModel` draws both in code, the rider seated. Tests: 13 unit and 2
+  integration (586 unit, 224 world green), all 25 client checks, `probe_player_mount.gd` (23
+  checks). **Reviewed the same day** (`/code-review`, ten findings, all fixed: server
+  `9fcfc6d`, the client's step mirrored; session note section "Review"): a hostile spell
+  now starts the combat lockout (a caster could strike a flagged player from range and fly
+  off); a rider is let down and saved only on bare, dry ground a foot reaches, set on it
+  with no drop to steer (it could be let down on a crag or tor top no foot reaches); a lost
+  mount sets the rider down at the last such spot (a fall from where they were could be
+  steered onto a perch, or left them on the mountains past the edge); a head never goes into
+  an underside; off a plateau the rider descends a reach a tick; no takeoff while swimming;
+  a rider's pet is fair game in PvP; the flight map is built at boot. Each fix has a test
+  that fails with it planted back out. **Calls made in the build, the user's to overrule:** the speeds, prices and
+  vendors; anyone may ride; no fuel or upkeep; the item is tradeable; a rider gets no XP share
+  in the air. **Flagged:** the client does not hold the flight map (a rider is pulled back at
+  the zone's edge by the reconciler); no fuzz target drives the rider's step; placeholder
+  models; passengers and fighting from the air not built; up a 45 degree slope a rider
+  covers up to 1.4 times its speed (the ground lifts it on top of its step); no landing in
+  water or under a bridge. **At the merge:** raise the minimum
+  client (rule L4), CLAUDE.md's protocol line to PD_W0034, `feat/public-hosting`'s
+  `intent_class` places `Dismount`, regenerate the planner and the Trello board.
+  **Vehicles DESIGNED 2026-12-13: `docs/design/vehicles.md`, fourteen decisions waiting on the
+  user (its section 9), nothing built** (user: "a solid design for vehicles would be very wise",
+  "multiple characters should be able to ride on the same vehicle and move around on the same
+  vehicle without killing the server", Space Engineers and Star Citizen as references). A
+  vehicle is a server entity with passengers stored in its own frame (Star Citizen's local grid,
+  one level, turning only; WoW's transport offset on the wire), moved kinematically once a tick
+  by the rules already built (the flight map, water and currents, the roam map), deck walking
+  against a dozen local prisms, passengers' Positions gated like mobs'; player building later
+  with a Space Engineers style budget, compiled into simple shapes and never simulated part by
+  part. **REVIEWED AND REVISED the same night** (the user: "i want this to be ironed out and
+  ready when Fable becomes available"; an independent review against the code, each finding
+  verified and folded in; the design's section "The review of 2026-12-13"): nobody is ever set
+  down from their deck position (`Obstacles::place` returns the asked point, climbs onto tops
+  and searches 40 m with no solids check: a perch and a way through walls), the deck walk is
+  held inside the deck outline (no stepping or jumping off), every hull circle is tested over
+  its disc up to the kind's full height and the pose taken whole or not at all, one
+  `untouchable()` replaces `is_flying()` at every immunity and share site (a boat passenger
+  would otherwise collect XP while immune), pets stand down and earn nothing for an owner
+  aboard, every server move detaches a passenger first, corpses and saves go to a checked
+  set-down spot, boats stay off the Coldrun's chute, the pet id range is closed below the
+  vehicles', and the cost is measured by a step benchmark and message counts (a 50-client test
+  cannot run in this harness: registration is throttled, `MAX_CLIENTS` is 64). Slice 1 split
+  into 1a (seats; the mounts move over), 1b (boats), 1c (walking on decks), the soak landing
+  with 1a. **Fifteen decisions** now (the fifteenth: hold player flight to ship with 1a, or ship
+  it now). **The build handoff: `docs/design/handoff_vehicles_slice1.md`** (every anchor read
+  in the code, the order, the tests, the traps).
+  **DECIDED 2026-12-14 (user), four in their words:** "For now hold it and ship once with the
+  vehicles" (decision 15); who may board, "For now anyone. Player should be able to choose who
+  they allow. Perhaps a "Group", "all", "friends", etc. options for filtering vehicles. but for
+  now in testing its open by default." (3); pets, "your rec sounds great" (13); "all seats
+  should be accessible by anyone who is allows" (14). The other eleven are taken as
+  recommended until the user says otherwise.
+  **SLICE 1a (SEATS) BUILT 2026-12-14 and 12-15 on `feat/player-flight` in both repos, local,
+  pending the user's word to ship and the playtest** (server `0970959`, `6f21397`, `4cbeffb`;
+  client `90190a7`, `5259b4d`; nothing pushed, merged, exported or deployed; the design's
+  "As built: slice 1a"; `vehicles_slice1a_checklist.md`, 83 rows, two seats, which replaces
+  `player_flight_checklist.md`; session note `session_2026_12_15_vehicles_slice1a.md`; rules
+  A12 and A13). The mount above is replaced before it ever shipped, under the same unshipped
+  PD_W0034 (`Board`, `Disembark`, `VehicleSpawn`, `VehiclePosition`, `PlayerAboard`; `Dismount`
+  and `PlayerMount` are gone; no migration). A vehicle is a server entity with seats, summoned
+  by its owner's deed: the Griffon Feather and the Clockwork Ornithopter Key (one seat each,
+  gone when empty) and a new Gyrocopter Key (Hadrik, 2,500 c) for the two-seat Gnomish
+  Gyrocopter (waits five minutes empty). Whoever sits at the helm steers, with a direction
+  and a facing; the hull moves whole or not at all, over flyable cells, stopped by every solid
+  from its base to its top, 120 m over its floor at most. Everyone else rides where their seat
+  is, with no Position of their own. Anyone in reach may take a free seat (a right-click,
+  `/board [seat | helm]`) and move between seats (`/seat`); nobody leaves except low over
+  ground a body could walk to (`/disembark`, the sit key), and whoever is aboard when a vehicle
+  ends (put away, its deed or its owner gone, a death, a save) is set down on such ground,
+  never where their seat was. One predicate, `untouchable()`, for a GM in flight and anyone
+  aboard: nothing is fought, cast or earned to or from a seat, and a kill credited to someone
+  aboard pays nothing (a pet left at a camp farms nothing). **The vehicle soak**
+  (`world/fuzzing/vehicles.rs`, fuzz target `vehicle_voyage`; 400 voyages in every `cargo
+  test`, 60,000 clean): its first run found a climb through a deck (a 2.6 m hull stopped
+  exactly under an underside rounded into it; `CEILING_GAP`); 48 planted faults caught. **The
+  step is held for the client's copy:** the server keeps its answers for 800 steps and 150
+  hull floors (`data/vehicle_step_fixtures.txt`) and `tools/check_vehicle_step.gd` replays
+  them through `scripts/vehicle_step.gd` (20 client and 5 server planted faults caught).
+  Client: `RemoteVehicleManager`, `RemoteVehicle`, `VehicleDriver` (the helm's prediction,
+  reconciled by `driver_ack`), `VehicleModel`; `probe_vehicles.gd` (92 checks, 31 planted
+  faults caught). **Reviewed** (`/code-review`, eight small findings, seven fixed, each with a
+  test that fails on the old behaviour): a `Board` no longer tells a vehicle that is not there
+  from one out of reach (it let a modified client in town count the vehicles out in the
+  zone); an owner aboard lands what is theirs to fly before the deed puts it away (a step to
+  the passenger seat was a way round the landing); steering ends a camp; a seat number past
+  255 no longer arrives as "any seat"; a held landing key asks once; the vehicle table is
+  read at boot. Tests: 602 unit and 229 world green, fmt and clippy clean, all 27 client
+  checks and all 41 probes. **Flagged, the user's to judge after play:** a passenger cannot
+  leave in the air except by `/camp` (a bail-out that pays for the height is one answer); the
+  boarding filter (all, group, friends) is not built; a seat is not sitting for regen or the
+  spell book; the hulls are taller than a body (no griffon through a doorway); a vehicle
+  taken on the run starts forward for a round trip ("stand still to board" would end it); the
+  camera stays the rider's own; the client holds no flight map. **Left:** the fuzz hour in
+  WSL; slices 1b (boats) and 1c (walking on decks, the cost numbers); at the merge, the
+  minimum client (rule L4), the protocol line, `feat/public-hosting`'s `intent_class`
+  (`Board`, `Disembark` in place of `Dismount`), the deploy branch merged in, the planner
+  and the Trello board.
+  **Slice 1b (boats) BUILT 2026-12-15 and REVIEWED 2026-12-16, local on `feat/player-flight`
+  in both repos, unshipped** (server `05a4647`, `3490a25`, `e5247c8`, `fb678f1`; client
+  `0868555`, `b3a487d`, `0d50282` and the records commit; no wire change;
+  `vehicles_slice1b_boats_checklist.md`, unrun; the design's "As built: slice 1b"; rule A14). A six-seat Rowboat (deed the Rowboat Oar, 600 c, Elara) that
+  lies only where all of its hull floats, is carried by the river, is launched at the water's
+  edge or from the water and left into the water. Two rule holes found and closed before any
+  play (a small fast hull hopping a wall of water on the slant; an air hull lifted over a wall
+  of water in one tick, old since 1a, found by the long soak and the fuzzer). **For the user:
+  no boat passes any of the three bridges** (a Rowboat needs 2.10 m clear, they give 1.32 to
+  2.07 m), rapids stop boats, an empty boat does not drift. **The review (2026-12-16, an Opus
+  session; the user: "Do it all"; the design's "The review of slice 1b"):** a boat no longer
+  rides over a sunken wall a swimmer cannot pass (rule A14), a seat is no longer reached
+  through a floor or a roof (rule A13, older than 1b), the helm's heading holds below 20
+  frames a second, a bend in a rapid is as steep as its steeper stretch, a diver is told to
+  come up; the water wall is held by the fixtures and now by the 400-voyage soak (it fails at
+  voyage 135 with the fault planted). 619 unit and 231 world tests, the 60,000-voyage soak,
+  all 28 client checks and 42 probes; eleven faults planted one at a time, each caught; the
+  fuzz hour in the session note. **Left:** slice 1c (Fable); at the merge, the handoff's
+  "When it ships" (the coast took `PD_W0034` on the deploy branch, so this takes `PD_W0035`;
+  the minimum client above 0.7.0, the hosting branch holding 0.8.0); and **the user's call on
+  the coast's open sea: a merged boat would cross its fatigue line freely**.
+  **Slice 1c (walking on decks, the airship) BUILT 2026-12-22 and REVIEWED in four rounds that
+  night, local on `feat/player-flight` in both repos, unshipped** (the user, 2026-12-22: "Please
+  review this and pick up where we left off", then "Swarm that shit. I believe in you!"; server
+  `9f56410` to `04c9aad`, client `372a216` to `f059474`; wire `PD_W0035`, minimum client 0.11.0 on
+  both sides, no migration; nothing pushed, merged into a deploy branch, exported or deployed; the
+  design's "As built: slice 1c" and "The reviews of slice 1c";
+  `vehicles_slice1c_decks_checklist.md`, 76 rows, two seats, and the two older sheets now 94 and
+  62 rows; session note `session_2026_12_22_vehicles_slice1c.md`; rules A15, A16, A17 and C6 new,
+  A5, A12, A13, A14, C5 and L1 amended). **An Airship** (the Airship Bell, 12,000 c, Hadrik): 22 m
+  long, 12 m/s, nine seats, twelve aboard, waits five minutes empty. Everyone out of a seat walks,
+  runs, crouches, jumps and sits on her deck while she flies: up the step to the stern, into the
+  cabin, onto the crates. **The deck is walked in the ship's own frame, by the server**
+  (`world/decks.rs`): a body's place aboard is kept from her middle and her heading, so nothing
+  she does moves anyone on her; the walk is the ground's own rule on the deck's solids, with a
+  wall round the outline at every height, so nobody walks, jumps or slides off; every Move says
+  what its sender stands on (the ground, a seat, a deck), and one made for another place than the
+  server has the body in asks for nothing. A walker is told their own place every tick, the others
+  when it changes and twice a second; nothing is sent for anyone seated. The client predicts its
+  own body with the same step (`check_deck_step.gd` replays the server's answers) and draws
+  everyone else a tenth of a second behind, on the ship as she is drawn. **What it costs** (the
+  user's "without killing the server"; a release build, the shipped zone): fifty aboard an airship
+  under way with twenty of them walking take the vehicle step 0.13 ms a tick, and the step and the
+  relay together 0.29 ms at the 99th percentile, against a tick of 50 ms; they cost 968 messages a
+  tick where the same fifty standing together on the ground cost 2,500; twelve real clients over
+  their own sockets cost 84 messages a tick aboard against 144 ashore, with ticks of 0.54 ms, and
+  the ship's place reached every client on every tick. A ship full of people costs less to carry
+  than the same people standing in a field. **The reviews** (four rounds on the user's word, 34
+  read-only agents on Opus in all, the later rounds on what the one before had changed; every
+  finding read in the source and fixed alone, with a test that fails without the fix): holes older
+  than vehicles and live on the R720 (the entries at the top of Security / exploits: the perch
+  rule in all its forms, a run off a cliff that stopped at its edge, the lobby's ghost, hostile
+  spells that angered nothing, a hold that held only from the next Move); in the deck's step, a
+  jump that mounted a jump and a step, a body standing in the air beside a crate; a long hull with
+  its bow over a cliff's top that set everyone down on the valley's floor for nothing, by a
+  gangway, by ending or by a save; a spell's bar that ran on in a seat; a pet on guard that earned
+  for an owner safe in a seat; a fall or drowning refusing a seat as a fight does; an airship let
+  go low that hung unless her driver left one way of four; riders left standing in the air where a
+  vehicle and its watcher crossed a line of view in one tick; on the client, a ship parked over
+  one's own corpse taking every right-click, a dead rider drawn at the seat's height, autorun
+  carried into a seat and ashore, a snared walker surging on a deck, a spell memorized on a deck
+  broken off because the ship had moved; and fourteen sheet rows that said what the code does not
+  do. **Found on the way:** a server run on Windows ticked 16 times a second (`eeecd32`; the R720
+  never did); the fuzz targets had not built since Coldrun (`d82015e`); the deck probe went by the
+  wall clock and failed some runs on a busy machine (one clock now,
+  `RemoteVehicleManager.deck_clock`, which a probe or a film sets to its own count of frames; its
+  check lines are the same on every run); a swimming test that passed by luck (`6d1716a`). **Tests
+  on the final tips:** the whole server suite (1,030: 721 unit tests and sixteen soaks, 246 with
+  real clients, and the rest), clippy, fmt and the fuzzing build clean; 33 of 33 client checks and
+  62 of 63 probes; 135 faults planted one at a time, each caught; a million keep-aways, 400,000
+  chases, 60,000 voyages and a million walks of the soaks, 123,764 fights of two people out of
+  reach on the zone's own ground, and fuzzing (two and a half hours over the four targets), all
+  clean. **Both deploy branches are merged in** (the valley; the client's records to `ff6e050`).
+  **The open sea question above is closed** (2026-12-17: the sea tires nobody, so boats cross it
+  as swimmers do, and the plate's hold is the edge). **Flagged, the user's to judge after play:**
+  nobody rests aboard (no seated regeneration on a deck or in a seat; memorizing is allowed
+  sitting on a deck); a pet stands and takes it while its owner is aboard; a fall on a deck costs
+  nothing; an airship hovering under three metres comes to rest when her driver gets up; half a
+  second between two places aboard and after a refusal for want of room; the airship's speed,
+  places and price; the camera turning with the vehicle for passengers; a walking key getting a
+  passenger up; the rowboat wearing the art agent's harbour boat (its bailer moved, the moored
+  boats' oars left out); `probe_window_geometry.gd` fails on the dev box since 2026-12-22 because
+  it reads the player's saved chat layout (the UI's probe, not touched). **Left:** the user's word
+  to ship all three slices at once (whatever the deploy branches have gained merged in, the DLL
+  rebuilt from the merged server, `Board` and `Disembark` into the hosting branch's
+  `intent_class`, the zip and the redeploy together, the planner and the Trello board); the three
+  sheets; the airship's own model (placeholder shapes now; a brief for the art agent is written,
+  `docs/design/brief_airship_model.md`, and no run has been made); and, noted and not built, the
+  boarding filter (all, group, friends), boats that pass what they fit under, ground vehicles,
+  building your own.
+  **2026-12-23 (evening), the user's answers to the report.** The fixes for the live holes
+  shipped ahead (the Security entries above; server `1f83186` on the deploy branch), so this
+  server branch has the deploy branch merged in again with its own tree kept (`54417c6`: every
+  one of those fixes already stands here in its own commit) and the new cooldown ledger picked on
+  top (`cc127bf`); the client's records are merged to `3d0dc4a`. Shipping the vehicles:
+  "understood", still the user's word to give. **The airship will be expensive, in money, in
+  materials or in both (user: "i think it will be expensive in either money, materiels or
+  both")**: she costs 1 gold 20 silver now, a testing price; the number and the materials are the
+  user's, and materials wait on server-side tradeskills. **Her model waits for Saturday 12-26**
+  (user: "waiting for saturday"; the art agent's week resets then, the brief is written, and no
+  run is made without the user's word). The interiors branch took the same wire id and client
+  version (PD_W0035, 0.11.0): whichever of the two ships second moves up.
+  **2026-12-24: the open doors build merged in, local** (user: "Go ahead with the merge."; server
+  `a6bc287` the merge, `10500c4` the rules and `222f227` two soak rules corrected, client
+  `6fb7068`, `8041a4d` and `4d8cab1`; nothing
+  pushed, merged into a deploy branch, exported or deployed; session note
+  `session_2026_12_24_vehicles_merge_open_doors.md`; the design's "The open doors build merged
+  in"). The open doors build shipped first with `PD_W0035` and 0.11.0, so **the vehicles are wire
+  `PD_W0036` and minimum client 0.12.0** on both sides (test
+  `the_compiled_minimum_is_above_the_last_build_without_vehicles`; the login test refuses 0.11.0).
+  The doors' messages keep their places on the wire and the vehicles' follow them; the world loop
+  runs the doors, then the vehicles, then the movement. A deck walks by the ground's own step,
+  which the interiors changed, so the deck fixtures are recorded again and the client's deck walk
+  follows. **Three things were wrong where a door and a vehicle meet, none live, each fixed with a
+  test that fails without the fix:** a rider's click on a door was answered with the flier's
+  words (refused with the rider's own line now, and the client asks nothing); a door could shut on
+  a hull standing in its doorway and leave the vehicle inside a wall (a door waits for a hull as
+  for a body, `doors::doorway_held_by_hull`, and a hand is told "Something is in the doorway.");
+  and a doorway could be the spot a vehicle remembered for setting people down, so a door shut on
+  it since sent everyone aboard to the town's arrival point, a free trip home from wherever a door
+  stands (a doorway is never a set-down spot, open or shut, `Obstacles::in_doorway`). An open leaf
+  is no floor. Rules A13 and A18. **On the committed tips:** fmt and clippy clean, 783 unit tests
+  and 17 soaks, 256 tests with real clients, the small suites; all 35 client checks and all 65
+  probes against that server; five planted faults each caught. Four door rows on the decks sheet
+  (section 9). **The long runs** on the merged server: 200,000 walks, 20,000 chases, 20,000
+  keep-aways (and 20,000 with doors), 20,000 ways, every solid's placements and the placement's
+  cost (17 microseconds on average over Coldrun, as on the deploy branch) clean; **60,000 voyages
+  stopped at voyage 684 and the fuzzer stopped two targets, both on the soaks' own rules, neither
+  a fault of the game's** (server `222f227`, tests only). On a deck a jump beside a step now peaks
+  about 1.4 m over its footing, not 1.225 m: the ground's rule since the interiors carries a
+  rising body onto a floor it meets and lets it rise on, and a deck is walked by the ground's
+  rule; nothing new is reached and the outline is a wall at every height; the voyage soak's book
+  asks that rule tick by tick now, and the old bug planted back (the step going up with the body)
+  is caught by it. And the walk soak counted a top within 2 cm over a body's feet as its floor
+  where its head had no room on it (a GM flown into a rock and flung up under a slab): the walk
+  is the eighth of the found walks. **That walk fails the same way on the deploy branch
+  (`e8512e1`): the gap is in the open doors build's soak as shipped; the server is right in it
+  and only a GM's flight and fling lead there, so it holds no redeploy.** After the corrections:
+  200,000 walks and 60,000 voyages clean. **Flagged, not built:** the voyage soak's sceneries have no doors; a hull at rest
+  on a shut gate's top hangs when the gate opens, until it moves; a parked vehicle holds a door
+  open, which matters once doors lock. The interiors' note that a moving deck must count as a
+  door that moved does not apply (bodies on the ground do not collide with vehicles). **To ship
+  both in one redeploy** (the user asked, 2026-12-24): the vehicles must be shipped first (both
+  branches to the deploy branches, a fast-forward each as of this note; the wire layer from the
+  deploy server; a new zip; the boot rehearsed), the boot line then reading `min_client=0.12.0`
+  and the `b39dd2a` zip refused at login. That push and export wait on the user's word.
+  **The merge read again the same night by five read-only readers** (the user: "if it would be
+  beneficial for you to swarm this issue with some Opus 5.6 assistants, you have my
+  authorization."; one seam each: the wire, the client, movement with decks and placement, doors
+  against vehicles, the handlers; the session note's section 8). Each finding was checked in the
+  source; four were faults, none live, each fixed with a test that fails without the fix
+  (server `d6296e2`, client `489d4db`, local). (1) **A door worked, or a bag looted, from the
+  seat, in the tick of boarding:** a `UseDoor` or a loot that arrives while the body still stands
+  on the ground is only stored, and the door and loot steps run after the boarding step; each
+  asks again when it acts now (`handlers::untouchable_refusal`; test
+  `what_is_asked_in_the_tick_of_boarding_is_not_done_from_the_seat`). (2) **A vehicle could set
+  its riders down inside a shut house:** `landing_spot` asked whether the sky was open over the
+  point under a body's middle, and a point fits through the crack between the two halves of a
+  roof; on Coldrun fourteen sampled spots inside one waterfront house answered, a way into any
+  such room and, once doors lock, past a lock. It asks a body's whole width now
+  (`Obstacles::bare_over`), and going aboard from below asks the same of the underside, so a
+  hull at rest on a roof is not boarded through the crack; tests
+  `a_crack_between_two_roofs_is_no_way_down_and_no_way_aboard` and, over the real town,
+  `a_vehicle_sets_nobody_down_where_no_foot_comes_with_the_doors_shut` (every landing spot in
+  and about each of the 75 buildings is ground the real step walks to from the street with every
+  door shut: 12,252 spots, none unreached; the old rule planted back fails on the fourteen).
+  (3) The ground under a leaf hung over open ground answers the same open or shut
+  (`the_ground_under_a_hung_leaf_answers_the_same_open_or_shut`). (4) The client stood a rising
+  body on a step the server had carried it onto in a jump on a deck, a hitch beside a ship's
+  stair (`DeckWalker._put_right`; two probe checks). Rules A12, A13 and A18; three rows added to
+  the decks sheet's section 9. **On the final tips:** fmt and clippy clean, 786 unit tests and
+  17 soaks, 257 tests with real clients, 60,000 voyages, all 35 client checks and all 65
+  probes; the boot rehearsed (`build="d6296e2" min_client=0.12.0 dev_cmds=false`, the terrain
+  and obstacle hashes those of the open doors build, `vehicle table kinds=5`, `ledger check
+  mismatches=0`). **The fuzz hours:** the first, on `10500c4`, ran the two mob targets clean
+  (`mob_chase` 332,518 runs, `mob_keep_away` 204,412) and stopped the other two on the soaks'
+  own rules; the second, on `222f227`, ran `walk` (646,553 runs) and `vehicle_voyage` (170,566)
+  clean; the third, `vehicle_voyage` alone on `d6296e2` with the review's fixes in, 289,529
+  runs clean.
+  **Found by the readers and not touched, the user's calls** (all older than both builds but
+  the second): a relog brings a Beast Master's warder back at full health at once (its respawn
+  timer is not in the cooldown ledger); a relog clears the ten seconds "in a fight" that stop a
+  boarding (low: a clean quit is an instant exit by design); `Consider` has no range or view
+  check, so a client can ask which mob ids are alive anywhere in the zone; `/pet attack` on a
+  player's id answers "Unable to attack <name>." from anywhere (an id-to-name map and an
+  is-online test, of the kind closed for spells in October); merchants, quest turn-ins and the
+  bank answer a body in a seat within their range (a design question); three nooks on the quay
+  (about (-770, 793)) a set-down body must jump out of.
+  **MERGED, PUSHED AND EXPORTED 2026-12-25 (user, asked whether to ship so that one redeploy
+  carries flying and buildings: "Excellent work. Go ahead."), pending the R720 redeploy and the
+  playtest.** Neither deploy branch had moved overnight, so both fast-forwarded to
+  `feat/player-flight` and were pushed by name: server `d6296e2`, client `4aa36ce` (the testers'
+  guide and checklist name the vehicles: what there is to ride, the deeds' prices and sellers,
+  the keys, ten rows 29l to 29u). Wire `PD_W0036`, minimum client **0.12.0**, no migration, no
+  SQL; the terrain and the obstacles are the open doors build's. On the deploy checkouts: fmt
+  and clippy clean with and without the fuzzing feature, the whole server suite (786 unit tests,
+  17 soaks, 257 tests with real clients, the small suites), all 35 client checks and all 65
+  probes (after an `--import`, with the wire layer built from the deploy server). A third fuzz
+  hour ran on `d6296e2` before the push (`vehicle_voyage`, 289,529 runs, clean). The zip
+  `builds/ProjectDawn-alpha-4aa36ce.zip` (182,263,636 bytes; stamped `4aa36ce`, a release
+  export from the clean pushed checkout, the DLL built from the deploy server) replaces
+  `b39dd2a` and every zip before it; unpacked, it boots with nothing in its log and passes
+  `check_wire_layer`, `probe_vehicles`, `probe_decks`, `probe_deck_walker`, `probe_doors`,
+  `probe_town`, `probe_zone_world_loads`, `probe_standing_on_scenery`, `check_zone_scenery`,
+  `check_interiors` and `check_vehicle_lockstep` from inside the pack. Rehearsed on a copy of
+  the dev database with the deploy checkout's release binary: `build="d6296e2"
+  min_client=0.12.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash
+  a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash db4793308c8d`,
+  then the water line, `wandering wildlife roamers=on slots=89 animals=113`, `flight map
+  flyable_share=75.7%`, `vehicle table kinds=5`, `ledger check mismatches=0`. **The one
+  redeploy now carries the live holes (`1f83186`), the login on a deck (`aafd980`), the open
+  doors build (`e8512e1`) and the vehicles.** **Left, the user's:** the redeploy (stop, copy,
+  start) and the zip to every tester in the same hour (0.11.0 and older are refused at login
+  from the first start); then `vehicles_slice1a_checklist.md`,
+  `vehicles_slice1b_boats_checklist.md` and `vehicles_slice1c_decks_checklist.md`, beside the
+  interiors and live holes sheets. **Left for the other branches:** `feat/public-hosting` takes
+  the deploy branch in, places `UseDoor`, `Board` and `Disembark` in `intent_class` and goes
+  above 0.12.0; `feat/portal-pit` and `feat/gnome-animation` take it in (the riding pose is
+  wired to `RaceAnimator.set_riding` then). **Still open, the user's calls:** who may board (an
+  owner's filter: all, group, friends), the airship's price (1 g 20 s is a testing price; she
+  is to be expensive), her model (the brief waits for the user's word to send it to Astra), and
+  the six things the readers found and left.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
@@ -5521,8 +6168,46 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (calm slicks, rougher patches) so no one pattern repeats. Drawn only, client only. Filed as item
   6 of Fable's slice 2 (`docs/design/handoff_coast_look_fable.md`); the shader is every water's, so
   the lakes and rivers change with it (their foam kept as approved).
+  **BUILT 2026-12-16 by Opus instead (user: "Let's go ahead and fix the water now with Opus."), on
+  `feat/water-ripples` (client `f9e6667`, worktree `F:\Projects\Project_Dawn-water`), local,
+  pending the user's look at the renders** (`F:\Projects\terrain_sample_renders\water_ripples\`,
+  before and after; session note `session_2026_12_16_water_ripples.md`). Eight ripple trains, 0.6
+  to 8.8 m, running with a wind (the longer ones within about 20 degrees of it); a gradient-noise
+  warp that bends their crests; each longer train strong in patches of its own and the short chop
+  in patches that drift with the wind; each train faded by how many radians of it one pixel spans,
+  the slope variance it loses kept as roughness, so far water is smooth with a soft glint. Found on
+  the way: value noise bending the crests left long straight seams along its grid lines (gradient
+  noise has none). The research the user asked for agrees: Unity's water sample fades ripples with
+  distance to hide tiling, GPU Gems chapter 1 spreads waves round a wind direction and filters out
+  what cannot be resolved, Quilez band-limits procedural cosines by their footprint, Toksvig turns
+  lost normal detail into roughness. Drawn only, client only; no server, wire or lockstep change.
+  **MERGED, PUSHED AND EXPORTED 2026-12-16 (user: "yes, merge it and export the zip"), pending
+  the playtest.** The deploy branch's records merged into `feat/water-ripples`, then the deploy
+  branch fast-forwarded to it and pushed by name (client `13d83f0`, with the testers' row 28j);
+  all 26 checks green on the deploy checkout. The zip `builds/ProjectDawn-alpha-13d83f0.zip`
+  (stamped `13d83f0`, a release export, the DLL `76602e72` unchanged) replaces `25ada02`;
+  unpacked, it boots clean headless and passes `check_wire_layer`, `check_water_lockstep`,
+  `probe_sea` and `probe_river_foam` from inside it. Client only: no redeploy and the minimum
+  client unchanged (0.7.0), so `25ada02` still logs in and draws the old ripples. The rows are
+  `coast_and_ocean_checklist.md` section 9. Not timed: the new ripples do more work per pixel,
+  so the sheet has a frame-rate row. The side branch and its worktree were removed the same
+  evening (user: "yes, push it and remove the branch"), so the worktree path above is history.
+  **The open sea's fatigue REVERSED 2026-12-17 (user: "Swimmers don't exhaust in open water. See
+  EQ swimming and monster and memories swimming"), BUILT on `feat/swim-rules`, local:**
+  decisions 3 and 4 of `coast_and_ocean.md` were World of Warcraft's rule; neither EverQuest nor
+  Monsters and Memories tires a swimmer. The open sea now tires nobody and the plate's hold is
+  the edge (the Water and swimming entry above has the build).
 - [ ] **Weather system**; **Doors & locks** (lockpicking). (Water and swimming has its own
-  entry above since 2026-12-01.) **Weather goes to a Claude session (user, 2026-12-12: "We
+  entry above since 2026-12-01.) **Locks (user, 2026-12-22, on the doors build: "none for now okay,
+  but we need it eventually. Make note in to-do"):** the doors of Coldrun open for everyone; locks,
+  keys and a lockpicking skill come later, on the same doors (EQEmu's shape: a key carried in the bags,
+  or a lockpicking skill at least equal to the door's lock value; the server decides, and a locked door
+  opens from the inside). **Two ways round a lock to close when locks are built (noted 2026-12-24):**
+  the search that puts a body somewhere it can stand counts every door as open (`Span::past_doors`),
+  and a body it finds shut in is put at the nearest good spot, through a wall if nothing nearer will
+  do (`Obstacles::place`); so a login must never be put on the far side of a locked door, and a room
+  behind one must not be a "good spot" for a body that was not in it. And a creature opens any door
+  its walk leads through. **Weather goes to a Claude session (user, 2026-12-12: "We
   will save weather for claude")**, a design pass first; the sample zone needs one of every
   mechanic. **DESIGNED 2026-12-14 (user: "If you're capable of planning go ahead"):
   `docs/design/weather.md`, ten decisions waiting on the user (its section 7), nothing built.**
@@ -5539,6 +6224,34 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
   mountains, buildings or rocks; the sun's disc, its glow or its light) is the first thing to
   find out, with a render from `tools/shoot_zone.gd` at a low sun.
+  **A likely cause, found 2026-12-16 by the sky work (not confirmed against the report):** the
+  sun's light fades by the HOUR (`night_factor`: full strength until 19:00 and from 05:00), while
+  the sun sets at 18:00, so from 18:00 to about 20:00 and 04:00 to 06:00 it lights the hills and
+  walls from under the ground. The sky prototype (entry below) fades it by its own height.
+- [ ] **A sky and a solar system** *(user, 2026-12-16: "Our game needs a solar system and a sky
+  box. I bet you could do it. Read this project lore as a point of reference!", "Maybe we can
+  find out how most games make them")*. **Researched, designed and PROTOTYPED 2026-12-16 (night,
+  unattended) on `feat/sky`, client only, local** (client `232236d`, worktree
+  `F:\Projects\Project_Dawn-sky`; nothing merged, pushed or exported; no server or wire change).
+  Design and research: `docs/design/sky_and_solar_system.md` (on the branch), ten decisions
+  waiting on the user (its section 7). Renders: `F:\Projects\terrain_sample_renders\sky_v4`
+  (seventeen shots) against today's sky in `sky_before`. How games do it: EverQuest's two panning
+  dome layers and compiled horizon/zenith gradients, WoW's time-keyed light tables, Morrowind's
+  layered domes; the prototype is the modern form of the same, one sky shader
+  (`assets/materials/sky.gdshader`) replacing `PhysicalSkyMaterial`: a gradient keyed to the
+  sun's height, the sun, one moon lit by the sun so its phases fall out of its orbit (full on the
+  15th of every month), a star field, 28 named stars in proposed constellations tied to the four
+  deities (`data/sky_catalogue.gd`), a band of stars, a wandering planet on a seven-year lap (the
+  Architect Alignment), clouds, and "the sky is wrong" (the stars where the Architects charted
+  them, by precession). The zone gains a latitude (40 degrees) and seasons; the sun's light fades
+  by its height. The day number comes from the wall clock aligned to the server's hour, no wire
+  change. Night costs about 0.17 ms a frame more on the dev machine, day a little less. All 26
+  client checks pass on the branch. Waits on the user's eye and calls.
+  **Repainted by Astra and SHIPPED 2026-12-22 with the valley** (user: "The sky will need to be
+  reworked by astra."; `docs/design/sky_and_solar_system.md` section 3e): Astra's palette by the sun's
+  height, painted cloud in two layers, the moon's face and the galaxy, over this machinery. Pending
+  the redeploy's zip and `valley_checklist.md` section 6. Still the user's: the calendar's epoch,
+  whether an eclipse means anything, the Marches' night.
 - [ ] **Zone transition effects** — fade/loading screen
 - [ ] **Test Panel "Despawn All Enemies" leaves enemies invisible, not gone** (playtest
   2026-07-20) — the button appears to drop the client visual while the enemy persists (server
@@ -6004,6 +6717,126 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `check_ui_theme_lockstep.gd` fails on a stale or structurally drifted theme file, a missing
   variation in any theme, or `UITheme` off the table; `probe_ui_theme_picker.gd` covers the
   switch. All ten shots went to the user; which to keep, retune or drop is theirs.
+  **Superseded 2026-12-21 by Rime Iron (the entry directly below):** the ten themes and the
+  picker are removed on `feat/ui-rime`.
+- [ ] **The UI rebuilt from scratch: Rime Iron** *(user, 2026-12-21: "we can keep using our theme
+  as inspiration but it really does look like dog shit. some buttons dont fit in the windows and
+  generaly lacks depth. You can have it start from scratch", then "Go with Rime Iron" (Astra's
+  direction B of three), "yes, remove the old themes and the picker", "go ahead and start
+  rebuilding the windows", and "a color selector ... that allowed someone to change the color of
+  their UI")*. **BUILT 2026-12-21 and 12-22 on `feat/ui-rime` (worktree
+  `F:\Projects\Project_Dawn-ui`, client only, local: not merged, pushed or exported), pending the
+  user's word to merge, the next zip and `ui_rime_checklist.md` (104 rows)** (session note
+  `session_2026_12_21_ui_rime.md`). Astra's kit (72 nine-slice pictures, 372 icons, 71 glyphs) and
+  one theme built from its manifest (`RimeTheme`, `tools/author_rime_theme.gd`,
+  `check_ui_theme.gd`); one UI turned to any colour by a wheel in Options, Interface (the bars,
+  coins and warning colours keep theirs); and every screen rebuilt on shared pieces (`UISlot`,
+  `WindowHeader`, `TabPages`, `UIRowList`, `CoinRow`, `QuestionWindow`, `ModalPrompt`,
+  `BuffIcon`, `HudNotices`, `ResizeGrip`): the HUD's standing pieces, every window, the death
+  view and level banner, the drop, destroy and delete questions (the engine's pop-ups are gone),
+  the launcher (with Astra's painting of Coldrun and the game's name), the chat settings and
+  socials, the GM Test Panel (a tabbed window) and the debug console (a resizable window). The
+  character sheet and the paperdoll are one Character window (the `P` key is gone). No server,
+  wire or lockstep change, and no minimum client raise: every window still only shows what the
+  server says. **Held by:** `check_window_fit.gd` (every window and every tab page: nothing
+  outside its window, no cut words, no text under 14 px, no hand-made boxes, first opening on the
+  screen; and the HUD's pieces apart at start), `check_icons.gd`, `check_glyphs.gd`, the click
+  check, the geometry fixture, and a probe per group of windows (30 checks and 59 probes green on
+  the branch). **Faults found and fixed on the way, older than the branch:** after a character
+  was created, Play entered the one chosen before; a Server field edited with a socket open sent
+  the name and password to the old server; a text field kept the keyboard after Enter, so the
+  body would not move until a click elsewhere; a key bound in Options was only saved by Apply;
+  every check and probe started the player's `debug.log` over and wrote their saved settings
+  (`ToolRun` now keeps tool runs out of the player's files); the hunger panel threw an error on
+  every update; the HUD's default spots overlapped; the level banner cheered a level lost to a
+  death; a window sized from its left edge past its least size slid across the screen; the Test
+  Panel said "Granted" before the server had answered, and with no connection. **Two review
+  passes over every window (2026-12-22; 40 findings, all fixed, each held by a probe check that
+  fails with its fix taken out).** Older than the branch: the merchant's chosen Sell row moved
+  to another item when the list changed, and Sell sold that one; Drop and Destroy acted on
+  whatever the hand held when answered, not what the question named; a click on a window lying
+  over the trash cell asked to destroy the held item; a trade's Accept kept the keyboard, so
+  Space accepted an offer since changed; the target frame stayed up after its target despawned;
+  a hotbar slot kept its cooldown shade through a page turn; the pet plate jumped back under
+  the group plate after the player had dragged it; Follow stayed up after it was pressed, and
+  a second press invited the player's target; a key waited for in Options was bound and saved
+  from the next key typed anywhere. Made by the rebuild and caught before any merge: a clicked
+  button kept the keyboard, so Space (Jump) pressed it again (Buy, Abandon, Take); a number
+  typed at the bank and not entered was ignored (Exchange sent the old one); a number box's
+  arrows left the player unable to walk; a loot window's chosen row moved when another player
+  took a stack; a loot window lay over the Drop question. The rules that hold these: in the
+  world only a text field being typed in holds the keyboard (`hud.gd`,
+  `probe_keyboard_rules.gd`); a chosen row is the thing chosen, not its place; a question about
+  the held item is for that stack (`Inventory.ask_about_held`); the question and the
+  disconnect notice have layers of their own over every layer of the UI; a target that leaves
+  the world is no longer the target (`Combat`, `probe_target_leaves.gd`). **Calls made in
+  the build, the user's to overrule:** the inventory stays its own window (the 2026-05 ask was
+  character, equipment and inventory in one); the trash can's question says Destroy (it said
+  Delete); "Log Out", "New Character", "Resting", "Making camp: N"; Escape closes the console
+  only when it is the window on top. **The theme code read and tooltips that wrap
+  (2026-12-22, early morning):** `rime_theme.gd`, `ui_theme.gd`, `icons.gd` and `glyphs.gd`, the
+  one part no review had read, were read by one reader with no second; nothing was found wrong in
+  what they do, and twenty names in `UITheme` that nothing reads any more (three functions and
+  seventeen colours, listed in the session note) are left for the user's word. Tooltips: the
+  hotbar's never wrapped (one line 815 px wide for a long description), and a window's first long
+  tooltip after a short one stood 593 px tall for words that need 154 (a label that wraps its own
+  text learns its height a frame late); `DraggablePanel.wrap_tooltip` now puts the breaks into
+  the text at 320 px for both, held by three checks in `probe_hotbar_slots.gd` (16), each proven
+  with a planted fault. A scratch release export of `67e61df` (never for sending) carries the
+  three `.json` files the UI reads at start, boots to the login screen with no error, and passes
+  the wire-layer check, four probes and the window fit check from inside it. **Not done then:** a
+  class emblem grid on New Character; a grip on the chat windows; a second reader for the theme
+  code. Exploit lens: client only; the Test Panel still only sends dev commands the server
+  gates and audits; the confirm questions are HUD pieces whose dim takes the click, with the old
+  400 ms guard kept as a second lock.
+  **MERGED, PUSHED AND EXPORTED 2026-12-22 (user: "merge the UI and export the zip"), pending
+  the playtest.** The twenty unused `UITheme` names were deleted first on the user's word ("Ok")
+  and the testers' README and checklist in the zip name the new UI (the P key gone, Take all,
+  Follow; rows 29c to 29h); client `5b42839`. The deploy branch fast-forwarded to `feat/ui-rime`
+  and pushed by name; on the deploy checkout all 30 checks against server `2c2af02` and all 59
+  probes. The zip `builds/ProjectDawn-alpha-5b42839.zip` (122,734,667 bytes, stamped `5b42839`,
+  a release export, the DLL unchanged) replaces `b33c792`; unpacked, it passes the wire-layer
+  check and eleven more checks and probes from inside and boots clean twice (as a new player,
+  and with a copy of this machine's saved settings; `APPDATA` pointed at a scratch folder keeps
+  such a boot off the player's own files). Client only: no redeploy of its own, the minimum
+  client unchanged (0.9.3), so it needs the server at `2c2af02` as `b33c792` did. **The user's
+  answers the same morning:** yes to the class emblem grid, the chat grip and the inventory
+  inside the Character window (not built yet); closed roads v4, the launcher's painting, old
+  stone v4 and the three terrain proposals were sent as pictures ("Show me"), undecided; no
+  Astra runs "until we know what we are making". Then `ui_rime_checklist.md` (104 rows).
+  **The three pieces BUILT 2026-12-22 on `feat/ui-rime`** (shipped the same day, below; client `d31892f`, `01ee768`, `f080a48`, `54022e3`, `6394214`; session note section
+  10). A grip at the right end of each chat window's entry sizes the window from its bottom right
+  corner. On New Character the class is chosen from a grid of the eighteen emblems, nine by two,
+  in place of the drop-down: a click or the arrow keys choose, the chosen one is lit and named,
+  and what is sent is built from the lit cell (the server still decides what a character may be).
+  The inventory is the Character window's right-hand column (the entry "Combine character,
+  equipment, and inventory into one window", below). Client only: no server, wire or minimum
+  client change. All 30 checks and 59 probes pass on the branch; twenty-three planted faults each
+  caught. **A second read by other agents was started and read nothing** (it stopped at once on
+  the plan's usage limit; not started again, the user's call), so the second read was my own,
+  which is not an independent one: it found five things, all fixed with a check and a planted
+  fault each (Tab and the arrow keys changing the class on the way through the grid; a chat
+  window's size saved only on a clean quit; a plain click on a grip writing the settings file; a
+  bag opening past the screen's edge). The fix commits `a6a3df0` and `67e61df` and the theme code
+  still have had no second reader. **Calls made in the build, the user's to overrule:** `C` and
+  `I` both open the one window; the purse is a column; the grid is nine by two and Enter on it
+  creates the character; a bag opens at the window's right first and its left second.
+  **Experience is never a number, BUILT 2026-12-22** (user: "I don't want numbers assigned to the
+  XP bar. Players won't see experience by number, instead they will see "You gained experience." Or
+  "You gained party experience.""; client `3b09f59`; session note section 11): the player frame and
+  the Character window show experience as a bar with no count, percent or tooltip; a kill in a group
+  reads "party", a quest's reward never does (it replaces July's "quest experience" line), a death
+  says "You lost experience.", the optional floating text reads "+XP". The resurrection offer keeps
+  its percent and the Test Panel its grant buttons. `tools/check_experience_unnumbered.gd` holds it
+  (in `check_all.ps1`; seven planted faults each caught). Known, older: the wire does not say why
+  experience came, so a resurrection's refund reads "party" to a player in a group.
+  **ALL OF IT MERGED, PUSHED AND EXPORTED 2026-12-22 midday (user: "Make the change on the UI
+  branch. If we need to merge and push again, that is fine."), pending the playtest.** Client
+  `3b09f59`; on the deploy checkout all 31 checks against server `2c2af02` and all 59 probes. The
+  zip `builds/ProjectDawn-alpha-3b09f59.zip` (122,751,981 bytes, stamped `3b09f59`, a release
+  export, the DLL unchanged) replaces `5b42839`; unpacked, it passes fourteen checks and probes from
+  inside and boots clean. Client only: no redeploy of its own, the minimum client unchanged (0.9.3),
+  so it needs the server at `2c2af02`. Then `ui_rime_checklist.md` (113 rows).
 - [ ] **In-game UI layout is "pretty busted"** *(user, machine day 2026-09-22, on the fresh
   1280x720 startup window)*. No specifics captured yet — needs a screenshot pass naming which
   windows/anchors misbehave at which sizes. Belongs to the deferred cohesive UI theming/polish
@@ -6027,6 +6860,20 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-05-02 "paperdoll, character, inventory combined to one window?" and 2026-05-05
   "Character, Equipment and Inventory to be combined to a single window"; never filed until the
   2026-09-29 audit)*. Belongs to the theming/layout pass; a design call on the layout first.
+  **Half done by Rime Iron (2026-12-21): the paperdoll is inside the Character window. Yes again
+  2026-12-22 (user, on the Rime Iron build's open calls): the inventory goes inside it too.**
+  **BUILT, MERGED AND EXPORTED 2026-12-22, pending the playtest** (client `01ee768`, in the
+  `3b09f59` zip; `ui_rime_checklist.md` section 4, 12 rows; session note
+  `session_2026_12_21_ui_rime.md` section 10.3). The inventory window is gone; what it held is
+  the Character window's right-hand column (`scripts/inventory_panel.gd`, `InventoryPanel`):
+  the eight base slots, the purse as a column, Stack all and the trash can. `C` and `I` both
+  open and close the one window (611 by 682; it was 452 by 682). Every click rule is the old
+  window's, unchanged: moves go through the server's cursor slot and the client changes nothing
+  by itself. A bag still opens as a window of its own, beside the Character window: at its
+  right, at its left where the screen ends, and on the screen when neither side has room (it
+  used to open at the right always, past the screen's edge when the inventory stood there);
+  closing the window closes its bags. `probe_character_window.gd` (50 checks), eleven planted
+  faults each caught. Client only.
 - [ ] **ESC-menu UI scale slider** *(user 2026-05-05; audit 2026-09-29)*. The two code-level
   dials now exist (`LOGIN_UI_SCALE` in login.gd, `GAME_UI_SCALE` in hud.gd); expose the game
   one as a slider persisted in `GameSettings`. Also from the same notes: window backgrounds
@@ -6219,6 +7066,429 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   checkbox list, `docs/design/art_assets_checklist.md` (the one deliberate exception to
   "one checkbox list", since it is an asset manifest, not a task queue); "future zone themes"
   are deferred there per the atlas. Nothing in it is on any schedule.
+- [ ] **Astra makes the visuals** *(user, 2026-12-18: "I want art, assets, models, animations
+  handled by Astra")*. Codex (the ChatGPT extension) with GPT-6.3-Astra, under `AGENTS.md` and a
+  sandbox profile with one writable folder, `F:\Projects\Project_Dawn_Source\astra\`. The pieces
+  are worked through and ticked in `docs/design/world_art_list.md` (67; **1 to 20 made and liked by
+  2026-12-19, 21 to 23 made that day**). Session notes `session_2026_12_18_astra_art_agent.md` and
+  `session_2026_12_19_landscape.md`. **Open (user):** whether to lock the panel's permission menu
+  machine-wide.
+  **The Abstention and the bag fix PUSHED AND EXPORTED 2026-12-19 (user: "Please push then
+  proceed"), pending the R720 redeploy:** the merchant ship at Coldrun's middle pier (solid, boarded
+  by her gangplank), minimum client **0.9.2**; server `405c2bc`, client `6b6c56d`; the zip
+  `builds/ProjectDawn-alpha-6b6c56d.zip` (stamped `6b6c56d`, a release export, the DLL unchanged)
+  replaces `7f5e7d3`. The server suite and all 27 client checks green; unpacked, the zip boots clean
+  and passes `check_wire_layer`, `probe_town`, `check_zone_scenery` and `probe_zone_world_loads`; on a
+  copy of the dev database the boot read `build="405c2bc" min_client=0.9.2 dev_cmds=false roamers=on
+  terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf obstacles=48614 prisms (33863 walk,
+  36114 sight), hash 46988ea7fbea`, `ledger check mismatches=0`. No migration, no SQL, no wire
+  change. **Left, the user's:** the redeploy and the zip to every tester in the same hour (0.9.1 and
+  older are refused at login from then).
+- [ ] **The landscape repainted with Astra** *(user, 2026-12-19: "you can begin working on the
+  landscape with Astra ... I cant wait to be impressed by the landscape you two create!")*. **BUILT
+  2026-12-19 on `feat/landscape`** (client only, worktree `F:\Projects\Project_Dawn-landscape`, tip
+  `96038d8`, local: not merged, pushed or exported), **pending the user's eye and word**. Pictures,
+  before and after: `F:\Projects\terrain_sample_renders\landscape_2026_12_19\`; session note
+  `session_2026_12_19_landscape.md`. Eight painted grounds blended by slope, height and surface maps;
+  every tree, rock, bush and grass model repainted with three levels of detail and wind; grass,
+  flowers, straw, ferns and mushrooms in drifts by kind of ground; everything `LowPoly` builds
+  (ruins, tents, palisades, bridges, webs, bones) painted with what it is made of, named in its
+  colour's alpha; cooler haze and light in the shade. **Nothing solid changed** (the obstacle and
+  terrain files are the same bytes), so no redeploy and no minimum client raise. **The user's calls:**
+  the grass amount (about two and a half times the tufts of 11-30, when the old spiky grass was cut on
+  their word: `ZoneLayout.GRASS_PER_M2`, one number); merging it, which would ride the next zip.
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Grass is not too much. You can merge the
+  landscape."), pending the playtest** (client `cadd28a`; the zip
+  `builds/ProjectDawn-alpha-cadd28a.zip`, 84 MB against 53, stamped `cadd28a`, a release export, the
+  DLL unchanged, replaces `6b6c56d` as the one to send with the redeploy of server `405c2bc`). All 27
+  checks green on the deploy checkout; the unpacked zip boots clean, passes the wire-layer check and
+  the town, world-loads and swimming probes, and draws the Greywood as the branch did. Testers' rows
+  28o to 28q. Not measured: a weaker graphics card.
+- [ ] **The creatures wear their own models** *(user, 2026-12-19, on the next thing to do: "proceed
+  when you are ready")*. **BUILT 2026-12-19 on `feat/creature-models`** (client only, worktree
+  `F:\Projects\Project_Dawn-creatures`, local: not merged, pushed or exported), **pending the user's
+  eye and word, then the next zip and the playtest** (`creature_models_checklist.md`, 19 rows; session
+  note `session_2026_12_19_creature_models.md`; pictures in
+  `F:\Projects\terrain_sample_renders\creatures\`). Every mob, named mob and pet but the Bandit Scout
+  is drawn as Astra's model instead of the capsule (`data/creature_models.gd`), walking and running by
+  its body's speed, biting, flinching and dying on the server's own messages; the body to loot is the
+  creature as it fell; a click anywhere on a creature picks it; the target ring, under the ground
+  since it was made, shows; thin bodies cast whole shadows. Astra made the last three the same day:
+  Greth Bonecrusher, the Ancient Crawler and The Undying, each its own model. No server, wire or minimum client change. Forty in
+  view cost about 1 ms a frame. Closes "per-creature models" for mobs; a player's corpse is still a
+  capsule.
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Nice work! merge away!"), pending the
+  playtest** (client `4bc952e`; the zip `builds/ProjectDawn-alpha-4bc952e.zip`, 102 MB against 84,
+  stamped `4bc952e`, a release export, the DLL unchanged, replaces `cadd28a` as the one to send with
+  the redeploy of server `405c2bc`). All 27 client checks on the merged checkout; the unpacked zip
+  boots clean and passes the creature, town and world-loads probes and the wire-layer check. Testers'
+  rows 28r and 28s. The next group of art, in order, is at the top of `docs/design/world_art_list.md`.
+- [ ] **The harbour pieces in the game** *(the next group of art, step A; user, 2026-12-19: "good
+  work")*. **BUILT 2026-12-19 on `feat/harbour-pieces`** (client only, worktree
+  `F:\Projects\Project_Dawn-pieces`, local: not merged, pushed or exported), **pending the user's word,
+  then the next zip and the playtest** (`harbour_pieces_checklist.md`, 14 rows; session note
+  `session_2026_12_19_harbour_pieces.md`; pictures in
+  `F:\Projects\terrain_sample_renders\harbour_pieces\`). Astra's crates, barrels, bollards, lamps,
+  banners, nets, boats, signs and sacks are drawn where the plain boxes stood, and the boxes still do the
+  stopping (`drawn_as` in `town_kit.py`, `stand_in` in `low_poly.gd`, `scripts/piece_models.gd`): the
+  obstacle file is the same bytes, so no redeploy and no minimum client raise. A dropped item is a
+  bundle or a sack, a fallen player lies under a cloak, and the lit windows glow warm instead of plain
+  white. All 27 client checks and 45 probes green. **For the next build with a server file:** a beach
+  boat stands in Coldrun's smithy doorway and two driftwood logs in the harbour (`BEACH_BOATS[1]`, two
+  `DRIFTWOOD` entries); the hand cart, lobster pots, ground sacks, boat ribs and milestones wait for it too.
+  **Steps B and C's first BUILT the same evening on the same branch, now in BOTH repos** (server
+  worktree `F:\Projects\server-ship`, `2c2af02`; session note
+  `session_2026_12_19_first_graves_and_scout.md`; the sheet's sections 5 to 7): the zone's bones and
+  skeletons, the Bonepile, the Shallow Graves and the Bandit Scout, the first human. **The branch needs
+  a server file now:** the old skeletons hung in the air (our generator's poses) and lie along the
+  ground since, and the waiting pieces above went in with them. Obstacles 43,475 prisms, hash
+  `811767f1ccde`, minimum client **0.9.3** on both sides; no migration, no wire change. Server suite, 27
+  checks and 45 probes green. **If merged before the pending redeploy of `405c2bc`, one redeploy carries
+  both.**
+  **MERGED, PUSHED AND EXPORTED 2026-12-19 (user: "Go ahead"), without the Bandit Scout, pending the
+  R720 redeploy and the playtest.** The Scout stood on the first Human, which the user turned down, so
+  he is a capsule again until the new one is picked (`astra/human3`: three designs, no drawing). Server
+  `2c2af02`, client `b33c792`; the zip `builds/ProjectDawn-alpha-b33c792.zip` (118,541,725 bytes,
+  stamped `b33c792`, a release export, the DLL unchanged) replaces `4bc952e` and every zip before it.
+  On the deploy checkouts: the server suite (591 unit, 226 world, the rest), fmt, all 27 client checks,
+  45 probes. Unpacked, the zip boots clean and passes the wire-layer and scenery checks and the town,
+  world-loads and creature probes. On a copy of the dev database the boot read `build="2c2af02"
+  min_client=0.9.3 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash 842fd9fb6caf
+  obstacles=43475 prisms (28711 walk, 36129 sight), hash 811767f1ccde`, `ledger check mismatches=0`. No
+  migration, no SQL, no wire change. **Left, the user's:** the redeploy and the zip to every tester in
+  the same hour (0.9.2 and older are refused at login from then); then `harbour_pieces_checklist.md`.
+- [ ] **The valley: the zone redesigned by Astra, the House of Names round the portal, Astra's sky**
+  *(user, 2026-12-22: "I would like Astra to redesign the map. I like the Spillway look, but i think we
+  are carrying over too much of the old map's geometry. ... Ideally placing assets is as simple as
+  placing 3D premade assets"; the same size, the beach wreck kept, no closed roads for now; "The sky
+  will need to be reworked by astra."; "When you are done here I would like to get everything uploaded
+  and redeployed")*. **BUILT, MERGED, PUSHED AND EXPORTED 2026-12-22 with the camps, dens and lairs and
+  the sky, pending the R720 redeploy and the playtest** (`valley_checklist.md`, `camps_checklist.md`;
+  design `docs/design/valley.md`; session note `session_2026_12_22_valley.md`). The outline, the
+  mountains, the bay and Coldrun are as they were; everything between is new: Astra's ground, about 900
+  great rocks (13 to 88 m as made), one river from the snow to the sea with two rapids and a ford, five
+  tarns, three roads and two tracks, thirty-three places, the camps moved into sixteen of them with
+  their creatures and levels unchanged, every quest, notice and signpost rewritten to match. **The House
+  of Names** (Astra's first idea for the portal) stands round the gate past a slate bridge. **Placing an
+  asset is moving a node**: `assets/placeable/` into `scenes/zone/valley.tscn`, then
+  `export_obstacles.gd` (`docs/reference/placing_assets.md`). The old map's places are gone (the Old
+  Watch, the lookout tors, the Great Tor, the three bridges, the ridge and its pass, the Wraith Gate
+  plateau), so the older terrain sheets' rows that name them cannot be run. **Found on the way:** about
+  4,000 faces of leaning or half-buried rock did not stop a body (the bake looked under a solid's middle
+  only); fixed and held by the scenery check and the server's proofs. Minimum client **0.10.0** on both
+  sides; no wire change, no migration, no SQL. Server `b4c4df5` (593 unit and 226 world tests, fmt,
+  clippy), client `cfb46e4` (29 checks, 60 probes). The zip `builds/ProjectDawn-alpha-cfb46e4.zip` (162,634,170
+  bytes, a release export, the DLL unchanged) replaces `3b09f59` and every zip before it. On a copy of
+  the dev database the boot read `build="b4c4df5" min_client=0.10.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor -60, hash a45ef5341205 obstacles=44490 prisms (34774 walk, 41711 sight), hash c3b0578b0361`, `ledger check mismatches=0`. **Left, the user's:** the
+  redeploy and the zip to every tester in the same hour (0.9.3 and older are refused at login from
+  then). **Open:** portal idea 2 or another (idea 1 is built); the weather, unanswered; the closed
+  roads, later.
+  **DEPLOYED 2026-12-23 00:44 UTC** (R720 boot line `build="b4c4df5" min_client=0.10.0
+  dev_cmds=false roamers=on`, the terrain and obstacle hashes as above, `wandering wildlife slots=89
+  animals=113`, four corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
+  mismatches=0`). The host had run `9a5023a` since 12-17, so this one redeploy carries every server
+  change merged between. The zip to send is `cfb46e4`; `valley_checklist.md` is runnable.
+  **The portal: idea 2 CHOSEN 2026-12-22 (user: "looks pretty sick, and pulls the portal out of direct
+  view on top of the hill. I like it tucked away like this."), not built**: a round pit in the hill, the
+  gate on an island in a pool at the bottom, broken terraces and stairs down to it, a cracked bell on
+  the rim (`Project_Dawn_Source/astra/valley/painted/portal_2.png`). It replaces the House of Names'
+  courts and rides the next zip and redeploy together.
+  **Design started the same evening (user: "Go ahead, start Astra on the pit design")**, in
+  `Project_Dawn_Source/astra/portal_pit`; the models wait for Astra's week to reset (Sat 12-26).
+  **Found in play the same evening (user, with a screenshot): Coldrun's keep floats** about 20 m over
+  the ground at map (-830, -520). It was built for the Anvil, the 25 m hill behind the town, which the
+  valley's ground does not have; the town's other 5,011 solids stand on something. No check asks
+  whether a built piece is held up (`scan_floating_solids.gd` lists head-height gaps only), so the fix
+  comes with one. The same picture shows the Gnome flat white: its model has never had a material (art
+  list item 31).
+  **The pit's third sketch APPROVED 2026-12-22 (user: "Pit 3 is looking good.")**, not built
+  (`astra/portal_pit`: `layout_v3.json`, `renders/rim_v3.png`, `shore_v3.png`, `plan_v3.png`): one
+  spiral floor sinking 68 m to the pool, a second steep old stair, the bell at the arrival, the rim open
+  east and south-west. To fix while the stone is made: collapsed walls back in, the rim's slate as a few
+  great slabs, falls that drop straight into basins, larger ruins, and the gate's hiding measured again
+  with the pieces standing.
+- [ ] **The keep's mountain, the keep and the town, redesigned as one by Astra** *(user, 2026-12-22, on
+  the floating keep: "it is supposed to be on a mountain. We will get the mountain back in there, so dont
+  worry about the hill. we will also redesign that keep to look more interesting like the image at the
+  login screen. The mountain it sits on should be daunting aswell. We will also have Astra redesign the
+  town, and that might be best to do at the same time. It should flow together in some capacity, like the
+  houses are built against he mountain the keep sits on.")*. The picture meant is
+  `assets/ui/login/backdrop.png`: a sheer flat-topped rock over the roofs, the keep on its lip with a
+  teal beacon, houses climbing its foot. Not designed. The old hill is NOT put back. To carry into the
+  design: the ship, the harbour's approved pieces and the six townsfolk's jobs; a new character's arrival
+  point and the server's safe area, NPC table and gates (`check_town_lockstep.gd`); Penny Graves, the
+  level 1 skeletons at (-805, -357), and the Charter Road stand where a larger mountain would spread. New
+  ground and solids, so a zip, a redeploy and a raised minimum client together.
+  **Sketched 2026-12-23 (user: "Ready to proceed. Go ahead with astra.", then "Let's follow your rec.
+  go ahead."), three rounds, the third waiting on the user's eye**
+  (`Project_Dawn_Source/astra/coldrun_rock`: `layout_v3.json`, `check_v3.txt`, `renders/*_v3.png`;
+  thread `01a2a33f-f839-7b50-a004-273e2d17577c`). A rock with its top at 120 to 142 m and one sheer sea
+  face, a fortress along its lip, a town of bent streets and gabled houses, houses climbing its shoulder
+  to about 54 m, a stair of 474 m (95 s) cut into the cliff and over a bridge to the keep, a curved mole.
+  Read against the valley: the ground's edge meets it, every tower stands on ground or rock. Astra's own
+  check: no reachable ground between 45 and 60 degrees, all six townsfolk within 120 m, about 254,000
+  triangles. For the real models: four thin slabs at the back (map (-975, -587), (-982, -541),
+  (-907, -514), (-747, -572)) hang out over nothing; the cliff wants deep cracks and scree; the lower
+  town still has bare ground.
+  **Sketch 3 APPROVED 2026-12-23 (user: "This is looking good."), as the design to build after the pit.**
+  Astra makes everything seen (the stone, the keep, a house-making tool and the houses, the harbour);
+  Claude places it, makes it solid, moves the townsfolk and the arrival, tests and ships.
+  **The floating keep taken out, BUILT 2026-12-23 on `feat/portal-pit` in both repos** (user: "Please
+  proceed"; client `e565b81` in `F:\Projects\Project_Dawn-pit`, server `126ccbe` in
+  `F:\Projects\server-pit`; local, not pushed, merged or exported: it ships with the pit; session note
+  `session_2026_12_23_pit_update.md`). With it: `tools/check_held_up.gd` (nothing built or planted hangs in
+  the air; in `check_all.ps1`), which also found and closed the ship on the stocks standing in the bay, the
+  fish hall's roof over its posts and four hovering stones; the town built again on the valley's ground
+  (the sawmill had stood 1.3 m in it); the Gnome in one plain skin colour. Obstacles 44,426 prisms, hash
+  `987f7b59ac8f`; minimum client **0.10.1** on both sides. 30 client checks, the whole server suite, 59 of
+  60 probes: `probe_window_geometry.gd` fails the same on the deploy branch (it reads the chat window's
+  place saved on this machine; the fixture was recorded with another).
+- [ ] **Interiors and doors in Coldrun** *(user, 2026-12-18: "Every building needs an interior and the
+  doors need to open and close."; the eight decisions answered 2026-12-22 with "Start cranking on this
+  plan.": every storey reached by stairs, "Design the stairs well. dont just make them a stack of
+  blocks, please"; the towers, gatehouses and keep climbed to their tops; doors shut by themselves
+  after 10 seconds and by a click on an open one; humanoids and the undead open doors, animals don't;
+  no locks yet; Brom and Thalia served indoors; windows seen through both ways; doors and interiors in
+  one zip and one redeploy)*. **BUILT 2026-12-22 and 12-23 on `feat/interiors` in both repos, pending
+  the user's word to merge, the export and the redeploy together, and the playtest** (worktrees
+  `F:\Projects\Project_Dawn-interiors` and `F:\Projects\server-interiors`, local, not pushed;
+  `interiors_and_doors_checklist.md`, 69 rows; design `docs/design/interiors_and_doors.md`, its section 9 the
+  as-built account; session note `session_2026_12_23_interiors.md`). Wire `PD_W0035` (`UseDoor`,
+  `DoorState`, `DoorStates`), minimum client **0.11.0**, no migration, no SQL, the terrain unchanged;
+  the boot line reads `min_client=0.11.0`, `terrain=... hash a45ef5341205` and `obstacles=57941 prisms
+  (46512 walk, 48330 sight, 275 doors), hash db4793308c8d` (rehearsed on a copy of the dev database,
+  `ledger check mismatches=0`).
+  **75 buildings with 619 rooms, landings and lookouts** and **275 doors**: townhouses, shops, the
+  counting house, inn, smithy, chapel, Watch house, fish hall, sawmill, shed, cottages, nine towers,
+  four gatehouses, the harbour light and the keep to its roof; the town wall walked from harbour to
+  harbour. Everything is made by generators in `tools/blender/` (stairs of ten kinds, 76 pieces of
+  furniture, rooms, houses, halls, walls), and the pieces are named, so a model of Astra's takes a
+  piece's place and the new town of sketch 3 (the entry above) reuses the lot. The doors are the
+  server's (`world/doors.rs`; rules A18 to A20 in `invariants.md`). **The rule for a body's floor
+  changed with it:** it counts the body's width, so nobody drops into a gap they do not fit in, and no
+  step or jump is ever put right by carrying the body through a wall (live until this ships).
+  **Held by:** `check_rooms.sh` (Blender walks a body to every room), `check_interiors.gd`,
+  `check_held_up.gd`, `probe_doors.gd`, `probe_stairs.gd`, and in the server the real step walking
+  every room from the arrival point and back, and nobody leaving a room with its doors shut. A review
+  by five readers and three sceptics (2026-12-23) found eleven things, nine mended here (the session
+  note, section 3), two mended since on the server's deploy branch (the live holes, `1f83186`), which
+  is merged in. Frames, on this
+  machine's integrated chip (`tools/bench_zone.gd`): the market 29 to 41 ms, the upper street 37 to 52, about
+  what the deep wood has always cost (50); not measured on a player's card. Pictures:
+  `F:\Projects\terrain_sample_renders\interiors_2026_12_23`.
+  **Fuzzed, the deploy branches merged in, and how a creature uses a door built again, 2026-12-23
+  (evening)** (server `4ab5cc7`, `a68125a`, `ea45b62`, `f99aed5` and `92ff7f2`, local; the session
+  note's section 7; the design's section 9).
+  The first fuzz run stopped on a find, mended (server `f19ed56`, client `d3a6f21`: a body let down
+  beside a top came to rest where its feet had no room), and an hour then ran clean. Both deploy
+  branches (the live holes: server `1f83186`, client `3d0dc4a`) are merged into `feat/interiors`, and
+  their chase rule (the walk a held mob takes in its head) carries the door rule now. **Measured first,
+  a bandit got to somebody standing in a one-room house in 264 of 600 chases, and walked into any house
+  that only stood in its way. Built again:** a door is opened only where the creature's own walk
+  through it gets to its target; a doorway is a place it walks to (lined up before the door, through,
+  and no turning back); a door that leads nowhere is wall to it, open or shut. 544 of the 600 now, and
+  every one from the door's side. **Two holes of that rebuild, found by measuring and closed the same
+  evening:** on its way round a house to the door a creature could be struck for up to six seconds and
+  then went home (it is held on that way now: one second, whether or not it arrives); and a creature
+  that said it had a way through a door walked past the door in 55 of 9,245 ways on random grounds (a
+  door that changes a step is asked for: 0 now, and 0 of 39,165 with doors on every ground). The live
+  holes' keep-away soak and way test play doors (one fight in eight; `PD_SOAK_DOORS=1` for all of
+  them). **Held by:** ten new unit tests, the two soaks, and the planted faults: 51 rules of the
+  movement, placement and door code (18 of them the doors') broken one at a time in a copy, each
+  caught by a test. Five were caught by nothing at first, and each was a missing test or code that
+  did nothing: two pieces of the rebuild were taken out again (a second, nearer door search, and a
+  door counted as a way to one side), one condition that changed nothing went, and three tests were
+  added or made to hold more (the session note has each). On the
+  merged pair: server 712 unit and 238 world tests, fmt and clippy clean; all 31 client checks; and the
+  long soaks on that code (20,000 keep-aways three ways, 20,000 chases, 200,000 walks, 2,000 zone
+  chases, 600 zone farms, 20,000 ways). A live-holes test that swam by the clock and failed once on a
+  busy machine has its diver's depth set beforehand (`a_body_that_leaves_under_water_comes_back_as_it_left`).
+  **Fuzzed on the merged code:** an hour on `4ab5cc7` ran the two mob targets clean (`mob_chase` 305,149
+  runs, `mob_keep_away` 134,978) and stopped `walk` after 19 minutes on a find that was the soak's own
+  fault, not the server's: a GM's flight ended inside a low block under a lintel exactly a body's height
+  over the block's top; the server stands that body on the top, the last digit of a number low, and the
+  soak took it for a body left under the block. Server `ea45b62` mends the soak's comparison and plays
+  that walk in every `cargo test` (it fails with the comparison put back; 200,000 walks pass). Then an
+  hour on `ea45b62`: `walk` 222,730 runs, `mob_chase` 356,692, `mob_keep_away` 167,949, no crash,
+  timeout or out-of-memory.
+  **That hour's slow inputs were a real cost, found and mended before anything shipped (server
+  `f99aed5`, 2026-12-24): one login could hold the world loop up for two seconds.** The search that
+  decides where a body is put (`Obstacles::place_player`, `place`) went through a closed gap to its
+  last corner with every kind of stride, then asked the same of every spot near it. Measured on
+  Coldrun's own file (309,174 placements): 82 microseconds on average, 2.08 s at worst. It has an
+  allowance now (`CLIMB_WALK`: 16,000 steps of 0.1 m for the spot asked for, 2,000 for the spots near
+  it together), sized from the whole zone: of 4,562 nooks on a half-metre grid a player can leave
+  4,384, and the longest search for the way out walks 8,612 steps. A player's searches go long strides
+  first (the ship's deck between her stairs took 12,222 steps the other way round, 6,310 now). The
+  worst placement is 65 ms and the average 17 microseconds; nobody who stood where they could leave is
+  moved (60 of the 309,174, every one a body asked for inside a solid or shut in, come out at another
+  spot near by). Held by three new tests, one of them over every nook in the zone, which fails when scenery makes
+  a nook that takes over two thirds of the allowance (rule A20); the measurement is kept as a test run
+  by name (`how_long_a_placement_takes`, server `df01fc4`, in `commands.md`). On `92ff7f2`: 715 unit
+  and 238 world tests, the boot rehearsed, all 31 client checks, the long soaks, and the planted
+  faults (58, of which 57 were caught; the one missed, the placement's second look, has a test since).
+  **Two fuzz hours on that fix found four more things, all mended (2026-12-24; server `c7c856f`,
+  `2c5a84c`, `74b586e`, `2e351ed` and `f851505`, client `c30ddbc` and `5f2bba3`, local; the
+  session note's section 8).** The hour on `f99aed5` ran `mob_keep_away` clean (143,982 runs) and
+  stopped the other two targets on finds; with those mended, the hour on `74b586e` ran both mob
+  targets clean (`mob_chase` 355,481 runs, `mob_keep_away` 122,492) and stopped `walk` after 29
+  minutes on a fourth. Each was the game's fault and none the soaks', and none is live (doors, and a
+  body's floor that counts its width, exist only on this branch). (1) A door a creature had gone
+  through was wall to it
+  again when its target stepped back onto the old spot, and a creature standing in that doorway was
+  put out of the leaf as out of a wall, 0.59 m in a tick: the doors a creature holds to be wall are
+  forgotten at its first step after its target has left. (2) A body in a solid that nothing could
+  free (a GM's flight ended in a rock at the plate's edge) was searched for a way out on every tick,
+  3 ms of each: it is looked for once from a place, and again only when a door has moved; on the real
+  zone 1,042,578 placements over every solid leave nobody stuck, with that memory or without. (3)
+  Beside a stair with a wall at its corner a falling body landed for one tick on a tread it could not
+  rest on, one fall counted as two: a falling body lands only on a floor it would rest on
+  (`Terrain::landing_floor`). (4) The same on foot, and older than the landing rule (the fuzzer's
+  walk fails the same way on `92ff7f2`): a step off the edge of a stack of crates set a body down a
+  hand lower, on a top under its rim that let it down a tick later; a step takes its footing by the
+  landing's rule now (`Terrain::body_footing`), and where the floor it rests on is out of the step's
+  reach the body has left the ground where it stepped off. The client's body follows both
+  (`BodyFloor.landing`, in the air and on foot), and the shared fixtures hold the two copies to 170
+  landings and footings, seventy of them past the floor first come down to. Each find's input is
+  played in every `cargo test` and fails with its fix taken out; rules A18 and A20. Found on the way:
+  the wall-clock test
+  `the_world_ticks_twenty_times_a_second` failed in two runs of the suite once a fifth proof that
+  uses every core ran beside it; those tests run one at a time now (test code only).
+  **Two more stops of `walk` were the soak's own rules, not the game's (server `621d7c8` and the
+  tip `7c180d1`, test code only):** the hour on `f851505` ran both mob targets clean (`mob_chase`
+  359,756 runs, `mob_keep_away` 123,370) and stopped `walk` after six minutes on the rule added for
+  the second find (a body the search HAD found a way out for, put down on the same spot again by a
+  respawn, is rightly found one again; the soak remembers a spot only when the search left the body
+  on it); `walk` alone on `621d7c8` then stopped after 13 minutes where the soak's copy of the room
+  rule asked more than the server's of a body with room where it is (a body buried in a stair under
+  a low deck came to rest a tread lower than the soak allowed, free and held; the client's copy
+  already asked as the server does). Both walks are kept in the found walks (seven now) and fail
+  with the soak as it was; with the real fault of the second find planted, the mended rule still
+  catches it. **Then an hour of `walk` on `7c180d1` ran clean: 335,351 runs, no crash, timeout or
+  out-of-memory.** (Every stop hides whatever lies behind it, so each fix was given a fresh hour.)
+  **On `f851505` and client `5f2bba3`:** the whole server suite (720 unit and 238 world tests, 1,005
+  in all), fmt and clippy clean, the boot rehearsed (`build="f851505"`, the same hashes, `ledger
+  check mismatches=0`), all 31 client checks and all 62 probes, and the long soaks again (20,000
+  keep-aways three ways, 20,000 chases, 200,000 walks with a report identical to the last, 20,000
+  ways and 10,000 with doors, 2,000 zone chases, 600 zone farms). **On the tip `7c180d1`** (the
+  game unchanged since `f851505`): the unit suite, fmt and clippy, 200,000 walks, every solid's
+  placements once more (1,042,578, nobody left in a solid), the placement's cost measured again
+  (309,174 placements in Coldrun, 19 microseconds on average, 69 ms at worst), and the planted
+  faults (66 rules broken
+  one at a time in a copy, 66 caught, the eight for these fixes among them; one of them was caught
+  at first only by a test that never ended, the fixture writer's search for its landings, which is
+  bounded now and fails with a message, `2e351ed`).
+  **The live build has the same fault in a milder form, cured when this ships:** on the code the R720
+  runs, a login at one spot on the ship's deck (between her two stairs) takes about a second of the
+  world loop (0.4 to 1.4 s measured here) and a creature respawning in one den 20 ms. Today that login
+  ends the server instead (the entry under Security); with only that fix shipped it is a one-second
+  hitch for everyone, each time somebody logs in there.
+  **A scratch export, never for sending,** proved a zip can be made from this
+  branch: 18 seconds, the exe 311 MB (287 MB in the live zip), the ten room models, the door leaves and
+  the server's obstacle file in the pack (hash `db4793308c8d`); from inside it `check_wire_layer`,
+  `probe_doors`, `probe_stairs`, `probe_town`, `check_interiors`, `probe_zone_world_loads` and
+  `check_zone_scenery` pass, and a plain boot logs no error.
+  **Limits, flagged, not built:** a creature follows through one door, not two in a row; it climbs no
+  stairs after anyone (upstairs is a perch: it evades after a second and gives up after eight, so
+  nothing is killed from there); from the far side of a large building it gives up before it is round.
+  One answer to all three is a creature that follows the way its target went: the
+  user's call, since it touches the live holes' chase rule and its soaks. A pet, and a mob walking
+  home, open any door their step is held or turned by.
+  **Corrected and scoped 2026-12-24 (user: "what needs to be built?"), nothing built:** this entry said
+  "as EverQuest's did", which no source supports. EQEmu routes its creatures over a walkable map baked
+  for each zone (its docs: a navmesh in `maps/nav/`, the older path-node files deprecated); nothing
+  found says a creature there retraces the player's own steps. Two ways to build it, written up in
+  the session note's section 11 with the pieces, the exploit ledger and five calls for the user: (A)
+  the target's trail, the server keeping the last hundred metres each player walked and a held
+  creature walking it, each step still its own (server only, about three days with its soaks); (B) a
+  map of routes as EQEmu has, from our own building generators (it also finds somebody who logged in
+  upstairs; two weeks or more). Recommended: A now, B when dungeons come.
+  **Superseded the same day by research into WoW and the rest** (the entry "Creatures that find their
+  way" under Combat / weapons): a route map made from the world itself is recommended in place of
+  both.
+  **At the merge:** `feat/portal-pit` took the keep out and has a `check_held_up.gd` of its own, the
+  fuller one; here the keep stands on the ground with rooms in it, so keep this branch's town and that
+  branch's check, and build and export the obstacles again. The vehicles branch takes `PD_W0036`, and
+  a deck that moves must count as a door that moved (`Obstacles::door_moves`), since the movement
+  step keeps what it found until that number changes;
+  its rules are A12 to A15, the live holes' A16 and A17, this branch's A18 to A20. `feat/public-hosting`
+  places `UseDoor` in `intent_class` and goes above 0.11.0. If the login fix (`aafd980`, the entry under
+  Security) is pushed first, the server's deploy branch is merged in once more, and the merge changes
+  nothing here (tried 2026-12-24 on a throwaway branch): `tick/session.rs` merges by itself to this
+  branch's text; the one conflict is in `tests/world/common/mod.rs`, where the fix's harness helper
+  `start_in_the_zone` is this branch's `start_in_the_town` under another name (keep this branch's); and
+  the fix's test in `tests/world/sea.rs` is already here in `tests/world/rooms.rs` (drop the copy).
+  After any merge that changes what stands in the zone or where a body may be put (the vehicles'
+  decks, the pit, the new town), `how_long_a_placement_takes` is run by hand; the proof that no nook
+  is beyond the search's allowance runs in every `cargo test`.
+  **MERGED, PUSHED AND EXPORTED 2026-12-24 (user, asked whether to push the login fix and to ship
+  the interiors or hold them for the new town: "Go ahead. And I'll handle the redeploy."), pending
+  the R720 redeploy and the playtest.** The login fix went onto the server's deploy branch first
+  (`aafd980`, pushed) and was merged into `feat/interiors` as the notes above say (server `e8512e1`,
+  the same tree as `7c180d1`). Neither deploy branch had moved otherwise, so both fast-forwarded to
+  `feat/interiors` and were pushed by name: server `e8512e1`, client `b39dd2a`. On the deploy
+  checkouts: fmt and clippy clean, the whole server suite (720 unit and 238 world tests, 1,005 in
+  all), all 31 client checks and all 62 probes (after a `--import`, with the wire layer built from
+  the deploy server for `PD_W0035`). The zip `builds/ProjectDawn-alpha-b39dd2a.zip` (182,037,004
+  bytes; stamped `b39dd2a`, a release export, the DLL `2e2a1796`) replaces `cfb46e4` and every zip
+  before it; unpacked, it boots clean headless and passes `check_wire_layer`, `check_interiors`,
+  `probe_doors`, `probe_stairs`, `probe_town`, `probe_zone_world_loads`, `check_zone_scenery` and
+  `probe_standing_on_scenery` from inside the pack. Rehearsed on a copy of the dev database:
+  `build="e8512e1" min_client=0.11.0 dev_cmds=false roamers=on terrain=400x400 cells of 10 m, floor
+  -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+  db4793308c8d`, `wandering wildlife roamers=on slots=89 animals=113`, `ledger check mismatches=0`.
+  No migration, no SQL. The one redeploy carries the live holes (`1f83186`) and the login on a deck
+  with it. Until the town is redesigned with its mountain, the keep stands on the ground with rooms
+  in it. **Left, the user's:** the redeploy (stop, copy, start) and the zip to every tester in the
+  same hour (0.10.0 and older are refused at login from the first start); then
+  `interiors_and_doors_checklist.md` (69 rows). **Left for the other branches:** `feat/portal-pit`,
+  `feat/player-flight` and `feat/public-hosting` merge the deploy branch in, as the notes above say.
+  **2026-12-25: the vehicles shipped on top of this build** (server `d6296e2`, client and zip
+  `4aa36ce`, wire `PD_W0036`, minimum client 0.12.0; the entry "Player flight: a small airplane
+  or a flying creature"). A redeploy made from now on reads `build="d6296e2" min_client=0.12.0`
+  with the same terrain and obstacle lines and needs the `4aa36ce` zip; the `b39dd2a` zip is
+  for a host still on `e8512e1`. Where a door and a vehicle meet (a rider works no door, a door
+  never shuts on a hull, a doorway and the inside of a house are never a set-down spot) is in
+  that entry and in rules A12, A13 and A18.
+- [ ] **The camps, dens and lairs** *(step D of the art list, 2026-12-20; the owner parked the Human:
+  "Lets move on to something else for now.")*. **BUILT 2026-12-21 on `feat/camps` in both repos**
+  (client worktree `F:\Projects\Project_Dawn-pieces`, server worktree `F:\Projects\server-ship` at
+  `68fa8fa`; local, not merged, pushed or exported), **shipped with the valley (2026-12-22, the entry
+  above); pending the redeploy and `camps_checklist.md`** (session note `session_2026_12_20_camps.md`). Astra's gnoll camps,
+  dens (the bat cave, the wolves' lair and Rotfang's lair walked into), bandit outpost, Festering Mound
+  and Spider Copse; big pieces stop bodies with their own solids (`LowPoly.add_solids`,
+  `data/piece_solids.gd`). Obstacles 44,273 prisms, hash `947a3fb798c4`; minimum client **0.9.4** on
+  both sides; no migration, no wire change. Server 592 unit and 226 world tests, all 27 client checks and
+  46 probes green.
+- [ ] **The UI, with Astra** *(owner, 2026-12-21: "I also want to have Astra work on our UI. Keep me in
+  the loop.")*. Round one, a style study (three directions as full-screen mock-ups, nine-slice parts, 8
+  item and 4 spell icons) in `astra/ui`; the owner picks a direction before any real pieces are made.
+  **From scratch (owner, 2026-12-21: "it really does look like dog shit. some buttons dont fit in the
+  windows and generaly lacks depth... I dont want to be hamstrung by our old work. make note of that.")**:
+  the old theme inspires and binds nothing; every label must fit with room; real depth.
+  **Rime Iron chosen 2026-12-21 (owner: "Go with Rime Iron")** from three directions (`astra/ui/renders`:
+  A Hearth Pine, B Rime Iron, C Saffron Vellum): cold blue iron, teal accents, rune-scratched edges,
+  Inter. Round two, the kit (every frame, button, slot and bar as nine-slice images from a generator,
+  with `kit.json` giving margins, palette and font), started the same day; icons for every item and
+  spell next; then Claude builds the theme and the windows.
+  **Built into the game on `feat/ui-rime`** (worktree `F:\Projects\Project_Dawn-ui`, local): the kit and
+  Inter (OFL, licence beside it) in `assets/ui/`, `tools/author_rime_theme.gd` builds
+  `assets/ui/themes/rime_iron.tres` from the manifest, `UITheme` reads the manifest's colours,
+  `tools/check_ui_theme.gd` holds the three together (a planted wrong margin fails it). **The ten flat
+  themes and the picker REMOVED (owner, 2026-12-21: "yes, remove the old themes and the picker")**: their
+  palettes, generator, check, probe and Options row; the window geometry fixture re-recorded for the new
+  font. Left: each window still draws its own flat boxes (about 90 places in 19 scripts and 24 scenes),
+  so the look arrives window by window as each is rebuilt to Astra's layout (frames, hotbar, inventory
+  and bags, chat first). Icons for 181 items, 159 spells and 32 skills are with Astra.
+- [ ] **The lie of the land: verticality and gigantic objects** *(owner, 2026-12-21: "more verticality
+  and more gigantic objects that would break line of sight in every direction", the level changes to
+  "match the theme of the current zone")*. `tools/draw_relief_map.gd` draws the zone from above with
+  its height grid; Astra is painting three proposals (glacial land: eskers, moraines, erratics, tors;
+  the older people's ruins gone colossal) with eye-level renders and a visibility measure from four
+  spots. The owner picks one; it ships as new ground and solids, a raised minimum client, a zip and a
+  redeploy together.
+  **Answered 2026-12-22 by the valley** (the entry above): none of the three as painted; the Spillway's
+  look, designed again from nothing.
 - [ ] **Scenery models from our own Blender generators** *(user, 2026-11-20: the tutorial
   generators are not used; we write our own)*. **BUILT 2026-11-20 to 11-24 on
   `feat/scenery-generators` in both repos; MERGED, PUSHED AND EXPORTED 2026-11-24 (user: "go
@@ -6574,6 +7844,48 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   merged in (`ca67daf`); all 26 client checks and every probe pass on it (probe 577; the feet
   and pose-relay probes run without `--fixed-fps`, as `commands.md` says). **Films still
   unanswered:** strafe v1, walk-run-jump v2, death v1, swing v1, cast v1.
+  **Swings, casts and death worked over with the user, 2026-12-15 and 12-16 (branch tip
+  `b2580bc`, local, client only; session note
+  `session_2026_12_16_gnome_swing_cast_death.md`).** **Knees bent**
+  (user: "the stance look realy rigid"; `4dfd905`): a `cast_stance` loop (knees bent, right
+  foot back and turned out, leaning into the spell) from a cast's start until a moment after it
+  goes off or breaks, and a swing with auto-attack off takes up the combat stance for a moment,
+  as a bow shot does. **More bounce and a looser release** (`b4d4404`): the combat stance
+  bounces 12 mm (6), the cast stance 13; the release never locks the elbows and the arms drop
+  past their hang and settle. **The free hand keeps its guard** (user: "they always drop their
+  other hand, that is a lapse in guard"; `6a447ef`): in all four swings the arm that does not
+  strike stays at the stance's guard, dipping a little at the blow. **The limp collapse**
+  (user: "The fall is too stiff... he has control"; `6ebcfc3`, `79e2dda`, `961a95f`):
+  `death_fwd` for a death on his feet, the knees buckling, a pitch forward onto the chest with
+  nothing catching him, the arms falling after, a small bounce, the toes relaxed; the seated
+  death keeps `death`. Approved by the user on 12-16. **The cast's release, five passes**
+  (`961a95f`, `69ba46f`, `9868d04`, `6c102cd`, `b2580bc`): a fan, thumbs together and fingers
+  pointing out, thrown open at chest height (his arms cannot bring the thumbs together lower),
+  pushed out as a controlled push over about half a second, the hands about 10 cm either side of his
+  middle; the hands rise into place over 0.4 s (`RaceAnimator.CAST_RISE`; a tenth of a second
+  before) and the push takes over from the casting loop over 0.3 s (`CAST_HANDOVER`) with the
+  loop played on while it gives way, so nothing snaps; any overlay crosses over the same way;
+  then the hands turned 10 degrees within the palm (user: "rotate the hands 10 degrees to make
+  them point more up, and keep the palms facing forward"; `hand_tilt`), the fingers about 33
+  degrees above level (23), the palms still ahead. The user on v8: "Fine for now. Good work."
+  `probe_race_animator` (592 checks), `probe_feet_on_slopes` and `probe_pose_relay` pass at
+  `b2580bc`. **Newest films:** cast v8, strike v3, death v4.
+  **MERGED INTO THE CLIENT DEPLOY BRANCH 2026-12-16 (user, told the plan had it in the January 5
+  zip: "merge it into the deploy branch"), pushed, not exported; pending the next zip and the
+  playtest.** The deploy branch was merged into `feat/gnome-animation` first (`9b66d03`: the
+  coast, the new water ripples, records; no conflicts, and nothing it brought touches the five
+  game files the animation changes), then the client deploy branch fast-forwarded to it (client
+  `74e1930`). Client only: no server change, nothing on the wire, no minimum client raise, so the
+  `13d83f0` and `25ada02` zips still log in and draw a Gnome unanimated. On the merged pair,
+  in the worktree and again in the main checkout: all 26 client checks against the deploy server
+  (`30c4783`) and all 44 probes (the animation probe's 592 checks at `--fixed-fps 60`). Any zip
+  exported from now carries it. What a player notices beyond the look: a Gnome standing still
+  leaves the ground 0.2 s after the jump key (the wind-up; on the move it jumps at once), and a
+  Gnome's arrow is drawn flying from the bow's release, 0.4 s after the shot goes to the server.
+  `gnome_animation_checklist.md` (159 open rows) is on the deploy branch now, unrun and not yet
+  in the plan; the master sheet's F5 rows play with it. Not in it: every other race is still a
+  capsule; the riding pose waits on `feat/player-flight` (`RaceAnimator.set_riding`); flying
+  has no clip; three films wait on notes (strafe v1, walk-run-jump v2, strike v3).
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
   PASS on the 10-05 build: matches Sister Maelis's position, the four facings, `/sense`, works

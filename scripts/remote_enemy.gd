@@ -50,6 +50,11 @@ func apply_buff_snapshot(names: PackedStringArray, durations: PackedFloat32Array
 func _ready() -> void:
 	if _name_label:
 		_name_label.text = "%s (%d)" % [mob_name, level] if level > 1 else mob_name
+	_mount_creature(mob_name, _mesh, _name_label)
+	if creature != null and _target_indicator:
+		# The ring lies on the ground round the creature's own feet.
+		var ring := clampf(creature.reach, 0.45, 1.6) / 0.65
+		_target_indicator.scale = Vector3(ring, 0.35, ring)
 	add_to_group("enemies")
 	add_to_group("remote_enemies")
 	# Material is shared between scene instances; duplicate so per-enemy
@@ -79,7 +84,11 @@ func apply_death() -> void:
 	if _target_indicator:
 		_target_indicator.visible = false
 	var tw := create_tween()
-	tw.tween_property(self, "rotation:z", PI * 0.5, 0.5)
+	if creature != null:
+		creature.die()
+		tw.tween_interval(0.5)
+	else:
+		tw.tween_property(self, "rotation:z", PI * 0.5, 0.5)
 	if _name_label:
 		var faded := Color(0.6, 0.6, 0.6, 1.0)
 		tw.parallel().tween_property(_name_label, "modulate", faded, 0.5)
@@ -131,6 +140,9 @@ func flash_spell_hit(color: Color) -> void:
 	# Authoritative outcome arrives separately via fan-out; this is just
 	# the immediate "I cast something" cue and is safe to keep client-local.
 	if is_dead:
+		return
+	if creature != null:
+		creature.flash(color)
 		return
 	var mat := _mesh.get_surface_override_material(0) as StandardMaterial3D
 	if mat == null:

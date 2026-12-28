@@ -1,102 +1,65 @@
 extends DraggablePanel
+# What is holding the player back: mesmerized, rooted, snared, slowed,
+# silenced. One BuffIcon each, its frame tinted as harm, under the buff
+# strip. The server says what the player is under and for how long (its
+# BuffSnapshot for the local player); this filters that to the spells that
+# control and counts each down between snapshots. Hidden while there are
+# none; drag it by an icon.
 
-# Track 6 — server-driven debuff strip. Subscribes to BuffSnapshot for
-# the local player and filters to known CC spell names (mez / root /
-# snare / silence / attack_slow). Sits to the right of the buff bar by
-# default. Server is authoritative for CC duration, so the icons tick
-# down based on the latest snapshot's remaining.
+const COLUMNS := 8
+# The spells that control their target (the server's names).
+const CONTROL_SPELLS := [
+	"Mesmerize", "Ensnare", "Immobilize", "Ensnaring Roots", "Snare",
+	"Slow", "Torpor", "Aria of Dismay", "Spellbreak",
+]
 
-const _CC_SPELL_NAMES := {
-	"Mesmerize": "mez",
-	"Ensnare": "root",
-	"Immobilize": "root",
-	"Ensnaring Roots": "root",
-	"Snare": "snare",
-	"Slow": "attack_slow",
-	"Torpor": "attack_slow",
-	"Aria of Dismay": "attack_slow",
-	"Spellbreak": "silence",
-}
-
-@onready var _hbox: HBoxContainer = $HBox
-# {spell_name -> {label: Label, remaining: float}}
+@onready var _grid: GridContainer = $Grid
+# By spell name: {"icon": BuffIcon, "remaining": float}.
 var _entries: Dictionary = {}
 
-# The strip is scenes/hud_debuff_bar.tscn (above the hotbars, left of
-# centre); this script fills it with the target's debuff icons.
 func _ready() -> void:
+	_grid.columns = COLUMNS
+	fit_content(_grid, 0.0)
 	Net.world_buff_snapshot.connect(_on_buff_snapshot)
+	_show_or_hide()
 
 func _process(delta: float) -> void:
-	for key in _entries:
-		var entry: Dictionary = _entries[key]
-		entry.remaining = maxf(0.0, entry.remaining - delta)
-		(entry.label as Label).text = "%ds" % ceili(entry.remaining)
+	for spell_name: String in _entries:
+		var entry: Dictionary = _entries[spell_name]
+		entry["remaining"] = maxf(0.0, float(entry["remaining"]) - delta)
+		(entry["icon"] as BuffIcon).set_time(entry["remaining"])
 
 func _on_buff_snapshot(target: int, names: PackedStringArray, durations: PackedFloat32Array) -> void:
 	if target != Net.get_player_id():
 		return
-	var server_set: Dictionary = {}
+	var held := {}
 	for i in names.size():
-		var nm: String = names[i]
-		if not _CC_SPELL_NAMES.has(nm):
-			continue
-		var dur: float = durations[i] if i < durations.size() else 0.0
-		server_set[nm] = dur
-	# Remove entries no longer present.
-	var to_remove: Array = []
-	for key in _entries:
-		if not server_set.has(key):
-			to_remove.append(key)
-	for key in to_remove:
-		(_entries[key].icon as Node).queue_free()
-		_entries.erase(key)
-	# Add/update entries.
-	for nm in server_set.keys():
-		if _entries.has(nm):
-			_entries[nm].remaining = server_set[nm]
+		if names[i] in CONTROL_SPELLS:
+			held[names[i]] = durations[i] if i < durations.size() else 0.0
+	for spell_name: String in _entries.keys():
+		if not held.has(spell_name):
+			var gone: BuffIcon = _entries[spell_name]["icon"]
+			_grid.remove_child(gone)
+			gone.queue_free()
+			_entries.erase(spell_name)
+	for spell_name: String in held:
+		if _entries.has(spell_name):
+			_entries[spell_name]["remaining"] = held[spell_name]
 		else:
-			var icon := _add_icon(nm, _CC_SPELL_NAMES[nm])
-			_entries[nm] = {"icon": icon[0], "label": icon[1], "remaining": server_set[nm]}
+			var icon := BuffIcon.new()
+			icon.show_buff(spell_name, true)
+			_grid.add_child(icon)
+			_entries[spell_name] = {"icon": icon, "remaining": held[spell_name]}
+	_show_or_hide()
+	_process(0.0)
 
-func _add_icon(spell_name: String, kind: String) -> Array:
-	var icon := Panel.new()
-	icon.custom_minimum_size = Vector2(44.0, 44.0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.04, 0.04, 0.85)
-	match kind:
-		"mez":         style.border_color = Color(0.75, 0.30, 0.85)
-		"root":        style.border_color = Color(0.50, 0.30, 0.10)
-		"snare":       style.border_color = Color(0.75, 0.55, 0.25)
-		"attack_slow": style.border_color = Color(0.45, 0.65, 0.85)
-		"silence":     style.border_color = Color(0.85, 0.85, 0.20)
-		_:             style.border_color = UITheme.C_BORDER
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(3)
-	icon.add_theme_stylebox_override("panel", style)
-	_hbox.add_child(icon)
+func _show_or_hide() -> void:
+	visible = not _entries.is_empty()
+	set_process(visible)
 
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 2; vbox.offset_top = 2
-	vbox.offset_right = -2; vbox.offset_bottom = -2
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 1)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.add_child(vbox)
-
-	var name_lbl := Label.new()
-	name_lbl.text = spell_name.left(7)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 8)
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_lbl.clip_text = true
-	vbox.add_child(name_lbl)
-
-	var timer_lbl := Label.new()
-	timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	timer_lbl.add_theme_font_size_override("font_size", 10)
-	timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.8, 0.7))
-	timer_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(timer_lbl)
-	return [icon, timer_lbl]
+# What the strip shows, as "name time" (the probes read this).
+func shown() -> PackedStringArray:
+	var out := PackedStringArray()
+	for spell_name: String in _entries:
+		out.append(("%s %s" % [spell_name, (_entries[spell_name]["icon"] as BuffIcon).shown_time()]).strip_edges())
+	return out

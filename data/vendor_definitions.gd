@@ -10,6 +10,8 @@ const ALL: Dictionary = {
 			"Empty Bottle", "Empty Vial", "Minor Healing Potion",
 			"Wild Berries", "Wild Fruit", "Wild Mushroom",
 			"Skinning Knife", "Sewing Needle", "Pickaxe", "Arrow Bundle",
+			"Griffon Feather",
+			"Rowboat Oar",
 		],
 	},
 	"Alchemist": {
@@ -32,6 +34,9 @@ const ALL: Dictionary = {
 			"Hunter's Shortbow",
 			"Copper Chain Vest", "Iron Chain Vest", "Iron Chain Coif",
 			"Iron Chain Boots", "Iron Chain Gloves", "Iron Chain Leggings",
+			"Clockwork Ornithopter Key",
+			"Gyrocopter Key",
+			"Airship Bell",
 		],
 	},
 	"Leatherworker": {

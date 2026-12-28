@@ -1,133 +1,274 @@
 extends DraggablePanel
+# The Character window: who the character is, what they wear, three pages
+# under that (their stats, their skills, how each faction regards them), and
+# what they carry in a column at the right (InventoryPanel). It took the
+# place of three windows: the character sheet, the paperdoll and the
+# inventory.
+#
+# The frame is scenes/character_window.tscn. This script fills it: the ten
+# equipment slots either side of the well (a UISlot each, wearing the mark of
+# what goes there until something does), the stat rows, one group of skill
+# rows per skill tracker, and the faction rows. Everything it shows is read
+# from the autoloads that hold it; a click on a slot asks Equipment, which
+# asks the server.
 
-@onready var class_value: Label = $MarginContainer/VBox/IdentityGrid/V_Class
-@onready var race_value: Label = $MarginContainer/VBox/IdentityGrid/V_Race
-@onready var level_value: Label = $MarginContainer/VBox/IdentityGrid/V_Level
-@onready var xp_value: Label = $MarginContainer/VBox/IdentityGrid/V_XP
-@onready var hp_value: Label = $MarginContainer/VBox/VitalsGrid/V_HP
-@onready var mp_value: Label = $MarginContainer/VBox/VitalsGrid/V_MP
-@onready var stamina_value: Label = $MarginContainer/VBox/VitalsGrid/V_ST
-@onready var ac_value: Label = $MarginContainer/VBox/VitalsGrid/V_AC
-@onready var str_value: Label = $MarginContainer/VBox/AttribGrid/V_STR
-@onready var dex_value: Label = $MarginContainer/VBox/AttribGrid/V_DEX
-@onready var agi_value: Label = $MarginContainer/VBox/AttribGrid/V_AGI
-@onready var int_value: Label = $MarginContainer/VBox/AttribGrid/V_INT
-@onready var wis_value: Label = $MarginContainer/VBox/AttribGrid/V_WIS
-@onready var cha_value: Label = $MarginContainer/VBox/AttribGrid/V_CHA
-@onready var con_value: Label = $MarginContainer/VBox/AttribGrid/V_CON
-@onready var atk_value: Label = $MarginContainer/VBox/AttribGrid/V_ATK
-@onready var wt_value: Label = $MarginContainer/VBox/AttribGrid/V_WT
-@onready var xp_bar: ProgressBar = $MarginContainer/VBox/XPBar
+const HINT_UNEQUIP := "Right-click to unequip"
+const NO_VALUE := "-"
 
-var _skills_rows: Dictionary = {}         # weapon skill_key -> {name: Label, val: Label}
-var _armor_skill_rows: Dictionary = {}    # armor skill_key -> {name: Label, val: Label}
-var _casting_skill_rows: Dictionary = {}  # casting skill_key -> {name: Label, val: Label}
-var _utility_skill_rows: Dictionary = {}  # utility skill_key -> {name: Label, val: Label}
+# The Stats page, read across in two columns. Each row: its id, its name, and
+# what the stat does (the tooltip).
+const STATS := [
+	["strength", "Strength", "Raw physical power. Adds to the damage of every melee blow and to how much you can carry."],
+	["agility", "Agility", "Speed and reflexes. Raises your chance to dodge."],
+	["constitution", "Constitution", "Physical toughness. Raises your hit points."],
+	["dexterity", "Dexterity", "Hand and eye. Steadies ranged attacks."],
+	["intelligence", "Intelligence", "Arcane knowledge. Raises the mana of the arcane casters."],
+	["wisdom", "Wisdom", "Insight and attunement. Raises the mana of priests."],
+	["charisma", "Charisma", "Force of personality. Colours how people and merchants take to you."],
+	["armor", "Armor", "Armor class, the sum of what you wear. More of it takes more off every physical blow."],
+	["attack", "Attack", "The damage one blow of your main hand does: the weapon's own range, plus one for every five Strength."],
+	["weight", "Weight", "Everything you carry (coins, bags and what you wear) against your capacity of 10 plus Strength. Over it you move slower; at twice it your stamina stops coming back."],
+]
+# How wide the value at a row's right is kept, so a page's rows line up.
+const SKILL_VALUE_WIDTH := 74.0
+# How tall the Skills and Factions pages are (six rows); longer lists scroll,
+# and a window dragged taller shows more.
+const LIST_HEIGHT := 6 * UIRow.READING_HEIGHT + 5 * 2.0
+# The least width of everything under the header, so the bars in the well and
+# the two columns of stats have room.
+const BODY_WIDTH := 404.0
+const ALIGNMENT_ROW := "Alignment"
+const NO_FACTIONS := "No faction has taken notice of you yet."
+# The first faction level that is a good one, and the last that is hostile.
+const AMIABLE_LEVEL := 5
+const THREATENING_LEVEL := 1
 
-@onready var _l_hp: Label = $MarginContainer/VBox/VitalsGrid/L_HP
-@onready var _l_mp: Label = $MarginContainer/VBox/VitalsGrid/L_MP
-@onready var _l_st: Label = $MarginContainer/VBox/VitalsGrid/L_ST
-@onready var _l_ac: Label = $MarginContainer/VBox/VitalsGrid/L_AC
-@onready var _l_str: Label = $MarginContainer/VBox/AttribGrid/L_STR
-@onready var _l_dex: Label = $MarginContainer/VBox/AttribGrid/L_DEX
-@onready var _l_agi: Label = $MarginContainer/VBox/AttribGrid/L_AGI
-@onready var _l_int: Label = $MarginContainer/VBox/AttribGrid/L_INT
-@onready var _l_wis: Label = $MarginContainer/VBox/AttribGrid/L_WIS
-@onready var _l_cha: Label = $MarginContainer/VBox/AttribGrid/L_CHA
-@onready var _l_con: Label = $MarginContainer/VBox/AttribGrid/L_CON
-@onready var _l_atk: Label = $MarginContainer/VBox/AttribGrid/L_ATK
-@onready var _l_wt: Label = $MarginContainer/VBox/AttribGrid/L_WT
+@onready var _frame: Control = $Frame
+@onready var _header: WindowHeader = $Frame/Header
+@onready var _name: Label = $Frame/Body/Cols/VBox/NameRow/Name
+@onready var _who: Label = $Frame/Body/Cols/VBox/NameRow/Who
+@onready var _left: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Left
+@onready var _right: VBoxContainer = $Frame/Body/Cols/VBox/Worn/Right
+@onready var _emblem: TextureRect = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Emblem
+@onready var _hp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/HPBar
+@onready var _mp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/MPBar
+@onready var _st_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/STBar
+@onready var _xp_bar: ProgressBar = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/XPRow/XPBar
+@onready var _hp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_HP
+@onready var _mp_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_MP
+@onready var _st_value: Label = $Frame/Body/Cols/VBox/Worn/Well/Pad/VBox/Vitals/Rows/V_ST
+@onready var _stats_page: GridContainer = $Frame/Body/Cols/VBox/Pages/Stats
+@onready var _skills_scroll: ScrollContainer = $Frame/Body/Cols/VBox/Pages/Skills
+@onready var _skills_list: VBoxContainer = $Frame/Body/Cols/VBox/Pages/Skills/List
+@onready var _factions_scroll: ScrollContainer = $Frame/Body/Cols/VBox/Pages/Factions
+@onready var _factions_list: VBoxContainer = $Frame/Body/Cols/VBox/Pages/Factions/List
+@onready var _inventory: InventoryPanel = $Frame/Body/Cols/Inventory
 
-@onready var _close_btn: Button = $MarginContainer/VBox/TitleRow/CloseBtn
-@onready var _title_lbl: Label = $MarginContainer/VBox/TitleRow/Title
+var _slots: Dictionary = {}       # equipment slot name -> UISlot
+var _stat_rows: Dictionary = {}   # stat id -> UIRow
+# One entry per skill tracker: {caption: Label, tracker: Node, rows: {skill key -> UIRow}}
+var _skill_groups: Array = []
+var _faction_rows: Array[UIRow] = []
+var _no_factions: Label
+var _tooltip: PanelContainer
+var _tooltip_label: Label
 
 func _ready() -> void:
-	_apply_panel_style()
-	_title_lbl.theme_type_variation = &"TitleLabel"
-	_close_btn.pressed.connect(func() -> void: visible = false)
+	_header.close_pressed.connect(func() -> void: visible = false)
+	var tip := make_tooltip()
+	_tooltip = tip[0]
+	_tooltip_label = tip[1]
+	_inventory.attach(self, _tooltip, _tooltip_label)
+	($Frame/Body/Cols/VBox as Control).custom_minimum_size.x = BODY_WIDTH
+	_build_slots()
+	_build_vitals()
+	_build_stats()
+	_build_skills()
+	_build_factions()
+	fit_content(_frame)
+	centre_when_first_shown()
 
-	PlayerStats.hp_changed.connect(_on_hp_changed)
-	PlayerStats.mp_changed.connect(_on_mp_changed)
-	PlayerStats.stamina_changed.connect(_on_stamina_changed)
-	PlayerStats.level_changed.connect(_on_level_changed)
-	PlayerStats.xp_changed.connect(_on_xp_changed)
-	PlayerStats.stats_changed.connect(_refresh)
-	Equipment.equipment_changed.connect(func(_slot, _item) -> void: _refresh())
-	Encumbrance.encumbrance_changed.connect(_on_encumbrance_changed)
-	_style_xp_bar()
-	_setup_tooltips()
-	_refresh()
-	_build_skills_section()
-	WeaponSkills.skill_advanced.connect(_on_skill_advanced)
-	ArmorSkills.skill_advanced.connect(_on_armor_skill_advanced)
-	CastingSkills.skill_advanced.connect(_on_casting_skill_advanced)
-	UtilitySkills.skill_advanced.connect(_on_utility_skill_advanced)
-	# Repaint when the enter-world snapshot lands. This _ready + _refresh runs at
-	# world load, BEFORE the server's SkillProgressSnapshot arrives, so without
-	# this the labels sit at the seeded starting values ("1 / x") after a relog
-	# until the next advance. The snapshot applies the real scores silently; these
-	# nudges paint them.
-	WeaponSkills.snapshot_applied.connect(_refresh_skills)
-	ArmorSkills.snapshot_applied.connect(_refresh_armor_skills)
-	CastingSkills.snapshot_applied.connect(_refresh_casting_skills)
-	UtilitySkills.snapshot_applied.connect(_refresh_utility_skills)
-	# A utility skill's cap moves with the level alone.
-	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_utility_skills())
+	PlayerStats.hp_changed.connect(func(_c: float, _m: float) -> void: _refresh_vitals())
+	PlayerStats.mp_changed.connect(func(_c: float, _m: float) -> void: _refresh_vitals())
+	PlayerStats.stamina_changed.connect(func(_c: float, _m: float) -> void: _refresh_vitals())
+	PlayerStats.xp_changed.connect(func(_xp: int, _next: int) -> void: _refresh_vitals())
+	PlayerStats.level_changed.connect(func(_level: int) -> void: _refresh_all())
+	PlayerStats.stats_changed.connect(_refresh_all)
+	PlayerStats.character_applied.connect(_refresh_all)
+	Equipment.equipment_changed.connect(_on_equipment_changed)
+	Encumbrance.encumbrance_changed.connect(func(_w: float, _c: float) -> void: _refresh_stats())
+	# Armor on the Stats page is each worn piece scaled by its armor skill, so
+	# it follows those skills as well as what is worn.
+	ArmorSkills.skill_advanced.connect(func(_skill: String, _value: int, _cap: int) -> void: _refresh_stats())
+	ArmorSkills.snapshot_applied.connect(_refresh_stats)
+	Alignment.alignment_changed.connect(func(_tier: String, _score: int) -> void: _refresh_factions())
+	Alignment.faction_changed.connect(func(_id: String, _n: String, _s: float, _l: int) -> void: _refresh_factions())
+	_refresh_all()
 
-func _apply_panel_style() -> void:
-	theme_type_variation = &"WindowPanel"
+func _refresh_all() -> void:
+	_refresh_identity()
+	_refresh_vitals()
+	_refresh_stats()
+	_refresh_skills()
+	_refresh_factions()
+	for slot: String in _slots:
+		_refresh_slot(slot)
 
-func _setup_tooltips() -> void:
-	_l_hp.tooltip_text = "Hit Points — your life force. Reaching 0 HP means death."
-	_l_mp.tooltip_text = "Mana Points — fuel for spells. Spells consume MP; it regenerates while resting or meditating."
-	_l_st.tooltip_text = "Stamina — physical endurance. Used by combat abilities and sprinting; recovers while resting."
-	_l_ac.tooltip_text = "Armor Class — your physical defense rating. Higher AC reduces incoming melee and ranged damage."
-	_l_str.tooltip_text = "Strength — raw physical power. Increases melee damage dealt and your carry weight capacity."
-	_l_dex.tooltip_text = "Dexterity — hand-eye coordination. Improves ranged attack accuracy and reduces your chance to miss."
-	_l_agi.tooltip_text = "Agility — speed and reflexes. Increases your dodge chance and movement speed."
-	_l_int.tooltip_text = "Intelligence — arcane knowledge. Boosts spell damage and effectiveness; raises maximum MP for Magicians."
-	_l_wis.tooltip_text = "Wisdom — insight and attunement. Improves MP regeneration rate and the potency of healing spells."
-	_l_cha.tooltip_text = "Charisma — force of personality. Improves NPC reactions, merchant prices, and group leadership bonuses."
-	_l_con.tooltip_text = "Constitution — physical toughness. Increases maximum HP and your health regeneration rate."
-	_l_atk.tooltip_text = "Attack — your melee damage range. Weapon damage is fixed; Strength adds a bonus (STR / 5) on top."
-	_l_wt.tooltip_text = "Weight — everything you carry: coins, inventory, and worn equipment, against your capacity (10 + STR). Over capacity slows movement; at double capacity stamina stops regenerating."
-	# Labels ignore the mouse by default, which also suppresses tooltips.
-	# PASS makes them hoverable while clicks still fall through to the
-	# window (so dragging the panel from atop a label keeps working).
-	for lbl: Label in [_l_hp, _l_mp, _l_st, _l_ac, _l_str, _l_dex, _l_agi,
-			_l_int, _l_wis, _l_cha, _l_con, _l_atk, _l_wt]:
-		lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+# ── Who ──────────────────────────────────────────────────────────────────────
 
-func _style_xp_bar() -> void:
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = UITheme.C_BAR_XP
-	xp_bar.add_theme_stylebox_override("fill", fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = UITheme.C_BAR_BG
-	xp_bar.add_theme_stylebox_override("background", bg)
+func _refresh_identity() -> void:
+	_name.text = PlayerStats.player_name if PlayerStats.player_name != "" else NO_VALUE
+	var parts := PackedStringArray()
+	if PlayerStats.race != "":
+		parts.append(PlayerStats.race)
+	if PlayerStats.player_class != "":
+		parts.append(PlayerStats.player_class)
+	_who.text = "%s  /  Lv. %d" % [" ".join(parts) if not parts.is_empty() else NO_VALUE, PlayerStats.level]
+	_emblem.texture = Glyphs.class_emblem(PlayerStats.player_class)
 
-func _refresh() -> void:
-	class_value.text = PlayerStats.player_class if PlayerStats.player_class != "" else "—"
-	race_value.text = PlayerStats.race if PlayerStats.race != "" else "—"
-	level_value.text = str(PlayerStats.level)
-	xp_value.text = "%d / %d" % [PlayerStats.xp, PlayerStats.xp_to_next]
-	xp_bar.max_value = PlayerStats.xp_to_next
-	xp_bar.value = PlayerStats.xp
-	hp_value.text = "%d / %d" % [int(PlayerStats.hp), int(PlayerStats.max_hp)]
-	mp_value.text = "%d / %d" % [int(PlayerStats.mp), int(PlayerStats.max_mp)]
-	stamina_value.text = "%d / %d" % [int(PlayerStats.stamina), int(PlayerStats.max_stamina)]
-	str_value.text = str(PlayerStats.strength)
-	dex_value.text = str(PlayerStats.dexterity)
-	agi_value.text = str(PlayerStats.agility)
-	int_value.text = str(PlayerStats.intelligence)
-	wis_value.text = str(PlayerStats.wisdom)
-	cha_value.text = str(PlayerStats.charisma)
-	con_value.text = str(PlayerStats.constitution)
-	atk_value.text = _get_attack_range()
-	ac_value.text = str(Equipment.get_armor_class())
-	_refresh_weight(Encumbrance.total_weight, Encumbrance.capacity)
+# What the name row says, as text (the probes read these).
+func shown_name() -> String:
+	return _name.text
 
-func _get_attack_range() -> String:
+func shown_who() -> String:
+	return _who.text
+
+# ── The well: emblem and vitals ──────────────────────────────────────────────
+
+func _build_vitals() -> void:
+	UITheme.style_bar(_hp_bar, UITheme.C_BAR_HP, false)
+	UITheme.style_bar(_mp_bar, UITheme.C_BAR_MANA, false)
+	UITheme.style_bar(_st_bar, UITheme.C_BAR_STAMINA, false)
+	UITheme.style_bar(_xp_bar, UITheme.C_BAR_XP, false)
+
+func _refresh_vitals() -> void:
+	_show_vital(_hp_bar, _hp_value, PlayerStats.hp, PlayerStats.max_hp)
+	_show_vital(_mp_bar, _mp_value, PlayerStats.mp, PlayerStats.max_mp)
+	_show_vital(_st_bar, _st_value, PlayerStats.stamina, PlayerStats.max_stamina)
+	# Experience is a bar and never a number (CombatLog has the rule).
+	_xp_bar.max_value = maxi(PlayerStats.xp_to_next, 1)
+	_xp_bar.value = PlayerStats.xp
+
+func _show_vital(bar: ProgressBar, value: Label, current: float, maximum: float) -> void:
+	bar.max_value = maxf(maximum, 1.0)
+	bar.value = current
+	value.text = "%d / %d" % [int(current), int(maximum)]
+
+# ── Equipment ────────────────────────────────────────────────────────────────
+
+func _build_slots() -> void:
+	# Paperdoll has the slots' order and names (the Inspect window's too).
+	for pair in [[_left, Paperdoll.LEFT], [_right, Paperdoll.RIGHT]]:
+		for slot_name: String in pair[1]:
+			var cell := UISlot.new()
+			cell.set_empty_mark(slot_name)
+			cell.gui_input.connect(_on_slot_input.bind(slot_name))
+			cell.mouse_entered.connect(_on_slot_hover.bind(slot_name))
+			cell.mouse_exited.connect(func() -> void: _tooltip.visible = false)
+			(pair[0] as VBoxContainer).add_child(cell)
+			_slots[slot_name] = cell
+
+# What the character carries: the column at the window's right.
+func inventory() -> InventoryPanel:
+	return _inventory
+
+# The slot a piece of equipment is worn in, or null (the probes and the
+# inventory read this).
+func slot_cell(slot_name: String) -> UISlot:
+	return _slots.get(slot_name)
+
+func _on_equipment_changed(slot_name: String, _item: Variant) -> void:
+	_refresh_slot(slot_name)
+	_refresh_stats()
+
+func _refresh_slot(slot_name: String) -> void:
+	var cell: UISlot = _slots.get(slot_name)
+	if cell == null:
+		return
+	var item: ItemData = Equipment.equipped.get(slot_name)
+	if item == null:
+		cell.show_stack(null)
+	else:
+		# The count is the arrows left in the quiver; one for any worn piece.
+		cell.show_stack({"item": item, "count": int(Equipment.equipped_counts.get(slot_name, 1))})
+
+# What a slot's tooltip says.
+func slot_tooltip_text(slot_name: String) -> String:
+	var item: ItemData = Equipment.equipped.get(slot_name)
+	if item == null:
+		return "%s (empty)" % Paperdoll.title(slot_name)
+	return item_tooltip_text(item, HINT_UNEQUIP)
+
+func _on_slot_hover(slot_name: String) -> void:
+	_tooltip_label.text = slot_tooltip_text(slot_name)
+	show_tooltip_beside(_tooltip, _slots[slot_name])
+
+# A right click takes the piece off into the bags. A left click with something
+# in the hand wears it here (the piece it replaces comes back onto the hand,
+# the server's swap); with an empty hand it lifts the worn piece onto it.
+func _on_slot_input(event: InputEvent, slot_name: String) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		Equipment.request_unequip(slot_name)
+		_tooltip.visible = false
+		return
+	if mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if Inventory.cursor_slot != null:
+		Equipment.request_equip_from(NetProtocol.INV_LOCATION_CURSOR, 0, Inventory.cursor_slot["item"], slot_name)
+	elif Equipment.equipped.get(slot_name) != null:
+		Equipment.request_unequip_to_cursor(slot_name)
+	else:
+		return
+	_tooltip.visible = false
+	get_viewport().set_input_as_handled()
+
+# ── Stats ────────────────────────────────────────────────────────────────────
+
+func _build_stats() -> void:
+	for i in STATS.size():
+		var stat: Array = STATS[i]
+		var row := UIRow.new()
+		row.set_reading()
+		# Striped by line, so the two columns stripe together.
+		@warning_ignore("integer_division")
+		row.set_striped((i / _stats_page.columns) % 2 == 1)
+		# The page is as tall as the two lists beside it; its rows share that.
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.mouse_entered.connect(_on_stat_hover.bind(row, String(stat[1]), String(stat[2])))
+		row.mouse_exited.connect(func() -> void: _tooltip.visible = false)
+		_stats_page.add_child(row)
+		_stat_rows[stat[0]] = row
+
+func _on_stat_hover(row: UIRow, stat_name: String, about: String) -> void:
+	_tooltip_label.text = "%s\n%s" % [stat_name, about]
+	show_tooltip_beside(_tooltip, row)
+
+# A stat's value as its row shows it (the probes read this).
+func shown_stat(stat_id: String) -> String:
+	var row: UIRow = _stat_rows.get(stat_id)
+	return row.shown_right() if row != null else ""
+
+func _refresh_stats() -> void:
+	for stat: Array in STATS:
+		var id: String = stat[0]
+		var row: UIRow = _stat_rows[id]
+		row.show_row(null, String(stat[1]), _stat_value(id))
+		row.set_right_color(_weight_color() if id == "weight" else Color.TRANSPARENT)
+
+func _stat_value(id: String) -> String:
+	match id:
+		"armor":
+			return str(Equipment.get_armor_class())
+		"attack":
+			return _attack_range()
+		"weight":
+			return "%.1f / %.1f" % [Encumbrance.total_weight, Encumbrance.capacity]
+	return str(PlayerStats.get(id))
+
+func _attack_range() -> String:
 	@warning_ignore("integer_division")
 	var str_bonus: int = PlayerStats.strength / 5
 	var weapon: ItemData = Equipment.equipped.get("weapon")
@@ -135,236 +276,125 @@ func _get_attack_range() -> String:
 		return "%d - %d" % [weapon.weapon_damage_min + str_bonus, weapon.weapon_damage_max + str_bonus]
 	return "%d - %d" % [1 + str_bonus, 4 + str_bonus]
 
-func _on_encumbrance_changed(weight: float, capacity: float) -> void:
-	_refresh_weight(weight, capacity)
+# The weight's colour at the two penalty thresholds (Encumbrance: over
+# capacity slows movement, at twice it stamina stops coming back).
+func _weight_color() -> Color:
+	if Encumbrance.total_weight >= Encumbrance.capacity * Encumbrance.OVERLOADED_RATIO:
+		return UITheme.C_OVERLOADED
+	if Encumbrance.total_weight > Encumbrance.capacity:
+		return UITheme.C_ENCUMBERED
+	return Color.TRANSPARENT
 
-# Carried weight vs capacity, colored at the two penalty thresholds
-# (Encumbrance: > capacity slows movement, ≥ 2× stops stamina regen).
-func _refresh_weight(weight: float, capacity: float) -> void:
-	wt_value.text = "%.1f / %.1f" % [weight, capacity]
-	if weight >= capacity * Encumbrance.OVERLOADED_RATIO:
-		wt_value.add_theme_color_override("font_color", UITheme.C_OVERLOADED)
-	elif weight > capacity:
-		wt_value.add_theme_color_override("font_color", UITheme.C_ENCUMBERED)
-	else:
-		wt_value.remove_theme_color_override("font_color")
+# ── Skills ───────────────────────────────────────────────────────────────────
 
-func _on_hp_changed(current: float, maximum: float) -> void:
-	hp_value.text = "%d / %d" % [int(current), int(maximum)]
+# One group per skill tracker: a caption, then a row per skill the class
+# trains (its score, its cap, and a bar of how far along it is).
+func _build_skills() -> void:
+	_skills_scroll.custom_minimum_size.y = LIST_HEIGHT
+	for group in [
+			["Combat", WeaponSkills, WeaponSkillDefinitions.ALL, WeaponSkillDefinitions.DISPLAY],
+			["Armor", ArmorSkills, ArmorSkillDefinitions.ALL, ArmorSkillDefinitions.DISPLAY],
+			["Casting", CastingSkills, CastingSkillDefinitions.ALL, CastingSkillDefinitions.DISPLAY],
+			["Other", UtilitySkills, UtilitySkillDefinitions.ALL, UtilitySkillDefinitions.DISPLAY]]:
+		var caption := Label.new()
+		caption.text = group[0]
+		caption.theme_type_variation = &"DimLabel"
+		caption.add_theme_font_size_override("font_size", 14)
+		_skills_list.add_child(caption)
+		var tracker: Node = group[1]
+		var names: Dictionary = group[3]
+		var rows := {}
+		for skill: String in group[2]:
+			var row := UIRow.new()
+			row.set_reading()
+			row.set_right_width(SKILL_VALUE_WIDTH)
+			row.set_meta("skill_name", String(names.get(skill, skill)))
+			_skills_list.add_child(row)
+			rows[skill] = row
+		_skill_groups.append({"caption": caption, "tracker": tracker, "rows": rows})
+		tracker.skill_advanced.connect(func(_skill: String, _value: int, _cap: int) -> void: _refresh_skills())
+		# The enter-world snapshot lands after this window is built and sets
+		# the real scores without a skill_advanced; this paints them.
+		tracker.snapshot_applied.connect(_refresh_skills)
 
-func _on_mp_changed(current: float, maximum: float) -> void:
-	mp_value.text = "%d / %d" % [int(current), int(maximum)]
-
-func _on_stamina_changed(current: float, maximum: float) -> void:
-	stamina_value.text = "%d / %d" % [int(current), int(maximum)]
-
-func _on_xp_changed(current_xp: int, next_xp: int) -> void:
-	xp_value.text = "%d / %d" % [current_xp, next_xp]
-	xp_bar.max_value = next_xp
-	xp_bar.value = current_xp
-
-func _on_level_changed(new_level: int) -> void:
-	level_value.text = str(new_level)
-	xp_value.text = "%d / %d" % [PlayerStats.xp, PlayerStats.xp_to_next]
-	xp_bar.max_value = PlayerStats.xp_to_next
-	xp_bar.value = PlayerStats.xp
-	_refresh_skills()
-	_refresh_armor_skills()
-
-func _build_skills_section() -> void:
-	var vbox: VBoxContainer = $MarginContainer/VBox
-
-	vbox.add_child(HSeparator.new())
-
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 180)
-	vbox.add_child(scroll)
-
-	var inner := VBoxContainer.new()
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", 4)
-	scroll.add_child(inner)
-
-	var header := Label.new()
-	header.text = "Combat Skills"
-	header.theme_type_variation = &"TitleLabel"
-	header.add_theme_font_size_override("font_size", 12)
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(header)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 3)
-	inner.add_child(grid)
-
-	for skill in WeaponSkillDefinitions.ALL:
-		var name_lbl := Label.new()
-		name_lbl.text = WeaponSkillDefinitions.DISPLAY.get(skill, skill)
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(name_lbl)
-
-		var val_lbl := Label.new()
-		val_lbl.add_theme_font_size_override("font_size", 11)
-		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(val_lbl)
-		_skills_rows[skill] = {"name": name_lbl, "val": val_lbl}
-
-	_refresh_skills()
-
-	inner.add_child(HSeparator.new())
-
-	var armor_header := Label.new()
-	armor_header.text = "Armor Skills"
-	armor_header.theme_type_variation = &"TitleLabel"
-	armor_header.add_theme_font_size_override("font_size", 12)
-	armor_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(armor_header)
-
-	var armor_grid := GridContainer.new()
-	armor_grid.columns = 2
-	armor_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	armor_grid.add_theme_constant_override("h_separation", 8)
-	armor_grid.add_theme_constant_override("v_separation", 3)
-	inner.add_child(armor_grid)
-
-	for skill in ArmorSkillDefinitions.ALL:
-		var name_lbl := Label.new()
-		name_lbl.text = ArmorSkillDefinitions.DISPLAY.get(skill, skill)
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		armor_grid.add_child(name_lbl)
-
-		var val_lbl := Label.new()
-		val_lbl.add_theme_font_size_override("font_size", 11)
-		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		armor_grid.add_child(val_lbl)
-		_armor_skill_rows[skill] = {"name": name_lbl, "val": val_lbl}
-
-	_refresh_armor_skills()
-
-	inner.add_child(HSeparator.new())
-
-	var casting_header := Label.new()
-	casting_header.text = "Casting Skills"
-	casting_header.theme_type_variation = &"TitleLabel"
-	casting_header.add_theme_font_size_override("font_size", 12)
-	casting_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(casting_header)
-
-	var casting_grid := GridContainer.new()
-	casting_grid.columns = 2
-	casting_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	casting_grid.add_theme_constant_override("h_separation", 8)
-	casting_grid.add_theme_constant_override("v_separation", 3)
-	inner.add_child(casting_grid)
-
-	for skill in CastingSkillDefinitions.ALL:
-		var name_lbl := Label.new()
-		name_lbl.text = CastingSkillDefinitions.DISPLAY.get(skill, skill)
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		casting_grid.add_child(name_lbl)
-
-		var val_lbl := Label.new()
-		val_lbl.add_theme_font_size_override("font_size", 11)
-		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		casting_grid.add_child(val_lbl)
-		_casting_skill_rows[skill] = {"name": name_lbl, "val": val_lbl}
-
-	_refresh_casting_skills()
-
-	inner.add_child(HSeparator.new())
-
-	var utility_header := Label.new()
-	utility_header.text = "Other Skills"
-	utility_header.theme_type_variation = &"TitleLabel"
-	utility_header.add_theme_font_size_override("font_size", 12)
-	utility_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(utility_header)
-
-	var utility_grid := GridContainer.new()
-	utility_grid.columns = 2
-	utility_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	utility_grid.add_theme_constant_override("h_separation", 8)
-	utility_grid.add_theme_constant_override("v_separation", 3)
-	inner.add_child(utility_grid)
-
-	for skill in UtilitySkillDefinitions.ALL:
-		var name_lbl := Label.new()
-		name_lbl.text = UtilitySkillDefinitions.DISPLAY.get(skill, skill)
-		name_lbl.add_theme_font_size_override("font_size", 11)
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		utility_grid.add_child(name_lbl)
-
-		var val_lbl := Label.new()
-		val_lbl.add_theme_font_size_override("font_size", 11)
-		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		utility_grid.add_child(val_lbl)
-		_utility_skill_rows[skill] = {"name": name_lbl, "val": val_lbl}
-
-	_refresh_utility_skills()
+# A skill's row, by its tracker's place in the list (0 Combat, 1 Armor,
+# 2 Casting, 3 Other) and its key; null for one that is not there.
+func skill_row(group: int, skill: String) -> UIRow:
+	return _skill_groups[group]["rows"].get(skill) if group < _skill_groups.size() else null
 
 func _refresh_skills() -> void:
-	for skill in _skills_rows:
-		var cap := WeaponSkills.get_cap(skill)
-		var row: Dictionary = _skills_rows[skill]
-		var name_lbl: Label = row["name"]
-		var val_lbl: Label = row["val"]
-		if cap == 0:
-			name_lbl.visible = false
-			val_lbl.visible = false
-		else:
-			name_lbl.visible = true
-			val_lbl.visible = true
-			val_lbl.text = "%d / %d" % [WeaponSkills.get_current(skill), cap]
+	for group: Dictionary in _skill_groups:
+		var tracker: Node = group["tracker"]
+		var shown := 0
+		for skill: String in group["rows"]:
+			var row: UIRow = group["rows"][skill]
+			var cap: int = tracker.get_cap(skill)
+			# A skill the class never trains has no cap and no row.
+			row.visible = cap > 0
+			if cap <= 0:
+				continue
+			var current: int = tracker.get_current(skill)
+			row.show_row(null, String(row.get_meta("skill_name")), "%d / %d" % [current, cap])
+			row.set_bar(float(current) / cap)
+			row.set_striped(shown % 2 == 1)
+			shown += 1
+		(group["caption"] as Label).visible = shown > 0
 
-func _on_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
-	_refresh_skills()
+# ── Factions ─────────────────────────────────────────────────────────────────
 
-func _refresh_armor_skills() -> void:
-	for skill in _armor_skill_rows:
-		var cap := ArmorSkills.get_cap(skill)
-		var row: Dictionary = _armor_skill_rows[skill]
-		var name_lbl: Label = row["name"]
-		var val_lbl: Label = row["val"]
-		if cap == 0:
-			name_lbl.visible = false
-			val_lbl.visible = false
-		else:
-			name_lbl.visible = true
-			val_lbl.visible = true
-			val_lbl.text = "%d / %d" % [ArmorSkills.get_current(skill), cap]
+func _build_factions() -> void:
+	_factions_scroll.custom_minimum_size.y = LIST_HEIGHT
+	_no_factions = Label.new()
+	_no_factions.text = NO_FACTIONS
+	_no_factions.theme_type_variation = &"DimLabel"
+	_no_factions.add_theme_font_size_override("font_size", 14)
+	_factions_list.add_child(_no_factions)
 
-func _on_armor_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
-	_refresh_armor_skills()
+# The rows of the Factions page as [name, regard] pairs, the alignment first
+# (the probes read this).
+func shown_factions() -> Array:
+	var out := []
+	for row in _faction_rows:
+		if row.visible:
+			out.append([row.shown_text(), row.shown_right()])
+	return out
 
-func _refresh_casting_skills() -> void:
-	for skill in _casting_skill_rows:
-		var cap := CastingSkills.get_cap(skill)
-		var row: Dictionary = _casting_skill_rows[skill]
-		var name_lbl: Label = row["name"]
-		var val_lbl: Label = row["val"]
-		if cap == 0:
-			name_lbl.visible = false
-			val_lbl.visible = false
-		else:
-			name_lbl.visible = true
-			val_lbl.visible = true
-			val_lbl.text = "%d / %d" % [CastingSkills.get_current(skill), cap]
+func _refresh_factions() -> void:
+	# The alignment, then every faction the server has told us of, by name.
+	var entries := [[ALIGNMENT_ROW, Alignment.alignment_tier, _tier_color(Alignment.alignment_tier)]]
+	var known: Array = Alignment.factions.values()
+	known.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
+	for faction: Dictionary in known:
+		var level := int(faction["level"])
+		entries.append([String(faction["name"]), Alignment.faction_level_name(level), _regard_color(level)])
+	while _faction_rows.size() < entries.size():
+		var row := UIRow.new()
+		row.set_reading()
+		_factions_list.add_child(row)
+		_faction_rows.append(row)
+	for i in _faction_rows.size():
+		var row := _faction_rows[i]
+		row.visible = i < entries.size()
+		if not row.visible:
+			continue
+		row.show_row(null, entries[i][0], entries[i][1])
+		row.set_right_color(entries[i][2])
+		row.set_striped(i % 2 == 1)
+	# The hint sits under the alignment until a faction is known.
+	_no_factions.visible = known.is_empty()
+	_factions_list.move_child(_no_factions, -1)
 
-func _on_casting_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
-	_refresh_casting_skills()
+func _regard_color(level: int) -> Color:
+	if level >= AMIABLE_LEVEL:
+		return UITheme.palette_colour("good")
+	if level <= THREATENING_LEVEL:
+		return UITheme.palette_colour("warning")
+	return Color.TRANSPARENT
 
-# Every class trains every utility skill, so no row is ever hidden.
-func _refresh_utility_skills() -> void:
-	for skill in _utility_skill_rows:
-		var val_lbl: Label = _utility_skill_rows[skill]["val"]
-		val_lbl.text = "%d / %d" % [UtilitySkills.get_current(skill), UtilitySkills.get_cap(skill)]
-
-func _on_utility_skill_advanced(_skill_name: String, _new_value: int, _cap: int) -> void:
-	_refresh_utility_skills()
+func _tier_color(tier: String) -> Color:
+	match tier:
+		"Exalted", "Good":
+			return UITheme.palette_colour("good")
+		"Bad", "Evil":
+			return UITheme.palette_colour("warning")
+	return Color.TRANSPARENT

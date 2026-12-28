@@ -210,9 +210,7 @@ signal world_hunger(hunger_secs: float, thirst_secs: float, cap_secs: float, dra
 # gives it, in seconds: on entering the world, about twice a second while it
 # is not full, and when it fills or runs out. The server keeps the air and
 # deals the drowning; the breath bar (scripts/hud_breath_bar.gd) only draws it.
-# PD_W0034: `fatigue` is true in the open sea (docs/design/coast_and_ocean.md),
-# where the same bar drains whatever the head does and reads Fatigue.
-signal world_breath(air_secs: float, full_secs: float, fatigue: bool)
+signal world_breath(air_secs: float, full_secs: float)
 # PD_W0033 — the utility skills' scores (Swimming), parallel arrays, right
 # after the skill snapshot on entering the world. UtilitySkills listens.
 signal world_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array)
@@ -233,6 +231,34 @@ signal world_player_jumped(id: int)
 # "flying"), on a change and right after the spawn that shows them to you.
 # Never your own. RemotePlayerManager hands it to that body.
 signal world_player_pose(id: int, pose: String)
+# The doors (PD_W0035): one opened or shut, and, on entering the world, the
+# whole word on them all. `open_doors` holds the ones standing open as the
+# server last said (door number -> true), since that word arrives before the
+# zone is built; ZoneDoors reads it and swings the leaves.
+signal world_door_state(door: int, open: bool)
+signal world_door_states
+var open_doors: Dictionary = {}
+
+# Vehicles (PD_W0036, docs/design/vehicles.md): things with seats that carry
+# players. A vehicle came into view (it leaves by `world_entity_despawn`);
+# `kind` is a row of data/vehicle_definitions.gd, `owner` the player whose
+# deed summoned it. Before the spawn of anyone aboard it.
+signal world_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: float)
+# Where a vehicle is: every tick while someone is at its helm, a keepalive
+# while it is parked. `sequence` rises with each step the server takes with
+# it; `driver_ack` is the sequence of the driver's last Move taken into this
+# position (the helm's own prediction is held to it).
+signal world_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int)
+# Which vehicle and seat a player is in (seat 0 is the helm); `vehicle` is 0
+# when they are on foot again. For this character too. Aboard, a player has
+# no position of their own: they are where their seat is, or, for the seat
+# VehicleDefinitions.ON_DECK, on their feet on its deck at `deck_pos` facing
+# `deck_yaw`, both in the vehicle's own frame.
+signal world_player_aboard(id: int, vehicle: int, seat: int, deck_pos: Vector3, deck_yaw: float)
+# Where a player on a vehicle's deck is, in the vehicle's frame. For this
+# character every tick, `sequence` the last Move the server took into it; for
+# anyone else when it changes, `sequence` rising.
+signal world_passenger_position(id: int, vehicle: int, deck_pos: Vector3, deck_yaw: float, sequence: int)
 # Track 5 sub-task 4 — private confirmation that the local player's
 # LootItem / LootAll intent landed. Carries one stack the looter just
 # claimed; the GDScript handler loads `item_path` → ItemData and adds
@@ -415,6 +441,27 @@ func _ready() -> void:
 		DebugLog.error("Net: gdext_net.dll predates the pose relay (no player_pose "
 			+ "signal); other players will look standing whatever they do. Rebuild the "
 			+ "DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the doors (every one stays shut on
+	# screen and cannot be worked), not the client.
+	if has_signal("door_state") and has_signal("door_states"):
+		connect("door_state", _on_door_state)
+		connect("door_states", _on_door_states)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates doors (no door_state signal); "
+			+ "rebuild the DLL with addons/gdext_net/build.ps1.")
+	# By name as well: an older DLL costs the vehicles, not the client.
+	if has_signal("vehicle_spawn") and has_signal("vehicle_position") and has_signal("player_aboard"):
+		connect("vehicle_spawn", _on_vehicle_spawn)
+		connect("vehicle_position", _on_vehicle_position)
+		connect("player_aboard", _on_player_aboard)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates vehicles (no vehicle_spawn signal); "
+			+ "nothing can be boarded. Rebuild the DLL with addons/gdext_net/build.ps1.")
+	if has_signal("passenger_position"):
+		connect("passenger_position", _on_passenger_position)
+	else:
+		DebugLog.error("Net: gdext_net.dll predates decks (no passenger_position signal); "
+			+ "nobody will be seen to walk on one. Rebuild the DLL with addons/gdext_net/build.ps1.")
 	# By name as well: an older DLL costs the server-held spell bar, not the
 	# client (the bar then stays this machine's, and the server refuses casts
 	# of spells it never saw memorized).
@@ -564,16 +611,28 @@ func is_gm() -> bool:
 # the body's facing (PD_W0029), which the server relays to peers as sent.
 # `crouching` (PD_W0033) is read by the server into the pose other players
 # are told (the pose relay) and into nothing else.
+# `frame` (PD_W0036) is what this body stands on: the ground, a seat, or a
+# deck, whose Moves are in the vehicle's own frame, facing and all. One made
+# for another place than the server has the body in asks for nothing.
 # Returns the Move's sequence number (the one the server echoes on the Position
 # it fans for it), or -1 when nothing was sent. A GM in flight keys its
 # prediction by it (scripts/fly_reconciler.gd).
+const FRAME_WORLD := 0
+const FRAME_SEAT := 1
+const FRAME_DECK := 2
+
 func send_movement(direction: Vector3, jumping: bool = false, yaw: float = 0.0,
-		crouching: bool = false) -> int:
+		crouching: bool = false, frame: int = FRAME_WORLD) -> int:
 	if _state != State.CONNECTED_APP:
 		return -1
 	_move_sequence += 1
-	send_move(_move_sequence, direction, jumping, yaw, crouching)
+	send_move(_move_sequence, direction, jumping, yaw, crouching, frame)
+	move_sent.emit(_move_sequence, direction, jumping, yaw, crouching, frame)
 	return _move_sequence
+
+# A Move left for the server, as the wire was told it: what the headless probes
+# read (`vehicle_request_sent` below is the same idea).
+signal move_sent(sequence: int, direction: Vector3, jumping: bool, yaw: float, crouching: bool, frame: int)
 
 # Track 6: Sit / Stand intents — server uses them to scale regen rates
 # server-side. Movement auto-stands on either side, so a dropped Stand
@@ -1378,9 +1437,8 @@ func _on_entity_replaced(old_id: int, new_id: int) -> void:
 func _on_hunger_update(hunger_secs: float, thirst_secs: float, cap_secs: float, drain_per_sec: float) -> void:
 	world_hunger.emit(hunger_secs, thirst_secs, cap_secs, drain_per_sec)
 
-# An older DLL emits two arguments; the flag then reads false (the air alone).
-func _on_breath_update(air_secs: float, full_secs: float, fatigue: bool = false) -> void:
-	world_breath.emit(air_secs, full_secs, fatigue)
+func _on_breath_update(air_secs: float, full_secs: float) -> void:
+	world_breath.emit(air_secs, full_secs)
 
 func _on_utility_skill_snapshot(keys: PackedStringArray, scores: PackedInt32Array) -> void:
 	world_utility_skill_snapshot.emit(keys, scores)
@@ -1390,6 +1448,66 @@ func _on_player_jumped(id: int) -> void:
 
 func _on_player_pose(id: int, pose: String) -> void:
 	world_player_pose.emit(id, pose)
+
+func _on_door_state(door: int, open: bool) -> void:
+	if open:
+		open_doors[door] = true
+	else:
+		open_doors.erase(door)
+	world_door_state.emit(door, open)
+
+func _on_door_states(open: PackedInt32Array) -> void:
+	open_doors.clear()
+	for door in open:
+		open_doors[door] = true
+	world_door_states.emit()
+
+# Ask the server to open or shut a door (by name: an older DLL has no such
+# message). It answers with the door's new state, to everyone, or with a line
+# of chat that says why not.
+func use_door(door: int, open: bool) -> bool:
+	return _state == State.CONNECTED_APP and has_method("send_use_door") \
+			and bool(call("send_use_door", door, open))
+
+func _on_vehicle_spawn(id: int, kind: String, owner: int, pos: Vector3, yaw: float) -> void:
+	world_vehicle_spawn.emit(id, kind, owner, pos, yaw)
+
+func _on_vehicle_position(id: int, pos: Vector3, yaw: float, sequence: int, driver_ack: int) -> void:
+	world_vehicle_position.emit(id, pos, yaw, sequence, driver_ack)
+
+func _on_player_aboard(id: int, vehicle: int, seat: int, deck_pos: Vector3, deck_yaw: float) -> void:
+	world_player_aboard.emit(id, vehicle, seat, deck_pos, deck_yaw)
+
+func _on_passenger_position(id: int, vehicle: int, deck_pos: Vector3, deck_yaw: float, sequence: int) -> void:
+	world_passenger_position.emit(id, vehicle, deck_pos, deck_yaw, sequence)
+
+# Take a seat aboard vehicle `vehicle`: `seat` is a seat's number (0 the
+# helm) or VehicleDefinitions.ANY_SEAT for the server's pick; sent while
+# aboard that vehicle it is a move to another free seat, or, with
+# VehicleDefinitions.ON_DECK, up out of one onto its deck. The server answers
+# with `player_aboard` or a line saying why not. By name: an older DLL costs
+# the boarding, not the client.
+func board(vehicle: int, seat: int) -> bool:
+	if _state != State.CONNECTED_APP:
+		return false
+	var sent: bool = has_method("send_board") and bool(call("send_board", vehicle, seat))
+	vehicle_request_sent.emit("board", vehicle, seat)
+	return sent
+
+# Leave the vehicle this character is aboard. The server lets it only where
+# the vehicle is low over ground a body may be set down on, and answers with
+# a teleport and `player_aboard` (vehicle 0) or a line saying why not.
+func disembark() -> bool:
+	if _state != State.CONNECTED_APP:
+		return false
+	var sent: bool = has_method("send_disembark") and bool(call("send_disembark"))
+	vehicle_request_sent.emit("disembark", 0, 0)
+	return sent
+
+# A vehicle request left for the server (`board`, `disembark`): what the
+# headless probes read, since the wire layer's own send is not observable
+# in-process (the GM line's `gm_line_sent` is the same idea).
+signal vehicle_request_sent(what: String, vehicle: int, seat: int)
 
 func _on_spell_gems(gems: PackedStringArray, seeded: bool) -> void:
 	world_spell_gems.emit(gems, seeded)
@@ -1458,7 +1576,7 @@ func _on_xp_gained(amount: int, current: int, to_next: int) -> void:
 	# the level_up signal. A negative amount is a death penalty.
 	PlayerStats.apply_remote_xp(amount, current, to_next)
 	if amount < 0:
-		CombatLog.add_line("You lost %d experience points." % -amount, CombatLog.MsgType.DAMAGE_IN)
+		CombatLog.add_line("You lost experience.", CombatLog.MsgType.DAMAGE_IN)
 
 # PD_W0024 — journal seed on EnterWorld: rebuild the quest journal from the
 # server's authoritative active + completed sets. This is what makes the

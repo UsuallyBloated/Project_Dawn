@@ -29,6 +29,9 @@ func _run() -> void:
 	var tw = load("res://scenes/trade_window.tscn").instantiate()
 	hud.add_child(tw)
 	await process_frame
+	# The window opens when the server says a trade has begun.
+	tw._on_trade_opened(7, "Orm")
+	await process_frame
 	await process_frame
 	var screen: Vector2 = hud.size
 	var rect: Rect2 = tw.get_global_rect()

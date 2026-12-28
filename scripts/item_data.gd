@@ -60,11 +60,18 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC }
 @export var bag_num_slots: int = 0
 
 # Track 22.C — Mount whistle. Right-clicking an item with is_mount=true
-# routes through MountManager.summon, which refuses until the server has a
-# mount model; mount_manager.gd keeps the design these fields serve.
+# routes through MountManager.summon: a ground mount refuses until the server
+# has a ground mount model (mount_manager.gd keeps the design these fields
+# serve), a vehicle's deed goes to the server.
 @export var is_mount: bool = false
 @export var mount_speed_mult: float = 1.6   # speed multiplier while mounted
 @export var mount_name: String = ""         # display label, e.g. "Brown Steed"
+# Vehicles (docs/design/vehicles.md): the kind of vehicle this item is the
+# deed of, the id of a row of data/vehicle_definitions.gd ("" for every other
+# item). Used, the deed summons its vehicle under its holder or puts it away;
+# it is never consumed. In the server's items.toml
+# (tools/check_item_lockstep.gd).
+@export var vehicle_kind: String = ""
 
 # On-hit proc effect (WEAPON type only). proc_chance 0 = disabled.
 @export var proc_chance: float = 0.0         # 0.0–1.0; probability per hit

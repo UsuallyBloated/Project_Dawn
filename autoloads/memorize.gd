@@ -22,7 +22,7 @@ const MEMORIZE_CAST_TIME := 2.0
 # Allowed slack between the click-time position and the position at
 # any tick during the cast. Sub-metre because sitting characters don't
 # move except via stand → walk; if the player crosses 0.5 m the
-# gesture is already broken.
+# gesture is already broken. (By what they sit on: `_seated_at`.)
 const MEMORIZE_MOVE_CANCEL_DIST := 0.5
 
 var candidate: SpellData = null
@@ -33,6 +33,8 @@ var _commit_spell: SpellData = null
 var _commit_slot: int = -1
 var _commit_elapsed: float = 0.0
 var _commit_start_pos: Vector3 = Vector3.ZERO
+# The vehicle whose deck they sat on then, 0 on the ground.
+var _commit_vehicle: int = 0
 
 # Track 16.1 — clear the candidate when the player stops sitting.
 # Standing breaks the memorize gesture (the rule is sit + book click +
@@ -118,7 +120,8 @@ func commit(slot: int) -> bool:
 	_commit_spell = candidate
 	_commit_slot = slot
 	_commit_elapsed = 0.0
-	_commit_start_pos = _player.global_position
+	_commit_start_pos = _seated_at()
+	_commit_vehicle = _player.aboard_vehicle
 	memorize_started.emit(_commit_spell, MEMORIZE_CAST_TIME)
 	# The server holds the bar (client-authority audit fix 5): it starts its
 	# own clock now and decides at the finish.
@@ -128,6 +131,13 @@ func commit(slot: int) -> bool:
 func get_commit_slot() -> int:
 	return _commit_slot
 
+# Where the player is by what they sit on: their place on a ship's deck, which
+# carries them, or in the world. (Held to the world, a ship's own way broke off
+# every memorize on her deck half a metre on; the server asks only that they
+# stay seated.)
+func _seated_at() -> Vector3:
+	return _player.deck_place() if _player.is_on_deck() else _player.global_position
+
 func _tick_commit(delta: float) -> void:
 	if not is_instance_valid(_player):
 		_cancel_commit("interrupted")
@@ -135,7 +145,8 @@ func _tick_commit(delta: float) -> void:
 	if _player.state != PlayerCharacter.PlayerState.SITTING:
 		_cancel_commit("stood up")
 		return
-	if _player.global_position.distance_to(_commit_start_pos) > MEMORIZE_MOVE_CANCEL_DIST:
+	if (_player.aboard_vehicle != _commit_vehicle
+			or _seated_at().distance_to(_commit_start_pos) > MEMORIZE_MOVE_CANCEL_DIST):
 		_cancel_commit("moved")
 		return
 	if candidate != _commit_spell:

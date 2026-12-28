@@ -31,8 +31,8 @@ func _run() -> void:
 	var on_floor: Array[String] = []
 	var over_ground: Array[String] = []
 	var checked := 0
-	for dressing_name in ZoneObstacleBake.DRESSING_NODES:
-		var node := world.get_node(dressing_name) as ZoneDressing
+	for node in ZoneDressing.all_in(world):
+		var dressing_name := node.said_name()
 		var xf := node.global_transform
 		for v in node.volumes():
 			if v.size() > 2 and v[2]:
@@ -96,7 +96,7 @@ func _judge(pts: PackedVector3Array, terrain: TerrainMesh) -> Dictionary:
 	mid /= hull.size()
 	var origin := terrain.global_position
 	var ground := origin.y + terrain.height_at(mid.x - origin.x, mid.y - origin.z)
-	if ZoneObstacleBake.stands_in_way(base, top, ZoneObstacleBake.floor_under(hull, base, top, ground, _floors)):
+	if ZoneObstacleBake.is_wall(hull, base, top, ZoneObstacleBake.grounds_under(hull, terrain), _floors):
 		return {}
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)

@@ -6,6 +6,13 @@ extends Node
 # A right-click landed on another player. The HUD owns the inspect window, so
 # it does the range check and the request.
 signal inspect_requested(player: RemotePlayer)
+# A click on a door was sent to the server: which way it was asked to stand.
+signal door_requested(door: int, open: bool)
+
+# What a click's ray meets: everything but the camera's blockers (a click
+# reaches what it reached before the camera learned to stop at walls) and the
+# doors, which only `_door_under` looks for.
+const CLICK_MASK := 0xFFFFFFFF & ~(ZoneCameraBlockers.LAYER | DoorLeaf.LAYER)
 
 var _tab_index := 0
 var _camera: Camera3D = null
@@ -13,13 +20,27 @@ var _player: Node3D = null
 # Server entity id of the current target, kept by id because a despawn frees
 # the node without clearing Combat's target. 0 = none, or no server id.
 var _target_entity_id := 0
+# The target that despawned a moment ago, and when. A despawn clears the
+# target (Combat, when the node leaves); a charm re-keys a creature by a
+# despawn of its old id and a spawn of its new one, and if the two arrive on
+# different frames the replacement finds no target to move. It may still take
+# it for this long, while nothing else has been targeted.
+const REPLACED_GRACE_MS := 1000
+var _gone_target_id := 0
+var _gone_at_ms := 0
 
 func _ready() -> void:
 	Combat.target_changed.connect(_on_target_changed)
 	Net.world_entity_replaced.connect(_on_entity_replaced)
+	Net.world_entity_despawn.connect(_on_entity_despawn)
 
 func _on_target_changed(node) -> void:
 	_target_entity_id = Combat.target_server_id(node)
+
+func _on_entity_despawn(id: int) -> void:
+	if id != 0 and id == _target_entity_id:
+		_gone_target_id = id
+		_gone_at_ms = Time.get_ticks_msec()
 
 # A charm landing or ending re-keys the creature under a new id (the server's
 # enemy and pet ids live in separate ranges). EQ keeps one entity throughout,
@@ -27,8 +48,13 @@ func _on_target_changed(node) -> void:
 # a pet is no longer a fight: auto-attack stops, as EQ refuses attacks on a
 # group-mate's pet (the charmer's own pet was never attackable).
 func _on_entity_replaced(old_id: int, new_id: int) -> void:
-	if old_id == 0 or old_id != _target_entity_id:
+	if old_id == 0:
 		return
+	var just_gone: bool = old_id == _gone_target_id and Combat.current_target == null \
+		and Time.get_ticks_msec() - _gone_at_ms <= REPLACED_GRACE_MS
+	if old_id != _target_entity_id and not just_gone:
+		return
+	_gone_target_id = 0
 	var node: Node = RemoteEnemyManager.get_by_id(new_id)
 	if node == null:
 		node = RemotePetManager.get_by_id(new_id)
@@ -89,10 +115,9 @@ func click_target(mouse_pos: Vector2) -> void:
 	var space := camera.get_world_3d().direct_space_state
 	var origin := camera.project_ray_origin(mouse_pos)
 	var end := origin + camera.project_ray_normal(mouse_pos) * 100.0
-	var params := PhysicsRayQueryParameters3D.create(origin, end)
-	# Everything but the camera's blockers (zone_camera_blockers.gd): a click
-	# reaches what it reached before the camera learned to stop at walls.
-	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
+	# Not a vehicle's boxes either: a vehicle is no target, and somebody on its
+	# deck or behind it is.
+	var params := PhysicsRayQueryParameters3D.create(origin, end, CLICK_MASK & ~RemoteVehicle.CLICK_LAYER)
 	params.collide_with_areas = true
 	var result := space.intersect_ray(params)
 	if result.is_empty():
@@ -102,7 +127,7 @@ func click_target(mouse_pos: Vector2) -> void:
 			return
 		Combat.set_target(null)
 		return
-	var body = result["collider"]
+	var body = RemoteEntity.clicked(result["collider"])
 	if body.is_in_group("enemies") and not body.is_dead:
 		Combat.set_target(body)
 	elif body.is_in_group("remote_players") and not body.is_dead:
@@ -180,6 +205,59 @@ func _on_loot_bag_clicked(bag: LootBag) -> void:
 		return
 	Net.broadcast_loot_to_cursor(bag.bag_id)
 
+# Whether `thing` is something a right-click uses where it lies (the player's
+# own corpse, a loot bag, a sign, somebody who serves, a vein) and is within
+# its own reach of `from`: what a click on the box of a vehicle parked over it
+# is for. Never a target: a left-click reaches those through a vehicle.
+func _used_from(thing: Object, from: Vector3) -> bool:
+	var node := thing as Node3D
+	if node == null:
+		return false
+	var dist: float = node.global_position.distance_to(from)
+	if node is Corpse:
+		return node.owner_id == Net.get_player_id() and dist <= INTERACT_RANGE_LOOT
+	if node is LootBag:
+		return dist <= INTERACT_RANGE_LOOT
+	if node is ReadableSign:
+		return dist <= INTERACT_RANGE_NPC
+	if node is MiningNode:
+		return dist <= INTERACT_RANGE_GATHER
+	return dist <= INTERACT_RANGE_NPC and (node.is_in_group("dialogue_npcs")
+			or node.is_in_group("vendor_npcs") or node.is_in_group("banker_npcs"))
+
+# The door leaf a click's ray is on, or null: the first one it meets, with
+# nothing else the click could be on nearer (`met`, what the ray met of
+# everything else). Clicks pass through the town's walls (scenery is no physics
+# body), so a door is taken only where the camera sees it: one behind a wall, a
+# floor or a roof is not there for the click at all.
+func _door_under(space: PhysicsDirectSpaceState3D, origin: Vector3, end: Vector3, met: Dictionary) -> DoorLeaf:
+	var ray := PhysicsRayQueryParameters3D.create(origin, end, DoorLeaf.LAYER)
+	ray.collide_with_areas = true
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return null
+	var at: Vector3 = hit["position"]
+	if not met.is_empty() and origin.distance_to(met["position"]) < origin.distance_to(at):
+		return null
+	var leaf: DoorLeaf = hit["collider"]
+	var before := space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, at, ZoneCameraBlockers.LAYER))
+	if not before.is_empty() and not leaf.is_ancestor_of(before["collider"]):
+		return null
+	return leaf
+
+# A right-click on a door's leaf: a shut door is asked open, an open one shut.
+func _use_door(leaf: DoorLeaf, feet: Vector3) -> void:
+	# Nobody works a door from a seat or a deck: the server refuses with the
+	# same words (`handlers.rs::ABOARD_REFUSAL`).
+	if RemoteVehicleManager.is_aboard(Net.get_player_id()):
+		CombatLog.add_line(Combat.ABOARD_LINE, CombatLog.MsgType.INFO)
+		return
+	if not ZoneDoors.within_reach(leaf, feet):
+		CombatLog.add_line("That door is too far away.", CombatLog.MsgType.INFO)
+		return
+	Net.use_door(leaf.door_id, not leaf.is_open)
+	door_requested.emit(leaf.door_id, not leaf.is_open)
+
 ## Resolve a right-click TAP into a world interaction. This is the world half
 ## of the game's one mouse grammar — right-click = use/interact, left-click =
 ## target — matching what the inventory has always done. Deliberately requires
@@ -202,18 +280,49 @@ func interact_at(mouse_pos: Vector2) -> bool:
 	var space := camera.get_world_3d().direct_space_state
 	var origin := camera.project_ray_origin(mouse_pos)
 	var end := origin + camera.project_ray_normal(mouse_pos) * 100.0
-	var params := PhysicsRayQueryParameters3D.create(origin, end)
-	# Everything but the camera's blockers (zone_camera_blockers.gd): a click
-	# reaches what it reached before the camera learned to stop at walls.
-	params.collision_mask = 0xFFFFFFFF & ~ZoneCameraBlockers.LAYER
+	var params := PhysicsRayQueryParameters3D.create(origin, end, CLICK_MASK)
 	params.collide_with_areas = true
-	var result := space.intersect_ray(params)
-	if result.is_empty():
-		return false
-	var obj = result["collider"]
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return false
+	# Nor one's own body: the camera rides behind it, so what one stands facing
+	# (a bench on a deck, somebody to talk to, a door one is about to go
+	# through) is behind it on the screen, and its capsule is taller than a
+	# small race is drawn.
+	if player is CollisionObject3D:
+		params.exclude = [(player as CollisionObject3D).get_rid()]
+	var result := space.intersect_ray(params)
+	var door := _door_under(space, origin, end, result)
+	if door != null:
+		_use_door(door, player.global_position)
+		return true
+	if result.is_empty():
+		return false
+	var obj = RemoteEntity.clicked(result["collider"])
+	if obj is VehicleClickBox and not RemoteVehicleManager.is_aboard(Net.get_player_id()):
+		# From the ground a vehicle's boxes are large (an airship's hull box
+		# is her whole deck's outline, up to its floor), and one parked over
+		# something to use took every click meant for it: a player's own
+		# corpse under a hull could not be opened until the ship left. What
+		# lies under it, within its own reach, is what the click is for; what
+		# lies beyond it is behind it, and the click is on the vehicle.
+		# (Aboard, the boxes are the places.)
+		params.collision_mask &= ~RemoteVehicle.CLICK_LAYER
+		var behind := space.intersect_ray(params)
+		var door_under := _door_under(space, origin, end, behind)
+		if door_under != null and ZoneDoors.within_reach(door_under, player.global_position) \
+				and obj.is_over(door_under.global_position):
+			_use_door(door_under, player.global_position)
+			return true
+		if not behind.is_empty():
+			var thing = RemoteEntity.clicked(behind["collider"])
+			if _used_from(thing, player.global_position) and obj.is_over(thing.global_position):
+				obj = thing
+	if obj is VehicleClickBox:
+		# A vehicle: aboard it, or to another place on it. The server picks
+		# the seat and decides whether.
+		RemoteVehicleManager.interact(obj)
+		return true
 	var dist: float = obj.global_position.distance_to(player.global_position)
 
 	if obj is MiningNode:
