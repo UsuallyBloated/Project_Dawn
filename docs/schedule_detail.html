@@ -134,10 +134,10 @@
 <p class="thesis">The schedule you already have says which phase we are in. This page says what happens in each of the weeks between now and January 15: every checklist sitting, build step, redeploy, export, decision and friend session, with who does it, what it needs, how long it takes and what it waits on. It is generated from the project files, so the counts are read, not typed.</p>
 <div class="stats">
 <div class="stat"><div class="stat-k">Target</div><div class="stat-v hi">Jan 15<span class="stat-sub">the only fixed date here</span></div></div>
-<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Mon Dec 28<span class="stat-sub">repo 7f587bb</span></div></div>
+<div class="stat"><div class="stat-k">Reconciled</div><div class="stat-v">Mon Dec 28<span class="stat-sub">repo dc3da01</span></div></div>
 <div class="stat"><div class="stat-k">Verification debt</div><div class="stat-v">91 rows<span class="stat-sub">scheduled, in 2 checklist(s); 15 in two-seat sections</span></div></div>
-<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">29.75 days<span class="stat-sub">of Claude time, 2 of them waiting on a yes</span></div></div>
-<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">25 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
+<div class="stat"><div class="stat-k">Build lane</div><div class="stat-v">37.75 days<span class="stat-sub">of Claude time, 9 of them waiting on a yes</span></div></div>
+<div class="stat"><div class="stat-k">The user's time</div><div class="stat-v">25.25 h<span class="stat-sub">scheduled over 5 weeks, against about 30 a week</span></div></div>
 </div>
 <div class="rule-note"><p><b>This page carries no status.</b> It says what happens, who does it, what it needs, how long it takes, what it waits on, and where the result gets written down. Whether a row passed lives in the checklist it names or in the To-Do entry it names, never here. The open-row counts are the size of the sitting still to run, read from the checklist files when this page was generated. They are not a verdict.</p></div>
 </header>
@@ -324,10 +324,30 @@
 </section>
 <section>
 <h2><span class="week-head"><span>One redeploy, one short sheet</span><span class="when">W3 &middot; December 28 to January 3</span></span></h2>
-<p class="lede">The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator&#x27;s part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet.</p>
-<div class="week-meta"><span>the user's time: 8.75 h</span><span>Claude build days: 3</span></div>
+<p class="lede">The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator&#x27;s part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet. Also on Monday: creatures that fight one player stand round them instead of inside one another (server only, merged the same day, a short redeploy of its own), and work begins on creatures that find their way round buildings.</p>
+<div class="week-meta"><span>the user's time: 9 h</span><span>Claude build days: 11</span></div>
 <div class="scroll"><table>
 <thead><tr><th>Id</th><th>Lane</th><th>What</th><th>Who</th><th>Needs</th><th>Time</th><th>Waits on</th><th>Done when (look it up in)</th></tr></thead><tbody>
+<tr>
+<td class="id">b17</td>
+<td><span class="chip build">Build</span></td>
+<td class="what"><span class="day">Mon Dec 28</span>Creatures make room (user, 2026-12-28: &quot;go ahead&quot;, then &quot;yes to all three, go ahead and merge and push&quot;): creatures striking at one player stand round them, about ten to a ring, where they used to fight from inside one another. Only a creature that is already striking moves, every step is one its own feet take, and nothing a player does moves one about. Six reviews, a soak of its own, 102 rules broken on purpose and each caught. Server only: merged and pushed, no zip.</td>
+<td>Claude<br><span class="chip model">Claude Fable 5.2</span></td>
+<td class="needs">nothing</td>
+<td class="time">1 Claude day</td>
+<td class="id">b15</td>
+<td class="done">The server&#x27;s deploy branch at c7bed94, pushed.<span class="ref">To-Do entry: <code>Creatures that find their way</code></span></td>
+</tr>
+<tr class="tent">
+<td class="id">b18</td>
+<td><span class="chip build">Build</span><span class="chip tent">tentative</span></td>
+<td class="what"><span class="day">Tue Dec 29 onward, on a side branch</span>Creatures that help each other, then the first part of the route map (user, 2026-12-28: &quot;Build the route map&quot;; who helps whom approved the same day): gnolls and bandits join a fight of their own kind within 15 m, undead and animals do not; then the map of where a creature can walk, made by a tool beside the obstacle export and loaded at boot, which no creature uses yet. Built on feat/mob-navigation in both repos; each part reaches the deploy branches only on the user&#x27;s word. Chasing by route (two weeks, most of it proving again that nothing can be killed for free) comes after the door.</td>
+<td>Claude<br><span class="chip model">Claude Fable 5.2</span></td>
+<td class="needs">nothing</td>
+<td class="time">7 Claude days</td>
+<td class="id">b17</td>
+<td class="done">Each part committed on feat/mob-navigation with its tests, soaks and review, and reported to the user for the word to merge.<span class="ref">To-Do entry: <code>Creatures that find their way</code></span></td>
+</tr>
 <tr>
 <td class="id">b16</td>
 <td><span class="chip build">Build</span></td>
@@ -367,6 +387,16 @@
 <td class="time">0.75 h</td>
 <td class="id">b15</td>
 <td class="done">The boot line shows build=&quot;d6296e2&quot; min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent.<span class="ref">To-Do entry: <code>Player flight: a small airplane or a flying creature</code></span></td>
+</tr>
+<tr>
+<td class="id">o11</td>
+<td><span class="chip operate">Operate</span></td>
+<td class="what"><span class="day">any evening this week</span>Making room lands on the R720: stop, copy, start at server c7bed94. Server only: the 4aa36ce zip keeps working and there is nothing to send. No migration, no SQL. The must-play sheet&#x27;s boot line then reads c7bed94; no other row of it changes.</td>
+<td>the user over SSH</td>
+<td class="needs"><ul><li>everyone logged out</li><li>the R720 over SSH</li></ul></td>
+<td class="time">0.25 h</td>
+<td class="id">b17, o10</td>
+<td class="done">The boot line shows build=&quot;c7bed94&quot; min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0.<span class="ref">To-Do entry: <code>Creatures that find their way</code></span></td>
 </tr>
 <tr>
 <td class="id">p0</td>
@@ -525,6 +555,7 @@
 <p class="lede">The user cut testing to one short sheet on December 28 (&quot;cut testing to a short must-play list&quot;). These sheets wait until after the door on purpose: their rows stay open and nothing in them is ticked or thrown away.</p>
 <div class="scroll"><table><thead><tr><th>Last touched</th><th>Open</th><th>Passed</th><th>Skipped</th><th>Checklist</th></tr></thead><tbody>
 <tr><td class="time">2026-12-28 <span class="chip tent">recent</span></td><td class="time">440</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/door_master_checklist.md"><code>door_master_checklist.md</code></a></td></tr>
+<tr><td class="time">2026-12-28 <span class="chip tent">recent</span></td><td class="time">35</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/making_room_checklist.md"><code>making_room_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">69</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/interiors_and_doors_checklist.md"><code>interiors_and_doors_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">33</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/live_holes_checklist.md"><code>live_holes_checklist.md</code></a></td></tr>
 <tr><td class="time">2026-12-25 <span class="chip tent">recent</span></td><td class="time">94</td><td class="time">0</td><td class="time">0</td><td><a href="playtest_notes/vehicles_slice1a_checklist.md"><code>vehicles_slice1a_checklist.md</code></a></td></tr>
@@ -618,5 +649,5 @@
 <p class="plain">Claude regenerates this page in every session that changes a To-Do status or a checklist, as part of the session workflow. The procedure:</p>
 <ol class="steps"><li>Run <code>python tools/schedule_detail.py</code> from the repo root. It stops with an error if any row names a checklist or To-Do entry that no longer exists.</li><li>Read its report. An unscheduled checklist with open rows, or a scheduled checklist with none left, means the plan file needs a row added, moved or removed. Edit it and rerun.</li><li>Commit the plan file with both generated files, and republish this page at its link.</li></ol>
 </section>
-<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-28 at repo 7f587bb</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
+<footer><span>Project Dawn</span><span>Week by week to the friends build</span><span>Generated 2026-12-28 at repo dc3da01</span><span>Plan: docs/schedule_detail.toml</span><span>Phases: schedule.html</span><span>Published copy: <a href="https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM">https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM</a></span></footer>
 </div>

@@ -2,8 +2,9 @@
 
 User: "Currently lights shine through walls. can we fix that?", then yes to the four parts of the
 plan (walls and floors alone block a lamp; only the nearest lamps cast shadows; a free fix for the
-rest; characters follow the same rule). Built on `feat/lamp-walls` (client only, worktree
-`F:\Projects\Project_Dawn-light`, local: not merged, pushed or exported). No server, wire,
+rest; characters follow the same rule). Built on `feat/lamp-walls` (client only, `833708d`), merged
+into the client deploy branch and pushed on 2026-12-29 (user, on the pictures: "yes, merge and push
+it"); it goes out with the next zip. No server, wire,
 collision or minimum client change. Pictures: `F:\Projects\terrain_sample_renders\lamp_walls_2026_12_28`.
 
 ## What was wrong

@@ -1,8 +1,8 @@
 # Lamplight Behind Walls Playtest Checklist (2026-12-28)
 
 Lamplight used to go through walls: room lamps lit the street, the next room and the floor
-above. Now walls, floors and shut doors stop it. Client only: it needs a zip from
-`feat/lamp-walls` or later, no server restart. Play it at night. It waits until after the door.
+above. Now walls, floors and shut doors stop it. Client only: it needs a zip exported
+on 2026-12-29 or later, no server restart. Play it at night. It waits until after the door.
 
 On a machine whose graphics are built into the processor, only section 1 applies in full: light
 may still go from room to room there, and glow behind the smithy, to keep the frame rate up.
