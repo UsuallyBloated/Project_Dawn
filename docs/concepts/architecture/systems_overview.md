@@ -10,6 +10,34 @@ This is a reference, not an exhaustive API. When in doubt, the code is truth.
 
 ---
 
+## Built and live, not yet written up (2026-12-29)
+
+A system is written up below when its playtest passes, and most of December's sheets wait until after the
+door, so this page would otherwise be silent about half the world. Until then, this is where each one is
+described. When one is ticked, write it up below and take its row out.
+
+| System | What it is, in a line | Read | Sheet |
+|---|---|---|---|
+| The valley | The zone's ground, rocks, river, roads and camps, designed by Astra; scenery is placed as nodes | `docs/design/valley.md`, `docs/reference/placing_assets.md` | `valley_checklist.md` |
+| Coldrun | The walled harbour town where new characters arrive, built by Blender generators | `docs/design/harbour_town_plan.md` | `coldrun_town_checklist.md` |
+| Interiors and doors | Every building walked into, up its stairs; the doors are the server's (`world/doors.rs`) | `docs/design/interiors_and_doors.md` | `interiors_and_doors_checklist.md` |
+| Vehicles | Griffon, ornithopter, gyrocopter, rowboat and an airship with a deck to walk on (`world/decks.rs`) | `docs/design/vehicles.md` | the three `vehicles_slice1*` sheets |
+| Obstacles | Scenery stops bodies and spells on both sides, from one exported file (`world/obstacles.rs`) | `docs/design/obstacle_collision.md` | `obstacle_collision_checklist.md` |
+| Standing on things, jumping | Any solid object can be stood on; the server simulates the jump | `docs/design/standing_on_scenery.md` | `standing_on_scenery_checklist.md` |
+| Water | Swimming, air, drowning, the Swimming skill, rivers that carry you, the sea | `docs/design/water_and_swimming.md`, `rivers_and_currents.md`, `coast_and_ocean.md` | `swimming_air_checklist.md`, `coast_and_ocean_checklist.md` |
+| Poses | Other players see you sit, crouch, swim, lie and fly | `docs/design/pose_relay.md` | `pose_relay_checklist.md` |
+| Wandering wildlife | Animals and wolf packs that roam, some only at night (`world/roam.rs`) | `docs/design/wandering_wildlife.md` | `wandering_wildlife_checklist.md` |
+| Creatures make room | Those striking one target stand round it (`world/entity/spread.rs`; merged, not on the R720 yet) | `docs/session_notes/session_2026_12_28_making_room_and_route_trial.md` | `making_room_checklist.md` |
+| Creature and piece models | Astra's creatures, camps, harbour pieces and landscape | `docs/design/world_art_list.md` | `creature_models_checklist.md`, `harbour_pieces_checklist.md`, `camps_checklist.md` |
+| The Gnome's animation | Clips chosen from how the body moves (`scripts/race_animator.gd`) | `docs/design/handoff_gnome_animation_2026_12_02.md` | `gnome_animation_checklist.md` |
+| The UI, Rime Iron | One theme built from Astra's kit, every window rebuilt on shared pieces | `docs/session_notes/session_2026_12_21_ui_rime.md` | `ui_rime_checklist.md` |
+| The sky | Sun, moon phases, named stars, clouds, one shader | `docs/design/sky_and_solar_system.md` | `valley_checklist.md` section 6 |
+| Lamplight behind walls | Room lamps light their own room (`scripts/zone/lamp_walls.gd`; merged, in the next zip) | `docs/session_notes/session_2026_12_28_lamp_walls.md` | `lamp_walls_checklist.md` |
+
+The rules each of these must keep are in `docs/reference/invariants.md`.
+
+---
+
 ## Combat
 
 - **Auto-attack:** `Combat._on_auto_attack()` fires on a timer. `MELEE_RANGE = 3.0` m;

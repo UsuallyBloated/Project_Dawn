@@ -34,7 +34,7 @@ target = 2027-01-15
 hours_per_week = 30
 minutes_per_checklist_row = 6
 stale_checklist_days = 30
-unscheduled_reviewed = 2026-12-28
+unscheduled_reviewed = 2026-12-29
 unscheduled_note = "The user cut testing to one short sheet on December 28 (\"cut testing to a short must-play list\"). These sheets wait until after the door on purpose: their rows stay open and nothing in them is ticked or thrown away."
 published_url = "https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM"
 visualizer_url = "https://claude.ai/artifact/QFB8w9MDU12edBdtSzfZ84"
@@ -376,6 +376,32 @@ todo = "Creatures that find their way"
 done_when = "The server's deploy branch at c7bed94, pushed."
 
 [[row]]
+id = "b19"
+week = "w3"
+lane = "build"
+day = "Mon Dec 28 to Tue Dec 29"
+what = "Lamplight stays behind walls (user, 2026-12-28: \"Currently lights shine through walls. can we fix that?\"): room lamps no longer light the street, the next room or the floor above. Merged and pushed. With it, characters standing indoors no longer look blue on their unlit side: merged and pushed on December 29. Client only, so both reach players with the final zip on January 5 (o3); no server change."
+who = "Claude"
+model = "Claude Opus 5.6"
+days = 1
+todo = "Lamplight goes through walls"
+done_when = "The client's deploy branch carries the lamplight build, pushed, and the user has answered on the indoor characters."
+
+[[row]]
+id = "b20"
+week = "w4"
+lane = "build"
+day = "Mon Jan 4"
+what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room (server), lamplight behind walls (client), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
+who = "Claude"
+model = "Claude Opus 5.6"
+days = 1
+waits_on = ["b4", "b16"]
+milestone = "m4"
+todo = "Public-host hardening checklist"
+done_when = "Both hosting branches 0 behind the deploy branches again, every check green."
+
+[[row]]
 id = "o11"
 week = "w3"
 lane = "operate"
@@ -466,10 +492,10 @@ done_when = "The two answers in the session note of the day; the DuckDNS name ex
 
 [[row]]
 id = "b3"
-week = "w2"
+week = "w4"
 lane = "build"
-day = "any day, unattended"
-what = "The plan for server-side tradeskills: what the server owns (the roll, the ingredients, skill-ups, node positions and state), the exploit ledger, the slices and the tests, written as a handoff an Opus session can build from after the door. A plan only: nothing merges, so nothing needs retesting."
+day = "any day after the cutover, unattended"
+what = "Moved from the week of December 21, when it was not written. The plan for server-side tradeskills: what the server owns (the roll, the ingredients, skill-ups, node positions and state), the exploit ledger, the slices and the tests, written as a handoff an Opus session can build from after the door. A plan only: nothing merges, so nothing needs retesting."
 who = "Claude unattended"
 model = "Claude Fable 5.2"
 days = 1
@@ -553,11 +579,11 @@ id = "o3"
 week = "w4"
 lane = "operate"
 day = "Tue Jan 5"
-what = "Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b16); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every fix the one-seat parts found, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15."
+what = "Cutover day and the final build (public hosting plan, slice 5). With everyone logged out: a backup of world.db; the deploy branches fast-forwarded to the merged pair (b20); the R720 redeployed with its .env for the public (the login service on loopback behind Caddy, invites required, the login rate limiter back on); the client exported once, release, stamped (every fix the one-seat parts found, the secure login), and the minimum client raised so the old zip is refused with a clear line. Then, before anyone is told: from a phone hotspot off the home network, log in with a fresh invite, enter the world, move, cast; a port scan from outside shows only 443 and 7777. This is the zip the friends play on January 15."
 who = "the user over SSH and at the router; Claude for the merges, the commands and the export"
 hours = 3
 needs = ["everyone logged out", "the R720 over SSH", "a phone hotspot for the outside test", "the host made ready (o2)", "every one-seat fix committed (b4)"]
-waits_on = ["b4", "b16", "o2"]
+waits_on = ["b4", "b20", "o2"]
 milestone = "m4"
 todo = "Public-host hardening checklist"
 done_when = "The boot line shows the new build= with rate_limit=true require_invite=true dev_cmds=false and ledger check mismatches=0; the migrations applied; the outside test passed; the export log reads stamped with no -debug mark; the zip is in builds/."
@@ -689,10 +715,10 @@ text = "The long sheets the short one replaced, in whatever order is most fun: a
 text = "Loot tables as data, with the cascading rarity tiers decided October 19 (gear and humanoid coin after it). Opus 5.5: the format is decided and the tests are plain. To-Do: Quest and loot content plumbing, item (b)."
 
 [[after]]
-text = "Fetch and delivery quests with giving to an NPC and the quest no-drop flag: Opus 5.5 builds from the plan Fable wrote in week 3 (b5), and Fable or a review pass reads the item paths at the end. To-Do: Trade slice 2 and Quest and loot content plumbing, item (a)."
+text = "Fetch and delivery quests with giving to an NPC and the quest no-drop flag: Opus 5.5 builds from the plan still to be written (b5), and Fable or a review pass reads the item paths at the end. To-Do: Trade slice 2 and Quest and loot content plumbing, item (a)."
 
 [[after]]
-text = "Server-side tradeskills: Opus 5.5 builds from Fable's week-2 plan (b3), slice by slice, Fable reviewing the exploit ledger before each slice reaches players. The crafting stations and ore veins go back into the world with it."
+text = "Server-side tradeskills: Opus 5.5 builds from the plan still to be written (b3), slice by slice, Fable reviewing the exploit ledger before each slice reaches players. The crafting stations and ore veins go back into the world with it."
 
 [[after]]
 text = "A run of small server builds, one at a time, each with its sheet: Sneak; Exsanguinate and Camouflage onto the server; per-race XP rates; target-of-target heal; /stuck. Opus 5.5 for each."
@@ -710,7 +736,7 @@ text = "The native client crash when moving items in the inventory, once someone
 text = "Between the larger jobs: the small client items, stale To-Do entries checked against the code, the Selo's speed log read. Opus 5.5."
 
 [[after]]
-text = "The Gnome animation's remaining clips (flying, and the riding pose wired when the flight branch merges) and the other races' models, in its own session as now."
+text = "The Gnome animation's remaining clips (flying; the riding pose is wired since the vehicles shipped) and the other races' models, in its own session as now."
 
 [[risk]]
 risk = "Cutover day is the biggest single change before the door"
