@@ -6504,16 +6504,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Lamplight goes through walls** *(user, 2026-12-28: "Currently lights shine through walls. can we
   fix that?")*. **BUILT 2026-12-28 on `feat/lamp-walls`, MERGED AND PUSHED 2026-12-29** (user, on the
   pictures: "yes, merge and push it"; client only, `833708d`), **pending the next zip and
-  `lamp_walls_checklist.md`** (12 rows, after the door; session note
+  `lamp_walls_checklist.md`** (after the door; session note
   `session_2026_12_28_lamp_walls.md`; pictures in
   `F:\Projects\terrain_sample_renders\lamp_walls_2026_12_28`). The 32 lamps nearest the camera cast
   shadows, of the buildings' walls, floors and doors alone; every other room lamp lights only what is
   indoors; a character is lit as the room it stands in. 0.1 to 0.3 ms a frame on the RX 7800 XT.
   Integrated graphics gets no lamp shadows (12 ms in the inn), so there light still goes from room to
   room. No server, wire, collision or minimum client change.
-  **The blue characters indoors, BUILT 2026-12-29 on `feat/room-shade`** (user: "then fix the blue
-  characters"; client only, worktree `F:\Projects\Project_Dawn-light`, local), **pending the user's eye
-  and word to merge**: a body in a room took all of the sky's light where the room takes 0.32 of it;
+  **The blue characters indoors, BUILT, MERGED AND PUSHED 2026-12-29** (user: "then fix the blue
+  characters", then "yes, merge and push the blue characters fix"; client only, `e2c27ce`), **pending the
+  next zip and the same sheet** (14 rows): a body in a room took all of the sky's light where the room takes 0.32 of it;
   it now takes the room's share, eased in over a third of a second as it comes through the door
   (`scripts/zone/room_shade.gd`), and doors between rooms do too. No measurable cost on either card.
   Session note `session_2026_12_29_room_shade.md`; pictures in

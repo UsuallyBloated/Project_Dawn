@@ -2,9 +2,9 @@
 
 User, on the lamplight pictures: "yes, merge and push it, then fix the blue characters". The
 lamplight work was merged into the client deploy branch and pushed first (client `99891a6`, all 101
-checks and probes green on the merged tree). This is on `feat/room-shade` (client only, worktree
-`F:\Projects\Project_Dawn-light`, local: not merged, pushed or exported). No server, wire,
-collision or minimum client change. Pictures: `F:\Projects\terrain_sample_renders\room_shade_2026_12_29`.
+checks and probes green on the merged tree). This was built on `feat/room-shade` (client only,
+`e2c27ce`) and merged and pushed the same day (user, on the pictures: "yes, merge and push the blue
+characters fix"); it goes out with the next zip. No server, wire, collision or minimum client change. Pictures: `F:\Projects\terrain_sample_renders\room_shade_2026_12_29`.
 
 ## What was wrong
 Godot lights every surface by the sky alike and has no idea a room is indoors. Our rooms wear
