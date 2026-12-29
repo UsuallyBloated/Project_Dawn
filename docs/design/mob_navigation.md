@@ -19,6 +19,7 @@ is live once the R720 is redeployed (server only: no zip). Everything else here 
 branch `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
 `F:\Projects\Project_Dawn-nav`): the route trial (server `55fdaa2`, test code) and whatever is
 built next. Each further slice waits for the user's word before it is merged or deployed.
+**Creatures that help each other (slice S) is built there** (section 6), not merged.
 
 ## 0. What the user decided (2026-12-28)
 
@@ -32,8 +33,8 @@ three, go ahead and merge and push"**.
 | 3 | **A route never takes a creature further from its target than its leash** (35 m at the least; section 4.3). So a creature comes round a house, through a door and up the stairs, and does not run 300 m to a bridge to get at somebody across the river. | **Yes.** |
 | 4 | **Which creatures help each other, and from how far** (section 6 has the table of every creature). | **Yes, as proposed:** Gnoll Raiders, Gnoll Brutes (and Greth) and Bandit Scouts, each from 15 m, when they see the fight; undead and animals do not; wolf packs as today. |
 
-Nothing here waits on a decision now. What is left is building: creatures that help each other
-(section 6, slice S), then the map (section 3, slice 1), then chasing by route (slice 2).
+Nothing here waits on a decision now but the word to merge slice S. What is left is building: the
+map (section 3, slice 1), then chasing by route (slice 2).
 
 ## 1. Making room: built
 
@@ -270,13 +271,67 @@ helps joins the fight of another of its own kind when that fight is within its r
 animals do not; humanoids and intelligent creatures do. Wolf packs already help their own pack and
 keep doing so.
 
-**How it would work.** A creature has an `assist` range in its data, or none. An idle creature with
-one joins when another creature of its faction within that range is fighting somebody, it can see
-that creature or its target (a wall between stops it), and the target is within its own leash. It
-goes on that target's hate list and chases, as a packmate does today. One that has joined is itself
-a fight others can join, so a camp close together comes one after another; a camp spread out does
-not. Nothing is built yet. **The table below is approved as proposed (user, 2026-12-28: "yes to
-all three").**
+**How it works (built 2026-12-28 on the side branch, slice S; server only).** A creature has an
+`assist` range in its table line, or none (`zone_camps.toml`, `zone_roam.toml`). An idle creature
+with one takes up a fight when another creature of its faction within that range is after somebody,
+it can see that creature or its target (a wall between stops it; an open door does not), and the
+target is one a creature may notice and stands inside nine tenths of its own leash. It takes that
+target and chases. One that has come to help is itself a fight others take up, so a camp close
+together comes one after another; a camp spread out does not. A GM's Test Panel spawn carries its
+camp's range. The rule is `entity/assist.rs`, rule C8 in `docs/reference/invariants.md`, and the
+play sheet is `docs/playtest_notes/creatures_help_checklist.md`. **The table below is approved as
+proposed (user, 2026-12-28: "yes to all three") and is what the data now says.**
+
+**Three things differ from the sentence this section used to have** ("it goes on that target's
+hate list and chases, as a packmate does today"), each because a review of the first build found
+what that sentence would have cost (eight read-only agents, 2026-12-28; every finding checked in
+the source before anything was changed). A second read of the mended rule, by eight more, found
+no way to use it and eleven places where a test or a record claimed more than was held; those
+are mended too (the session note has both lists):
+
+- **A helper writes no hate.** Helping is noticing: the helper is in exactly the state of a
+  creature whose own sight found that target. A pack's token of hate would have kept a passer-by
+  on a helper's list after somebody else drew it off: counted as hunted (so refused every vehicle)
+  for as long as that other player kept the creature busy, and paying in standing when it died,
+  for a fight they had no part in. An idle character standing by could also have collected
+  standing with the gnolls' enemies that way.
+- **A fight that is stuck is no fight to take up.** A creature held below a rock or a roof evades
+  after a second (rule C5). Its neighbours do not run to join it there. Without this a camp under
+  somebody on a perch went round for good: one came, was held, gave up, went home, healed, and
+  came again because its neighbour was still "fighting".
+- **A table that would misbehave stops the boot.** A range that is none, a range on a creature of
+  no faction, and any key the reader does not know (a misspelt `assist` would otherwise be a
+  creature that quietly helps nobody).
+
+**Limits, for the user to judge after play:**
+
+- **A pull from range still takes one from a camp.** A creature sets out only for somebody within
+  about 31 m of where it stands (nine tenths of the 35 m leash every creature here has). Struck
+  from full spell reach (30 m), the one struck comes, and with it only those of its kind that
+  stand about as near to the caster; those behind it stay. That follows from the leash, which
+  answer 4 kept as it is.
+- **Under somebody on a perch a camp stirs and settles.** All that see it come. Each can be hurt
+  while it runs in and for one second once it is held at the foot, as a single creature always
+  could; after that it takes nothing, and after eight seconds it goes home and is whole again. A
+  creature whose own sight keeps finding the player up there sets off again when it has been
+  home, as it always did, and each time it sets off its neighbours take that up for the moment
+  before it is held. Nothing that reached the foot alive is killed there; it is restless to look
+  at.
+- **A creature on its way round something is no fight to its kind meanwhile.** One that walks
+  along a wall or to a door toward somebody it will get to is held on that way in rule C5's
+  sense (it evades after a second), and a creature that evades is not helped. A gnoll it runs
+  past stands where it is; once it has come clear and struck, those within 15 m of it there
+  come. This will matter more when creatures walk routes (slice 2: a creature on a route is held
+  the whole way), and is to be weighed again then.
+- **In the camps it can seldom be told from a creature's own sight.** A Raider sees 14 m and
+  helps from 15 m; a Brute sees 16 m. So the play sheet shows the rule with GM spawns dropped from
+  the air (a spawned creature sees 7 to 10 m), and the camp rows are for the feel.
+- **Fought among them, a camp is harder.** At Hide Rack a level 3 who walks in gets two or three
+  gnolls. That is the point of the rule, and 15 m is one number per creature.
+- **Wolf packs are untouched, and their join still leaves the token of hate** the wildlife design
+  gave it (2026-11-16). It has the first fault above in a small way (somebody a pack came for
+  stays on a packmate's list while another player keeps that wolf busy). One line mends it. Not
+  changed here: it is live behaviour the user approved, so it is theirs to say.
 
 **What each range would do.** The distances are between spawn points; a creature stands up to 3 m
 from its point.
@@ -313,7 +368,7 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 | 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | a week |
 | 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (the soaks with maps, the keep-away players with fences and balconies), fuzzing | Server only | two weeks |
 | 3 | Walking home and pets by route | Server only | a few days |
-| S | Creatures that help each other (the table approved 2026-12-28) | Server only | two or three days; needs nothing from the map and goes before slice 1 |
+| S | Creatures that help each other (the table approved 2026-12-28) | Server only | built 2026-12-28 on the side branch (section 6); waits for the user's word to merge |
 
 None of it changes the wire or needs a zip. Each slice waits for your word before it is merged or
 deployed.

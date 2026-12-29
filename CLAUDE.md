@@ -3327,7 +3327,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   2026-12-28: yes); four slices, about three to four weeks, server only. Not run: the Recast port
   (`rerecast` has no tiles and no path queries of its own). Not measured: the whole zone.
   **(3) Creatures that help each other: the table of every creature in the design note's section
-  6 APPROVED 2026-12-28 as proposed; not built yet.** Gnoll Raiders, Gnoll Brutes (and Greth) and
+  6 APPROVED 2026-12-28 as proposed; built the same night on the side branch (below).** Gnoll
+  Raiders, Gnoll Brutes (and Greth) and
   Bandit Scouts help their own faction from 15 m when they see the fight; undead and animals do
   not; wolf packs as today. **(4) As they are:** the leash, the shore, evade.
   **MAKING ROOM MERGED AND PUSHED 2026-12-28 (user: "yes to all three, go ahead and merge and
@@ -3355,6 +3356,44 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   creature uses it yet); each slice waits for the user's word before it is merged or deployed.
   **Left:** the user's redeploy; `feat/public-hosting` takes the deploy branch in again (its
   convention).
+  **(3) CREATURES THAT HELP THEIR OWN KIND BUILT 2026-12-28 (night) on `feat/mob-navigation` in
+  both repos, local, pending the user's word to merge, then the redeploy and the playtest**
+  (server `2aeb9d7` in `F:\Projects\server-nav`, the records in `F:\Projects\Project_Dawn-nav`;
+  server only: no wire change, no migration, no zip; `creatures_help_checklist.md`; rule C8 in
+  `docs/reference/invariants.md`; the design's section 6; the session note's section 6). A
+  creature's table line may carry `assist`, a range in metres; without one it helps nobody. Gnoll
+  Raiders, Gnoll Brutes (Greth too) and Bandit Scouts help from 15 m; nothing undead and no animal
+  does; wolf packs are as they were. An idle creature with a range takes up the fight of a creature
+  of its own faction within that range that is after somebody and is not evading, when it sees
+  that creature or the one it is after, and that one may be noticed and stands inside nine tenths
+  of the helper's own leash (`world/entity/assist.rs`). **Helping is noticing: a target and no
+  hate.** The first build gave a helper the wolf packs' token of hate, and the first review found
+  what that costs: somebody a camp had merely come for stayed "hunted" (refused every vehicle)
+  while another player kept a helper busy, and paid in standing when it died, for a kill they had
+  no part in. A creature that evades is no fight to take up, so a perch gathers no camp. A tick
+  weighs at most 4,096 fights and asks at most 128 sights; the zone's own eleven helpers need 73
+  and 88 at the most. A GM's dev spawn helps as its camp does. A key nobody reads in either zone
+  table is refused, and the roam table is read at boot with the animals on or off (it was first
+  read by a GM's dev spawn in the middle of play when they were off). **Two reviews by read-only
+  agents** (sixteen in all; 23 and 27 findings, each checked in the source before anything was
+  changed; the second found no way to use the rule). Tests: 14 unit tests of the rule, the tables'
+  and the boot's, six with real clients; 61 rules broken one at a time in a copy, each caught; on
+  the final code fmt, clippy with and without the fuzzing feature, the whole server suite (1,194
+  tests, none failed) and all 35 client checks against it. **Exploit lens:** nothing a client
+  sends reaches it; a hidden or feigning player is not found through a fight; a creature that
+  cannot reach its target recruits nobody; a helper is, field for field, a creature that noticed
+  its target itself, so rule C5 holds it as it holds any. **Limits, the user's to judge after
+  play:** a pull from full spell reach takes only the creature struck and its kind within about
+  31 m of the puller (the leash, which answer 4 kept); under somebody on a perch a camp stirs and
+  settles, again and again while they stay in sight; a creature on its way round a wall or to a
+  door is not helped on the way (to be weighed again with routes); in the camps the rule can
+  seldom be told from a creature's own sight (a Raider sees 14 m and helps from 15 m), so most of
+  the sheet's rows are GM rows. **Flagged, not changed: wolf packs still write the token of hate**
+  (the wildlife design's call of 2026-11-16, live): somebody a pack came for stays on a packmate's
+  list, hunted and answering in standing, while another player keeps that wolf busy. One line
+  mends it; the user's to say. **Of the 62 must-play rows it touches none** (no row has a camp of
+  gnolls or bandits; the door row spawns one Gnoll Raider and one wolf, which are not of one
+  kind). **Next on the side branch:** the map (slice 1).
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

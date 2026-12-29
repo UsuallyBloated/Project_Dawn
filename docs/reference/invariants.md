@@ -1208,6 +1208,86 @@ Held by: `three_that_came_to_rest_on_one_spot_stand_apart_and_strike_on`,
 `a_look_asks_no_more_of_the_walking_rule_than_a_look_may`,
 `random_rings_never_break_the_rules_of_making_room`, `a_pack_on_one_target_stands_round_it`
 
+### C8. A creature helps its own kind, case by case, and helping is no more than noticing
+Some creatures come to the help of their own kind and others do not, creature by creature (the
+user, 2026-12-28: humanoids and intelligent creatures do, undead and animals typically do not,
+and all of it within a range). Each has an `assist` range in its table or none
+(`zone_camps.toml`, `zone_roam.toml`), and one with none helps nobody. Today the Gnoll Raider,
+the Gnoll Brute, Greth and the Bandit Scout help their own faction from 15 m; nothing undead and
+no animal does. One that helps, standing idle, takes up the fight of a creature of its own
+faction (`entity/assist.rs`). It is never a way to get at a creature for free, to make somebody
+answer for what they did not do, or to make the server work for nothing:
+
+- **Who:** a creature with a range that stands idle. Not one on its way home (it evades and
+  heals first), asleep or stunned, and not somebody's pet. A GM's dev spawn carries its camp's
+  range.
+- **Which fight:** that of a creature of its own faction, within the range, that is after
+  somebody (chasing or striking) and does not evade. One that is held from its target and
+  evades (rule C5) is in no fight to take up: nobody runs to the foot of a rock because one of
+  its kind stands there helpless, so a fight that cannot be won does not go round a camp, each
+  one coming as the last gives up. The same holds for one on its way round a wall or to a
+  door toward somebody it will get to: held on that way, it is no fight to its kind until it
+  has come clear and struck.
+- **What it must see:** the one in the fight, or the one that fight is with, as the doors stand.
+  A wall between it and both, and it has noticed nothing.
+- **Against whom:** somebody a mob may notice (alive, in the world, not hidden by a Hide or a
+  feigned death, not out of reach in a seat or in flight), inside nine tenths of the helper's
+  OWN leash. Nobody a mob's own scan passes over is found through a fight. (Somebody in plain
+  sight is, from further off than the helper sees by itself: that is the rule.) And a body at
+  the leash's edge does not send a camp out and home with every step.
+- **Helping is noticing:** it takes that body as its target, exactly as its own scan would, and
+  writes no hate. Whoever a camp merely came for is on a helper's mind only while it is after
+  them: once somebody else has drawn it off they are not hunted (no vehicle is refused them)
+  and answer for its death in nothing. Nothing of what judges whether the helper can get to
+  its target (rule C5) is written, and all that is read of it is whether the creature in the
+  fight evades. So a helper at a perch, a door or the water is held, evades and gives up as
+  any mob does: open to blows on its run and for one second where it is held, and to none
+  after that until it has been home.
+- **What it may cost a tick is bounded:** a creature weighs the four nearest fights of its kind
+  and asks two sights for each at the most; a tick asks 128 sights and measures 4,096 fights
+  against those that ask. That is more than every creature the zone itself spawns could ask at
+  once, so none of them ever waits. In a crowd a GM spawned, those looked at last can wait for
+  as long as the crowd stands as it does.
+- **A table that would misbehave is refused:** a range that is none (0, less, not a number, over
+  40 m), a range on a creature of no faction, and any key or table the reader does not know,
+  in either file, stop the boot (the roam table is read at boot whether or not the animals are
+  let out). A misspelt `assist` is never a creature that quietly helps nobody.
+
+A wolf pack is not this rule: a pack helps its own pack from 30 m, whatever stands between
+(`roam::pack_fight_to_join`), and its join leaves a token of hate, as it has since 2026-11-16.
+
+Why: nothing but a wolf pack ever joined a fight it was not struck in, so a camp was fought one
+creature at a time whatever stood beside it. The first build of this rule gave a helper a
+pack's token of hate and counted every creature with a target as a fight; eight read-only
+agents read it before it was kept (2026-12-28). A passer-by a camp had come for stayed on a
+helper's list after somebody else drew it off (hunted, so refused every vehicle, and paying in
+standing for a kill they had no part in), and a creature held below a rock went on recruiting
+its neighbours, who came, were held, gave up, healed and came again. A second read of the
+mended rule found no way to use it, and eleven places where a test or this record claimed
+more than was held; each is mended.
+Held by: `a_creature_helps_its_own_kind_within_its_range`,
+`one_with_no_range_helps_nobody_and_another_kind_is_not_its_own`,
+`it_must_see_the_one_in_the_fight_or_the_one_it_is_after`,
+`through_an_open_door_it_sees_the_fight_and_through_a_shut_one_it_does_not`,
+`the_one_it_is_after_must_be_noticeable_and_well_inside_its_leash`,
+`only_a_creature_standing_idle_helps`, `a_fight_is_a_creature_of_a_faction_after_somebody`,
+`a_creature_held_from_its_target_is_no_fight_to_take_up`,
+`the_nearest_fight_is_the_one_it_takes_up_whatever_the_order`,
+`a_creature_weighs_a_few_fights_and_a_tick_asks_only_so_many_sights`,
+`a_tick_weighs_only_so_many_fights`, `the_zones_own_creatures_never_wait_for_a_tick`,
+`one_that_came_to_help_is_a_fight_its_kind_takes_up`,
+`one_that_helps_is_as_one_that_noticed_its_target_itself`,
+`a_wanderers_home_is_where_its_fight_began_and_never_where_a_charm_ended`,
+`gnolls_and_bandits_help_their_kind_and_the_dead_and_animals_do_not`,
+`a_dev_spawn_helps_its_kind_as_its_camp_does`, `an_assist_that_is_no_range_is_a_fault`,
+`a_key_that_is_misspelt_is_refused`, `a_table_that_would_misbehave_is_refused`,
+`a_creature_helps_its_own_kind_and_no_other`,
+`a_gms_spawned_gnolls_help_each_other_and_spawned_wolves_do_not`,
+`a_gms_named_spawn_helps_its_kind_as_the_camps_does`,
+`a_hidden_player_is_not_found_through_a_fight`,
+`whoever_a_camp_came_for_answers_for_no_kill_they_had_no_part_in`,
+`a_fight_with_a_pet_is_a_fight_its_kind_takes_up`
+
 ## Client and server agree
 
 ### L1. A number both sides hold has a check

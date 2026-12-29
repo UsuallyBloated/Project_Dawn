@@ -226,6 +226,114 @@ and needs the user.
 the map (slice 1). Each slice is reported and waits for the user's word before it is merged or
 deployed.
 
+## 6. Creatures that help their own kind (answer 3): built on the side branch (the same night)
+
+The user's rule, 2026-12-28: "Some mobs are social and help eachother, and others dont. this will
+be a case-by-case basis. Undead and animals arent typically social, but humanoids and intelligent
+creatures assist eachother. This all happens within a particular range also." The table of who
+helps was approved the same day ("yes to all three").
+
+**What is built** (server only, on `feat/mob-navigation`, commit `2aeb9d7`; no wire change, no
+migration, no zip; not merged, not deployed). A creature's table line may carry `assist`, a range
+in metres; without one it helps nobody. Gnoll Raider, Gnoll Brute (Greth's den too) and Bandit
+Scout have `assist = 15.0`; nothing undead and no animal has one. The rule is
+`world/entity/assist.rs`: an idle creature with a range takes up the fight of a creature of its own
+faction that is within the range, is after somebody and does not evade, when it sees that creature
+or its target, and the target is one a creature may notice and stands inside nine tenths of the
+helper's own leash. It then has that target, exactly as if its own sight had found it
+(`Entity::help_kin`), and chases. A GM's dev spawn carries its camp's range. Rule C8 in
+`docs/reference/invariants.md`; the play sheet is `docs/playtest_notes/creatures_help_checklist.md`
+(after the door, like every sheet but the short one); the design note's section 6 has the limits.
+
+**Two reviews by read-only agents (Explore, on Opus), each finding checked in the source before
+anything was changed.** Sixteen agents in all, about 2.7 million tokens.
+
+*The first* (six lenses and two sceptics; 23 findings, 22 confirmed) read the first build, which
+gave a helper the wolf packs' token of hate and counted every creature with a target as a fight.
+It changed the rule in two places:
+
+- **A helper writes no hate.** With the token, somebody a camp had merely come for stayed on a
+  helper's list after another player drew it off. They were then "hunted" for as long as that
+  player kept it busy (`tick/vehicles.rs::is_hunted` asks no distance), so refused every vehicle,
+  and they paid in standing when it died (`tick/kills.rs::FactionKill` reads the hate list), for a
+  fight they had no part in. An idle character standing by could also have gathered standing with
+  the gnolls' enemies. Now helping is noticing: a target and nothing else.
+- **A creature that evades is no fight to take up.** A gnoll held below a rock kept recruiting:
+  its neighbours came, were held, gave up, went home, healed and came again.
+
+It also bounded the cost harder (a cap on fights measured a tick beside the cap on sights, targets
+looked up once a tick) and found the gaps in the first tests.
+
+*The second* (six lenses and two sceptics; 27 findings, 25 confirmed, 2 in part) read the mended
+rule and found **no way to use it**. What it found, all mended:
+
+- Records that said more than the code does: rule C8's "wait a tick" for a crowd a GM spawned
+  (they can wait as long as the crowd stands); "nobody is found through a fight who would not be
+  found without one" (true only of somebody hidden or out of reach; in plain sight is the rule);
+  "nothing of rule C5 is read" (the fighter's evade is read); the sheet's and the design's "none
+  dies, nothing is hurt past its first second" under a perch (a creature is open on its run in, as
+  it always was).
+- A case the records left out: a creature on its way round a wall or to a door evades on that way
+  (rule C5 holds it), so it is no fight to its kind until it has come clear and struck.
+- Sheet rows that could not be staged or passed for the wrong reason: in the camps a Raider sees
+  14 m and helps from 15 m and the posts are 19 m and more apart, so the sheet now shows the rule
+  with GM spawns dropped from the air; a bow reaches 25 m, not the 30 m some rows asked for.
+- Tests that could pass with the rule broken: the approved table's test let the Brutes' own row
+  take any range (Greth's row overwrote it); no test held "no hate" where the rule is wired into
+  the tick; none had a fight whose target is a pet; "its second at the foot" was asked at two
+  moments only; the 35 m leash the records speak of was never read from the zone's data; a named
+  dev spawn was tested as a lookup only; the hidden-player test ended on one unreliable Move.
+- Two things in the code: a dev spawn read both zone tables twice, before its command budget was
+  asked (now once, and only for a command that is let through); and with `PD_NO_ROAMERS=1` a
+  faulty roam table was first read by a GM's dev spawn in the middle of play (now at boot either
+  way: `Spawner::at_boot`). A table of a name nobody reads in `zone_roam.toml` was ignored (now
+  refused, as in the camp file).
+
+**Tests.** Unit: 14 in `assist.rs` (who helps, which fight, what it must see, the door, the leash,
+only an idle creature, the nearest fight in any order, the budgets, a held creature tick by tick,
+one that came to help being a fight, a helper being in the state of one that noticed for itself),
+the table and its faults in `zones.rs` and `roam.rs`, the boot in `spawn_points.rs`, a wanderer's
+home in `entity.rs`. With real clients, six in `tests/world/roam.rs`: gnolls help gnolls and a
+bandit and a wolf do not; a GM's spawned gnolls help and spawned wolves do not; a GM's spawned
+Greth helps; a hidden Rogue is not found through a fight and is the moment it steps; somebody a
+camp came for is told of no standing when another player kills the helper; a fight with a pet is
+a fight. The three first written waited fixed windows and one planted fault tripped a test it did
+not touch, so all six wait on what must happen (20 s at most) and then watch a fixed while for
+what must not.
+
+**Checks on the final code.** fmt clean; clippy clean with every target and with the fuzzing
+feature; the whole server suite, 1,194 tests, none failed, 6 ignored (884 unit tests and soaks,
+264 with real clients, 29 of the protocol, the small suites); every client check against the
+side-branch server (35 of 35); rule C8's 26 test names found in it. The suite ran before one
+assert in a test was laid out again for rustfmt (no other change); the unit tests ran once more
+after it, 884 passed.
+
+**Planted faults.** Rules of the build broken one at a time in a copy of the tree. First round, on
+the code before the second review: 53 planted, 51 caught; the two missed were a budget lowered too
+little to matter and a table check whose only case also removed a required key, both mended.
+Second round, on the final code: 61 planted, 61 caught. One of them (the tick's weighing budget
+cut to 50) was caught by two tests while a third looped without end where it should have failed:
+I stopped that run, counted the test's two loops, and planted the six faults that touch that test
+again, each caught in 11 to 21 s.
+
+**The soaks.** None of its own. The two creature soaks (`mob_chase`, `mob_keep_away`) start every
+fight by handing a creature its target, so rule C5 is already soaked for a creature whose fight
+was handed to it, and a helper is, field for field, a creature that noticed its target
+(`one_that_helps_is_as_one_that_noticed_its_target_itself`). They ran in the whole suite above.
+
+**Flagged for the user, not changed.**
+
+- **Wolf packs still write the token** (the wildlife design's call of 2026-11-16, live). It has the
+  first review's fault in a small way: somebody a pack came for stays on a packmate's list, hunted
+  and answering in standing, while another player keeps that wolf busy. One line and two test
+  lines mend it. The user's to say.
+- **A pull from full spell reach takes one from a camp**: a helper sets out only for somebody
+  within about 31 m of where it stands. That follows from the leash, which answer 4 kept.
+- **Under somebody on a perch a camp stirs and settles**, again and again while they stay in a
+  creature's sight. Nothing that reached the foot alive is killed there.
+- **A creature going round something is not helped on the way.** To be weighed again with routes
+  (slice 2 holds a creature on a route the whole way).
+
 ## Not done
 
 - No fuzz hour: the two runs above are half an hour and twenty minutes at the lowest priority.
@@ -237,8 +345,11 @@ deployed.
 - The route trial was not run again; its numbers are from its last run, and its code has not
   changed since (it builds and its ignored tests are listed in the suite above).
 - The Trello board is not synced: its token has expired (HTTP 401 again at the merge).
-- Nothing of answer 3 (creatures that help each other) is built yet; the table is approved
-  (section 5).
+- Creatures that help each other (section 6) are built on the side branch and not merged: that
+  waits for the user's word. No fuzz run and no soak of its own for it (section 6 says why).
+- The client's `tools/check_invariants.gd` cannot run on the side branch (that worktree has never
+  been imported by Godot). Rule C8's 26 test names were looked up in the side-branch server by a
+  few lines of Python instead; the check itself runs at the merge.
 - The R720 was not redeployed (the user's), so nothing of this is live yet.
 - `feat/public-hosting` has not taken the deploy branch in again (its convention at each ship).
 - A case for a stair or a platform cannot be staged in play today (Coldrun's stairs are a metre
