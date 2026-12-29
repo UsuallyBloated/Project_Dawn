@@ -21,6 +21,9 @@ again.
   moves, and no row here asks for two creatures striking one player at once (at the door in part
   4 the gnoll is inside and the wolf is held outside). If any row of part 4 was played before
   that redeploy, nothing needs playing again; part 4 is where a fault of it would show.
+- **Lamplight stays behind walls** (client `833708d`, on the deploy branch 2026-12-29; it comes with
+  the January 5 zip, no server change). It changes no expectation here: no row asks about light. Part
+  6 is played on that zip, so note anything odd about lamps, rooms or how characters are lit.
 
 **How to fill it:** `[x]` pass, `[-]` blocked or skipped, and what happened after `notes:`. A row
 with several checks passes only if all of them do; say which one failed. The capital letters at
