@@ -285,16 +285,19 @@ class Builder:
         finally:
             (self.solid, self.standable, self.camera, self.opaque, self.drawn, self.checked, self.door_leaf) = old
 
-    def shade(self, points):
-        """A box nobody sees, for the sun's shadow alone (build_coldrun.py
-        `shade_of`), with the rooms of the building being built. The game
+    def shade(self, points, shift=None):
+        """A box nobody sees, for the sun's shadow and the lamps' alone
+        (build_coldrun.py `shade_of`), with the rooms of the building being
+        built. The game
         throws a thing's shadow from its far side alone, and lets off whatever
         lies within some ten centimetres of that: with nothing further out, a
-        line of sun runs down every corner of a room and along its roof."""
+        line of sun runs down every corner of a room and along its roof.
+        (`shift` as in `hull`: given, the box asks nothing of the dice, and
+        what is built after it comes out as it did without it.)"""
         to = self.insides[-1].b if self.insides else self
         n = len(to.solids)
         with to.ghost(opaque=True):
-            to.hull(points, "timber")
+            to.hull(points, "timber", shift=shift)
         del to.solids[n:]
 
     def _mat_index(self, name):
@@ -766,6 +769,11 @@ def wall(b, m, length, z0, z1, thick, mat, openings=(), trim="timber", plinth=No
             b.shade([m @ Vector((u, y, z)) for u in (x, end) for y in (-thick * 0.55, -thick * 0.15) for z in (z0, z1)])
         if o is not None:
             x = o.hi + 0.02
+            # Over its head and under its sill as well: the lamps' light is
+            # stopped by these boxes alone (scripts/zone/lamp_walls.gd).
+            for lo, hi in ((z0, z0 + o.sill - 0.02), (z0 + o.head + 0.02, z1)):
+                if hi - lo > 0.05:
+                    b.shade([m @ Vector((u, y, z)) for u in (o.lo - 0.04, o.hi + 0.04) for y in (-thick * 0.55, -thick * 0.15) for z in (lo, hi)], (0, 0))
 
 
 def _wall(b, m, length, z0, z1, thick, mat, openings, trim, plinth, frame_mat, past=0.0):

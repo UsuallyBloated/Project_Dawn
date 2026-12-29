@@ -20,6 +20,7 @@
 [ext_resource type="Shader" path="res://assets/materials/sky.gdshader" id="20_sky"]
 [ext_resource type="Script" path="res://scripts/zone/zone_doors.gd" id="21_doors"]
 [ext_resource type="Script" path="res://scripts/zone/zone_insides.gd" id="22_insides"]
+[ext_resource type="Script" path="res://scripts/zone/lamp_walls.gd" id="23_lamp_walls"]
 
 [sub_resource type="ShaderMaterial" id="SkyShaderMaterial_1"]
 shader = ExtResource("20_sky")
@@ -100,6 +101,9 @@ script = ExtResource("21_doors")
 
 [node name="Insides" type="Node3D" parent="."]
 script = ExtResource("22_insides")
+
+[node name="LampWalls" type="Node" parent="."]
+script = ExtResource("23_lamp_walls")
 
 [node name="Water" type="Node3D" parent="."]
 script = ExtResource("18_water")

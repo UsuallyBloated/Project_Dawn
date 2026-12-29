@@ -116,6 +116,8 @@ func _ready() -> void:
 		lamp.light_color = LIGHT_COLOUR
 		lamp.light_energy = 0.0
 		lamp.visible = false
+		# (It lights no rooms through the roofs she flies over.)
+		lamp.light_cull_mask &= ~ZoneInsides.LAYER
 		add_child(lamp)
 		_lights.append(lamp)
 

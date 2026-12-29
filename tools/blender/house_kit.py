@@ -264,12 +264,13 @@ def fisher_cottage(b, m, name, w=6.5, d=5.0, deck_z=2.2, water=0.0, bed=-2.5, se
     wins = [Window("front", w * 0.3, 1.1, 0.0, 2.3, "door", style="door_plain"), Window("front", w * 0.74, 0.9, 0.95, 1.95, shutters="paint_red"),
             Window("back", w * 0.42, 1.2, 0.95, 1.9), Window("left", d * 0.5, 0.8, 0.95, 1.9)]
     ops = openings(rect, wins)
+    # (Its inside first: the walls' second shadows go with it.)
+    inside = ik.Inside(b, m, name, "boards", seed)
     with b.flags(camera=True):
         k.storey(b, m, 0, 0, w, d, deck_z, eave, thick, "boards_tarred", ops, "timber")
         for i in (1, 3):
             k.gable_wall(b, m @ side_frames(*rect)[i][0], d, eave, pitch, "boards_tarred", thick, (), "timber")
     q, tan = thick + ik.LINING, math.tan(math.radians(pitch))
-    inside = ik.Inside(b, m, name, "boards", seed)
     ridge = k.gable_roof(b, m, 0, w, 0, d, eave, pitch, "shingle", "timber", overhang=0.4, gable_over=0.3, over_room=q)
     r = ik.Room(inside, "cottage", q, q, w - q, d - q, deck_z + k.SILL, eave)
     r.open_to_roof("x", eave - 0.08 + q * tan, tan)

@@ -98,6 +98,10 @@ class Ring:
         dx, dy = out * math.sin(self.half), out * math.cos(self.half)
         low = [(plan[0][0] - dx, dy), (plan[1][0] + dx, dy), plan[2], plan[3]]
         b.hull([fm @ Vector((x, y, z1)) for x, y in plan] + [fm @ Vector((x, y, z0)) for x, y in low], mat)
+        if b.opaque and b.insides:
+            # Its second shadow, as in town_kit.py `wall`.
+            within = [(a + (c - a) * part, -self.deep * part) for part in (0.15, 0.55) for a, c in (lo, hi)]
+            b.shade([fm @ Vector((x, y, z)) for x, y in within for z in (z0, z1)], (0, 0))
 
     def wall(self, b, z0, z1, mat, cuts=None, foot=0.0, foot_top=0.0):
         """The wall from z0 to z1, cut round its openings `cuts` {face:

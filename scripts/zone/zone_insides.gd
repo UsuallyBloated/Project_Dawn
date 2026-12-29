@@ -10,7 +10,8 @@ extends Node3D
 #   insides.json          a building at a time: what stands where, its lamps
 #   insides_<part>.glb    each building's rooms as one mesh, named after it, and
 #                         "<name>__shade", its floors and partitions as plain
-#                         boxes that throw the sun's shadow and are never seen
+#                         boxes that throw the sun's shadow and the lamps'
+#                         (lamp_walls.gd) and are never seen
 #   indoors.glb           every piece of furniture and every stair, once each
 #
 # A room is seen only from near by: through a door, or through a window's glass,
@@ -99,6 +100,7 @@ func _build(inside: Dictionary, shells: Dictionary, models: Dictionary) -> Node3
 	if shells.has(inside["name"] + SHADE):
 		var shade := _drawn(shells[inside["name"] + SHADE], Transform3D.IDENTITY, far, "Shade")
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.layers = LAYER | LampWalls.CASTER
 		house.add_child(shade)
 	for p: Array in inside["pieces"]:
 		var piece: String = p[0]
@@ -106,7 +108,11 @@ func _build(inside: Dictionary, shells: Dictionary, models: Dictionary) -> Node3
 		if mesh != null:
 			house.add_child(_drawn(mesh, _placed(p[1]), OPEN_RANGE if p.size() > 2 else PIECE_RANGE, "", not models.has(piece)))
 	for l: Array in inside["lamps"]:
-		house.add_child(_lamp(LAMPS[l[0]], Vector3(l[1][0], l[1][1], l[1][2])))
+		var lamp := _lamp(LAMPS[l[0]], Vector3(l[1][0], l[1][1], l[1][2]))
+		house.add_child(lamp)
+		# An open hall's walls and floor are the town's own, out of doors.
+		LampWalls.add(lamp, inside["lined"])
+	LampWalls.add_rooms(inside.get("rooms", []))
 	return house
 
 

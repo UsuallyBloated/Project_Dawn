@@ -42,6 +42,9 @@ const PAVING := {
 const GLASS_DAY := 0.0
 const GLASS_NIGHT := 2.4
 const FIRE_COLOR := Color(1.0, 0.55, 0.2)
+# A light that reaches further than this is a beacon, meant to be seen from the
+# sea, and not a lamp whose light the walls keep (lamp_walls.gd).
+const BEACON_REACH := 20.0
 # Parts drawn without shadows: what lies flat or is small.
 const NO_SHADOW_PARTS := ["paving", "props"]
 
@@ -113,10 +116,13 @@ func _build_coldrun() -> void:
 		var c: Array = l["color"]
 		var pos := _vec3(l["pos"])
 		var color := Color(c[0], c[1], c[2])
+		var light: OmniLight3D
 		if l.get("night", true):
-			add_night_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
+			light = add_night_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
 		else:
-			add_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
+			light = add_light(pos, color, float(l["energy"]), float(l["reach"]), l.get("flicker", false))
+		if light.omni_range <= BEACON_REACH:
+			LampWalls.add(light, false)
 	for s in m.get("smoke", []):
 		add_smoke(_vec3(s["pos"]), float(s.get("size", 1.6)))
 	if _glass == null:

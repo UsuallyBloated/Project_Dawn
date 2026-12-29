@@ -6476,6 +6476,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the line removed. The town's camera swing (`probe_town.gd`, 79 checks), the three flight
   probes and all 22 checks stay green. Nothing on the server or the wire.
 
+- [ ] **Lamplight goes through walls** *(user, 2026-12-28: "Currently lights shine through walls. can we
+  fix that?")*. **BUILT 2026-12-28 on `feat/lamp-walls`** (client only, worktree
+  `F:\Projects\Project_Dawn-light`, local: not merged, pushed or exported), **pending the user's eye and
+  word, then the next zip and `lamp_walls_checklist.md`** (12 rows; session note
+  `session_2026_12_28_lamp_walls.md`; pictures in
+  `F:\Projects\terrain_sample_renders\lamp_walls_2026_12_28`). The 32 lamps nearest the camera cast
+  shadows, of the buildings' walls, floors and doors alone; every other room lamp lights only what is
+  indoors; a character is lit as the room it stands in. 0.1 to 0.3 ms a frame on the RX 7800 XT.
+  Integrated graphics gets no lamp shadows (12 ms in the inn), so there light still goes from room to
+  room. No server, wire, collision or minimum client change. **Open (user):** characters indoors are
+  still lit by the sky at full strength and look blue on their unlit side (call 5 of
+  `docs/design/lighting_research.md`).
+
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**
   (`chat_channel_checklist.md` §1 to §4, every row passing on two seats; what exists is in
