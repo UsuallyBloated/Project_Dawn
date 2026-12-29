@@ -1132,6 +1132,82 @@ Held by: `a_mob_struck_or_held_from_afar_turns_on_the_caster`,
 `idle_enemy_ignores_threat_beyond_leash`,
 `released_from_charm_returns_the_same_mob_scaled_once`
 
+### C7. Mobs on one target make room for one another, and it moves no mob a player could use
+Mobs that strike at one target stand round it, not inside one another: one that stands on the
+place of a mob that was at that target before it walks a few paces round to a free place and
+fights on from there (`entity/spread.rs`). It is never a way to move a mob where somebody wants
+it, to put one out of a fight, or to buy a blow:
+
+- **Who:** only a mob that is striking (in its attack, alive, its target within the reach it
+  strikes from, not rooted, stunned or mezzed, and not lined up on a doorway it took up on its
+  way to about where they stand). It walks at half its pace and never faster than 2.5 m a
+  second, and its swings come when they would have.
+- **Every step is one its own feet take and take back:** nothing solid touched, footing level
+  within 0.3 m, its head with room where it rises, dry, on the plate, into no doorway, and no
+  further from its target than its reach. So it is never walked down a bank it could not climb,
+  off a top or over a ledge: making room builds no perch (rule C5) and takes no mob out of a
+  fight.
+- **A place is one it faces its target from:** it sees them, and the straight walk at them from
+  there is one a body takes as the doors stand. Never the far side of a wall's end, a fence, a
+  ditch or a shut door.
+- **And one it goes on striking from while they jump, and so is every step of the way there:**
+  its target is within the reach it strikes from on their feet and at the top of a jump, so the
+  widest ring is no wider than that, and round somebody well above it there is no place at all.
+  That is asked of where the walk to the place ends: up a stair, on the tread it would stand
+  on; under a deck, on the ground under it.
+  A mob that strikes on through a jump where it stands takes no step to where it would not; one
+  that does not (its chase ended at the edge of its reach, or below them) takes none that
+  leaves the top of their jump further from it. A mob's attack is judged by where its target
+  is, so from further out or lower down every hop took them out of it, brought the mob a step
+  in after them, and had it walk out again: a mob moved to and fro at will, its swings late.
+- **Who gives way is who came later:** a mob gives way only to those that have struck at that
+  target, without a break, longer than it. Nobody moves on account of a later arrival, and a
+  ring once sorted stands still, so a player cannot shuffle mobs by bringing more.
+- **The ring is round where its target stands:** the floor under somebody in the air of a jump.
+  A hop on the spot sizes no ring, and takes no mob out of its attack, on its walk or on its
+  place, that it would not have taken out of it where the walk began. (One still where its
+  chase ended, at the very edge of its reach or below its target, a hop may bring a step
+  nearer, as it always could: that is the attack's own rule. So may a pace further off and
+  then a hop, for any mob at the edge of its reach, on its place or not.)
+- **Nothing of what judges whether a mob can get to its target is read or written** (rule C5: the
+  stuck clock, what it used of its second, its way along a wall, its doors).
+- **What it may cost a tick is bounded:** 640 steps of the walking rule over all its looks, 320
+  in one look, six looks, no look at all by a mob with more than 32 before it at its target, and
+  ten lookups of where a body could stand over each of the 24 places a look weighs at the most.
+
+Why: a camp pulled together came to rest on one spot and fought from it, which read as one mob.
+WoW's creatures spread round their target; EverQuest's did not. The rules are what six
+reviews of the first build and its own soak left standing (2026-12-28): it had walked mobs down
+banks they could not climb back up and to places behind a wall's end, a hop had ended every walk
+under way and pulled a mob on the widest ring in and out, a mob with a doorway behind it never
+made room at all, one step out from under the edge of a low slab was a step its feet would not
+take back, on a hillside the way round to a good place led below its target, where a hop
+ended the walk and drew the mob in, and a place three treads up a broad stair was read at the
+ground under the stair, so the mob stood in the other for as long as their target stood there.
+Held by: `three_that_came_to_rest_on_one_spot_stand_apart_and_strike_on`,
+`nobody_makes_room_down_a_bank_it_could_not_climb_back`, `nobody_makes_room_off_a_ledge`,
+`a_step_onto_other_footing_is_not_taken`, `nobody_makes_room_into_swimming_depth`,
+`no_step_to_make_room_goes_into_a_doorway`, `a_place_behind_a_walls_end_is_not_taken`,
+`the_one_there_first_keeps_its_place`, `a_hop_on_the_spot_moves_no_ring`,
+`a_hop_takes_none_that_made_its_room_out_of_its_attack`,
+`a_place_downhill_that_a_jump_would_take_it_out_of_is_not_taken`,
+`a_step_keeps_them_within_a_jump_or_at_least_no_further`,
+`a_walk_that_would_lead_below_them_is_not_set_off_on`,
+`a_walk_goes_no_further_than_a_jump_allows_from_where_they_stand_now`,
+`a_place_a_jump_would_take_it_out_of_costs_the_look_nothing`,
+`a_place_is_asked_of_every_footing_over_it`,
+`a_place_up_a_stair_is_asked_where_it_would_stand_on_it`,
+`a_place_under_a_deck_is_asked_where_the_walk_to_it_ends`,
+`a_step_down_to_where_the_body_has_no_room_is_none`,
+`a_slow_creature_ends_on_its_place_and_not_a_step_short`,
+`a_step_that_rises_under_something_too_low_is_none`, `past_the_first_few_dozen_none_looks`,
+`a_look_weighs_only_the_first_few_dozen_that_came_after_it`,
+`only_a_doorway_it_has_lined_up_on_holds_it`, `a_mob_that_is_held_makes_no_room`,
+`making_room_leaves_what_holds_a_mob_alone`,
+`a_tick_asks_no_more_of_the_walking_rule_than_a_tick_may`,
+`a_look_asks_no_more_of_the_walking_rule_than_a_look_may`,
+`random_rings_never_break_the_rules_of_making_room`, `a_pack_on_one_target_stands_round_it`
+
 ## Client and server agree
 
 ### L1. A number both sides hold has a check

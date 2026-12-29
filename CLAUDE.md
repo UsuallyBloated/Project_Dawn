@@ -3278,6 +3278,58 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the map says where to aim, never where a creature may step, so a wrong map leaves a creature held
   and evading, never a free kill; nothing a client sends reaches it; the route search needs a budget
   so nobody can make a camp plan again every tick.
+  **ALL FOUR ANSWERED 2026-12-28 (user): "1. Build the route map 2. go ahead 3. Some mobs are social
+  and help eachother, and others dont. this will be a case-by-case basis. Undead and animals arent
+  typically social, but humanoids and intelligent creatures assist eachother. This all happens
+  within a particular range also. 4. Understood. i like your idea."** Work is on the side branch
+  `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
+  `F:\Projects\Project_Dawn-nav`), local: nothing merged, pushed or deployed; session note
+  `session_2026_12_28_making_room_and_route_trial.md`.
+  **(2) Creatures make room: BUILT 2026-12-28, pending the user's word to merge, the redeploy and
+  the playtest** (server only: no wire change, no migration, no zip; server `c7bed94` on
+  `feat/mob-navigation`; `making_room_checklist.md`, 35 rows; rule C7 in
+  `docs/reference/invariants.md`). Creatures striking at one target stand round it: one that stands
+  on the place of a creature that was there first walks a few paces round to a free place and
+  fights on (`world/entity/spread.rs`; about ten fit, the rest stand as before). Only a creature
+  that is striking moves, its swings come when they would have, every step is one its own feet
+  take and take back, a place is one it sees and walks at its target from and goes on striking
+  from while they jump (and so is every step of the way there), the first there keeps its place,
+  nothing of rule C5's state is touched, and a tick's cost is bounded. Its own soak
+  (`world/fuzzing/ring.rs`, fuzz target `mob_ring`; 400 rings in every `cargo test`, 20,000 on
+  request) and six reviews by read-only agents. What they and the soak found, each fixed with a
+  test that fails without the fix: a creature on the widest ring pulled in and out by a jump on
+  the spot; a step from under a low slab's edge that its feet would not take back; on a hillside,
+  a walk that led below its target, where a jump ended it and drew the creature a pace in; a walk
+  that went on after its target shuffled aside and ended where a jump took the creature out of
+  its attack; and, a fault of the fix before it and no gain for a player, places up a stair
+  never taken. On the final code: 60 unit tests, the daily soak, 20,000 rings (14,429 played,
+  31.4 million ticks, no rule broken), 102 rules broken one at a time in a copy and each caught by
+  a test, one test with real clients, the whole server suite (1,168 tests, none failed), clippy
+  and fmt clean, and the fuzz target built for the first time and run for fifty minutes in two
+  runs (no crash). The route trial is its own commit (`55fdaa2`), so this can merge without it.
+  **Flagged, the user's to judge after play:** about ten fit round one
+  target; a creature at the very edge of its reach still steps in after somebody who backs off a
+  pace and then jumps (the attack's own rule, older than this); creatures that fight from a
+  doorway stand as they came; round somebody more than about 0.6 m above them they make no room;
+  a slow creature whose nearer places all turn out to be ones it cannot walk to (round a post,
+  under a platform) can stay where it is (a look that went on where the last one stopped would
+  mend it; not built).
+  **(1) The route map: TRIED AND DESIGNED 2026-12-28, not built:
+  `docs/design/mob_navigation.md`, four calls at its top.** A trial on Coldrun
+  (`world/entity/route_trial.rs`, test code) flooded the town by a creature's own step on a 0.2 m
+  lattice and cut the flood into blocks: 616 of 619 named spots reached, 13,143 blocks, a search
+  across the town under half a millisecond, routes of about twenty points once straightened, 598 to
+  615 of 616 walked to the end by a creature's own feet. The design: the map is blocks and their
+  ways out, made by a tool beside the obstacle export and refused when stale; a creature asks for a
+  route only when its feet are held, and every step stays its own; **a creature on a route is held
+  (one second of blows, then none until it swings) and does not give up while it gets nearer along
+  the route; a route never takes it further from its target than its leash** (both the user's to
+  confirm); four slices, about three to four weeks, server only. Not run: the Recast port
+  (`rerecast` has no tiles and no path queries of its own). Not measured: the whole zone.
+  **(3) Creatures that help each other: a table of every creature is in the design note's section
+  6, the user's to correct; nothing built.** Proposed: Gnoll Raiders, Gnoll Brutes (and Greth) and
+  Bandit Scouts help their own faction from 15 m when they see the fight; undead and animals do
+  not; wolf packs as today. **(4) As they are:** the leash, the shore, evade.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it
