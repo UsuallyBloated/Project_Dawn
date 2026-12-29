@@ -186,7 +186,7 @@ summary = "A holiday week of building: the valley (the 22nd, on the R720 that ni
 id = "w3"
 starts = 2026-12-28
 title = "One redeploy, one short sheet"
-summary = "The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator's part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet."
+summary = "The redeploy that carries everything built since the valley comes first. Then the short must-play sheet, which replaces every other sheet before the door: its one-seat parts and the operator's part by Sunday, Claude fixing what they find. Beside it Claude brings public hosting up to the current build, and on Saturday the R720 is made ready for it (Caddy, the name, the firewall, the router forward), changing nothing players see yet. Also on Monday: creatures that fight one player stand round them instead of inside one another (server only, merged the same day, a short redeploy of its own), and work begins on creatures that find their way round buildings."
 
 [[week]]
 id = "w4"
@@ -361,6 +361,46 @@ needs = ["everyone logged out", "the R720 over SSH"]
 waits_on = ["b15"]
 todo = "Player flight: a small airplane or a flying creature"
 done_when = "The boot line shows build=\"d6296e2\" min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles=57941 prisms with 275 doors, hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0; the zip is sent."
+
+[[row]]
+id = "b17"
+week = "w3"
+lane = "build"
+day = "Mon Dec 28"
+what = "Creatures make room (user, 2026-12-28: \"go ahead\", then \"yes to all three, go ahead and merge and push\"): creatures striking at one player stand round them, about ten to a ring, where they used to fight from inside one another. Only a creature that is already striking moves, every step is one its own feet take, and nothing a player does moves one about. Six reviews, a soak of its own, 102 rules broken on purpose and each caught. Server only: merged and pushed, no zip."
+who = "Claude"
+model = "Claude Fable 5.2"
+days = 1
+waits_on = ["b15"]
+todo = "Creatures that find their way"
+done_when = "The server's deploy branch at c7bed94, pushed."
+
+[[row]]
+id = "o11"
+week = "w3"
+lane = "operate"
+day = "any evening this week"
+what = "Making room lands on the R720: stop, copy, start at server c7bed94. Server only: the 4aa36ce zip keeps working and there is nothing to send. No migration, no SQL. The must-play sheet's boot line then reads c7bed94; no other row of it changes."
+who = "the user over SSH"
+hours = 0.25
+needs = ["everyone logged out", "the R720 over SSH"]
+waits_on = ["b17", "o10"]
+todo = "Creatures that find their way"
+done_when = "The boot line shows build=\"c7bed94\" min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0."
+
+[[row]]
+id = "b18"
+week = "w3"
+lane = "build"
+day = "Tue Dec 29 onward, on a side branch"
+what = "Creatures that help each other, then the first part of the route map (user, 2026-12-28: \"Build the route map\"; who helps whom approved the same day): gnolls and bandits join a fight of their own kind within 15 m, undead and animals do not; then the map of where a creature can walk, made by a tool beside the obstacle export and loaded at boot, which no creature uses yet. Built on feat/mob-navigation in both repos; each part reaches the deploy branches only on the user's word. Chasing by route (two weeks, most of it proving again that nothing can be killed for free) comes after the door."
+who = "Claude"
+model = "Claude Fable 5.2"
+days = 7
+waits_on = ["b17"]
+tentative = true
+todo = "Creatures that find their way"
+done_when = "Each part committed on feat/mob-navigation with its tests, soaks and review, and reported to the user for the word to merge."
 
 [[row]]
 id = "v18"

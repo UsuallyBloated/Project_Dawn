@@ -11,20 +11,29 @@ The user's answers of 2026-12-28 to the four calls of
 > 4. Understood. i like your idea. *(the leash, the shore and evade stay as they are)*
 
 This note says what is built, what a trial on Coldrun measured, how the route map is to be made and
-used, and what needs the user's word. Nothing in it is live: the work is on the side branch
-`feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
-`F:\Projects\Project_Dawn-nav`), not merged, not pushed, not deployed.
+used, and what the user decided about it.
 
-## 0. What needs your word
+**Where it stands (2026-12-28, evening).** Making room is merged into the server's deploy branch and
+pushed (server `c7bed94`), on the user's word: "yes to all three, go ahead and merge and push". It
+is live once the R720 is redeployed (server only: no zip). Everything else here is on the side
+branch `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
+`F:\Projects\Project_Dawn-nav`): the route trial (server `55fdaa2`, test code) and whatever is
+built next. Each further slice waits for the user's word before it is merged or deployed.
 
-| # | The call | My recommendation |
+## 0. What the user decided (2026-12-28)
+
+Four calls were put at the top of this note. The answer to all of them, the same day: **"yes to all
+three, go ahead and merge and push"**.
+
+| # | The call | Decided |
 |---|---|---|
-| 1 | **Making room** (answer 2) is built and tested (section 1). It is server only: no zip, no wire change, no migration. | Merge it and redeploy when you say so. |
-| 2 | **A creature on a route can be hit for one second and then not again until it has arrived and swung** (section 4.2). This is the rule creatures on their way to a door have had since 12-23. | Yes. It is what makes a route no way to farm a creature from behind a fence. |
-| 3 | **A route never takes a creature further from its target than its leash** (35 m at the least; section 4.3). So a creature comes round a house, through a door and up the stairs, and does not run 300 m to a bridge to get at somebody across the river. | Yes. It follows from answer 4 (the leash and the shore stay as they are). |
-| 4 | **Which creatures help each other, and from how far** (section 6 has the table of every creature). | Gnoll Raiders, Gnoll Brutes (and Greth) and Bandit Scouts, each from 15 m, when they see the fight. Correct the table as you see fit. |
+| 1 | **Making room** (answer 2), built and tested (section 1). Server only: no zip, no wire change, no migration. | **Merged and pushed** (server `c7bed94` on the deploy branch). The redeploy is the user's. |
+| 2 | **A creature on a route can be hit for one second and then not again until it has arrived and swung** (section 4.2). This is the rule creatures on their way to a door have had since 12-23. | **Yes.** |
+| 3 | **A route never takes a creature further from its target than its leash** (35 m at the least; section 4.3). So a creature comes round a house, through a door and up the stairs, and does not run 300 m to a bridge to get at somebody across the river. | **Yes.** |
+| 4 | **Which creatures help each other, and from how far** (section 6 has the table of every creature). | **Yes, as proposed:** Gnoll Raiders, Gnoll Brutes (and Greth) and Bandit Scouts, each from 15 m, when they see the fight; undead and animals do not; wolf packs as today. |
 
-The route map itself needs no further word: you said to build it. Calls 2 and 3 are how it behaves.
+Nothing here waits on a decision now. What is left is building: creatures that help each other
+(section 6, slice S), then the map (section 3, slice 1), then chasing by route (slice 2).
 
 ## 1. Making room: built
 
@@ -214,6 +223,8 @@ route it comes round, and it cannot be hurt on the way.
 What a player sees: a creature struck from where it must go round a house says "evading" after its
 first second and keeps coming. That is what it says today on its way to a door.
 
+**Decided 2026-12-28 (user: "yes to all three").**
+
 ### 4.3 How far a route goes
 
 A creature drops a target that is further from it than its leash (twice its aggro range, 35 m at
@@ -225,6 +236,8 @@ from a wolf as today.
 
 This follows from answer 4. If creatures are later to run for the bridge, it is the leash rule that
 changes, not the map.
+
+**Decided 2026-12-28 (user: "yes to all three").**
 
 ### 4.4 Walking home, and pets
 
@@ -262,7 +275,8 @@ one joins when another creature of its faction within that range is fighting som
 that creature or its target (a wall between stops it), and the target is within its own leash. It
 goes on that target's hate list and chases, as a packmate does today. One that has joined is itself
 a fight others can join, so a camp close together comes one after another; a camp spread out does
-not. Nothing is built.
+not. Nothing is built yet. **The table below is approved as proposed (user, 2026-12-28: "yes to
+all three").**
 
 **What each range would do.** The distances are between spawn points; a creature stands up to 3 m
 from its point.
@@ -295,11 +309,11 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 
 | Slice | What | Ships as | About |
 |---|---|---|---|
-| 0 | Making room (done; call 1) | Server only | done |
+| 0 | Making room | Server only | done; merged and pushed 2026-12-28 (server `c7bed94`), pending the redeploy |
 | 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | a week |
 | 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (the soaks with maps, the keep-away players with fences and balconies), fuzzing | Server only | two weeks |
 | 3 | Walking home and pets by route | Server only | a few days |
-| S | Creatures that help each other (after call 4) | Server only | two or three days; needs nothing from the map and can go before slice 1 |
+| S | Creatures that help each other (the table approved 2026-12-28) | Server only | two or three days; needs nothing from the map and goes before slice 1 |
 
 None of it changes the wire or needs a zip. Each slice waits for your word before it is merged or
 deployed.

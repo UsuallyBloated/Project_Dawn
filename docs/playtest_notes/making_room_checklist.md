@@ -2,13 +2,14 @@
 
 Creatures that fight one target used to come to rest on one spot and fight from inside one
 another. Now each one that stands on a creature that was there before it walks a few paces
-round its target to a free place and fights on from there (server `feat/mob-navigation`,
-`entity/spread.rs`; rule C7 in `docs/reference/invariants.md`). This sheet checks that it
-looks right and that it cannot be used: nobody is walked off a ledge, into a doorway, into
-water or behind a wall, and nothing a player does moves creatures about.
+round its target to a free place and fights on from there (server `c7bed94`, on the deploy
+branch since 2026-12-28; `entity/spread.rs`; rule C7 in `docs/reference/invariants.md`). This
+sheet checks that it looks right and that it cannot be used: nobody is walked off a ledge,
+into a doorway, into water or behind a wall, and nothing a player does moves creatures about.
 
-**Server only.** No new zip: any client that logs in today shows it. It needs a server built
-from the branch (the boot line's `build=` is the branch's commit).
+**Server only.** No new zip: any client that logs in today shows it. It needs the R720
+redeployed at server `c7bed94` or later (the boot line's `build=`). Not one of the must-play
+rows: this sheet waits until after the door, like every sheet but the short one.
 
 | Thing | What it is |
 |---|---|

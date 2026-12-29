@@ -13,6 +13,15 @@ the final zip, after the cutover on Tuesday January 5. Building goes on until th
 press on"), so a feature that lands says which rows here it touches, and only those are played
 again.
 
+**Landed since the cut:**
+
+- **Creatures make room** (server `c7bed94`, on the deploy branch 2026-12-28; server only, the
+  same zip). Once it is redeployed the boot line reads `build="c7bed94"`, which is the only
+  expectation here it changes. It touches no other row: a creature alone on its target never
+  moves, and no row here asks for two creatures striking one player at once (at the door in part
+  4 the gnoll is inside and the wolf is held outside). If any row of part 4 was played before
+  that redeploy, nothing needs playing again; part 4 is where a fault of it would show.
+
 **How to fill it:** `[x]` pass, `[-]` blocked or skipped, and what happened after `notes:`. A row
 with several checks passes only if all of them do; say which one failed. The capital letters at
 the end of a row are for Claude, who copies your mark back to the sheets the row came from. Skip
@@ -45,7 +54,7 @@ Airship Bell.
 
 ## Part 1: Right after the redeploy (one seat)
 
-- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="d6296e2" min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
+- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="d6296e2"` (`"c7bed94"` once making room is redeployed) `min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
 - [ ] **Start the new zip and type `/version`; then try to log in with the zip before it** → `4aa36ce` with no `-debug`; the old one is refused as out of date. ID.29 notes:
 - [ ] **Log in with a character from before** → it stands on the ground, clear of any rock, wall or table. VY.15 ID.30 notes:
 - [ ] **Log out on the deck of the ship at the quay, then on a pier, and back in each time** → you are aboard, or on the pier, and the server is still up. (On the build before this one it ends the server for everyone: only try it after the redeploy.) ID.105 notes:

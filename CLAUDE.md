@@ -3283,11 +3283,11 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   typically social, but humanoids and intelligent creatures assist eachother. This all happens
   within a particular range also. 4. Understood. i like your idea."** Work is on the side branch
   `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
-  `F:\Projects\Project_Dawn-nav`), local: nothing merged, pushed or deployed; session note
-  `session_2026_12_28_making_room_and_route_trial.md`.
-  **(2) Creatures make room: BUILT 2026-12-28, pending the user's word to merge, the redeploy and
-  the playtest** (server only: no wire change, no migration, no zip; server `c7bed94` on
-  `feat/mob-navigation`; `making_room_checklist.md`, 35 rows; rule C7 in
+  `F:\Projects\Project_Dawn-nav`); making room was merged from it the same day (below), the rest
+  is local; session note `session_2026_12_28_making_room_and_route_trial.md`.
+  **(2) Creatures make room: BUILT 2026-12-28; merged and pushed the same day (below), pending
+  the R720 redeploy and the playtest** (server only: no wire change, no migration, no zip; server
+  `c7bed94`; `making_room_checklist.md`, 35 rows; rule C7 in
   `docs/reference/invariants.md`). Creatures striking at one target stand round it: one that stands
   on the place of a creature that was there first walks a few paces round to a free place and
   fights on (`world/entity/spread.rs`; about ten fit, the rest stand as before). Only a creature
@@ -3315,7 +3315,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   under a platform) can stay where it is (a look that went on where the last one stopped would
   mend it; not built).
   **(1) The route map: TRIED AND DESIGNED 2026-12-28, not built:
-  `docs/design/mob_navigation.md`, four calls at its top.** A trial on Coldrun
+  `docs/design/mob_navigation.md`, its calls answered the same day (below).** A trial on Coldrun
   (`world/entity/route_trial.rs`, test code) flooded the town by a creature's own step on a 0.2 m
   lattice and cut the flood into blocks: 616 of 619 named spots reached, 13,143 blocks, a search
   across the town under half a millisecond, routes of about twenty points once straightened, 598 to
@@ -3323,13 +3323,38 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   ways out, made by a tool beside the obstacle export and refused when stale; a creature asks for a
   route only when its feet are held, and every step stays its own; **a creature on a route is held
   (one second of blows, then none until it swings) and does not give up while it gets nearer along
-  the route; a route never takes it further from its target than its leash** (both the user's to
-  confirm); four slices, about three to four weeks, server only. Not run: the Recast port
+  the route; a route never takes it further from its target than its leash** (both decided
+  2026-12-28: yes); four slices, about three to four weeks, server only. Not run: the Recast port
   (`rerecast` has no tiles and no path queries of its own). Not measured: the whole zone.
-  **(3) Creatures that help each other: a table of every creature is in the design note's section
-  6, the user's to correct; nothing built.** Proposed: Gnoll Raiders, Gnoll Brutes (and Greth) and
+  **(3) Creatures that help each other: the table of every creature in the design note's section
+  6 APPROVED 2026-12-28 as proposed; not built yet.** Gnoll Raiders, Gnoll Brutes (and Greth) and
   Bandit Scouts help their own faction from 15 m when they see the fight; undead and animals do
   not; wolf packs as today. **(4) As they are:** the leash, the shore, evade.
+  **MAKING ROOM MERGED AND PUSHED 2026-12-28 (user: "yes to all three, go ahead and merge and
+  push"), pending the R720 redeploy and the playtest.** The server's deploy branch fast-forwarded
+  to `c7bed94` and pushed by name (the route trial, `55fdaa2`, stays on the side branch). On the
+  deploy checkout: fmt clean, clippy clean with and without the fuzzing feature, the whole server
+  suite (1,168 tests, none failed), and the client's `check_invariants.gd` against it (47 rules,
+  554 names, every rule held). Rehearsed on a copy of the dev database with the deploy checkout's
+  release binary: `build="c7bed94" min_client=0.12.0 dev_cmds=false roamers=on`, the terrain and
+  obstacle lines as on `d6296e2`, `vehicle table kinds=5`, `ledger check mismatches=0`, still up
+  ten seconds later. Server only: no zip, no wire change, no migration, no SQL; the `4aa36ce` zip
+  keeps working and the minimum client is unchanged (0.12.0). The R720's boot line must read
+  `build="c7bed94" min_client=0.12.0 dev_cmds=false roamers=on`, the terrain and obstacle lines
+  unchanged (`hash a45ef5341205`; `57941 prisms (46512 walk, 48330 sight, 275 doors), hash
+  db4793308c8d`), `vehicle table kinds=5`, `ledger check mismatches=0`.
+  **Of the 62 must-play rows it changes one expectation, the boot line's `build=`;** it touches no
+  other (a creature alone on its target never moves, and no row asks for two creatures striking one
+  player at once), and part 4 is where a fault of it would show; the sheet says so under "Landed
+  since the cut". `making_room_checklist.md` waits until after the door with the other sheets.
+  **The three calls DECIDED the same day (user: "yes to all three"):** a creature on a route is
+  held (one second of blows, then none until it has arrived and swung) and does not give up while
+  it gets nearer along its route; a route never takes it further from its target than its leash;
+  who helps whom, as proposed. **Next, on `feat/mob-navigation`:** creatures that help each other
+  (the design's slice S), then the map (slice 1: the tool, the file, the loader, the boot line; no
+  creature uses it yet); each slice waits for the user's word before it is merged or deployed.
+  **Left:** the user's redeploy; `feat/public-hosting` takes the deploy branch in again (its
+  convention).
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

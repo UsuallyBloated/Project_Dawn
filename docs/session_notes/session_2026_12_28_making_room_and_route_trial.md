@@ -10,9 +10,11 @@ The user's answers to the four calls of `docs/design/mob_navigation_research.md`
 >    eachother. This all happens within a particular range also. Let me know you understand this
 > 4. Understood. i like your idea.
 
-Everything here is on the side branch `feat/mob-navigation` in both repos (worktrees
-`F:\Projects\server-nav` and `F:\Projects\Project_Dawn-nav`), committed locally. Nothing is merged,
-pushed, exported or deployed, and nothing is ticked.
+Everything here was built on the side branch `feat/mob-navigation` in both repos (worktrees
+`F:\Projects\server-nav` and `F:\Projects\Project_Dawn-nav`). **Making room was merged into the
+server's deploy branch and pushed the same evening, on the user's word (section 5).** The route
+trial and the design are still on the side branch. Nothing is deployed or exported, and nothing is
+ticked.
 
 ## 1. Creatures make room (answer 2): built
 
@@ -172,21 +174,73 @@ than its leash), the exploit ledger, the slices, and **the table of which creatu
 - `docs/reference/commands.md`: the ring soak's row.
 - `fuzz/README.md` (server): the `mob_ring` target.
 - CLAUDE.md, "Creatures that find their way": the answers and where things stand.
-- The planner and the Trello board are not regenerated on a side branch; they move at the merge.
+- The planner and the Trello board are not regenerated on a side branch; they move at the merge
+  (section 5).
+
+## 5. Merged and pushed; the three calls answered (the same evening)
+
+The user, on the report of making room and the design note's calls:
+
+> yes to all three, go ahead and merge and push
+>
+> Excellent work.
+
+**The merge.** The server's deploy branch (`fix/xp-leveling-overflow`) fast-forwarded from
+`d6296e2` to `c7bed94` (making room alone; the route trial, `55fdaa2`, stays on the side branch)
+and was pushed by name. Before the push, on the deploy checkout: `cargo fmt --check` clean, clippy
+clean with all targets and again with the fuzzing feature, and the whole server suite: 1,168
+passed, none failed, 5 ignored (864 unit tests and soaks, 258 with real clients, 29 protocol, 5
+auth, 5 persistence, 3 ledger, 3 migration, one bin test). The client's
+`tools/check_invariants.gd` against that checkout: 47 rules, 554 names, every rule held. The
+release binary built from the deploy checkout was booted on a copy of the dev database, on ports of
+its own with a throwaway key: `build="c7bed94" min_client=0.12.0 dev_cmds=false roamers=on
+terrain=400x400 cells of 10 m, floor -60, hash a45ef5341205 obstacles=57941 prisms (46512 walk,
+48330 sight, 275 doors), hash db4793308c8d`, then the water line, `wandering wildlife roamers=on
+slots=89 animals=113`, `flight map flyable_share=75.7%`, `vehicle table kinds=5`, `loaded persisted
+corpses`, `ledger check mismatches=0`; still running ten seconds later, nothing on stderr.
+
+**What the user does.** The redeploy, when they choose: server only, no zip to send (`4aa36ce`
+keeps working), no migration, no SQL. The boot line must read `build="c7bed94"` with everything
+else as on `d6296e2`.
+
+**The must-play sheet** (the rule of 12-28: what lands says which of the 62 rows it touches). One
+expectation changes: the boot line's `build=` in part 1. No other row is touched: a creature alone
+on its target never moves, and no row asks for two creatures striking one player at once (at the
+door in part 4 the gnoll is inside and the wolf is held outside). Part 4 is where a fault of it
+would show. The sheet says so under "Landed since the cut". `making_room_checklist.md` (35 rows)
+waits until after the door with every other sheet.
+
+**The three calls, decided ("yes to all three").** (1) A creature on a route is held: one second
+of blows, then none until it has arrived and swung; and it does not give up while it gets nearer
+along its route. (2) A route never takes a creature further from its target than its leash (35 m
+at the least). (3) Who helps whom, as proposed: Gnoll Raiders, Gnoll Brutes, Greth Bonecrusher and
+Bandit Scouts help their own faction from 15 m when they see the fight; undead and animals do not;
+wolf packs as today. `docs/design/mob_navigation.md` section 0 records them.
+
+**Records at the merge.** The To-Do entry, the design note, the two sheets, the planner
+(`docs/schedule_detail.toml`: rows b17, o11 and b18; regenerated; the page and the visualizer
+republished). The Trello sync failed again with HTTP 401 ("invalid key"): its token has expired
+and needs the user.
+
+**Next, on `feat/mob-navigation`.** Creatures that help each other (the design's slice S), then
+the map (slice 1). Each slice is reported and waits for the user's word before it is merged or
+deployed.
 
 ## Not done
 
 - No fuzz hour: the two runs above are half an hour and twenty minutes at the lowest priority.
 - The last touches after the sixth review (the exact counters, the soak's step back, two tests)
   were checked by the runs above and not read by a seventh review.
-- The client's `tools/check_invariants.gd` was not run (this worktree has never been imported by
-  Godot); it checks rule C7's test names against the deploy server, so it is run at the merge.
+- The client's `tools/check_invariants.gd` was not run on the side branch (that worktree has
+  never been imported by Godot); it was run at the merge and passes (section 5). The other client
+  checks were not run again: nothing they read changed.
 - The route trial was not run again; its numbers are from its last run, and its code has not
   changed since (it builds and its ignored tests are listed in the suite above).
-- The planner and the Trello board are not regenerated on a side branch (and the Trello token has
-  expired: the last sync failed with HTTP 401).
-- Nothing of answer 3 (creatures that help each other) is built: the table is the user's to
-  correct first.
+- The Trello board is not synced: its token has expired (HTTP 401 again at the merge).
+- Nothing of answer 3 (creatures that help each other) is built yet; the table is approved
+  (section 5).
+- The R720 was not redeployed (the user's), so nothing of this is live yet.
+- `feat/public-hosting` has not taken the deploy branch in again (its convention at each ship).
 - A case for a stair or a platform cannot be staged in play today (Coldrun's stairs are a metre
   wide between walls, with no room for a place), so the checklist has no row for them; the unit
   tests hold them.
