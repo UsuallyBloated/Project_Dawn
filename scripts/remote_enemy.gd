@@ -62,6 +62,7 @@ func _ready() -> void:
 	var mat := _mesh.get_surface_override_material(0) as StandardMaterial3D
 	if mat:
 		mat = mat.duplicate() as StandardMaterial3D
+		RoomShade.own(mat)
 		_mesh.set_surface_override_material(0, mat)
 		_base_color = mat.albedo_color
 

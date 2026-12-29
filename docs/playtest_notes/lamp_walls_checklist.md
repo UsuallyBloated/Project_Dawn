@@ -21,7 +21,9 @@ may still go from room to room there, and glow behind the smithy, to keep the fr
 
 ## 3. Characters
 - [ ] **Walk in and out of the inn past the lantern by its door** → the change of light on you is not jarring. notes:
-- [ ] **Stand indoors on the side of a pillar or wall away from the lamp** → say whether you look too blue or too bright for the room (known: the sky still lights characters indoors). notes:
+- [ ] **Stand indoors on the side of a pillar or wall away from the lamp, by day** → you are as dim as the room is there, not blue or glowing. notes:
+- [ ] **Walk in and out of the inn at midday, watching yourself** → you darken as you come in and brighten as you leave, with no jump and no hitch the first time. notes:
+- [ ] **Have a pet or a mob indoors struck by a spell** → it flashes and goes back to how it looked in the room. notes:
 
 ## 4. By day, and the frame rate
 - [ ] **The same walk at midday** → nothing looks different but the lost red glow by the inn. notes:

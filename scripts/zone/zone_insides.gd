@@ -22,8 +22,8 @@ extends Node3D
 # as far off as the town's doors.
 #
 # The sky does not light a room: everything in here wears its texture in a
-# material of its own that takes a share of the sky's light (SKY_SHARE), on a
-# layer of its own that the street's lamps leave alone (LAYER).
+# material that takes a share of the sky's light (room_shade.gd), on a layer of
+# its own that the street's lamps leave alone (LAYER).
 
 const MANIFEST_PATH := "res://assets/models/town/insides.json"
 const SHELLS_PATH := "res://assets/models/town/insides_%s.glb"
@@ -36,8 +36,6 @@ const PIECE_RANGE := 46.0
 const OPEN_RANGE := 220.0
 # The visual layer of everything indoors.
 const LAYER := 1 << 10
-# How much of the sky's light reaches a room.
-const SKY_SHARE := 0.32
 # The lamps by the builder's kinds: [colour, energy, reach, whether it flickers].
 const LAMPS := {
 	"lamp": [Color(1.0, 0.77, 0.52), 0.72, 6.5, false],
@@ -51,9 +49,6 @@ const LAMP_FALL := 0.65
 # A lamp is let go of over this stretch: its room is behind painted glass.
 const LAMP_FADE_BEGIN := 30.0
 const LAMP_FADE_LENGTH := 14.0
-
-static var _materials: Dictionary = {}
-static var _sky_share: ImageTexture = null
 
 # [light, base energy, phase] for every fire.
 var _flames: Array = []
@@ -173,22 +168,6 @@ static func meshes_of(path: String) -> Dictionary:
 	return out
 
 
-# A material as it is indoors: the same, but with a share of the sky's light
-# (its ambient light is taken down as if by a shade painted all over it). Fire
-# is its own light, and is left alone.
+# A material as it is indoors, in a room's share of the sky's light.
 static func indoors(material: Material) -> Material:
-	var standard := material as StandardMaterial3D
-	if standard == null or standard.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
-		return material
-	if not _materials.has(material):
-		if _sky_share == null:
-			var dim := Image.create_empty(1, 1, false, Image.FORMAT_L8)
-			dim.set_pixel(0, 0, Color(SKY_SHARE, SKY_SHARE, SKY_SHARE))
-			_sky_share = ImageTexture.create_from_image(dim)
-		var inner := standard.duplicate() as StandardMaterial3D
-		inner.resource_name = standard.resource_name
-		inner.ao_enabled = true
-		inner.ao_texture = _sky_share
-		_materials[material] = inner
-		_materials[inner] = inner
-	return _materials[material]
+	return RoomShade.shaded(material, RoomShade.STEPS)

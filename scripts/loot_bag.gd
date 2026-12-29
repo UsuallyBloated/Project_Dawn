@@ -110,6 +110,7 @@ func _build_sack() -> void:
 		worn.emission_enabled = true
 		worn.emission = Color(1.0, 0.62, 0.15)
 		worn.emission_energy_multiplier = 0.0
+		RoomShade.own(worn)
 		sack.set_surface_override_material(0, worn)
 		var glow := create_tween().set_loops()
 		glow.tween_property(worn, "emission_energy_multiplier", SACK_GLOW, 1.1).set_trans(Tween.TRANS_SINE)

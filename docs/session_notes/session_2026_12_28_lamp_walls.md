@@ -45,7 +45,7 @@ shifted.
 ## Left as it is
 - On integrated graphics light still goes between rooms, and the forge's behind the smithy.
 - The sky still lights a character indoors at full strength while the room gets a third, so their
-  unlit side looks blue. Now plainer to see, since stray lamplight used to hide it. Call 5 of
-  `docs/design/lighting_research.md`.
+  unlit side looks blue. Now plainer to see, since stray lamplight used to hide it. Built next:
+  `session_2026_12_29_room_shade.md`.
 - The harbour light and the keep's beacon are not held by walls, on purpose.
 - Rebuilding the town (`feat/portal-pit` does) must run this branch's `build_coldrun.py`.

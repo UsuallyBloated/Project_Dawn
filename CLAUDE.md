@@ -6510,9 +6510,15 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   shadows, of the buildings' walls, floors and doors alone; every other room lamp lights only what is
   indoors; a character is lit as the room it stands in. 0.1 to 0.3 ms a frame on the RX 7800 XT.
   Integrated graphics gets no lamp shadows (12 ms in the inn), so there light still goes from room to
-  room. No server, wire, collision or minimum client change. **Open (user):** characters indoors are
-  still lit by the sky at full strength and look blue on their unlit side (call 5 of
-  `docs/design/lighting_research.md`).
+  room. No server, wire, collision or minimum client change.
+  **The blue characters indoors, BUILT 2026-12-29 on `feat/room-shade`** (user: "then fix the blue
+  characters"; client only, worktree `F:\Projects\Project_Dawn-light`, local), **pending the user's eye
+  and word to merge**: a body in a room took all of the sky's light where the room takes 0.32 of it;
+  it now takes the room's share, eased in over a third of a second as it comes through the door
+  (`scripts/zone/room_shade.gd`), and doors between rooms do too. No measurable cost on either card.
+  Session note `session_2026_12_29_room_shade.md`; pictures in
+  `F:\Projects\terrain_sample_renders\room_shade_2026_12_29`. **Flagged:** the inside face of a door to
+  the street still takes full daylight, and the Gnome is flat white (its model has no skin painted yet).
 
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**

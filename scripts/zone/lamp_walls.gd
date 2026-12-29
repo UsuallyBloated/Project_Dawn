@@ -13,7 +13,8 @@ extends Node
 #   * every other room's lamp lights only what is indoors (ZoneInsides.LAYER),
 #     so it cannot reach the street through its wall;
 #   * a body standing in a room is put on that same layer, so its room's lamps
-#     light it and the street's, which leave that layer alone, do not.
+#     light it and the street's, which leave that layer alone, do not; and it
+#     takes no more of the sky's light than the room about it (room_shade.gd).
 #
 # The shadows cost a graphics card of its own next to nothing (0.1 to 0.3 ms a
 # frame), and a graphics chip built into the processor some 12 ms in a furnished
@@ -34,7 +35,8 @@ const ATLAS_CUT := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 # distance) another lamp must be to take the place of one that has a shadow.
 const PICK_SECS := 0.2
 const KEEP := 0.85
-# How long a shadow takes to come in or go out.
+# How long a shadow takes to come in or go out, and a body coming in by a door
+# to be in the room's shade.
 const FADE_SECS := 0.35
 # Whose bodies are looked for indoors (their groups).
 const BODIES := ["player", "remote_players", "remote_enemies", "remote_pets", "dialogue_npcs", "vendor_npcs", "banker_npcs", "corpses", "loot_bags"]
@@ -66,6 +68,8 @@ var _shadowed: Dictionary = {}
 var _wanted: Dictionary = {}
 # body -> true, for the ones on the indoor layer.
 var _inside: Dictionary = {}
+# body -> how far into its room's shade it is, 0 to 1, for each not wholly out.
+var _shade: Dictionary = {}
 
 
 # A lamp is made known here by whoever hangs it.
@@ -85,6 +89,7 @@ func _ready() -> void:
 		view.set_positional_shadow_atlas_quadrant_subdiv(quarter, ATLAS_CUT)
 	for leaf in get_tree().get_nodes_in_group("doors"):
 		_hang_in_light(leaf)
+	RoomShade.warm()
 
 
 # The town goes with its scene, and this with it.
@@ -110,6 +115,7 @@ func _process(delta: float) -> void:
 		for moon in get_tree().get_nodes_in_group("moon"):
 			(moon as Light3D).light_cull_mask = EVERYTHING & ~ZoneInsides.LAYER
 	_fade(delta / FADE_SECS)
+	_shade_bodies(delta / FADE_SECS)
 
 
 # The `most` lamps nearest `eye`, as the keys of a dictionary. Those in
@@ -193,6 +199,8 @@ func _hang_in_light(leaf: Node3D) -> void:
 	var drawn := leaf.get_node_or_null("Leaf") as MeshInstance3D
 	if drawn != null:
 		drawn.layers = ZoneInsides.LAYER | (0 if within else OUTDOORS)
+		if within:
+			RoomShade.bring(drawn, RoomShade.STEPS)
 
 
 func _look_indoors() -> void:
@@ -208,7 +216,30 @@ func _look_indoors() -> void:
 			# One indoors is dressed again each time: it may have put on a model.
 			if inside or _inside.has(body):
 				_dress(body, inside)
+			if inside and _shade.has(body):
+				RoomShade.bring(body, _step(_shade[body]))
+			elif inside:
+				_shade[body] = 0.0
 	_inside = still
+
+
+# Brings each body into its room's shade, or out into the light again.
+func _shade_bodies(step: float) -> void:
+	for body: Variant in _shade.keys():
+		if not is_instance_valid(body):
+			_shade.erase(body)
+			continue
+		var was: float = _shade[body]
+		var now := move_toward(was, 1.0 if _inside.has(body) else 0.0, step)
+		_shade[body] = now
+		if _step(now) != _step(was):
+			RoomShade.bring(body, _step(now))
+		if now <= 0.0:
+			_shade.erase(body)
+
+
+static func _step(shade: float) -> int:
+	return ceili(shade * RoomShade.STEPS)
 
 
 # Puts a body's meshes on the indoor layer or back on the street's. Indoors it
