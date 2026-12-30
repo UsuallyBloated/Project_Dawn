@@ -3448,8 +3448,29 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   redeploy: it waits for the next change to the town. **Exploit lens:** nothing a client sends
   reaches the map and nothing reads it; when slice 2 does, the map says where to aim and every
   step stays the creature's own. **Of the 62 must-play rows it touches one, when merged: the
-  boot line gains `routes=...`.** **Next:** the user's word on merging slice S and slice 1 (one
-  server-only redeploy carries both, and making room); then slice 2, chasing by route.
+  boot line gains `routes=...`.**
+  **Slice 2, chasing by route: BUILT 2026-12-29 on `feat/mob-navigation` in both repos, local, pending
+  the user's word to merge, the redeploy and the playtest** (server only: no wire change, no
+  migration, no zip; server `17cc839`; `creatures_find_their_way_checklist.md`, 25 rows, after the
+  door; the design's section 4.5; rule C10; session note `session_2026_12_29_chasing_by_route.md`). A
+  creature whose own walk does not get it to whoever it is after asks the map for a way and walks it by
+  its own feet: round a fence, in by a door, up the stair, never further from them than nine tenths of
+  its leash. On its way it is held (rule C5): what is left of one second of blows, then none, from
+  anybody, until it has come and swung. **Mine to have decided, the user's to overrule:** after eight
+  seconds in all of walking its routes it is at full health again (`route::HEALS_AFTER`), or hopping a
+  fence would rest the player and not the creature. On the zone's open country nearly nothing changes
+  (a route in 22 of 4,000 chases); in Coldrun creatures follow into houses. It makes a chase through
+  the town cheaper for the server, not dearer (the design has the figures).
+  **Four holes of the older chase found by its soak, ALL FOUR LIVE ON THE R720 until this branch (or
+  the four mends taken ahead of it) ships**, each shown on the deployed code (`d6296e2`) by its test
+  and mended here (rule C5): (1) a creature on a bridge, a pier or an upper floor whose target walks to
+  and fro underneath is open for good to a second player's blows; (2) a door opened for a moment and
+  shut again is worth two seconds of blows at an animal outside, each time; (3) the same when a snare
+  lands or wears off at the right spot; (4) a root or a stun counts toward the second of running free
+  that gives everybody a new second of blows. None makes or loses an item; the first is a way to kill
+  at no risk, for two players and a creature that has walked onto a bridge.
+  **Next:** the user's word on merging slices S, 1 and 2 (one server-only redeploy carries them and
+  making room) or on taking the four mends ahead alone; then slice 3 (walking home and pets by route).
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

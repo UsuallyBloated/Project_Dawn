@@ -978,6 +978,11 @@ anyone liked, at no risk:
 - **Over its own head** (a bridge it has walked under, the roof of the house it is in): held from
   its first step under there, with no bump first, however the target paces or hops up there. A
   beam or a roof over the way to somebody it can walk to holds nobody.
+- **Under its own feet** (the bridge it is on, with its target gone under it; the room below the one
+  it is in): held from the first step up there that its own walk ends above them, with no bump
+  first. Its steps along a deck are as free as any, and it followed whoever paced underneath, open
+  to everybody else's blows for as long as they paced (the way-round soak, 2026-12-29). One that
+  walks off the edge and in after them is not held.
 - **Across water, over a cliff's edge, on a far bank:** a mob the ground itself has stopped asks
   whether a straight walk would bring it within reach (`Terrain::walk_reaches`), with every face
   and every pool on the line asked, however narrow. If it would not, none of its steps is
@@ -991,7 +996,10 @@ anyone liked, at no risk:
   then the ground, the two keep it out together and it is held at once; where the ground alone
   lies between them, it is held when it comes to that (the line above). What it saw is good for
   two seconds of somebody who stands, and that it gets there for not a tick of somebody who
-  moves (a tick out in the open bought seven more). A tree is nothing, and neither is
+  moves (a tick out in the open bought seven more). It is good for nobody once a door has moved or
+  its own pace has changed: a door opened for a moment and shut again was open to it for two
+  seconds, each time, and a walk that comes in at a door at a snared pace may miss that door at
+  a run (2026-12-29). A tree is nothing, and neither is
   a wood, a raised floor with a drop beside it or a beam over the way. What a mob stands under or
   before without looking for a way round (the edge of a leaning rock) holds it, though there may
   be a way. **Never answer this with a guess at the way** (lanes beside the line, the next few
@@ -1006,7 +1014,9 @@ anyone liked, at no risk:
   turns on.
 - **A root, a stun, a mez, a charm:** the clock runs on through the first three while its target is
   where it cannot get to them, for the ground or for a wall, and a charmed mob is handed back
-  with what it had used.
+  with what it had used. And standing is not running free: none of the time it stands counts
+  toward the second that lets go of it (a step before a root and a step after it were one,
+  2026-12-29).
 - **A touch:** coming within its reach lets go of nothing. A hop in and out of it from a crate was a
   new second of everybody's blows each time.
 - **A dance:** a mob whose target steps out of its reach is after them again in the same tick.
@@ -1067,6 +1077,9 @@ says of a way, beside what mobs do that are sent down it, over random grounds),
 `a_wall_is_what_a_mob_finds_no_way_round`,
 `in_its_head_a_mob_has_the_patience_it_has_left`,
 `a_mob_rooted_under_a_deck_is_held_there`,
+`a_target_pacing_under_a_deck_is_no_progress_for_the_mob_on_it`,
+`a_door_opened_for_a_moment_is_worth_that_moment`,
+`what_it_saw_of_its_walk_is_so_at_that_pace_alone`, `standing_still_is_no_run_at_anybody`,
 `two_behind_one_wall_have_one_second_of_grace_between_them`,
 `two_along_a_long_wall_have_one_second_between_them`,
 `a_mob_drawn_to_and_fro_is_held_on_the_way_as_well`,
@@ -1108,6 +1121,7 @@ clock; fuzz target `mob_keep_away`),
 `the_keep_aways_a_mob_misjudged_its_way_in_keep_the_rule` (its finds, played again),
 `two_people_out_of_reach_have_one_second_of_a_mob` (the same by the zone's own rocks and walls:
 two in places a mob gets to neither of, taking turns),
+`random_ways_round_are_worth_one_second` (the way-round soak, rule C10's),
 `a_mob_that_can_walk_to_somebody_is_open_on_the_way` (the other half: mobs set down on the
 zone's own ground get to people as often as they did under the old rule, whether those stand,
 run or take turns drawing it, and are open on the way),
@@ -1292,7 +1306,7 @@ Held by: `a_creature_helps_its_own_kind_within_its_range`,
 The route map (`world/routes.rs`, `data/routes.bin`; `docs/design/mob_navigation.md`, section 3.1)
 says where a land creature's own feet walk: blocks of standing places, and the ways out of each.
 A tool makes it from the zone a build compiles in (`make_routes`), and it is compiled in beside
-that zone. No creature reads it yet. Three things hold:
+that zone. What creatures do with it is C10. Three things hold:
 
 - **It is made of the feet's own steps, and of nothing else.** A making begins on ground an
   animal may be put on, where a body put down there comes to rest and has room, and goes on by
@@ -1397,6 +1411,85 @@ Held by: `the_lattice_is_laid_off_round_numbers_and_back`,
 `the_towns_rooms_are_in_the_map_and_joined_to_the_arrival_point`,
 `the_map_is_walked_where_the_town_is_thickest`, `a_tile_made_again_is_the_tile_in_the_file`,
 `nobody_zigzags_up_the_crest_between_two_faces`
+
+### C10. A creature goes round by the route map where its own walk does not get it there, and is held all the way
+A creature after somebody runs straight at them, follows a wall round, looks for a doorway: as it
+always has. Where one of its steps is held and its own walk does not get it there
+(`Entity::kept_from`), it asks the route map (C9) for a way and walks that
+(`entity/route.rs`, `routes/search.rs`; `docs/design/mob_navigation.md`, section 4). Six things
+hold:
+
+- **On a route it is held, in C5's sense, in every tick.** What is left of its second of blows, and
+  then none, from anybody, until it has come and swung, or its own walk gets it there and it has
+  run free for its second. However freely it steps: a route is no run at anybody. Rooted, stunned or
+  asleep in the middle of one it is as held as it was, whatever lies between them.
+- **It does not give up while it gets on.** A metre less of the route before it is progress, as a
+  metre nearer is on a straight run; eight seconds without one and it gives up on them. A new route
+  to somebody who keeps moving is the same walk: neither its progress nor the pace it has in hand
+  begins again.
+- **It cannot be worn down by being led about.** When it has walked its routes for as long as one
+  that is kept out takes to give up (`route::HEALS_AFTER`, eight seconds, in all, since something
+  last let go of it) it is whole again where it walks: its wounds, the record of who gave them, and
+  what burned on it are gone, as they are when it goes home; whom it hates it keeps. (A fence
+  hopped to and fro was a rest for whoever hopped it and none for the creature, which before
+  routes gave up, went home and healed.) Time spent stunned in the open, or going round a corner
+  by itself, does not count.
+- **Every step is its own.** A step of a route is one step of its feet (`search::take`), clean, with
+  a shut door wall to it; a step they refuse is not taken, and with no door there to be opened it
+  leaves the route. Nothing is ever put where a route says.
+- **Doors and the leash are what they were.** A shut door is on no route of a creature that opens
+  none; one that opens doors walks up to it, asks for it as at any door, and stands held till it
+  opens. No route goes further from whoever it leads to than nine tenths of the creature's leash.
+- **Nobody can make the server search.** A creature asks at most twice a second and never again for
+  somebody who has not moved, where the answer was no; a tick answers at most four, the one that
+  has waited longest first, within a fixed number of ways looked at. One that waits is held.
+  Nothing a client sends reaches the map or the search.
+
+With no map (a file that is not of the ground: `routes=none`) no creature asks, and a chase is what
+it was. A pet and a creature on its way home ask for nothing yet.
+
+Why: somebody behind a hedge, up a stair or indoors was out of reach of anything that had to go
+round for more than a few metres, and stood out its eight seconds there. A route that could be
+struck at on the way would have been the longest farm in the game.
+Held by: `a_mob_comes_round_a_wall_by_its_route_and_is_held_all_the_way`,
+`with_no_map_its_chase_is_what_it_was`, `round_a_tree_it_asks_nothing`,
+`it_leaves_its_route_when_its_own_walk_gets_it_there`, `a_pet_asks_nothing`,
+`one_that_opens_doors_has_a_door_on_its_route_opened`,
+`it_follows_through_a_door_and_up_a_stair`, `at_a_door_that_does_not_open_it_gives_up`,
+`one_that_opens_none_goes_by_an_open_door_only`, `a_tick_answers_a_few_and_the_rest_wait`,
+`whoever_moves_off_the_routes_end_is_asked_after_again`,
+`held_on_its_routes_as_long_as_it_takes_to_give_up_it_is_whole_again`,
+`only_the_time_it_walks_its_routes_makes_it_whole`,
+`rooted_on_its_route_it_is_held_whatever_is_between`, `a_way_shorter_than_that_heals_nothing`,
+`a_new_route_does_not_begin_its_time_again`,
+`whoever_shuffles_at_the_routes_end_is_not_asked_after_again`,
+`a_metre_got_on_over_two_routes_is_a_metre`,
+`a_door_opened_late_lets_it_in_at_its_own_pace`, `the_door_asked_for_is_the_one_before_its_feet`,
+`what_it_saw_standing_on_its_route_does_not_keep_it_on_it`,
+`a_corner_step_its_feet_refuse_it_takes_as_a_straight_one`,
+`a_search_cut_short_by_the_ticks_share_waits_for_the_next`,
+`over_open_ground_a_route_is_the_straight_way`,
+`a_way_out_is_taken_where_the_whole_way_is_shortest`,
+`a_route_is_the_same_whenever_it_is_asked`, `a_route_goes_round_a_wall_by_its_end`,
+`a_wall_from_edge_to_edge_is_no_way`, `a_route_keeps_within_the_leash`,
+`a_longer_way_within_the_leash_is_the_way`, `a_way_past_the_leash_by_its_height_is_no_way`,
+`a_route_begins_where_a_step_of_its_feet_comes`, `a_step_to_another_floor_is_none`,
+`a_shut_door_is_a_way_only_to_one_that_opens_doors`,
+`a_body_against_a_wall_begins_on_the_place_beside_it`,
+`somebody_on_a_perch_is_come_to_where_they_are_in_reach`, `up_a_cliff_or_down_one_is_no_way`,
+`a_route_climbs_a_stair_and_comes_down_off_a_deck`, `a_search_stops_at_its_budget`,
+`a_route_is_found_wherever_on_the_plate_its_tiles_lie`,
+`a_route_is_found_wherever_the_map_has_a_way_and_is_walked`,
+`routes_between_the_towns_rooms_are_walked_by_the_feet` (a creature's feet walk a route between
+rooms of Coldrun, some thousands of them),
+`random_ways_round_are_worth_one_second` (the way-round soak: creatures set on players who hop
+fences, go up a stair and drop off a deck, walk under it, shut doors behind them, swim a pond and
+jump off a ledge, on sixteen small grounds each with its own map; every tick held to C5 and to the
+six things above; fuzz target `mob_way_round`),
+`a_mob_that_can_walk_to_somebody_is_open_on_the_way_with_the_zones_map` (with the shipped map the
+fights of the open country are what they were),
+`a_creature_comes_round_a_long_fence_by_its_route`,
+`a_gnoll_follows_into_a_house_up_its_stair_and_through_a_shut_door`
 
 ## Client and server agree
 

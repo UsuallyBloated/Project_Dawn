@@ -598,6 +598,96 @@ changes, not the map.
 A creature walking home is held 8 s at a wall today and then warps home; a following pet warps to
 its owner. With the map both walk. They are the last slice: nothing about a fight depends on them.
 
+### 4.5 As built: slice 2 (2026-12-29, on the side branch, not merged)
+
+Server only: no wire change, no migration, no zip. Rule C10 in `docs/reference/invariants.md`; the
+sheet is `docs/playtest_notes/creatures_find_their_way_checklist.md`.
+
+| | |
+|---|---|
+| `world/routes/search.rs` | The search: from way out to way out over the map, the steps of the walk, `take` (one step by the creature's own feet) |
+| `world/entity/route.rs` | When a creature asks, the tick's answers (`answer_all`, after the AI sweep), the walk (`on_route`), the heal |
+| `world/entity.rs` | The chase's two lines: walk the route it is on; ask where a step was held |
+| `world/fuzzing/round.rs` | The way-round soak, and fuzz target `mob_way_round` |
+
+**What a creature does.** It runs, follows walls and finds doorways as before. A step held, with no
+doorway in hand and its own walk in its head not getting there, and it asks; the answer comes after
+the same tick's sweep. It walks the route by whole lattice steps, each one asked of its own feet, at
+its own pace. Every 0.4 s it looks whether its own walk would get it there by now, and if so it
+leaves the route and runs. They move more than 2 m from where the route ends, and it asks again and
+walks on meanwhile. A "no" stands until they, it, or a door have moved.
+
+**Decided in the build, the user's to overrule:**
+
+1. **After eight seconds of walking routes it is at full health again, where it walks**
+   (`route::HEALS_AFTER`, one number). Before, somebody behind a fence stood out the eight seconds
+   and it went home and healed. With routes it keeps coming, and somebody hopping a low fence could
+   rest every time it went round while it kept its wounds: wearing it down at no risk. Counted is
+   the time it has walked, in all, since something last let go of it.
+2. It takes nothing on its way from bystanders either: held is held for everybody.
+3. A creature that opens doors pays 2 m for each shut door on its way, so it takes an open one that
+   is nearly as near.
+4. Rooted on its route by a pond it has not come to, it is held; in the open by the same pond, never
+   on a route, it is open until it meets the water, as it always was.
+
+**How good its routes are.** Against a search that looks at every way there is, on a small ground
+with walls, a room and a deck: the longest was 2.9% longer than the shortest, and 18 of 654 were
+more than one in a hundred longer. (A route follows the shortest way to each step out of a block,
+wherever along the block's edge that came out; now and then another place of the edge would have
+been the better one to go on from.) A diagonal step inside a block may be one the feet refuse, on a
+steep hillside: 72 of 78.6 million over the zone. The creature takes a straight one there.
+
+**What it does to fights.** On the zone's own open country nearly nothing: of 4,000 places drawn at
+random a route came into 8 of 2,890 chases in the open and 14 of 1,110 among rocks and trees, and
+those got there that had not (98.4 in 100 among solids without the map, 99.6 with it), as open on the
+way as before. (Whether those were the leaning rocks flagged on 2026-12-23 was not looked at one by
+one.) In Coldrun it is another game: a creature follows in at doors, through rooms and up stairs. From the proof on the zone: of 4,968 routes asked between
+rooms, 4,504 were found and every one of them walked to its end by a creature's own feet; 456 had no
+way and 8 were too far.
+
+**Four holes in the older chase, found by the new soak, all of them on the live server until this
+branch ships** (rule C5):
+
+- A creature on a bridge, a pier or an upper floor whose target went underneath followed them
+  overhead, every step free, open to a second player's blows for as long as the first walked up and
+  down (measured in a test: 1,200 ticks of 1,200). Routes would have made it common, since creatures
+  climb stairs now. It is held from the first such step, asks, and comes down.
+- What it had seen of its own walk was good for two seconds of somebody who stands, whatever a door
+  did meanwhile: a door opened for a moment was two seconds of blows at whatever stood outside.
+- The same when a snare landed or wore off: a walk that comes in at a door at one pace may miss it
+  at another.
+- The time it stood rooted or stunned counted toward the second of running free that lets go of it.
+
+**The proof.** The way-round soak plays fights on sixteen small grounds, each with a map of its own:
+fences to hop, a deck up a stair with room to walk under, houses with one door or two, a pond to
+swim, a ledge to drop off. One or two players go from place to place by the ways a creature's own
+walk does not follow, shut doors behind them, draw the creatures off each other, root, stun and
+snare them; one to nine creatures come after them. The soak judges every tick by itself: a second of
+blows a hold, each blow past that looked at again by sending a fresh creature from the same spot
+with the doors as they stood. 400 fights in every `cargo test` (five seconds).
+
+**What it costs the server**, a release build on the development machine, creatures after a player
+who walks from room to room in Coldrun (`what_routes_cost_a_tick`):
+
+| Creatures | Without the map, a tick on average / at the worst | With it |
+|---|---|---|
+| 10 | 6.73 ms / 26.4 ms | 0.14 ms / 6.8 ms |
+| 40 | 1.91 ms / 45.5 ms | 0.50 ms / 24.6 ms |
+
+A creature that is held walks its own way in its head again and again, and that is dear; one on a
+route has no need to. (Read the table across and not down: the player walks another way through the
+town in each row.)
+
+**The long runs, all on the final code, all clean:** 19,104 way-round fights (109 million
+ticks; no creature open for longer than the rule allows), 10,000 keep-away fights, 20,000
+chases, 5,000 rings, 20,000 grounds of the way test, 300 creatures of the farm search and 4,000
+places of the zone chases; and forty minutes of fuzzing on each of two targets (74,849 way-round runs and 166,126 keep-away runs, no crash). Sixty-four rules of the slice were broken one at a time in a
+copy, and a test caught each. (The first time through, 17 of 61 were caught by nothing. For most the
+code was right and the test was missing. Writing the tests turned up three small faults in the search,
+none of use to a player: the route it read back was not always the one it had priced, so routes ran up
+to 9.5% long; a way that keeps within the leash was missed where the straightest step led out of it;
+and a door whose doorway the map cuts in two was counted twice.)
+
 ## 5. What could go wrong (the exploit ledger)
 
 | # | The worry | Why not |
@@ -608,9 +698,11 @@ its owner. With the map both walk. They are the last slice: nothing about a figh
 | 4 | Somebody makes a camp ask for routes every tick and the server chokes. | A budget a tick, in searches and in blocks looked at; a creature asks at most twice a second; one that waits is held. A search of the whole town is under half a millisecond. |
 | 5 | A stale map after a scenery change. | The file carries the hashes of what it was made from and is not loaded with any other. The boot line says so. |
 | 6 | Doors: a creature that opens none walks a route through one. | Door ways out are closed to it unless the door stands open at that moment, and it is held if it shuts before it gets there. |
-| 7 | A creature is led off a ledge, into water or down a bank it cannot climb back. | One-way ways out are marked and are taken only toward a target the creature can then reach; water and faces are never flooded, since the feet refuse them. |
+| 7 | A creature is led off a ledge, into water or down a bank it cannot climb back. | No way out leads down a cliff or off a solid more than a step high (3.1); water and faces are never flooded, since the feet refuse them. |
 | 8 | A player stands where the map has no place (a perch, the water, a gap the lattice missed). | No route: today's rule, unchanged. |
 | 9 | Nothing a client sends reaches any of it. | The map is the server's file; a route is asked for by the server's own chase. |
+| 10 | Leading a creature round and round to rest between its visits (a low fence hopped to and fro). | After eight seconds of walking routes it is whole again (4.5). |
+| 11 | A creature on a deck over its target, its target pacing underneath. | Held from the first step up there; it asks, and comes down (4.5). |
 
 The proof of rule C5 on routes is the larger part of the work: the two creature soaks (`mob_chase`,
 `mob_keep_away`) and the way test are run again with a map made for each of their grounds, and the
@@ -719,7 +811,7 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 |---|---|---|---|
 | 0 | Making room | Server only | done; merged and pushed 2026-12-28 (server `c7bed94`), pending the redeploy |
 | 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | built 2026-12-28 and 12-29 on the side branch (section 3.1); waits for the user's word to merge |
-| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (the soaks with maps, the keep-away players with fences and balconies), fuzzing | Server only | two weeks |
+| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (a soak of its own with maps, fences, stairs, decks and doors), fuzzing | Server only | built 2026-12-29 on the side branch (section 4.5); waits for the user's word to merge |
 | 3 | Walking home and pets by route | Server only | a few days |
 | S | Creatures that help each other (the table approved 2026-12-28) | Server only | built 2026-12-28 on the side branch (section 6); waits for the user's word to merge |
 
@@ -730,12 +822,18 @@ deployed.
 
 - ~~The whole zone: time to flood, the number of blocks, the size of the file.~~ Measured
   2026-12-29 (section 3.1): about 100 s to make and two minutes to walk, 476,143 blocks, 7.8 MB.
-- Why some routes stop early at a 0.09 m step when walked as a chase walks (slice 2: routes are
-  walked by a creature's feet there for the first time).
-- The three unreached spots in Coldrun, one by one; the one door with no block in its doorway; the
-  7,045 blocks no walk comes to from the arrival point.
+- ~~Why some routes stop early at a 0.09 m step when walked as a chase walks.~~ Answered in slice 2
+  by not walking them so: a route is walked by the lattice's own whole steps, the ones it was made
+  of, and every route found between Coldrun's rooms is walked to its end (4.5).
+- ~~The three unreached spots in Coldrun, one by one; the one door with no block in its doorway; the
+  7,045 blocks no walk comes to from the arrival point.~~ Looked at in 3.1's
+  list of limits: the floors behind the tables of two kitchens, and the Watch house's barracks,
+  whose outside stair stands 8 cm off its wall (the town's model, for the next change to the town).
 - Whether any ground in the zone is come to only by a slanting walk across a cliff (section 3.1's
   second limit): no walk over the map can say, and nothing has searched for it.
-- What a tick's budget of searches should be, from a camp of ten chasing through the town.
-- What the search costs over the whole zone's map (the trial searched the town's 13,143 blocks; a
-  chase's search is bounded by the leash, 4.3).
+- ~~What a tick's budget of searches should be, from a camp of ten chasing through the town.~~ Four
+  searches and 8,000 ways out a tick; with forty creatures the answers took 0.98 ms at the worst
+  (4.5).
+- ~~What the search costs over the whole zone's map (the trial searched the town's 13,143 blocks; a
+  chase's search is bounded by the leash, 4.3).~~ Between Coldrun's rooms, 0.37 ms on average and
+  1.5 ms at the worst.
