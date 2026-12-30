@@ -1288,6 +1288,116 @@ Held by: `a_creature_helps_its_own_kind_within_its_range`,
 `whoever_a_camp_came_for_answers_for_no_kill_they_had_no_part_in`,
 `a_fight_with_a_pet_is_a_fight_its_kind_takes_up`
 
+### C9. The route map is made of the feet's own steps, is a map of the ground it ships with, and places nobody
+The route map (`world/routes.rs`, `data/routes.bin`; `docs/design/mob_navigation.md`, section 3.1)
+says where a land creature's own feet walk: blocks of standing places, and the ways out of each.
+A tool makes it from the zone a build compiles in (`make_routes`), and it is compiled in beside
+that zone. No creature reads it yet. Three things hold:
+
+- **It is made of the feet's own steps, and of nothing else.** A making begins on ground an
+  animal may be put on, where a body put down there comes to rest and has room, and goes on by
+  the clean steps of a creature's feet (`entity::feet_step`, every door open). Every place of a
+  block steps to its neighbours in the block and back, and every step of every way out is one
+  the feet take and ends in the block the way names. No place stands on a face, in swimming
+  depth, in a solid, or under a top that a body there would be standing on. The feet go down a
+  face and never up one: the making follows them down it by the lattice's eight steps, with no
+  place on the face and no way out down it, and the ground they come off it onto is in the map.
+  Nothing the feet come to so is missing, and nothing is in the map that they do not come to.
+  (Ground that only a slanting walk across a face comes to, between two of those eight steps,
+  is not in the map, and no walk over the map says so: a limit that is kept, with a test that
+  states it.) The tool walks the whole map
+  for all of that before it writes the file (`make::walk`: what is wrong in it, what it lacks,
+  what it has too much of), and writes none with a fault; three tiles of the zone's own map are
+  walked in every `cargo test`, and two are made again and held against the file.
+- **It is a map of the ground it ships with, or it is not used.** The file carries a fingerprint
+  each of the ground, of what stands on it, of its waters and of the rules it was made by (the
+  numbers the making reads, each by name, and `file::MAKER`, raised by hand for a change to the
+  making's code or to a number that list does not name). A world is handed the map only when all
+  four are its own,
+  and a ground given other obstacles or waters drops it. A file that is no map (cut short,
+  altered, made to be read wrong) is refused whole: reading it never panics and takes no count
+  in it on trust. The server boots either way and its boot line says which (`routes=none
+  (...)`). The tests are stricter: they fail until the compiled file is a map of the compiled
+  ground, so a change to the zone that forgets the tool does not ship.
+- **It says where to aim, never where a body may be.** Nothing puts a body where the map says.
+  A spot that is not three numbers, is off the plate, or is in the air is nowhere on the map,
+  and the search for the nearest place looks no further than a few metres whatever it is asked.
+
+Why: a map made by anything but the step rule is a second opinion about where a body fits, and a
+stale one aims a creature at a wall that has moved. The first flood of the zone climbed the
+crests between cliff faces into the mountains (15.6 million blocks). A bound read off the
+ground's triangles kept it out, and was itself a second opinion: it refused a cliff the feet
+walk down and crossed a ridge that is a cliff on both sides, and no check saw it, since every
+check read the ground the same way. Mended to agree with the feet, it let the mountains back in
+(590,570 blocks, inside a bound that took in 91% of the plate), and the tool's own walk refused
+to write that map. The
+bound went, and the making goes down cliffs with the feet themselves. The walks over a made map
+grew the same way: the first asked only whether what the map held was so, never whether it held
+all there was, nor whether a creature could come to all it held (the reviews of 2026-12-29).
+Held by: `the_lattice_is_laid_off_round_numbers_and_back`,
+`a_floor_of_a_point_is_a_top_that_holds_it_or_ends_a_hair_from_it`,
+`feet_on_a_top_are_on_a_floor_whatever_lies_a_centimetre_over_them`,
+`a_hair_over_the_feet_is_not_added_to_a_hair`,
+`two_treads_at_one_spot_are_two_floors`, `a_map_that_does_not_hold_together_is_refused`,
+`a_lattice_point_lies_in_one_tile`, `a_spot_off_the_plate_is_nowhere_on_the_map`,
+`the_nearest_place_is_found_up_a_hillside`, `near_looks_no_further_than_it_says`,
+`near_finds_no_place_far_over_or_under_the_body`, `near_looks_in_every_tile_its_reach_touches`,
+`near_lays_its_box_in_each_tiles_own_numbers_wherever_the_tile_lies`,
+`near_answers_as_a_search_of_every_place_does`, `an_open_plate_is_one_block_a_tile`,
+`a_wall_parts_the_blocks_and_a_gap_in_it_joins_them`,
+`a_deck_reached_from_the_next_tile_is_flooded_from_there`,
+`a_doorway_is_blocks_of_its_own_that_name_the_door`,
+`a_leaf_wider_than_the_making_looks_for_is_found_by_the_walk`, `nothing_stands_on_a_face`,
+`the_map_is_kept_to_ground_a_walk_comes_to`, `a_walk_down_a_face_is_handed_on_to_the_next_tile`,
+`ground_only_a_built_way_leads_to_is_in_the_map`,
+`a_place_in_more_doorways_than_a_block_names_is_counted`,
+`the_flood_does_not_climb_the_crest_between_two_faces`,
+`a_spot_is_one_place_whatever_height_a_step_onto_it_ends_at`, `nothing_stands_in_swimming_depth`,
+`water_no_walk_crosses_parts_the_map`, `a_ford_waded_between_deep_triangles_is_in_the_map`,
+`a_ford_in_a_rapid_between_two_swum_corners_is_in_the_map`,
+`a_place_by_a_waded_corner_every_edge_falls_away_from_is_in_the_map`,
+`a_walk_leaves_a_face_only_downhill`, `a_ridge_that_is_a_face_on_both_sides_is_not_crossed`,
+`the_ground_at_the_foot_of_a_face_beyond_a_pass_is_in_the_map`,
+`a_map_without_the_ground_below_a_face_is_told_of`,
+`the_walk_down_a_face_does_not_climb_the_crest_between_two`,
+`the_walk_asks_every_place_what_the_making_asked`,
+`a_corner_step_inside_a_block_is_asked_of_every_place`,
+`a_doorstep_whose_edge_lies_on_a_lattice_line_is_stepped_onto`,
+`the_ground_under_a_slab_a_step_high_is_no_place`, `a_roof_that_nothing_leads_up_to_is_told_of`,
+`a_floor_is_asked_for_by_what_it_is_and_not_by_its_height`,
+`ground_a_making_begins_from_and_the_map_lacks_is_told_of`, `a_deck_over_deep_water_is_walked`,
+`the_walk_finds_what_is_wrong_with_a_map`, `every_step_of_a_way_out_is_walked`,
+`a_block_is_cut_where_its_rows_stop_stepping_along_themselves`,
+`steps_side_by_side_are_one_way_out_and_others_are_not`,
+`the_walk_asks_the_step_forth_and_back_along_x_and_along_z`,
+`a_tile_that_claims_more_floors_than_any_ground_has_is_told_of`,
+`a_window_keeps_the_map_to_its_tiles`, `only_ground_an_animal_may_be_put_on_is_begun_from`,
+`a_point_of_a_face_is_gone_down_once_in_its_own_tile`,
+`a_tile_flooded_again_begins_from_all_it_was_ever_handed`,
+`the_walk_goes_down_a_face_only_from_a_block_it_has_come_to`,
+`a_ledge_part_of_the_way_down_is_come_to_and_gone_on_down_from`,
+`ground_under_a_walked_deck_is_begun_from_all_the_same`,
+`a_making_begins_where_a_body_put_down_comes_to_rest`, `a_tread_under_the_next_tread_is_no_place`,
+`a_stair_whose_treads_end_on_lattice_lines_is_climbed_and_come_down`,
+`a_step_in_a_jetty_over_deep_water_is_gone_over_both_ways`,
+`a_body_under_the_ground_or_at_the_foot_of_a_high_kerb_is_nowhere_on_the_map`,
+`the_walk_of_everything_asks_a_whole_map_what_a_windows_map_is_not_asked`,
+`ground_only_a_slant_across_a_face_comes_to_is_not_in_the_map`,
+`a_mat_a_centimetre_thick_does_not_cut_the_map_along_its_edge`,
+`a_making_begins_only_where_a_body_put_down_has_room`, `what_a_making_lost_is_counted`,
+`a_tile_flooded_again_goes_on_down_every_face_it_was_ever_handed`,
+`a_map_reads_back_from_its_file_as_it_was_written`,
+`a_file_that_is_no_map_is_refused_and_nothing_it_holds_is_taken_on_trust`,
+`a_file_made_to_be_read_wrong_is_refused`, `a_way_that_leads_back_is_kept_once`,
+`a_map_of_other_ground_is_refused`, `every_number_of_a_water_is_part_of_what_a_map_is_made_from`,
+`a_ground_drops_its_map_when_what_is_on_it_changes`,
+`the_compiled_map_is_a_map_of_the_compiled_ground`,
+`a_world_on_the_compiled_ground_starts_with_its_map`,
+`a_block_or_a_way_written_as_none_is_is_refused`,
+`the_towns_rooms_are_in_the_map_and_joined_to_the_arrival_point`,
+`the_map_is_walked_where_the_town_is_thickest`, `a_tile_made_again_is_the_tile_in_the_file`,
+`nobody_zigzags_up_the_crest_between_two_faces`
+
 ## Client and server agree
 
 ### L1. A number both sides hold has a check

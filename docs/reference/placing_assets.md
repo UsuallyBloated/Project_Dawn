@@ -28,6 +28,17 @@ godot --headless --path . -s tools/export_obstacles.gd -- <server>/crates/projec
 ```
 
 Without this the client draws a rock the server walks people through (or the other way round).
+
+Then, in the server repo, make the route map again (the map creatures find their way by is a map of
+the ground with what stands on it; once `feat/mob-navigation` is merged):
+
+```
+cargo run --release -p projectdawn-server --bin make_routes -- --out crates/projectdawn-server/data/routes.bin
+```
+
+About four minutes (two to make the map, two to walk it before it is written). Without it the server still runs (its boot line says `routes=none`), and its
+tests fail until the file is made again.
+
 Then run the checks (`tools/check_all.ps1`) and the server's tests, rebuild and redeploy the
 server, and raise the minimum client version on both sides (rule L4 in `invariants.md`), since an
 older build would draw the old layout.

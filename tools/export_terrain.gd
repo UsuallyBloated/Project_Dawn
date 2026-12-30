@@ -57,6 +57,8 @@ func _initialize() -> void:
 	print("Wrote %d heights (%dx%d cells of %s m, floor %s, hash %s) to %s" % [
 		heights.size(), scene["grid_size"], scene["grid_size"], str(scene["cell_size"]),
 		str(scene["floor_y"]), written_hash(scene).substr(0, 12), out_path])
+	# The route map (docs/design/mob_navigation.md) is a map of this ground.
+	print("Now make the server's route map again, in the server repo (after export_obstacles.gd, when the scenery changed too):\n  cargo run --release -p projectdawn-server --bin make_routes -- --out crates/projectdawn-server/data/routes.bin")
 	quit(0)
 
 

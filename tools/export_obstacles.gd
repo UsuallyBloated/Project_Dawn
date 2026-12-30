@@ -23,6 +23,9 @@ extends SceneTree
 const DEFAULT_SERVER_OUTPUT := "F:/Projects/server/crates/projectdawn-server/data/obstacles.bin"
 const WORLD_SCENE := "res://scenes/world.tscn"
 const ROOMS_FILE := "town_rooms.txt"
+# The route map (docs/design/mob_navigation.md) is a map of the ground with
+# what stands on it: it is made again after this, in the server repo.
+const ROUTES_REMINDER := "Now make the server's route map again, in the server repo:\n  cargo run --release -p projectdawn-server --bin make_routes -- --out crates/projectdawn-server/data/routes.bin"
 # Nodes of the world scene that are not scenery and need a running game.
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
 
@@ -84,6 +87,7 @@ func _run() -> void:
 	names.sort()
 	for source in names:
 		print("  %-12s %d" % [source, sources[source]])
+	print(ROUTES_REMINDER)
 	quit(0)
 
 

@@ -3394,6 +3394,62 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   mends it; the user's to say. **Of the 62 must-play rows it touches none** (no row has a camp of
   gnolls or bandits; the door row spawns one Gnoll Raider and one wolf, which are not of one
   kind). **Next on the side branch:** the map (slice 1).
+  **(1) THE ROUTE MAP, SLICE 1 (the tool, the file, the server holding it) BUILT 2026-12-28 and
+  12-29 on `feat/mob-navigation` in both repos, local, pending the user's word to merge** (server
+  `1801c2d` in `F:\Projects\server-nav`; server only: no wire change, no migration, no zip; rule
+  C9 in `docs/reference/invariants.md`; the design's sections 3.1 and 3.2; session note
+  `session_2026_12_29_route_map_slice1.md`). **No creature reads the map yet** (that is slice 2),
+  so nothing in play changes. The map is every place a creature's own feet stand at on a 0.2 m
+  lattice, flooded from where animals may be put by the feet's own steps and down the cliffs those
+  steps lead onto, cut into blocks with the ways out between them: 476,143 blocks, 1,760,024 ways
+  out, 206 million places. `make_routes` (a binary beside the server) makes it in about two
+  minutes on every core, walks every place and step of it again in two more, and writes no file
+  whose walk found a fault. `data/routes.bin` (7.8 MB) is committed and compiled in like the
+  obstacle file, so the redeploy does not change; a stale or broken file never stops a boot (the
+  boot line says `routes=none (why)`), and a test fails until the map is made again. Boot line:
+  `routes=476143 blocks, 1760024 ways out, 2262 tiles, hash 7a2a547bea12`. **After any change to
+  the ground, the scenery or the water:** the obstacle export, then `cargo run --release -p
+  projectdawn-server --bin make_routes -- --out crates/projectdawn-server/data/routes.bin`, and
+  the file committed (the repository grows by its 8 MB each time; `docs/reference/commands.md`).
+  **Five reviews by read-only agents** (9, 5, 3, 10 and 6 of them; 27, 26, 19, 26 and 13
+  findings, each read in the source before anything was changed; none a way to cheat, since
+  nothing reads the map). The first version kept the flood inside a bound read off the ground's
+  triangles; the third read found the bound wrong both ways, and with it corrected the mountains
+  came into the map (590,570 blocks, inside a bound that took in 91% of the plate) and the tool's
+  own walk refused to write it (545,700 faults). The making now goes down a cliff by the
+  creature's own steps and nowhere its feet do not go. A proof on the zone caught 28 of Coldrun's
+  rooms, in four buildings, cut off at their own doorsteps (a step that ends a hair beside a kerb
+  has come to the kerb); the fourth read found stray places under furniture, the fifth two
+  knife-edge rules the zone does not meet and six rules no test held; each mended with a test.
+  **A sixth pass, four agents, checked what was written against the code and the saved outputs:**
+  thirty corrections to these records, and one more number named in the file's fingerprint (the
+  map made again for it is the same map). **On the final code:** 81 route tests, the
+  whole server suite (1,276 tests, none failed), clippy with and without the fuzzing feature,
+  rustfmt, all 36 client checks against it, the boot rehearsed on a copy of the dev database
+  (`ledger check mismatches=0`), the tool's refusals by hand, the same map under Linux (the host's
+  system: the Windows file walked there with no fault, and made again there to the same bytes),
+  and planted faults: 203 rules of the making, the map, the walks, the file and the tool's walk,
+  each broken alone in a copy of the final code and the route tests run: 198 caught by a test, 5
+  passing as expected because the same is asked again elsewhere, none missed; and 23 of the file
+  reader's own refusals, which no list had planted: 23 caught (one more is left unplanted on
+  purpose: without it the reader asks the machine for 86 GB). The list before, run whole twice, had
+  still missed four (a hole in the tests, a check hidden behind another, a condition that did
+  nothing, a second lock); the design's 3.2 has each.
+  **Limits, said plainly** (the design's 3.1): no way out leads down a cliff or off a solid more
+  than a step high (a route goes round); ground that only a slanting walk across a cliff comes to
+  is not in the map (none known in the zone, none searched for); 616 of Coldrun's 619 named rooms
+  are joined to the arrival point (two kitchen spots lie behind a table with less than a lattice
+  step of room beside it); 7,045 blocks are patches cut off by rocks, cliffs or water, and scraps
+  indoors; the map is the zone with every door open. **Found on the way, older than the map: a crack 5 cm wide under
+  the Watch house's door upstairs** (its outside stair stands 8 cm off the wall): the third room,
+  and the one door of the 275 with no block. Read in the feet's code, not tried in play: a
+  creature running in there can be refused the step and stand held (it evades, rule C5, so
+  nothing is killed from the barracks). Closing it means the town built again, with a zip and a
+  redeploy: it waits for the next change to the town. **Exploit lens:** nothing a client sends
+  reaches the map and nothing reads it; when slice 2 does, the map says where to aim and every
+  step stays the creature's own. **Of the 62 must-play rows it touches one, when merged: the
+  boot line gains `routes=...`.** **Next:** the user's word on merging slice S and slice 1 (one
+  server-only redeploy carries both, and making room); then slice 2, chasing by route.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

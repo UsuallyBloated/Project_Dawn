@@ -13,13 +13,16 @@ The user's answers of 2026-12-28 to the four calls of
 This note says what is built, what a trial on Coldrun measured, how the route map is to be made and
 used, and what the user decided about it.
 
-**Where it stands (2026-12-28, evening).** Making room is merged into the server's deploy branch and
-pushed (server `c7bed94`), on the user's word: "yes to all three, go ahead and merge and push". It
-is live once the R720 is redeployed (server only: no zip). Everything else here is on the side
-branch `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
-`F:\Projects\Project_Dawn-nav`): the route trial (server `55fdaa2`, test code) and whatever is
-built next. Each further slice waits for the user's word before it is merged or deployed.
-**Creatures that help each other (slice S) is built there** (section 6), not merged.
+**Where it stands (2026-12-29).** Making room is merged into the server's deploy branch and pushed
+(server `c7bed94`), on the user's word: "yes to all three, go ahead and merge and push". It is live
+once the R720 is redeployed (server only: no zip). Everything else here is on the side branch
+`feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
+`F:\Projects\Project_Dawn-nav`), and each slice waits for the user's word before it is merged or
+deployed: the route trial (server `55fdaa2`, test code); **creatures that help each other (slice
+S)**, built 2026-12-28 (section 6, server `2aeb9d7`); and **the map itself (slice 1)**, built
+2026-12-28 and 12-29 (section 3.1): the tool, the zone's map as a file, and the server holding it,
+read five times by read-only agents as it changed, and what is written of it here checked against
+the code by a sixth pass (section 3.2). No creature reads the map yet.
 
 ## 0. What the user decided (2026-12-28)
 
@@ -33,8 +36,9 @@ three, go ahead and merge and push"**.
 | 3 | **A route never takes a creature further from its target than its leash** (35 m at the least; section 4.3). So a creature comes round a house, through a door and up the stairs, and does not run 300 m to a bridge to get at somebody across the river. | **Yes.** |
 | 4 | **Which creatures help each other, and from how far** (section 6 has the table of every creature). | **Yes, as proposed:** Gnoll Raiders, Gnoll Brutes (and Greth) and Bandit Scouts, each from 15 m, when they see the fight; undead and animals do not; wolf packs as today. |
 
-Nothing here waits on a decision now but the word to merge slice S. What is left is building: the
-map (section 3, slice 1), then chasing by route (slice 2).
+Nothing here waits on a decision now but the word to merge slice S and slice 1, and one line
+flagged in section 6 (the wolf packs' token of hate). What is left is building: chasing by route
+(slice 2).
 
 ## 1. Making room: built
 
@@ -174,12 +178,14 @@ step**: every step on a route is still taken by the creature's own feet, and one
 refused.
 
 **How it is made.** By a tool, not at boot: a new binary beside the obstacle export, run after any
-change to the ground or the scenery (`export_obstacles.gd`, then the route tool). It floods the zone
-in tiles of 64 m, on every core, and writes one file. The file carries the hashes of the ground and
-the obstacle file it was made from. The server loads it at boot and puts it on the boot line
-(`routes=<blocks>, hash ...`, or `routes=none`): with no file, or one made from other ground, the
+change to the ground, the scenery or the waters (`export_obstacles.gd`, then the route tool). It
+floods the zone in tiles of 64 m, on every core, and writes one file. The file carries fingerprints
+of the ground, of what stands on it, of its waters and of the rules it was made by. The file is
+committed and compiled into the server, as the ground and the obstacle file are (as built; the
+first plan had the server load it at boot), and the boot line names it (`routes=<blocks>, ...,
+hash ...`, or `routes=none (why)`): with a file that is no map, or one made from other ground, the
 server runs without it and creatures do what they do today. A stale map can never be used, and a
-missing one cannot keep the server from starting.
+missing one cannot keep the server from starting. Section 3.1 has what was built.
 
 **Doors.** The map is made with every door open. A way out that crosses a door is open to a creature
 that opens doors (humanoids and the undead), and to any creature while that door stands open. Coming
@@ -188,6 +194,353 @@ code of the open doors build is used as it is.
 
 **What else moves.** Nothing a creature on the ground collides with: doors are the only solids that
 change. A vehicle is no obstacle to a body on the ground.
+
+### 3.1 As built: slice 1 (2026-12-29, on the side branch, not merged)
+
+The map, the tool that makes it, the file, and the server holding it. **No creature reads it yet**
+(that is slice 2), so nothing in play changes with this slice. The server's log gains one field on
+its boot line (`routes=`) and one line where the world starts (`route map`, or a warning that
+there is none).
+
+**Where it is** (server worktree `F:\Projects\server-nav`, branch `feat/mob-navigation`):
+
+| File | What |
+|---|---|
+| `world/routes.rs` | The map: the lattice, floors, blocks, ways out, and what is asked of it (which block a spot is in, the nearest place to a spot, the stretch of border a way out crosses) |
+| `world/routes/make.rs` | The making: where it begins, the flood, the walk down cliffs, the cut into blocks, the ways out; and the walks over a made map that say whether it is kept |
+| `world/routes/file.rs` | The file: its format, what it was made from, how a world is handed it |
+| `world/routes/proofs.rs` | Proofs on the zone's own map, in every `cargo test` |
+| `bin/make_routes.rs` | The tool |
+| `data/routes.bin` | The zone's map, 7.8 MB, committed |
+
+**The zone, measured** (the valley as it ships, 24 threads at low priority, 2026-12-29, the last of
+the day's makings):
+
+| | |
+|---|---|
+| Standing places flooded | 206,403,512 (1.89 billion steps asked of a creature's feet, 1.3 to 1.4 microseconds a step) |
+| Time to make | 99 to 114 s over the day's last three makings (4,096 tiles, then 284, 30 and 3 flooded again) |
+| Blocks | **476,143** in 2,262 tiles: 414,415 on the ground, 61,728 on tops (floors, stairs, decks, rocks); 434 places a block on average |
+| Ways out | 1,760,024; 10,520 pairs of blocks are joined one way only (the feet step from the one into the other, and no way out leads back) |
+| Cliffs | 4,381,046 lattice points of faces walked down; no place on any |
+| Doors | 931 blocks stand in a doorway; 274 of the 275 doors have one |
+| Walked before the file is written | 2.18 billion places and steps in 118 to 140 s, **no fault** |
+| The file | 7,792,111 bytes, hash `7a2a547bea12` |
+| Coldrun's named rooms, landings and lookouts | **616 of 619** are places a walk over the blocks comes to from the arrival point |
+| The boot line | `routes=476143 blocks, 1760024 ways out, 2262 tiles, hash 7a2a547bea12`; from the process's start to its first log line, by which the map has been read, 0.25 to 0.35 s, and to its ledger check 0.5 to 0.8 s (two runs on a busy machine; what share of it is the map was not measured) |
+
+So the estimate of section 2 held for the blocks (about 400,000) and for the wait (a few minutes
+on every core: two to make, and two more to walk, which the estimate did not count). It was low
+for the work in it (about 40 to 45 minutes of one core to make, not twenty) and high for the file
+(8 MB, not tens).
+
+**What the map is, as built.**
+
+- **It is whatever a creature's own feet come to from where one may be put, and nothing else.** A
+  making begins at every lattice point of ground an animal may be put on (the wildlife's own map of
+  it), on the floor a body put down there comes to rest on, and goes on by the feet's clean steps,
+  eight ways from every place. The first two versions also kept the flood inside a bound read off
+  the ground's triangles. That bound is gone: it was a second opinion about where a creature walks,
+  and it was wrong both ways (3.2).
+- **No place is on a cliff, and cliffs are walked down.** A face (ground steeper than 60 degrees)
+  is nowhere a creature stands. Its feet do go down one, though: a step from a place onto a face is
+  followed on down it, by the lattice's eight steps and never upward, and wherever that comes off
+  the face onto a floor a body stands on, the flood goes on from there. So the ground at a cliff's
+  foot that only the way down leads to is in the map. No way out of a block leads down a face (a
+  route never sends a creature over a cliff), and nothing climbs one: the crest between two faces,
+  which the first flood of the zone zigzagged up into the mountains (15.6 million blocks), is not
+  climbed. A player cannot climb those crests either (`nobody_zigzags_up_the_crest_between_two_faces`).
+- **A place is a lattice point and a floor, not a height.** A step onto a spot ends at slightly
+  different heights from different sides (a hair of rounding at a top's edge), and by height one
+  spot became two places. A floor is the bare ground, or the tops of one band of 5 cm; two treads
+  of a stair that overlap at one spot are two floors.
+- **A step that ends a hair beside a kerb has come to the kerb.** Doorsteps and stair treads in
+  Coldrun end exactly on lattice rows. The feet's step to such a point ends on the low side by a
+  hair, where a body standing at the point itself stands on the step. Such a step is taken to have
+  come to the step's top (a step high at the most). Before this rule a proof on the zone read 588
+  of the town's 619 named rooms: 28 of them, in four buildings, were whole inside and cut off at
+  their own doorsteps (the other three are the ones still missed, below).
+- **A place is one a body rests on.** Under a top no more than a step (0.5 m) over it (the next
+  tread of a stair, a stool's seat) a body would be standing on that top, so the spot under it is
+  no place. (Under a table 77 cm high it is no place for want of room.) A making begins where a body put
+  down comes to rest and has room, climbing as the server's own placement does (the first version
+  climbed once, and on three things stacked it began inside the third: the zone's map had stray
+  one-place blocks under furniture, and has 264 blocks fewer since).
+- **Feet that rest on a top are on a floor, whatever lies a centimetre over them.** A top within a
+  centimetre of the feet is their floor, and "within a centimetre" is asked once (asked twice, as
+  a sum and as a difference, the two round apart five metres up, and a mat a centimetre thick
+  would have cut the map in two along its edge; the zone has no such spot).
+- **Over deep water a place is on a top**: a pier, a jetty, a bridge, the harbour light. Nothing
+  stands in swimming depth.
+- **A block never has a door's leaf across it.** Places in a doorway (where a shut leaf would meet
+  a body) are blocks of their own that name the door, up to two doors a block. That is what slice 2
+  needs to know which blocks a shut door closes.
+- **The file says what it was made from, four ways:** the ground, what stands on it, its waters,
+  and the rules of the making (the numbers the flood reads, each by name, and a number raised by
+  hand when the making's code changes or a number that list does not name does: `file::MAKER`). A
+  world is handed the map only when all four are its own. A change to the feet that the
+  fingerprint does not see still meets the three tiles walked and the two made again in every
+  `cargo test`.
+- **A made map is walked before it is kept**, by the same code in the tool and in the tests
+  (`make::walk`), and the tool writes none with a fault. For what is wrong in it: no two blocks
+  hold one place; every place is one a body rests at, on its block's floor, on no face, in the
+  doorways its block names; every place steps to its neighbours in the block and back; every step
+  of every way out is taken and ends in the block it names. And, of the whole zone's map, for what
+  it lacks and what it has too much of: every step the feet take from a place is carried by a way
+  out and comes to a place the map has; every place a making begins from is in it; and one walk
+  that goes as a making goes (out by the ways, down every cliff a place steps onto) comes to every
+  block, and finds the ground below every cliff. The answer is the same on any number of cores.
+- **The tests are stricter than the server.** The server boots with any file (it says `routes=none
+  (...)` and runs without). `cargo test` fails when the compiled file is not a map of the compiled
+  ground (`the_compiled_map_is_a_map_of_the_compiled_ground`), so a change to the scenery that
+  forgets the tool does not ship. Three tiles of the zone's own map are walked in every `cargo
+  test` (the market, a tile of open country, a tile with a cliff's top in it), the last two are
+  made again and held against the file block for block, and the town's rooms are counted.
+- **The same map on Linux.** The map is made on the dev box, on Windows, and the host is Linux
+  (so is the on-demand CI, whose `cargo test` makes two tiles again and walks three). On the
+  final code the file made on Windows was read under Linux (WSL), taken for a map of that
+  build's ground, and walked: 2.18 billion places and steps, no fault. The map made again there
+  is the same 7,792,111 bytes. So the feet reckon alike on the two, to the last digit, wherever
+  this zone asks them. Nothing runs that check by itself: it is worth doing again after a change
+  to how the feet or the making reckon (a copy of the tree into WSL, `make_routes --check <file>
+  --verify`, then `--out` to a scratch file and `cmp`).
+
+**After any change to the ground, the scenery or the waters** (in the server repo, after
+`export_obstacles.gd`, `export_terrain.gd` or the valley import have written their files):
+
+```
+cargo run --release -p projectdawn-server --bin make_routes -- --out crates/projectdawn-server/data/routes.bin
+```
+
+About four minutes on every core after the build: two to make the map, two to walk it. Commit the
+file with the change (the repository grows by its 8 MB each time). The redeploy does not change:
+the map is inside the binary.
+
+**What the map does not have, said plainly.**
+
+- **No way down a cliff, and no way down off a solid more than a step high.** A creature running
+  straight at somebody takes both (its feet go down a face, and off the edge of a wall or a crate
+  it slides clear). The map has the ground at the bottom and no way out that leads there, so a
+  route leads round by the slope or the stair.
+- **Ground that only a slanting walk across a cliff comes to.** The walk down a face goes by the
+  lattice's eight steps. Where the only way that never rises runs between two of them (a terrace
+  beside a strip, both falling the same way, a face between), the feet could cross and the map
+  does not, and no walk over the map says so, since the walks go down a face as the making does.
+  A test states it (`ground_only_a_slant_across_a_face_comes_to_is_not_in_the_map`). In the zone
+  such ground would have to be shut off from every other way and from where animals are put; I
+  know of none and have not searched for one.
+- **A floor that only a slide off a high solid comes to** (a walled yard a creature can only drop
+  into) has no place unless an animal may be put there.
+- **A thin threshold on a lattice line under a lintel lower than a body's height over it.** The
+  step is taken to have come to the threshold's top, where the head has no room, so that point is
+  no place, though a body walks through beside it. 616 of the town's 619 rooms are joined with the
+  rule as it is, and none of the three that are not is one of these (below).
+- **A place in more than two doorways** is in a block that names two of them. The tool counts
+  them; none today.
+- **Three of Coldrun's 619 named spots**, each looked at on 2026-12-29 (the solids round it, the
+  map's places, the feet's steps between them).
+  - Two kitchens (`market_19_2`, `waterfront_9_1`): the walk comes in at the kitchen door, and
+    the named spot lies behind the kitchen table, in a part of the floor that is in the map and
+    that no walk over the blocks comes to. Every way round the table is a body wide and less
+    than a lattice step more, and no row of the 0.2 m lattice lies in a band that narrow. In
+    the one it runs between the table and a wall (0.936 m: a body and 13.6 cm; the table's other
+    end is 0.59 m from its wall). In the other there are two: between the table and a bin
+    (0.800 m: a body and nothing) and between the table and the wall (0.955 m: a body and
+    15.5 cm, with a stool standing in it). In the boxes looked at, no step of the feet leads
+    into the part behind either table or out of it; the only steps between a place that is
+    joined and one that is not are six in the first kitchen, down off the top of a stool on the
+    door's side of the table (the stool's top is a scrap of the map of its own).
+  - The Watch house's barracks has no place at all. Its outside stair stands 8 cm off the wall,
+    and the sill of the door upstairs reaches 3 cm out to the landing: a crack 5 cm wide is left
+    under the doorway, with the yard 3.6 m below. One column of the lattice lies in the crack, and
+    the feet take no step that ends with the body's middle over it (they would come down in a
+    slot no body fits). So nothing of the map is upstairs there, and that door is the one door of
+    the 275 with no block in its doorway. It is a fault of the town's model, older than the map.
+    Read in the feet's code and not tried in play: today a creature that runs in at that door
+    is refused a step that would end in the crack, and from the same spot after the same target
+    it is refused it again the next tick. The zone's creatures stride 9 to 22.5 cm a tick, so a
+    run in at the door has such a step between about one time in five (the fastest) and one in
+    two (the slowest). An animal, which opens no doors, then stands there held. A creature that
+    opens doors weighs the doorway (`Entity::weigh_doorway`), lines up before it and tries
+    again, and by its stride gets in or is kept out. Held, a creature evades after a second and
+    gives up after eight (rule C5), so nothing is killed from the barracks: the crack gives a
+    player no more than any rock a creature must go round. Closing it means the town built
+    again, an obstacle export and a re-make, with a zip and a redeploy: it waits for the next
+    change to the town.
+
+  A creature after somebody in one of the three has no route and does what it does today.
+- **7,045 blocks no walk comes to from the arrival point** (469,098 of the 476,143 are joined to
+  it): ground cut off by rocks, cliffs or water that an animal may still be put on, or that a way
+  down a cliff leads to, and scraps indoors (the two kitchens' floors behind their tables, the
+  tops of stools). Not looked into one by one; a creature there is routed within its own patch.
+- **One door of the 275 has no block in its doorway**: the Watch house's door upstairs (above).
+- **Which block a body is in is asked of one lattice point** (`locate`): on the outer hand's
+  breadth of a stair's tread the answer can be none. The nearest place to a spot (`near`) is
+  there for slice 2 to ask instead.
+- **The map is the zone with every door open.** Which doors a creature may use, and what a shut
+  one does to a route, is slice 2.
+
+### 3.2 The reviews of slice 1 (2026-12-29)
+
+Read-only agents read the slice before it was kept (Opus, one area each; ultracode was on), five
+times as the code changed, and every finding was read in the source before anything was changed.
+Nothing found was a way to cheat: nothing in the game reads the map yet. What they were for is
+whether the map is true and whether the checks that hold it are as strong as they say.
+
+**The first read, nine readers, 27 findings.** What was real, each mended, and each but the last
+(the tool's arguments) with a test that fails without the fix:
+
+- A file made to be read wrong could overflow a number while it was read (a panic in a test build;
+  a release build wraps the number, and it was then checked like any other). Only the server's own
+  compiled file is ever read, so nobody outside could have fed it one.
+- A spot thousands of kilometres off the plate was given a tile number that came round to a tile on
+  the plate, and one further still overflowed the search round it. A spot off the plate is nowhere
+  on the map now, asked first.
+- The search for the nearest place looked a fixed 0.3 m up and down, so up a hillside it found
+  nothing two steps away; it now allows what the steepest walkable ground rises over the distance,
+  ranks by distance in three dimensions, and looks no further than 4 m whatever it is asked.
+- The fingerprint of the rules left out a dozen numbers the making reads. Each is named in it now.
+- **Nothing asked whether a made map held all there was.** A map with a way out dropped walked
+  clean and would have been written. The walk for what the map lacks is the mend.
+- The walk's tests did not ask the step back, the neighbours along z, or tops; the shore rule and
+  the file's "kept once" fold had no test; the tool passed over arguments it could not use (the
+  tool has no tests of its own: its refusals are tried by hand).
+
+**The second read, five readers, 26 findings.** The walks still could not see a region that was
+missing whole: an empty map passed every one of them and would have been written over the good
+file. Now every place a making begins from is asked for, and every place is asked what the making
+asked before it kept one. The tool tried its output path only after four minutes of work, counted
+no more than the twenty faults it printed, and let a window lying off the plate through; each is
+mended.
+
+**The third read, three readers, 19 findings, and what came of it.** The rule that kept the map
+out of the mountains read the ground's triangles, and it was wrong both ways: it refused a cliff
+that a creature's feet do walk down from one side, and it crossed a plain ridge that is a cliff on
+both sides. No check could see either, because every check used the same reading. Corrected to
+agree with the feet triangle by triangle, the next making put the mountains back in the map:
+590,570 blocks, inside a bound that now took in 91% of the plate (the places made lay over about
+85% of it), where an animal may be put on 52%. The tool's own walk
+refused to write it, with 545,700 faults. That is when the bound was dropped and the making given
+the feet themselves to go down cliffs with (3.1). The same read found that a place on the ground
+under a low slab passed every walk, that nothing asked whether a roof in the map is ever come to,
+and that a floor asked for again at the height it was given back at could come out another floor.
+Each has its walk or its rule now, and a test.
+
+**A proof on the zone, between the reads.** With the new making, the town's rooms proof read 588
+of 619: the counting house, the harbourmaster's and others were whole inside and cut off at their
+own doorsteps, whose edges lie exactly on lattice rows. The rule for a step that ends beside a
+kerb (3.1) is the mend; the proof reads 616 again.
+
+**The fourth read, ten readers (five areas, each checked by a second), on the new making: 26
+findings.**
+
+- **A making began inside furniture.** Where three things are stacked it began on the second,
+  inside the third. Confirmed on the zone's own map (stray one-place blocks in the market). It
+  climbs to where a body rests now, and a spot under a top a body would be standing on is no place.
+- **A jetty's step over deep water was no place** when its edge ended a hair from a lattice point.
+- **Feet deep under the ground were given the ground as their floor**; the lift is a step at the
+  most now.
+- **The counts left out every tile that is all cliff**, and counted only the last flood of a tile.
+- **The walk that decides whether a map is written lived in the tool, where no test ran it.**
+  Turned about, it wrote what it was given and every test passed. It is in the library now, the
+  tool and the tests run the same code, and a test holds it. That test at once found that the same
+  map walked on one core and on three named different blocks in its report (the counts agreed);
+  the walk goes through its work in order now.
+- Tests that could not fail, or held less than their names said, were written again, and twelve
+  were added (a tile flooded twice, two cliffs one below the other, a stair whose treads end on
+  lattice lines, a jetty's step, a body under the ground, the walk itself).
+- Three limits were found that are kept and written down (3.1): the slanting walk across a cliff,
+  a floor only a slide comes to, the thin threshold under a low lintel.
+
+**The fifth read, six readers (three areas, each checked by a second), on the fourth read's
+fixes: 13 findings.** Two were rules that could make a wrong map (one left a row of places out,
+one began a making where no body would be put), in arrangements the zone turned out not to have:
+the map made with both mended is the same map, place for place.
+
+- **A top exactly a centimetre over the feet could be no floor at all.** Asked once as a sum and
+  once as a difference, "within a centimetre" rounds apart a few metres up; the top was looked at,
+  not taken, and nothing else was looked at. Along the edge of a mat or a threshold a centimetre
+  thick, a row of the lattice had no place and the map was cut in two. It is asked once now.
+- **A making could begin where the server would put no body**: a spot whose floor is given two
+  centimetres over where the body rests (the next plank of the same floor ends a hair from it),
+  beside a top that is a wall from the one height and a step from the other. A body put down is
+  asked for room where it rests.
+- **The fingerprint of the rules did not name how many tops a body put down climbs**, which the
+  making has read since the fourth read. It does now, so every file made before today's last is
+  refused (none was ever committed).
+- **Seven named a rule no test would have caught, broken** (six rules: one was named by two
+  readers). That the walk of everything runs the walk of the steps and the walk for blocks laid
+  over one another (the very thing the walk was moved into the library to hold); the count of
+  what a making lost, which every test only ever asked to be none (it is a function of the tiles'
+  floods now, and a test gives it something to count); the climb to where a body rests (nothing
+  in a test was piled high enough); a top under water; the order the walk that goes as a making
+  goes is handed its blocks in (held by which core finished first); the walks down faces a tile
+  is handed, kept from round to round. Each has its test.
+- **Two were tests that did not show their own case came up, or said more than they asked** (the
+  proof on a cliff's top, the stair whose treads end on lattice lines). Both ask it now.
+- **`file::MAKER` had not been raised though the making had changed.** It is still 1: no file had
+  ever been committed, and the number added to the fingerprint refuses the older files all the
+  same.
+
+**A check of the records against the code and the saved outputs, four readers.** Thirty
+corrections to what was written here and in the other records (counts, causes, wording: this
+section and 3.1 are as corrected), three to comments and to the tool's own words, and one to the
+code. How near its point a step of the feet must end to have come to it was a bare number in
+`feet_step`, and the fingerprint of the rules did not name it; it is named (`STEP_ENDS_WITHIN`)
+and in the fingerprint now, and the map was made again for it: the same map, place for place.
+
+**Planted faults.** Each rule of the making, the map, the walks, the file and the tool's walk was
+broken one at a time in a copy, and the route tests run. The first run, on the first version,
+caught 51 of 71. Of its twenty misses, eighteen were rules no test isolated (a case hidden behind a
+neighbouring rule) or held at all, and each got a test; one (a place the flood steps to is a place)
+no test ground can show, and the tool's walk of the whole zone holds it (below); and one, how many
+ways out a file says it holds, was left out of the next list without a word and found again at the
+end (below). The list grew with the code through nine forms.
+
+The eighth, run whole twice on what was then the final code (first to last in one copy, last to
+first in another, the same answer: 199 planted, 193 caught, 2 expected to pass, 4 missed), still
+found four:
+
+- **A hole in the tests.** The search for the places near a spot (`near`) lays its box in each
+  tile's own numbers. Every test ground lay in the four tiles round the plate's middle, where a box
+  laid in the plate's numbers loses nothing; east of the middle, half the zone, it would have found
+  no place. The code was right and nothing held it. A test on tiles on every side of the middle
+  does now.
+- **A check hidden behind a second.** The tool's probe says when a spot is off the plate, and a
+  later check said the same of every spot the test asked. The test asks the two only the first
+  holds (a spot that is no number, and one just off the plate whose nearest lattice point is on
+  it).
+- **A condition that did nothing.** The checking walk went down from a point of a cliff only "on
+  the plate"; past the plate's edge the ground is the floor, flat, so nothing there is a cliff. It
+  is out of the code, and a test asks that a cliff ends where the plate does. Beside it stood "in a
+  tile that has a number", held by nothing for the same reason: the keeper of the points gone down
+  asks that itself now, with a test.
+- **A second lock.** Where a step comes off a cliff, the walk asks again whether its end is a
+  place, and the making asks the same in two places. A clean step of the feet ends only where a
+  body stands, so none of the three is ever the bound: the zone's map made with all three taken out
+  is the same map, byte for byte, and the walk of it finds nothing. They stay, and the list names
+  them as expected to pass.
+
+The ninth list, 203 faults, each planted in a copy of the final code (two copies, working from the
+list's two ends until every fault had its answer): 198 caught by a test, 5 expected to pass and
+passing, none missed. The five are those three; the same question asked by the level flood, which
+no test ground turns on and the zone does, at five lattice points (with it out the map gains five
+places where no body stands, and the tool's walk refuses to write it); and how near its point a
+clean step of the feet must end (a step of three pieces at the most ends within a third of a
+millimetre of its point, so the millimetre is never the bound).
+
+**The file's reader, 23 more.** The lists had planted the reader's checks of a whole map (its
+magic, its hash, its count of blocks, `check`); the bounds it holds each number to as it reads had
+never been planted, and the count of ways out had dropped out of the list. That count turned out to
+be held by two checks, each hiding the other from any test that asked only whether a file was
+refused, so the reader's test asks each for its own reason. Planted then, the first run caught 15
+of 23. The eight it missed were all bounds whose breaking is refused a little later and for another
+reason, by `Routes::check`, by a count at the file's end or by the bytes running out (where a block
+ends, where a way out ends, a corner way's place, how many blocks a tile and how many ways a block
+may say it holds): second locks, each of them. The reader's tests ask each of those for its own
+reason too, and the second run caught 23 of 23. One bound is left unplanted on purpose: with the
+limit on how many blocks a file may say it holds gone, the reader asks the machine for 86 GB. The
+test asks that count and holds the reader to its reason, so the bound's going would be told of.
 
 ## 4. How a creature uses it
 
@@ -365,7 +718,7 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 | Slice | What | Ships as | About |
 |---|---|---|---|
 | 0 | Making room | Server only | done; merged and pushed 2026-12-28 (server `c7bed94`), pending the redeploy |
-| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | a week |
+| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | built 2026-12-28 and 12-29 on the side branch (section 3.1); waits for the user's word to merge |
 | 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (the soaks with maps, the keep-away players with fences and balconies), fuzzing | Server only | two weeks |
 | 3 | Walking home and pets by route | Server only | a few days |
 | S | Creatures that help each other (the table approved 2026-12-28) | Server only | built 2026-12-28 on the side branch (section 6); waits for the user's word to merge |
@@ -375,8 +728,14 @@ deployed.
 
 ## 8. Still to be measured in the build
 
-- The whole zone: time to flood, the number of blocks, the size of the file (section 2 has only the
-  estimate).
-- Why some routes stop early at a 0.09 m step when walked as a chase walks.
-- The three unreached spots in Coldrun, one by one.
+- ~~The whole zone: time to flood, the number of blocks, the size of the file.~~ Measured
+  2026-12-29 (section 3.1): about 100 s to make and two minutes to walk, 476,143 blocks, 7.8 MB.
+- Why some routes stop early at a 0.09 m step when walked as a chase walks (slice 2: routes are
+  walked by a creature's feet there for the first time).
+- The three unreached spots in Coldrun, one by one; the one door with no block in its doorway; the
+  7,045 blocks no walk comes to from the arrival point.
+- Whether any ground in the zone is come to only by a slanting walk across a cliff (section 3.1's
+  second limit): no walk over the map can say, and nothing has searched for it.
 - What a tick's budget of searches should be, from a camp of ten chasing through the town.
+- What the search costs over the whole zone's map (the trial searched the town's 13,143 blocks; a
+  chase's search is bounded by the leash, 4.3).
