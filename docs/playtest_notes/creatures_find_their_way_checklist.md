@@ -4,12 +4,12 @@ Until now a creature ran straight at whoever it was after, followed a wall round
 or found the one door in front of it. Anybody behind a long hedge, up a stair or two rooms deep in a
 house was out of its reach: it stood there evading, gave up after eight seconds and went home. Now
 it asks a map of the zone for a way and walks it: round, in by the door, up the stair (server
-branch `feat/mob-navigation`; `entity/route.rs`; rule C10 in `docs/reference/invariants.md`). This
+`17cc839`; `entity/route.rs`; rule C10 in `docs/reference/invariants.md`). This
 sheet checks that it comes, that it looks right doing it, and that the walk is no place to kill it
 from.
 
-**Server only.** No new zip: any client that logs in shows it. It needs a server built from the
-side branch, which is not on the R720 until the user says so. Not one of the must-play rows: this
+**Server only.** No new zip: any client that logs in shows it. It needs server `17cc839` or later
+(merged 2026-12-30; on the R720 from the redeploy after that). Not one of the must-play rows: this
 sheet waits until after the door, like every sheet but the short one.
 
 | Thing | What it is |
@@ -24,7 +24,7 @@ sheet waits until after the door, like every sheet but the short one.
 A GM can set the scene: `/fly` over a place, drop a creature from the Test Panel, fly off, land.
 
 ## Setup
-- [ ] Server built from the side branch; its boot line reads `routes=476143 blocks, ...` (not `routes=none`), `dev_cmds=false`. notes:
+- [ ] Server `17cc839` or later; its boot line reads `routes=476143 blocks, ...` (not `routes=none`), `dev_cmds=false`. notes:
 - [ ] A caster or an archer; a GM; a second seat for the rows that say so. notes:
 
 ## 1 — Round things

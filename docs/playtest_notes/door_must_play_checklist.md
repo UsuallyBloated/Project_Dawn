@@ -8,7 +8,7 @@ the evening, lose or double somebody's items, let somebody cheat, or strand a ne
 **Everything else waits until after the door.** The other sheets stay as they are, nothing in
 them is ticked or thrown away, and any of them can still be played for fun.
 
-**The build:** server `d6296e2` and the zip `4aa36ce` for parts 1 to 5 and 7. Part 6 is played on
+**The build:** server `17cc839` (once redeployed; `d6296e2` before that) and the zip `4aa36ce` for parts 1 to 5 and 7. Part 6 is played on
 the final zip, after the cutover on Tuesday January 5. Building goes on until the door (user: "we
 press on"), so a feature that lands says which rows here it touches, and only those are played
 again.
@@ -16,11 +16,17 @@ again.
 **Landed since the cut:**
 
 - **Creatures make room** (server `c7bed94`, on the deploy branch 2026-12-28; server only, the
-  same zip). Once it is redeployed the boot line reads `build="c7bed94"`, which is the only
-  expectation here it changes. It touches no other row: a creature alone on its target never
+  same zip). It goes live in the same redeploy as the next entry, and changes no expectation here: a creature alone on its target never
   moves, and no row here asks for two creatures striking one player at once (at the door in part
   4 the gnoll is inside and the wolf is held outside). If any row of part 4 was played before
   that redeploy, nothing needs playing again; part 4 is where a fault of it would show.
+- **Creatures find their way, and gnolls and bandits help their own kind** (server `17cc839`, on the
+  deploy branch 2026-12-30; server only, the same zip). It comes in one redeploy with making room, so
+  the boot line reads `build="17cc839"` and gains `routes=476143 blocks`. It changes what two rows of
+  part 4 may show: a creature that has to go round something to reach you reads "evading" on its way,
+  after the first second, until it has come and swung; and if you stand on the lip of a cliff with a
+  way up nearby, it comes round to you instead of giving up. Both are written into the rows. If a row
+  of part 4 was played before that redeploy, play it again.
 - **Lamplight stays behind walls** (client `833708d`, on the deploy branch 2026-12-29; it comes with
   the January 5 zip, no server change). It changes no expectation here: no row asks about light. Part
   6 is played on that zip, so note anything odd about lamps, rooms or how characters are lit.
@@ -57,7 +63,7 @@ Airship Bell.
 
 ## Part 1: Right after the redeploy (one seat)
 
-- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="d6296e2"` (`"c7bed94"` once making room is redeployed) `min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
+- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="17cc839"` (`"d6296e2"` before the redeploy of December 30) `min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `routes=476143 blocks` (not `routes=none`), `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
 - [ ] **Start the new zip and type `/version`; then try to log in with the zip before it** → `4aa36ce` with no `-debug`; the old one is refused as out of date. ID.29 notes:
 - [ ] **Log in with a character from before** → it stands on the ground, clear of any rock, wall or table. VY.15 ID.30 notes:
 - [ ] **Log out on the deck of the ship at the quay, then on a pier, and back in each time** → you are aboard, or on the pier, and the server is still up. (On the build before this one it ends the server for everyone: only try it after the redeploy.) ID.105 notes:
@@ -89,8 +95,8 @@ Airship Bell.
 ## Part 4: No free kills, no way out (one seat, GM)
 
 - [ ] **From the top of a great rock, nuke or shoot a mob below; drop down beside it and jump straight back up** → one second of blows, then "evading"; back on top it evades again at once; after about eight seconds it walks home and heals. LH.37 LH.39 notes:
-- [ ] **The same from deep water with the mob on the bank, and from the lip of a cliff** → the same. LH.42 LH.43 notes:
-- [ ] **Pull a mob round a tree, a boulder and through a wood, then stop** → it comes after you and hits you; no "evading" while it has a way to you. LH.49 LH.50 notes:
+- [ ] **The same from deep water with the mob on the bank, and from the lip of a cliff** → the same; but where a way leads up to the lip nearby, it comes round to you. LH.42 LH.43 notes:
+- [ ] **Pull a mob round a tree, a boulder and through a wood, then stop** → it comes after you and hits you; no "evading" while it has a straight run at you ("evading" on its way round something long is right, until it has come and swung). LH.49 LH.50 notes:
 - [ ] **From 25 to 30 m, cast a snare or a root on an idle mob** → it turns on you (a rooted one when the root ends). LH.61 notes:
 - [ ] **(Spawn a Gnoll Raider, then a wolf, in the street) run into a house and shut the door** → the gnoll opens it and comes in; the wolf is held, evades after a second and gives up. ID.81 ID.82 notes:
 - [ ] **Cast at a creature through a shut door, and with a rock between you** → refused both times, no mana spent; through the open door it lands. ID.95 VY.31 notes:

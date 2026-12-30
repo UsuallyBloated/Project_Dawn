@@ -34,7 +34,7 @@ target = 2027-01-15
 hours_per_week = 30
 minutes_per_checklist_row = 6
 stale_checklist_days = 30
-unscheduled_reviewed = 2026-12-29
+unscheduled_reviewed = 2026-12-30
 unscheduled_note = "The user cut testing to one short sheet on December 28 (\"cut testing to a short must-play list\"). These sheets wait until after the door on purpose: their rows stay open and nothing in them is ticked or thrown away."
 published_url = "https://claude.ai/artifact/8V2D15TKBpYd88miTmTfhM"
 visualizer_url = "https://claude.ai/artifact/QFB8w9MDU12edBdtSzfZ84"
@@ -392,7 +392,7 @@ id = "b20"
 week = "w4"
 lane = "build"
 day = "Mon Jan 4"
-what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room (server), lamplight behind walls (client), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
+what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls (client), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
 who = "Claude"
 model = "Claude Opus 5.6"
 days = 1
@@ -406,27 +406,26 @@ id = "o11"
 week = "w3"
 lane = "operate"
 day = "any evening this week"
-what = "Making room lands on the R720: stop, copy, start at server c7bed94. Server only: the 4aa36ce zip keeps working and there is nothing to send. No migration, no SQL. The must-play sheet's boot line then reads c7bed94; no other row of it changes."
+what = "Making room, creatures that find their way and help their own kind, and four fixed ways to strike a creature that could not strike back all land on the R720 in one go: stop, copy, start at server 17cc839. Server only: the 4aa36ce zip keeps working and there is nothing to send. No migration, no SQL. The must-play sheet's boot line and two rows of its part 4 already say what changes."
 who = "the user over SSH"
 hours = 0.25
 needs = ["everyone logged out", "the R720 over SSH"]
-waits_on = ["b17", "o10"]
+waits_on = ["b18", "o10"]
 todo = "Creatures that find their way"
-done_when = "The boot line shows build=\"c7bed94\" min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash db4793308c8d, vehicle table kinds=5, ledger check mismatches=0."
+done_when = "The boot line shows build=\"17cc839\" min_client=0.12.0 dev_cmds=false, terrain hash a45ef5341205, obstacles hash db4793308c8d, routes=476143 blocks, vehicle table kinds=5, ledger check mismatches=0."
 
 [[row]]
 id = "b18"
 week = "w3"
 lane = "build"
-day = "Tue Dec 29 onward, on a side branch"
-what = "Creatures that help each other, then the first part of the route map (user, 2026-12-28: \"Build the route map\"; who helps whom approved the same day): gnolls and bandits join a fight of their own kind within 15 m, undead and animals do not; then the map of where a creature can walk, made by a tool beside the obstacle export and loaded at boot, which no creature uses yet. Built on feat/mob-navigation in both repos; each part reaches the deploy branches only on the user's word. Chasing by route (two weeks, most of it proving again that nothing can be killed for free) comes after the door."
+day = "Mon Dec 28 to Wed Dec 30"
+what = "Creatures that help each other, then the first part of the route map (user, 2026-12-28: \"Build the route map\"; who helps whom approved the same day): gnolls and bandits join a fight of their own kind within 15 m, undead and animals do not; then the map of where a creature can walk, made by a tool beside the obstacle export and loaded at boot; then creatures chasing by it, round a fence, in by a door and up a stair. Its tests found four ways to strike a creature that could not strike back in the live game, and it closes them. Server only: merged and pushed on December 30 on the user's word, no zip. Creatures walking home and pets by the same map come after the door."
 who = "Claude"
-model = "Claude Fable 5.2"
-days = 7
+model = "Claude Opus 5.6"
+days = 3
 waits_on = ["b17"]
-tentative = true
 todo = "Creatures that find their way"
-done_when = "Each part committed on feat/mob-navigation with its tests, soaks and review, and reported to the user for the word to merge."
+done_when = "The server's deploy branch at 17cc839, pushed, every check green."
 
 [[row]]
 id = "v18"

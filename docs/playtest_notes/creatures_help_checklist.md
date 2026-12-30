@@ -5,14 +5,14 @@ one at a time whatever stood beside the fight (a wolf pack excepted). Now some c
 the help of their own kind, case by case (the user, 2026-12-28: "humanoids and intelligent
 creatures assist eachother", undead and animals do not, and "this all happens within a
 particular range"). One that stands idle within its range of a fight of its own faction's, and
-sees it, comes for whoever that fight is with (server branch `feat/mob-navigation`;
+sees it, comes for whoever that fight is with (server `2aeb9d7`, merged 2026-12-30;
 `entity/assist.rs`; rule C8 in `docs/reference/invariants.md`). This sheet checks that the right
 creatures help and the others do not, and that it cannot be used: nothing can be killed at the
 foot of a perch through it, nobody hidden is found through it, and nobody answers for a fight
 they had no part in.
 
-**Server only.** No new zip: any client that logs in shows it. It needs a server built from the
-side branch, which is not on the R720 until the user says so. Not one of the must-play rows:
+**Server only.** No new zip: any client that logs in shows it. It needs server `17cc839`
+or later (merged 2026-12-30; on the R720 from the redeploy after that). Not one of the must-play rows:
 this sheet waits until after the door, like every sheet but the short one.
 
 | Thing | What it is |
@@ -34,7 +34,7 @@ Strike with a spell (30 m) or, from 20 m, a bow (25 m). Nothing is logged for a 
 helps; the journal should only stay clean.
 
 ## Setup
-- [ ] Server built from the side branch, `dev_cmds=false` on the boot line. notes:
+- [ ] Server `17cc839` or later, `dev_cmds=false` on the boot line. notes:
 - [ ] A GM caster with a spell of full reach (30 m); a character of level 8 or more for the camp rows; a Rogue (Hide) for section 5; a pet class for the pet row; a second seat for the rows that say so. notes:
 
 ## 1 — Who helps (GM, from the air)

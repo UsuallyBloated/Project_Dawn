@@ -13,7 +13,11 @@ The user's answers of 2026-12-28 to the four calls of
 This note says what is built, what a trial on Coldrun measured, how the route map is to be made and
 used, and what the user decided about it.
 
-**Where it stands (2026-12-29).** Making room is merged into the server's deploy branch and pushed
+**Merged and pushed 2026-12-30 (server `17cc839`), on the user's word ("Go ahead. ill wait to redeploy."):
+slices S, 1 and 2, all of what this note calls built. Pending the R720 redeploy. What follows is
+how it stood the day before.**
+
+**Where it stood (2026-12-29).** Making room is merged into the server's deploy branch and pushed
 (server `c7bed94`), on the user's word: "yes to all three, go ahead and merge and push". It is live
 once the R720 is redeployed (server only: no zip). Everything else here is on the side branch
 `feat/mob-navigation` in both repos (worktrees `F:\Projects\server-nav` and
@@ -195,7 +199,7 @@ code of the open doors build is used as it is.
 **What else moves.** Nothing a creature on the ground collides with: doors are the only solids that
 change. A vehicle is no obstacle to a body on the ground.
 
-### 3.1 As built: slice 1 (2026-12-29, on the side branch, not merged)
+### 3.1 As built: slice 1 (2026-12-29; merged 2026-12-30)
 
 The map, the tool that makes it, the file, and the server holding it. **No creature reads it yet**
 (that is slice 2), so nothing in play changes with this slice. The server's log gains one field on
@@ -598,7 +602,7 @@ changes, not the map.
 A creature walking home is held 8 s at a wall today and then warps home; a following pet warps to
 its owner. With the map both walk. They are the last slice: nothing about a fight depends on them.
 
-### 4.5 As built: slice 2 (2026-12-29, on the side branch, not merged)
+### 4.5 As built: slice 2 (2026-12-29; merged 2026-12-30)
 
 Server only: no wire change, no migration, no zip. Rule C10 in `docs/reference/invariants.md`; the
 sheet is `docs/playtest_notes/creatures_find_their_way_checklist.md`.
@@ -716,7 +720,7 @@ helps joins the fight of another of its own kind when that fight is within its r
 animals do not; humanoids and intelligent creatures do. Wolf packs already help their own pack and
 keep doing so.
 
-**How it works (built 2026-12-28 on the side branch, slice S; server only).** A creature has an
+**How it works (slice S, built 2026-12-28, merged 2026-12-30; server only).** A creature has an
 `assist` range in its table line, or none (`zone_camps.toml`, `zone_roam.toml`). An idle creature
 with one takes up a fight when another creature of its faction within that range is after somebody,
 it can see that creature or its target (a wall between stops it; an open door does not), and the
@@ -810,10 +814,10 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 | Slice | What | Ships as | About |
 |---|---|---|---|
 | 0 | Making room | Server only | done; merged and pushed 2026-12-28 (server `c7bed94`), pending the redeploy |
-| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | built 2026-12-28 and 12-29 on the side branch (section 3.1); waits for the user's word to merge |
-| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (a soak of its own with maps, fences, stairs, decks and doors), fuzzing | Server only | built 2026-12-29 on the side branch (section 4.5); waits for the user's word to merge |
+| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | done (section 3.1); merged and pushed 2026-12-30, pending the redeploy |
+| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (a soak of its own with maps, fences, stairs, decks and doors), fuzzing | Server only | done (section 4.5); merged and pushed 2026-12-30 (server `17cc839`), pending the redeploy |
 | 3 | Walking home and pets by route | Server only | a few days |
-| S | Creatures that help each other (the table approved 2026-12-28) | Server only | built 2026-12-28 on the side branch (section 6); waits for the user's word to merge |
+| S | Creatures that help each other (the table approved 2026-12-28) | Server only | done (section 6); merged and pushed 2026-12-30, pending the redeploy |
 
 None of it changes the wire or needs a zip. Each slice waits for your word before it is merged or
 deployed.

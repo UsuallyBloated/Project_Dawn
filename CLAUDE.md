@@ -3482,8 +3482,22 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   lands or wears off at the right spot; (4) a root or a stun counts toward the second of running free
   that gives everybody a new second of blows. None makes or loses an item; the first is a way to kill
   at no risk, for two players and a creature that has walked onto a bridge.
-  **Next:** the user's word on merging slices S, 1 and 2 (one server-only redeploy carries them and
-  making room) or on taking the four mends ahead alone; then slice 3 (walking home and pets by route).
+  **SLICES S, 1 AND 2 MERGED AND PUSHED 2026-12-30 (user, asked whether to merge the side branch,
+  creatures helping their own kind, the route map, chasing by route and the four mends, into both
+  deploy branches and push: "Go ahead. ill wait to redeploy."), pending the R720 redeploy and the
+  playtest.** The server's deploy branch fast-forwarded from `c7bed94` to `17cc839`; the client's
+  took the records and two reminder lines in the export tools (no zip: `4aa36ce` keeps working, and
+  the minimum client is unchanged, 0.12.0). No wire change, no migration, no SQL. **One redeploy
+  carries these, making room and the four mended holes.** The boot line must read `build="17cc839"
+  min_client=0.12.0 dev_cmds=false roamers=on`, the terrain and obstacle lines unchanged
+  (`a45ef5341205`, `db4793308c8d`), `routes=476143 blocks, 1760024 ways out, 2262 tiles, hash
+  7a2a547bea12` (not `routes=none`), `vehicle table kinds=5`, `ledger check mismatches=0`.
+  **Of the 62 must-play rows it changes three:** the boot line, and two of part 4 (a creature on its
+  way round shows "evading" until it has come and swung, and somebody on the lip of a cliff may be
+  come round to where a way leads up); the sheet says so in each. **Left:** the user's redeploy; the
+  user's answers on healing after eight seconds of walking round, on bystanders, and on the wolf
+  packs' token of hate; `feat/public-hosting` takes the deploy branch in again (planner b20); slice 3
+  (walking home and pets by route), after the door.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

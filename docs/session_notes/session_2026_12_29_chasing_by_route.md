@@ -6,7 +6,7 @@ approval of a merge, a push or a deploy was given in this session.
 
 Everything here is on the side branch `feat/mob-navigation` in both repos (worktrees
 `F:\Projects\server-nav` and `F:\Projects\Project_Dawn-nav`), committed there, **not merged, pushed
-or deployed**. Nothing is ticked. The design note, `docs/design/mob_navigation.md`, section 4.5, is
+or deployed** that day (merged and pushed on December 30: section 7). Nothing is ticked. The design note, `docs/design/mob_navigation.md`, section 4.5, is
 the full account; this is the day's record. Nothing was found that needs Fable.
 
 ## 1. What was built
@@ -100,3 +100,29 @@ Now sixty-four, and a test catches each.
 
 The user's word on the merge; or on taking the four mends of section 2 ahead alone. The wolf packs'
 token of hate (flagged with slice S). Slice 3: walking home and pets by route.
+
+## 7. Merged and pushed (2026-12-30)
+
+The user, asked whether to merge the side branch (creatures helping their own kind, the route map,
+chasing by route, and the four mended holes) into the deploy branches of both repos and push it:
+"Go ahead.  ill wait to redeploy."
+
+- **Server:** the deploy branch had not moved; fast-forwarded from `c7bed94` to `17cc839` and pushed
+  by name. No wire change, no migration, no SQL, no zip.
+- **Client:** the deploy branch had seven newer commits (lamplight behind walls, the indoor shade, the
+  audit's records). They were merged into the side branch first; one conflict, the session index, both
+  sides kept. What reaches the client's code is two reminder lines in `tools/export_obstacles.gd` and
+  `tools/export_terrain.gd`: make the route map again after an export.
+- **The must-play sheet, corrected.** The records said only its boot-line row was touched. Two rows of
+  part 4 are as well: a creature going round to somebody shows "evading" on its way after the first
+  second, and one below the lip of a cliff comes round where a way leads up. Both rows say so now.
+- **Checks:** on the server's deploy checkout, rustfmt and clippy clean (with and without the fuzzing
+  feature), the whole suite (1,327 passed, none failed, 7 run by name only); on the merged client, all
+  36 checks against that server. The release build booted on a copy of the dev database:
+  `build="17cc839" min_client=0.12.0 dev_cmds=false roamers=on`, terrain `a45ef5341205`, obstacles
+  `db4793308c8d`, `routes=476143 blocks, 1760024 ways out, 2262 tiles, hash 7a2a547bea12`, `vehicle
+  table kinds=5`, `ledger check mismatches=0`. The long soaks, the planted faults and the fuzzing
+  were not run again: the server's code is the commit they ran on (section 4.5 of the design).
+- **Left:** the user's redeploy (it carries making room too), and their answers on three calls: whole
+  again after eight seconds of walking round, bystanders unable to hurt it on the way, and the wolf
+  packs' token of hate.

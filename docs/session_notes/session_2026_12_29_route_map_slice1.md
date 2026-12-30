@@ -6,7 +6,7 @@ push or a deploy.
 
 Everything here is on the side branch `feat/mob-navigation` in both repos (worktrees
 `F:\Projects\server-nav` and `F:\Projects\Project_Dawn-nav`), committed there, **not merged,
-pushed or deployed**. Nothing is ticked. The design note, `docs/design/mob_navigation.md`, has
+pushed or deployed** that day (merged and pushed on December 30 with slice 2). Nothing is ticked. The design note, `docs/design/mob_navigation.md`, has
 the full account in its sections 3.1 (as built) and 3.2 (the reviews); this note is the day's
 record.
 
