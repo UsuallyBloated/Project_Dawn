@@ -79,6 +79,9 @@ static func apply(mount: MeshInstance3D, race: String) -> RaceAnimator:
 	inst.position.y = -feet_y - mount.position.y
 	inst.rotation.y = MODEL_FACING_YAW + float(cfg.get("yaw", 0.0))
 	mount.add_child(inst)
+	for part: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+		for s in part.mesh.get_surface_count():
+			RoomShade.ready(part.mesh.surface_get_material(s))
 
 	for node_name in cfg.get("hide_nodes", []):
 		var node: Node = inst.get_node_or_null(NodePath(node_name))

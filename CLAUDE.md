@@ -376,17 +376,17 @@ Leave a file cleaner than you found it — but keep it *adjacent* and *small*.
 
 ## Architecture reference
 
-### Autoloads (50, grouped — source of truth is the `[autoload]` block in `project.godot`)
+### Autoloads (52, grouped — source of truth is the `[autoload]` block in `project.godot`)
 
 | Domain | Autoloads |
 |---|---|
-| **Progression** | `PlayerStats`, `Alignment`, `Skills`, `Spells`, `WeaponSkills`, `ArmorSkills`, `CastingSkills`, `Memorize`, `SpellBar`, `Regen`, `CharacterSetup` |
+| **Progression** | `PlayerStats`, `Alignment`, `Skills`, `Spells`, `WeaponSkills`, `ArmorSkills`, `CastingSkills`, `UtilitySkills`, `Memorize`, `SpellBar`, `Regen`, `CharacterSetup` |
 | **Combat** | `Combat`, `BuffManager`, `DamageNumbers`, `PlayerDeath`, `Targeting`, `Loot`, `NetCombatBroadcaster` |
 | **Items / economy** | `Inventory`, `Equipment`, `ItemRegistry`, `VendorManager`, `BankerManager`, `Crafting`, `StationManager`, `Currency`, `Encumbrance` |
 | **Pets / mounts** | `PetManager`, `MountManager` |
 | **World / environment** | `ZoneLoader`, `TimeOfDay`, `VisionSystem`, `SenseHeading` |
 | **Social / quest / UI** | `GroupManager`, `QuestManager`, `DialogueManager`, `CombatLog`, `ChatWindowManager`, `BardSongs`, `Languages`, `SocialHotkeys`, `GameSettings`, `DebugLog` |
-| **Networking (client)** | `AuthClient`, `Net`, `RemotePlayerManager`, `RemoteEnemyManager`, `RemoteLootBagManager`, `RemoteCorpseManager`, `RemotePetManager` |
+| **Networking (client)** | `AuthClient`, `Net`, `RemotePlayerManager`, `RemoteEnemyManager`, `RemoteLootBagManager`, `RemoteCorpseManager`, `RemotePetManager`, `RemoteVehicleManager` |
 
 Per-autoload responsibilities and the combat/spell deep dive live in
 `docs/concepts/architecture/systems_overview.md`.
@@ -1299,6 +1299,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   ticked 16 times a second, not 20 (`f9db5e5`; the R720 runs Linux and never did), and a swimming
   test failed about half its runs on a server that ticks a true twenty (`678a5f4`). No playtest
   surface: ticks on the builds and tests.
+- [ ] **Six gaps the vehicles merge readers found and left** *(2026-12-24; given an entry of their own by the
+  2026-12-29 audit, since they sat inside the vehicles entry where nobody would look for them; nothing
+  built)*. All older than the vehicles but (d) and (f), and live on the R720; none makes or loses an item.
+  (a) A relog brings a Beast Master's warder back at once at full health: its respawn wait is not kept in
+  the cooldown ledger. (b) `/pet attack` on a player's id answers "Unable to attack <name>." from anywhere,
+  so a modified client can learn who is online and match ids to names: the kind closed for spells in
+  October. (c) `Consider` has no range or view check, so a client can ask which creatures are alive anywhere
+  in the zone. (d) Merchants, quest turn-ins and the bank serve somebody in a vehicle's seat within their
+  range: **the user's call**, allow it or not. (e) A relog clears the ten seconds "in a fight" that stop a
+  boarding (low: a clean quit is an instant exit by design). (f) Three nooks on Coldrun's quay, about map
+  (-770, 793), that a body set down there must jump out of. Proposed: (a), (b) and (c) as one small server
+  build with a test each, no zip. Also noted then: a character in the lobby regenerates at the standing
+  rate.
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -6438,6 +6451,16 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rules (spells, wind on arrows, weather spawns, storms that hurt with shelter judged by the
   obstacle ceiling). Found: the server has no date or season, and `world_calendar.md`'s time
   scale is stale against the 20-minute game day.
+- [ ] **Lighting: a graphics quality setting** *(user, 2026-12-28: "I need some research done on lighting in
+  Godot and for our game"; an entry since the 2026-12-29 audit)*. **Researched 2026-12-28:
+  `docs/design/lighting_research.md`; nothing of the setting is built.** Baked light is closed to us (a
+  moving sun, a world built at load); everything else Godot's Forward+ renderer has is open. **Answered the
+  same day (user: "1. Yes 2. yes 3. yes 4. yes 5. no."):** a Low, Medium and High setting; High turns on SSAO
+  and SDFGI (shade in corners, real bounced light); Low shortens the sun's shadows; a tuned volumetric fog
+  sample (made, the note's section 10); no engine upgrade for lighting. **Open (user):** the go to build the
+  setting; the tonemapper; whether the town by day wants darker shade; the graphics card's name in
+  `debug.log` (recommended: one line, and it says which settings the friends can use). Call 5, characters
+  indoors, has its own build: the entry "Lamplight goes through walls". Client only.
 - [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
   the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
@@ -6616,6 +6639,25 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   and at a fixed 60 and 144 frames a second, and five of its eight flight checks fail with
   the line removed. The town's camera swing (`probe_town.gd`, 79 checks), the three flight
   probes and all 22 checks stay green. Nothing on the server or the wire.
+
+- [ ] **Lamplight goes through walls** *(user, 2026-12-28: "Currently lights shine through walls. can we
+  fix that?")*. **BUILT 2026-12-28 on `feat/lamp-walls`, MERGED AND PUSHED 2026-12-29** (user, on the
+  pictures: "yes, merge and push it"; client only, `833708d`), **pending the next zip and
+  `lamp_walls_checklist.md`** (after the door; session note
+  `session_2026_12_28_lamp_walls.md`; pictures in
+  `F:\Projects\terrain_sample_renders\lamp_walls_2026_12_28`). The 32 lamps nearest the camera cast
+  shadows, of the buildings' walls, floors and doors alone; every other room lamp lights only what is
+  indoors; a character is lit as the room it stands in. 0.1 to 0.3 ms a frame on the RX 7800 XT.
+  Integrated graphics gets no lamp shadows (12 ms in the inn), so there light still goes from room to
+  room. No server, wire, collision or minimum client change.
+  **The blue characters indoors, BUILT, MERGED AND PUSHED 2026-12-29** (user: "then fix the blue
+  characters", then "yes, merge and push the blue characters fix"; client only, `e2c27ce`), **pending the
+  next zip and the same sheet** (14 rows): a body in a room took all of the sky's light where the room takes 0.32 of it;
+  it now takes the room's share, eased in over a third of a second as it comes through the door
+  (`scripts/zone/room_shade.gd`), and doors between rooms do too. No measurable cost on either card.
+  Session note `session_2026_12_29_room_shade.md`; pictures in
+  `F:\Projects\terrain_sample_renders\room_shade_2026_12_29`. **Flagged:** the inside face of a door to
+  the street still takes full daylight, and the Gnome is flat white (its model has no skin painted yet).
 
 ### UI polish
 - [x] **Sticky chat channel, WoW style** — **DONE + playtested 2026-10-27**
@@ -8105,7 +8147,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   Gnome's arrow is drawn flying from the bow's release, 0.4 s after the shot goes to the server.
   `gnome_animation_checklist.md` (159 open rows) is on the deploy branch now, unrun and not yet
   in the plan; the master sheet's F5 rows play with it. Not in it: every other race is still a
-  capsule; the riding pose waits on `feat/player-flight` (`RaceAnimator.set_riding`); flying
+  capsule; the riding pose waited on `feat/player-flight` and has been wired since the vehicles
+  shipped (`player.gd` and `remote_player.gd` call `RaceAnimator.set_riding`; checked 2026-12-29); flying
   has no clip; three films wait on notes (strafe v1, walk-run-jump v2, strike v3).
 - [ ] **Player portrait** in HUD *(slugify + slot landed; art pending)*; **Map / minimap**
 - [x] **`/loc` command** — **DONE + playtested 2026-10-09** (`loc_command_checklist.md`, all five rows
@@ -8249,6 +8292,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   0.5 weight wants one description clause. Content-pass fodder, not bugs.
 
 ### Tradeskill depth
+> **2026-12-29 audit:** the plan for server-side tradeskills that the schedule placed in the week of
+> December 21 was never written, though the after-the-door list spoke of it as done. It is planned again
+> for the week of January 4 (`docs/schedule_detail.toml`, row b3).
 - [ ] **Tradeskill content gaps** *(`docs/concepts/items/equipment.md`, `items/README.md`, and
   `docs/concepts/tradeskills/todo_list.md`, the tradeskill sub-list that lives outside this
   To-Do; audit 2026-09-29)*. Plate armor, bow/crossbow, and necklace recipes are not in

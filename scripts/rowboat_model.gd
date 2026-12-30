@@ -159,6 +159,8 @@ func _build_stern(top: float) -> void:
 	_lamp.light_color = AirshipModel.LIGHT_COLOUR
 	_lamp.light_energy = 0.0
 	_lamp.visible = false
+	# (It lights no rooms through the walls of the quay.)
+	_lamp.light_cull_mask &= ~ZoneInsides.LAYER
 	add_child(_lamp)
 
 

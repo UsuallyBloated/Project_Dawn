@@ -115,6 +115,7 @@ func _apply_allegiance() -> void:
 	if mat != null:
 		if not _material_cached:
 			mat = mat.duplicate() as StandardMaterial3D
+			RoomShade.own(mat)
 			_mesh.set_surface_override_material(0, mat)
 			_material_cached = true
 		mat.albedo_color = mesh_col
@@ -142,6 +143,7 @@ func flash_spell_hit(color: Color) -> void:
 		return
 	if not _material_cached:
 		mat = mat.duplicate() as StandardMaterial3D
+		RoomShade.own(mat)
 		_mesh.set_surface_override_material(0, mat)
 		_base_color = mat.albedo_color
 		_material_cached = true

@@ -142,6 +142,7 @@ func _worn(model: String, coat: String, own: BaseMaterial3D) -> BaseMaterial3D:
 		var m := own.duplicate() as BaseMaterial3D
 		m.albedo_texture = load(COATS % coat)
 		m.albedo_color = _coat
+		RoomShade.ready(m)
 		_coats[key] = m
 	return _coats[key]
 
@@ -152,6 +153,7 @@ static func _eyes(own: BaseMaterial3D) -> BaseMaterial3D:
 		m.emission_enabled = true
 		m.emission = own.albedo_color
 		m.emission_energy_multiplier = 3.0
+		RoomShade.ready(m)
 		_coats["glow_eyes"] = m
 	return _coats["glow_eyes"]
 
@@ -269,13 +271,14 @@ func flash(color: Color) -> void:
 	for s in _surfaces:
 		if not mine.has(s[2]):
 			var own := (s[2] as BaseMaterial3D).duplicate() as BaseMaterial3D
+			RoomShade.own(own)
 			own.albedo_color = _coat.lerp(color, 0.8)
 			_flash.tween_property(own, "albedo_color", _coat, FLASH_FADE)
 			mine[s[2]] = own
-		(s[0] as MeshInstance3D).set_surface_override_material(s[1], mine[s[2]])
+		RoomShade.put(s[0], s[1], mine[s[2]])
 	_flash.chain().tween_callback(_wear_shared)
 
 
 func _wear_shared() -> void:
 	for s in _surfaces:
-		(s[0] as MeshInstance3D).set_surface_override_material(s[1], s[2])
+		RoomShade.put(s[0], s[1], s[2])

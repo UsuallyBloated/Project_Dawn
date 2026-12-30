@@ -19,6 +19,8 @@ const LAYER := 32
 # What the click box adds round the leaf, metres: a leaf seen edge on is a few
 # centimetres wide.
 const CLICK_DEPTH := 0.3
+# How far past the leaf's edges the lamplight is stopped, metres.
+const CRACK := 0.03
 
 var door_id := -1
 # Whether the door stands open, and how far this leaf turns to do it (radians
@@ -71,6 +73,20 @@ func setup(id: int, size: Vector3, yaw: float, turn: float, model: Mesh, materia
 			drawn.set_surface_override_material(s, materials[s])
 		drawn.visibility_range_end = ZoneDoors.DRAW_RANGE
 		add_child(drawn)
+
+	# A shut door keeps the lamplight in (lamp_walls.gd): a box nobody sees,
+	# thinner than the leaf and a little larger, or a line of light would fall
+	# into the room through the crack about it.
+	var stop := MeshInstance3D.new()
+	stop.name = "LightStop"
+	var board := BoxMesh.new()
+	board.size = Vector3(size.x + CRACK * 2.0, size.y + CRACK * 2.0, size.z * 0.4)
+	stop.mesh = board
+	stop.position = middle
+	stop.layers = LampWalls.CASTER
+	stop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	stop.visibility_range_end = ZoneDoors.DRAW_RANGE
+	add_child(stop)
 
 
 # Swings the leaf to stand open or shut, or stands it there at once.

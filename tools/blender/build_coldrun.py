@@ -547,9 +547,9 @@ def write_glb(name, builders):
 
 
 def shade_of(i):
-    """What the sun meets in a building, its floors and partitions as plain
-    boxes: drawn into its shadow and never seen. (Its walls and roof cast their
-    own.)"""
+    """What the sun and the lamps meet in a building, its floors, walls and
+    roof as plain boxes: drawn into their shadows and never seen. (Its painted
+    walls and roof cast the sun's as well.)"""
     b = Builder(i.name + "__shade", 1)
     slot = b._mat_index("limewash")
     for faces in i.b.covers:
@@ -598,7 +598,20 @@ def written_inside(i, part_name, sky):
         "pieces": [[key, world_axes(m)] + ([1] if n in pieces_open else []) for n, (key, m) in enumerate(i.pieces)],
         "lamps": [[l["kind"], world_point(l["pos"])] for l in i.lamps],
         "spots": [[what, world_point(p)] for what, p in i.spots],
+        "rooms": [written_room(i, r) for r in i.rooms],
     }
+
+
+def written_room(i, r):
+    """A room's space as the game asks whether a body stands in it
+    (scripts/zone/lamp_walls.gd): the middle of its floor, half its width and
+    half its depth as they lie on the ground (x, z), how high it is, and a 1
+    behind that for a tower's round one."""
+    x, y = r.mid
+    turn = i.m.to_3x3()
+    wide, deep = turn @ Vector(((r.x1 - r.x0) / 2, 0, 0)), turn @ Vector((0, (r.y1 - r.y0) / 2, 0))
+    top = r.peak if getattr(r, "roof", None) else r.top
+    return [world_point(i.m @ Vector((x, y, r.z)))] + [[round(v.x, 4), round(-v.y, 4)] for v in (wide, deep)] + [round(top - r.z, 3)] + ([1] if isinstance(r, wall_kit.RoundRoom) else [])
 
 
 def export():
