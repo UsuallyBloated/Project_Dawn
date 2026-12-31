@@ -161,6 +161,7 @@ func _build_stern(top: float) -> void:
 	_lamp.visible = false
 	# (It lights no rooms through the walls of the quay.)
 	_lamp.light_cull_mask &= ~ZoneInsides.LAYER
+	ZoneMist.add_lamp(_lamp)
 	add_child(_lamp)
 
 

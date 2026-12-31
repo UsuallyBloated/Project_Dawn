@@ -5,11 +5,12 @@ extends Node
 # goes straight through a wall, and Coldrun has some eight hundred lamps; the
 # engine has room for the shadows of a few dozen. So:
 #
-#   * the BUDGET lamps nearest the camera cast shadows. What stops them is only
-#     what is on the CASTER layer: the plain boxes that stand in for a
-#     building's walls, floors and roofs (ZoneInsides, "<name>__shade") and its
-#     doors, never the furniture or the painted walls, which is what makes it
-#     cheap. Their light goes out by an open door or a window and nowhere else;
+#   * the lamps nearest the camera cast shadows, as many as the graphics quality
+#     setting allows (`budget`). What stops them is only what is on the CASTER
+#     layer: the plain boxes that stand in for a building's walls, floors and
+#     roofs (ZoneInsides, "<name>__shade") and its doors, never the furniture or
+#     the painted walls, which is what makes it cheap. Their light goes out by an
+#     open door or a window and nowhere else;
 #   * every other room's lamp lights only what is indoors (ZoneInsides.LAYER),
 #     so it cannot reach the street through its wall;
 #   * a body standing in a room is put on that same layer, so its room's lamps
@@ -19,7 +20,7 @@ extends Node
 # The shadows cost a graphics card of its own next to nothing (0.1 to 0.3 ms a
 # frame), and a graphics chip built into the processor some 12 ms in a furnished
 # room, a quarter more than the frame takes without them (measured 2026-12-28).
-# There they are left out: the rest saves some 3 to 6 ms in the street and keeps
+# So at Low there are none: the rest saves some 3 to 6 ms in the street and keeps
 # the rooms' light off it, but it still goes from room to room, and a street
 # lamp's (and an open forge's) through a house.
 #
@@ -27,12 +28,20 @@ extends Node
 
 # The visual layer of what stops a lamp's light.
 const CASTER := 1 << 11
-# How many lamps cast shadows at once. The atlas is cut to fit: ATLAS_CUT cells
-# to each of its four quarters, two to a lamp.
+# How many lamps cast shadows at once, at the most. The atlas is cut to fit:
+# ATLAS_CUT cells to each of its four quarters, two to a lamp.
 const BUDGET := 32
 const ATLAS_CUT := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+# How many have their light thrown back by what it falls on, where any does (the
+# High graphics quality, zone_light.gd). The engine takes 128 lights for that and
+# no more, the first it was told of and not the nearest: so that is said here too.
+# What is left of the 128 is for the sun, the moon and the fires of the open country.
+const THROWN_BACK := 100
+# And how much of it: not all, for a wall is thinner than the cells the engine
+# works it out in, and some would come out on its other side.
+const THROWN_SHARE := 0.6
 # How often the nearest are chosen again, and how much nearer (a share of the
-# distance) another lamp must be to take the place of one that has a shadow.
+# distance) another lamp must be to take the place of one that was chosen.
 const PICK_SECS := 0.2
 const KEEP := 0.85
 # How long a shadow takes to come in or go out, and a body coming in by a door
@@ -58,14 +67,18 @@ static var _lamps: Array[OmniLight3D] = []
 # A building at a time: [box about its rooms, its rooms as the builder wrote them].
 static var _houses: Array = []
 
-# How many lamps cast shadows on this machine.
+# How many lamps cast shadows now (scripts/zone/zone_light.gd sets it).
 var budget := BUDGET
+# How many have their light thrown back now (zone_light.gd too).
+var bouncing := 0
 
 var _wait := 0.0
 # light -> how far in its shadow is, 0 to 1, for each that has one.
 var _shadowed: Dictionary = {}
 # The lamps that should have one.
 var _wanted: Dictionary = {}
+# The lamps whose light is thrown back.
+var _thrown_back: Dictionary = {}
 # body -> true, for the ones on the indoor layer.
 var _inside: Dictionary = {}
 # body -> how far into its room's shade it is, 0 to 1, for each not wholly out.
@@ -75,15 +88,16 @@ var _shade: Dictionary = {}
 # A lamp is made known here by whoever hangs it.
 static func add(light: OmniLight3D, of_a_room: bool) -> void:
 	light.shadow_caster_mask = CASTER
+	light.light_bake_mode = Light3D.BAKE_DISABLED
+	light.light_indirect_energy = THROWN_SHARE
 	if of_a_room:
 		light.set_meta(ROOM, true)
 		light.light_cull_mask = ZoneInsides.LAYER
+		light.light_volumetric_fog_energy = 0.0
 	_lamps.append(light)
 
 
 func _ready() -> void:
-	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
-		budget = 0
 	var view := get_viewport()
 	for quarter in 4:
 		view.set_positional_shadow_atlas_quadrant_subdiv(quarter, ATLAS_CUT)
@@ -110,6 +124,7 @@ func _process(delta: float) -> void:
 					_shadowed[light] = 0.0
 					(light as OmniLight3D).shadow_opacity = 0.0
 					(light as OmniLight3D).shadow_enabled = true
+			_pick_thrown_back(camera.global_position)
 		_look_indoors()
 		# The moon has no shadow either: it leaves the rooms alone.
 		for moon in get_tree().get_nodes_in_group("moon"):
@@ -135,6 +150,19 @@ static func nearest(eye: Vector3, held: Dictionary, most: int = BUDGET) -> Dicti
 	return out
 
 
+func _pick_thrown_back(eye: Vector3) -> void:
+	if bouncing <= 0 and _thrown_back.is_empty():
+		return
+	var near := nearest(eye, _thrown_back, bouncing)
+	for light: OmniLight3D in _thrown_back:
+		if not near.has(light):
+			light.light_bake_mode = Light3D.BAKE_DISABLED
+	for light: OmniLight3D in near:
+		if not _thrown_back.has(light):
+			light.light_bake_mode = Light3D.BAKE_DYNAMIC
+	_thrown_back = near
+
+
 # Brings each shadow in or takes it out. A room's lamp is let out of its room
 # only behind a whole shadow.
 func _fade(step: float) -> void:
@@ -147,6 +175,7 @@ func _fade(step: float) -> void:
 		light.shadow_opacity = now
 		if _of_a_room(light):
 			light.light_cull_mask = EVERYTHING if now >= 1.0 else ZoneInsides.LAYER
+			light.light_volumetric_fog_energy = ZoneMist.ROOM_SHARE * now
 		if now <= 0.0 and not wanted:
 			light.shadow_enabled = false
 			_shadowed.erase(light)

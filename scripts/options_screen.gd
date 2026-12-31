@@ -24,6 +24,9 @@ const KEYBINDS_HEIGHT := 372.0
 const KEY_BUTTON_SIZE := Vector2(160.0, 34.0)
 const SUB_OPTION_INDENT := 30
 const LISTENING := "Press a key"
+const QUALITY_TIP := """Low: the fastest, for a laptop or an older machine
+Medium: the game as it was made to look
+High: light thrown back by the walls, for a strong card"""
 const UNBOUND := "Unbound"
 
 @onready var _frame: Control = $Frame
@@ -39,6 +42,7 @@ const UNBOUND := "Unbound"
 @onready var _apply_btn: Button = $Frame/Body/VBox/Buttons/ApplyBtn
 
 # Graphics controls
+var _quality_btn: OptionButton
 var _win_mode_btn: OptionButton
 var _res_btn: OptionButton
 var _vsync_btn: OptionButton
@@ -95,6 +99,8 @@ func _on_report_bug_pressed() -> void:
 # ── Graphics ─────────────────────────────────────────────────────────────────
 
 func _build_graphics_tab() -> void:
+	_quality_btn = SettingsRows.choice(_graphics, "Quality", GraphicsQuality.NAMES)
+	_quality_btn.tooltip_text = QUALITY_TIP
 	_win_mode_btn = SettingsRows.choice(_graphics, "Window Mode", ["Windowed", "Fullscreen", "Borderless"])
 	var sizes := PackedStringArray()
 	for r: Vector2i in GameSettings.RESOLUTIONS:
@@ -284,6 +290,7 @@ func _on_keybinds_reset() -> void:
 # ── Load / Apply ─────────────────────────────────────────────────────────────
 
 func _load_from_settings() -> void:
+	_quality_btn.selected = GameSettings.graphics_quality
 	_win_mode_btn.selected = GameSettings.window_mode
 	_res_btn.selected = max(0, GameSettings.resolution_index)
 	_vsync_btn.selected = GameSettings.vsync_mode
@@ -307,6 +314,7 @@ func _load_from_settings() -> void:
 
 func _on_apply() -> void:
 	_cancel_listening()
+	GameSettings.graphics_quality = _quality_btn.selected
 	GameSettings.window_mode      = _win_mode_btn.selected
 	GameSettings.resolution_index = _res_btn.selected
 	GameSettings.vsync_mode       = _vsync_btn.selected
@@ -349,6 +357,9 @@ func key_button(action_id: String) -> Button:
 
 func is_listening() -> bool:
 	return not _listening_action.is_empty()
+
+func quality_choice() -> OptionButton:
+	return _quality_btn
 
 func shown_ui_scale() -> String:
 	return _ui_scale_label.text

@@ -87,6 +87,14 @@ const NIGHT_AMBIENT := 0.36
 # close by they would wash the rocks out.
 const DAY_AMBIENT := 0.84
 const DAY_FOG := 0.72
+# Where light is thrown back by what it falls on (the High graphics quality,
+# scripts/zone/zone_light.gd), what fills a shadow is asked of the sky alone, and
+# the painter's shade colour is not in the sky she painted: under trees, and by
+# night, it all went black. So that light is laid over the sky where it is asked
+# and not where it is seen: this much of it by day, where the walls and the ground
+# give most of it back themselves, and all of it by night.
+const BOUNCED_SHADE_BY_DAY := 0.25
+var light_bounces := false
 # What the night vision multiplies the whole picture by after the tonemap
 # (vision_system.gd sets it): the sky is painted that much darker.
 var view_gain: float = 1.0
@@ -309,6 +317,7 @@ func _apply(push_sky: bool = true) -> void:
 	if _sky_material == null or not push_sky:
 		return
 	var m := _sky_material
+	m.set_shader_parameter("shade_light", _shade_light(stars))
 	for part: String in ["zenith", "mid", "horizon", "horizon_sunward", "fog", "cloud_lit", "cloud_shade", "cloud_edge"]:
 		m.set_shader_parameter(part + "_color", _painted(row[part]))
 	m.set_shader_parameter("glow_color", _painted(row["sun_glow"]))
@@ -342,6 +351,13 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("cloud_offset", (CLOUD_DRIFT * drift).posmod(1.0))
 	m.set_shader_parameter("banks_turn", fposmod(BANKS_DRIFT * drift, 1.0))
 	m.set_shader_parameter("marches_time", drift * 24.0)
+
+# The painter's shade colour as light of the sky's own (`light_bounces`), or none.
+func _shade_light(stars: float) -> Vector3:
+	if not light_bounces or _environment == null:
+		return Vector3.ZERO
+	var shade := _environment.ambient_light_color.srgb_to_linear() * _environment.ambient_light_energy
+	return Vector3(shade.r, shade.g, shade.b) * lerpf(BOUNCED_SHADE_BY_DAY, 1.0, stars)
 
 # A colour as the sky shader takes it: the painter's own numbers, not turned
 # into light on the way.

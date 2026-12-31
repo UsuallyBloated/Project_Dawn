@@ -267,6 +267,8 @@ func add_light(pos: Vector3, color: Color, energy: float, reach: float, flicker:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = LIGHT_FADE_BEGIN
 	light.distance_fade_length = LIGHT_FADE_LENGTH
+	light.light_volumetric_fog_energy = ZoneMist.LAMP_SHARE
+	light.add_to_group(ZoneMist.LAMPS)
 	add_child(light)
 	if flicker:
 		_flames.append([light, energy, pos.x * 0.37 + pos.z * 0.11])

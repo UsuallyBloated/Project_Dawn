@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=4 uid="uid://h1lkpabnydg3"]
+[gd_scene load_steps=27 format=4 uid="uid://h1lkpabnydg3"]
 
 [ext_resource type="Script" uid="uid://td3xlala4836" path="res://scripts/player.gd" id="1_a202f"]
 [ext_resource type="PackedScene" uid="uid://bm4x7kpqr2n5" path="res://scenes/hud.tscn" id="2_hudsc"]
@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://scripts/zone/zone_doors.gd" id="21_doors"]
 [ext_resource type="Script" path="res://scripts/zone/zone_insides.gd" id="22_insides"]
 [ext_resource type="Script" path="res://scripts/zone/lamp_walls.gd" id="23_lamp_walls"]
+[ext_resource type="Script" path="res://scripts/zone/zone_mist.gd" id="24_mist"]
+[ext_resource type="Script" path="res://scripts/zone/zone_light.gd" id="25_light"]
 
 [sub_resource type="ShaderMaterial" id="SkyShaderMaterial_1"]
 shader = ExtResource("20_sky")
@@ -34,6 +36,7 @@ sky = SubResource("Sky_1")
 ambient_light_source = 3
 ambient_light_sky_contribution = 0.5
 tonemap_mode = 2
+sdfgi_use_occlusion = true
 glow_enabled = true
 glow_levels/4 = 1.0
 glow_intensity = 0.6
@@ -44,6 +47,12 @@ fog_sun_scatter = 0.5
 fog_density = 0.0004
 fog_aerial_perspective = 0.7
 fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0015
+volumetric_fog_anisotropy = 0.6
+volumetric_fog_length = 120.0
+volumetric_fog_ambient_inject = 1.0
+volumetric_fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_contrast = 1.08
 adjustment_saturation = 0.95
@@ -107,6 +116,12 @@ script = ExtResource("23_lamp_walls")
 
 [node name="Water" type="Node3D" parent="."]
 script = ExtResource("18_water")
+
+[node name="Mist" type="FogVolume" parent="."]
+script = ExtResource("24_mist")
+
+[node name="Light" type="Node" parent="."]
+script = ExtResource("25_light")
 
 [node name="Players" type="Node3D" parent="."]
 

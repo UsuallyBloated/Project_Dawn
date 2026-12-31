@@ -64,6 +64,9 @@ var window_mode: int = 0       # 0=windowed, 1=fullscreen, 2=borderless
 var vsync_mode: int = 1        # 0=disabled, 1=enabled, 2=adaptive
 var resolution_index: int = 2  # index into RESOLUTIONS; -1 = don't touch
 var ui_scale: float = 1.0      # the options slider, a multiplier on the canvas_items stretch (0.75 to 1.5)
+# One of GraphicsQuality's levels. The zone listens (scripts/zone/zone_light.gd).
+var graphics_quality: int = GraphicsQuality.MEDIUM
+signal graphics_quality_changed(level: int)
 
 # The in-game UI scale is the slider times this dial. Deliberately separate
 # from login.gd's LOGIN_UI_SCALE (user call, 2026-09-23): the launcher scales
@@ -173,6 +176,7 @@ func apply_graphics() -> void:
 			DisplayServer.window_set_size(RESOLUTIONS[resolution_index])
 
 	apply_ui_scale()
+	graphics_quality_changed.emit(graphics_quality)
 
 func game_ui_scale() -> float:
 	return GAME_UI_SCALE * clampf(ui_scale, 0.5, 2.0)
@@ -212,6 +216,9 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "vsync_mode",       vsync_mode)
 	cfg.set_value("graphics", "resolution_index", resolution_index)
 	cfg.set_value("graphics", "ui_scale",         ui_scale)
+	# What suits the card is not kept as a choice: it goes on suiting the card.
+	if graphics_quality != GraphicsQuality.first_choice():
+		cfg.set_value("graphics", "quality",      graphics_quality)
 	cfg.set_value("interface", "floating_text_enabled", floating_text_enabled)
 	cfg.set_value("interface", "floating_text_damage",  floating_text_damage)
 	cfg.set_value("interface", "floating_text_heals",   floating_text_heals)
@@ -223,6 +230,14 @@ func save_settings() -> void:
 	cfg.set_value("chat", "windows", chat_windows)
 	cfg.save(save_path())
 
+# The graphics quality a settings file asks for: the one saved, or what suits the
+# card. A tool's pictures and timings are of one level on every machine, whoever
+# plays on it: Medium, until the tool asks for another.
+func quality_in(cfg: ConfigFile) -> int:
+	if ToolRun.is_one():
+		return GraphicsQuality.MEDIUM
+	return GraphicsQuality.from_saved(cfg.get_value("graphics", "quality", -1))
+
 # The file a save goes to: the player's, or the scratch file in a tool run
 # (ToolRun has the rule; everything that writes a player file keeps it).
 func save_path() -> String:
@@ -233,7 +248,9 @@ func is_reserved_key(keycode: int) -> bool:
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	var found := cfg.load(SAVE_PATH) == OK
+	graphics_quality = quality_in(cfg)
+	if not found:
 		return
 	master_volume    = cfg.get_value("audio",    "master",           1.0)
 	music_volume     = cfg.get_value("audio",    "music",            0.8)

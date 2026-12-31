@@ -118,6 +118,7 @@ func _ready() -> void:
 		lamp.visible = false
 		# (It lights no rooms through the roofs she flies over.)
 		lamp.light_cull_mask &= ~ZoneInsides.LAYER
+		ZoneMist.add_lamp(lamp)
 		add_child(lamp)
 		_lights.append(lamp)
 

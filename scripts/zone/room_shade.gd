@@ -14,6 +14,9 @@ extends Object
 # changing (a flash, a glow) is own()ed: it is one body's alone, and is shaded as
 # it is instead of being copied.
 #
+# At High (graphics_quality.gd) the walls themselves keep the sky out, and nothing
+# wears less than all of it (let_in).
+#
 # The shade is another shader to the graphics card, and making one takes half a
 # second the first time on a machine: a body would stop the game as it stepped
 # through its first door. So what a body wears is made ready() for it from the
@@ -33,6 +36,8 @@ const STEP := "room_shade"
 static var _copies: Dictionary = {}
 static var _copy_of: Dictionary = {}
 static var _shades: Array[ImageTexture] = []
+# How much of the sky's light a room lets in now.
+static var _let_in := SKY_SHARE
 # What a mesh with no material of its own is drawn in.
 static var _plain: StandardMaterial3D = null
 
@@ -103,6 +108,13 @@ static func bring(node: Node, step: int) -> void:
 		bring(child, step)
 
 
+# Has every room let in this much of the sky's light, whatever is in it already.
+static func let_in(share: float) -> void:
+	_let_in = share
+	for i in _shades.size():
+		_shades[i].update(_dim(i))
+
+
 static func _paint(material: BaseMaterial3D, step: int) -> void:
 	material.ao_enabled = true
 	material.ao_texture = _shade(step)
@@ -111,11 +123,15 @@ static func _paint(material: BaseMaterial3D, step: int) -> void:
 static func _shade(step: int) -> ImageTexture:
 	if _shades.is_empty():
 		for i in STEPS + 1:
-			var share := lerpf(1.0, SKY_SHARE, float(i) / STEPS)
-			var dim := Image.create_empty(1, 1, false, Image.FORMAT_L8)
-			dim.set_pixel(0, 0, Color(share, share, share))
-			_shades.append(ImageTexture.create_from_image(dim))
+			_shades.append(ImageTexture.create_from_image(_dim(i)))
 	return _shades[mini(step, STEPS)]
+
+
+static func _dim(step: int) -> Image:
+	var share := lerpf(1.0, _let_in, float(step) / STEPS)
+	var dim := Image.create_empty(1, 1, false, Image.FORMAT_L8)
+	dim.set_pixel(0, 0, Color(share, share, share))
+	return dim
 
 
 static func _unpainted() -> StandardMaterial3D:

@@ -41,7 +41,7 @@ func _ready() -> void:
 	# under %APPDATA%\Godot\app_userdata\...).
 	print("DebugLog: writing to ", ProjectSettings.globalize_path(log_path()))
 	_write_raw("=== Session started %s ===" % Time.get_datetime_string_from_system())
-	_write_raw("=== %s ===" % BuildInfo.one_line())
+	_write_stamps()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
@@ -111,4 +111,10 @@ func _rotate() -> void:
 		# start, so without this a session long enough to rotate (2000 lines,
 		# entirely normal in a real playtest) hands us a debug.log with no
 		# indication of which client produced it — exactly when we most need it.
-		_write_raw("=== %s ===" % BuildInfo.one_line())
+		_write_stamps()
+
+# Which build wrote this, and what draws the game on this machine (a slow or a
+# strange picture is as often the card's as ours).
+func _write_stamps() -> void:
+	_write_raw("=== %s ===" % BuildInfo.one_line())
+	_write_raw("=== %s ===" % GraphicsQuality.card_line())
