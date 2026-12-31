@@ -98,7 +98,8 @@ it happened, so it can be matched against `journalctl -u projectdawn --since "..
 The README covers these, but people do not read READMEs.
 
 - **Death drops everything.** Gear and coin stay on the corpse; you respawn naked and walk
-  back. Corpses last 7 days.
+  back. Corpses last 7 days, ten old ones to an account at most (the one with the least on it
+  goes first).
 - **The window X button is a deliberate crash simulation.** Use Options > Quit Game to log out
   cleanly, or the character lingers ~30 s and refuses their own re-login in that window.
 - **Some spells silently do nothing.** Roughly 32 exist client-side but not on the server;

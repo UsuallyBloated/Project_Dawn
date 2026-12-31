@@ -10,9 +10,9 @@ seats (A owns the vehicle, B is the other player) from section 4 on. *(Places re
 
 | Vehicle | Deed | Sold by | Speed | Seats | Waits empty |
 |---|---|---|---|---|---|
-| Griffon | Griffon Feather (1200 c) | Elara | 16 m/s | 1 | goes at once |
-| Clockwork Ornithopter | Clockwork Ornithopter Key (1500 c) | Hadrik | 20 m/s | 1 | goes at once |
-| Gnomish Gyrocopter | Gyrocopter Key (2500 c) | Hadrik | 18 m/s, turns slowly | 2 (the front one is the helm) | 5 minutes |
+| Griffon | Griffon Feather (free for now) | Elara | 16 m/s | 1 | goes at once |
+| Clockwork Ornithopter | Clockwork Ornithopter Key (free for now) | Hadrik | 20 m/s | 1 | goes at once |
+| Gnomish Gyrocopter | Gyrocopter Key (free for now) | Hadrik | 18 m/s, turns slowly | 2 (the front one is the helm) | 5 minutes |
 
 Keys at the helm: W A S D fly where your character faces (hold right-click and drag to turn),
 Space climbs, Shift (Swim / Fly Down) descends, Ctrl does nothing. The sit key and
@@ -25,7 +25,7 @@ hold them; set down` should never appear. Lines the player is told come on the S
 ## Setup
 - [ ] The R720 redeployed at server `d6296e2`; the boot line shows `build="d6296e2" min_client=0.12.0 dev_cmds=false` and `vehicle table kinds=5` → expected: no error. notes:
 - [ ] Two clients from the `4aa36ce` zip, both in the world near the town → expected: each sees the other. notes:
-- [ ] Coin for the deeds (GM: `/give` the three deeds to A, a Griffon Feather to B) → expected: in the bags. notes:
+- [ ] The deeds, free from Elara and Hadrik: one of each for A, a Griffon Feather for B (each takes their own: a free deed cannot be handed on) → expected: in the bags. notes:
 
 ## 1 — One seat: getting on
 - [ ] **A right-clicks the Griffon Feather in the bags** → expected: "You take the helm of your Griffon. Fly low and use the Griffon Feather again (or /disembark) to land."; a griffon under you, you sit on it; the HUD reads "At the helm of the Griffon"; the feather stays in the bag. notes:
