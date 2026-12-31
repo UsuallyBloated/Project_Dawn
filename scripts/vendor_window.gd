@@ -145,13 +145,17 @@ func _sell_index_of(stack: Dictionary) -> int:
 			return i
 	return -1
 
+# Whether a merchant gives anything for this: it pays half the price, rounded
+# down, and turns away what that leaves nothing for.
+func _fetches(item: ItemData) -> bool:
+	return item.vendor_price > 1
+
 # What can be sold, each with where it lies, so the server is told the very
 # slot: the item in hand first (it sells from the cursor), then the base slots
-# and the bags in order. An item the merchant would not take (no vendor
-# value) is left off.
+# and the bags in order. An item the merchant would not take is left off.
 func _collect_sell_items() -> void:
 	_sell_items.clear()
-	if Inventory.cursor_slot != null and Inventory.cursor_slot["item"].vendor_price > 0:
+	if Inventory.cursor_slot != null and _fetches(Inventory.cursor_slot["item"]):
 		_sell_items.append({
 			"item": Inventory.cursor_slot["item"],
 			"count": Inventory.cursor_slot["count"],
@@ -160,7 +164,7 @@ func _collect_sell_items() -> void:
 		})
 	for i in Inventory.BASE_SLOT_COUNT:
 		var base_slot = Inventory.base_slots[i]
-		if base_slot != null and base_slot["item"].vendor_price > 0:
+		if base_slot != null and _fetches(base_slot["item"]):
 			_sell_items.append({
 				"item": base_slot["item"],
 				"count": base_slot["count"],
@@ -171,7 +175,7 @@ func _collect_sell_items() -> void:
 			continue
 		for j in Inventory.bag_contents[i].size():
 			var bag_slot = Inventory.bag_contents[i][j]
-			if bag_slot != null and bag_slot["item"].vendor_price > 0:
+			if bag_slot != null and _fetches(bag_slot["item"]):
 				_sell_items.append({
 					"item": bag_slot["item"],
 					"count": bag_slot["count"],
@@ -330,8 +334,11 @@ func _set_result(msg: String, ok: bool) -> void:
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+# An item's file is its name in small letters, with underscores for the spaces
+# and no apostrophe: hunters_shortbow.tres.
 func _load_item(item_name: String) -> ItemData:
-	var path := "res://data/loot/items/%s.tres" % item_name.to_lower().replace(" ", "_")
+	var file := item_name.to_lower().replace("'", "").replace(" ", "_")
+	var path := "res://data/loot/items/%s.tres" % file
 	return load(path) as ItemData if ResourceLoader.exists(path) else null
 
 func _picture(item: ItemData) -> Texture2D:

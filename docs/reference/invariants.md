@@ -75,8 +75,10 @@ starting kit that carries the tag is worth nothing to a merchant; it can be dest
 banked in the character's own vault and looted back off its own corpse. Why: without it, a
 new character's free kit is a coin farm (make a character, sell or hand on its kit, delete
 it, make another). A vehicle's deed is NO DROP for exactly as long as it is free: free and
-droppable, it could be bought and dropped without end, and coin is the only thing that bounds
-litter on the ground.
+droppable, it could be had and dropped every tick, with only the cap on drops and the two
+minutes a bag lies there to bound the heap. The day a deed gets its price back the flag comes off
+in the same edit, and a migration takes back the ones handed out for nothing, or each of them
+sells for half of it.
 Held by: `a_new_character_is_born_dressed_and_the_kit_cannot_leave`, `every_class_can_wear_its_kit`,
 `the_starting_kit_comes_back_off_its_owners_corpse`, `no_one_is_born_encumbered`,
 `a_fresh_character_holds_only_its_starting_kit`, `probe_no_drop.gd`,
@@ -168,13 +170,19 @@ login were a fresh Gate, a fresh Evade or any other long cooldown, and a clean q
 (found 2026-12-23; as old as cooldowns). The same goes for a fight and for a warder (found
 2026-12-24): the ten seconds after a blow in which nobody may take a seat, and the six in which
 sitting rests no faster, end when they would have for one who stayed; and a Beast Master's
-warder comes back as hurt as it was left (whole after five minutes away), a dead one when it
-would have come. Nothing but a spell heals a pet, and every login used to bring a whole warder.
+warder comes back as hurt as it was left (whole after five minutes away, and measured without the
+buffs that end with the login), a dead one when it would have come, and none beside a body whose
+link has dropped. Nothing but a spell heals a pet, and every login used to bring a whole warder.
+And so does the wait between two swings of one hand, and the six seconds to a meditation roll: a
+login, a swing and a quit in one message, over and over, struck as fast as the logins went (found
+2026-12-30).
 Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
 `a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
 `a_return_never_shortens_a_cooldown`, `leaving_is_no_way_out_of_a_fight`,
 `a_relog_is_no_way_out_of_a_fight_and_into_a_seat`, `a_relog_heals_no_warder`,
-`a_relog_brings_no_whole_warder_back`
+`a_relog_brings_no_whole_warder_back`, `a_warder_is_measured_without_its_buffs`,
+`a_dropped_link_notes_how_hurt_the_warder_was`, `a_dead_warder_comes_back_to_an_owner_who_is_there`,
+`a_relog_is_no_fresh_swing`, `a_login_is_no_meditation`
 
 
 ## Death
@@ -193,6 +201,19 @@ their own corpse before respawning voided the corpse run.
 Held by: `dead_players_cannot_loot_or_touch_inventory`, `a_dead_caster_casts_nothing`,
 `respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
+
+### X3. A character leaves at most ten bodies, and no heap of anything cuts anybody off
+A body lies for a week. One more than ten and the one with the least on it goes, the oldest of
+equals, so gear is never what is lost while an empty body lies there; its owner is told. And what
+lies about, bodies and bags alike, fills at most half of the channel a player is sent things on:
+their own bodies first, then the nearest, and the rest is not shown. Why: a death can cost
+nothing, neither had a limit, and whoever came in sight of a heap was sent all of it at once,
+which past 64 KB ends the connection. Some fourteen hundred bodies in the square, an evening's
+work for one client, and nobody arrived there any more (found 2026-12-30, by the review of the
+free deeds).
+Held by: `the_body_that_goes_is_the_one_with_the_least_on_it`,
+`a_character_leaves_at_most_ten_bodies_and_never_the_one_with_the_gear`,
+`a_heap_of_bodies_and_bags_cuts_nobody_off`
 
 ## What the client may and may not decide
 
@@ -227,14 +248,18 @@ Held by: `nan_move_direction_is_dropped`, `a_players_facing_reaches_the_watcher`
 ### A4. Reach and rate are the server's
 Everything aimed at something (a spell, an inspect, a vendor, a loot) checks the distance on
 the server, and things a client could repeat are limited per tick or per swing. Refusals
-for far, offline and never-existed targets read the same. A pet goes, and a consider answers,
-only at what its owner can see: by id from anywhere, the one named a player and said they were
-online, and the other said which creatures are alive across the zone (found 2026-12-24). Why:
-naming an id from across the world, or a datagram with fifty casts in it.
+for far, offline and never-existed targets read the same. A pet is sent, and a consider of a
+creature answers, only at what the asker can see (the town's people, who never move, answer from
+anywhere). A swing asks reach before it says anything of what is there: a player, a pet or a mob
+out of reach and an id that is nothing are all a swing at nothing. Asked by id from anywhere,
+these named players and their pets, said who was online, and which creatures were alive (found
+2026-12-24 and 2026-12-30). Why: naming an id from across the world, or a datagram with fifty
+casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
 `one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`,
-`a_pet_and_a_consider_reach_no_further_than_their_owner_sees`
+`a_pet_and_a_consider_reach_no_further_than_their_owner_sees`,
+`a_swing_at_an_id_says_nothing_of_who_it_is`
 
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a

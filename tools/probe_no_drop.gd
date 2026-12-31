@@ -6,7 +6,9 @@ extends SceneTree
 # and the character's own vault are let through. The server refuses again
 # whatever a client sends. And the vehicles' deeds (2026-12-30): free until the
 # game's prices are set, NO DROP while they are free, and marked "Free" by the
-# merchant, whose button works with an empty purse. Exits 1 on any miss. Run:
+# merchant, whose button works with an empty purse. Every row of every merchant
+# is a real item with its price, and the Sell list offers nothing a merchant
+# would turn away. Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_no_drop.gd
 
 const KIT := [
@@ -122,6 +124,28 @@ func _the_merchants_list() -> void:
 	vendor.choose_row(bread)
 	_check(vendor._action_btn.disabled, "and cannot be had with an empty purse")
 	_check(vendor._price_text(0) == "0c", "a price of nothing is called free only by the merchant")
+
+	# The Hunter's Shortbow could not be bought from the day it went on sale
+	# until 2026-12-30: its file has no apostrophe and the window looked for one.
+	for vtype: String in VendorDefinitions.ALL:
+		vendor.open_for("Somebody", vtype)
+		var names: Array = VendorDefinitions.ALL[vtype]["stock"]
+		for i in names.size():
+			vendor.choose_row(i)
+			if vendor.shown_item() != names[i] or vendor.row_price(i) == "":
+				_check(false, "%s: the row \"%s\" is a real item" % [vtype, names[i]])
+		_check(vendor.row_count() == names.size(), "%s: %d rows, each a real item with its price" % [vtype, names.size()])
+
+	# A merchant pays half, rounded down: one copper's worth fetches nothing.
+	var inv = root.get_node("/root/Inventory")
+	var kept := [inv.base_slots[0], inv.base_slots[1]]
+	inv.base_slots[0] = {"item": load("res://data/loot/items/stale_bread.tres"), "count": 1}
+	inv.base_slots[1] = {"item": load(BREAD), "count": 1}
+	vendor._set_mode(1)
+	_check(vendor.row_count() == 1 and vendor.row_text(0) == "Bread Loaf",
+		"stale bread is not offered for sale, a loaf is (%d rows)" % vendor.row_count())
+	inv.base_slots[0] = kept[0]
+	inv.base_slots[1] = kept[1]
 	vendor.queue_free()
 	stats.platinum = purse[0]
 	stats.gold = purse[1]

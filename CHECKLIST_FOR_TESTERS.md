@@ -52,7 +52,8 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 - [ ] **17. Right-click Thalia Mourne (the banker, inside the stone counting house on the quay: down the stairs south of the market, through its arcade and doors). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
 - [ ] **17b. Left-click an item in the vault, then left-click a different vault slot. Then pick up a pouch with something in it and left-click a vault slot; right-click the banked pouch** → the item rides your cursor and lands in the slot you clicked; the pouch goes in with what it holds, and the right-click opens it. notes:
 - [ ] **18. Leave something in the vault, Quit Game (Esc), log back in** → it is still in the vault, and you are standing where you quit. notes:
-- [ ] **19. Sell a drop to Elara (her stall, under the red awning on the west side of the market; Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
+- [ ] **19. Sell a drop to Elara (her stall, under the red awning on the west side of the market; Sell tab)** → the coin you get is the number the window showed. Look for the ragged shirt in that list → it is not there: no merchant takes it. notes:
+- [ ] **19b. Ask Hadrik (the smithy on the quay) for the Hunter's Shortbow in his Buy tab** → it has a picture and a price (80 copper) and Buy works; until this build nobody could buy it. Elara sells the arrows. notes:
 
 ## 5. Die on purpose (once you have a few things in your bags)
 
