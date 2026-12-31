@@ -65,8 +65,8 @@ off, or a boat becomes the safest place to kill from. It becomes a question abou
 |---|---|---|---|
 | On a horse | Any creature in reach, as if you stood there | You, and the first one that hurts throws you | Nothing. Get down first |
 | On a cart | Any land creature in reach | The cart | Nothing. Get down first |
-| In a boat | Sea creatures **at least as fast as the boat** | The boat | Those same creatures, except from the helm |
-| On a flier or an airship | Sky creatures at least as fast as it | The vehicle | Those same creatures, except from the helm |
+| In a boat | Sea creatures **at least as fast as the boat** | The boat, and by turns whoever aboard has struck it | Those same creatures, except from the helm |
+| On a flier or an airship | Sky creatures at least as fast as it | The vehicle, and by turns whoever aboard has struck it | Those same creatures, except from the helm |
 | Anything else | Nothing, as today | | Nothing, as today |
 
 **Why "at least as fast".** Galaxies banned fighting from vehicles because of kiting: shoot, drive
@@ -74,6 +74,10 @@ off, shoot again. If the creature is as fast as your vehicle, it can always answ
 fair whatever the helm does. A slow creature neither hunts the vehicle nor can be shot from it.
 One question answers both directions (`matched(creature, kind)`), so there is no way to be on the
 good side of it only.
+
+**Why "by turns".** If only the boat took the blows, six people on the benches would be fighting
+behind a shield that costs nothing to mend. So whoever strikes a creature can be struck by it when
+they are in its reach: a passenger who only rides is never the one it bites.
 
 **What stays as it is:** nobody goes aboard to get out of a fight; nothing is earned from a place
 that cannot be struck; a mob that cannot reach you evades (rule C5). Players strike neither a
@@ -91,11 +95,14 @@ cannot work like that, since every wound would be mended by two clicks. So, as i
 - **It keeps its damage** through putting away, logging out, a crash and your death, and it is not
   on your corpse, because it is not an item.
 - **It has a name you give it**, and the name of whoever made it (section 11).
+- **A deed can be sold and handed on; a vehicle out of its deed cannot.** (While deeds are free they
+  are NO DROP: slice 0.)
 
 In the server: a `vehicles` table (owner, kind, name, condition, state, colours, maker), a new
-migration after `0020`. The deed leaves the bags and the row appears in one transaction, with its
-ledger row (rules I1 and I2). The rule "a vehicle ends when its deed leaves its owner's holdings"
-goes, and with it the owner who falls because they sold it in the air.
+migration after `0020` (forward only, so it needs the user's yes first). The deed leaves the bags
+and the row appears in one transaction, with its ledger row (rules I1 and I2). The rule "a vehicle
+ends when its deed leaves its owner's holdings" goes, and with it the owner who falls because they
+sold it in the air.
 
 ## 6. Condition, wrecks and mending
 
@@ -296,22 +303,23 @@ its sheet, and ships on its own yes. Nothing here lands before the door on Janua
 Each of those took one or two days to build and review, and another to merge and ship.)
 
 **Slice 2 goes first** because it is the one the user called important, and because the stable has
-to come before anything that is hurt, painted, crafted or loaded. **Slice 3 does not need it** and
-can go first if horses are wanted sooner (call 7).
+to come before anything that is hurt, painted, crafted or loaded. It is built in two halves (the
+stable with condition, wrecks and mending; then the sea creature and the fight) and shipped as one.
+**Slice 3 does not need it** and can go first if horses are wanted sooner (call 7).
 
 ## 14. Exploits, and the answer to each
 
 | # | Attempt | Answer |
 |---|---|---|
-| 1 | Kill from a deck, a bench or a saddle what cannot answer | One question for both directions (section 4). A test over every creature and every kind: if you may strike it, it may strike you or what carries you |
+| 1 | Kill from a deck, a bench or a saddle what cannot answer | One question for both directions, and whoever strikes can be struck (section 4). A test over every creature and every kind: if you may strike it, it may strike you and what carries you |
 | 2 | Shoot, sail off, shoot again | Only creatures as fast as the kind's top speed can be fought from it |
-| 3 | A horse or a cart as a safe road through every camp | The first blow throws a rider; a cart takes the blows; neither can be called in a fight |
+| 3 | A horse or a cart as a safe road through every camp | Nothing that walks today does more than 4.5 m/s, so a rider who does not stop passes most camps, as a runner with Spirit of Wolf (7 m/s) does now. What stands in the way strikes, the first blow throws the rider, and neither can be called in a fight |
 | 4 | Ride through five camps and drag them onto somebody | A creature drops whoever runs past its leash (35 m), and a horse gets there quickly. To be watched in play |
 | 5 | Mend by putting away, relogging, dying or handing it over | Its condition is in its own row and comes back as it was |
 | 6 | Quit, or put it away, to save it from the last blow | Refused for ten seconds after a blow; an owner who quits leaves it in the world until the fight is over |
 | 7 | Take a stranger's helm and wreck their ship | Nothing steering does hurts it |
 | 8 | Put someone ashore into a camp, or use it as free travel | Set down unhurt and unnoticed, only on ground already behind the ship that feet reach |
-| 9 | Climb aboard to get out of a fight | Refused, unless everything hunting you can hunt the boat too; then it hunts the boat |
+| 9 | Climb aboard to get out of a fight | Refused, unless everything hunting you can hunt the boat too; then it hunts the boat, and still you |
 | 10 | Wait on a pier or in the shallows and shoot the sea creature | It evades after a second and goes home after eight, as on land (C5) |
 | 11 | A crew that mends faster than anything can hurt it | Three troubles between visits to a yard, 5% each, never past three quarters |
 | 12 | Double a vehicle, its load or its parts | One row a vehicle; deed to row, parts to vehicle and scrap to parts each in one transaction with ledger rows; the hold saved with its owner's stores (S1) |

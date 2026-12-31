@@ -1312,6 +1312,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   (-770, 793), that a body set down there must jump out of. Proposed: (a), (b) and (c) as one small server
   build with a test each, no zip. Also noted then: a character in the lobby regenerates at the standing
   rate.
+  **(d) DECIDED 2026-12-30 (user): it stays ("interesting. a midevil drive through."). (a), (b), (c) and
+  (e) BUILT the same day** with the free deeds, local on `fix/free-deeds-and-four-gaps` (server `f8a6b8b`),
+  pending the user's word to merge and the redeploy. (a) was wider than noted: nothing but a spell heals
+  a pet, so a relog also healed a hurt warder for nothing; one comes back as hurt as it was left (whole
+  after five minutes away, my number), a dead one when it would have come. (b) `/pet attack` goes only at
+  what its owner can see, and everything else gets one line. (c) a consider answers only for a creature
+  in view, or one's own pet. (e) the clocks of a fight are kept by the cooldown ledger. Rules A4 and S6;
+  a test each with real clients, ten planted faults each caught. (f) is not built.
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -5842,7 +5850,8 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   cuts the cost) and Levitate / Feather Fall, as before.
 - [ ] **Mount system** — *`MountManager` autoload exists (client-side v1); feature is not
   fully wired* (server speed clamp, Animal Husbandry / Spirit-of-Wolf stacking / Selos'
-  Melody interactions still pending)
+  Melody interactions still pending). **Planned 2026-12-30 as ground vehicles**, horses and carts:
+  section 9 of `docs/design/vehicles_damage_horses_ships_crafting.md`.
 - [ ] **Player flight: a small airplane or a flying creature** *(user, 2026-12-12: "a flying
   system for the game. Something that allows a character to hop in a small airplane or a
   creature and zip around under their own control. This is likely a chore for Fable.")*. Not
@@ -6206,6 +6215,28 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   seven corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
   mismatches=0`). One redeploy for the live holes, the login on a deck, the open doors and the
   vehicles. The zip to send is `4aa36ce`; 0.11.0 and older are refused at login from now on.
+  **The next slices PLANNED 2026-12-30, nothing of them built:
+  `docs/design/vehicles_damage_horses_ships_crafting.md`** (the user's answers to the status report,
+  each quoted in its section 1, then "Go ahead and begin planning the way you want to."; session note
+  `session_2026_12_30_vehicles_next_plan_and_free_deeds.md`). One rule for who can strike whom in place
+  of "anyone aboard is untouchable" (a creature hunts only the vehicles it is as fast as, and only
+  those can be fought from one); a vehicle becomes a row in its owner's stable that keeps its damage (a
+  migration: the user's yes first); wrecks are mended, never lost; creatures of the sea and the sky;
+  horses and carts ("Riders can be attacked and dismounted."); a crew's repairs; The Abstention's twin
+  as the first big ship, and the sea cave; vehicles crafted from a frame and parts ("similar to
+  speeders in SWG"), so block building is set aside; an owner who can put people ashore
+  ("Eventually"). The airship's model keeps its place in the art order; merchants, quests and the bank
+  go on serving somebody in a seat ("a midevil drive through"). **Nine calls (user), its section 16;
+  four change the most if answered late:** crafted, not built block by block; the first blow that hurts
+  throws a rider (the rule of 2026-05-24) or a chance of it; a stable in place of the deed in the bag;
+  something that hunts the sky. Slices after the door, each on its own yes.
+  **FREE DEEDS BUILT 2026-12-30** (user: "We havent figured out the cost of anything yet. right now it
+  should be free so people can test it."), **local on `fix/free-deeds-and-four-gaps` in both repos
+  (server `f8a6b8b`, client `f660862`), pending the user's word to merge, then the January 5 zip and redeploy
+  together.** All five cost nothing until the game has prices, one of each to a character, and NO DROP
+  while they are free (my call: coin is the only thing that bounds how much a modified client can throw
+  on the ground; a test holds the pair, so whoever sets a price takes the flag off); the merchant's
+  list says Free. Rules I4 and I5. No wire change, no migration; none of the 62 must-play rows changes.
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good
