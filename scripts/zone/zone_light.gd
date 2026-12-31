@@ -47,7 +47,7 @@ var level := -1
 func _ready() -> void:
 	for i in range(get_index() + 1, get_parent().get_child_count()):
 		leave_out(get_parent().get_child(i))
-	get_tree().node_added.connect(_leave_out_one)
+	get_tree().node_added.connect(_on_node_added)
 	var settings := get_node_or_null(SETTINGS_PATH)
 	if settings == null:
 		put_on(GraphicsQuality.MEDIUM)
@@ -91,6 +91,10 @@ func _bounce(environment: Environment, on: bool) -> void:
 	var clock := get_node_or_null(CLOCK_PATH)
 	if clock != null:
 		clock.light_bounces = on
+
+
+func _on_node_added(node: Node) -> void:
+	_leave_out_one(node)
 
 
 # Leaves everything drawn under a node out of what light is thrown back by.

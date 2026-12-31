@@ -21,6 +21,8 @@ extends SceneTree
 # stars, the ash eye.
 # lower=<deg> aims that far below the body, to get the ground into the picture.
 # doors=<metres> stands every door that near the eye open; they are shut without it.
+# quality=low|medium|high draws at that graphics quality (scripts/graphics_quality.gd;
+# medium without it, whatever this machine's own setting says).
 # level=1 reads heights as the world's own (/loc raw's y, a room's floor in
 # assets/models/town/insides.json) instead of over the ground: for a room upstairs.
 # sweep=<to hour>/<frames> takes each shot as a time-lapse from the hour given
@@ -59,9 +61,13 @@ const LOWER_ARG := "lower="  # degrees to aim below the body named by look=
 const HOLD_ARG := "hold="    # 1: a time-lapse aims at the body once and holds still
 const DOORS_ARG := "doors="  # metres from the eye within which doors stand open
 const LEVEL_ARG := "level="  # 1: heights are the world's own, not over the ground
+const QUALITY_ARG := "quality="  # low, medium or high: the graphics quality to draw at
 # Frames between time-lapse pictures: the sky moves a little each step, so the
 # light it gives the ground needs less time to catch up than a first shot.
 const SWEEP_SETTLE_FRAMES := 20
+# Frames more for each shot at High, where the light thrown back about a new place
+# is worked out over a second or two.
+const BOUNCE_SETTLE_FRAMES := 80
 
 const SHOTS := [
 	# Coldrun, the harbour town under the Anvil (docs/design/harbour_town_plan.md).
@@ -141,6 +147,7 @@ func _run() -> void:
 	var hold := false
 	var doors_open := 0.0
 	var world_heights := false
+	var quality := GraphicsQuality.MEDIUM
 	var sweep_frames := 0
 	var wanted: Array[String] = []
 	var shots: Array = SHOTS + layout_shots()
@@ -163,6 +170,12 @@ func _run() -> void:
 			doors_open = float(args[i].substr(DOORS_ARG.length()))
 		elif args[i].begins_with(LEVEL_ARG):
 			world_heights = args[i].substr(LEVEL_ARG.length()) == "1"
+		elif args[i].begins_with(QUALITY_ARG):
+			quality = GraphicsQuality.NAMES.find(args[i].substr(QUALITY_ARG.length()).capitalize())
+			if quality < 0:
+				printerr("quality= takes low, medium or high")
+				quit(2)
+				return
 		elif args[i].begins_with(HOLD_ARG):
 			hold = args[i].substr(HOLD_ARG.length()) == "1"
 		elif args[i].begins_with(LOWER_ARG):
@@ -198,6 +211,7 @@ func _run() -> void:
 	# The clock hangs its moon on the current scene, as it does in the game;
 	# without one a night here has no moonlight.
 	current_scene = world
+	(world.get_node("Light") as ZoneLight).put_on(quality)
 	var camera := Camera3D.new()
 	camera.far = 9000.0
 	camera.fov = fov
@@ -265,7 +279,7 @@ func _run() -> void:
 		camera.global_position = eye
 		# Looking straight down, north (-z) is the top of the picture, as on the map.
 		camera.look_at(target, Vector3.UP if absf((target - eye).normalized().y) < 0.99 else Vector3.FORWARD)
-		for i in SETTLE_FRAMES:
+		for i in SETTLE_FRAMES + (BOUNCE_SETTLE_FRAMES if quality == GraphicsQuality.HIGH else 0):
 			await process_frame
 		# The undergrowth round the camera grows a slice a frame.
 		var grass := world.get_node_or_null("Grass") as ZoneGrass

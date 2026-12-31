@@ -15,6 +15,9 @@ extends SceneTree
 #            and one keeps its shadow until another is well nearer.
 #   LET OUT  a room's lamp lights what is out of doors only behind a whole
 #            shadow, and with no shadows at all none of them does.
+#   THROWN   the lamps whose light the walls throw back (High) are the nearest,
+#            never more than the engine has room for, and none of them at the other
+#            levels.
 #   BODIES   a body is lit as its room is while it stands in it, whatever it has
 #            put on since, and as the street is once it is out.
 #   SHADE    a body comes into its room's share of the sky's light step by step
@@ -69,6 +72,7 @@ func _run() -> void:
 	_check_rooms(data["insides"])
 	_check_nearest()
 	_check_let_out(walls, camera)
+	_check_thrown(walls, camera)
 	_check_bodies(walls, world)
 	_check_shade(walls)
 	_check_doors(walls)
@@ -190,6 +194,38 @@ func _check_let_out(walls: LampWalls, camera: Camera3D) -> void:
 	var left := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.shadow_enabled or (l.has_meta(LampWalls.ROOM) and l.light_cull_mask != ZoneInsides.LAYER)).size()
 	_check(left == 0, "LET OUT with no shadows no room's lamp lights the street (%d)" % left)
 	walls.budget = LampWalls.BUDGET
+
+
+func _check_thrown(walls: LampWalls, camera: Camera3D) -> void:
+	var thrown := func() -> Array: return LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.light_bake_mode != Light3D.BAKE_DISABLED)
+	_check(thrown.call().is_empty(), "THROWN no lamp's light is, until it is asked for (%d)" % thrown.call().size())
+	walls.bouncing = LampWalls.THROWN_BACK
+	var late := 0
+	for at: Vector3 in [Vector3(-892.5, 9.5, 719.0), Vector3(-760.0, 5.0, 790.0), Vector3(-840.0, 9.5, 730.0)]:
+		camera.global_position = at
+		walls._thrown_back.clear()
+		for light in LampWalls._lamps:
+			light.light_bake_mode = Light3D.BAKE_DISABLED
+		walls._pick_thrown_back(at)
+		var near: Array = thrown.call()
+		var furthest := 0.0
+		for light: OmniLight3D in near:
+			furthest = maxf(furthest, light.global_position.distance_to(at))
+		for light in LampWalls._lamps:
+			late += int(light.light_bake_mode == Light3D.BAKE_DISABLED and light.global_position.distance_to(at) < furthest - 0.001)
+		if near.size() > LampWalls.THROWN_BACK or near.is_empty():
+			late += 1000
+	_check(late == 0, "THROWN the nearest %d at the most are, none nearer passed over (%d)" % [LampWalls.THROWN_BACK, late])
+	# A walk down the street hands it from lamp to lamp.
+	var most := 0
+	for k in 60:
+		camera.global_position = Vector3(-892.5 + k * 2.5, 9.5, 727.0)
+		walls._process(DELTA * 5.0)
+		most = maxi(most, thrown.call().size())
+	_check(most <= LampWalls.THROWN_BACK and thrown.call().size() == walls._thrown_back.size(), "THROWN never more than that on a walk down the street (%d)" % most)
+	walls.bouncing = 0
+	walls._pick_thrown_back(camera.global_position)
+	_check(thrown.call().is_empty() and walls._thrown_back.is_empty(), "THROWN and none again when it is no longer asked for")
 
 
 func _check_bodies(walls: LampWalls, world: Node3D) -> void:

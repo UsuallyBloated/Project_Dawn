@@ -233,8 +233,8 @@ func save_settings() -> void:
 # The graphics quality a settings file asks for: the one saved, or what suits the
 # card. A tool's pictures and timings are of one level on every machine, whoever
 # plays on it: Medium, until the tool asks for another.
-func quality_in(cfg: ConfigFile) -> int:
-	if ToolRun.is_one():
+func quality_in(cfg: ConfigFile, for_a_tool: bool = ToolRun.is_one()) -> int:
+	if for_a_tool:
 		return GraphicsQuality.MEDIUM
 	return GraphicsQuality.from_saved(cfg.get_value("graphics", "quality", -1))
 

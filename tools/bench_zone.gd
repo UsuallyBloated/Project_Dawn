@@ -5,6 +5,10 @@ extends SceneTree
 # Opens a window (the headless renderer draws nothing). Close other programs.
 #
 #   godot --path . -s tools/bench_zone.gd [-- hide=near|mid|far|shadows ...] [places=<how many>]
+#       [quality=low|medium|high] [hour=<0 to 24>]
+#
+# It draws at one graphics quality on every machine (medium without quality=),
+# whatever the machine's own setting is.
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
@@ -52,21 +56,33 @@ func _run() -> void:
 	camera.fov = 70.0
 	root.add_child(camera)
 	camera.make_current()
-	var clock := root.get_node_or_null("TimeOfDay")
-	if clock != null:
-		clock.paused = true
-		clock.time_of_day = 10.0 / 24.0
-		clock._find_world_nodes()
 	var places := PLACES.size()
+	var quality := GraphicsQuality.MEDIUM
+	var hour := 10.0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("places="):
 			places = int(arg.substr(7))
+		elif arg.begins_with("quality="):
+			quality = GraphicsQuality.NAMES.find(arg.substr(8).capitalize())
+			if quality < 0:
+				printerr("quality= takes low, medium or high")
+				quit(2)
+				return
+		elif arg.begins_with("hour="):
+			hour = float(arg.substr(5))
 		elif arg == "hide=shadows":
 			(world.get_node("Sun") as DirectionalLight3D).shadow_enabled = false
 		elif arg.begins_with("hide="):
 			for node in world.get_node("Flora").get_children():
 				if String(node.name).contains("_%s_" % arg.substr(5)):
 					node.visible = false
+	(world.get_node("Light") as ZoneLight).put_on(quality)
+	var clock := root.get_node_or_null("TimeOfDay")
+	if clock != null:
+		clock.paused = true
+		clock.time_of_day = hour / 24.0
+		clock._find_world_nodes()
+	print("%s quality at %04.1f, on %s" % [GraphicsQuality.NAMES[quality], hour, RenderingServer.get_video_adapter_name()])
 	var terrain: TerrainMesh = world.get_node("TerrainMesh")
 	var viewport := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
