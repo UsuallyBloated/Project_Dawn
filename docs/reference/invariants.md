@@ -173,9 +173,9 @@ sitting rests no faster, end when they would have for one who stayed; and a Beas
 warder comes back as hurt as it was left (whole after five minutes away, and measured without the
 buffs that end with the login), a dead one when it would have come, and none beside a body whose
 link has dropped. Nothing but a spell heals a pet, and every login used to bring a whole warder.
-And so does the wait between two swings of one hand, and the six seconds to a meditation roll: a
-login, a swing and a quit in one message, over and over, struck as fast as the logins went (found
-2026-12-30).
+The wait between two swings of one hand is kept the same way: a login, a swing and a quit in one
+message, over and over, struck as fast as the logins went. And the six seconds to a meditation roll
+begin anew with every login, which used to be a roll of its own (both found 2026-12-30).
 Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
 `a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
 `a_return_never_shortens_a_cooldown`, `leaving_is_no_way_out_of_a_fight`,
@@ -202,18 +202,26 @@ Held by: `dead_players_cannot_loot_or_touch_inventory`, `a_dead_caster_casts_not
 `respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
 
-### X3. A character leaves at most ten bodies, and no heap of anything cuts anybody off
-A body lies for a week. One more than ten and the one with the least on it goes, the oldest of
-equals, so gear is never what is lost while an empty body lies there; its owner is told. And what
-lies about, bodies and bags alike, fills at most half of the channel a player is sent things on:
-their own bodies first, then the nearest, and the rest is not shown. Why: a death can cost
-nothing, neither had a limit, and whoever came in sight of a heap was sent all of it at once,
-which past 64 KB ends the connection. Some fourteen hundred bodies in the square, an evening's
-work for one client, and nobody arrived there any more (found 2026-12-30, by the review of the
-free deeds).
+### X3. An account leaves ten bodies besides the newest, and no heap of anything cuts anybody off
+A body lies for a week. The characters of one account leave ten of them besides the one just left,
+which is what its owner is raised from. One more and one goes: a deleted character's first, which
+nobody can loot, and then the one worth the least, by the price of the things on it and its coin,
+then the experience it would still give back, then how many things there are, and of equals the
+oldest. So gear is not what is lost while an empty body lies there; its owner is told. And what lies
+about, bodies and bags alike, fills at most half of the channel a player is sent things on (one's
+own bodies three quarters): one's own bodies first, then other people's, then the bags, the nearest
+first, at a login and at a cell crossing alike, and the rest is not shown. Why: a death can cost
+nothing, a character costs nothing, neither bodies nor bags had a limit, and whoever came in sight
+of a heap was sent all of it at once, which past 64 KB ends the connection. Some fourteen hundred
+bodies in the square, an evening's work for one client, and nobody arrived there any more (found
+2026-12-30, by the review of the free deeds).
 Held by: `the_body_that_goes_is_the_one_with_the_least_on_it`,
-`a_character_leaves_at_most_ten_bodies_and_never_the_one_with_the_gear`,
-`a_heap_of_bodies_and_bags_cuts_nobody_off`
+`a_body_is_worth_what_the_things_on_it_are`,
+`a_new_character_leaves_no_new_ten_and_a_deleted_ones_go_first`,
+`a_body_is_its_accounts_and_a_deleted_character_is_known_for_one`,
+`an_account_leaves_ten_bodies_and_never_loses_the_one_with_the_gear`,
+`a_heap_of_bodies_and_bags_cuts_nobody_off`,
+`a_walk_back_to_ones_body_shows_it_with_what_is_on_it`
 
 ## What the client may and may not decide
 
@@ -251,10 +259,11 @@ the server, and things a client could repeat are limited per tick or per swing. 
 for far, offline and never-existed targets read the same. A pet is sent, and a consider of a
 creature answers, only at what the asker can see (the town's people, who never move, answer from
 anywhere). A swing asks reach before it says anything of what is there: a player, a pet or a mob
-out of reach and an id that is nothing are all a swing at nothing. Asked by id from anywhere,
-these named players and their pets, said who was online, and which creatures were alive (found
-2026-12-24 and 2026-12-30). Why: naming an id from across the world, or a datagram with fifty
-casts in it.
+out of reach and an id that is nothing are all a swing at nothing, and the swinger alone hears of
+it. Asked by id from anywhere, these named players and their pets, said who was online and which
+creatures were alive; and a miss told to everybody wrote "misses you." on the screen of whoever a
+client cared to name (found 2026-12-24 and 2026-12-30). Why: naming an id from across the world, or
+a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
 `one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`,
