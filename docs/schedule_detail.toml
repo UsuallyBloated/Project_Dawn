@@ -392,7 +392,7 @@ id = "b20"
 week = "w4"
 lane = "build"
 day = "Mon Jan 4"
-what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls (client), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
+what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls (client), the free vehicle deeds and the holes closed with them (both), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
 who = "Claude"
 model = "Claude Opus 5.6"
 days = 1
@@ -561,13 +561,12 @@ id = "b21"
 week = "w3"
 lane = "build"
 day = "Wed Dec 30"
-what = "The vehicles' deeds made free until the game has prices (the user, 2026-12-30: \"right now it should be free so people can test it\"), and four small server holes closed: /pet attack naming players from anywhere, /con answering for any creature in the zone, and a relog as a way out of a fight and as free healing for a Beast Master's warder. Built and tested on side branches; it goes onto the deploy branches on the user's word, before Monday's b20, so that the January 5 zip and redeploy carry it."
-who = "Claude, then the user's word"
+what = "The vehicles' deeds made free until the game has prices (the user, 2026-12-30: \"right now it should be free so people can test it\"), and four small server holes closed: /pet attack naming players from anywhere, /con answering for any creature in the zone, and a relog as a way out of a fight and as free healing for a Beast Master's warder. A review before the push closed more of the same kind: a heap of bodies or bags could keep everybody from arriving in town (an account leaves ten bodies besides the newest now), a relog was a fresh swing, a swing named far players and their pets, and the only bow in the game could not be bought. Merged and pushed in the night to December 31 on the user's word; the January 5 zip and redeploy carry it, by way of Monday's b20."
+who = "Claude"
 model = "Claude Opus 5.6"
 days = 1
-tentative = true
 todo = "Six gaps the vehicles merge readers found"
-done_when = "Both deploy branches carry it, pushed, and b20's pair has it."
+done_when = "Both deploy branches carry it, pushed."
 
 [[row]]
 id = "b5"
@@ -736,7 +735,7 @@ text = "Server-side tradeskills: Opus 5.5 builds from the plan still to be writt
 text = "A run of small server builds, one at a time, each with its sheet: Sneak; Exsanguinate and Camouflage onto the server; per-race XP rates; target-of-target heal; /stuck. Opus 5.5 for each."
 
 [[after]]
-text = "The vehicles' next slices (docs/design/vehicles_damage_horses_ships_crafting.md, planned December 30), each an outing of its own and each on the user's word: a boat that can be lost, with something in the bay to lose it to; horses and carts, whose riders are thrown by the first blow that hurts; a crew's repairs and a hunter in the night sky; a big ship and the sea cave; vehicles made by hand, after online tradeskills. Claude Opus 5.6 builds, with a review before each ships. Nine calls in the plan are the user's."
+text = "The vehicles' next slices (docs/design/vehicles_damage_horses_ships_crafting.md, planned December 30), each an outing of its own and each on the user's word: a boat that can be lost, with something in the bay to lose it to; horses and carts, whose riders are thrown by the first blow that hurts; a crew's repairs and a hunter in the night sky; a big ship and the sea cave; vehicles made by hand, after online tradeskills. Claude Opus 5.6 builds, with a review before each ships. The four calls that shape it were answered on December 30: made from a frame and parts, not block by block; the first blow that hurts throws a rider; a vehicle lives in its owner's stable and keeps its damage; something hunts the sky at night."
 
 [[after]]
 text = "Factions slice 2: guards that fight and NPCs players can attack, with the standing that costs. Fable 5.2: new server authority over who may be attacked, and the slice that most invites abuse."

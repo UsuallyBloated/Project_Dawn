@@ -30,6 +30,12 @@ again.
 - **Lamplight stays behind walls** (client `833708d`, on the deploy branch 2026-12-29; it comes with
   the January 5 zip, no server change). It changes no expectation here: no row asks about light. Part
   6 is played on that zip, so note anything odd about lamps, rooms or how characters are lit.
+- **Free vehicle deeds, and a handful of holes closed with them** (both repos, on the deploy branches
+  2026-12-31; they come with the January 5 zip and redeploy). No row here changes: the deeds in part 5
+  come by `/give`, and none is bought, sold or dropped. What you may notice in part 6: Elara and Hadrik
+  hand out the five deeds for nothing, one of each; an account's characters leave ten bodies besides
+  the newest (the one worth the least goes first); `/con` and `/pet attack` answer only for what you
+  can see; and logging out no longer heals a Beast Master's pet or readies your next swing.
 
 **How to fill it:** `[x]` pass, `[-]` blocked or skipped, and what happened after `notes:`. A row
 with several checks passes only if all of them do; say which one failed. The capital letters at

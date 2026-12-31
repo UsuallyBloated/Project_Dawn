@@ -293,7 +293,10 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   (`loot::reserve_bag_ids_through`) so a fresh bag can't reuse a corpse id.
 - **Harsh decay.** `corpses::CORPSE_LINGER_SECS` (**7 days / 604800 s** as of 2026-07-17, off a
   300 s test value; Phase 4 sets the considered production value). On decay the corpse despawns and
-  its row + items are deleted: unretrieved gear is gone for good. Distinct from
+  its row + items are deleted: unretrieved gear is gone for good. The characters of one account
+  leave `corpses::MAX_OLD_CORPSES_PER_ACCOUNT` (10) bodies besides the newest (2026-12-30): one more
+  and the one worth the least goes, a deleted character's before any other, and its owner is told.
+  Distinct from
   `mod.rs::ENEMY_DESPAWN_LINGER_SECS` (5 s), the unrelated hold-at-death-pos for slain *mobs*
   (renamed off the once-shared `CORPSE_LINGER_SECS` name 2026-07-17).
 - **Respawn (client-driven, gated).** On death you respawn immediately to ~25% HP / 25% MP / 50%
@@ -686,7 +689,8 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   `pet_templates.rs`) so a pet class is not a duo by itself; an anchor test fails if
   `zone_camps.toml` moves without the curve. All three summon paths go through
   `summon_scaled_pet`. A charmed mob keeps its own stats. The interim until Beast Master taming
-  (`docs/design/pet_levels.md`, option C).
+  (`docs/design/pet_levels.md`, option C). A relog neither heals a warder nor brings a dead one
+  back early (2026-12-30, `tick/cooldown_ledger.rs`).
 - **Pet panel (`scripts/hud_pet_panel.gd`):** top left while you have a pet (summoned,
   warder or charmed): name, level, HP bar, and since 2026-10-07 a row of buttons for the five
   `/pet` commands (Attack, Back, Guard, Follow, Sit), each the same `PetManager` call the chat
@@ -852,7 +856,8 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   (proximity register, right-click to open since the 2026-08-24 interact grammar); types in
   `data/vendor_definitions.gd`; buy/sell window functional. The transaction is fully
   server-authoritative, and the window narrates only the *request* ("Asked the merchant for
-  Honey x20.") — outcomes are the server's to report.
+  Honey x20.") — outcomes are the server's to report. The vehicles' deeds are handed over free
+  until the game has prices, one of each to a character (2026-12-30, `Item::is_free_deed`).
 - **NPC proximity gate (server, playtested 2026-08-26):** the server holds a static NPC
   position table (`data/npcs.toml` + `world/npcs.rs`, kept in lockstep with `world.tscn` the
   same way items/quests are) and refuses vendor buy/sell, all five bank ops, quest turn-in

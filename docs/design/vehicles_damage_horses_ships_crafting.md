@@ -1,9 +1,10 @@
 # Vehicles, the next slices: damage, horses, big ships and crafted vehicles
 
-*Planned 2026-12-30, nothing built. The vehicles that exist (a griffon, an ornithopter, a
+*Planned 2026-12-30, nothing built but slice 0. The four calls that change the most were answered
+the same day, each as recommended (section 16). The vehicles that exist (a griffon, an ornithopter, a
 gyrocopter, a rowboat and an airship) are `docs/design/vehicles.md`; this plan takes over its
-section 3.10 and the later slices of its section 7. Section 13 has the order, section 16 the
-calls that are the user's. Checked against server `17cc839` and client `c9fdba9`.*
+section 3.10 and the later slices of its section 7. Section 13 has the order. Checked against
+server `17cc839` and client `c9fdba9`.*
 
 ## 1. What the user decided (2026-12-30)
 
@@ -45,7 +46,7 @@ are set; a creature that hunts the sky is the rest of the answer (section 7).
 | **Star Wars Galaxies, crewed ships** | Players walk about inside and jump in and out of turrets. A chassis can carry only so much mass, and every part has a mass, armour and hit points. Shields take damage first, then armour, then the chassis and the parts; a part at zero stops working. Kits mend parts; "some space stations only repair to 75%". | Parts with weight (11); troubles by part, and mending at sea that stops at three quarters (8) |
 | **Ultima Online, ships** | Damage goes from slight to severe, then the ship is "scuppered": it cannot move until it is mended, and nobody can be kept from boarding it. Quick repairs at sea, lasting ones ashore, with wood and cloth. An owner sets who may come aboard: the public, the party, the guild or a named person. | Mending at sea and ashore (6, 8); the owner's list (12) |
 | **Ultima Online, riders** | A special blow from someone on foot throws a rider: 15 to 25 damage, and 8 to 10 s before they may ride again. | The wait before riding again (we have 10 s already) |
-| **World of Warcraft, riders** | A creature's blow **from behind** has a chance to daze (20% at even level, never over 40%), which slows you for 4 s and often throws you. | The gentler choice in call 2 |
+| **World of Warcraft, riders** | A creature's blow **from behind** has a chance to daze (20% at even level, never over 40%), which slows you for 4 s and often throws you. | Not taken: any blow that hurts throws the rider (9) |
 | **Sea of Thieves** | Holes flood the ship until somebody patches them with planks and bails. Mast, wheel and capstan each take damage of their own: a fallen mast slows her, a broken wheel turns her badly. A flooded ship sinks. | Troubles, each with its own effect and place (8) |
 | **ArcheAge** | A ship is raised in a dock on the water, from loads of timber, iron and cloth that anybody can carry there, inside three days. | Big ships built by several people (11) |
 | **Monsters and Memories** | Horses and donkeys from a stablemaster (1g 68s and 7g 50s). A mount has levels and hit points. A saddle, made by players, is needed to ride; a donkey takes pack rigging. No riding in towns; a mount stays behind when you Gate. | A stablemaster, pack animals, saddles by trade (9, 11) |
@@ -191,7 +192,8 @@ since May).
 - **Creatures see you as if you stood there.** The first blow that does damage throws you: you land
   on your feet where the horse was, the horse bolts home, and it cannot be called until ten seconds
   have passed without a blow and nothing hunts you. This is the rule the user locked on 2026-05-24
-  ("Any incoming damage", session note of that day), and the whistle's own text says it. (Call 2.)
+  ("Any incoming damage", session note of that day), and the whistle's own text says it. **Kept,
+  2026-12-30**, over a chance of it as in WoW.
 - **Nothing is fought from the saddle.** From it you may open doors and gates, talk, and trade.
 - A pet stands down while you ride, as aboard anything. Gate, Succor and Evacuate leave the horse
   behind, and it is back in the stable.
@@ -242,7 +244,8 @@ at the helm, which pirates will need as well.
 ## 11. Made by players, the way of Galaxies' speeders
 
 "Similar to speeders in SWG" settles the shape: **crafted vehicles, not block-by-block building.**
-The Space Engineers idea in section 3.10 of the first design is set aside. (Call 1.)
+The Space Engineers idea in section 3.10 of the first design is dropped (the user's yes,
+2026-12-30).
 
 - **A frame and its parts.** The frame says what it is: its shape, its seats, how much weight it
   can carry. Parts go in its slots, each with a weight and one or two numbers:
@@ -343,17 +346,18 @@ stable with condition, wrecks and mending; then the sea creature and the fight) 
 
 ## 16. The calls
 
-My recommendation comes first in each. The ones marked with a star change the most if answered
-late; the rest I take as recommended unless told otherwise.
+**Answered 2026-12-30 (user: "yes to all four"), each as recommended:**
 
-1. ★ **Crafted like Galaxies' speeders** (frames, parts and quality), and the block-by-block builder
-   set aside. Or keep the blocks as a goal.
-2. ★ **What throws a rider:** the first blow that does damage (your rule of May). Or a chance, one
-   in five and only from behind, as in WoW.
-3. ★ **A vehicle lives in your stable, not in your bag.** It keeps its damage and its name and is
-   not lost with your corpse. Or it stays an item, and then it cannot stay hurt.
-4. ★ **Something hunts the sky,** at night and over the mountains first, so flying is not always the
-   safe way. Or the sky stays empty, and price is all that separates a griffon from a horse.
+1. **Crafted like Galaxies' speeders** (frames, parts and quality). The block-by-block builder is
+   dropped.
+2. **The first blow that does damage throws a rider,** the rule of May, and not a chance of it.
+3. **A vehicle lives in your stable, not in your bag.** It keeps its damage and its name and is not
+   lost with your corpse. (The migration it needs is still shown to the user before it ships.)
+4. **Something hunts the sky,** at night and over the mountains first, so flying is not always the
+   safe way.
+
+**Smaller, and taken as recommended unless the user says otherwise:**
+
 5. **A wreck is mended, never lost for good.** Or it is gone, as in Galaxies, and you buy another.
 6. **A wrecked cart or ship keeps its load for its owner.** Or it spills for whoever finds it, which
    makes the road worth robbing.

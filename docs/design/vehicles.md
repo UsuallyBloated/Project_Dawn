@@ -6,7 +6,8 @@ decks, 12-22) are BUILT, shipped on 2026-12-25 and live on the R720 since 2026-1
 sections "As built" say what exists and where it differs from the sections above them. **The later
 slices of section 7 and the building of section 3.10 have moved to
 `docs/design/vehicles_damage_horses_ships_crafting.md` (2026-12-30)**, which has the user's answers
-to them. Asked for by the user on 2026-12-12 and 12-13: "a solid
+to them. **Every deed is free since 2026-12-30, until the game has prices**, one of each to a
+character and NO DROP while it is free. Asked for by the user on 2026-12-12 and 12-13: "a solid
 design for vehicles would be very wise", then "multiple characters should be able to ride on
 the same vehicle and move around on the same vehicle without killing the server", with Space
 Engineers and Star Citizen as references, then "Go ahead with the design doc". Reviewed
@@ -299,8 +300,8 @@ slices 1 to 3 need **no migration**. Garages, damage and repair come with buildi
 
 ### 3.10 Building your own (slice 5, an epic of its own)
 
-*Set aside on 2026-12-30: the user wants vehicles crafted "similar to speeders in SWG", so a frame
-and its parts take the place of this grid (section 11 of
+*Dropped on 2026-12-30 on the user's yes: vehicles are crafted "similar to speeders in SWG", so a
+frame and its parts take the place of this grid (section 11 of
 `docs/design/vehicles_damage_horses_ships_crafting.md`). Kept for what it says about budgets, rows
 and the ledger.*
 
@@ -502,7 +503,7 @@ What the sections above do not say, or said differently:
 - **Three kinds** (`data/vehicles.toml`, mirrored in `data/vehicle_definitions.gd`): the Griffon
   (Griffon Feather, Elara, 16 m/s) and the Clockwork Ornithopter (its key, Hadrik, 20 m/s) with
   one seat each, gone the moment they are empty; the Gnomish Gyrocopter (Gyrocopter Key, Hadrik,
-  2,500 c, 18 m/s, turning 3 rad/s) with two seats in tandem, waiting five minutes empty. A
+  18 m/s, turning 3 rad/s) with two seats in tandem, waiting five minutes empty. A
   seat's height is how far the rider sits over the base of the hull, and a kind's `top` is its
   rider's head: 3.4, 3.1 and 2.6 m. A griffon no longer fits through a doorway a body does.
 - **The wire.** `Board { vehicle, seat }` (`ANY_SEAT`, 255, is the server's pick) and
@@ -642,7 +643,7 @@ What section 3.4 and the handoff did not say, or said differently:
 
 - **One kind**: the Rowboat (`medium = "water"`, 6 m/s, turning 2 rad/s, 2.4 m from its base
   to a seated rider's head, a draft of 0.3 m, six seats: the helm in the stern, two benches of
-  two, one in the bow; it waits five minutes empty). Its deed is the Rowboat Oar, 600 c, from
+  two, one in the bow; it waits five minutes empty). Its deed is the Rowboat Oar, from
   Elara. A kind's `draft` is how far under the surface its base rides: a boat must have one
   (0.1 to 3 m), nothing else may, and no seat may be under the waterline (load checks).
 - **Where a boat may lie** (`navigable`, `water_under`, `afloat_at`). The hull is read at its
@@ -863,7 +864,7 @@ What section 3 and the handoff did not say, or said differently:
   top; every gangway has room for a body on the deck and ends 0.4 to 3 m from the hull;
   everyone can get up out of every seat. A thing on the deck is a floor when it is no more than
   2 m over the deck and a wall when it is taller, so no fall on a deck hurts.
-- **The airship** (the Airship Bell, 12,000 c, Hadrik): 12 m/s, turning 0.6 rad/s, 22 m long
+- **The airship** (the Airship Bell, Hadrik): 12 m/s, turning 0.6 rad/s, 22 m long
   under a gas bag and 12.6 m tall. A deck of 15 m by 4.6 m, 1.6 m over the base: a raised stern
   with the wheel, a cabin walked into, a chart table, benches at both rails and the stern, a
   mast, barrels, crates to climb. Nine seats, twelve aboard, a gangway on each side. It waits
@@ -1000,7 +1001,7 @@ whose timers are never that late: it ticked 1,200 times a minute before and does
 - A stranger's corpse under a hull does not take a right-click: the click comes aboard. (One's
   own does.)
 - After a refusal for want of room a deed waits half a second.
-- The airship's numbers: its speed and turn, twelve aboard, 12,000 c.
+- The airship's numbers: its speed and turn, twelve aboard.
 - A walking key gets a passenger up out of a seat on a deck (not out of the wheel).
 - Half a second between two places on one deck.
 - A mast, a wheel or a rail does not stop anything outside the ship: nobody outside meets a
@@ -1237,9 +1238,10 @@ holds a door open for as long as it stands there, which will matter when doors h
 hole in a roof wider than a body would still be a way down (the town proof finds none and fails
 if scenery makes one); three nooks on the quay a set-down body has to jump out of
 (`landing_spot` runs every tick for every vehicle, and the search that would rule them out is
-too dear to run there); merchants, quest turn-ins and the bank answer a body in a seat within
-their range (a design question); a relog clears the ten seconds "in a fight" that stop a
-boarding (a clean quit is an instant exit by design, so it is low).
+too dear to run there). Two more were settled on 2026-12-30: merchants, quest turn-ins and the
+bank answer a body in a seat within their range, and that stays (the user: "a midevil drive
+through"); and a relog no longer clears the ten seconds "in a fight" that stop a boarding (rule
+S6).
 
 ## The review of 2026-12-13
 
