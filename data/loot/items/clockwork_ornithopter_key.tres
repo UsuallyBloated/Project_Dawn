@@ -12,5 +12,6 @@ stack_size = 1
 is_mount = true
 mount_name = "Clockwork Ornithopter"
 vehicle_kind = "ornithopter"
-vendor_price = 1500
+vendor_price = 0
 weight = 0.2
+no_drop = true

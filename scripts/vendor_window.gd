@@ -21,6 +21,9 @@ const HINT_BUY := "Choose something to buy."
 const HINT_SELL := "Choose something of yours to sell."
 const NOTHING_TO_SELL := "You carry nothing this merchant would buy."
 const IN_HAND := "In hand: "
+# What a thing with no price is marked: a vehicle's deed, until the game's
+# prices are set.
+const FREE := "Free"
 
 var _mode: Mode = Mode.BUY
 var _vendor_name: String = ""
@@ -94,7 +97,7 @@ func _populate_list() -> void:
 			entries.append({
 				"text": item.item_name,
 				"picture": _picture(item),
-				"right": _price_text(item.vendor_price),
+				"right": _asking_text(item.vendor_price),
 				# Too dear for even one: still listed, drawn faint.
 				"dimmed": item.vendor_price > purse,
 			})
@@ -260,7 +263,7 @@ func _refresh_total() -> void:
 	if chosen.is_empty():
 		return
 	var total: int = int(chosen["price"]) * _qty
-	_total.text = _price_text(total)
+	_total.text = _asking_text(total) if _mode == Mode.BUY else _price_text(total)
 	# The server refuses a purchase the purse cannot cover; so does the button.
 	_action_btn.disabled = _mode == Mode.BUY and PlayerStats.total_copper() < total
 
@@ -333,6 +336,10 @@ func _load_item(item_name: String) -> ItemData:
 
 func _picture(item: ItemData) -> Texture2D:
 	return item.icon if item.icon != null else Icons.item(item.item_name)
+
+# What the merchant asks for something: its price, or that it is free.
+func _asking_text(amount_copper: int) -> String:
+	return FREE if amount_copper == 0 else _price_text(amount_copper)
 
 # Price tags: vendor_price is a copper amount; show it reduced ("2s 50c").
 func _price_text(amount_copper: int) -> String:

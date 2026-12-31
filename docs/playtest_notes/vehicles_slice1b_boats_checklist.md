@@ -10,7 +10,7 @@ meres and bridges this sheet first named went with the old map.)*
 
 | Vehicle | Deed | Sold by | Speed | Seats | Waits empty |
 |---|---|---|---|---|---|
-| Rowboat | Rowboat Oar (600 c) | Elara | 6 m/s, turns 2 rad/s | 6 (the stern one is the helm) | 5 minutes |
+| Rowboat | Rowboat Oar (free for now) | Elara | 6 m/s, turns 2 rad/s | 6 (the stern one is the helm) | 5 minutes |
 
 Keys at the helm: W A S D row where your character faces (hold right-click and drag to turn);
 Space and Shift do nothing (a boat has no up). The sit key and `/disembark` climb out, into the
