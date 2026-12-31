@@ -339,3 +339,47 @@ Read only as a search summary (the page refused the fetch):
 
 From the earlier scoping the same day: <https://docs.eqemu.io/server/maps/editing-maps/>,
 <https://github.com/EQEmu/maps>.
+
+---
+
+## 11. Three rules of ours beside the other games (2026-12-30)
+
+Asked by the user on the three calls left open by chasing by route: "How are other games handling
+these three things?" The code was downloaded and read that day (TrinityCore 3.3.5, AzerothCore and
+EQEmu, all fan rebuilds: neither Blizzard's nor Daybreak's own code is public). Nothing is decided
+here.
+
+| | A creature with **no way** to its target | A creature with **a long way round** | A helper that joins a fight |
+|---|---|---|---|
+| **WoW** (TrinityCore) [source] | Every blow from anybody does nothing (`Creature::IsEvadingAttacks`, `Unit::DealDamageMods`); it heals a third of its health every 2 s; after 5 s it goes home. Raids excepted | Nothing special: open to everybody, no healing | On its threat list at **0** (`AssistDelayEvent`, `Unit::EngageWithTarget`) |
+| **EverQuest** (EQEmu) [source] | No immunity and no healing found. Runs straight at the target by default (`HandleStuckBehavior`); some creatures summon the player once hurt to 97% (`Mob::HateSummon`) | Nothing special | **25** hate (`NPC::AIYellForHelp`), and everybody on the hate list when it dies has their standing moved (`HateList::DoFactionHits`), however little they are hated |
+| **Pax Dei** (its own patch notes) [page] | "will disengage and walk home, with a longer cooldown" | Not said | "Assist aggro", weaker than direct aggro, until the player hurts it or it notices them |
+| **Guild Wars 2** [summary] | Some foes turn invulnerable and reset | Not said | Not looked for |
+| **Old School RuneScape** (its wiki) [page] | Nothing: shooting from a safe spot is an accepted way to fight; most creatures do not go round obstacles, a few do and cannot be safe-spotted | Goes for those few | Not looked for |
+| **Ours** | One second of blows, then nothing from anybody; goes home after 8 s and is whole again | The same second, then nothing from anybody until it has come and swung; whole again after 8 s of walking round | Gnolls and bandits 0; wolves 1 |
+
+**What it says.**
+
+- Immunity for everybody, not only for whoever it cannot reach, is WoW's rule and an ordinary one.
+  What is ours alone, as far as was found, is using it, and the healing, while a way still exists.
+- **What WoW pays for leaving that open is known.** Players make a creature take a long way to a
+  ledge, jump down before it arrives, and shoot it all the while. Threads on Blizzard's forum report
+  it from 2019 to 2025, for solo kills of dungeon bosses, gold farming and paid levelling (threads
+  97455, 591555, 960546 and 2141156). A thread of May 2021 speaks of a fix in one dungeon and shows a
+  way round it; no Blizzard statement of its own was found.
+- **A wolf's token is EverQuest's way in small, a gnoll's nothing is WoW's.** In ours the token does
+  what the 25 does in EverQuest: whoever a pack merely came for answers in standing when that wolf
+  dies, and counts as hunted, so may not board a vehicle.
+
+Not confirmed: Guild Wars 2's page refused the fetch (a search engine's summary was read). Final
+Fantasy XIV is left out of the table: players there describe a creature led too far turning
+invulnerable, going home and healing whole, which is a leash and not this.
+
+Pages: <https://warcraft.wiki.gg/wiki/Evade>, <https://oldschool.runescape.wiki/w/Safespot>,
+<https://playpaxdei.com/news/game-updates/npc-aggro-fixes-and-changes>,
+<https://wiki.guildwars2.com/wiki/Invulnerable> (summary only),
+<https://eu.forums.blizzard.com/en/wow/t/exploit-or-not/97455>,
+<https://us.forums.blizzard.com/en/wow/t/pathing-exploits-discovered-in-dungeons/591555>,
+<https://us.forums.blizzard.com/en/wow/t/devs-your-slave-pens-fix-wasnt-enough-please-add-fix-v2/960546>,
+<https://us.forums.blizzard.com/en/wow/t/pathing-exploits/2141156>,
+<https://forum.square-enix.com/ffxiv/threads/523479-Anti-kiting-behavior>.
