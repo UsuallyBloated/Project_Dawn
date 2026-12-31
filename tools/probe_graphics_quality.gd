@@ -28,6 +28,8 @@ extends SceneTree
 const WORLD_SCENE := "res://scenes/world.tscn"
 const OPTIONS_SCENE := "res://scenes/options_screen.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
+const LOG_SCRIPT := "res://autoloads/debug_log.gd"
+const OWN_LOG := "user://probe_graphics_quality.log"
 const WATCHDOG_SECS := 200.0
 
 # All that a level may say. Before a line is added here: could a player at one
@@ -411,8 +413,23 @@ func _water(world: Node, clock: Node) -> void:
 
 func _card() -> void:
 	var line := GraphicsQuality.card_line()
-	var log_file := FileAccess.get_file_as_string(root.get_node("/root/DebugLog").log_path())
 	_check(line.begins_with("Graphics card: ") and not line.contains("\n"), "CARD in one line (\"%s\")" % line)
-	_check(Array(log_file.split("\n")).slice(0, 4).any(func(l: String) -> bool: return l.contains(line)), "CARD at the head of debug.log, beside the build")
-	_check(log_file.contains("Graphics quality: High"), "CARD and the level where it changes")
+	var log_node := root.get_node("/root/DebugLog")
+	_check(log_node.recent_lines.any(func(said: Dictionary) -> bool: return (said["text"] as String).contains("Graphics quality: High")),
+		"CARD the log says the level where it changes")
+	# A log of the probe's own: every tool run on this machine writes the one it has.
+	var own := GDScript.new()
+	own.source_code = "extends \"%s\"\nfunc log_path() -> String:\n\treturn \"%s\"\n" % [LOG_SCRIPT, OWN_LOG]
+	own.reload()
+	var started: Node = own.new()
+	root.add_child(started)
+	var head := FileAccess.get_file_as_string(OWN_LOG).split("\n")
+	_check(head.size() > 2 and head[1].contains(BuildInfo.one_line()) and head[2].contains(line), "CARD the third line of the log, under the build")
+	started._line_count = started.MAX_LINES - 1
+	started._write_raw("the line that fills it")
+	head = FileAccess.get_file_as_string(OWN_LOG).split("\n")
+	_check(not "\n".join(head).contains("the line that fills it") and "\n".join(head).contains(line), "CARD and at the head of the one that follows a full one")
+	started.free()
+	for left: String in [OWN_LOG, OWN_LOG.replace(".log", "_prev.log")]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(left))
 	_ended.append("CARD")

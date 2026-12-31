@@ -698,10 +698,13 @@ hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Con
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[2] | 680,470 560x40 | shown
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[2]/Label[0] | 680,479 200x22 | shown
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[2]/OptionButton[1] | 892,470 348x40 | shown
-hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3] | 680,522 560x32 | shown
-hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3]/Label[0] | 680,527 200x22 | shown
-hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3]/HSlider[1] | 892,522 280x32 | shown
-hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3]/Label[2] | 1184,527 56x22 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3] | 680,522 560x40 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3]/Label[0] | 680,531 200x22 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[3]/OptionButton[1] | 892,522 348x40 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[4] | 680,574 560x32 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[4]/Label[0] | 680,579 200x22 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[4]/HSlider[1] | 892,574 280x32 | shown
+hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[0]/HBoxContainer[4]/Label[2] | 1184,579 56x22 | shown
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[1] | 680,366 560x372 | hidden
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[1]/HBoxContainer[0] | 680,366 288x32 | shown
 hud/options_screen.gd | VBoxContainer[0]/MarginContainer[1]/VBoxContainer[0]/Container[0]/VBoxContainer[1]/HBoxContainer[0]/Label[0] | 680,366 200x22 | shown
