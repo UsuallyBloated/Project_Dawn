@@ -9,7 +9,8 @@ extends SceneTree
 #   SAVED    a choice is kept, what suits the card is not, and a tool's pictures
 #            are of one level whatever is saved;
 #   OPTIONS  the window's row shows the level in force and changes it at Apply;
-#   SCENE    the zone's scene is what Medium says, to the last number;
+#   SCENE    the zone's scene is what Medium says, to the last number, and its sun has
+#            no width, or the hills would throw no shadow (zone_light.gd);
 #   PUT ON   each level puts on what it says, and Medium after any other is Medium;
 #   FAIR     a level changes those things and nothing else about what is drawn: the
 #            mist is as thick and everything is seen from as far, or turning the
@@ -34,10 +35,10 @@ const WATCHDOG_SECS := 200.0
 
 # All that a level may say. Before a line is added here: could a player at one
 # level see something, or see it sooner, that is hidden at another?
-const PARTS := ["sun_splits", "sun_reach", "sun_map", "sun_width", "lamp_shadows", "mist_cells", "corners", "bounce"]
+const PARTS := ["sun_splits", "sun_reach", "sun_map", "lamp_shadows", "mist_cells", "corners", "bounce"]
 # And all that putting one on may change of the zone's environment and its sun.
 const OF_THE_ENVIRONMENT := ["ambient_light_sky_contribution", "sdfgi_enabled", "ssao_enabled", "volumetric_fog_ambient_inject"]
-const OF_THE_SUN := ["directional_shadow_max_distance", "directional_shadow_mode", "light_angular_distance"]
+const OF_THE_SUN := ["directional_shadow_max_distance", "directional_shadow_mode"]
 # The most lights the engine will throw back (its MAX_DYNAMIC_LIGHTS): the first it
 # was told of, so one too many loses a lamp beside the player. And how many of them
 # are kept for what comes and goes, ships' lamps and spells.
@@ -200,6 +201,7 @@ func _zone(settings: Node) -> void:
 	var light: ZoneLight = world.get_node("Light")
 	var off := _differs(made[0], _said(environment)) + _differs(made[1], _said(sun))
 	_check(light.level == GraphicsQuality.MEDIUM and off.is_empty(), "SCENE the zone as it was made is Medium %s" % ", ".join(off))
+	_check(sun.shadow_enabled and sun.light_angular_distance == 0.0, "SCENE its sun throws shadows and has no width (%s degrees)" % sun.light_angular_distance)
 	# (One frame, for whatever hangs itself on the zone once it stands.)
 	await process_frame
 	clock.time_of_day = 1.0 / 24.0
@@ -264,7 +266,7 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 		settings.graphics_quality = level
 		settings.graphics_quality_changed.emit(level)
 		_check(light.level == level and sun.directional_shadow_mode == ZoneLight.SPLITS[its["sun_splits"]]
-			and is_equal_approx(sun.directional_shadow_max_distance, its["sun_reach"]) and is_equal_approx(sun.light_angular_distance, its["sun_width"]),
+			and is_equal_approx(sun.directional_shadow_max_distance, its["sun_reach"]),
 			"PUT ON %s: the sun's shadows (%d m, %d pieces)" % [named, sun.directional_shadow_max_distance, its["sun_splits"]])
 		_check(walls.budget == its["lamp_shadows"] and walls.bouncing == (LampWalls.THROWN_BACK if its["bounce"] else 0) and environment.ssao_enabled == its["corners"],
 			"PUT ON %s: the lamps' (%d), and the shade in the corners" % [named, walls.budget])

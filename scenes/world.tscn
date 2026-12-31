@@ -69,7 +69,6 @@ environment = SubResource("Environment_1")
 transform = Transform3D(0, -0.766044, 0.642788, 0, 0.642788, 0.766044, -1, 0, 0, 0, 4, 0)
 light_color = Color(1, 0.99, 0.96, 1)
 light_energy = 2.2
-light_angular_distance = 0.05
 shadow_enabled = true
 shadow_reverse_cull_face = true
 directional_shadow_max_distance = 320.0

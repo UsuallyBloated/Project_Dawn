@@ -21,14 +21,6 @@ signal hour_changed(hour: int)
 const DAY_DURATION := 1200.0
 const START_HOUR   := 8.0    # the local clock's start, before any server hour
 
-# Night: the sky is fully dark from NIGHT_START_HOUR through midnight to
-# NIGHT_END_HOUR, and fades over TWILIGHT_HOURS either side. LOCKSTEP with the
-# server's `NIGHT_START_HOUR` / `NIGHT_END_HOUR` (`world/clock.rs`): the night
-# animals of its roam table are out exactly while it looks like night here.
-const NIGHT_START_HOUR := 21.0
-const NIGHT_END_HOUR   := 5.0
-const TWILIGHT_HOURS   := 2.0
-
 # Following the server. An error up to SNAP_THRESHOLD is absorbed by running
 # the clock fast or slow, so the sun never visibly steps; anything larger (the
 # first send after login, a Test Panel slider drag) is a straight jump.
@@ -530,12 +522,26 @@ func _sky_row(elev: float) -> Dictionary:
 			return out
 	return rows[-1]
 
+# How far into the night it is: 0 by day, 1 in the full dark, between through dusk
+# and dawn. By the clock as it stands now, whether the sky has been painted yet or
+# not. The street lamps and lit windows, the boats' lanterns, the night vision, the
+# moon on the HUD's clock and the water seen from below all go by it.
 func night_factor() -> float:
-	var hour := time_of_day * 24.0
-	if hour < NIGHT_END_HOUR or hour > NIGHT_START_HOUR:
-		return 1.0
-	if hour < NIGHT_END_HOUR + TWILIGHT_HOURS:
-		return 1.0 - smoothstep(NIGHT_END_HOUR, NIGHT_END_HOUR + TWILIGHT_HOURS, hour)
-	if hour > NIGHT_START_HOUR - TWILIGHT_HOURS:
-		return smoothstep(NIGHT_START_HOUR - TWILIGHT_HOURS, NIGHT_START_HOUR, hour)
+	return night_at(days_total())
+
+# The same at any moment (`days_total`'s count). It goes by the sun's height and not
+# by the hour, since the sun sets nearly three hours later at midsummer than at
+# midwinter; and as the painter has it, by how many of her stars are out, which is
+# what the haze and the shade darken by too: so night vision makes up for just what
+# the dark takes. (The server's night, when its night animals are out, is by the
+# hour, 21:00 to 05:00 all year: `is_night` in its world/clock.rs.)
+static func night_at(days: float) -> float:
+	var height := SkyEphemeris.sun_height_deg(days)
+	var rows := SkyPalette.ROWS
+	for i in range(1, rows.size()):
+		var low: Dictionary = rows[i - 1]
+		var high: Dictionary = rows[i]
+		if height <= float(high["height"]):
+			return lerpf(low["star_visibility"], high["star_visibility"],
+				clampf(inverse_lerp(low["height"], high["height"], height), 0.0, 1.0))
 	return 0.0

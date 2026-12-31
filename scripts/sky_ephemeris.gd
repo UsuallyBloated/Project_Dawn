@@ -144,6 +144,15 @@ static func disc_overlap(r: float, big_r: float, d: float) -> float:
 static func elevation_deg(dir: Vector3) -> float:
 	return rad_to_deg(asin(clampf(dir.y, -1.0, 1.0)))
 
+# The sun's height at `days`, in degrees: `at(days)`'s own, without working out the
+# rest of the sky, for what asks on every frame.
+static func sun_height_deg(days: float) -> float:
+	var north := _sun_local(days).z  # the sine of how far north of the equator it stands
+	var lat := deg_to_rad(SkyCatalogue.LATITUDE_DEG)
+	var hour_angle := TAU * (fposmod(days, 1.0) - 0.5)
+	var up := sin(lat) * north + cos(lat) * sqrt(maxf(1.0 - north * north, 0.0)) * cos(hour_angle)
+	return rad_to_deg(asin(clampf(up, -1.0, 1.0)))
+
 # A day number as the calendar gives it: "Greenrise 12, 14:05". The year is
 # left out: its epoch is not decided (the design doc).
 static func game_date(days: float) -> String:

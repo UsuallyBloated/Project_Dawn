@@ -27,18 +27,16 @@ const NAMES: PackedStringArray = ["Low", "Medium", "High"]
 #   sun_splits    how many pieces the sun's shadow is cut into, the nearest finest
 #   sun_reach     how many metres off it ends
 #   sun_map       how many texels a side it is drawn on
-#   sun_width     the sun's width in degrees: a shadow's edge blurs with it, the
-#                 further what throws it stands off
 #   lamp_shadows  how many lamps cast one (scripts/zone/lamp_walls.gd)
 #   mist_cells    the cells the mist is worked out in: across the screen, and deep
 #   corners       shade where surfaces meet (screen-space ambient occlusion)
 #   bounce        light thrown back by what it falls on (SDFGI)
 const LEVELS: Array[Dictionary] = [
-	{"sun_splits": 2, "sun_reach": 160.0, "sun_map": 2048, "sun_width": 0.0,
+	{"sun_splits": 2, "sun_reach": 160.0, "sun_map": 2048,
 		"lamp_shadows": 0, "mist_cells": Vector2i(32, 48), "corners": false, "bounce": false},
-	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096, "sun_width": 0.05,
+	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096,
 		"lamp_shadows": 32, "mist_cells": Vector2i(64, 64), "corners": false, "bounce": false},
-	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096, "sun_width": 0.05,
+	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096,
 		"lamp_shadows": 32, "mist_cells": Vector2i(64, 64), "corners": true, "bounce": true},
 ]
 

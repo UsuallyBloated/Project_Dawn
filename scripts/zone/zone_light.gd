@@ -23,6 +23,11 @@ extends Node
 # hung when it was worked, which is shut; the water is left out by its own builder
 # (zone_water.gd).
 #
+# The sun has no width (`light_angular_distance`) at any level. With one the engine
+# blurs a shadow's edge the more the further off what throws it stands, and without
+# end for a hill or a tall house near where the sun's shadows begin: those threw none
+# at all, and mornings and evenings the ground was sunlit through them.
+#
 # Drawn only: nothing here is asked by any rule of the game.
 
 const SPLITS := {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
@@ -63,7 +68,6 @@ func put_on(quality: int) -> void:
 	if sun != null:
 		sun.directional_shadow_mode = SPLITS[its["sun_splits"]]
 		sun.directional_shadow_max_distance = its["sun_reach"]
-		sun.light_angular_distance = its["sun_width"]
 	RenderingServer.directional_shadow_atlas_set_size(its["sun_map"], true)
 	var walls := get_node_or_null(lamp_walls_path) as LampWalls
 	if walls != null:
