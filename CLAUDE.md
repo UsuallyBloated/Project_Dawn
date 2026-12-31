@@ -6516,16 +6516,24 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   rules (spells, wind on arrows, weather spawns, storms that hurt with shelter judged by the
   obstacle ceiling). Found: the server has no date or season, and `world_calendar.md`'s time
   scale is stale against the 20-minute game day.
-- [ ] **Lighting: a graphics quality setting** *(user, 2026-12-28: "I need some research done on lighting in
-  Godot and for our game"; an entry since the 2026-12-29 audit)*. **Researched 2026-12-28:
-  `docs/design/lighting_research.md`; nothing of the setting is built.** Baked light is closed to us (a
-  moving sun, a world built at load); everything else Godot's Forward+ renderer has is open. **Answered the
-  same day (user: "1. Yes 2. yes 3. yes 4. yes 5. no."):** a Low, Medium and High setting; High turns on SSAO
-  and SDFGI (shade in corners, real bounced light); Low shortens the sun's shadows; a tuned volumetric fog
-  sample (made, the note's section 10); no engine upgrade for lighting. **Open (user):** the go to build the
-  setting; the tonemapper; whether the town by day wants darker shade; the graphics card's name in
-  `debug.log` (recommended: one line, and it says which settings the friends can use). Call 5, characters
-  indoors, has its own build: the entry "Lamplight goes through walls". Client only.
+- [ ] **Lighting: a graphics quality setting, and the mist** *(user, 2026-12-28: "I need some research done on
+  lighting in Godot and for our game"; 2026-12-30: "Go ahead with the graphics quality setting.")*. **BUILT
+  2026-12-30 on `feat/graphics-quality` (client only, worktree `F:\Projects\Project_Dawn-quality`, local: not
+  merged, pushed or exported), pending the user's word on the pictures, then the next zip and
+  `graphics_quality_checklist.md` (19 rows, after the door)** (session note
+  `session_2026_12_30_graphics_quality.md`; the levels, what High needed and the costs in
+  `docs/design/lighting_research.md` section 12; pictures in
+  `F:\Projects\terrain_sample_renders\graphics_quality_2026_12_30`). Options, Graphics, **Quality**: Low
+  (shorter, coarser sun shadows, none from lamps; where a chip built into the processor starts), Medium (the game
+  as it was, with the mist; where every card starts), High (light thrown back by walls and ground, shade in the
+  corners; only when chosen). **Mist** by the sun's height, thick at dawn and by night and gone by noon (user:
+  "Yes! looks pretty cool"). The graphics card is on `debug.log`'s third line. The user's other answers the same
+  day: the Filmic picture stays, the town's shade by day stays. **The rule: a level changes how light and shade are
+  worked out, never what can be seen**, or turning the setting down would show one player what is hidden from
+  another; `tools/probe_graphics_quality.gd` holds it over some 15,000 drawn things (38 planted faults, each
+  caught). No server, wire, collision or minimum client change. **Open (user):** merging it; sharp sun shadows at
+  Medium and High too (the entry below); and whether the street lamps and night vision should come on with the dark:
+  both go by the hour, from 19:00, and in winter the sun sets at about 17:15 (older than this).
 - [ ] **The sun seems to shine through the world** *(user, 2026-12-12: "we also need to stop
   the sun from seeming to shine through the world. but that is a Fable task also.")*. For a
   Fable session. Not looked into yet: what is seen and where (through the terrain, the
@@ -6535,6 +6543,14 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   sun's light fades by the HOUR (`night_factor`: full strength until 19:00 and from 05:00), while
   the sun sets at 18:00, so from 18:00 to about 20:00 and 04:00 to 06:00 it lights the hills and
   walls from under the ground. The sky prototype (entry below) fades it by its own height.
+  **The cause found 2026-12-30, not built, waiting on the user's word** (by the graphics quality work; the first
+  one above went with the sky): the sun's shadows have had a soft edge since April (`light_angular_distance` 0.05 in
+  `scenes/world.tscn`), and Godot 4.4 blurs a shadow without end where what casts it stands near the start of the
+  sun's shadow range, so hills, mountains and tall houses cast none on the ground in front of you, mornings and
+  evenings. With the edge off the shade falls where it should, and a frame is 3 to 7 ms cheaper on a weak chip. It
+  changes how every shadow's edge looks, so it is the user's to say. Two numbers in `scripts/graphics_quality.gd`
+  and one line of the scene. Pictures: `5_the_sun_through_the_hills.jpg` in the folder above; the engine's own line
+  in `docs/design/lighting_research.md` section 12.
 - [ ] **A sky and a solar system** *(user, 2026-12-16: "Our game needs a solar system and a sky
   box. I bet you could do it. Read this project lore as a point of reference!", "Maybe we can
   find out how most games make them")*. **Researched, designed and PROTOTYPED 2026-12-16 (night,

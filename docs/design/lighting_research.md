@@ -468,3 +468,121 @@ Sources for this section:
 [Unreal Engine licence](https://www.unrealengine.com/license) and its
 [change log](https://www.unrealengine.com/en-US/eula-change-log/unreal). Epic's page on distance
 field ambient occlusion did not load, so nothing here rests on it.
+
+## 12. Built: the quality setting and the mist (2026-12-30)
+
+On `feat/graphics-quality`. Client only: no server, wire, collision or minimum client change. The
+levels are `scripts/graphics_quality.gd`; `scripts/zone/zone_light.gd` puts one on the zone as it
+loads and at every Apply; the mist is `scripts/zone/zone_mist.gd` and `mist.gdshader`. Held by
+`tools/probe_graphics_quality.gd` (38 planted faults, each caught) and `check_lamp_walls.gd`. Rows
+to play: `docs/playtest_notes/graphics_quality_checklist.md`. Pictures:
+`F:\Projects\terrain_sample_renders\graphics_quality_2026_12_30`.
+
+| | Low | Medium | High |
+|---|---|---|---|
+| The sun's shadows | two pieces, to 160 m, a 2048 map, sharp edges | four, to 320 m, 4096, edges that blur with distance | as Medium |
+| Lamps that cast shadows | none | the 32 nearest | as Medium |
+| Cells the mist is worked out in | 32 by 48 | 64 by 64 | as Medium |
+| Shade in corners (SSAO), light thrown back (SDFGI) | no | no | yes |
+
+**The rule for anything added to it: a level changes how light and shade are worked out, never what
+can be seen.** The mist is as thick, the grass as high and everything drawn from as far off at each,
+or turning the setting down would show one player what is hidden from another. The probe compares
+some 15,000 drawn things, the fog and the picture's own settings at every level.
+
+**Where a player starts:** Medium, or Low on a chip built into the processor; never High by itself.
+What suits the card is not saved as a choice, so a new card starts where it should. Tools always
+draw at Medium unless told (`quality=` on `shoot_zone.gd` and `bench_zone.gd`).
+
+### What High took beyond two switches
+
+- **The rooms were dimmed twice**, as section 4 feared. At High nothing indoors is dimmed by hand
+  (`RoomShade.let_in`): the walls do it.
+- **Under trees and by night it all went black.** At High the engine asks the sky alone what fills a
+  shadow, and Astra's shade colour is not in the sky she painted. That colour is laid over the sky
+  where it is asked and not where it is seen (`TimeOfDay.light_bounces`): a quarter of it by day,
+  all of it by night.
+- **Whatever moves is left out of what throws light back** (`GI_MODE_DYNAMIC`), or a wolf would leave
+  a wall where it stood. It is still lit by it.
+- **Only 128 lights are thrown back, the first the engine was told of and not the nearest.** So the
+  nearest 100 lamps are chosen, at six tenths of their strength: a wall is thinner than the engine's
+  cells, and a little comes out on its other side.
+- **Water shone like the ground under it.** A see-through surface left out of SDFGI is lit by what
+  lies behind it. The water now mirrors the sky by its own sums, the same at every level; against
+  the old water the difference is under one part in 255 on average.
+
+### The mist
+
+It follows the sun's height, not the hour: thickest at dawn and by night, a thin haze by noon. It
+lies on the ground and the water a few metres deep and drifts in banks. Four things it needed:
+
+- The engine's own fog fills the air to the sky, which made the far hills the colour of the nearest
+  lamp. The mist has a floor (the ground, or the water over it) and a depth.
+- In fog the engine stops a lamp's light by that lamp's own shadow and by nothing else, so a room's
+  lamp lights the mist only while it casts one.
+- Night vision brightens the finished picture, so a lamp's glow burned white for a Troll. The glow is
+  divided by the same number: every race sees one brightness.
+- The fog's thickness is kept in steps of 1/1024, which drew thin mist as yellow shelves. The steps
+  are dithered.
+
+### What it costs
+
+One frame at 1600 by 900 in ms, the camera still. On the **RX 7800 XT**, by
+`tools/bench_zone.gd` (16:00, then 23:00):
+
+| Place | Low | Medium | High | Low, night | Medium, night | High, night |
+|---|---|---|---|---|---|---|
+| Lowlands | 1.1 | 1.3 | 2.1 | 1.1 | 1.3 | 2.2 |
+| House of Names | 0.8 | 1.1 | 1.9 | 0.9 | 1.2 | 2.0 |
+| Deep wood | 1.2 | 1.7 | 2.6 | 1.2 | 1.5 | 2.4 |
+| Market | 1.2 | 1.6 | 2.5 | 1.4 | 1.8 | 2.7 |
+| Quay | 1.1 | 1.4 | 2.4 | 1.3 | 1.6 | 2.7 |
+| Upper street | 1.3 | 1.8 | 2.7 | 1.5 | 2.0 | 3.1 |
+| Brom's shop | 1.0 | 1.7 | 2.1 | 1.0 | 1.7 | 2.6 |
+| Inn common room | 1.7 | 2.4 | 3.4 | 1.7 | 2.4 | 3.6 |
+
+On the **chip built into the processor**, the same views by a scratch script on a quiet machine
+(other sessions' work slows this chip by a fifth to two fifths, so time it alone):
+
+| Place and hour | Low | Medium | Medium without the mist |
+|---|---|---|---|
+| Market, 16:00 | 27.6 | 41.7 | 38.0 |
+| Upper street, 16:00 | 35.7 | 51.9 | 46.4 |
+| Inn common room, 16:00 | 42.5 | 68.5 | 61.4 |
+| Deep wood, 16:00 | 42.5 | 54.6 | 52.3 |
+| Market, 01:00 | 33.2 | 46.9 | 43.4 |
+| Quay, 01:00 | 36.4 | 49.3 | 45.1 |
+| Inn common room, 01:00 | 44.0 | 69.1 | 61.4 |
+| Lowlands, 01:00 | 35.4 | 41.7 | 39.4 |
+
+So Low is about a third faster there, 23 to 36 frames a second where Medium has 14 to 24. High is 84
+to 125 ms on it: not meant for it.
+
+Walking is dearer than standing. On the RX 7800 XT at 5 m/s by night, the median and the slowest
+hundredth: town, Medium 3.8 and 6.5 ms, High 4.0 and 6.8; deep wood, Medium 2.9 and 4.6, High 3.5
+and 9.2, with five frames over 16.7 ms (the worst 26). The first switch to High holds the picture
+for about half a second, 1.2 s on a machine that has never made its shaders; later ones do not.
+
+### Left as it is
+
+- A door is worked into the light thrown back as it hung when the camera came near, which is shut.
+- The lamplight in a room burns nearly white for a race that sees in the dark, at every level: its
+  night vision brightens lit rooms too. Older than this; `vision_system.gd`.
+- Drawing the 3D picture smaller than the window (render scale) would help a weak machine more than
+  anything here. Not asked for, not built.
+- **In winter the street lamps and night vision come two hours late.** Both go by the hour (from
+  19:00, `TimeOfDay.night_factor`), and since the sky got its seasons the winter sun sets at about
+  17:15. Older than this; one function.
+
+### Found on the way: the sun shines through hills
+
+The sun's soft shadow edge (`light_angular_distance` 0.05, in the scene since April) makes far
+things cast no shadow. Godot 4.4 widens the blur by the distance of what casts the shadow from the
+start of the sun's shadow range (`scene_forward_lights_inc.glsl`, `sample_directional_soft_shadow`:
+`(blocker - depth) / (1.0 - blocker)`), so for a hill, a mountain or a tall house near that start
+it is without end and the shadow is gone. Mornings and evenings the ground in front of you is
+sunlit through the hill beside it. With the edge off (`light_angular_distance` 0, as Low has it)
+the shade is where it belongs, and a frame is 3 to 7 ms cheaper on the weak chip. This is very
+likely the To-Do "The sun seems to shine through the world" (user, 2026-12-12). Medium and High
+keep the soft edge until the user has said: it changes how every shadow's edge looks. Pictures:
+`5_the_sun_through_the_hills.jpg`.

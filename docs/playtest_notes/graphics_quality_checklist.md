@@ -30,9 +30,9 @@ zone loads and when the level changes.
 - [ ] **Look down a narrow lane at night at High** → no lamp's light on the outside of a wall it hangs within. notes:
 
 ## 4. The mist
-- [ ] **Watch from 05:30 to 09:00 in the wood or on the lowlands** (the Test Panel sets the hour) → mist lies in banks near the ground, the sun lights it as it comes up, and it is gone by about ten. notes:
+- [ ] **Watch from before sunrise to mid-morning in the wood or on the lowlands** (the Test Panel sets the hour: 06:00 to 10:00 in winter) → mist lies in banks near the ground, the sun lights it as it comes up, and it is gone by about ten. notes:
 - [ ] **The same place at noon** → clear. notes:
-- [ ] **The quay and the market by night** → each street lamp has a soft glow round it; the far houses fade; you can still see what is ahead of you well enough to fight. notes:
+- [ ] **The quay and the market by night, from 21:00** → each street lamp has a soft glow round it; the far houses fade; you can still see what is ahead of you well enough to fight. notes:
 - [ ] **The bay and a tarn by night and at dawn** → the mist lies on the water and meets the sky with no hard line. notes:
 - [ ] **A Troll or a Gnome in the street by night** → the lamps' glow is no brighter than a Human sees it. notes:
 - [ ] **Inside the inn and a shop by night and at dawn** → at most a faint haze round the lamps. notes:
