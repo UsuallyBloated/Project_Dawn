@@ -11,6 +11,9 @@ extends SceneTree
 #   - one press chooses a character and a second soon after plays it; a
 #     slow second press, or a press on another row, does not; an error from
 #     the server gives Play back and is shown as a warning;
+#   - the world token Play asked for hands the sky the server's time (its
+#     season is counted from that), one nobody asked for does not, and an
+#     empty one gives Play back;
 #   - the chosen character stays chosen when the list comes again, the
 #     first is chosen when it is gone, and an empty list says so with Play
 #     and Delete off;
@@ -39,6 +42,7 @@ const CHARACTER_DATA := "res://data/character_data.gd"
 const PLAYER_CONFIG := "user://login.cfg"
 const WATCHDOG_SECS := 60.0
 const SMALLEST_TEXT := 14
+const SERVER_TIME := 1800000000.0
 const BOX_NAMES := ["panel", "normal", "hover", "pressed", "disabled", "focus", "fill", "background"]
 const CHARACTERS := [
 	{"id": 11, "name": "Brannock", "race": "Dwarf", "class": "Warrior", "level": 14, "zone": "Coldrun"},
@@ -168,6 +172,21 @@ func _run() -> void:
 	login._last_pressed_row = -1
 	list._on_row_pressed(MOUSE_BUTTON_LEFT, 1)
 	_check(login._selected_char_id == 12 and not login._play_pending, "(the second character chosen again)")
+
+	# ── The world token ────────────────────────────────────────────────
+	# It carries the server's own time, which the sky counts its season from. (An
+	# empty token goes no further than this screen.)
+	var sky_clock: Node = root.get_node("/root/TimeOfDay")
+	var token := {"type": "WorldConnectToken", "token_bytes": [], "world_endpoint": "127.0.0.1:7777",
+		"expires_at_unix": SERVER_TIME}
+	login._on_message(token)
+	_check(sky_clock._server_unix == 0.0, "a world token nobody pressed Play for is let go by")
+	login._on_play_pressed()
+	login._on_message(token)
+	_check(sky_clock._server_unix == SERVER_TIME, "the one Play asked for hands the sky the server's time")
+	_check(login.shown_status() == "Server returned empty world token." and _is_warning(status) and not login._play_pending,
+		"and an empty one is said to be, with Play ready again")
+	login._set_status("")
 
 	# ── The list comes again ───────────────────────────────────────────
 	var reordered: Array = [CHARACTERS[2], CHARACTERS[1], CHARACTERS[0]]

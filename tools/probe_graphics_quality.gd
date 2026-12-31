@@ -433,6 +433,14 @@ func _moving(world: Node) -> void:
 		if built[0] > 0:
 			_check(built[0] == built[1], "MOVING all that is built of %s does (%d of %d)" % [part, built[1], built[0]])
 	_check(by_distance[0] > 500 and by_distance[0] == by_distance[1], "MOVING and no tree, rock or grass, which are not there for the pass that asks (%d of %d)" % [by_distance[1], by_distance[0]])
+	# No crag stands in the zone today, and anyone may set one down in it. (Built out
+	# of the tree, where the zone's ear for what arrives does not hear it.)
+	var crag := ZoneAssets.of("crag_1", Vector2.ZERO, 0.0, world.get_node("TerrainMesh"))
+	crag._build()
+	var stones := crag.find_children("*", "GeometryInstance3D", true, false)
+	_check(not stones.is_empty() and stones.all(func(g: GeometryInstance3D) -> bool: return g.gi_mode == GeometryInstance3D.GI_MODE_DYNAMIC),
+		"MOVING nor does a crag, set down by hand (%d meshes)" % stones.size())
+	crag.free()
 	_ended.append("MOVING")
 
 
@@ -547,8 +555,6 @@ func _moon(mist: ZoneMist, camera: Camera3D) -> void:
 	var half := ZoneMist.MOON_SHARE * 0.5
 	_check(is_equal_approx(seen[0], half) and seen[1] == 0.0 and is_equal_approx(seen[2], half) and is_equal_approx(seen[3], ZoneMist.MOON_SHARE),
 		"MIST the moon lights none to whoever is in a room, and goes and comes back gently (%s)" % str(seen))
-
-
 
 
 # ── The water ────────────────────────────────────────────────────────────────

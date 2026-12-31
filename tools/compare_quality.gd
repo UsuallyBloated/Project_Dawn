@@ -3,8 +3,8 @@ extends SceneTree
 # How bright the same views are at each graphics quality, set against Medium: rule L5
 # (docs/reference/invariants.md) says a picture setting never shows one player what
 # another cannot see, and an alley that is black at one level and plain at another
-# breaks it. The picture is cut into blocks and each block's light is compared; the
-# sky is left out, since every level paints the same one.
+# breaks it. The picture is cut into blocks and each block's light is compared, those
+# with sky in them apart from the rest: every level paints the same sky.
 #
 # It opens a window (the headless renderer draws nothing), so it is no part of
 # probe_all: run it by hand after a change to the zone's light or to the levels.
@@ -16,8 +16,9 @@ extends SceneTree
 # midnight: some four minutes on a graphics chip. For less, split the hours over two runs.
 #
 # A line for each view says how many times as bright as at Medium it is: the whole of
-# it, its darkest twentieth, its middle block and its brightest twentieth. FAIL, and
-# exit code 1, where one of those is outside what BOUNDS allows.
+# it, its darkest twentieth, its middle block and its brightest twentieth, and the
+# middle block of its sky where it shows one. FAIL, and exit code 1, where one of those
+# is outside what BOUNDS allows.
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
@@ -41,11 +42,16 @@ const PLACES := {
 const HOURS := "8,12,18,23"
 # What a view may be of its light at Medium: at the least and at the most, for its
 # darkest twentieth, its middle block and its brightest twentieth. (High is meant to
-# be deeper in the shade by day and warmer round the lamps by night.)
-const BOUNDS := {"darkest": [0.3, 1.5], "middle": [0.5, 1.6], "brightest": [0.6, 2.5]}
+# be deeper in the shade by day and warmer round the lamps by night.) And its sky, which
+# is meant to be the same. How many blocks of it there must be for it to count.
+const BOUNDS := {"darkest": [0.3, 1.5], "middle": [0.5, 1.6], "brightest": [0.6, 2.5], "sky": [0.93, 1.07]}
+const SKY_ENOUGH := 40
 # What a block may be brighter by before it counts, linear: a step of the screen's own.
 const NOTHING := 0.0003
 const SETTLE := {"Low": 24, "Medium": 24, "High": 60}
+# And before the first of them: the engine keeps nine tenths of the mist from one frame
+# to the next, so it is this long before it is all there again.
+const MIST_SETTLES := 45
 
 
 func _initialize() -> void:
@@ -163,13 +169,16 @@ func _where_sky(world: Node, clock: Node) -> Array[bool]:
 	environment.background_energy_multiplier = was[2]
 	clock.set_process(true)
 	clock._apply()
+	for i in MIST_SETTLES:
+		await process_frame
 	var out: Array[bool] = []
 	for by in BLOCKS.y:
 		for bx in BLOCKS.x:
 			var hits := 0
 			for k in 9:
 				var c := picture.get_pixel(int((bx + (k % 3 + 0.5) / 3.0) * picture.get_width() / BLOCKS.x), int((by + (k / 3 + 0.5) / 3.0) * picture.get_height() / BLOCKS.y))
-				if c.r > 0.9 and c.g < 0.2 and c.b > 0.9:
+				# (Not quite as loud under the green that infravision lays over all.)
+				if c.r > 0.8 and c.g < 0.2 and c.b > 0.8:
 					hits += 1
 			out.append(hits > 1)
 	return out
@@ -194,20 +203,28 @@ func _light_of(picture: Image) -> PackedFloat32Array:
 # Says how a view compares, and whether that is within BOUNDS.
 func _compare(what: String, now: PackedFloat32Array, medium: PackedFloat32Array, sky: Array[bool]) -> bool:
 	var times: Array[float] = []
+	var above: Array[float] = []
 	var sums := [0.0, 0.0]
 	for i in now.size():
+		var here := (now[i] + NOTHING) / (medium[i] + NOTHING)
 		if sky[i]:
+			above.append(here)
 			continue
 		sums[0] += now[i]
 		sums[1] += medium[i]
-		times.append((now[i] + NOTHING) / (medium[i] + NOTHING))
+		times.append(here)
 	if times.size() < BLOCKS.x:
 		print("SKIP  %s  hardly anything in it but sky" % what)
 		return true
 	times.sort()
 	var said := {"darkest": times[int(times.size() * 0.05)], "middle": times[times.size() / 2], "brightest": times[int(times.size() * 0.95)]}
+	if above.size() >= SKY_ENOUGH:
+		above.sort()
+		said["sky"] = above[above.size() / 2]
 	var ok := true
-	for part: String in BOUNDS:
+	var parts: Array[String] = []
+	for part: String in said:
 		ok = ok and said[part] >= BOUNDS[part][0] and said[part] <= BOUNDS[part][1]
-	print("%s  %s  %.2f of Medium's light  (darkest %.2f, middle %.2f, brightest %.2f)" % ["ok  " if ok else "FAIL", what, sums[0] / maxf(sums[1], 1e-6), said["darkest"], said["middle"], said["brightest"]])
+		parts.append("%s %.2f" % [part, said[part]])
+	print("%s  %s  %.2f of Medium's light  (%s)" % ["ok  " if ok else "FAIL", what, sums[0] / maxf(sums[1], 1e-6), ", ".join(parts)])
 	return ok
