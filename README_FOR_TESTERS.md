@@ -168,7 +168,9 @@ This is the single biggest thing to know before you play.
 - **You have to go and get it.** Walk back to your corpse and loot it. Only you can loot
   your own corpse. **Take all puts your gear back on** where it was worn; anything whose
   slot is already taken goes to your bags.
-- **Corpses last 7 days**, so you can log off and do the corpse run tomorrow.
+- **Corpses last 7 days**, so you can log off and do the corpse run tomorrow. Only ten old ones,
+  though, for all your characters together: past that, the one with the least on it goes, and the
+  chat says so. The newest always stays.
 - **You lose XP**, and enough deaths can drop you a level. There is a floor and a grace
   period at low level.
 - **Clerics and Paladins can resurrect you** and refund part of the lost XP. **A
