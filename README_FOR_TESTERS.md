@@ -407,6 +407,13 @@ a lot.
 **The game will not start, or connects but nothing happens.** Check `gdext_net.dll` is in
 the same folder as `ProjectDawn.exe`.
 
+**The game runs slowly.** **Esc > Options > Graphics > Quality**, choose **Low**, then
+**Apply**. It draws light and shadow more simply and hides nothing: you see everything the others
+do. A computer with no graphics card of its own starts there. If you have a strong card, try
+**High**, where walls and ground throw light back and rooms get real depth; the first time, the
+picture may hold still for a second. Tell us which you kept, with the graphics card named on the
+third line of `debug.log`.
+
 **UI too small or too large.** **Esc > Options > Graphics > UI Scale**, drag between 75% and
 150%, then **Apply**. The HUD scales, the 3D world does not, and the setting is kept for every
 later login. If the whole window is wrong, change **Window Mode** and **Resolution** in the

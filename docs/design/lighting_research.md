@@ -7,6 +7,11 @@
 > game facts were read in the client at `3d78f34`. The costs were measured on the dev machine in
 > the shipped zone, and every option has a picture taken in our own town (sections 6 and 7).
 > Where something was read in code and not looked at in play, or could not be verified, it says so.
+>
+> **Since then** (2026-12-30): sections 1 to 11 are the research as it stood and are kept as that.
+> Four things in them are no longer how the game is: lamps cast shadows and stay behind their walls
+> (2026-12-28), characters indoors are lit as their room is (2026-12-29), and the quality setting
+> and the mist are built. **Section 12 says what was built, what it took and what it costs.**
 
 ## 1. The short answer
 
@@ -74,7 +79,8 @@ Read in `project.godot`, `scenes/world.tscn`, `autoloads/time_of_day.gd`,
 3. Each building has invisible boxes that cast the sun's shadow for its floors and partitions.
    The rooms' real meshes cast no shadows.
 
-**Gaps these leave, read in the code and not looked at in play:**
+**Gaps these leave, read in the code and not looked at in play** (the first two closed since:
+`scripts/zone/lamp_walls.gd` and `scripts/zone/room_shade.gd`):
 
 - A character, a creature or a dropped item standing in a room is not on the rooms' layer and does
   not wear the indoor material. By day it should be lit by the full sky while the room around it
@@ -298,9 +304,13 @@ both graphics cards (130 pictures). The ones worth looking at first:
 > 5. no."): **yes** to a graphics quality setting (call 1), **yes** to High turning on SSAO and
 > SDFGI (call 2), **yes** to Low shortening the sun's shadows (call 3), **yes** to a tuned
 > volumetric fog sample (call 4; made the same day, section 10), **no** engine upgrade for
-> lighting (call 9). Calls 5 to 8 were not put to them and stay open. Nothing is built: the
-> setting's build plan waits on their go. They also asked which engine I would recommend, Unreal
-> for one: section 11.
+> lighting (call 9). They also asked which engine I would recommend, Unreal for one: section 11.
+>
+> **Answered 2026-12-30** (user, on four more): the mist goes into the game, thin and strongest at
+> dawn and at night ("Yes! looks pretty cool"); the graphics card is written in `debug.log` (call 8,
+> yes); the tonemapper stays Filmic (call 6, "Ill follow your recommendation"); the town's shade by
+> day stays as Astra painted it (call 7, "Keep it the same"). Then: "Go ahead with the graphics
+> quality setting." Call 5 was closed on 2026-12-29 another way (`room_shade.gd`). **None is open.**
 
 My recommendation is first in each.
 

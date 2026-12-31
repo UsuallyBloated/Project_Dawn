@@ -41,8 +41,12 @@ const PEOPLE := ["dialogue_npcs", "vendor_npcs", "banker_npcs"]
 # How far the mist's floor may be from the ground it was made of, metres: it is
 # kept in half the digits (zone_mist.gd).
 const FLOOR_ERROR := 0.07
+# The probe's parts. A script error ends the one it happens in without a word, so
+# each says when it has come to its end.
+const ALL_PARTS := ["LEVELS", "CHOICE", "SAVED", "OPTIONS", "SCENE", "PUT ON", "MOVING", "MIST", "WATER", "CARD"]
 
 var _fails := 0
+var _ended: Array[String] = []
 
 
 func _check(ok: bool, what: String) -> void:
@@ -68,6 +72,8 @@ func _run() -> void:
 	await _options(settings)
 	await _zone(settings)
 	_card()
+	var cut_short := ALL_PARTS.filter(func(part: String) -> bool: return not _ended.has(part))
+	_check(cut_short.is_empty(), "every part of the probe ran to its end %s" % ", ".join(cut_short))
 	print("%d failure(s)" % _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -98,6 +104,7 @@ func _levels() -> void:
 	_check(dearer.is_empty(), "LEVELS none asks more of a card than the next one %s" % ", ".join(dearer))
 	_check(levels.all(func(its: Dictionary) -> bool: return ZoneLight.SPLITS.has(its["sun_splits"]) and int(its["lamp_shadows"]) <= LampWalls.BUDGET),
 		"LEVELS each asks for shadows the zone can be given")
+	_ended.append("LEVELS")
 
 
 func _choice() -> void:
@@ -113,6 +120,7 @@ func _choice() -> void:
 	var taken: Array = [-1, 3, 99, 1.5, "High", "2", null, true, [2]].filter(func(odd: Variant) -> bool:
 		return GraphicsQuality.from_saved(odd) != GraphicsQuality.first_choice())
 	_check(taken.is_empty(), "CHOICE and anything else is no choice %s" % (str(taken) if not taken.is_empty() else ""))
+	_ended.append("CHOICE")
 
 
 func _saved(settings: Node) -> void:
@@ -130,6 +138,7 @@ func _saved(settings: Node) -> void:
 	settings.load_settings()
 	_check(settings.graphics_quality == GraphicsQuality.MEDIUM, "SAVED the level is read with the other settings")
 	settings.save_settings()
+	_ended.append("SAVED")
 
 
 # ── The Options window ───────────────────────────────────────────────────────
@@ -162,6 +171,7 @@ func _options(settings: Node) -> void:
 	layer.free()
 	settings.graphics_quality = GraphicsQuality.MEDIUM
 	settings.save_settings()
+	_ended.append("OPTIONS")
 
 
 # ── The zone ─────────────────────────────────────────────────────────────────
@@ -196,6 +206,7 @@ func _zone(settings: Node) -> void:
 	_water(world, clock)
 
 	world.free()
+	_ended.append("SCENE")
 	_check(node_added.get_connections().size() == hooks, "MOVING the zone's ear for what arrives goes with it (%d left over)" % (node_added.get_connections().size() - hooks))
 
 
@@ -267,6 +278,7 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 	clock.light_bounces = false
 	_check(laid.length() > by_day.length() and by_day.length() > 0.0 and clock._shade_light(1.0) == Vector3.ZERO,
 		"PUT ON at High the painter's shade is laid over the sky, more of it by night; at the others none is")
+	_ended.append("PUT ON")
 
 
 # ── What moves ───────────────────────────────────────────────────────────────
@@ -293,6 +305,7 @@ func _moving(world: Node) -> void:
 		var meshes := world.get_node(built).find_children("*", "GeometryInstance3D", true, false)
 		var still := meshes.filter(func(m: Node) -> bool: return (m as GeometryInstance3D).gi_mode == GeometryInstance3D.GI_MODE_STATIC).size()
 		_check(not meshes.is_empty() and still == meshes.size(), "MOVING all of %s does (%d of %d)" % [built, still, meshes.size()])
+	_ended.append("MOVING")
 
 
 # ── The mist ─────────────────────────────────────────────────────────────────
@@ -367,6 +380,7 @@ func _mist(world: Node, mist: ZoneMist, clock: Node) -> void:
 	# A room's lamp lights none until a wall can hold its light.
 	var leaks := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.has_meta(LampWalls.ROOM) and not l.shadow_enabled and l.light_volumetric_fog_energy > 0.0).size()
 	_check(leaks == 0, "MIST no room's lamp lights it through a wall (%d)" % leaks)
+	_ended.append("MIST")
 
 
 # ── The water ────────────────────────────────────────────────────────────────
@@ -390,6 +404,7 @@ func _water(world: Node, clock: Node) -> void:
 	_check(shade is Vector3 and (shade as Vector3).length() > 0.0, "WATER and the light in the shade (%s)" % str(shade))
 	var parts := water.surfaces.values().filter(func(s: MeshInstance3D) -> bool: return s.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or s.material_override != water._material)
 	_check(not water.surfaces.is_empty() and parts.is_empty(), "WATER none of its %d surfaces has a part in the light thrown back" % water.surfaces.size())
+	_ended.append("WATER")
 
 
 # ── The log ──────────────────────────────────────────────────────────────────
@@ -400,3 +415,4 @@ func _card() -> void:
 	_check(line.begins_with("Graphics card: ") and not line.contains("\n"), "CARD in one line (\"%s\")" % line)
 	_check(Array(log_file.split("\n")).slice(0, 4).any(func(l: String) -> bool: return l.contains(line)), "CARD at the head of debug.log, beside the build")
 	_check(log_file.contains("Graphics quality: High"), "CARD and the level where it changes")
+	_ended.append("CARD")
