@@ -36,6 +36,12 @@ again.
   hand out the five deeds for nothing, one of each; an account's characters leave ten bodies besides
   the newest (the one worth the least goes first); `/con` and `/pet attack` answer only for what you
   can see; and logging out no longer heals a Beast Master's pet or readies your next swing.
+- **A quality setting, mist, and nightfall by the sun** (client `66ef6e0`, on the deploy branch
+  2026-12-31; it comes with the January 5 zip, no server change). It changes no expectation here: no row
+  asks about light. What you may notice in part 6, which is played on that zip: a low mist at dawn and by
+  night; street lamps and night vision that come on as it gets dark, by the season, and no longer at 19:00;
+  hills and houses that shade the ground. If the game runs slowly on it, try Options, Graphics, Quality at
+  Low and write down which level you kept.
 
 **How to fill it:** `[x]` pass, `[-]` blocked or skipped, and what happened after `notes:`. A row
 with several checks passes only if all of them do; say which one failed. The capital letters at

@@ -388,11 +388,23 @@ todo = "Lamplight goes through walls"
 done_when = "The client's deploy branch carries the lamplight build, pushed, and the user has answered on the indoor characters."
 
 [[row]]
+id = "b22"
+week = "w3"
+lane = "build"
+day = "Wed Dec 30 to Thu Dec 31"
+what = "A graphics quality setting (Options, Graphics, Quality: Low for a computer without a graphics card of its own, Medium for everybody, High for a strong card) and a mist that lies on the ground at dawn and by night. With it the hills and houses shade the ground again in the morning and the evening, and the street lamps and night vision come on when it gets dark, which moves with the season, and no longer at 19:00 (user, 2026-12-31: \"merge and push it\"). Client only: it reaches players with the final zip on January 5 (o3), no server change."
+who = "Claude"
+model = "Claude Opus 5.6"
+days = 2
+todo = "Lighting: a graphics quality setting, and the mist"
+done_when = "The client's deploy branch carries it, pushed."
+
+[[row]]
 id = "b20"
 week = "w4"
 lane = "build"
 day = "Mon Jan 4"
-what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls (client), the free vehicle deeds and the holes closed with them (both), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
+what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls, the graphics quality setting and the mist (client), the free vehicle deeds and the holes closed with them (both), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
 who = "Claude"
 model = "Claude Opus 5.6"
 days = 1

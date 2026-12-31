@@ -5,8 +5,8 @@ User, on four calls from the lighting research: "1. Fog in the game: Yes! looks 
 Keep it the same [the town's shade by day]. Go ahead with the graphics quality setting."
 
 Built on `feat/graphics-quality` (client only; worktree `F:\Projects\Project_Dawn-quality`), from
-`b39fa42`. Local: not merged, pushed or exported until the user has seen the pictures. No server,
-wire, collision or minimum client change.
+`b39fa42`. No server, wire, collision or minimum client change. The pictures were shown the same
+night; what follows up to "2026-12-31" is the build as it was then.
 
 ## What was built
 - **Options, Graphics, Quality: Low, Medium, High** (`scripts/graphics_quality.gd` has the levels,
@@ -56,7 +56,50 @@ the first thing `tools/probe_graphics_quality.gd` asks, over some 15,000 drawn t
 `F:\Projects\terrain_sample_renders\graphics_quality_2026_12_30`: the mist before and after, the mist by
 the hour, the three levels by day and by night, and the sun through the hills.
 
-## At the merge
-The planner's detail, the Trello board and `door_must_play_checklist.md`'s "Landed since the cut" take
-their line then. No must-play row asks about light; the one that asks for three frame rates and the
-graphics card's name is played before this ships, and the name can be read in `debug.log` from then on.
+## 2026-12-31: three answers, a review, and the merge
+User: "1. merge and push it. 2. yes [sharp sun shadows at Medium and High] 3. yes, i think so [the
+street lamps and night vision when it gets dark, not at 19:00]."
+
+**The two asked for.** The sun has no width at any level, so a hill, a mountain or a row of tall houses
+shades the ground again (very likely the user's "sun shining through the world" of 12-12). Lamps, lit
+windows, boats' lanterns, night vision and the moon on the HUD's clock go by how dark the painted sky
+is, so by the season: at midwinter from about half past four, at midsummer from about half past seven.
+
+**A review before the merge** (eight read-only readers over the branch; 21 findings, each read in the
+source or measured before anything was changed). All but one was this branch's own and not live; the
+season's date is older, and hurt nobody while the lamps and night vision went by the hour:
+- **High was not fair.** Against Medium, measured in the same views, the alley behind the market had a
+  fiftieth of the light at eight in the morning and the market two fifths, and open ground by night
+  nearly three times as much. The pictures had not shown it: none of them stood in an alley. High now
+  asks the engine for half of what fills a shadow by day and a tenth by night and lays the rest evenly on
+  everything, as Medium does with all of it. In thirteen places at four hours it now has two thirds to all of
+  Medium's light by day, and about the same as Medium from dusk to dawn.
+- **The mist was not the same for everybody:** thinner at Low (bigger cells), drifting by each machine's
+  own running time (one player's gap was another's bank), and changing at a stroke at noon in winter. One
+  set of cells, the game's clock, and a change from ten to two.
+- **The season came from the computer's own date.** A game year is five real days: with lamps and night
+  vision going by the sun, a player could have had nearly three more hours of evening light by setting
+  the date two days on. It is counted from the server's time now, which the login already carried: no
+  wire change.
+- The moon lit the mist inside closed rooms; trees and rocks took part in the light thrown back by where
+  they stand from the middle of the zone; a room's lamp lit the mist a moment before its wall held it.
+- The probe did not ask about any of these. It does now, and `tools/compare_quality.gd` measures how
+  bright the same view is at each level, which only a graphics card can say.
+
+**A second, smaller look** at those fixes (three readers, 21 findings) found nothing wrong in play that is
+new. It sharpened four checks that could not have failed and the measuring tool (it settled by the frame,
+so a fast card would have photographed Low with Medium's lamps), and corrected words, the date in a
+playtest row among them. Three small things it found are older than this branch and stand: "Left as it
+is" in the design note.
+
+**What that changes in the pictures approved on the 30th:** High is a little lighter in deep shade by day,
+and as dark as Medium in the open by night. Low and Medium are as they were, but for the crisp shadows.
+
+**Checked on the final code:** all 36 checks and all 67 probes; 91 planted faults, each caught (one was
+missed at first, a crag set down by hand). Not timed again on the RX 7800 XT, which was in
+use: the built-in chip gives High's even light 5 to 9 ms and Low's finer mist 2 to 3.
+
+**Left, small:** `docs/design/lighting_research.md`, "Left as it is". The server's comment on
+`NIGHT_START_HOUR` still speaks of a pair with the client's sky, to be put right with its next change.
+Its night animals keep 21:00 to 05:00 all year, whatever the season; the user can say if they should
+follow the dark too.

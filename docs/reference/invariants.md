@@ -1609,9 +1609,13 @@ Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
 ### L5. A picture setting never shows one player what another cannot see
 The graphics quality (Options, Graphics) changes how light and shade are worked out and nothing
 about what is drawn: the mist is as thick, the grass as high, and everything is seen from as far off
-at every level.
+at every level; and no place is black at one and plain at another. What hides things is the same on
+every machine too: the mist's banks drift by the game's clock, and the season, which says when it
+gets dark, is counted from the server's time and not from the computer's date.
 Why: a setting costs nothing and nobody can see it from outside. If one level thinned the night's
 mist or drew further, everybody would play at the one that shows an enemy first, against a camp and
-in PvP alike. (A modified client can always draw less than ours; what it is told of at all is the
-server's.)
-Held by: `probe_graphics_quality.gd`
+in PvP alike. The first build of High did (2026-12-30): back alleys were black in it by day and open
+ground nearly three times as bright by night, and only measuring showed it. (A modified client can
+always draw less than ours; what it is told of at all is the server's.)
+Held by: `probe_graphics_quality.gd`, `probe_nightfall.gd`, `probe_launcher.gd`; and by hand, since it
+needs a graphics card, `tools/compare_quality.gd` after any change to the zone's light or the levels

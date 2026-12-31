@@ -731,7 +731,9 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   1200 s, must stay in lockstep. `TimeOfDay` emits `hour_changed`.
 - **Nightfall:** the street lamps, lit windows, boats' lanterns, night vision and the moon on the HUD's
   clock go by how dark the painted sky is (`TimeOfDay.night_factor`, by the sun's height), so by the
-  season and not by the hour (built 2026-12-31, `tools/probe_nightfall.gd`).
+  season and not by the hour (built 2026-12-31, `tools/probe_nightfall.gd`). The season is counted from
+  the server's own time, which the login's world token carries (`TimeOfDay.server_time_is`), and not
+  from the computer's date.
 - **Vision:** `VisionSystem` adjusts brightness + infravision green tint at night by race —
   ultravision (Dark Elf, Ogre, Troll, Kel\`varath), infravision (Elf, Wood Elf, Half-Elf,
   Dwarf, Gnome, Halfling, Fae, Felhari, Kobold), normal (Human, Minotaur, Half-Ogre).

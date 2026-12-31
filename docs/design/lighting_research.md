@@ -469,26 +469,29 @@ Sources for this section:
 [change log](https://www.unrealengine.com/en-US/eula-change-log/unreal). Epic's page on distance
 field ambient occlusion did not load, so nothing here rests on it.
 
-## 12. Built: the quality setting and the mist (2026-12-30)
+## 12. Built: the quality setting and the mist (2026-12-30, gone over again 2026-12-31)
 
-On `feat/graphics-quality`. Client only: no server, wire, collision or minimum client change. The
-levels are `scripts/graphics_quality.gd`; `scripts/zone/zone_light.gd` puts one on the zone as it
-loads and at every Apply; the mist is `scripts/zone/zone_mist.gd` and `mist.gdshader`. Held by
-`tools/probe_graphics_quality.gd` (38 planted faults, each caught) and `check_lamp_walls.gd`. Rows
-to play: `docs/playtest_notes/graphics_quality_checklist.md`. Pictures:
+Client only: no server, wire, collision or minimum client change. The levels are
+`scripts/graphics_quality.gd`; `scripts/zone/zone_light.gd` puts one on the zone as it loads and at
+every Apply; the mist is `scripts/zone/zone_mist.gd` and `mist.gdshader`. Held by
+`tools/probe_graphics_quality.gd`, `probe_nightfall.gd`, `probe_launcher.gd` and
+`check_lamp_walls.gd`, and by `tools/compare_quality.gd` for how bright a view comes out, which only
+a graphics card can say (91 planted faults on the final code, each caught). Rows to play:
+`docs/playtest_notes/graphics_quality_checklist.md`. Pictures:
 `F:\Projects\terrain_sample_renders\graphics_quality_2026_12_30`.
 
 | | Low | Medium | High |
 |---|---|---|---|
 | The sun's shadows | two pieces, to 160 m, a 2048 map | four, to 320 m, 4096 | as Medium |
 | Lamps that cast shadows | none | the 32 nearest | as Medium |
-| Cells the mist is worked out in | 32 by 48 | 64 by 64 | as Medium |
 | Shade in corners (SSAO), light thrown back (SDFGI) | no | no | yes |
 
 **The rule for anything added to it: a level changes how light and shade are worked out, never what
 can be seen.** The mist is as thick, the grass as high and everything drawn from as far off at each,
-or turning the setting down would show one player what is hidden from another. The probe compares
-some 15,000 drawn things, the fog and the picture's own settings at every level.
+and no place is black at one and plain at another, or a setting would show one player what is hidden
+from another. The probe compares some 15,000 drawn things, the fog and the picture's own settings at
+every level; `compare_quality.gd` cuts the same view at two levels into blocks and compares the light
+in each, so a doorway that goes black fails it. The first build kept the first half of that rule and broke the second (the next heading).
 
 **Where a player starts:** Medium, or Low on a chip built into the processor; never High by itself.
 What suits the card is not saved as a choice, so a new card starts where it should. Tools always
@@ -496,14 +499,29 @@ draw at Medium unless told (`quality=` on `shoot_zone.gd` and `bench_zone.gd`).
 
 ### What High took beyond two switches
 
-- **The rooms were dimmed twice**, as section 4 feared. At High nothing indoors is dimmed by hand
-  (`RoomShade.let_in`): the walls do it.
-- **Under trees and by night it all went black.** At High the engine asks the sky alone what fills a
-  shadow, and Astra's shade colour is not in the sky she painted. That colour is laid over the sky
-  where it is asked and not where it is seen (`TimeOfDay.light_bounces`): a quarter of it by day,
-  all of it by night.
+- **The rooms were dimmed twice**, as section 4 feared. At High what the engine works out for itself is
+  not dimmed by hand indoors as well (`RoomShade.let_in`): the walls do it.
+- **What fills a shadow is only half asked of the engine.** At High it works that out itself: the light
+  of the sky past everything that stands about, and nothing where little gets past. The first build
+  gave it Astra's shade colour by way of the sky, a quarter by day and all of it by night, and looked
+  right in the pictures. A review of the branch on 2026-12-31 measured it against Medium. At eight in
+  the morning the alley behind the market had a fiftieth of Medium's light, the market two fifths, and
+  at 23:00 the open lowlands nearly three times Medium's: a player at High would have been blind in an
+  alley and seen further over open ground at night than anybody else. Now the engine is asked for half
+  of it by day and a tenth by night (`TimeOfDay.asked_share`), and the rest is laid evenly on
+  everything, as the wash at Medium is, by lamps of our own that nothing stops
+  (`ZoneLight._even_lights`). Measured in thirteen places at four hours: by day a view at High has 0.67 to
+  0.96 of Medium's light (the alley the least of all, and in its darkest spots 0.4 of it), at dusk 0.93 to
+  1.11 and at midnight 0.98 to 1.29, and the sky is the same.
+- **Those are lamps and not suns** because Godot puts a glow in the haze toward every directional light
+  and has room for eight in all. They hang 100 km off, one overhead and three a little under the
+  horizon, one set for out of doors and one, at a room's share, for indoors.
+- **The sky's picture cannot be dimmed for the bounced light alone**: the haze and the mist take their
+  colour from the same picture. The scene's background energy is turned down instead, and the sky's
+  shader and the water undo it for themselves.
 - **Whatever moves is left out of what throws light back** (`GI_MODE_DYNAMIC`), or a wolf would leave
-  a wall where it stood. It is still lit by it.
+  a wall where it stood. It is still lit by it. So are trees, rocks and grass: they are drawn by how
+  far off they are, and in the pass that works the cells they are far off wherever you stand.
 - **Only 128 lights are thrown back, the first the engine was told of and not the nearest.** So the
   nearest 90 lamps are chosen, at six tenths of their strength: a wall is thinner than the engine's
   cells, and a little comes out on its other side.
@@ -514,7 +532,10 @@ draw at Medium unless told (`quality=` on `shoot_zone.gd` and `bench_zone.gd`).
 ### The mist
 
 It follows the sun's height, not the hour: thickest at dawn and by night, a thin haze by noon. It
-lies on the ground and the water a few metres deep and drifts in banks. Four things it needed:
+lies on the ground and the water a few metres deep and drifts in banks. **It is one mist for
+everybody.** The banks drift by the game's clock, so they lie in the same place on every screen (by
+each machine's own running time one player's gap was another's bank), and it is worked out in the same
+cells at every level (in Low's bigger ones, at first, it came out thinner). What it needed:
 
 - The engine's own fog fills the air to the sky, which made the far hills the colour of the nearest
   lamp. The mist has a floor (the ground, or the water over it) and a depth.
@@ -524,6 +545,10 @@ lies on the ground and the water a few metres deep and drifts in banks. Four thi
   divided by the same number: every race sees one brightness.
 - The fog's thickness is kept in steps of 1/1024, which drew thin mist as yellow shelves. The steps
   are dithered.
+- Mornings are mistier than evenings, and it used to go from the one to the other at the stroke of
+  noon, which shows at midwinter, when the noon sun stands low. It goes over from ten to two.
+- The moon casts no shadow, so it lit the mist inside a closed room. To whoever is in a room it lights
+  none, fading over a second at the door.
 
 ### What it costs
 
@@ -540,6 +565,9 @@ One frame at 1600 by 900 in ms, the camera still. On the **RX 7800 XT**, by
 | Upper street | 1.3 | 1.8 | 2.7 | 1.5 | 2.0 | 3.1 |
 | Brom's shop | 1.0 | 1.7 | 2.1 | 1.0 | 1.7 | 2.6 |
 | Inn common room | 1.7 | 2.4 | 3.4 | 1.7 | 2.4 | 3.6 |
+
+(High there is from before its even light, and Low from before its mist had Medium's cells. Neither
+has been timed on that card again.)
 
 On the **chip built into the processor**, the same views by a scratch script on a quiet machine
 (other sessions' work slows this chip by a fifth to two fifths, so time it alone). Its Medium still
@@ -567,7 +595,9 @@ view timed twice agreed to 3%):
 | Deep wood | 41.1 | 51.5 | 59.0 |
 
 So Low draws a quarter to a half more frames there than Medium does. High is 84 to 125 ms on it: not
-meant for it.
+meant for it. Those are from before the last two changes, which cost on this chip, timed the same way:
+Medium's mist cells at Low 2.2 ms in the market (38.9 to 41.1) and 2.7 in the deep wood (43.4 to
+46.1), a game running beside it; High's even light 4.5 in the market and 9.3 in the deep wood.
 
 Walking is dearer than standing. On the RX 7800 XT at 5 m/s by night, the median and the slowest
 hundredth: town, Medium 3.8 and 6.5 ms, High 4.0 and 6.8; deep wood, Medium 2.9 and 4.6, High 3.5
@@ -579,6 +609,20 @@ for about half a second, 1.2 s on a machine that has never made its shaders; lat
 - A door is worked into the light thrown back as it hung when the camera came near, which is shut.
 - The lamplight in a room burns nearly white for a race that sees in the dark, at every level: its
   night vision brightens lit rooms too. Older than this; `vision_system.gd`.
+- At High, against Medium: a door to the street takes both sets of the even light, indoors' and
+  outdoors', and is about a third brighter; level ground far off by night up to two fifths; the lighter
+  side of leaves and grass by night up to six tenths (their own painted shade counts for less under
+  lamps than under a wash); and the light thrown back ends some 80 to 100 m out, where the ground
+  changes by about a tenth over a few metres. A body going in by a door takes the room's shade in one
+  step instead of over a third of a second. None of them is easy to see in the pictures.
+- The moon lights no mist for whoever is in a room, which means the mist they see out of the door as
+  well: a little less bright a veil than from the street.
+- For up to a minute after coming in, until the server's next send, the sky's clock is behind by as long
+  as the zone took to load: some seconds, a few metres of the mist's drift. Older than this.
+- In Ashmonth (one of the year's twelve months) the ash hides up to 45% of the stars, and the haze and
+  the shade darken by the stars that are left: its nights are up to 1.6 times as light, for everybody.
+  Older than this, from the sky's palette. If those nights should be as dark as the others, it is one
+  line in `TimeOfDay._apply`.
 - Drawing the 3D picture smaller than the window (render scale) would help a weak machine more than
   anything here. Not asked for, not built.
 
@@ -596,7 +640,14 @@ degree under, a quarter at 5, three quarters at 10, all of it at 18. The haze an
 the same number, so night vision makes up for just what the dark takes. Four curves were looked at on
 one evening, on the ground seen with a Troll's eyes: by the hour it went black; a curve that was full
 at 12 degrees made the picture a quarter *brighter* after sunset, and one full at 8 two fifths; hers
-stays about level and then falls. Held by `tools/probe_nightfall.gd` (11 planted faults, each caught).
+stays about level and then falls. Held by `tools/probe_nightfall.gd`.
+
+**The season comes from the server** (the review of 2026-12-31). The server sends the hour, and the day
+of the year came from each machine's own date. A game year is five real days, so with the lamps and
+night vision going by the sun, a player whose computer's date was set two days on at midwinter would
+have had nearly three more hours of evening light than everybody else. Now it is counted from the server's own time, which the login's world token already
+carries (`TimeOfDay.server_time_is`); no wire change. A modified client can still draw what sky it
+likes, as before.
 
 The server's night, when its night animals are out, is still 21:00 to 05:00 all year. The two used to
 be a lockstep pair of hours; nothing in the client goes by the hours any more, so the pair is gone
