@@ -21,6 +21,11 @@ const TRADE_SLOTS := 8
 const TIERS := ["platinum", "gold", "silver", "copper"]
 const COIN_FIELD_WIDTH := 96.0
 const MOST_COINS := 999999
+# How often the coins are sent at the most. A field dragged by its arrows changes
+# once a drawn frame, and until 2026-12-31 each change went out as an offer of
+# its own: more than the server reads of one player, so that an Accept, a word or
+# a blow sent after them waited seconds for its turn.
+const COINS_EVERY_SECS := 0.2
 const ACCEPTED := "Accepted"
 const NOT_ACCEPTED := "Not accepted"
 
@@ -32,11 +37,15 @@ var _their_slots: Array[UISlot] = []
 var _my_paths: PackedStringArray = []
 var _their_paths: PackedStringArray = []
 var _coin_fields: Dictionary = {}  # tier name -> SpinBox
-# The last coin offer the SERVER confirmed for my side. Pushes only fire when
-# a field differs from this, so re-committing an unchanged value (or a
-# refused overdraft the server never applied) cannot fire a no-op edit that
-# clears both accepts.
-var _my_coins_confirmed: Array[int] = [0, 0, 0, 0]
+# My coins as the server has them: what it last said, or what it was told since.
+# Only another amount is sent, so re-committing an unchanged value cannot fire a
+# no-op edit that clears both accepts.
+var _my_coins: Array[int] = [0, 0, 0, 0]
+# A field has changed and has not been sent yet; it goes when `_coins_wait` is up.
+var _coins_waiting := false
+var _coins_wait: Timer
+# Sends an offer of coins (platinum, gold, silver, copper). A probe listens here.
+var send_coins: Callable = Net.broadcast_trade_offer_coins
 var _tooltip: PanelContainer
 var _tooltip_label: Label
 
@@ -45,7 +54,7 @@ var _tooltip_label: Label
 @onready var _with: Label = $Frame/Body/VBox/With
 @onready var _my_grid: GridContainer = $Frame/Body/VBox/Sides/Mine/Slots
 @onready var _their_grid: GridContainer = $Frame/Body/VBox/Sides/Theirs/Slots
-@onready var _my_coins: GridContainer = $Frame/Body/VBox/Sides/Mine/Coins
+@onready var _my_coin_grid: GridContainer = $Frame/Body/VBox/Sides/Mine/Coins
 @onready var _their_coins: CoinRow = $Frame/Body/VBox/Sides/Theirs/Coins
 @onready var _my_accept: Label = $Frame/Body/VBox/Sides/Mine/Head/Accepted
 @onready var _their_accept: Label = $Frame/Body/VBox/Sides/Theirs/Head/Accepted
@@ -71,6 +80,8 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 
 func _on_visibility_changed() -> void:
+	if not visible:
+		_coins_waiting = false
 	if not visible and _partner_id >= 0:
 		_partner_id = -1
 		Net.broadcast_trade_cancel()
@@ -88,20 +99,25 @@ func _build() -> void:
 			cell.mouse_exited.connect(func() -> void: _tooltip.visible = false)
 			grid.add_child(cell)
 			(_my_slots if mine else _their_slots).append(cell)
+	_coins_wait = Timer.new()
+	_coins_wait.one_shot = true
+	_coins_wait.wait_time = COINS_EVERY_SECS
+	_coins_wait.timeout.connect(_push_coins)
+	add_child(_coins_wait)
 	# One amount per coin, two to a line, each beside its coin.
-	_my_coins.columns = 4
+	_my_coin_grid.columns = 4
 	for tier: String in TIERS:
-		_my_coins.add_child(CoinRow.coin_picture(tier))
+		_my_coin_grid.add_child(CoinRow.coin_picture(tier))
 		var box := SpinBox.new()
 		box.min_value = 0
 		box.max_value = MOST_COINS
 		box.custom_minimum_size.x = COIN_FIELD_WIDTH
 		box.tooltip_text = tier.capitalize()
-		box.value_changed.connect(func(_v: float) -> void: _push_coins())
+		box.value_changed.connect(func(_v: float) -> void: _coins_changed())
 		_coin_fields[tier] = box
-		_my_coins.add_child(box)
+		_my_coin_grid.add_child(box)
 	_their_coins.show_coins(0, 0, 0, 0)
-	_accept_button.pressed.connect(func() -> void: Net.broadcast_trade_accept())
+	_accept_button.pressed.connect(_accept)
 	_cancel_button.pressed.connect(func() -> void: Net.broadcast_trade_cancel())
 
 # A filled slot of mine takes its item back; an empty one offers what the
@@ -128,14 +144,32 @@ func _on_slot_hover(mine: bool, window_slot: int) -> void:
 	_tooltip_label.text = item_tooltip_text(item, "Click to take it back" if mine else "")
 	show_tooltip_beside(_tooltip, (_my_slots if mine else _their_slots)[window_slot])
 
+# The first change goes at once, and those that follow it closely as one, when
+# the wait is up: the last amount typed or dragged to is always sent.
+func _coins_changed() -> void:
+	_coins_waiting = true
+	if _coins_wait.is_stopped():
+		_push_coins()
+
 func _push_coins() -> void:
+	if not _coins_waiting:
+		return
+	_coins_waiting = false
 	var wanted: Array[int] = []
 	for tier: String in TIERS:
 		wanted.append(int(_coin_fields[tier].value))
 	# No-op edits never reach the server (an edit clears both accepts).
-	if wanted == _my_coins_confirmed:
+	if wanted == _my_coins:
 		return
-	Net.broadcast_trade_offer_coins(wanted[0], wanted[1], wanted[2], wanted[3])
+	_my_coins = wanted
+	send_coins.call(wanted[0], wanted[1], wanted[2], wanted[3])
+	_coins_wait.start()
+
+# What is accepted is the offer as it stands on the screen, the coins just typed
+# included: sent after the Accept, they would undo it.
+func _accept() -> void:
+	_push_coins()
+	Net.broadcast_trade_accept()
 
 func _on_trade_opened(partner_id: int, partner_name: String) -> void:
 	_partner_id = partner_id
@@ -151,7 +185,8 @@ func _reset_view() -> void:
 		_their_slots[i].show_stack(null)
 	for tier: String in _coin_fields:
 		_coin_fields[tier].set_value_no_signal(0)
-	_my_coins_confirmed = [0, 0, 0, 0]
+	_my_coins = [0, 0, 0, 0]
+	_coins_waiting = false
 	_their_coins.show_coins(0, 0, 0, 0)
 	_set_accepts(false, false)
 
@@ -173,10 +208,12 @@ func _on_offer_update(mine: bool, item_paths: PackedStringArray, counts: PackedI
 			slots[i].show_stack({"item": item, "count": count})
 	if mine:
 		# The fields show what the server APPLIED, never what was typed: a
-		# refused overdraft snaps back instead of lying about the offer.
-		_my_coins_confirmed = [platinum, gold, silver, copper]
-		for t in TIERS.size():
-			_coin_fields[TIERS[t]].set_value_no_signal(_my_coins_confirmed[t])
+		# refused overdraft snaps back instead of lying about the offer. An
+		# amount still waiting to be sent stands, and is answered in its turn.
+		_my_coins = [platinum, gold, silver, copper]
+		if not _coins_waiting:
+			for t in TIERS.size():
+				_coin_fields[TIERS[t]].set_value_no_signal(_my_coins[t])
 	else:
 		_their_coins.show_coins(platinum, gold, silver, copper)
 
