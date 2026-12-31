@@ -282,7 +282,7 @@ Run by `scripts/hud_chat_commands.gd`: two lookup tables, one function per comma
 ### PvP / loot
 | Command | Effect |
 |---|---|
-| `/pvp [on\|off]` | Toggle your PvP flag (both sides must be on to fight; not dev-gated). |
+| `/pvp [on\|off]` | Toggle your PvP flag (both sides must be on to fight; not dev-gated). Off takes ten seconds, so that whoever you struck can strike back. |
 | `/autosplit [on\|off]` | Toggle auto-splitting looted coin to nearby group members. |
 | `/loot [rr\|ffa]` | Leader-only loot mode: Round Robin or Free-for-all (`/loot` alone reports the mode). |
 

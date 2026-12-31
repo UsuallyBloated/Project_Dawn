@@ -308,7 +308,7 @@ known just saves you writing them up from scratch.
 - **Vehicles are plain shapes**, the airship most of all: her real model is coming. No
   weather yet. Factions are new: `/con` your target to see how it
   regards you. PvP exists only as a `/pvp on` toggle for testing; both sides must turn it
-  on.
+  on, and it goes off ten seconds after you ask for it with `/pvp off`.
 - **No player portrait.**
 
 ---

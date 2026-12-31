@@ -1333,9 +1333,9 @@ source sheet's table; the journal anchor is `drowning`.
   the HP; nothing server-side, no `admin_report` row. GF.64 FA.73 CC.67 IR.52 notes:
 - [ ] **A (GM) `/damage 5`, then `/heal 5`** → "Requested 5 damage to yourself from the server." and
   HP -5; "Requested a heal of 5 from the server." and it returns. CC.66 notes:
-- [ ] **`/pvp on`, `/pvp off`, `/pvp`; pull the network cable and type `/pvp on`** → "PvP override:
-  on", "off", "on", each once; no line while disconnected, the disconnect notice as usual. CC.64
-  CC.70 notes:
+- [ ] **`/pvp on`, `/pvp off`, ten seconds, `/pvp`; pull the network cable and type `/pvp on`** →
+  "PvP override: on", "off in 10 seconds", "off", "on", each once; no line while disconnected, the
+  disconnect notice as usual. CC.64 CC.70 notes:
 - [ ] **Across F1 to F6, no command printed two lines for one success; then `/sit`, `/loc`, `/con`,
   a `/tell` and `/r`** → true; all as before. CC.71 CC.72 notes:
 

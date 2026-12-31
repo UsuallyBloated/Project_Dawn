@@ -27,7 +27,7 @@ sheet.
 | `/kick <name>` | "`<Name>` has been removed from the group." once they are out |
 | `/loot rr`, `/loot ffa` | "Loot mode set to Round Robin." / "Loot mode set to Free-for-all." |
 | `/autosplit on`, `off` | "Auto-split loot: on" / "off" to you; your group-mates still get "`<You>` set auto-split off." |
-| `/pvp on`, `off` | "PvP override: on" / "off" |
+| `/pvp on`, `off` | "PvP override: on" / "PvP override: off in 10 seconds", and ten seconds later "PvP override: off" |
 | `/damage N`, `/heal N` (GM) | "Requested N damage to yourself from the server." The server never answers these, so the line says what was asked. |
 
 Two seats (A leads, B joins) for sections 1 to 3; one seat for 4 and 5. Nothing new is
@@ -61,7 +61,7 @@ written to the server journal for a success; the refusals keep their debug lines
 - [ ] **A alone in a group of one after B left, `/leave` if still grouped** → either "You have left the group." or "You aren't in a group.", never both and never silence. notes:
 
 ## 4 — The toggles, alone
-- [ ] **`/pvp on`, `/pvp off`, `/pvp`** → "PvP override: on", "off", "on", each once. notes:
+- [ ] **`/pvp on`, `/pvp off`, wait ten seconds, `/pvp`** → "PvP override: on", "off in 10 seconds", "off", "on", each once. notes:
 - [ ] **`/autosplit off` and `/autosplit on` while not grouped** → the two lines, each once. notes:
 - [ ] **(GM) `/damage 5`, then `/heal 5`** → "Requested 5 damage to yourself from the server." and your HP drops by 5; "Requested a heal of 5 from the server." and it comes back. notes:
 - [ ] **(Plain account) `/damage 5`** → the same request line and nothing happens to your HP (the server ignores it and says nothing, as before). notes:

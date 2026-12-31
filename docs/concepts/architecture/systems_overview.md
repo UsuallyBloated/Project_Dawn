@@ -570,8 +570,11 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   parked into an empty inventory slot first (no merging, so the offer stays one discrete
   stack), an offered slot refuses Move / Split / Drop / Destroy / Equip / Unequip / Sell /
   BankStore with "That item is offered in a trade.", an offer inside a pouch locks the pouch,
-  and an offered empty bag cannot be filled. Every edit clears both accepts. The commit (in the
-  tick's apply block) re-checks liveness, range, coin coverage, the offered count AND item, and
+  and an offered empty bag cannot be filled. Every edit clears both accepts, and an accept counts
+  only once what the other side offers has stood as it is for a second and for as long as a
+  message takes there and back ("What they offer has just changed. Look at it again before you
+  accept."; since 2026-12-31: one pressed on the goods and landing just after they were taken back
+  closed the trade on nothing). The commit (in the tick's apply block) re-checks liveness, range, coin coverage, the offered count AND item, and
   both receivers' capacity through the real placer (`can_accept`, `merge_capped`), swaps in
   memory, writes both characters in one transaction (`db::commit_trade`) and reverts on
   failure; the deltas go out only after the commit. An offered stack that changes under its
@@ -1163,10 +1166,36 @@ enumeration defenses, both playtested 2026-07-31:
   already uniform — response time was the last enumeration signal). Warmed at startup so the first
   request never pays the one-time init.
 
+- **What the port gives a stranger** (`auth/limits.rs`, built 2026-12-31, rule N6 in
+  `docs/reference/invariants.md`): so many connections at once (at most half the files the process
+  may open), twenty messages at once and then two a second on each, ten journal lines a minute of
+  each kind. Passwords are hashed two at a time on threads of their own (`db/passwords.rs`), over a
+  few database connections of the port's own, and an account is given twenty world tokens a minute
+  (`auth/world_tokens.rs`).
+
 Known residuals, deliberate for the friends build (revisit for a public host): NAT/CGNAT co-tenants
 share one IP budget; the fixed window allows a ~2x burst across its boundary; an attacker rotating
 IPs (e.g. an IPv6 /64) gets a fresh budget per address; and a banned account is distinguishable by
 error code + a faster no-Argon2 path.
+
+## One client and everybody else
+
+Built 2026-12-31, for the public server; no playtest sheet, since an honest client meets almost none
+of it. The rules are N1 to N6 in `docs/reference/invariants.md`, each with its tests; the code is:
+
+- **`world/transport.rs`** reads the world's socket in place of the network library's own reader:
+  every datagram and packet is looked at before the libraries see it (three kinds of malformed ones
+  ended the world for everybody), a tick reads for so long and no longer, a character has one place
+  and an account three. `world/fuzzing/wire.rs` is its soak and fuzz target (`wire`).
+- **`world/budgets.rs`** says how much of what one client sends is carried out: sixteen messages a
+  tick and forty a second, and a budget for each kind that costs others more; what is written in the
+  database goes two a tick. `tick/intake.rs` reads by it.
+- **`world/handlers.rs`** (`show`, `SHOW_ROOM`, `TALK_ROOM`) never fills a player's channel with what
+  others do, since the library cuts off whoever has 64 KB on the way to them; `tick/fanout.rs`
+  (`show_again`) tells a player what was left out once they have caught up.
+- **`tick/session.rs`** puts a refused login out a second after it is told why, and asks the database
+  about an account every quarter of a second at the soonest.
+- **`src/journal.rs`** writes one line for one event, whatever a client's text holds.
 
 ## GM access + dev tooling
 
@@ -1178,8 +1207,10 @@ player can never use them (exploit-audit finding #1). Two independent grants:
   solo iteration. Logged at boot as `dev_cmds=true/false`.
 - **`is_gm`** is per-account (`accounts.is_gm`). Read at world-token mint (`db::account_is_gm`),
   packed into the signed connect token's `user_data[8]` (`mint_connect_token`), unpacked into
-  `PerConnection.is_gm` at connect (`tick.rs::parse_is_gm_from_user_data`; logs `GM account
-  connected`). A modified client can't forge it — the token is signed with the netcode key. This is
+  `PerConnection.is_gm` at connect (`world::gm_in`; logs `GM account connected`). A modified client
+  can't forge it — the token is signed with the netcode key — but it can answer the handshake with
+  an old one, so the database is asked again at connect and both must say so (since 2026-12-31).
+  This is
   what lets a HOSTED friends server run with `PD_DEV_CMDS` off while the host keeps their tools.
   Server-only (no client/DLL/wire change); built 2026-07-17, playtested + integration-tested
   2026-07-19 (`is_gm_gates_dev_commands`, now in `tests/world/admin.rs`).
@@ -1284,7 +1315,8 @@ systemd restarts it. A crash still loses up to the last 60 s.
 **The immediate saves** (housekeeping audit Phase 0, playtested 2026-10-26,
 `hotfix_crash_and_dupes_checklist.md`). Some changes cannot wait for the checkpoint, because
 a crash between the change and the next save would leave an item in two places or none: a
-ground drop saves the dropper before the bag exists (at most four drops a tick), and whoever
+ground drop saves the dropper before the bag exists (two of one player's a tick at the most, and
+the rest of a burst in the ticks after it), and whoever
 loots a bag is saved that tick; a quest reward, a death, corpse loot and a trade first write
 every dirty store of every character involved in one transaction
 (`persistence::persist_dirty_stores`), so an unsaved bank withdrawal can never be saved in

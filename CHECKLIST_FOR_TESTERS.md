@@ -44,7 +44,7 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 - [ ] **12. Kill something as a group** → each of you reads "You gained party experience." With `/autosplit on`, looted coin splits across the group. notes:
 - [ ] **13. `/g hello`, then `/tell Name hi`** → the group line reaches the group, the tell reaches only them, and their `/r` answers you. notes:
 - [ ] **14. Jump where a friend can see you, up close and from far off** → they see the hop, as far away as they can see your body at all. notes:
-- [ ] **15. Trade: left-click an item in your bags to pick it up, then left-click your friend** → a trade window on both screens; each of you adds items or coin, both press Accept → the goods swap, nothing lost and nothing doubled. notes:
+- [ ] **15. Trade: left-click an item in your bags to pick it up, then left-click your friend** → a trade window on both screens; each of you adds items or coin, both press Accept → the goods swap, nothing lost and nothing doubled. (An Accept in the second after your friend changed something is refused: look at it again, then press.) notes:
 - [ ] **16. Heal or buff a group-mate standing next to you, then from 40 m away** → it lands up close and is refused at range (30 m is the reach). notes:
 
 ## 4. The bank and the merchants

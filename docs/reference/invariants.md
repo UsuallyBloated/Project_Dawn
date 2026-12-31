@@ -139,7 +139,8 @@ A character whose stores could not be read is not let in to play on empty stores
 logout save that failed keeps retrying while the account's relogin is refused. Why: the
 next save after an empty load wipes the real rows; a relogin before the save lands loads
 older state over newer.
-Held by: `a_store_that_fails_to_load_refuses_the_login`, `a_failed_logout_save_holds_the_relogin_until_it_lands`,
+Held by: `a_store_that_fails_to_load_refuses_the_login`, `a_login_hears_why_its_character_was_not_loaded`,
+`a_failed_logout_save_holds_the_relogin_until_it_lands`,
 `a_stop_signal_saves_everyone_and_tells_them`
 
 ### S3. Leaving is never a way out
@@ -296,6 +297,7 @@ Held by: `what_is_over_waits_and_only_moves_come_with_the_moves`,
 `what_the_game_sends_at_once_is_within_budget`,
 `what_was_dropped_is_told_once_a_second_for_each_kind`,
 `what_is_written_down_is_spread_over_the_ticks_in_its_order`,
+`a_burst_of_drops_is_made_over_the_next_ticks`,
 `a_bar_and_a_bind_are_written_as_the_tick_left_them`, `an_empty_gem_is_not_written_down`,
 `probe_trade_coins.gd`,
 `a_hundred_moves_sent_at_once_are_all_made_in_their_order`,
@@ -307,8 +309,9 @@ What a player is only shown or told of others (a hit, a cast, a jump, a line of 
 else's health, a bag on the ground) is sent while half of their channel is free, and left out past
 that; what is about their own character is always sent. Talk takes a quarter of it at the most, and
 somebody whose tell did not get there hears so. What was left out is shown again, as it stands by
-then, once the channel has emptied (`show_again`). And a thing that changes many times in a
-tick is told once: a trade's two offers, a group's roster, the pools of somebody changing their
+then, a second after the channel has emptied (`show_again`; sooner, and a player with one packet
+lost was shown a heap twice behind it and cut off by their own program, which holds no more than the
+channel does). And a thing that changes many times in a tick is told once: a trade's two offers, a group's roster, the pools of somebody changing their
 gear, a bag that something was taken from (and one that nothing was taken from, not at all); the
 effects on a creature are told when they change and not as they run out, and a cast that is refused
 again and again is told to others once, of the bar they had drawn. Why:
@@ -317,8 +320,10 @@ the server say to the others was a way to cut them all off. Six such floods, a s
 them from one modified client, ended the game of everybody who stood by (found 2026-12-30, tried
 with real clients on 12-31).
 Held by: `what_others_do_never_fills_a_players_channel`,
-`talk_leaves_room_for_what_has_to_be_seen`, `what_there_was_no_room_for_is_shown_again`,
-`whoever_took_something_sees_what_is_left`,
+`talk_leaves_room_for_what_has_to_be_seen`,
+`a_tell_that_was_not_heard_comes_back_to_its_sender`,
+`what_there_was_no_room_for_is_shown_again`,
+`nobody_is_shown_a_heap_twice_behind_one_lost_word`, `whoever_took_something_sees_what_is_left`,
 `effects_are_told_when_they_change_and_not_as_they_run_out`,
 `a_refused_cast_is_others_business_only_once`, `a_heap_of_bodies_and_bags_cuts_nobody_off`,
 `a_flood_of_cast_cancels_cuts_nobody_off`, `a_loot_mode_set_without_end_cuts_nobody_off`,
@@ -398,7 +403,7 @@ way there (it was 2.7 m at a creature, and an honest swing from between the two 
 from past those 2.7 m only what it has in sight, since a floor or a wall can stand between. Why:
 naming an id from across the world, or a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
-`one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
+`one_cast_per_caster_per_tick`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`,
 `a_pet_and_a_consider_reach_no_further_than_their_owner_sees`,
 `a_swing_at_an_id_says_nothing_of_who_it_is`, `a_swing_that_falls_short_is_seen_by_everybody`,
@@ -1093,7 +1098,7 @@ room, or a push away from it, after every tick it was not already wedged in.
 asking again does not put it off. Why: it went off at once, and somebody who turned it on for the
 tick their blow landed in and off in the next was struck back by nobody. A chat macro was enough
 (found 2026-12-31).
-Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`
+Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_its_own_time`
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
