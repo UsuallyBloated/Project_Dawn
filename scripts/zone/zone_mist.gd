@@ -12,7 +12,8 @@ extends FogVolume
 # It is one mist for everybody: the same banks in the same places, since they drift
 # by the game's clock, and the same thickness at every graphics quality
 # (scripts/graphics_quality.gd), or one player could see through it where another
-# cannot.
+# cannot. (For up to a minute after coming in, until the server's next send, that clock
+# is behind by as long as the zone took to load: some seconds, a few metres of drift.)
 #
 # A lamp in the open lights the mist (add_lamp); a room's lights none until a
 # wall can hold its light (lamp_walls.gd), since the engine asks nothing else of a

@@ -199,6 +199,8 @@ func _check_let_out(walls: LampWalls, camera: Camera3D) -> void:
 		walls._process(DELTA)
 	var left := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.shadow_enabled or (l.has_meta(LampWalls.ROOM) and l.light_cull_mask != ZoneInsides.LAYER)).size()
 	_check(left == 0, "LET OUT with no shadows no room's lamp lights the street (%d)" % left)
+	var glow := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.has_meta(LampWalls.ROOM) and l.light_volumetric_fog_energy > 0.0).size()
+	_check(glow == 0, "LET OUT nor the mist, which Low must not show where Medium does not (%d)" % glow)
 	walls.budget = LampWalls.BUDGET
 
 

@@ -426,8 +426,8 @@ func server_time_is(unix: float) -> void:
 	_server_unix = unix
 	_server_unix_ticks = Time.get_ticks_msec()
 
-# Seconds since 1970: the server's, or this machine's where no server has told us
-# (the login screen, a tool).
+# Seconds since 1970: the server's, or this machine's where no server has told us (the
+# login screen, a tool, the old launcher's way in by Net's command line).
 func _wall_clock() -> float:
 	if _server_unix <= 0.0:
 		return Time.get_unix_time_from_system()
@@ -583,8 +583,10 @@ func night_factor() -> float:
 # by the hour, since the sun sets nearly three hours later at midsummer than at
 # midwinter; and as the painter has it, by how many of her stars are out, which is
 # what the haze and the shade darken by too: so night vision makes up for just what
-# the dark takes. (The server's night, when its night animals are out, is by the
-# hour, 21:00 to 05:00 all year: `is_night` in its world/clock.rs.)
+# the dark takes. (In Ashmonth the ash hides some of the stars and the shade darkens by
+# those that are left: its nights are up to 1.6 times as light, for everybody.) The
+# server's night, when its night animals are out, is by the hour, 21:00 to 05:00 all
+# year: `is_night` in its world/clock.rs.
 static func night_at(days: float) -> float:
 	var height := SkyEphemeris.sun_height_deg(days)
 	var rows := SkyPalette.ROWS

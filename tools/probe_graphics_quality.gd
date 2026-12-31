@@ -65,6 +65,15 @@ const INN := Vector3(-896.0, 9.9, 722.0)
 const DAY := 268.0
 # The days on which the mist is followed through every minute, midwinter first.
 const MIST_DAYS: Array[float] = [314.0, 44.0, 134.0, 224.0, DAY]
+# What the engine gives a floor and a wall in the shade at Medium, read off its own
+# picture of bare white shapes on 2026-12-31 (linear light): day, hour, floor, wall. What
+# High lays on evenly is a share of this, so it must be told the same, to a tenth.
+const SHADE_SEEN := [
+	[267.0, 12.0, Color(0.346, 0.429, 0.545), Color(0.415, 0.482, 0.582)],
+	[267.0, 17.8, Color(0.080, 0.084, 0.156), Color(0.101, 0.098, 0.174)],
+	[267.0, 23.0, Color(0.025, 0.046, 0.090), Color(0.030, 0.056, 0.109)],
+	[134.0, 12.0, Color(0.288, 0.417, 0.652), Color(0.355, 0.499, 0.731)],
+]
 # How much the haze and the mist may change in a minute of the game's day.
 const MIST_STEP := 0.0004
 # The people of the zone, by group.
@@ -372,6 +381,20 @@ func _even(world: Node, light: ZoneLight, clock: Node) -> void:
 		_check(wrong.is_empty() and clock.fill_on_floors.get_luminance() > 0.0, "EVEN at %02d:00 the rest of it comes from the even light, and a room's share of that indoors %s" % [hour, ", ".join(wrong)])
 	_check(is_equal_approx(asked_at[12.0], clock.ASKED_BY_DAY) and is_equal_approx(asked_at[1.0], clock.ASKED_BY_NIGHT) and asked_at[18.0] < asked_at[12.0] and asked_at[18.0] > asked_at[1.0],
 		"EVEN less is asked of it the darker it is (%s)" % ", ".join(asked_at.values().map(func(a: float) -> String: return "%.2f" % a)))
+	var off := 0.0
+	var where := ""
+	for seen: Array in SHADE_SEEN:
+		clock.day_override = seen[0]
+		clock.time_of_day = seen[1] / 24.0
+		clock._apply()
+		for pair: Array in [["a floor", clock.fill_on_floors, seen[2]], ["a wall", clock.fill_on_walls, seen[3]]]:
+			for part in 3:
+				var miss := absf((pair[1] as Color)[part] / (pair[2] as Color)[part] - 1.0)
+				if miss > off:
+					off = miss
+					where = "%s on day %d at %.1f" % [pair[0], seen[0], seen[1]]
+	clock.day_override = DAY
+	_check(off < 0.1, "EVEN and the whole is what a floor and a wall have at Medium (%.0f%% off at the most, %s)" % [off * 100.0, where])
 	# What the even light falls on, and what it leaves alone.
 	var outside := light._even.slice(0, ZoneLight.EVEN_FROM.size())
 	var inside := light._even.slice(ZoneLight.EVEN_FROM.size())
@@ -493,7 +516,12 @@ func _mist(world: Node, mist: ZoneMist, clock: Node) -> void:
 	for i in 5000:
 		var where := ZoneMist.drift_at(second + i * 7.0)
 		farthest = maxf(farthest, maxf(where.x, where.y) if minf(where.x, where.y) >= 0.0 else INF)
-	_check(farthest < ZoneMist.BANKS and absf(ZoneMist.BANKS * 2.3 - roundf(ZoneMist.BANKS * 2.3)) < 0.001, "MIST and come round again without a seam (%.1f of %.0f banks)" % [farthest, ZoneMist.BANKS])
+	# The shader's second noise is finer by a number written in the shader, and must come
+	# round with the first.
+	var finer := RegEx.create_from_string("noise\\(q \\* ([0-9.]+) \\+ vec2\\([^)]*\\), round\\(banks \\* ([0-9.]+)\\)\\)").search(ZoneMist.SHADER.code)
+	var rounds := ZoneMist.BANKS * finer.get_string(1).to_float() if finer != null and finer.get_string(1) == finer.get_string(2) else 0.5
+	_check(farthest < ZoneMist.BANKS and ZoneMist.SHADER.code.contains("noise(q, banks)") and absf(rounds - roundf(rounds)) < 0.001,
+		"MIST and come round again without a seam (%.1f of %.0f banks, %.2f of the finer)" % [farthest, ZoneMist.BANKS, rounds])
 
 	# It lies on the ground and on the water.
 	var terrain: TerrainMesh = world.get_node("TerrainMesh")

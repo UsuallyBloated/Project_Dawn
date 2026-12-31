@@ -18,6 +18,9 @@ extends Node
 #     stops, as the wash is (_even_lights): out of doors all of it, indoors the
 #     share a room has at the other levels;
 #   * the mist takes what it takes at the other levels.
+# (What of that is laid on evenly goes by what is drawn indoors and what is not, so at
+# High a body takes the room's share of it in one step at the door, where at the other
+# levels room_shade.gd brings it down over a third of a second.)
 #
 # The engine works what stands about into cells as they come near the camera, and
 # leaves them so: a wolf would be a wall where it had stood, and a window lit at

@@ -13,12 +13,14 @@ extends SceneTree
 #       [day=267] [levels=low,high] [race=Troll] [out=<folder for the pictures>]
 #
 # Without places= it looks at all of them, without hours= at morning, noon, dusk and
-# midnight: some four minutes on a graphics chip. For less, split the hours over two runs.
+# midnight: some eight minutes on a graphics chip. Two or three places at two hours take about one.
 #
-# A line for each view says how many times as bright as at Medium it is: the whole of
-# it, its darkest twentieth, its middle block and its brightest twentieth, and the
-# middle block of its sky where it shows one. FAIL, and exit code 1, where one of those
-# is outside what BOUNDS allows.
+# A line for each view says how many times as bright as at Medium it is: the whole of it,
+# and then its blocks, in order from the one that has lost the most light to the one that
+# has gained the most. "least" is a hundredth of the way up (what is darker still is less
+# of the view than a doorway), "lower" a twentieth, "middle" half way, "upper" a twentieth
+# from the top, and "sky" the middle block of its sky where it shows one. FAIL, and exit
+# code 1, where one of those is outside what BOUNDS allows.
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const SKIP_NODES := ["HUD", "Hotbar", "LevelUpPopup", "Players"]
@@ -34,24 +36,31 @@ const PLACES := {
 	"quay": [Vector3(-760, 1.7, 788), Vector3(-900, 4, 780)],
 	"inn": [Vector3(-896.0, 9.9, 722.0), Vector3(-886.0, 9.3, 715.0), true],
 	"shop": [Vector3(-834.6, 9.8, 717.0), Vector3(-834.6, 9.5, 730.0), true],
+	"smithy": [Vector3(-890, 1.7, 762), Vector3(-903, 1.2, 762)],
 	"lowlands": [Vector3(-600, 1.8, -190), Vector3(-300, 4, -60)],
+	"grass": [Vector3(-600, 0.9, -190), Vector3(-592, 0.2, -186)],
 	"deep_wood": [Vector3(-1460, 1.8, -620), Vector3(-1440, 1.5, -600)],
 	"camp": [Vector3(-658, 1.8, -140), Vector3(-643, 2.2, -156)],
 	"stones": [Vector3(-425, 1.8, 55), Vector3(-436, 3.5, 72)],
 }
 const HOURS := "8,12,18,23"
-# What a view may be of its light at Medium: at the least and at the most, for its
-# darkest twentieth, its middle block and its brightest twentieth. (High is meant to
-# be deeper in the shade by day and warmer round the lamps by night.) And its sky, which
-# is meant to be the same. How many blocks of it there must be for it to count.
-const BOUNDS := {"darkest": [0.3, 1.5], "middle": [0.5, 1.6], "brightest": [0.6, 2.5], "sky": [0.93, 1.07]}
+# What a view may be of its light at Medium, at the least and at the most. (High is meant
+# to be deeper in the shade by day and warmer round the lamps by night.) Its sky is meant
+# to be the same. How many blocks of that there must be for it to count.
+const BOUNDS := {"whole": [0.6, 1.5], "least": [0.2, 1.5], "lower": [0.3, 1.5], "middle": [0.5, 1.6], "upper": [0.6, 2.5], "sky": [0.93, 1.07]}
 const SKY_ENOUGH := 40
 # What a block may be brighter by before it counts, linear: a step of the screen's own.
 const NOTHING := 0.0003
+# How long a level is given before its picture is taken: so many frames, for the light
+# thrown back gathers by the frame, and so many seconds, for the lamps' shadows come and
+# go by the clock (lamp_walls.gd).
 const SETTLE := {"Low": 24, "Medium": 24, "High": 60}
+const SETTLE_SECS := 1.0
 # And before the first of them: the engine keeps nine tenths of the mist from one frame
-# to the next, so it is this long before it is all there again.
+# to the next, so it is this long before it is all there again, and the moon goes from it
+# over a second (zone_mist.gd).
 const MIST_SETTLES := 45
+const MIST_SECS := 1.2
 
 
 func _initialize() -> void:
@@ -76,8 +85,12 @@ func _run() -> void:
 			printerr("compare_quality: no place called '%s'; there are %s" % [place, ", ".join(PLACES.keys())])
 			quit(2)
 			return
-	if levels.has(-1):
+	if levels.has(-1) or levels.count(GraphicsQuality.MEDIUM) == levels.size():
 		printerr("compare_quality: levels= takes low and high")
+		quit(2)
+		return
+	if not CharacterData.RACE_DATA.has(asked["race"]):
+		printerr("compare_quality: no race called '%s'" % asked["race"])
 		quit(2)
 		return
 	if asked["out"] != "":
@@ -123,8 +136,7 @@ func _run() -> void:
 				light.put_on(level)
 				clock._apply()
 				var named := GraphicsQuality.NAMES[level]
-				for i in SETTLE[named]:
-					await process_frame
+				await _wait(SETTLE[named], SETTLE_SECS)
 				var picture := root.get_texture().get_image()
 				if asked["out"] != "":
 					picture.save_jpg((asked["out"] as String).path_join("%s_%s_%s.jpg" % [place, hour, named.to_lower()]), 0.92)
@@ -134,6 +146,14 @@ func _run() -> void:
 					fails += 1
 	print("%d failure(s)" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _wait(frames: int, secs: float) -> void:
+	var until := Time.get_ticks_msec() + int(secs * 1000.0)
+	var drawn := 0
+	while drawn < frames or Time.get_ticks_msec() < until:
+		await process_frame
+		drawn += 1
 
 
 func _stand(camera: Camera3D, place: Array, terrain: TerrainMesh) -> void:
@@ -169,8 +189,7 @@ func _where_sky(world: Node, clock: Node) -> Array[bool]:
 	environment.background_energy_multiplier = was[2]
 	clock.set_process(true)
 	clock._apply()
-	for i in MIST_SETTLES:
-		await process_frame
+	await _wait(MIST_SETTLES, MIST_SECS)
 	var out: Array[bool] = []
 	for by in BLOCKS.y:
 		for bx in BLOCKS.x:
@@ -217,7 +236,7 @@ func _compare(what: String, now: PackedFloat32Array, medium: PackedFloat32Array,
 		print("SKIP  %s  hardly anything in it but sky" % what)
 		return true
 	times.sort()
-	var said := {"darkest": times[int(times.size() * 0.05)], "middle": times[times.size() / 2], "brightest": times[int(times.size() * 0.95)]}
+	var said := {"whole": sums[0] / maxf(sums[1], 1e-6), "least": times[times.size() / 100], "lower": times[times.size() / 20], "middle": times[times.size() / 2], "upper": times[times.size() * 19 / 20]}
 	if above.size() >= SKY_ENOUGH:
 		above.sort()
 		said["sky"] = above[above.size() / 2]
@@ -226,5 +245,5 @@ func _compare(what: String, now: PackedFloat32Array, medium: PackedFloat32Array,
 	for part: String in said:
 		ok = ok and said[part] >= BOUNDS[part][0] and said[part] <= BOUNDS[part][1]
 		parts.append("%s %.2f" % [part, said[part]])
-	print("%s  %s  %.2f of Medium's light  (%s)" % ["ok  " if ok else "FAIL", what, sums[0] / maxf(sums[1], 1e-6), ", ".join(parts)])
+	print("%s  %s  of Medium's light: %s" % ["ok  " if ok else "FAIL", what, ", ".join(parts)])
 	return ok
