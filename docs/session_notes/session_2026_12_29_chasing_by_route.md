@@ -125,6 +125,7 @@ chasing by route, and the four mended holes) into the deploy branches of both re
   were not run again: the server's code is the commit they ran on (section 4.5 of the design).
 - **Deployed 2026-12-31 01:47 UTC** by the user, every line of the boot as expected (`build="17cc839"`,
   `routes=476143 blocks`, `ledger check mismatches=0`; nobody online at the stop).
-- **Left:** their answers on three calls: whole
+- **Answered 2026-12-30** ("keep the first two and fix the wolves"; the wolves mended in server
+  `f0cc895`, pushed, waiting for the next redeploy). The three calls were: whole
   again after eight seconds of walking round, bystanders unable to hurt it on the way, and the wolf
   packs' token of hate.

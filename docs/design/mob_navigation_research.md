@@ -346,8 +346,9 @@ From the earlier scoping the same day: <https://docs.eqemu.io/server/maps/editin
 
 Asked by the user on the three calls left open by chasing by route: "How are other games handling
 these three things?" The code was downloaded and read that day (TrinityCore 3.3.5, AzerothCore and
-EQEmu, all fan rebuilds: neither Blizzard's nor Daybreak's own code is public). Nothing is decided
-here.
+EQEmu, all fan rebuilds: neither Blizzard's nor Daybreak's own code is public). The user's
+answer the same evening: "keep the first two and fix the wolves" (server only; section 6 of
+`mob_navigation.md`).
 
 | | A creature with **no way** to its target | A creature with **a long way round** | A helper that joins a fight |
 |---|---|---|---|
@@ -356,7 +357,7 @@ here.
 | **Pax Dei** (its own patch notes) [page] | "will disengage and walk home, with a longer cooldown" | Not said | "Assist aggro", weaker than direct aggro, until the player hurts it or it notices them |
 | **Guild Wars 2** [summary] | Some foes turn invulnerable and reset | Not said | Not looked for |
 | **Old School RuneScape** (its wiki) [page] | Nothing: shooting from a safe spot is an accepted way to fight; most creatures do not go round obstacles, a few do and cannot be safe-spotted | Goes for those few | Not looked for |
-| **Ours** | One second of blows, then nothing from anybody; goes home after 8 s and is whole again | The same second, then nothing from anybody until it has come and swung; whole again after 8 s of walking round | Gnolls and bandits 0; wolves 1 |
+| **Ours** | One second of blows, then nothing from anybody; goes home after 8 s and is whole again | The same second, then nothing from anybody until it has come and swung; whole again after 8 s of walking round | Gnolls and bandits 0; wolves 1 until 2026-12-30, 0 since |
 
 **What it says.**
 
@@ -369,7 +370,9 @@ here.
   way round it; no Blizzard statement of its own was found.
 - **A wolf's token is EverQuest's way in small, a gnoll's nothing is WoW's.** In ours the token does
   what the 25 does in EverQuest: whoever a pack merely came for answers in standing when that wolf
-  dies, and counts as hunted, so may not board a vehicle.
+  dies, and counts as hunted, so may not board a vehicle. (Corrected the same evening: a wolf's
+  death moves standing with Wildlife alone, which nothing in the game reads, so the vehicle was the
+  part a player could notice.)
 
 Not confirmed: Guild Wars 2's page refused the fetch (a search engine's summary was read). Final
 Fantasy XIV is left out of the table: players there describe a creature led too far turning

@@ -3401,7 +3401,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   settles, again and again while they stay in sight; a creature on its way round a wall or to a
   door is not helped on the way (to be weighed again with routes); in the camps the rule can
   seldom be told from a creature's own sight (a Raider sees 14 m and helps from 15 m), so most of
-  the sheet's rows are GM rows. **Flagged, not changed: wolf packs still write the token of hate**
+  the sheet's rows are GM rows. **Flagged then, mended 2026-12-30: wolf packs still wrote the token of hate**
   (the wildlife design's call of 2026-11-16, live): somebody a pack came for stays on a packmate's
   list, hunted and answering in standing, while another player keeps that wolf busy. One line
   mends it; the user's to say. **Of the 62 must-play rows it touches none** (no row has a camp of
@@ -3505,6 +3505,19 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   `saved=0 unsaved=0`, `ledger check mismatches=0`). Making room, creatures that help their own kind,
   chasing by route and the four mended holes are live; the host had run `d6296e2` since December 28.
   The zip to send is still `4aa36ce`. The three sheets are runnable (after the door).
+  **The three calls answered 2026-12-30** (the user, after asking how other games do it, the
+  comparison in `mob_navigation_research.md` section 11: "keep the first two and fix the wolves"):
+  a creature is whole again after eight seconds of walking round, and nobody, bystanders included,
+  can hurt it on its way after the first second; both stay. **The wolf packs' token of hate is
+  gone, MERGED AND PUSHED the same evening, pending the next R720 redeploy** (server `f0cc895`, one
+  commit on `17cc839`; server only: no zip, no wire change, no migration): a wolf joins its pack's
+  fight as gnolls and bandits help theirs, with a target and no hate, so a wolf somebody else is
+  fighting no longer has whoever its pack first came for refused a vehicle. (What its death cost them
+  in standing was with Wildlife, which nothing reads.) Test
+  `whoever_a_pack_came_for_answers_for_no_wolf_they_never_touched` (fails with the token put back);
+  1,328 server tests, the boot rehearsed. No hurry: it can wait for the next redeploy, whose boot
+  line then reads `build="f0cc895"` with every other field as now. No must-play row changes but that
+  `build=`.
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

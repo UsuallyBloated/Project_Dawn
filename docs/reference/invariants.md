@@ -1267,8 +1267,9 @@ answer for what they did not do, or to make the server work for nothing:
   in either file, stop the boot (the roam table is read at boot whether or not the animals are
   let out). A misspelt `assist` is never a creature that quietly helps nobody.
 
-A wolf pack is not this rule: a pack helps its own pack from 30 m, whatever stands between
-(`roam::pack_fight_to_join`), and its join leaves a token of hate, as it has since 2026-11-16.
+A wolf pack has its own reach: a pack helps its own pack from 30 m, whatever stands between
+(`roam::pack_fight_to_join`). What joining means is the same: a target and no hate
+(`Entity::help_kin`). It left a token of hate until 2026-12-30.
 
 Why: nothing but a wolf pack ever joined a fight it was not struck in, so a camp was fought one
 creature at a time whatever stood beside it. The first build of this rule gave a helper a
@@ -1296,6 +1297,7 @@ Held by: `a_creature_helps_its_own_kind_within_its_range`,
 `a_dev_spawn_helps_its_kind_as_its_camp_does`, `an_assist_that_is_no_range_is_a_fault`,
 `a_key_that_is_misspelt_is_refused`, `a_table_that_would_misbehave_is_refused`,
 `a_creature_helps_its_own_kind_and_no_other`,
+`whoever_a_pack_came_for_answers_for_no_wolf_they_never_touched`,
 `a_gms_spawned_gnolls_help_each_other_and_spawned_wolves_do_not`,
 `a_gms_named_spawn_helps_its_kind_as_the_camps_does`,
 `a_hidden_player_is_not_found_through_a_fight`,

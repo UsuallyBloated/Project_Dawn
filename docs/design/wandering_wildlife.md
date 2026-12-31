@@ -241,8 +241,8 @@ A slot with `pack > 1` spawns a leader and followers.
   line to the leader would cut the town, or whose next step leaves the roam map, does not take
   it: it walks legs of its own for 30 s (`PACK_SOLO_SECS`) and tries again.
 - **Social aggro,** asked every tick (`roam::pack_fight_to_join`): an idle member within 30 m
-  of a packmate that is fighting takes that packmate's target, puts it on its own threat list
-  (so the hate list, the faction hits and the evade rules all see it) and its fight begins
+  of a packmate that is fighting takes that packmate's target (with a token of hate for it until 2026-12-30, none since:
+  whoever a pack merely came for has done nothing to that wolf) and its fight begins
   where it stands (3.5), **when its own leash reaches the target**: the first social aggro on
   the server, scoped to a pack. The leash condition matters: a packmate 30 m behind a member
   that aggroed at 14 m can be 44 m from the target, past the 35 m leash floor, and

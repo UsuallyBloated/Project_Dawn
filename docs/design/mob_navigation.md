@@ -777,10 +777,11 @@ are mended too (the session note has both lists):
   the air (a spawned creature sees 7 to 10 m), and the camp rows are for the feel.
 - **Fought among them, a camp is harder.** At Hide Rack a level 3 who walks in gets two or three
   gnolls. That is the point of the rule, and 15 m is one number per creature.
-- **Wolf packs are untouched, and their join still leaves the token of hate** the wildlife design
-  gave it (2026-11-16). It has the first fault above in a small way (somebody a pack came for
-  stays on a packmate's list while another player keeps that wolf busy). One line mends it. Not
-  changed here: it is live behaviour the user approved, so it is theirs to say.
+- **Wolf packs keep their own reach (30 m, their own pack), and since 2026-12-30 they join as any
+  helper does, with no hate** (the user: "fix the wolves"). Their join left a token of hate from
+  2026-11-16 until then, with the first fault above in a small way: somebody a pack came for stayed
+  on a packmate's list while another player kept that wolf busy, and was refused every vehicle. (What
+  the wolf's death then cost them was standing with Wildlife, which nothing in the game reads.)
 
 **What each range would do.** The distances are between spawn points; a creature stands up to 3 m
 from its point.

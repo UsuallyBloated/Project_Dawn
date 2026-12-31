@@ -63,7 +63,7 @@ Airship Bell.
 
 ## Part 1: Right after the redeploy (one seat)
 
-- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="17cc839"` `min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `routes=476143 blocks` (not `routes=none`), `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
+- [ ] **The boot lines** (`journalctl -u projectdawn -n 40 --no-pager`) → `build="17cc839"` (`"f0cc895"` after the next redeploy) `min_client=0.12.0 dev_cmds=false`, terrain hash `a45ef5341205`, obstacles hash `db4793308c8d`, `routes=476143 blocks` (not `routes=none`), `vehicle table kinds=5`, `ledger check mismatches=0`, no error. LH.31 VS.26 notes:
 - [ ] **Start the new zip and type `/version`; then try to log in with the zip before it** → `4aa36ce` with no `-debug`; the old one is refused as out of date. ID.29 notes:
 - [ ] **Log in with a character from before** → it stands on the ground, clear of any rock, wall or table. VY.15 ID.30 notes:
 - [ ] **Log out on the deck of the ship at the quay, then on a pier, and back in each time** → you are aboard, or on the pier, and the server is still up. (On the build before this one it ends the server for everyone: only try it after the redeploy.) ID.105 notes:
