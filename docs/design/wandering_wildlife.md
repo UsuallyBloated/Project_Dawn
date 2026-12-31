@@ -257,7 +257,9 @@ A slot with `pack > 1` spawns a leader and followers.
 
 - **Night** is `hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR`, 21.0 and 5.0, the hours
   the client's sky is fully dark (`time_of_day.gd`'s `night_factor`). The pair is kept in
-  lockstep (`check_constant_lockstep.gd`), as the day length is. Night lasts 400 real seconds,
+  lockstep (`check_constant_lockstep.gd`), as the day length is. (Neither is so since: the sky has
+  had seasons since 2026-12-22 and is dark by 17:44 at midwinter, and since 2026-12-31 the client's
+  lamps and night vision go by that dark. These hours are the server's alone.) Night lasts 400 real seconds,
   so night respawns are short (about 60 s, section 6).
 - **At dusk** every night slot is due; each spawns by the ordinary placement rules.
 - **A night slot's respawn that falls due in daylight** waits until the next dusk.

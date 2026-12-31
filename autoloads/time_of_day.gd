@@ -38,6 +38,11 @@ var paused: bool = false
 # means this clock is behind.
 var _sync_error: float = 0.0
 
+# The server's own time as it last let us in (seconds since 1970), and this
+# machine's running time then; 0 until it has (`server_time_is`).
+var _server_unix: float = 0.0
+var _server_unix_ticks: int = 0
+
 var _sun: DirectionalLight3D = null
 var _moon: DirectionalLight3D = null
 var _sky_material: ShaderMaterial = null
@@ -80,13 +85,25 @@ const NIGHT_AMBIENT := 0.36
 const DAY_AMBIENT := 0.84
 const DAY_FOG := 0.72
 # Where light is thrown back by what it falls on (the High graphics quality,
-# scripts/zone/zone_light.gd), what fills a shadow is asked of the sky alone, and
-# the painter's shade colour is not in the sky she painted: under trees, and by
-# night, it all went black. So that light is laid over the sky where it is asked
-# and not where it is seen: this much of it by day, where the walls and the ground
-# give most of it back themselves, and all of it by night.
-const BOUNCED_SHADE_BY_DAY := 0.25
-var light_bounces := false
+# scripts/zone/zone_light.gd) the engine asks the sky what fills a shadow, past
+# everything that stands between. Asked for all of it that way, a back alley was
+# black at eight in the morning. So it is asked for this share, by day and by
+# night, and ZoneLight lays the rest evenly on everything, as the other levels do
+# with the whole of it.
+const ASKED_BY_DAY := 0.5
+const ASKED_BY_NIGHT := 0.1
+# What fills a shadow is half the painter's shade colour and half her sky, and a
+# floor takes other parts of the sky than a wall: these shares of its middle and of
+# its haze (measured from the engine's own; within 6% at any hour).
+const SKY_ON_FLOORS := Vector2(0.65, 0.28)
+const SKY_ON_WALLS := Vector2(0.46, 0.60)
+var light_bounces := false:
+	set(on):
+		light_bounces = on
+		_sky_push_left = 0.0
+# What fills a shadow on a floor and on a wall now, linear (while `light_bounces`).
+var fill_on_floors := Color.BLACK
+var fill_on_walls := Color.BLACK
 # What the night vision multiplies the whole picture by after the tonemap
 # (vision_system.gd sets it): the sky is painted that much darker.
 var view_gain: float = 1.0
@@ -303,13 +320,18 @@ func _apply(push_sky: bool = true) -> void:
 	if _environment != null:
 		_environment.fog_light_color = row["fog"]
 		_environment.fog_light_energy = lerpf(DAY_FOG, NIGHT_AMBIENT, stars)
+		var strong := float(row["ambient_energy"]) * lerpf(DAY_AMBIENT, NIGHT_AMBIENT, stars)
 		_environment.ambient_light_color = row["ambient"]
-		_environment.ambient_light_energy = float(row["ambient_energy"]) * lerpf(DAY_AMBIENT, NIGHT_AMBIENT, stars)
+		_environment.ambient_light_energy = strong * asked_share()
+		if light_bounces:
+			_fill_by_face(row, strong)
 
 	if _sky_material == null or not push_sky:
 		return
 	var m := _sky_material
-	m.set_shader_parameter("shade_light", _shade_light(stars))
+	# (The two together: the shader undoes the one for all but the bounced light.)
+	_environment.background_energy_multiplier = asked_share()
+	m.set_shader_parameter("background_energy", asked_share())
 	for part: String in ["zenith", "mid", "horizon", "horizon_sunward", "fog", "cloud_lit", "cloud_shade", "cloud_edge"]:
 		m.set_shader_parameter(part + "_color", _painted(row[part]))
 	m.set_shader_parameter("glow_color", _painted(row["sun_glow"]))
@@ -344,12 +366,24 @@ func _apply(push_sky: bool = true) -> void:
 	m.set_shader_parameter("banks_turn", fposmod(BANKS_DRIFT * drift, 1.0))
 	m.set_shader_parameter("marches_time", drift * 24.0)
 
-# The painter's shade colour as light of the sky's own (`light_bounces`), or none.
-func _shade_light(stars: float) -> Vector3:
-	if not light_bounces or _environment == null:
-		return Vector3.ZERO
-	var shade := _environment.ambient_light_color.srgb_to_linear() * _environment.ambient_light_energy
-	return Vector3(shade.r, shade.g, shade.b) * lerpf(BOUNCED_SHADE_BY_DAY, 1.0, stars)
+# The share of what fills a shadow that the engine is asked for now (ASKED_BY_DAY):
+# all of it wherever light is not thrown back.
+func asked_share() -> float:
+	return lerpf(ASKED_BY_DAY, ASKED_BY_NIGHT, night_factor()) if light_bounces else 1.0
+
+# Works out what fills a shadow on a floor and on a wall, from the colours the sky is
+# painted in and how strong the shade colour is.
+func _fill_by_face(row: Dictionary, strong: float) -> void:
+	var shade := (row["ambient"] as Color).srgb_to_linear() * strong
+	var middle := _sky_light(row["mid"])
+	var haze := _sky_light(row["fog"])
+	fill_on_floors = (shade + middle * SKY_ON_FLOORS.x + haze * SKY_ON_FLOORS.y) * 0.5
+	fill_on_walls = (shade + middle * SKY_ON_WALLS.x + haze * SKY_ON_WALLS.y) * 0.5
+
+# A colour of the sky as the light the world takes from it (the sum is
+# sky_gradient.gdshaderinc's).
+static func _sky_light(c: Color) -> Color:
+	return Color(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2))
 
 # A colour as the sky shader takes it: the painter's own numbers, not turned
 # into light on the way.
@@ -374,14 +408,30 @@ func cloud_cut_now(elev: float) -> float:
 
 # Days since the clock's epoch, with the time of day as the fraction. The
 # server sends only the hour, but its hour comes from the wall clock
-# (world/clock.rs), so the whole day number is the one that puts this
-# machine's own wall clock nearest the server's hour: right for any clock
-# within ten real minutes of the server's.
+# (world/clock.rs), so the whole day number is the one that puts the wall clock
+# nearest the server's hour: right for any clock within ten real minutes of it.
 func days_total() -> float:
 	if day_override >= 0.0:
 		return floorf(day_override) + time_of_day
-	var by_wall := Time.get_unix_time_from_system() / DAY_DURATION
+	var by_wall := _wall_clock() / DAY_DURATION
 	return roundf(by_wall - time_of_day) + time_of_day
+
+# The server's own time (seconds since 1970), told as it lets us into the world
+# (login.gd). From then on the season is counted from it and from how long this
+# machine has run since, and not from this machine's date: that is its owner's to
+# set, and midsummer's evenings are light three hours longer than midwinter's.
+func server_time_is(unix: float) -> void:
+	if not is_finite(unix) or unix <= 0.0:
+		return
+	_server_unix = unix
+	_server_unix_ticks = Time.get_ticks_msec()
+
+# Seconds since 1970: the server's, or this machine's where no server has told us
+# (the login screen, a tool).
+func _wall_clock() -> float:
+	if _server_unix <= 0.0:
+		return Time.get_unix_time_from_system()
+	return _server_unix + (Time.get_ticks_msec() - _server_unix_ticks) / 1000.0
 
 # Where the sun, the moon, the planet and the stars stand now, and how far an
 # eclipse has gone (scripts/sky_ephemeris.gd does the sums).

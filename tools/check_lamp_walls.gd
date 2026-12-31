@@ -172,6 +172,8 @@ func _check_nearest() -> void:
 func _check_let_out(walls: LampWalls, camera: Camera3D) -> void:
 	var early := 0
 	var leaks := 0
+	var through := 0
+	var glowing := 0
 	var most := 0
 	for at: Vector3 in [Vector3(-892.5, 9.5, 719.0), Vector3(-840.0, 9.5, 730.0), Vector3(-892.5, 9.5, 719.0)]:
 		camera.global_position = at
@@ -183,9 +185,13 @@ func _check_let_out(walls: LampWalls, camera: Camera3D) -> void:
 				if light.has_meta(LampWalls.ROOM) and light.light_cull_mask != ZoneInsides.LAYER:
 					early += int(light.shadow_opacity < 1.0)
 					leaks += int(not light.shadow_enabled)
+				if light.has_meta(LampWalls.ROOM) and light.light_volumetric_fog_energy > 0.0:
+					through += int(not light.shadow_enabled or light.shadow_opacity < 1.0)
+					glowing += 1
 			most = maxi(most, lit)
 	var let_out := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.has_meta(LampWalls.ROOM) and l.light_cull_mask == LampWalls.EVERYTHING).size()
 	_check(early == 0 and leaks == 0, "LET OUT no room's lamp shines out without a whole shadow (%d early, %d with none)" % [early, leaks])
+	_check(through == 0 and glowing > 0, "LET OUT nor lights the mist through its wall (%d times; %d with a wall to hold it)" % [through, glowing])
 	_check(let_out == LampWalls.BUDGET, "LET OUT the nearest do, once theirs are whole (%d)" % let_out)
 	_check(most <= LampWalls.BUDGET * 2, "LET OUT no more than those coming and those going have shadows at once (%d)" % most)
 	walls.budget = 0

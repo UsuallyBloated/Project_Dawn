@@ -164,8 +164,8 @@ func _pick_thrown_back(eye: Vector3) -> void:
 	_thrown_back = near
 
 
-# Brings each shadow in or takes it out. A room's lamp is let out of its room
-# only behind a whole shadow.
+# Brings each shadow in or takes it out. A room's lamp is let out of its room, and
+# lights the mist, only behind a whole shadow.
 func _fade(step: float) -> void:
 	for light: OmniLight3D in _shadowed.keys():
 		var wanted := _wanted.has(light)
@@ -176,7 +176,7 @@ func _fade(step: float) -> void:
 		light.shadow_opacity = now
 		if _of_a_room(light):
 			light.light_cull_mask = EVERYTHING if now >= 1.0 else ZoneInsides.LAYER
-			light.light_volumetric_fog_energy = ZoneMist.ROOM_SHARE * now
+			light.light_volumetric_fog_energy = ZoneMist.ROOM_SHARE if now >= 1.0 else 0.0
 		if now <= 0.0 and not wanted:
 			light.shadow_enabled = false
 			_shadowed.erase(light)

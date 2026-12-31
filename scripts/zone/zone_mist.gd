@@ -9,18 +9,20 @@ extends FogVolume
 #     and out of a lamp shows up in;
 #   * the mist proper, lying along the ground and on the water a few metres deep
 #     and drifting in banks (assets/materials/mist.gdshader).
-# It is one thickness for everybody: the graphics quality setting says how finely
-# it is worked out and never how much of it there is, or turning the setting down
-# would let a player see further through it than another (scripts/graphics_quality.gd).
+# It is one mist for everybody: the same banks in the same places, since they drift
+# by the game's clock, and the same thickness at every graphics quality
+# (scripts/graphics_quality.gd), or one player could see through it where another
+# cannot.
 #
 # A lamp in the open lights the mist (add_lamp); a room's lights none until a
 # wall can hold its light (lamp_walls.gd), since the engine asks nothing else of a
-# light in fog.
+# light in fog. The moon has no shadow, so to whoever is in a room it lights none.
 #
 # Drawn only: nothing here is asked by any rule of the game.
 
 # By the sun's height in degrees, lowest first, blended between: the haze before
-# noon and after it, the mist before noon and after it (each the share of the
+# noon and after it, the mist before noon and after it (NOON_HOURS says how the one
+# goes over into the other; each the share of the
 # light a metre of it takes), how many metres deep the mist lies, how much of the
 # sun's light they catch, how far forward they throw it (0 every way alike,
 # 1 straight on: a high one draws the glow in round the sun), and how much of it
@@ -35,7 +37,13 @@ const HOURS := [
 	[30.0, 0.0018, 0.0015, 0.0, 0.0, 16.0, 1.8, 0.65, 0.4],
 	[45.0, 0.0013, 0.0013, 0.0, 0.0, 16.0, 1.5, 0.60, 0.4],
 ]
+# The hours round noon over which the morning's mist goes over into the
+# afternoon's: at midwinter the sun stands low enough at noon for both.
+const NOON_HOURS := Vector2(10.0, 14.0)
+# How much of the moon's light the mist catches, and how long that takes to go as
+# one steps in by a door, and to come back outside.
 const MOON_SHARE := 1.5
+const MOON_SECS := 1.0
 # How brightly a lamp in the open lights the mist, and a room's.
 const LAMP_SHARE := 6.0
 const ROOM_SHARE := 1.5
@@ -43,6 +51,14 @@ const ROOM_SHARE := 1.5
 # what it should be before they are all told.
 const LAMPS := "mist_lamps"
 const LAMP_STEP := 0.1
+# It lies in banks this many metres across that drift with the wind (world x/z,
+# metres a second). They repeat after BANKS of them, so where they are stays a
+# small number, which is all the shader's digits can hold: more of them than the
+# zone is wide, and a number that the shader's second noise fits too (its scale
+# times this is whole).
+const BANK_SIZE := 46.0
+const WIND := Vector2(0.45, -0.6)
+const BANKS := 100.0
 # How often the mist is set by the clock.
 const SET_SECS := 0.2
 const SHADER := preload("res://assets/materials/mist.gdshader")
@@ -60,6 +76,8 @@ static var lamp_share := LAMP_SHARE
 var _mist := ShaderMaterial.new()
 var _environment: Environment
 var _wait := 0.0
+# How much of the moon's light the mist takes for the camera where it is, 0 to 1.
+var _moonlit := 1.0
 
 
 # A lamp in the open is made known here by whoever hangs it. (The town's are hung
@@ -83,6 +101,8 @@ func _ready() -> void:
 		var corners := terrain.grid_size + 1
 		_mist.set_shader_parameter("corners", float(corners))
 		_mist.set_shader_parameter("zone_size", terrain.grid_size * terrain.cell_size)
+		_mist.set_shader_parameter("bank_size", BANK_SIZE)
+		_mist.set_shader_parameter("banks", BANKS)
 		_mist.set_shader_parameter("floor_map", ImageTexture.create_from_image(_floors(terrain, get_node_or_null(water_path) as ZoneWater)))
 
 
@@ -91,6 +111,7 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = SET_SECS
 		set_by_clock()
+	_light_by_moon(delta)
 
 
 # Sets the mist by the clock now (a tool that has just moved the clock calls it).
@@ -99,16 +120,15 @@ func set_by_clock() -> void:
 	if clock == null or _environment == null:
 		return
 	var height := rad_to_deg(asin(clampf(clock.sun_dir.y, -1.0, 1.0)))
-	var now := at_height(height, clock.time_of_day < 0.5)
+	var now := at_height(height, clock.time_of_day * 24.0)
 	_environment.volumetric_fog_density = now["haze"]
 	_environment.volumetric_fog_anisotropy = now["forward"]
 	_environment.volumetric_fog_sky_affect = now["over_sky"]
 	_mist.set_shader_parameter("thickness", now["mist"])
 	_mist.set_shader_parameter("deep", now["deep"])
+	_mist.set_shader_parameter("drift", drift_at(clock.days_total() * clock.DAY_DURATION))
 	for sun in get_tree().get_nodes_in_group("sun"):
 		(sun as Light3D).light_volumetric_fog_energy = now["sunlight"]
-	for moon in get_tree().get_nodes_in_group("moon"):
-		(moon as Light3D).light_volumetric_fog_energy = MOON_SHARE
 	# Night vision brightens the whole picture once it is made (vision_system.gd):
 	# the lamps light the mist by that much less, or their glow burns white.
 	var share := LAMP_SHARE / maxf(clock.view_gain, 1.0)
@@ -118,8 +138,22 @@ func set_by_clock() -> void:
 			(lamp as Light3D).light_volumetric_fog_energy = share
 
 
-# The mist with the sun `height` degrees up, before noon or after it.
-static func at_height(height: float, morning: bool) -> Dictionary:
+# Lets the moon light the mist, or not where the camera is in a room.
+func _light_by_moon(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var shut_in := camera != null and LampWalls.in_a_room(camera.global_position)
+	_moonlit = move_toward(_moonlit, 0.0 if shut_in else 1.0, delta / MOON_SECS)
+	for moon in get_tree().get_nodes_in_group("moon"):
+		(moon as Light3D).light_volumetric_fog_energy = MOON_SHARE * _moonlit
+
+
+# How far the banks have drifted by a moment, seconds on the game's clock, in banks.
+static func drift_at(seconds: float) -> Vector2:
+	return Vector2(fposmod(WIND.x * seconds / BANK_SIZE, BANKS), fposmod(WIND.y * seconds / BANK_SIZE, BANKS))
+
+
+# The mist with the sun `height` degrees up at an hour of the day.
+static func at_height(height: float, hour: float) -> Dictionary:
 	var low: Array = HOURS[0]
 	var high: Array = HOURS[-1]
 	for i in range(1, HOURS.size()):
@@ -128,9 +162,9 @@ static func at_height(height: float, morning: bool) -> Dictionary:
 			high = HOURS[i]
 			break
 	var t := clampf(inverse_lerp(float(low[0]), float(high[0]), height), 0.0, 1.0)
-	var haze := 1 if morning else 2
-	var mist := 3 if morning else 4
-	return {"haze": lerpf(low[haze], high[haze], t), "mist": lerpf(low[mist], high[mist], t),
+	var past_noon := smoothstep(NOON_HOURS.x, NOON_HOURS.y, hour)
+	return {"haze": lerpf(lerpf(low[1], high[1], t), lerpf(low[2], high[2], t), past_noon),
+		"mist": lerpf(lerpf(low[3], high[3], t), lerpf(low[4], high[4], t), past_noon),
 		"deep": lerpf(low[5], high[5], t), "sunlight": lerpf(low[6], high[6], t), "forward": lerpf(low[7], high[7], t),
 		"over_sky": lerpf(low[8], high[8], t)}
 

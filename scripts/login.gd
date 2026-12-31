@@ -643,6 +643,9 @@ func _handle_world_connect_token(msg: Dictionary) -> void:
 		return
 	_play_pending = false
 	_play_btn.disabled = (_selected_char_id < 0)
+	# The token's end is the server's own time and half a minute: near enough for a
+	# sky that counts days of twenty.
+	TimeOfDay.server_time_is(float(str(msg.get("expires_at_unix", 0))))
 
 	var token_arr: Variant = msg.get("token_bytes", null)
 	var token_bytes := NetProtocol.decode_world_token_bytes(token_arr)

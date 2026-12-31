@@ -6,18 +6,19 @@ extends RefCounted
 # scripts/zone/zone_light.gd puts it on the zone.
 #
 #   Low     for a graphics chip built into the processor: the sun's shadows end
-#           nearer and are drawn coarser, the lamps cast none, and the mist is
-#           worked out in bigger cells;
+#           nearer and are drawn coarser, and the lamps cast none;
 #   Medium  the game as it was made to look;
 #   High    for a strong card: daylight and lamplight thrown back by the walls and
 #           the ground, and shade in the corners.
 #
 # A level changes how light and shade are worked out and never what can be seen:
-# the mist is as thick, the grass as high and everything drawn from as far off at
-# each of them, or turning the setting down would show one player what is hidden
-# from another.
+# the grass is as high and everything drawn from as far off at each of them, no
+# place is black at one and plain at another, and the mist has no part in this at
+# all (worked out in bigger cells it comes out thinner), or turning the setting
+# down would show one player what is hidden from another.
 #
-# What each costs, by card and by place: docs/design/lighting_research.md.
+# What each costs, by card and by place: docs/design/lighting_research.md. How
+# bright the same view is at each: tools/compare_quality.gd.
 
 enum { LOW, MEDIUM, HIGH }
 
@@ -28,16 +29,15 @@ const NAMES: PackedStringArray = ["Low", "Medium", "High"]
 #   sun_reach     how many metres off it ends
 #   sun_map       how many texels a side it is drawn on
 #   lamp_shadows  how many lamps cast one (scripts/zone/lamp_walls.gd)
-#   mist_cells    the cells the mist is worked out in: across the screen, and deep
 #   corners       shade where surfaces meet (screen-space ambient occlusion)
 #   bounce        light thrown back by what it falls on (SDFGI)
 const LEVELS: Array[Dictionary] = [
 	{"sun_splits": 2, "sun_reach": 160.0, "sun_map": 2048,
-		"lamp_shadows": 0, "mist_cells": Vector2i(32, 48), "corners": false, "bounce": false},
+		"lamp_shadows": 0, "corners": false, "bounce": false},
 	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096,
-		"lamp_shadows": 32, "mist_cells": Vector2i(64, 64), "corners": false, "bounce": false},
+		"lamp_shadows": 32, "corners": false, "bounce": false},
 	{"sun_splits": 4, "sun_reach": 320.0, "sun_map": 4096,
-		"lamp_shadows": 32, "mist_cells": Vector2i(64, 64), "corners": true, "bounce": true},
+		"lamp_shadows": 32, "corners": true, "bounce": true},
 ]
 
 

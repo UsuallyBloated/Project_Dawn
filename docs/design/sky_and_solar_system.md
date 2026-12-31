@@ -362,6 +362,9 @@ uniform push and the ambient light's re-make land together (the average includes
    pair), or the sky keeps the seasons and the animals keep the clock. The town's lamps and
    windows (`TimeOfDay.night_factor()`) are on the clock too, so at midwinter they would light an
    hour or more after the sky has gone dark; they could follow the sun's height instead.
+   **The second half answered and built 2026-12-31** (user: "yes, i think so."): lamps, windows, night
+   vision and the HUD's moon go by how dark the painted sky is (`lighting_research.md` section 12).
+   The night animals still keep the clock: that half is open.
 10. **Golden hour** reads lilac rather than gold in the renders (`03_golden_west.png`): blue and
     orange mixing in the middle of the sky. A colour-table change, best tuned with the user
     looking (`SKY_TABLE` in `time_of_day.gd`, the rows at 3 and 14 degrees).

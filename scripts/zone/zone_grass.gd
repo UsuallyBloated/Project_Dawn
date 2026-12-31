@@ -254,6 +254,7 @@ func _hang(plan: Dictionary) -> Node3D:
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = RANGE + CELL
+		mmi.gi_mode = SceneryModels.LEFT_OUT
 		square.add_child(mmi)
 	square.set_meta("tufts", plan["tufts"])
 	return square

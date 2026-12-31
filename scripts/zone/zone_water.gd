@@ -37,6 +37,11 @@ const SKY_PARTS: Array[StringName] = [&"zenith_color", &"mid_color", &"horizon_c
 	&"fog_color", &"glow_color", &"glow_strength", &"sun_dir"]
 const SKY_SECS := 0.1
 
+# The visual layer of every surface, its own: the shader works out for itself what
+# falls on water from all round, so the even light that High lays on everything
+# leaves this alone (zone_light.gd).
+const LAYER := 1 << 12
+
 # What the screen is washed with when the camera is under a surface, and how
 # much: a little just under, more with depth.
 const UNDER_COLOR := Color(0.06, 0.24, 0.28)
@@ -135,7 +140,9 @@ func mirror_sky() -> void:
 		var now: Variant = painted.get_shader_parameter(part)
 		if now != null:
 			_material.set_shader_parameter(part, now)
-	var shade := holder.environment.ambient_light_color.srgb_to_linear() * holder.environment.ambient_light_energy
+	# (All of it: at High the scene's own is turned down, and by how much the
+	# background's energy says, TimeOfDay.asked_share.)
+	var shade := holder.environment.ambient_light_color.srgb_to_linear() * holder.environment.ambient_light_energy / holder.environment.background_energy_multiplier
 	_material.set_shader_parameter(&"shade_light", Vector3(shade.r, shade.g, shade.b))
 
 
@@ -195,6 +202,7 @@ func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
 	# No light is thrown back by it, at the graphics quality where any is
 	# (zone_light.gd): it does its own mirroring.
 	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.layers = LAYER
 	instance.material_override = _material
 	add_child(instance)
 	surfaces[water_name] = instance

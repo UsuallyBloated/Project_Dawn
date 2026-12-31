@@ -480,7 +480,7 @@ to play: `docs/playtest_notes/graphics_quality_checklist.md`. Pictures:
 
 | | Low | Medium | High |
 |---|---|---|---|
-| The sun's shadows | two pieces, to 160 m, a 2048 map, sharp edges | four, to 320 m, 4096, edges that blur with distance | as Medium |
+| The sun's shadows | two pieces, to 160 m, a 2048 map | four, to 320 m, 4096 | as Medium |
 | Lamps that cast shadows | none | the 32 nearest | as Medium |
 | Cells the mist is worked out in | 32 by 48 | 64 by 64 | as Medium |
 | Shade in corners (SSAO), light thrown back (SDFGI) | no | no | yes |
@@ -542,7 +542,8 @@ One frame at 1600 by 900 in ms, the camera still. On the **RX 7800 XT**, by
 | Inn common room | 1.7 | 2.4 | 3.4 | 1.7 | 2.4 | 3.6 |
 
 On the **chip built into the processor**, the same views by a scratch script on a quiet machine
-(other sessions' work slows this chip by a fifth to two fifths, so time it alone):
+(other sessions' work slows this chip by a fifth to two fifths, so time it alone). Its Medium still
+had the sun's soft edge, which has gone since; the table after it has what that saved:
 
 | Place and hour | Low | Medium | Medium without the mist |
 |---|---|---|---|
@@ -555,8 +556,18 @@ On the **chip built into the processor**, the same views by a scratch script on 
 | Inn common room, 01:00 | 44.0 | 69.1 | 61.4 |
 | Lowlands, 01:00 | 35.4 | 41.7 | 39.4 |
 
-So Low is about a third faster there, 23 to 36 frames a second where Medium has 14 to 24. High is 84
-to 125 ms on it: not meant for it.
+Side by side on 2026-12-31 at 16:00, a game running beside it (so all of it a little slow; the same
+view timed twice agreed to 3%):
+
+| Place | Low | Medium | Medium as it was, with the soft edge |
+|---|---|---|---|
+| Market | 29.3 | 40.6 | 43.6 |
+| Upper street | 36.9 | 50.4 | 53.5 |
+| Inn common room | 44.8 | 66.0 | 72.0 |
+| Deep wood | 41.1 | 51.5 | 59.0 |
+
+So Low draws a quarter to a half more frames there than Medium does. High is 84 to 125 ms on it: not
+meant for it.
 
 Walking is dearer than standing. On the RX 7800 XT at 5 m/s by night, the median and the slowest
 hundredth: town, Medium 3.8 and 6.5 ms, High 4.0 and 6.8; deep wood, Medium 2.9 and 4.6, High 3.5
@@ -570,11 +581,29 @@ for about half a second, 1.2 s on a machine that has never made its shaders; lat
   night vision brightens lit rooms too. Older than this; `vision_system.gd`.
 - Drawing the 3D picture smaller than the window (render scale) would help a weak machine more than
   anything here. Not asked for, not built.
-- **In winter the street lamps and night vision come two hours late.** Both go by the hour (from
-  19:00, `TimeOfDay.night_factor`), and since the sky got its seasons the winter sun sets at about
-  17:15. Older than this; one function.
 
-### Found on the way: the sun shines through hills
+### Found on the way, and settled 2026-12-31: the lamps came two hours after dark
+
+(User, asked whether the street lamps and night vision should come on when it gets dark: "yes, i think
+so.") Both went by the hour, from 19:00, and so did the lit windows, the boats' lanterns, the moon on
+the HUD's clock and the light under water. Since the sky got its seasons the sun sets at 16:34 at
+midwinter and at 19:25 at midsummer: on a winter evening a Troll saw nothing until seven, and on a
+summer morning the lamps burned on beside a sun that was up.
+
+`TimeOfDay.night_factor()` now goes by the sun's height, and by the dark as Astra painted it: the
+share of her stars that are out (`star_visibility` in `data/sky_palette.gd`), 0.03 with the sun one
+degree under, a quarter at 5, three quarters at 10, all of it at 18. The haze and the shade darken by
+the same number, so night vision makes up for just what the dark takes. Four curves were looked at on
+one evening, on the ground seen with a Troll's eyes: by the hour it went black; a curve that was full
+at 12 degrees made the picture a quarter *brighter* after sunset, and one full at 8 two fifths; hers
+stays about level and then falls. Held by `tools/probe_nightfall.gd` (11 planted faults, each caught).
+
+The server's night, when its night animals are out, is still 21:00 to 05:00 all year. The two used to
+be a lockstep pair of hours; nothing in the client goes by the hours any more, so the pair is gone
+from `check_constant_lockstep.gd`. (The comment on `NIGHT_START_HOUR` in the server's `world/clock.rs`
+still speaks of the pair: to be put right with the next server change.)
+
+### Found on the way, and settled 2026-12-31: the sun shone through hills
 
 The sun's soft shadow edge (`light_angular_distance` 0.05, in the scene since April) makes far
 things cast no shadow. Godot 4.4 widens the blur by the distance of what casts the shadow from the
@@ -583,6 +612,8 @@ start of the sun's shadow range (`scene_forward_lights_inc.glsl`, `sample_direct
 it is without end and the shadow is gone. Mornings and evenings the ground in front of you is
 sunlit through the hill beside it. With the edge off (`light_angular_distance` 0, as Low has it)
 the shade is where it belongs, and a frame is 3 to 7 ms cheaper on the weak chip. This is very
-likely the To-Do "The sun seems to shine through the world" (user, 2026-12-12). Medium and High
-keep the soft edge until the user has said: it changes how every shadow's edge looks. Pictures:
-`5_the_sun_through_the_hills.jpg`.
+likely the To-Do "The sun seems to shine through the world" (user, 2026-12-12). The user chose the
+sharp edge at every level ("yes", having seen `5_the_sun_through_the_hills.jpg`), so the sun has no
+width any more and no level sets one; `probe_graphics_quality.gd` fails if either comes back. Looked
+at afterwards in eleven places, in autumn and at midsummer, morning to evening, four of them at Low or
+High as well: no speckle, no seams between the pieces, no shadow standing off from what throws it.

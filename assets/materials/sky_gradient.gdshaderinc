@@ -40,7 +40,8 @@ vec3 sky_gradient(vec3 d, float above_alt) {
 		float away = pow(max(-dot(flat_d, flat_s), 0.0), 1.2);
 		float shadow_top = 0.025 + clamp(-sun_up, 0.0, 0.2) * 1.0;
 		float in_shadow = smoothstep(shadow_top + 0.02, shadow_top - 0.01, up);
-		float belt = exp(-pow((up - shadow_top - 0.06) / 0.06, 2.0));
+		float off_belt = (up - shadow_top - 0.06) / 0.06;
+		float belt = exp(-off_belt * off_belt);
 		float k = twilight * away;
 		col = mix(col, col * 0.62 + vec3(0.10, 0.12, 0.20), in_shadow * k * 0.7);
 		col += vec3(0.30, 0.10, 0.16) * belt * k * 0.6 * (1.0 - in_shadow);

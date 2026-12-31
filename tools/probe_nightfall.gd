@@ -6,9 +6,11 @@ extends SceneTree
 #
 #   SUN     the short sum for the sun's height gives the height of the sun that is
 #           in the sky;
-#   DARK    the night is as far on as the painter's stars are out, on any day and at
-#           any hour: none of it at noon, all of it at midnight, and on the way it
-#           never turns back;
+#   DATE    the season is counted from the server's own time, told at the login, and
+#           not from this machine's date, which its owner can set;
+#   DARK    the night is as far on as the painter's stars are out on a clear one, on
+#           any day and at any hour: none of it at noon, all of it at midnight, and on
+#           the way it never turns back;
 #   LAMPS   at six in the evening a lamp and a window are lit at midwinter and not at
 #           midsummer, and at five in the morning the same;
 #   SIGHT   so do the eyes of the races that see in the dark open, and a Human's never;
@@ -31,7 +33,9 @@ const MORNING := 5.0
 # The sun this high is day to anyone, and this low it is night.
 const DAY_FROM := 3.0
 const NIGHT_FROM := -10.0
-const ALL_PARTS := ["SUN", "DARK", "LAMPS", "SIGHT", "MOON"]
+# A real time to call the server's, seconds since 1970, and the game day it is.
+const SERVER_TIME := 1798761600.0
+const ALL_PARTS := ["SUN", "DATE", "DARK", "LAMPS", "SIGHT", "MOON"]
 
 var _fails := 0
 # A script error ends the part it happens in without a word, so each says when it
@@ -55,6 +59,7 @@ func _run() -> void:
 	var clock := root.get_node("/root/TimeOfDay")
 	clock.paused = true
 	_sun()
+	_date(clock)
 	_dark(clock)
 	_lamps(clock)
 	_sight(clock)
@@ -72,6 +77,27 @@ func _sun() -> void:
 		off = maxf(off, absf(SkyEphemeris.sun_height_deg(days) - SkyEphemeris.elevation_deg(SkyEphemeris.at(days).sun_dir)))
 	_check(off < 0.001, "SUN the short sum is the sky's own sun, to %.5f degrees at the worst" % off)
 	_ended.append("SUN")
+
+
+func _date(clock: Node) -> void:
+	clock.time_of_day = 0.75
+	var here: float = Time.get_unix_time_from_system() / clock.DAY_DURATION
+	_check(absf(clock.days_total() - here) <= 0.5 and is_equal_approx(fposmod(clock.days_total(), 1.0), 0.75), "DATE before a login the day is this machine's (day %.2f)" % clock.days_total())
+	var off := 0.0
+	for days_away: float in [0.0, 90.0, -180.0, 4000.0]:
+		clock.server_time_is(SERVER_TIME + days_away * clock.DAY_DURATION)
+		off = maxf(off, absf(clock.days_total() - SERVER_TIME / clock.DAY_DURATION - days_away))
+	_check(off <= 0.5, "DATE after it the server's, however far off this machine's is (%.2f of a day at the worst)" % off)
+	var then: float = clock.days_total()
+	for nonsense: float in [0.0, -5.0, NAN, INF]:
+		clock.server_time_is(nonsense)
+	_check(clock.days_total() == then, "DATE and what is no time changes nothing")
+	# It goes on by itself: half a day later the wall clock is half a day on.
+	var wall: float = clock._wall_clock()
+	clock._server_unix_ticks -= int(clock.DAY_DURATION * 500.0)
+	_check(absf(clock._wall_clock() - wall - clock.DAY_DURATION * 0.5) < 1.0, "DATE it runs on from there with this machine")
+	clock._server_unix = 0.0
+	_ended.append("DATE")
 
 
 func _dark(clock: Node) -> void:
@@ -93,7 +119,7 @@ func _dark(clock: Node) -> void:
 			if (night < before - 1e-6) if minute <= 1440 else (night > before + 1e-6):
 				turned_back.append("day %d, %02d:%02d" % [day, (minute / 60) % 24, minute % 60])
 			before = night
-	_check(off < 0.001, "DARK it is as far on as the painter's stars are out (%.5f off at the worst)" % off)
+	_check(off < 0.001, "DARK it is as far on as the painter's stars are out on a clear night (%.5f off at the worst)" % off)
 	_check(by_day == 0.0 and by_night >= 0.75, "DARK none of it with the sun %d degrees up, most of it with the sun %d under (%.2f and %.2f)" % [DAY_FROM, -NIGHT_FROM, by_day, by_night])
 	_check(turned_back.is_empty(), "DARK it falls until midnight and lifts until noon, all year %s" % ", ".join(turned_back.slice(0, 4)))
 	clock.day_override = MIDWINTER

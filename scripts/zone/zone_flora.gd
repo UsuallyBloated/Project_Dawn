@@ -567,6 +567,7 @@ func _emit_levels(info: Dictionary, variant: int, placements: Array, tints: Pack
 			var slack := square * 0.75
 			mmi.visibility_range_begin = maxf(starts - slack, 0.0)
 			mmi.visibility_range_end = to + slack
+			mmi.gi_mode = SceneryModels.LEFT_OUT
 			if shadow.y <= 0.0:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mmi)

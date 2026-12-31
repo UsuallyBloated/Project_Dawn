@@ -118,6 +118,7 @@ func _crag(which: int) -> void:
 		shown.transform = at
 		shown.visibility_range_begin = level[1] * 0.85
 		shown.visibility_range_end = level[2]
+		shown.gi_mode = SceneryModels.LEFT_OUT
 		add_child(shown)
 	var b := LowPoly.new(1)
 	for volume: Array in SceneryModels.volumes("crag", which):

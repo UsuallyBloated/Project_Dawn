@@ -15,6 +15,13 @@ extends RefCounted
 
 const ROOT := "res://assets/models/scenery"
 
+# How every painted model takes part in the light thrown back at the High graphics
+# quality (scripts/zone/zone_light.gd): it is lit by it and throws none. Each level
+# of detail is drawn over its own stretch of distance from the camera
+# (scenery.gdshaderinc), and the pass that works out what throws light has its
+# camera at the zone's middle, so only what stood near there was in it.
+const LEFT_OUT := GeometryInstance3D.GI_MODE_DYNAMIC
+
 const PICTURES := "res://assets/textures/scenery"
 const FOLIAGE := preload("res://assets/materials/foliage.gdshader")
 const BARK := preload("res://assets/materials/bark.gdshader")

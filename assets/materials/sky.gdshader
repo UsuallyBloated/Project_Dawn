@@ -25,11 +25,11 @@ shader_type sky;
 // darker, so everyone sees the same stars.
 uniform float view_gain = 1.0;
 
-// The painter's shade colour as light of the sky's own (time_of_day.gd's
-// light_bounces): what a zone drawn with bounced light asks for, since there a
-// wall or a tree stops the sky's light and the scene's own reaches everywhere.
-// Added to the light the ground takes, never to the sky seen.
-uniform vec3 shade_light = vec3(0.0);
+// The scene's background energy, which the engine multiplies all of this by, twice
+// over in what the bounced light asks of the sky (time_of_day.gd's asked_share).
+// Undone once here, so only that is turned down by it: the sky that is seen, and
+// the haze over the far hills that takes its colour, stay as they were painted.
+uniform float background_energy = 1.0;
 
 // The sun (its direction is the gradient's).
 uniform vec3 sun_color = vec3(1.0, 1.0, 1.0);  // its disc
@@ -460,7 +460,7 @@ vec4 marches_sky(vec3 d) {
 	// The meeting point: a small round hole, the one clean edge in that sky.
 	float hole = smoothstep(0.041, 0.038, away);
 	light *= 1.0 - hole;
-	light += vec3(0.10, 0.105, 0.040) * exp(-pow((away - 0.041) / 0.0022, 2.0));
+	light += vec3(0.10, 0.105, 0.040) * exp(-pow(abs(away - 0.041) / 0.0022, 2.0));
 	float hidden = max(max(gone, hole), clamp(lit * 1.3 + 0.75 * bruise, 0.0, 0.94));
 	return vec4(light, hidden);
 }
@@ -511,7 +511,7 @@ void sky() {
 	if (AT_CUBEMAP_PASS) {
 		// The ambient light the ground takes from the sky: the gradient alone.
 		// Everything below is drawn only where it is seen.
-		COLOR = sky_light(d) + shade_light;
+		COLOR = sky_light(d);
 	} else {
 		vec3 col = sky_gradient(d, above_alt);
 		float haze = sky_haze(above_alt);
@@ -540,7 +540,7 @@ void sky() {
 		// point every Architect site was built to look at.
 		if (alignment > 0.001) {
 			float halo = exp(-wang / 0.012) * 0.45;
-			float ring = exp(-pow((wang - 0.085) / 0.016, 2.0)) * 0.10;
+			float ring = exp(-pow(abs(wang - 0.085) / 0.016, 2.0)) * 0.10;
 			night += vec3(0.85, 0.80, 1.0) * (halo + ring) * alignment * star_visibility;
 		}
 
@@ -655,4 +655,5 @@ void sky() {
 		col = mix(col, fog_color, max(haze, smoothstep(0.0, -0.05, up)));
 		COLOR = as_light(col) + sun_color * blaze * 4.0;
 	}
+	COLOR /= background_energy;
 }

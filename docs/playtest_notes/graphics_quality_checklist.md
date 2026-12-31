@@ -1,12 +1,13 @@
-# Graphics Quality and Mist Playtest Checklist (2026-12-30)
+# Graphics Quality, Mist and Nightfall Playtest Checklist (2026-12-30, section 6 added 12-31)
 
 Options, Graphics has a **Quality** row (Low, Medium, High), and the zone has mist: thick at dawn
-and by night, none by noon. Client only: it needs a zip exported after this was merged, no server
-restart. It waits until after the door.
+and by night, none by noon. The street lamps, the lit windows and night vision come with the dark and
+no longer at 19:00, and the hills throw their shadows. Client only: it needs a zip exported after this
+was merged (2026-12-31), no server restart. It waits until after the door.
 
 | Level | What it is | Who starts there |
 |---|---|---|
-| Low | shorter, sharper sun shadows; lamps cast none | a machine whose graphics are built into the processor |
+| Low | shorter, coarser sun shadows; lamps cast none | a machine whose graphics are built into the processor |
 | Medium | the game as it was, with the mist | every graphics card |
 | High | light thrown back by walls and ground, shade in corners | nobody until they choose it |
 
@@ -39,8 +40,17 @@ zone loads and when the level changes.
 
 ## 5. Water, and what should be as it was
 - [ ] **The bay, a river and a tarn at noon and at sunset, at each level** → the water looks the same at all three, and as it did before. notes:
-- [ ] **Frame rate at Medium against the last zip** → about the same (the mist costs a little: about a tenth less on a chip built into the processor). notes:
+- [ ] **Frame rate at Medium against the last zip** → about the same (the mist costs a little, and the sun's crisper shadows give most of it back). notes:
 - [ ] **Lamplight at Medium stays behind its walls** → as `lamp_walls_checklist.md` has it. notes:
+
+## 6. Nightfall, and the shade of the hills
+A game year is five real days, so the hour the sun sets moves from evening to evening: 16:34 at
+midwinter, 19:25 at midsummer.
+- [ ] **Stand on Coldrun's quay from sunset until the stars are out** → the windows and the street lamps come up as the light goes, and burn at full in the dark; the town is never dark and unlit, whatever the hour. notes:
+- [ ] **A Troll, a Gnome or any race that sees in the dark, out of doors through sunset and through sunrise** → you go on seeing the ground about as well as in the last daylight; the picture never jumps, never brightens after sunset and never goes black. notes:
+- [ ] **The clock at the top right through a sunset** → its sun becomes a moon as it gets dark. notes:
+- [ ] **Early or late in the day, stand before a hill or a row of tall houses with the sun behind it** → the ground is in its shade right up to where you stand; walk out of the shade and the sun is on you. notes:
+- [ ] **Shadows near you at noon and in the evening (people, trees, eaves)** → their edges are crisp; no speckle on walls and slopes, and no shadow stands off from the feet of what throws it. notes:
 
 ## Notes / observations
 -

@@ -18,10 +18,13 @@ uniform float corners = 401.0;
 uniform float thickness = 0.0;
 uniform float deep = 8.0;
 // It lies in banks this many metres across, never thinner than `thinnest` of
-// itself between them, that drift with the wind (world x/z, metres a second).
+// itself between them. They have drifted `drift` banks with the wind by now, which
+// zone_mist.gd works out by the game's clock (TIME is each machine's own, and
+// starts over every hour), and they repeat after `banks` of them.
 uniform float bank_size = 46.0;
 uniform float thinnest = 0.35;
-uniform vec2 wind = vec2(0.45, -0.6);
+uniform vec2 drift = vec2(0.0);
+uniform float banks = 100.0;
 
 // The engine keeps a cell's thickness as a whole number of these.
 const float STEPS = 1024.0;
@@ -36,13 +39,15 @@ float hash2(vec2 p) {
 	return hash3(vec3(p, 7.0));
 }
 
-// Value noise, 0 to 1.
-float noise(vec2 p) {
+// Value noise, 0 to 1, that comes round again after `period` of its squares.
+float noise(vec2 p, float period) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x),
-		mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x), u.y);
+	vec2 a = mod(i, period);
+	vec2 b = mod(i + 1.0, period);
+	return mix(mix(hash2(a), hash2(vec2(b.x, a.y)), u.x),
+		mix(hash2(vec2(a.x, b.y)), hash2(b), u.x), u.y);
 }
 
 void fog() {
@@ -52,8 +57,8 @@ void fog() {
 	// Under the ground counts as on it: a cell of the fog is metres across far
 	// off, and its middle may be in a hillside whose top it covers.
 	float lies = 1.0 - smoothstep(0.0, 1.0, up);
-	vec2 q = (WORLD_POSITION.xz - wind * TIME) / bank_size;
-	float bank = noise(q) * 0.65 + noise(q * 2.3 + vec2(31.0, 17.0)) * 0.35;
+	vec2 q = WORLD_POSITION.xz / bank_size - drift;
+	float bank = noise(q, banks) * 0.65 + noise(q * 2.3 + vec2(31.0, 17.0), round(banks * 2.3)) * 0.35;
 	float d = thickness * lies * mix(thinnest, 1.0, smoothstep(0.25, 0.7, bank));
 	// Whole steps with a throw of the dice for what is left over: the engine
 	// cuts a thin mist down to the step below it, blue a step further than red,

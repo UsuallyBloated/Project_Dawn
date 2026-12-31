@@ -12,16 +12,25 @@ extends SceneTree
 #   SCENE    the zone's scene is what Medium says, to the last number, and its sun has
 #            no width, or the hills would throw no shadow (zone_light.gd);
 #   PUT ON   each level puts on what it says, and Medium after any other is Medium;
+#   EVEN     what High does not ask the engine for of the light in the shade is laid
+#            on everything alike, out of doors and in a room, and comes to the whole;
 #   FAIR     a level changes those things and nothing else about what is drawn: the
-#            mist is as thick and everything is seen from as far, or turning the
-#            setting down would show one player what is hidden from another;
+#            mist is as thick, the grass as full and everything is seen from as far,
+#            or turning the setting down would show one player what is hidden from
+#            another;
 #   MOVING   what moves is lit by the light thrown back and throws none itself, or
-#            a wolf would leave a wall where it had stood; what is built does both;
+#            a wolf would leave a wall where it had stood; nor do trees and rocks,
+#            which are drawn by how far off they are; what is built does both;
 #   MIST     thick in the dark hours, gone by noon, lying on the ground and the
-#            water, and no brighter round a lamp for a race that sees in the dark;
-#   WATER    it mirrors the sky it is under, and has no part in the light thrown back;
+#            water, never thicker or thinner at a stroke, drifting by the game's
+#            clock, lit by no moon in a room, and no brighter round a lamp for a race
+#            that sees in the dark;
+#   WATER    it mirrors the sky it is under, takes the same light at every level, and
+#            has no part in the light thrown back;
 #   CARD     debug.log says what the game is drawn on.
 #
+# What only the graphics card knows is not read back here: how fine the sun's shadow
+# is drawn, and how bright a view comes out (tools/compare_quality.gd measures that).
 # What it looks like is for the eye: tools/shoot_zone.gd takes quality=.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_graphics_quality.gd
@@ -35,9 +44,11 @@ const WATCHDOG_SECS := 200.0
 
 # All that a level may say. Before a line is added here: could a player at one
 # level see something, or see it sooner, that is hidden at another?
-const PARTS := ["sun_splits", "sun_reach", "sun_map", "lamp_shadows", "mist_cells", "corners", "bounce"]
-# And all that putting one on may change of the zone's environment and its sun.
-const OF_THE_ENVIRONMENT := ["ambient_light_sky_contribution", "sdfgi_enabled", "ssao_enabled", "volumetric_fog_ambient_inject"]
+const PARTS := ["sun_splits", "sun_reach", "sun_map", "lamp_shadows", "corners", "bounce"]
+# And all that putting one on may change of the zone's environment and its sun. (The
+# last two are numbers the engine lists only while light is thrown back.)
+const OF_THE_ENVIRONMENT := ["ambient_light_energy", "background_energy_multiplier", "sdfgi_enabled", "ssao_enabled", "volumetric_fog_ambient_inject",
+	"sdfgi_cascade0_distance", "sdfgi_max_distance"]
 const OF_THE_SUN := ["directional_shadow_max_distance", "directional_shadow_mode"]
 # The most lights the engine will throw back (its MAX_DYNAMIC_LIGHTS): the first it
 # was told of, so one too many loses a lamp beside the player. And how many of them
@@ -45,6 +56,17 @@ const OF_THE_SUN := ["directional_shadow_max_distance", "directional_shadow_mode
 const LIGHTS_THROWN_BACK := 128
 const LIGHTS_SPARE := 12
 const MARKET := Vector3(-822, 10, 739)
+# Where there is grass to look at, and a spot in the inn's common room.
+const MEADOW := Vector3(-600, 60, -190)
+const INN := Vector3(-896.0, 9.9, 722.0)
+# The day the zone is looked at: in the autumn, when it is dark by seven in the
+# evening and light by seven in the morning. (By the real clock the season would be
+# whatever it is today.)
+const DAY := 268.0
+# The days on which the mist is followed through every minute, midwinter first.
+const MIST_DAYS: Array[float] = [314.0, 44.0, 134.0, 224.0, DAY]
+# How much the haze and the mist may change in a minute of the game's day.
+const MIST_STEP := 0.0004
 # The people of the zone, by group.
 const PEOPLE := ["dialogue_npcs", "vendor_npcs", "banker_npcs"]
 # How far the mist's floor may be from the ground it was made of, metres: it is
@@ -52,7 +74,7 @@ const PEOPLE := ["dialogue_npcs", "vendor_npcs", "banker_npcs"]
 const FLOOR_ERROR := 0.07
 # The probe's parts. A script error ends the one it happens in without a word, so
 # each says when it has come to its end.
-const ALL_PARTS := ["LEVELS", "CHOICE", "SAVED", "OPTIONS", "SCENE", "PUT ON", "MOVING", "MIST", "WATER", "CARD"]
+const ALL_PARTS := ["LEVELS", "CHOICE", "SAVED", "OPTIONS", "SCENE", "PUT ON", "EVEN", "MOVING", "MIST", "WATER", "CARD"]
 
 var _fails := 0
 var _ended: Array[String] = []
@@ -106,9 +128,7 @@ func _levels() -> void:
 		var less := levels[i - 1]
 		var more := levels[i]
 		for part: String in PARTS:
-			var worse := float((less[part] as Vector2i).x * (less[part] as Vector2i).y) > float((more[part] as Vector2i).x * (more[part] as Vector2i).y) \
-				if part == "mist_cells" else float(less[part]) > float(more[part])
-			if worse:
+			if float(less[part]) > float(more[part]):
 				dearer.append("%s at %s" % [part, GraphicsQuality.NAMES[i - 1]])
 	_check(dearer.is_empty(), "LEVELS none asks more of a card than the next one %s" % ", ".join(dearer))
 	_check(levels.all(func(its: Dictionary) -> bool: return ZoneLight.SPLITS.has(its["sun_splits"]) and int(its["lamp_shadows"]) <= LampWalls.BUDGET),
@@ -188,6 +208,7 @@ func _options(settings: Node) -> void:
 func _zone(settings: Node) -> void:
 	var clock := root.get_node("/root/TimeOfDay")
 	clock.paused = true
+	clock.day_override = DAY
 	var hooks := node_added.get_connections().size()
 	var world := (load(WORLD_SCENE) as PackedScene).instantiate()
 	world.set_script(null)
@@ -209,11 +230,18 @@ func _zone(settings: Node) -> void:
 	clock._apply()
 	var mist: ZoneMist = world.get_node("Mist")
 	mist._process(1.0)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.global_position = MEADOW
+	camera.make_current()
 
-	_put_on(world, light, settings, clock)
+	await _put_on(world, light, settings, clock)
+	await _even(world, light, clock)
 	_moving(world)
 	_mist(world, mist, clock)
-	_water(world, clock)
+	_moon(mist, camera)
+	_water(world, light, clock)
+	camera.free()
 
 	world.free()
 	_ended.append("SCENE")
@@ -234,19 +262,30 @@ static func _differs(was: Dictionary, now: Dictionary) -> Array[String]:
 	for named: String in now:
 		if not was.has(named) or not is_same(was[named], now[named]) and was[named] != now[named]:
 			out.append(named)
+	for named: String in was:
+		if not now.has(named):
+			out.append(named)
 	out.sort()
 	return out
 
 
-# What is drawn, how it is, and from how far off: every mesh of the zone, the
-# mist, and the picture's own settings.
+# What is drawn, how it is, and from how far off: every mesh of the zone and how many
+# of it there are, the mist, and the picture's own settings. (The grass grows about
+# the camera, a few squares a frame.)
 func _drawn(world: Node) -> Dictionary:
+	(world.get_node("Mist") as ZoneMist)._process(1.0)
+	var grass: ZoneGrass = world.get_node("Grass")
+	await process_frame
+	while not grass.settled():
+		await process_frame
 	var out := {}
 	for node in world.find_children("*", "GeometryInstance3D", true, false):
 		var g := node as GeometryInstance3D
-		out[str(world.get_path_to(g))] = [g.is_visible_in_tree(), g.visibility_range_begin, g.visibility_range_end, g.transparency, g.lod_bias, g.layers, g.cast_shadow, g.gi_mode]
+		var many := g as MultiMeshInstance3D
+		out[str(world.get_path_to(g))] = [g.is_visible_in_tree(), g.visibility_range_begin, g.visibility_range_end, g.transparency, g.lod_bias, g.layers, g.cast_shadow, g.gi_mode,
+			[many.multimesh.instance_count, many.multimesh.visible_instance_count] if many != null and many.multimesh != null else []]
 	var mist := world.get_node("Mist") as FogVolume
-	for named in ["thickness", "deep", "bank_size", "thinnest"]:
+	for named in ["thickness", "deep", "bank_size", "banks", "drift", "thinnest"]:
 		out["mist " + named] = (mist.material as ShaderMaterial).get_shader_parameter(named)
 	out["mist shape"] = [mist.shape, mist.visible]
 	for named in ["scaling_3d_scale", "scaling_3d_mode", "mesh_lod_threshold", "msaa_3d", "screen_space_aa", "use_taa", "use_occlusion_culling"]:
@@ -258,8 +297,9 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 	var walls: LampWalls = world.get_node("LampWalls")
 	var environment: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
 	var sun: DirectionalLight3D = world.get_node("Sun")
-	var medium := [_said(environment), _said(sun), _drawn(world)]
-	_check((medium[2] as Dictionary).size() > 1000, "FAIR %d things drawn are looked at" % (medium[2] as Dictionary).size())
+	var medium := [_said(environment), _said(sun), await _drawn(world)]
+	var tufts := (medium[2] as Dictionary).keys().filter(func(named: String) -> bool: return named.begins_with("Grass/")).size()
+	_check((medium[2] as Dictionary).size() > 1000 and tufts > 10, "FAIR %d things drawn are looked at, %d of them grass" % [(medium[2] as Dictionary).size(), tufts])
 	for level: int in [GraphicsQuality.HIGH, GraphicsQuality.LOW, GraphicsQuality.HIGH, GraphicsQuality.MEDIUM]:
 		var named := GraphicsQuality.NAMES[level]
 		var its := GraphicsQuality.LEVELS[level]
@@ -270,15 +310,16 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 			"PUT ON %s: the sun's shadows (%d m, %d pieces)" % [named, sun.directional_shadow_max_distance, its["sun_splits"]])
 		_check(walls.budget == its["lamp_shadows"] and walls.bouncing == (LampWalls.THROWN_BACK if its["bounce"] else 0) and environment.ssao_enabled == its["corners"],
 			"PUT ON %s: the lamps' (%d), and the shade in the corners" % [named, walls.budget])
-		var asks_the_sky: bool = environment.sdfgi_enabled and clock.light_bounces and is_equal_approx(environment.ambient_light_sky_contribution, 1.0) \
-			and is_zero_approx(environment.volumetric_fog_ambient_inject) and is_equal_approx(RoomShade._let_in, 1.0)
-		var washed: bool = not environment.sdfgi_enabled and not clock.light_bounces and is_equal_approx(environment.ambient_light_sky_contribution, ZoneLight.SKY_SHARE) \
-			and is_equal_approx(environment.volumetric_fog_ambient_inject, 1.0) and is_equal_approx(RoomShade._let_in, RoomShade.SKY_SHARE)
-		_check(asks_the_sky if its["bounce"] else washed, "PUT ON %s: what fills a shadow, out of doors, in a room and in the mist, is %s" % [named, "what reaches it" if its["bounce"] else "the one wash"])
+		clock._apply()
+		var thrown_back: bool = environment.sdfgi_enabled and clock.light_bounces and is_equal_approx(RoomShade._let_in, 1.0) and light._even.size() == 2 * ZoneLight.EVEN_FROM.size()
+		var washed: bool = not environment.sdfgi_enabled and not clock.light_bounces and is_equal_approx(RoomShade._let_in, RoomShade.SKY_SHARE) and light._even.is_empty()
+		_check(thrown_back if its["bounce"] else washed, "PUT ON %s: light %s" % [named, "is thrown back, and what is not asked of it laid on evenly" if its["bounce"] else "is not thrown back, and the shade is the one wash"])
 		var changed := _differs(medium[0], _said(environment)).filter(func(n: String) -> bool: return not OF_THE_ENVIRONMENT.has(n))
 		changed += _differs(medium[1], _said(sun)).filter(func(n: String) -> bool: return not OF_THE_SUN.has(n))
-		changed += _differs(medium[2], _drawn(world))
+		changed += _differs(medium[2], await _drawn(world))
 		_check(changed.is_empty(), "FAIR %s changes nothing of what can be seen %s" % [named, ", ".join(changed.slice(0, 6))])
+	await process_frame
+	_check(light.get_child_count() == 0, "PUT ON Medium after the others keeps none of the even light's lamps (%d)" % light.get_child_count())
 	var left := _differs(medium[0], _said(environment)) + _differs(medium[1], _said(sun))
 	_check(left.is_empty(), "PUT ON Medium after the others is Medium again %s" % ", ".join(left))
 	var thrown := func() -> int: return world.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.light_bake_mode != Light3D.BAKE_DISABLED).size()
@@ -289,14 +330,72 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 		"PUT ON at High the zone leaves room among the lights the engine throws back (%d of %d)" % [thrown.call(), LIGHTS_THROWN_BACK])
 	walls.bouncing = 0
 	walls._pick_thrown_back(MARKET)
-	# The light in the shade is laid over the sky only where that is asked.
-	clock.light_bounces = true
-	var laid: Vector3 = clock._shade_light(1.0)
-	var by_day: Vector3 = clock._shade_light(0.0)
-	clock.light_bounces = false
-	_check(laid.length() > by_day.length() and by_day.length() > 0.0 and clock._shade_light(1.0) == Vector3.ZERO,
-		"PUT ON at High the painter's shade is laid over the sky, more of it by night; at the others none is")
 	_ended.append("PUT ON")
+
+
+# ── High's even light ────────────────────────────────────────────────────────
+
+# How strong a light is, as a colour on what it falls straight on.
+static func _shines(light: Light3D) -> Color:
+	return light.light_color.srgb_to_linear() * light.light_energy
+
+
+static func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.002 and absf(a.g - b.g) < 0.002 and absf(a.b - b.b) < 0.002
+
+
+func _even(world: Node, light: ZoneLight, clock: Node) -> void:
+	var environment: Environment = (world.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var sky: ShaderMaterial = environment.sky.sky_material
+	var asked_at := {}
+	for hour: float in [12.0, 18.0, 1.0]:
+		clock.time_of_day = hour / 24.0
+		light.put_on(GraphicsQuality.MEDIUM)
+		clock._apply()
+		var whole := [environment.ambient_light_energy, environment.ambient_light_energy * environment.volumetric_fog_ambient_inject]
+		light.put_on(GraphicsQuality.HIGH)
+		clock._apply()
+		light._process(0.0)
+		var asked: float = clock.asked_share()
+		asked_at[hour] = asked
+		_check(is_equal_approx(environment.ambient_light_energy, whole[0] * asked) and is_equal_approx(environment.background_energy_multiplier, asked)
+			and is_equal_approx(sky.get_shader_parameter("background_energy"), asked), "EVEN at %02d:00 the engine is asked for %.2f of the light in the shade, and the sky seen is not turned down" % [hour, asked])
+		_check(is_equal_approx(environment.ambient_light_energy * environment.volumetric_fog_ambient_inject, whole[1]) and environment.volumetric_fog_gi_inject == 0.0,
+			"EVEN at %02d:00 the mist takes the light it takes at Medium" % hour)
+		var sides := ZoneLight.EVEN_FROM.size()
+		var wrong: Array[String] = []
+		for i in light._even.size():
+			var stands_for: Color = clock.fill_on_floors * ZoneLight.EVEN_OVERHEAD if i % sides == 0 else clock.fill_on_walls * ZoneLight.EVEN_ASIDE
+			var share := (1.0 - asked) * (1.0 if i < sides else RoomShade.SKY_SHARE)
+			if not _near(_shines(light._even[i]), stands_for * share):
+				wrong.append("lamp %d" % i)
+		_check(wrong.is_empty() and clock.fill_on_floors.get_luminance() > 0.0, "EVEN at %02d:00 the rest of it comes from the even light, and a room's share of that indoors %s" % [hour, ", ".join(wrong)])
+	_check(is_equal_approx(asked_at[12.0], clock.ASKED_BY_DAY) and is_equal_approx(asked_at[1.0], clock.ASKED_BY_NIGHT) and asked_at[18.0] < asked_at[12.0] and asked_at[18.0] > asked_at[1.0],
+		"EVEN less is asked of it the darker it is (%s)" % ", ".join(asked_at.values().map(func(a: float) -> String: return "%.2f" % a)))
+	# What the even light falls on, and what it leaves alone.
+	var outside := light._even.slice(0, ZoneLight.EVEN_FROM.size())
+	var inside := light._even.slice(ZoneLight.EVEN_FROM.size())
+	_check(outside.all(func(l: OmniLight3D) -> bool: return l.light_cull_mask & LampWalls.OUTDOORS and not l.light_cull_mask & (ZoneInsides.LAYER | ZoneWater.LAYER))
+		and inside.all(func(l: OmniLight3D) -> bool: return l.light_cull_mask == ZoneInsides.LAYER), "EVEN one set of it is for out of doors, one for rooms, and none falls on the water")
+	_check(light._even.all(func(l: OmniLight3D) -> bool: return l.light_specular == 0.0 and l.light_bake_mode == Light3D.BAKE_DISABLED and l.light_volumetric_fog_energy == 0.0 and not l.shadow_enabled),
+		"EVEN it glints on nothing, is thrown back by nothing, and lights no mist")
+	# Whichever way a face looks, it takes about as much as another.
+	var least := 9.0
+	var most := 0.0
+	for i in 2000:
+		var up := 1.0 - 2.0 * (i + 0.5) / 2000.0
+		var face := Vector3(sqrt(1.0 - up * up) * cos(i * 2.399963), up, sqrt(1.0 - up * up) * sin(i * 2.399963))
+		var takes := 0.0
+		for from in ZoneLight.EVEN_FROM:
+			takes += maxf(face.dot(from), 0.0)
+		least = minf(least, takes)
+		most = maxf(most, takes)
+	_check(least > 0.7 and most < 1.25, "EVEN no way a face can look is dark in it, or twice lit (%.2f to %.2f)" % [least, most])
+	light.put_on(GraphicsQuality.MEDIUM)
+	clock.time_of_day = 1.0 / 24.0
+	clock._apply()
+	await process_frame
+	_ended.append("EVEN")
 
 
 # ── What moves ───────────────────────────────────────────────────────────────
@@ -319,10 +418,21 @@ func _moving(world: Node) -> void:
 	body.add_child(hat)
 	_check(body.gi_mode == GeometryInstance3D.GI_MODE_DYNAMIC and hat.gi_mode == GeometryInstance3D.GI_MODE_DYNAMIC, "MOVING nor does whatever arrives later, or what it puts on")
 	late.free()
-	for built: String in ["Town", "Flora", "Landmarks", "Insides", "TerrainMesh"]:
-		var meshes := world.get_node(built).find_children("*", "GeometryInstance3D", true, false)
-		var still := meshes.filter(func(m: Node) -> bool: return (m as GeometryInstance3D).gi_mode == GeometryInstance3D.GI_MODE_STATIC).size()
-		_check(not meshes.is_empty() and still == meshes.size(), "MOVING all of %s does (%d of %d)" % [built, still, meshes.size()])
+	# Whatever wears a painted model's materials is drawn by how far off it is.
+	var by_distance := [0, 0]
+	for part: String in ["Town", "Flora", "Grass", "Assets", "Landmarks", "Insides", "TerrainMesh"]:
+		var built := [0, 0]
+		for node in world.get_node(part).find_children("*", "GeometryInstance3D", true, false):
+			var g := node as GeometryInstance3D
+			var mesh: Mesh = (g as MultiMeshInstance3D).multimesh.mesh if g is MultiMeshInstance3D else (g as MeshInstance3D).mesh if g is MeshInstance3D else null
+			var painted := mesh != null and mesh.get_surface_count() > 0 and SceneryModels._materials.values().has(mesh.surface_get_material(0))
+			var count: Array = by_distance if painted else built
+			count[0] += 1
+			if g.gi_mode == (GeometryInstance3D.GI_MODE_DYNAMIC if painted else GeometryInstance3D.GI_MODE_STATIC):
+				count[1] += 1
+		if built[0] > 0:
+			_check(built[0] == built[1], "MOVING all that is built of %s does (%d of %d)" % [part, built[1], built[0]])
+	_check(by_distance[0] > 500 and by_distance[0] == by_distance[1], "MOVING and no tree, rock or grass, which are not there for the pass that asks (%d of %d)" % [by_distance[1], by_distance[0]])
 	_ended.append("MOVING")
 
 
@@ -348,16 +458,41 @@ func _mist(world: Node, mist: ZoneMist, clock: Node) -> void:
 	# Halfway between two rows it is halfway between them, and past the ends it is the end.
 	var low: Array = ZoneMist.HOURS[1]
 	var high: Array = ZoneMist.HOURS[2]
-	var between := ZoneMist.at_height((float(low[0]) + float(high[0])) * 0.5, true)
-	_check(is_equal_approx(between["haze"], (float(low[1]) + float(high[1])) * 0.5) and is_equal_approx(ZoneMist.at_height(90.0, false)["haze"], ZoneMist.HOURS[-1][2])
-		and is_equal_approx(ZoneMist.at_height(-90.0, true)["mist"], ZoneMist.HOURS[0][3]), "MIST it goes from one row to the next, and stays at the last")
+	var between := ZoneMist.at_height((float(low[0]) + float(high[0])) * 0.5, 6.0)
+	_check(is_equal_approx(between["haze"], (float(low[1]) + float(high[1])) * 0.5) and is_equal_approx(ZoneMist.at_height(90.0, 15.0)["haze"], ZoneMist.HOURS[-1][2])
+		and is_equal_approx(ZoneMist.at_height(-90.0, 1.0)["mist"], ZoneMist.HOURS[0][3]), "MIST it goes from one row to the next, and stays at the last")
+	# And through the whole day, the short ones too, whose noon has the sun low.
+	var leap := 0.0
+	var at := ""
+	for day in MIST_DAYS:
+		var before := {}
+		for minute in 1441:
+			var days := day + minute / 1440.0
+			var now := ZoneMist.at_height(SkyEphemeris.sun_height_deg(days), fposmod(days, 1.0) * 24.0)
+			for part: String in ["haze", "mist"]:
+				if not before.is_empty() and absf(now[part] - before[part]) > leap:
+					leap = absf(now[part] - before[part])
+					at = "the %s on day %d at %02d:%02d" % [part, int(day), minute / 60, minute % 60]
+			before = now
+	_check(leap < MIST_STEP, "MIST it never changes at a stroke (by %.5f in a minute at the most, %s)" % [leap, at])
+	# Where its banks lie is the game's clock's to say, and one place after another.
+	var second: float = clock.days_total() * clock.DAY_DURATION
+	var went := ZoneMist.drift_at(second + 10.0) - ZoneMist.drift_at(second)
+	mist.set_by_clock()
+	_check(((mist.material as ShaderMaterial).get_shader_parameter("drift") as Vector2).distance_to(ZoneMist.drift_at(second)) < 0.001
+		and went.distance_to(ZoneMist.WIND * 10.0 / ZoneMist.BANK_SIZE) < 0.001, "MIST its banks drift with the wind by the game's clock (%.3f, %.3f of one in ten seconds)" % [went.x, went.y])
+	var farthest := 0.0
+	for i in 5000:
+		var where := ZoneMist.drift_at(second + i * 7.0)
+		farthest = maxf(farthest, maxf(where.x, where.y) if minf(where.x, where.y) >= 0.0 else INF)
+	_check(farthest < ZoneMist.BANKS and absf(ZoneMist.BANKS * 2.3 - roundf(ZoneMist.BANKS * 2.3)) < 0.001, "MIST and come round again without a seam (%.1f of %.0f banks)" % [farthest, ZoneMist.BANKS])
 
 	# It lies on the ground and on the water.
 	var terrain: TerrainMesh = world.get_node("TerrainMesh")
 	var floors := ZoneMist._floors(terrain, world.get_node("Water"))
 	floors.convert(Image.FORMAT_RF)
 	var off := 0.0
-	var where := ""
+	var worst := "anywhere"
 	var spots: Array = [["the market", Vector2(ZoneLayout.to_world_xz(ZoneLayout.COLDRUN_ARRIVAL)), NAN]]
 	for water: Dictionary in ZoneLayout.WATERS:
 		spots.append([water["name"], ZoneLayout.to_world_xz(water["center"]), float(water["level"])])
@@ -371,8 +506,8 @@ func _mist(world: Node, mist: ZoneMist, clock: Node) -> void:
 		var miss := absf(floors.get_pixel(x, z).r - should)
 		if miss > off:
 			off = miss
-			where = spot[0]
-	_check(floors.get_width() == terrain.grid_size + 1 and off <= FLOOR_ERROR, "MIST it lies on the ground, and on the water where there is some (%.3f m off at the most, %s)" % [off, where])
+			worst = spot[0]
+	_check(floors.get_width() == terrain.grid_size + 1 and off <= FLOOR_ERROR, "MIST it lies on the ground, and on the water where there is some (%.3f m off at the most, %s)" % [off, worst])
 
 	# Night vision brightens the whole picture: a lamp's glow in the mist must not
 	# grow with it.
@@ -395,15 +530,30 @@ func _mist(world: Node, mist: ZoneMist, clock: Node) -> void:
 	mist.set_by_clock()
 	_check(lamps.size() > 20 and glows.all(func(g: float) -> bool: return absf(g - ZoneMist.LAMP_SHARE) <= ZoneMist.LAMP_STEP * 5.0) and hung_right,
 		"MIST %d lamps in the open glow alike in it for every race's eyes, and so does one hung later (%s)" % [lamps.size(), ", ".join(glows.map(func(g: float) -> String: return "%.2f" % g))])
-	# A room's lamp lights none until a wall can hold its light.
-	var leaks := LampWalls._lamps.filter(func(l: OmniLight3D) -> bool: return l.has_meta(LampWalls.ROOM) and not l.shadow_enabled and l.light_volumetric_fog_energy > 0.0).size()
-	_check(leaks == 0, "MIST no room's lamp lights it through a wall (%d)" % leaks)
 	_ended.append("MIST")
+
+
+# The moon has no shadow: in a closed room it would light the mist through the wall.
+# (That no room's lamp does is tools/check_lamp_walls.gd's.)
+func _moon(mist: ZoneMist, camera: Camera3D) -> void:
+	var moon: Light3D = get_first_node_in_group("moon")
+	var seen: Array[float] = []
+	for at: Vector3 in [INN, MARKET]:
+		camera.global_position = at
+		mist._process(ZoneMist.MOON_SECS * 0.5)
+		seen.append(moon.light_volumetric_fog_energy)
+		mist._process(ZoneMist.MOON_SECS)
+		seen.append(moon.light_volumetric_fog_energy)
+	var half := ZoneMist.MOON_SHARE * 0.5
+	_check(is_equal_approx(seen[0], half) and seen[1] == 0.0 and is_equal_approx(seen[2], half) and is_equal_approx(seen[3], ZoneMist.MOON_SHARE),
+		"MIST the moon lights none to whoever is in a room, and goes and comes back gently (%s)" % str(seen))
+
+
 
 
 # ── The water ────────────────────────────────────────────────────────────────
 
-func _water(world: Node, clock: Node) -> void:
+func _water(world: Node, light: ZoneLight, clock: Node) -> void:
 	var water: ZoneWater = world.get_node("Water")
 	var sky: ShaderMaterial = (world.get_node("WorldEnvironment") as WorldEnvironment).environment.sky.sky_material
 	var wrong: Array[String] = []
@@ -419,8 +569,15 @@ func _water(world: Node, clock: Node) -> void:
 			told[[part, hour]] = painted
 	_check(wrong.is_empty() and told[[&"horizon_color", 12.0]] != told[[&"horizon_color", 18.5]], "WATER it is told the sky it is under, and told again as that changes %s" % ", ".join(wrong))
 	var shade: Variant = water._material.get_shader_parameter(&"shade_light")
-	_check(shade is Vector3 and (shade as Vector3).length() > 0.0, "WATER and the light in the shade (%s)" % str(shade))
-	var parts := water.surfaces.values().filter(func(s: MeshInstance3D) -> bool: return s.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or s.material_override != water._material)
+	light.put_on(GraphicsQuality.HIGH)
+	clock._apply()
+	water.mirror_sky()
+	var at_high: Variant = water._material.get_shader_parameter(&"shade_light")
+	light.put_on(GraphicsQuality.MEDIUM)
+	clock._apply()
+	_check(shade is Vector3 and (shade as Vector3).length() > 0.0 and (shade as Vector3).distance_to(at_high) < 0.0001, "WATER and the light in the shade, the same at High (%s)" % str(shade))
+	var parts := water.surfaces.values().filter(func(s: MeshInstance3D) -> bool:
+		return s.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or s.material_override != water._material or s.layers != ZoneWater.LAYER)
 	_check(not water.surfaces.is_empty() and parts.is_empty(), "WATER none of its %d surfaces has a part in the light thrown back" % water.surfaces.size())
 	_ended.append("WATER")
 

@@ -725,10 +725,13 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   difference over one game hour is a jump (the first send after login), anything smaller is
   absorbed by running the clock up to 4x fast or down to a quarter speed, never backwards, so
   the sun never steps. The Test Panel's Pause holds a hand-set sky; unpaused, the clock rejoins
-  the server at the next send. Nothing on the server reads the hour (the sky is cosmetic; night
-  vision is a client-side tint), and a DLL without the signal makes `Net` say so in the console
+  the server at the next send. One rule on the server reads the hour, its night animals (21:00 to
+  05:00); the sky is cosmetic. A DLL without the signal makes `Net` say so in the console
   and fall back to the local clock. `DAY_LENGTH_SECS` (server) and `DAY_DURATION` (client), both
   1200 s, must stay in lockstep. `TimeOfDay` emits `hour_changed`.
+- **Nightfall:** the street lamps, lit windows, boats' lanterns, night vision and the moon on the HUD's
+  clock go by how dark the painted sky is (`TimeOfDay.night_factor`, by the sun's height), so by the
+  season and not by the hour (built 2026-12-31, `tools/probe_nightfall.gd`).
 - **Vision:** `VisionSystem` adjusts brightness + infravision green tint at night by race —
   ultravision (Dark Elf, Ogre, Troll, Kel\`varath), infravision (Elf, Wood Elf, Half-Elf,
   Dwarf, Gnome, Halfling, Fae, Felhari, Kobold), normal (Human, Minotaur, Half-Ogre).
