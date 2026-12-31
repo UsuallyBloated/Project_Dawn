@@ -123,6 +123,8 @@ chasing by route, and the four mended holes) into the deploy branches of both re
   `db4793308c8d`, `routes=476143 blocks, 1760024 ways out, 2262 tiles, hash 7a2a547bea12`, `vehicle
   table kinds=5`, `ledger check mismatches=0`. The long soaks, the planted faults and the fuzzing
   were not run again: the server's code is the commit they ran on (section 4.5 of the design).
-- **Left:** the user's redeploy (it carries making room too), and their answers on three calls: whole
+- **Deployed 2026-12-31 01:47 UTC** by the user, every line of the boot as expected (`build="17cc839"`,
+  `routes=476143 blocks`, `ledger check mismatches=0`; nobody online at the stop).
+- **Left:** their answers on three calls: whole
   again after eight seconds of walking round, bystanders unable to hurt it on the way, and the wolf
   packs' token of hate.

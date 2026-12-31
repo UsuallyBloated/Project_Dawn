@@ -3498,6 +3498,13 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   user's answers on healing after eight seconds of walking round, on bystanders, and on the wolf
   packs' token of hate; `feat/public-hosting` takes the deploy branch in again (planner b20); slice 3
   (walking home and pets by route), after the door.
+  **DEPLOYED 2026-12-31 01:47 UTC** (December 30, evening; R720 boot line `build="17cc839"
+  min_client=0.12.0 dev_cmds=false roamers=on`, terrain `a45ef5341205`, obstacles `57941 prisms (46512
+  walk, 48330 sight, 275 doors), hash db4793308c8d`, `routes=476143 blocks, 1760024 ways out, 2262
+  tiles, hash 7a2a547bea12`, `vehicle table kinds=5`, seven corpses loaded, nobody online at the stop,
+  `saved=0 unsaved=0`, `ledger check mismatches=0`). Making room, creatures that help their own kind,
+  chasing by route and the four mended holes are live; the host had run `d6296e2` since December 28.
+  The zip to send is still `4aa36ce`. The three sheets are runnable (after the door).
 - [ ] **Two-handed damage arc (cleave)** — large 2H weapons (axes/polearms) hit multiple
   enemies in a frontal cone on auto-attack, giving 2H its own identity vs. dual-wield.
   Per-weapon opt-in flag (not all 2H), narrow cone + secondary-target damage/cap so it

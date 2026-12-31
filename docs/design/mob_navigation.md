@@ -14,7 +14,7 @@ This note says what is built, what a trial on Coldrun measured, how the route ma
 used, and what the user decided about it.
 
 **Merged and pushed 2026-12-30 (server `17cc839`), on the user's word ("Go ahead. ill wait to redeploy."):
-slices S, 1 and 2, all of what this note calls built. Pending the R720 redeploy. What follows is
+slices S, 1 and 2, all of what this note calls built. Live on the R720 since 2026-12-31 01:47 UTC. What follows is
 how it stood the day before.**
 
 **Where it stood (2026-12-29).** Making room is merged into the server's deploy branch and pushed
@@ -813,11 +813,11 @@ Not built, and not asked for: a creature that runs for help when it is nearly de
 
 | Slice | What | Ships as | About |
 |---|---|---|---|
-| 0 | Making room | Server only | done; merged and pushed 2026-12-28 (server `c7bed94`), pending the redeploy |
-| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | done (section 3.1); merged and pushed 2026-12-30, pending the redeploy |
-| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (a soak of its own with maps, fences, stairs, decks and doors), fuzzing | Server only | done (section 4.5); merged and pushed 2026-12-30 (server `17cc839`), pending the redeploy |
+| 0 | Making room | Server only | done; live since 2026-12-31 (server `17cc839`) |
+| 1 | The map: the tool, the file, the loader, the boot line; proofs that every way out is a step the feet take, that cutting into blocks loses no reachable place, that a stale file is refused. No creature uses it yet. | Server only | done (section 3.1); live since 2026-12-31 |
+| 2 | Chasing by route: asking, following, the door code reused, rule C5 proved again (a soak of its own with maps, fences, stairs, decks and doors), fuzzing | Server only | done (section 4.5); live since 2026-12-31 (server `17cc839`) |
 | 3 | Walking home and pets by route | Server only | a few days |
-| S | Creatures that help each other (the table approved 2026-12-28) | Server only | done (section 6); merged and pushed 2026-12-30, pending the redeploy |
+| S | Creatures that help each other (the table approved 2026-12-28) | Server only | done (section 6); live since 2026-12-31 |
 
 None of it changes the wire or needs a zip. Each slice waits for your word before it is merged or
 deployed.
