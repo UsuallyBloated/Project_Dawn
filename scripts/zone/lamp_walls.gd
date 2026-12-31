@@ -35,8 +35,9 @@ const ATLAS_CUT := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 # How many have their light thrown back by what it falls on, where any does (the
 # High graphics quality, zone_light.gd). The engine takes 128 lights for that and
 # no more, the first it was told of and not the nearest: so that is said here too.
-# What is left of the 128 is for the sun, the moon and the fires of the open country.
-const THROWN_BACK := 100
+# What is left of the 128 is for the sun, the moon and the fires of the open country
+# (24 in all, 2026-12-30), and for what comes and goes: ships' lamps and spells.
+const THROWN_BACK := 90
 # And how much of it: not all, for a wall is thinner than the cells the engine
 # works it out in, and some would come out on its other side.
 const THROWN_SHARE := 0.6

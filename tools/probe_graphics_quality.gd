@@ -38,6 +38,12 @@ const PARTS := ["sun_splits", "sun_reach", "sun_map", "sun_width", "lamp_shadows
 # And all that putting one on may change of the zone's environment and its sun.
 const OF_THE_ENVIRONMENT := ["ambient_light_sky_contribution", "sdfgi_enabled", "ssao_enabled", "volumetric_fog_ambient_inject"]
 const OF_THE_SUN := ["directional_shadow_max_distance", "directional_shadow_mode", "light_angular_distance"]
+# The most lights the engine will throw back (its MAX_DYNAMIC_LIGHTS): the first it
+# was told of, so one too many loses a lamp beside the player. And how many of them
+# are kept for what comes and goes, ships' lamps and spells.
+const LIGHTS_THROWN_BACK := 128
+const LIGHTS_SPARE := 12
+const MARKET := Vector3(-822, 10, 739)
 # The people of the zone, by group.
 const PEOPLE := ["dialogue_npcs", "vendor_npcs", "banker_npcs"]
 # How far the mist's floor may be from the ground it was made of, metres: it is
@@ -273,6 +279,14 @@ func _put_on(world: Node, light: ZoneLight, settings: Node, clock: Node) -> void
 		_check(changed.is_empty(), "FAIR %s changes nothing of what can be seen %s" % [named, ", ".join(changed.slice(0, 6))])
 	var left := _differs(medium[0], _said(environment)) + _differs(medium[1], _said(sun))
 	_check(left.is_empty(), "PUT ON Medium after the others is Medium again %s" % ", ".join(left))
+	var thrown := func() -> int: return world.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.light_bake_mode != Light3D.BAKE_DISABLED).size()
+	var others: int = thrown.call()
+	walls.bouncing = LampWalls.THROWN_BACK
+	walls._pick_thrown_back(MARKET)
+	_check(others > 1 and thrown.call() == others + LampWalls.THROWN_BACK and thrown.call() <= LIGHTS_THROWN_BACK - LIGHTS_SPARE,
+		"PUT ON at High the zone leaves room among the lights the engine throws back (%d of %d)" % [thrown.call(), LIGHTS_THROWN_BACK])
+	walls.bouncing = 0
+	walls._pick_thrown_back(MARKET)
 	# The light in the shade is laid over the sky only where that is asked.
 	clock.light_bounces = true
 	var laid: Vector3 = clock._shade_light(1.0)

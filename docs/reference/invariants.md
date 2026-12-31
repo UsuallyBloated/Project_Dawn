@@ -1552,3 +1552,13 @@ Held by: `the_host_can_raise_the_minimum_client_version_and_never_lower_it`,
 `the_compiled_minimum_is_above_the_last_build_with_the_old_town`,
 `the_compiled_minimum_is_above_the_last_build_without_doors`,
 `the_compiled_minimum_turns_the_previous_build_away_at_login`, `check_constant_lockstep.gd`
+
+### L5. A picture setting never shows one player what another cannot see
+The graphics quality (Options, Graphics) changes how light and shade are worked out and nothing
+about what is drawn: the mist is as thick, the grass as high, and everything is seen from as far off
+at every level.
+Why: a setting costs nothing and nobody can see it from outside. If one level thinned the night's
+mist or drew further, everybody would play at the one that shows an enemy first, against a camp and
+in PvP alike. (A modified client can always draw less than ours; what it is told of at all is the
+server's.)
+Held by: `probe_graphics_quality.gd`

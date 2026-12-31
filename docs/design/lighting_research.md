@@ -505,7 +505,7 @@ draw at Medium unless told (`quality=` on `shoot_zone.gd` and `bench_zone.gd`).
 - **Whatever moves is left out of what throws light back** (`GI_MODE_DYNAMIC`), or a wolf would leave
   a wall where it stood. It is still lit by it.
 - **Only 128 lights are thrown back, the first the engine was told of and not the nearest.** So the
-  nearest 100 lamps are chosen, at six tenths of their strength: a wall is thinner than the engine's
+  nearest 90 lamps are chosen, at six tenths of their strength: a wall is thinner than the engine's
   cells, and a little comes out on its other side.
 - **Water shone like the ground under it.** A see-through surface left out of SDFGI is lit by what
   lies behind it. The water now mirrors the sky by its own sums, the same at every level; against
