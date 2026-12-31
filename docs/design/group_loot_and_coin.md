@@ -52,7 +52,9 @@ without "this corpse belongs to the killer's group."
 
 ### Ownership
 - A corpse's loot belongs to the **kill-creditor's group** (if grouped) or the
-  **solo killer**. The kill-creditor is the existing top-damager.
+  **solo killer**. The kill-creditor is the existing top-damager. Since 2026-12-31 it is the group
+  **as it stood at the kill**, written on the corpse: whoever leaves the group keeps their part in
+  it, and whoever joins later has none.
 - **Strangers get nothing** — a looter not in the owning group is rejected with a
   "That isn't your loot." message. This is the core security fix.
 - Solo killer: everything is theirs; mode is irrelevant.
@@ -71,7 +73,8 @@ governs only item turns; coin always follows `/autosplit`** (revised after the
 A per-player toggle (default **on**), set with `/autosplit on|off` (next to
 `/pvp` in `hud.gd`). It is the **sole determinant of coin distribution** (mode-
 independent, as of the 2026-06-15 playtest revision) for corpses *that player* loots:
-- **on** → that player's looted coin splits among the nearby (30m) group.
+- **on** → that player's looted coin splits among those of the group that made the kill who are
+  near (200 m since 2026-10-08, 30 m before).
 - **off** → that player's looted coin goes entirely to them (no split). Items still
   follow the group mode — `/autosplit off` never changes item rules.
 - Works the same in RR and FFA; solo/ungrouped never splits.
@@ -85,18 +88,20 @@ autosplit on; to keep coin off a Monk, the **looters** set autosplit off (coin s
 on them). A receive-side opt-out can be added later if playtest wants it.
 
 The unified coin rule (post-playtest): **coin from a looted corpse goes to the looter
-alone if the looter's autosplit is off (or they're solo/ungrouped); otherwise it
-splits evenly among online group members within 30m of the corpse** (remainder copper
-→ looter). Loot mode does not enter into coin distribution.
+alone if the looter's autosplit is off (or it was a solo kill); otherwise it
+splits evenly among those whose kill it was who are in the world and within 200 m of the
+corpse** (remainder copper → looter). Loot mode does not enter into coin distribution. Since
+2026-12-31 it is the group as it stood at the kill, as with the items: it went by the looter's
+group of the moment, and whoever left it before they looted had all there was.
 
 ### Coin mechanic
 - **Auto-acquired on loot** — credited straight to the wallet, no inventory slot,
   no option to leave it. (Same behavior will apply to own-corpse loot when the
   corpse-run system lands.)
 - Shown in the corpse window (display only); looting takes it.
-- **Proximity** for the RR split is measured **from the corpse**, radius **30m**
-  (`GROUP_COIN_SHARE_RANGE`). Eligible = online, same group, within 30m. The member
-  who walked back to town is excluded. Even split; **remainder copper → the looter**.
+- **Proximity** for the split is measured **from the corpse**, radius **200 m**
+  (`GROUP_SHARE_RANGE`; 30 m until 2026-10-08). Eligible = one of those whose kill it was, in the
+  world, within that. The member who walked back to town is excluded. Even split; **remainder copper → the looter**.
 - Each recipient is credited via the `add_payout` path and gets a `CoinsUpdate`
   (authoritative wallet) + a private `CoinLooted { copper }` for the "You receive…"
   log line.
@@ -127,7 +132,8 @@ Rolled server-side on death, stored on the bag. Tunable constants in `loot.rs`.
 ### Known v1 limitations (acceptable, documented)
 - **RR unclaimed corpse**: a corpse is assigned to the next eligible member; if they
   never loot it, it expires at the linger timeout and its items are lost (use-it-or-
-  lose-it). Fallback rotation can come later.
+  lose-it), unless they leave the world, which gives the turn to the next (2026-12-31), or the
+  leader sets the group to Free-for-all, which frees what lies there.
 - Tier detection by level can mis-rank an off-level named mob until named mobs are
   server-flagged.
 
@@ -151,6 +157,10 @@ Rolled server-side on death, stored on the bag. Tunable constants in `loot.rs`.
   looter loots — then it splits to all eligible (30m) members per the unified rule.
 - Solo / ungrouped / FFA → `assigned_looter` stays `None`; any member with loot rights
   may take items.
+- **When somebody leaves the group, or is put out of it** (2026-12-31), the corpses nobody has
+  reached into yet are assigned first, the oldest to whoever is next. The turns are the group's and
+  go with it: without this a killer had only to leave, or a leader to put out whoever was next, to
+  take what was another's. A turn once given stays its holder's while they are in the world.
 - **v1 limitation:** if the assigned member never loots their claimed corpse, it
   expires with items lost (their turn was spent on the claim). Acceptable use-it-or-
   lose-it; revisit if playtest dislikes it.

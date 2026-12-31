@@ -379,7 +379,9 @@ func _cmd_give(text: String, _lower: String) -> void:
 
 # The PvP toggle. Both the attacker and the target need /pvp on before
 # the server lets one hurt the other. A plain player toggle until PvP
-# flagging is designed. The server answers "PvP override: on|off".
+# flagging is designed. The server answers "PvP override: on", or "PvP
+# override: off in 10 seconds" and then "PvP override: off" once it is: whoever
+# was struck has as long to strike back (Net.is_local_pvp_on follows it).
 func _cmd_pvp(_text: String, lower: String) -> void:
 	Net.broadcast_pvp_toggle(lower != "/pvp off")
 

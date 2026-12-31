@@ -558,9 +558,7 @@ func _on_evade(attacker: int, target: int) -> void:
 	if attacker == Net.get_player_id():
 		CombatLog.add_line("%s evades your attack." % _attacker_display_name(target), CombatLog.MsgType.DAMAGE_OUT)
 
-# Track 4 sub-task 3 — full buff snapshot. Cached on _spawn_data so a
-# rehydrate (scene transition with the peer mid-buffs) replays the last
-# known list onto the new RemotePlayer instance.
+# Track 4 sub-task 3 — full buff snapshot.
 func _on_buff_snapshot(target: int, names: PackedStringArray, durations: PackedFloat32Array) -> void:
 	if target == Net.get_player_id():
 		# Own snapshot — server is authoritative for buff lifetime.
@@ -568,14 +566,7 @@ func _on_buff_snapshot(target: int, names: PackedStringArray, durations: PackedF
 		# expired (e.g. Antimagic Ward stripping Bless).
 		BuffManager.reconcile_with_server_snapshot(names, durations)
 		return
-	if not _spawn_data.has(target):
-		return
-	var data: Dictionary = _spawn_data[target]
-	data["buff_names"] = names
-	data["buff_durations"] = durations
-	var rp = _by_id.get(target)
-	if rp != null and is_instance_valid(rp):
-		rp.apply_buff_snapshot(names, durations)
+	_note_effects(target, names, durations)
 
 func _instantiate_into(id: int, scene: Node) -> void:
 	var data: Dictionary = _spawn_data[id]
@@ -600,6 +591,5 @@ func _instantiate_into(id: int, scene: Node) -> void:
 		rp.apply_mana_update(data["mp"], data["max_mp"])
 	if data.has("stamina"):
 		rp.apply_stamina_update(data["stamina"], data["max_stamina"])
-	if data.has("buff_names"):
-		rp.apply_buff_snapshot(data["buff_names"], data["buff_durations"])
+	_show_effects(id)
 

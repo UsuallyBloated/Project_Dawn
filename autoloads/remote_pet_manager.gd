@@ -161,18 +161,10 @@ func _on_health_update(id: int, hp: float, max_hp: float) -> void:
 		rp.apply_health_update(hp, max_hp)
 
 # Track 13 — server-fanned pet buff snapshot (haste / SoW / stat / HoT /
-# Thorns). Cache on the spawn dict so a pet instantiated later picks it
-# up, and push to the live node so a targeting HUD shows it immediately.
+# Thorns).
 func _on_buff_snapshot(target: int, names: PackedStringArray, durations: PackedFloat32Array) -> void:
-	if not _is_pet_id(target):
-		return
-	if _spawn_data.has(target):
-		var data: Dictionary = _spawn_data[target]
-		data["buff_names"] = names
-		data["buff_durations"] = durations
-	var rp = _by_id.get(target)
-	if rp != null and is_instance_valid(rp):
-		rp.apply_buff_snapshot(names, durations)
+	if _is_pet_id(target):
+		_note_effects(target, names, durations)
 
 func _on_entity_died(id: int) -> void:
 	if not _is_pet_id(id):
@@ -196,6 +188,7 @@ func _instantiate_into(id: int, scene: Node) -> void:
 	rp.global_position = data["pos"]
 	rp.rotation.y = data["yaw"]
 	_by_id[id] = rp
+	_show_effects(id)
 
 # The pets' range ends where the vehicles' begins (RemoteVehicleManager).
 func _is_pet_id(id: int) -> bool:

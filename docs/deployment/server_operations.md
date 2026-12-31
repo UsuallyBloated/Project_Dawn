@@ -397,9 +397,10 @@ Their account appears in the list without a `[GM]` tag.
 
 Know these before you need them.
 
-- **No kick, no ban, no shutdown warning.** `accounts.is_banned` is read at login but nothing
-  writes it. Removing a disruptive player means stopping the server and running SQL, and even
-  then it only blocks their next *login*: a live session keeps playing.
+- **No ban or kick from inside the game.** A ban is made at the host's shell:
+  `admin_account -- ban <username> [reason]` (`docs/reference/commands.md`; run it from
+  `/opt/projectdawn`). It closes every way in at once, and somebody already in the world is put
+  out within ten seconds, told why. `-- unban <username>` takes it back.
 - **A crash is not a clean shutdown.** `stop` and `restart` save everyone from build `6c2bc45`
   on (see "Stopping safely"); a power loss or `kill -9` still loses up to the last 60 s.
 - **The database is not in WAL mode**, despite code comments claiming otherwise. Running

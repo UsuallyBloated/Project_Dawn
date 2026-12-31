@@ -135,15 +135,12 @@ func _on_entity_target(id: int, target_id: int) -> void:
 
 # Spell batch step 5: the server fans a status snapshot under a mob's id
 # whenever what is on it changes (a DoT, mez, root, snare or slow landing or
-# running out). RemoteEnemy mirrors the pet's buff surface, so the target
-# frame's icon row shows it. Only the live node is told: an enemy that is
-# not instantiated has no frame to show it in, and the next change re-fans.
+# running out), and right behind the spawn of one that has something on it.
+# RemoteEnemy mirrors the pet's buff surface, so the target frame's icon row
+# shows it.
 func _on_buff_snapshot(target: int, names: PackedStringArray, durations: PackedFloat32Array) -> void:
-	if not _is_enemy_id(target):
-		return
-	var re = _by_id.get(target)
-	if re != null and is_instance_valid(re):
-		re.apply_buff_snapshot(names, durations)
+	if _is_enemy_id(target):
+		_note_effects(target, names, durations)
 
 func _instantiate_into(id: int, scene: Node) -> void:
 	var data: Dictionary = _spawn_data[id]
@@ -161,6 +158,7 @@ func _instantiate_into(id: int, scene: Node) -> void:
 	_by_id[id] = re
 	if data.has("target_id"):
 		re.apply_target_change(data["target_id"])
+	_show_effects(id)
 
 func _is_enemy_id(id: int) -> bool:
 	return id >= ENEMY_ID_BASE

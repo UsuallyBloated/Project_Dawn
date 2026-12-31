@@ -118,11 +118,25 @@ Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its
 `a_bag_is_banked_with_what_it_holds_and_comes_back_whole`,
 `splitting_a_bag_never_loses_what_it_holds`
 
-### I8. A turn at the loot belongs to somebody who can take it
-A Round Robin turn is given to a member who is there, alive and near enough, and stays theirs while
-they are in the world and in the group. Why: one left with somebody whose link had dropped, or who
-had left the group, was nobody's until the loot was gone (found 2026-12-31).
-Held by: `a_turn_stays_with_nobody_who_has_gone`
+### I8. A kill is the group's that made it, and a turn belongs to somebody who can take it
+Who may take from a body, and who its coin is split between, is settled at the kill: the killer, and
+whoever was in their group then (the coin is split between those of them who are there). Leaving the
+group gives up nothing and gains nothing, and who joins it later has no part in it. A Round Robin
+turn is given to one of them who is there, alive and near enough, by that group's turns wherever the
+killer has gone since, and stays theirs while they are in the world, whoever leaves the group. When
+somebody leaves it, is put out or quits the game, the turns at the group's bodies that nobody has
+reached into yet are given out first, and whoever was next in turn still is. A leader who sets the
+group to Free-for-all sets free what lies there too, but for the turn of somebody who has left it.
+And whoever leaves the world leaves their claim to what is still alive: what they did to a creature
+ends with them, as it does at a death or a port. Why: a turn left with somebody whose link had
+dropped was nobody's until the loot was gone; a killer who left the group had the body to themself,
+or left it to nobody; whoever left it first had all the coin; a leader could put out whoever was
+next, or somebody listed before them, to pass them over; and where whoever had done most had quit,
+those who finished it had no experience and a body that was not theirs (found 2026-12-31).
+Held by: `a_turn_is_somebodys_who_can_take_it_whoever_leaves_the_group`,
+`leaving_the_group_takes_nobodys_share`, `who_leaves_a_group_takes_nobodys_share_of_its_kills`,
+`nobody_is_passed_over_when_another_leaves`, `a_group_that_is_no_more_has_no_turn`,
+`a_kill_is_theirs_who_are_there`
 
 ## Saving and leaving
 
@@ -148,7 +162,9 @@ An unclean drop (a crash, a pulled cable, a killed client) leaves the body in th
 vulnerable, for the linkdead window, and a relogin is refused until it is reaped and saved.
 A panic while handling a player's message undoes that player's whole tick and then leaves
 the same way. Why: an instant exit is an escape from any fight, and a relogin that boots a
-live session is the Lineage II force-off.
+live session is the Lineage II force-off. (Quit Game and a finished `/camp` do leave at once, in a
+fight too, by the user's decision of 2026-12-01. Whoever quits within ten seconds of striking another
+player is out of the world for as long as a dropped link would have kept them: A21.)
 Held by: `an_unclean_drop_refuses_relogin_until_the_body_is_reaped`,
 `a_panic_undoes_only_its_own_tick_and_drops_the_sender_as_cut`,
 `a_panic_puts_the_connection_back_as_it_was_before_the_batch`
@@ -260,23 +276,30 @@ Held by: `a_slice_past_the_end_of_its_message_ends_nobody_elses_game`,
 `the_sessions_keep_time`, `random_datagrams_never_end_the_world`
 
 ### N2. A character has one place in the world, an account three, and a refused login none
-A character that comes to hold two of the world's places loses both, and a fourth of one account
-is closed in the datagram that asked for it. A login that is refused is told why and put out a
-second later, whether or not it leaves by itself; nothing it says until then reaches the body its
-character may have left behind, and nothing it does moves that body's half minute. An account is
-given twenty world tokens a minute, and is looked at again a quarter of a second after its last
-login at the soonest. Why:
-the world has 64 places. The library asks whether a login's character is connected already of the
-wrong half of the handshake, so one modified client with two characters could take every place for
-one of them; one that ignored its refusal kept its place until a restart, and gave orders to its
-own lingering body; and every token is a place at the door, which has 4,096 for everybody together
-(all found 2026-12-30 and 12-31).
-Held by: `one_character_never_holds_every_place`, `a_character_with_two_places_has_neither`,
+A login that answers the server's challenge with another character's is closed in the datagram that
+did it, and with it every place its character has; so is a fourth login of one account. What came
+with that login is judged, and not what the library says of its character, which it says of the
+first place the character has. One that is refused is told why, once something it sent
+says that it is listening (or a second later, if nothing does), and put out a second after that,
+whether or not it leaves by itself; nothing it says until then reaches the body its character may
+have left behind, and nothing it does moves that body's half minute. An account is given twenty
+world tokens a minute. One that comes again within a quarter of a second of its last login is closed
+without a word: no honest one does. Why:
+the world has 64 places. The library gives a login's place by one half of its handshake and asks
+whether it is there already of the other, so one modified client with two characters could take
+every place for one of them, and behind an honest login of its own unseen; one that ignored its
+refusal kept its place until a restart, and gave
+orders to its own lingering body; and every token is a place at the door, which has 4,096 for
+everybody together (all found 2026-12-30 and 12-31).
+Held by: `one_character_never_holds_every_place`,
+`a_character_holds_one_place_whatever_door_it_comes_to`,
+`no_place_is_had_behind_an_honest_login`, `no_account_hides_behind_the_challenges_of_others`,
 `an_account_holds_a_few_places_and_no_more`,
 `a_refused_login_that_will_not_leave_is_put_out`,
+`a_refused_login_reads_why_on_a_link_that_loses_packets`,
 `a_refused_relogin_does_nothing_with_the_body_it_left`,
 `an_account_is_given_so_many_ways_into_the_world_a_minute`,
-`an_account_has_its_tokens_and_no_more_until_its_minute_is_over`,
+`an_account_has_so_many_of_each_until_its_time_is_over`,
 `a_crowd_of_accounts_gives_nobody_a_new_budget`, `an_account_is_looked_at_once_in_a_while`
 
 ### N3. A client's messages are carried out at the world's pace, and a flood ends with its sender
@@ -286,14 +309,18 @@ sending faster than that fills it and is the one it cuts off (`world/budgets.rs`
 `tick/intake.rs`). Of the Moves only the newest sixteen are read, and nothing else is taken from
 their channel. What costs others more has a budget of its own on top: things moved about in one's
 own bags, things written down (a save in the middle of a tick, a row in the books), things others
-are shown, things said to others who have not asked. Past one the message is dropped and the player
-told; what is written down waits its turn besides, two a tick. A new message does not compile until
+are shown, things said to others who have not asked. Past one the message is dropped, and the player
+told of all but the third kind (a skill, a door, a seat, `/pvp`: nobody honest comes to its end);
+what is written down waits its turn besides, two a tick. A quit and a login are no fresh budgets:
+they are kept by account (`tick/account_ledger.rs`). A new message does not compile until
 it is placed in one (`handlers::intent_class`). What the game itself sends stays well inside all of
 them: a field dragged in the trade window sends five offers a second, and the last amount always.
 Why: everything a client had sent was carried out in one tick, up to sixty-five thousand messages of
-it (found 2026-12-30).
+it (found 2026-12-30); and with the budgets on the connection, sixty lines a second for whoever quit
+and logged in three times in it (2026-12-31).
 Held by: `what_is_over_waits_and_only_moves_come_with_the_moves`,
 `a_flood_is_carried_out_at_the_worlds_pace`, `a_class_has_its_burst_and_then_its_rate`,
+`a_relog_is_no_fresh_budget`, `a_quit_and_a_login_are_no_fresh_budget`,
 `what_the_game_sends_at_once_is_within_budget`,
 `what_was_dropped_is_told_once_a_second_for_each_kind`,
 `what_is_written_down_is_spread_over_the_ticks_in_its_order`,
@@ -307,13 +334,18 @@ Held by: `what_is_over_waits_and_only_moves_come_with_the_moves`,
 ### N4. What others do never fills a player's channel
 What a player is only shown or told of others (a hit, a cast, a jump, a line of chat, somebody
 else's health, a bag on the ground) is sent while half of their channel is free, and left out past
-that; what is about their own character is always sent. Talk takes a quarter of it at the most, and
-somebody whose tell did not get there hears so. What was left out is shown again, as it stands by
+that. What is about their own character is always sent: their health, a blow at them or of theirs,
+their items, every refusal, what is left in the bag they are looting. Talk takes a quarter of it at
+the most, and whoever told somebody something, or said it to their group, hears who did not get it.
+What was left out is shown again, as it stands by
 then, a second after the channel has emptied (`show_again`; sooner, and a player with one packet
 lost was shown a heap twice behind it and cut off by their own program, which holds no more than the
-channel does). And a thing that changes many times in a tick is told once: a trade's two offers, a group's roster, the pools of somebody changing their
+channel does), and leaves room enough that showing it leaves nothing else out. And a thing that
+changes many times in a tick is told once: a trade's two offers, a group's roster, the pools of
+somebody changing their
 gear, a bag that something was taken from (and one that nothing was taken from, not at all); the
-effects on a creature are told when they change and not as they run out, and a cast that is refused
+effects on a creature are told when they change and not as they run out, and to whoever comes upon
+it with the creature itself; and a cast that is refused
 again and again is told to others once, of the bar they had drawn. Why:
 the library cuts off a client that has 64 KB on its way to it, so whatever one client could make
 the server say to the others was a way to cut them all off. Six such floods, a second of any of
@@ -321,10 +353,11 @@ them from one modified client, ended the game of everybody who stood by (found 2
 with real clients on 12-31).
 Held by: `what_others_do_never_fills_a_players_channel`,
 `talk_leaves_room_for_what_has_to_be_seen`,
-`a_tell_that_was_not_heard_comes_back_to_its_sender`,
+`a_line_that_was_not_heard_comes_back_to_its_sender`, `who_did_not_hear_is_named`,
 `what_there_was_no_room_for_is_shown_again`,
-`nobody_is_shown_a_heap_twice_behind_one_lost_word`, `whoever_took_something_sees_what_is_left`,
+`nobody_is_shown_a_heap_twice_behind_one_lost_word`, `whoever_is_at_a_bag_sees_what_is_left`,
 `effects_are_told_when_they_change_and_not_as_they_run_out`,
+`a_creature_comes_into_view_with_what_is_on_it`, `probe_effects_on_a_body.gd`,
 `a_refused_cast_is_others_business_only_once`, `a_heap_of_bodies_and_bags_cuts_nobody_off`,
 `a_flood_of_cast_cancels_cuts_nobody_off`, `a_loot_mode_set_without_end_cuts_nobody_off`,
 `an_offer_changed_without_end_cuts_nobody_off`,
@@ -333,26 +366,45 @@ Held by: `what_others_do_never_fills_a_players_channel`,
 `a_group_is_told_of_what_changed_and_of_nothing_else`
 
 ### N5. One event is one line of the journal, and nobody writes it full
-A line break in what a client sent is written as the two letters it is spelled with. And a line
-that anybody can bring about by sending (a login over the limit, a datagram nobody could read, a
-swing too soon) is written ten times a minute, or once a second for one player, with how many like
-it were not. Why: what came after a break read as an event of the server's own, and the journal is
-what a fault or a cheat is looked for in (found 2026-12-31).
+Whatever in a client's words would begin a new line, or move a terminal's cursor, is written as the
+letters it is spelled with. The lines about one player are bounded, whatever they send and whichever
+of their account's characters sends it: three a
+minute of each kind always, then 120 at once and one a second for all kinds together, and never more
+than thirty a minute of one kind, so noise of one kind hides nothing of another
+(`journal.rs::SoManyAPlayer`; once a minute the journal says about whom, and how many, were left
+out). What a stranger can bring about without a character (a login over the limit, a datagram nobody
+could read) is written ten times a minute, with how many like it were not. A line that names nobody
+is held to the same, by itself. Why: what came after a break read as an event of the server's own,
+one client could
+write a gigabyte a day, and the journal, which throws away its oldest, is what a fault or a cheat is
+looked for in (found 2026-12-31).
 Held by: `what_a_client_wrote_begins_no_line_of_its_own`,
+`a_players_noise_is_bounded_and_hides_nothing_else`,
+`a_player_has_so_many_lines_a_minute_however_long_it_goes_on`,
 `lines_are_bounded_and_the_unwritten_are_counted`
 
 ### N6. The login port has an end to what it gives a stranger
 As many connections at once as leave the process half of the files it may open; on each, twenty
-messages at once and then two a second, the rest waiting in the socket; passwords hashed two at a
-time on threads kept for it; a few database connections of its own, and a session's last use written
-once a minute; and an e-mail address and a password no longer than one can be (`auth/limits.rs`,
-`db/passwords.rs`). Why: all of it comes before any password, or with somebody's own right one, which
-no limit on wrong ones stops. Until 2026-12-31 one person could use up the files the database needs
-for every save, stand in line before the world's own writes, or hash on the threads the world runs on.
+messages at once and then two a second, the rest waiting in the socket, none longer than 64 KiB;
+passwords hashed two at a time on threads kept for it; a few database connections of its own (they keep strangers out of the
+line the world's saves stand in; the database still has one writer, so what is written is bounded by
+itself); for one account ten logins a minute and thirty characters made or deleted in ten minutes,
+and a session's last use written once a minute, by one of however many ask at once; and at Register and at a reset, an e-mail address
+and a password no longer than one can be (`auth/limits.rs`, `auth/account_budget.rs`,
+`db/passwords.rs`). A right password gives back the attempt it took and no other, so it is no way to
+go on guessing at somebody else's; it gives back none once its account has had its ten, or its owner
+could keep both hashing threads at work for good; and a password changed while a login with the old one was being
+looked at lets nobody in. Why: all of it comes before any password, or with somebody's own right one,
+which no limit on wrong ones stops. Until 2026-12-31 one person could use up the files the database
+needs for every save, stand in line before the world's own writes, or hash on the threads the world
+runs on.
 Held by: `a_connection_is_answered_so_many_times_a_second`,
 `a_connection_is_answered_at_its_own_pace`, `a_place_is_free_again_when_its_connection_ends`,
+`nobody_who_has_gone_holds_a_place`, `an_account_has_so_much_written_and_no_more`,
+`a_right_password_buys_no_more_wrong_ones`, `a_login_clears_away_what_has_run_out`,
 `the_handles_a_process_may_have_are_read_off_linuxs_own_table`, `hashing_holds_nobody_up`,
-`a_session_in_use_is_written_once_a_minute`, `an_address_or_a_password_without_end_is_refused`,
+`no_more_than_two_are_at_work_at_a_time`, `a_message_has_an_end`,
+`a_session_in_use_is_written_once_a_minute`, `a_hundred_uses_at_once_are_one_write`, `an_address_or_a_password_without_end_is_refused`,
 `a_password_is_neither_too_short_nor_without_end`
 
 ## What the client may and may not decide
@@ -398,9 +450,11 @@ creatures were alive; and a miss told to everybody wrote "misses you." on the sc
 client cared to name (found 2026-12-24 and 2026-12-30). A slowing song lands on what its singer can
 see and may strike and on nothing else, and ends at the rest as it does at an id that is nothing; a
 body to be raised and a thing to be picked up are answered for alike out of reach and not there at
-all (2026-12-31). A melee swing reaches as far as the client lets it start, 3 m, with 0.3 m for the
-way there (it was 2.7 m at a creature, and an honest swing from between the two always missed), and
-from past those 2.7 m only what it has in sight, since a floor or a wall can stand between. Why:
+all (2026-12-31). A melee swing or skill at a creature reaches as far as the client lets it start,
+3 m, with 0.3 m for the
+way there (it was 2.7 m, and an honest swing from between the two always missed); at a player
+4.5 m; and past 2.7 m, at either, only what it has in sight, since a floor or a wall can stand
+between. (Nearer than that sight is not asked, and a thin wall between two is struck through.) Why:
 naming an id from across the world, or a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
 `one_cast_per_caster_per_tick`,
@@ -675,8 +729,8 @@ Vehicles (`docs/design/vehicles.md`, slice 1a, since 2026-12-15; the flying moun
 `docs/design/player_flight.md` are its one-seat kinds): a vehicle is a server entity with
 seats, summoned by a deed its owner holds. Using the deed asks the server, which alone puts a
 vehicle in the world and a body in a seat. A seat is refused to the dead, to a GM in flight, in
-a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, or any mob hunting
-the player; what the world does to a body, a fall or drowning, is no fight, so a swimmer out
+a fight (a blow dealt or taken, or a hostile spell cast, in the last 10 s, a blow at another player
+by their pet, song or DoT among them, or any mob hunting the player; what the world does to a body, a fall or drowning, is no fight, so a swimmer out
 of air may climb into the boat beside them), while falling, rooted, stunned or mezzed, while swimming for anything but a
 boat (a boat is boarded, and launched, from the water), and within 2 s of the last
 seat change; a vehicle appears only where its whole hull has room, and a player has one
@@ -1094,11 +1148,22 @@ them past the floor first come down to), and the walk soak (`random_walks_never_
 room, or a push away from it, after every tick it was not already wedged in.
 
 ### A21. Whoever strikes somebody can be struck back
-/pvp goes on at once, and off ten seconds after that is asked for (`PVP_OFF_AFTER`, `tick/pvp.rs`);
-asking again does not put it off. Why: it went off at once, and somebody who turned it on for the
-tick their blow landed in and off in the next was struck back by nobody. A chat macro was enough
-(found 2026-12-31).
-Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_its_own_time`
+/pvp goes on at once, and off ten seconds after that is asked for and ten seconds after their last
+blow at another player or a player's pet, by hand, spell, song, pet or DoT (`PVP_OFF_AFTER`,
+`tick/pvp.rs`, where every such blow is noted). Asking again does not put it off. Asking calls
+their pet and their song off whoever it was after; their own hand may answer until the flag is gone.
+And whoever quits in those ten seconds is gone at once, as anybody is, but comes in again no sooner
+than after a dropped link: half a minute (`tick/account_ledger.rs`, by account; one who quits in
+mid-air has stood there that long already, and does not wait twice). Nor is a seat a way out: none
+is given in the ten seconds after such a blow, nothing being able to touch whoever sits in one
+(A12). Why: it went off at
+once, and somebody who turned it on for the tick their blow landed in and off in the next was struck
+back by nobody. A chat macro was enough; and a login, `/pvp on`, a blow and a quit in one message did
+the same as often as a weapon swings (found 2026-12-31).
+Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_its_own_time`,
+`every_blow_at_a_player_or_their_pet_starts_the_ten_seconds_anew`,
+`who_strikes_and_quits_stays_out_for_a_while`, `who_quits_out_of_a_fight_stays_out_for_a_while`,
+`a_pet_goes_on_only_at_what_is_there_and_may_be_struck`, `probe_pvp_flag.gd`
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row

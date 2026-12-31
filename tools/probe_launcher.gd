@@ -85,6 +85,19 @@ func _key(keycode: Key) -> void:
 		ev.pressed = pressed
 		root.push_input(ev)
 
+# What the launcher has sent to this end of its socket since the last look.
+func _heard(server_end: WebSocketPeer) -> Array:
+	var out := []
+	for i in 20:
+		server_end.poll()
+		while server_end.get_available_packet_count() > 0:
+			out.append(NetProtocol.decode_auth(server_end.get_packet().get_string_from_utf8()))
+		await process_frame
+	return out
+
+func _types(messages: Array) -> Array:
+	return messages.map(func(m: Dictionary) -> String: return m["type"])
+
 func _file_bytes(path: String) -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 
@@ -374,6 +387,76 @@ func _run() -> void:
 	login._set_status("Logged out.")
 	login._on_ws_disconnected(true)
 	_check(login.shown_status() == "Logged out.", "one that closes with nothing asked says nothing")
+
+	# ── A try that waits for its answer ────────────────────────────────
+	# The socket stays open after a wrong password, so the next try goes out
+	# at once, and says so in the place of the last one's error.
+	var door := TCPServer.new()
+	door.listen(0, "127.0.0.1")
+	var server_end := WebSocketPeer.new()
+	login._server_input.text = "127.0.0.1:%d" % door.get_local_port()
+	login._username_input.text = "probe"
+	login._password_input.text = "probe-password"
+	login._on_login_pressed()
+	var auth: Node = root.get_node("/root/AuthClient")
+	for i in 300:
+		if door.is_connection_available():
+			server_end.accept_stream(door.take_connection())
+		server_end.poll()
+		if auth.is_open():
+			break
+		await process_frame
+	_check(auth.is_open(), "(the socket is open)")
+	for pair in [[login._on_login_pressed, "Logging in..."], [login._on_register_pressed, "Creating the account..."]]:
+		login._on_message({"type": "Error", "code": "AuthFailed", "msg": "wrong name or password"})
+		_check(_is_warning(status), "(the last one's error stands there)")
+		(pair[0] as Callable).call()
+		_check(login.shown_status() == pair[1] and not _is_warning(status),
+			"the next try says that it waits (\"%s\")" % login.shown_status())
+
+	# One request at a time: a press before the answer sends nothing, so it uses
+	# up no try at the password, and a new account is logged in to with the
+	# password that was typed for it.
+	await _heard(server_end)
+	login._on_message({"type": "Error", "code": "NameTaken", "msg": "taken"})
+	for pressed: Callable in [login._on_register_pressed, login._on_login_pressed, login._on_register_pressed]:
+		pressed.call()
+	var out := await _heard(server_end)
+	_check(out.size() == 1 and out[0]["type"] == "Register", "three presses before the answer are one request: %s" % [_types(out)])
+	login._on_message({"type": "RegisterOk", "account_id": 5})
+	login._on_login_pressed()
+	out = await _heard(server_end)
+	_check(out.size() == 1 and out[0]["type"] == "Login" and out[0]["password"] == "probe-password",
+		"the new account is logged in to with its password, once: %s" % [_types(out)])
+	login._asked_at_msec -= login.GIVES_WAY_MSEC
+	login._on_login_pressed()
+	out = await _heard(server_end)
+	_check(out.size() == 1, "one that is never answered does not hold the next for good: %s" % [_types(out)])
+
+	# The field names another server: the press goes there and does not wait for
+	# the first one's answer. With the field empty it goes nowhere, not even to the
+	# server that is being connected to.
+	var other_door := TCPServer.new()
+	other_door.listen(0, "127.0.0.1")
+	login._server_input.text = "127.0.0.1:%d" % other_door.get_local_port()
+	login._username_input.text = "elsewhere"
+	login._on_login_pressed()
+	_check(login.shown_status().begins_with("Connecting to"), "another server is not kept waiting (\"%s\")" % login.shown_status())
+	login._server_input.text = ""
+	login._username_input.text = "nowhere"
+	login._on_login_pressed()
+	_check(login.shown_status() == "Server host required", "with no server named it says so")
+	var other_end := WebSocketPeer.new()
+	for i in 300:
+		if other_door.is_connection_available():
+			other_end.accept_stream(other_door.take_connection())
+		other_end.poll()
+		if auth.is_open():
+			break
+		await process_frame
+	out = await _heard(other_end)
+	_check(out.size() == 1 and out[0]["username"] == "elsewhere", "and what was typed for no server is sent to none: %s" % [_types(out)])
+	auth.disconnect_now()
 	_check(_file_bytes(PLAYER_CONFIG) == config_before, "the player's remembered login is as it was")
 	login.queue_free()
 	await _frames(2)

@@ -36,10 +36,9 @@ var is_dead: bool = false
 # strip / dispel), which re-anchors these values.
 var buff_names: PackedStringArray = PackedStringArray()
 var buff_durations: PackedFloat32Array = PackedFloat32Array()
-# Infinite-duration sentinel from the server (Lich Form, Absorb pool).
-# We skip these in the local tick so they don't drift away from
-# "permanent" semantics.
-const _BUFF_INF_SENTINEL := 999999.0
+# What the server sends for one that lasts for good (Lich Form, an Absorb
+# pool): it is not counted down.
+const BUFF_FOR_GOOD := 999999.0
 
 # Interpolation buffer of { time: float, pos: Vector3, yaw: float } dicts
 # ordered by `time`. Kept short — only the two snapshots straddling
@@ -132,13 +131,13 @@ func _process(delta: float) -> void:
 	# between server snapshots (server only fans BuffSnapshot when the
 	# set changes — apply / expire / strip — so otherwise values would
 	# freeze at the last snapshotted remaining). Floor at 0; the next
-	# snapshot will drop the entry. Skip infinite-duration sentinels.
+	# snapshot will drop the entry. Skip those that last for good.
 	if buff_durations.is_empty():
 		return
 	var any_changed := false
 	for i in buff_durations.size():
 		var d: float = buff_durations[i]
-		if d > 0.0 and d < _BUFF_INF_SENTINEL:
+		if d > 0.0 and d < BUFF_FOR_GOOD:
 			buff_durations[i] = maxf(0.0, d - delta)
 			any_changed = true
 	if any_changed:

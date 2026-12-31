@@ -31,6 +31,33 @@ func get_by_id(id: int) -> Node:
 func _scene_hosts_local_player(_scene: Node) -> bool:
 	return get_tree().get_first_node_in_group("player") != null
 
+# What is on a body (its buffs, or the spells that hold it), as the server last
+# said, kept beside its spawn data. The word follows the spawn at once, and may
+# come while the world is still loading and there is no body to show it on.
+func _note_effects(id: int, names: PackedStringArray, durations: PackedFloat32Array) -> void:
+	if not _spawn_data.has(id):
+		return
+	_spawn_data[id]["effects"] = {
+		"names": names,
+		"durations": durations,
+		"told_at": Time.get_ticks_msec(),
+	}
+	_show_effects(id)
+
+# Puts it on the live body, if there is one, less the time gone since it was
+# said. Called by each manager for a body it has just made, too.
+func _show_effects(id: int) -> void:
+	var effects: Dictionary = _spawn_data.get(id, {}).get("effects", {})
+	var body = _by_id.get(id)
+	if effects.is_empty() or body == null or not is_instance_valid(body):
+		return
+	var gone := (Time.get_ticks_msec() - int(effects["told_at"])) / 1000.0
+	var left: PackedFloat32Array = (effects["durations"] as PackedFloat32Array).duplicate()
+	for i in left.size():
+		if left[i] < RemoteEntity.BUFF_FOR_GOOD:
+			left[i] = maxf(0.0, left[i] - gone)
+	body.apply_buff_snapshot(effects["names"], left)
+
 # Defensive — call before zone swaps if needed. Scene change already
 # frees the children when the parent scene goes away.
 func clear_all() -> void:

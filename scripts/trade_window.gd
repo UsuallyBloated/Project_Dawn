@@ -26,6 +26,10 @@ const MOST_COINS := 999999
 # its own: more than the server reads of one player, so that an Accept, a word or
 # a blow sent after them waited seconds for its turn.
 const COINS_EVERY_SECS := 0.2
+# How long an amount that was sent has for its answer. What the server says of my
+# coins until then may be older than what was sent (every change the other side
+# makes brings them along), and would put back a field that has gone on since.
+const ANSWERED_WITHIN_SECS := 1.0
 const ACCEPTED := "Accepted"
 const NOT_ACCEPTED := "Not accepted"
 
@@ -41,11 +45,16 @@ var _coin_fields: Dictionary = {}  # tier name -> SpinBox
 # Only another amount is sent, so re-committing an unchanged value cannot fire a
 # no-op edit that clears both accepts.
 var _my_coins: Array[int] = [0, 0, 0, 0]
+# What it last said of them, taken over once `_answer_wait` is up.
+var _said_coins: Array[int] = [0, 0, 0, 0]
+var _answer_wait: Timer
 # A field has changed and has not been sent yet; it goes when `_coins_wait` is up.
 var _coins_waiting := false
 var _coins_wait: Timer
-# Sends an offer of coins (platinum, gold, silver, copper). A probe listens here.
+# Send an offer of coins (platinum, gold, silver, copper) and an Accept. A probe
+# listens here.
 var send_coins: Callable = Net.broadcast_trade_offer_coins
+var send_accept: Callable = Net.broadcast_trade_accept
 var _tooltip: PanelContainer
 var _tooltip_label: Label
 
@@ -99,11 +108,8 @@ func _build() -> void:
 			cell.mouse_exited.connect(func() -> void: _tooltip.visible = false)
 			grid.add_child(cell)
 			(_my_slots if mine else _their_slots).append(cell)
-	_coins_wait = Timer.new()
-	_coins_wait.one_shot = true
-	_coins_wait.wait_time = COINS_EVERY_SECS
-	_coins_wait.timeout.connect(_push_coins)
-	add_child(_coins_wait)
+	_coins_wait = _new_wait(COINS_EVERY_SECS, _push_coins)
+	_answer_wait = _new_wait(ANSWERED_WITHIN_SECS, _take_what_was_said)
 	# One amount per coin, two to a line, each beside its coin.
 	_my_coin_grid.columns = 4
 	for tier: String in TIERS:
@@ -119,6 +125,14 @@ func _build() -> void:
 	_their_coins.show_coins(0, 0, 0, 0)
 	_accept_button.pressed.connect(_accept)
 	_cancel_button.pressed.connect(func() -> void: Net.broadcast_trade_cancel())
+
+func _new_wait(secs: float, then: Callable) -> Timer:
+	var wait := Timer.new()
+	wait.one_shot = true
+	wait.wait_time = secs
+	wait.timeout.connect(then)
+	add_child(wait)
+	return wait
 
 # A filled slot of mine takes its item back; an empty one offers what the
 # hand holds.
@@ -164,12 +178,20 @@ func _push_coins() -> void:
 	_my_coins = wanted
 	send_coins.call(wanted[0], wanted[1], wanted[2], wanted[3])
 	_coins_wait.start()
+	_answer_wait.start()
+
+# The fields show what the server APPLIED, never what was typed: a refused
+# overdraft goes back instead of lying about the offer.
+func _take_what_was_said() -> void:
+	_my_coins = _said_coins.duplicate()
+	for t in TIERS.size():
+		_coin_fields[TIERS[t]].set_value_no_signal(_my_coins[t])
 
 # What is accepted is the offer as it stands on the screen, the coins just typed
 # included: sent after the Accept, they would undo it.
 func _accept() -> void:
 	_push_coins()
-	Net.broadcast_trade_accept()
+	send_accept.call()
 
 func _on_trade_opened(partner_id: int, partner_name: String) -> void:
 	_partner_id = partner_id
@@ -183,10 +205,10 @@ func _reset_view() -> void:
 		_their_paths[i] = ""
 		_my_slots[i].show_stack(null)
 		_their_slots[i].show_stack(null)
-	for tier: String in _coin_fields:
-		_coin_fields[tier].set_value_no_signal(0)
-	_my_coins = [0, 0, 0, 0]
 	_coins_waiting = false
+	_answer_wait.stop()
+	_said_coins = [0, 0, 0, 0]
+	_take_what_was_said()
 	_their_coins.show_coins(0, 0, 0, 0)
 	_set_accepts(false, false)
 
@@ -207,13 +229,9 @@ func _on_offer_update(mine: bool, item_paths: PackedStringArray, counts: PackedI
 		else:
 			slots[i].show_stack({"item": item, "count": count})
 	if mine:
-		# The fields show what the server APPLIED, never what was typed: a
-		# refused overdraft snaps back instead of lying about the offer. An
-		# amount still waiting to be sent stands, and is answered in its turn.
-		_my_coins = [platinum, gold, silver, copper]
-		if not _coins_waiting:
-			for t in TIERS.size():
-				_coin_fields[TIERS[t]].set_value_no_signal(_my_coins[t])
+		_said_coins = [platinum, gold, silver, copper]
+		if _answer_wait.is_stopped():
+			_take_what_was_said()
 	else:
 		_their_coins.show_coins(platinum, gold, silver, copper)
 

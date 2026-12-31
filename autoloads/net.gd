@@ -798,7 +798,14 @@ func broadcast_bind_at_current_location() -> void:
 # offensive actions vs. peers / peer-pets before sending an intent the
 # server would just refuse. Peer state remains server-side; this only
 # resolves the "I forgot I'm /pvp off" case.
+#
+# It follows the server's own words and not the asking: /pvp stays on for ten
+# seconds after it is asked off, and whoever is struck in them may strike back.
+# The words are the server's lines on the System channel, which nobody else can
+# write on (PVP_ON_LINE and PVP_OFF_LINE, world/handlers.rs and tick/pvp.rs).
 var _local_pvp_on: bool = false
+const PVP_ON_LINE := "PvP override: on"
+const PVP_OFF_LINE := "PvP override: off"
 
 # Emitted whenever the local /pvp flag flips so UI that derives
 # allegiance / threat colors from it (RemotePet tint, future
@@ -808,15 +815,17 @@ signal pvp_toggled(on: bool)
 func is_local_pvp_on() -> bool:
 	return _local_pvp_on
 
+func _set_local_pvp(on: bool) -> void:
+	if _local_pvp_on != on:
+		_local_pvp_on = on
+		pvp_toggled.emit(on)
+
 # Track 6 sub-task 3: dev /pvp toggle. Server caches the flag on the
 # sender's PerConnection; combat::can_attack requires both attacker and
 # target to have the flag on.
 func broadcast_pvp_toggle(on: bool) -> void:
 	if _state != State.CONNECTED_APP:
 		return
-	if _local_pvp_on != on:
-		_local_pvp_on = on
-		pvp_toggled.emit(on)
 	send_pvp_toggle(on)
 
 # PD_W0014: per-player /autosplit toggle. Server caches the flag on the
@@ -1238,6 +1247,8 @@ func _on_connect_ok(
 	# screen left the client thinking it was not a GM while the server knew it
 	# was: the Test Panel never mounted even though /give worked fine.
 	_is_gm = is_gm_flag
+	# Off with every new session, there as here.
+	_set_local_pvp(false)
 	_state = State.CONNECTED_APP
 	_heartbeat_timer.start()
 	app_connected.emit(player_id)
@@ -1380,6 +1391,8 @@ func _on_entity_target(id: int, target_id: int) -> void:
 	world_entity_target.emit(id, target_id)
 
 func _on_chat_message(speaker: String, channel: int, text: String, lang: String) -> void:
+	if channel == CHAT_CHANNEL_SYSTEM and text in [PVP_ON_LINE, PVP_OFF_LINE]:
+		_set_local_pvp(text == PVP_ON_LINE)
 	world_chat_message.emit(speaker, channel, text, lang)
 
 func _on_inspect_result(

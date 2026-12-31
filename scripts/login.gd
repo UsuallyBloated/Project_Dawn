@@ -53,6 +53,9 @@ const LAYOUT_FRAMES := 4
 const DOUBLE_CLICK_MS := 400
 # The side of one cell of the class grid (nine across fit the panel).
 const CLASS_CELL := 44.0
+# How long a press of Log In or Register gives way to one that has no answer yet.
+# An answer takes seconds at the worst; a press after this is sent all the same.
+const GIVES_WAY_MSEC := 20000
 # The question asked before a character is deleted.
 const DELETE_TITLE := "Delete Character"
 const DELETE_ASK := "Delete %s?"
@@ -80,8 +83,9 @@ var _play_char_id := -1
 # Create sends nothing.
 var _create_pending := false
 # A login or register is out and unanswered: a socket that closes now is a
-# lost connection the player must be told of.
+# lost connection the player must be told of, and another press waits.
 var _awaiting_reply := false
+var _asked_at_msec := 0
 # The server the socket is open to. The Server field can be edited while a
 # socket to another server is still open; the request then goes to the server
 # the field names, never to the old one.
@@ -397,20 +401,37 @@ func _set_status(text: String, warning: bool = false) -> void:
 func _send_or_queue(msg: Dictionary) -> void:
 	var host := _server_input.text.strip_edges()
 	if AuthClient.is_open() and host == _connected_host:
-		_awaiting_reply = true
+		_await_reply()
+		# The answer may take a few seconds (the server looks at so many
+		# passwords at a time), and until it comes the last one's error would
+		# go on standing here.
+		var logs_in: bool = msg["type"] == NetProtocol.AUTH_LOGIN
+		_set_status("Logging in..." if logs_in else "Creating the account...")
 		AuthClient.send_msg(msg)
 		return
-	_pending_msg = msg
 	if host == "":
 		_set_status("Server host required", true)
 		return
+	_pending_msg = msg
 	_set_status("Connecting to %s..." % host)
-	_awaiting_reply = true
+	_await_reply()
 	_connected_host = host
 	if not AuthClient.connect_to("ws://%s" % host):
 		_awaiting_reply = false
 		_connected_host = ""
 		_set_status("Failed to start connection", true)
+
+func _await_reply() -> void:
+	_awaiting_reply = true
+	_asked_at_msec = Time.get_ticks_msec()
+
+# The server the field names still owes an answer. Another press now would only
+# use up another try at the password, and a Log In pressed after a Register would
+# lose the password the new account is logged in to with.
+func _still_waiting() -> bool:
+	return _awaiting_reply and AuthClient.is_open() \
+		and _server_input.text.strip_edges() == _connected_host \
+		and Time.get_ticks_msec() - _asked_at_msec < GIVES_WAY_MSEC
 
 func _on_ws_connected() -> void:
 	if _pending_msg.is_empty():
@@ -451,7 +472,7 @@ func _on_message(msg: Dictionary) -> void:
 		NetProtocol.AUTH_REGISTER_OK:
 			_account_id = int(msg.get("account_id", -1))
 			_set_status("Account created. Logging in...")
-			_awaiting_reply = true
+			_await_reply()
 			AuthClient.send_msg(NetProtocol.make_login(
 				_username_input.text.strip_edges(), _password_pending))
 		NetProtocol.AUTH_LOGIN_OK:
@@ -513,6 +534,8 @@ func _on_message(msg: Dictionary) -> void:
 # ─── Button handlers ─────────────────────────────────────────────────
 
 func _on_login_pressed() -> void:
+	if _still_waiting():
+		return
 	var u := _username_input.text.strip_edges()
 	var p := _password_input.text
 	if u == "" or p == "":
@@ -522,6 +545,8 @@ func _on_login_pressed() -> void:
 	_send_or_queue(NetProtocol.make_login(u, p))
 
 func _on_register_pressed() -> void:
+	if _still_waiting():
+		return
 	var u := _username_input.text.strip_edges()
 	var p := _password_input.text
 	if u == "" or p == "":

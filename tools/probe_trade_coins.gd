@@ -1,8 +1,8 @@
 extends SceneTree
 # Headless probe for the coin fields of the trade window (2026-12-31): a field
 # dragged for a second sends a handful of offers and not one a drawn frame, and
-# the amount it is let go at is the last one sent. An offer the server answers
-# while the field still moves does not put the field back; one it refuses does.
+# the amount it is let go at is the last one sent. An answer that comes late, or
+# a change of the other side's, does not put the field back; a refusal does.
 # Exits 1 on any miss. Run:
 #   godot --headless --path . -s tools/probe_trade_coins.gd
 
@@ -19,6 +19,9 @@ func _check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
+	create_timer(60.0).timeout.connect(func() -> void:
+		print("FAIL  the probe did not finish")
+		quit(1))
 
 func _wait(secs: float) -> void:
 	var t := create_timer(secs)
@@ -39,6 +42,7 @@ func _run() -> void:
 	hud.add_child(_window)
 	await process_frame
 	_window.send_coins = func(p: int, g: int, s: int, c: int) -> void: _sent.append([p, g, s, c])
+	_window.send_accept = func() -> void: _sent.append("accept")
 	_window._on_trade_opened(7, "Orm")
 	await process_frame
 	var copper: SpinBox = _window._coin_fields["copper"]
@@ -51,18 +55,24 @@ func _run() -> void:
 	_check(_sent.size() == 1, "and only once: %s" % [_sent])
 
 	# A second of dragging: another amount in every frame, the server answering
-	# each offer a tick or two after it was sent.
+	# each offer a tick or two after it was sent. A drag goes on from what the
+	# field shows, so no answer may move it.
 	_sent.clear()
 	var answered := 0
 	var amount := 1
-	var began := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < 1000:
+	var put_back := 0
+	var second := create_timer(1.0)
+	while second.time_left > 0.0:
 		amount += 1
 		copper.value = amount
 		await process_frame
-		if _sent.size() > answered and Time.get_ticks_msec() % 3 == 0:
+		if _sent.size() > answered and _sent[-1] != [0, 0, 0, amount] and amount % 3 == 0:
 			_server_says(_sent[answered])
 			answered += 1
+			if int(copper.value) != amount:
+				put_back += 1
+	_check(answered > 1 and put_back == 0,
+		"%d answers came while it was dragged, and %d put the field back" % [answered, put_back])
 	_check(int(copper.value) == amount, "let go at %d, the field stands at %d" % [amount, int(copper.value)])
 	await _wait(0.4)
 	_check(_sent.size() <= 8, "a second of dragging over %d amounts is %d offers" % [amount, _sent.size()])
@@ -71,15 +81,34 @@ func _run() -> void:
 		_server_says(coins)
 	_check(_shown() == [0, 0, 0, amount], "and shown: %s" % [_shown()])
 
-	# The same amount again is no edit, and one the server refuses goes back.
+	# The same amount again is no edit.
 	_sent.clear()
 	_window._coins_changed()
 	await _wait(0.3)
 	_check(_sent.is_empty(), "an unchanged amount is not sent: %s" % [_sent])
-	copper.value = 900000
-	_server_says([0, 0, 0, amount])
-	_check(_shown() == [0, 0, 0, amount], "a refused amount goes back: %s" % [_shown()])
+
+	# On a slow connection the server's word is behind the field: the answer to an
+	# offer before the last one, or the other side's change with my coins as they were.
+	copper.value = 10
 	await _wait(0.3)
+	copper.value = 20
+	_server_says([0, 0, 0, 10])
+	_check(_shown() == [0, 0, 0, 20], "an older word of the server's leaves the field: %s" % [_shown()])
+	_window._coins_changed()
+	await _wait(0.3)
+	_check(str(_sent) == str([[0, 0, 0, 10], [0, 0, 0, 20]]), "and nothing is sent twice for it: %s" % [_sent])
+	_server_says([0, 0, 0, 20])
+	await _wait(0.9)
+	_check(_shown() == [0, 0, 0, 20], "the amount answered stands: %s" % [_shown()])
+	_server_says([0, 0, 0, 15])
+	_check(_shown() == [0, 0, 0, 15], "with none unanswered the server's word is shown at once: %s" % [_shown()])
+
+	# One it refuses goes back, once its answer has had the time to come.
+	_sent.clear()
+	copper.value = 900000
+	_server_says([0, 0, 0, 15])
+	await _wait(1.2)
+	_check(_shown() == [0, 0, 0, 15], "a refused amount goes back: %s" % [_shown()])
 	copper.value = 900000
 	_check(_sent.size() == 2, "and can be tried again: %s" % [_sent])
 
@@ -90,9 +119,9 @@ func _run() -> void:
 	_window._coin_fields["silver"].value = 3
 	_check(_sent.size() == 1, "the second change waits its turn: %s" % [_sent])
 	_window._accept()
-	_check(_sent.size() == 2 and _sent[-1][2] == 3, "it goes before the Accept: %s" % [_sent])
+	_check(str(_sent.slice(1)) == str([[0, 0, 3, 900000], "accept"]), "it goes before the Accept: %s" % [_sent])
 	await _wait(0.4)
-	_check(_sent.size() == 2, "and nothing after it: %s" % [_sent])
+	_check(_sent.size() == 3, "and nothing after it: %s" % [_sent])
 
 	# A window that closes takes its unsent amount with it.
 	_window._coin_fields["gold"].value = 5
@@ -101,6 +130,9 @@ func _run() -> void:
 	_window.visible = false
 	await _wait(0.4)
 	_check(_sent.is_empty(), "nothing is sent from a closed window: %s" % [_sent])
+	_window._on_trade_opened(8, "Una")
+	await _wait(1.2)
+	_check(_shown() == [0, 0, 0, 0] and _sent.is_empty(), "and the next trade begins with no coins: %s" % [_shown()])
 
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
