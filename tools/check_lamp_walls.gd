@@ -148,6 +148,16 @@ func _check_rooms(insides: Array) -> void:
 			if not LampWalls.in_a_room(Vector3(s[1][0], s[1][1] + LampWalls.WAIST, s[1][2])):
 				lost.append("%s %s" % [inside["name"], s[0]])
 	_check(lost.is_empty(), "ROOMS %d places in the buildings are in a room %s" % [count, ", ".join(lost)])
+	# At Low no wall stops a lamp's light, and the next room's shines in. That shows one
+	# player nothing another cannot see while no room is without a lamp of its own.
+	var unlit: Array[String] = []
+	for inside: Dictionary in insides:
+		for s: Array in inside["spots"]:
+			var here := (inside["rooms"] as Array).filter(func(r: Array) -> bool: return LampWalls.within(r, Vector3(s[1][0], s[1][1] + LampWalls.WAIST, s[1][2])))
+			if not here.is_empty() and not (inside["lamps"] as Array).any(func(l: Array) -> bool:
+					return here.any(func(r: Array) -> bool: return LampWalls.within(r, Vector3(l[1][0], l[1][1], l[1][2])))):
+				unlit.append("%s %s" % [inside["name"], s[0]])
+	_check(unlit.is_empty(), "ROOMS every one has a lamp of its own, so that none is dark at Medium and lit from the next at Low %s" % ", ".join(unlit))
 	var out := STREETS.filter(func(p: Vector3) -> bool: return LampWalls.in_a_room(p))
 	_check(out.is_empty(), "ROOMS the streets are out of doors %s" % str(out))
 

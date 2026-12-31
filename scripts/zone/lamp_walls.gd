@@ -208,15 +208,20 @@ static func in_a_room(p: Vector3) -> bool:
 		if not (house[0] as AABB).has_point(p):
 			continue
 		for r: Array in house[1]:
-			if p.y < float(r[0][1]) - UNDER_FLOOR or p.y > float(r[0][1]) + float(r[3]):
-				continue
-			var wide := Vector2(r[1][0], r[1][1])
-			var deep := Vector2(r[2][0], r[2][1])
-			var off := Vector2(p.x - float(r[0][0]), p.z - float(r[0][2]))
-			var at := Vector2(off.dot(wide) / wide.length_squared(), off.dot(deep) / deep.length_squared())
-			if (at.length() if r.size() > 4 else maxf(absf(at.x), absf(at.y))) <= 1.0:
+			if within(r, p):
 				return true
 	return false
+
+
+# Whether a point is in one room (as `add_rooms` has them).
+static func within(r: Array, p: Vector3) -> bool:
+	if p.y < float(r[0][1]) - UNDER_FLOOR or p.y > float(r[0][1]) + float(r[3]):
+		return false
+	var wide := Vector2(r[1][0], r[1][1])
+	var deep := Vector2(r[2][0], r[2][1])
+	var off := Vector2(p.x - float(r[0][0]), p.z - float(r[0][2]))
+	var at := Vector2(off.dot(wide) / wide.length_squared(), off.dot(deep) / deep.length_squared())
+	return (at.length() if r.size() > 4 else maxf(absf(at.x), absf(at.y))) <= 1.0
 
 
 # A door between two rooms is indoors; one to the street is lit on each side by
