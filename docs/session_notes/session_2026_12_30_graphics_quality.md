@@ -95,7 +95,7 @@ is" in the design note.
 **What that changes in the pictures approved on the 30th:** High is a little lighter in deep shade by day,
 and as dark as Medium in the open by night. Low and Medium are as they were, but for the crisp shadows.
 
-**Checked on the final code:** all 36 checks and all 67 probes; 91 planted faults, each caught (one was
+**Checked on the final code:** all 36 checks and all 67 probes; 93 planted faults, each caught (one was
 missed at first, a crag set down by hand). Not timed again on the RX 7800 XT, which was in
 use: the built-in chip gives High's even light 5 to 9 ms and Low's finer mist 2 to 3.
 

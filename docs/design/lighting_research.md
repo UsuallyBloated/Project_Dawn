@@ -476,7 +476,7 @@ Client only: no server, wire, collision or minimum client change. The levels are
 every Apply; the mist is `scripts/zone/zone_mist.gd` and `mist.gdshader`. Held by
 `tools/probe_graphics_quality.gd`, `probe_nightfall.gd`, `probe_launcher.gd` and
 `check_lamp_walls.gd`, and by `tools/compare_quality.gd` for how bright a view comes out, which only
-a graphics card can say (91 planted faults on the final code, each caught). Rows to play:
+a graphics card can say (93 planted faults on the final code, each caught). Rows to play:
 `docs/playtest_notes/graphics_quality_checklist.md`. Pictures:
 `F:\Projects\terrain_sample_renders\graphics_quality_2026_12_30`.
 
@@ -615,6 +615,10 @@ for about half a second, 1.2 s on a machine that has never made its shaders; lat
   lamps than under a wash); and the light thrown back ends some 80 to 100 m out, where the ground
   changes by about a tenth over a few metres. A body going in by a door takes the room's shade in one
   step instead of over a third of a second. None of them is easy to see in the pictures.
+- At Low no wall stops a lamp's light, so a room is lit from the next one too: the inn by night 1.4 times
+  as bright as at Medium. It shows nobody what another cannot see, because no room is without a lamp of
+  its own; `check_lamp_walls.gd` (ROOMS) fails if one ever is. A dark cellar or a dungeon will need an
+  answer first.
 - The moon lights no mist for whoever is in a room, which means the mist they see out of the door as
   well: a little less bright a veil than from the street.
 - For up to a minute after coming in, until the server's next send, the sky's clock is behind by as long

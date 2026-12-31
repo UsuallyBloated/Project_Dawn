@@ -6567,7 +6567,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
 - [ ] **Lighting: a graphics quality setting, and the mist** *(user, 2026-12-28: "I need some research done on
   lighting in Godot and for our game"; 2026-12-30: "Go ahead with the graphics quality setting."; 2026-12-31, on
   the pictures: "merge and push it")*. **BUILT 2026-12-30, gone over, MERGED AND PUSHED 2026-12-31 (client only,
-  `66ef6e0`: no server, wire, collision or minimum client change), pending the next zip and
+  `7953742`: no server, wire, collision or minimum client change), pending the next zip and
   `graphics_quality_checklist.md` (28 rows, after the door)** (session note
   `session_2026_12_30_graphics_quality.md`; the levels, what High needed and the costs in
   `docs/design/lighting_research.md` section 12; pictures in
@@ -6582,7 +6582,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   as bright by night), the mist not one for everybody (thinner at Low, drifting by each machine's own clock) and
   the season read from the computer's own date; all mended. `tools/probe_graphics_quality.gd` holds what is
   drawn; `tools/compare_quality.gd` measures how bright each view comes out and wants a graphics card, so **run it
-  by hand after any change to the zone's light, the sky, the mist or the levels.** 91 planted faults, each caught.
+  by hand after any change to the zone's light, the sky, the mist or the levels.** 93 planted faults, each caught.
   **Street lamps, lit windows, night vision and the HUD's moon come with the dark** (user, 2026-12-31: "yes, i
   think so"), by the painted sky and so by the season, and no longer at 19:00 (`TimeOfDay.night_factor`,
   `tools/probe_nightfall.gd`); the season is counted from the server's time, which the login already carried.
