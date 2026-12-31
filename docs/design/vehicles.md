@@ -1,9 +1,12 @@
 # Vehicles: ships, boats, mounts and machines that carry people
 
 *Designed 2026-12-13. **Slices 1a (seats, 2026-12-15), 1b (boats, 12-16) and 1c (walking on
-decks, 12-22) are BUILT** on `feat/player-flight` in both repos, local and unshipped: the
-sections "As built" say what exists and where it differs from the sections above them. The later
-slices of section 7 are not started. Asked for by the user on 2026-12-12 and 12-13: "a solid
+decks, 12-22) are BUILT, shipped on 2026-12-25 and live on the R720 since 2026-12-28** (server
+`d6296e2`, zip `4aa36ce`, `PD_W0036`, minimum client 0.12.0); their three sheets are unrun. The
+sections "As built" say what exists and where it differs from the sections above them. **The later
+slices of section 7 and the building of section 3.10 have moved to
+`docs/design/vehicles_damage_horses_ships_crafting.md` (2026-12-30)**, which has the user's answers
+to them. Asked for by the user on 2026-12-12 and 12-13: "a solid
 design for vehicles would be very wise", then "multiple characters should be able to ride on
 the same vehicle and move around on the same vehicle without killing the server", with Space
 Engineers and Star Citizen as references, then "Go ahead with the design doc". Reviewed
@@ -11,8 +14,8 @@ against the code the same night and revised ("i want this to be ironed out and r
 Fable becomes available"; section "The review of 2026-12-13"). Of the fifteen decisions
 (section 9) the user answered four on 2026-12-14; the rest are taken as recommended. The
 build is handed off in `docs/design/handoff_vehicles_slice1.md`.
-This design takes over from player flight (`docs/design/player_flight.md`, built on
-`feat/player-flight`, unshipped): its two mounts are this design's first vehicles.*
+This design takes over from player flight (`docs/design/player_flight.md`, which never shipped by
+itself): its two mounts are this design's first vehicles.*
 
 ## 1. What we want
 
@@ -296,6 +299,11 @@ slices 1 to 3 need **no migration**. Garages, damage and repair come with buildi
 
 ### 3.10 Building your own (slice 5, an epic of its own)
 
+*Set aside on 2026-12-30: the user wants vehicles crafted "similar to speeders in SWG", so a frame
+and its parts take the place of this grid (section 11 of
+`docs/design/vehicles_damage_horses_ships_crafting.md`). Kept for what it says about budgets, rows
+and the ledger.*
+
 Space Engineers' idea without its physics. Players assemble a vehicle from parts (hull pieces,
 deck, rails, mast, sails or rotors or wheels, seats, a helm) on a 0.5 m grid at a shipyard;
 the server checks every part placed (it is held, the build is connected, within the budget)
@@ -389,6 +397,9 @@ line.
 
 ## 7. Slices
 
+*Slices 1a to 1c are built and live. 4, 5 and 6 are planned again, in another order, in
+`docs/design/vehicles_damage_horses_ships_crafting.md` (2026-12-30).*
+
 0. **Player flight's fate** (decision 15): hold its unshipped wire bump to ship with slice 1a
    (recommended), or ship it now and bump again for vehicles.
 1. **1a, seats only.** The entity, the id ranges, the kinds table and its checks, deeds,
@@ -417,6 +428,13 @@ gate (passenger keepalives), the pose relay's newcomer ordering, `run_clear` (bo
 the walk soak's grounds (the soak), the item ledger (slice 5).
 
 ## 9. Decisions for the user
+
+**DECIDED 2026-12-30 (user), after everything here was live:** every deed is free until prices are
+set ("We havent figured out the cost of anything yet. right now it should be free so people can
+test it."); merchants, quest givers and the bank go on serving somebody in a seat ("a midevil drive
+through"); an owner putting people off is wanted "eventually"; riders of ground vehicles can be
+attacked and thrown, and vehicles take damage. All of it is planned in
+`docs/design/vehicles_damage_horses_ships_crafting.md`.
 
 **DECIDED 2026-12-14 (user).** Four answered in their words; the other eleven were not
 answered and are taken as recommended until the user says otherwise.
@@ -470,6 +488,8 @@ The list as it was put, each with my recommendation first:
     it is and bump again for vehicles (it can be played sooner; one more zip and redeploy).
 
 ## As built: slice 1a (2026-12-15)
+
+*(Written when it was built, before it shipped; live since 2026-12-28 with 1b and 1c.)*
 
 Seats only, on `feat/player-flight` in both repos (worktrees `F:\Projects\server-flight` and
 `F:\Projects\Project_Dawn-flight`), local: nothing pushed, merged, exported or deployed. Wire
@@ -607,6 +627,8 @@ What the sections above do not say, or said differently:
 which wait for a vehicle big enough to measure.
 
 ## As built: slice 1b (2026-12-15)
+
+*(Written when it was built, before it shipped; live since 2026-12-28.)*
 
 Boats, on `feat/player-flight` in both repos, local: nothing pushed, merged, exported or
 deployed. No wire change over slice 1a (`PD_W0034` as it stood; the DLL built for 1a still
@@ -821,6 +843,8 @@ and the commit that carries this section.
   `check_vehicle_step.gd`.
 
 ## As built: slice 1c (2026-12-22)
+
+*(Written when it was built, before it shipped; live since 2026-12-28.)*
 
 Walking on decks, on `feat/player-flight` in both repos, local: nothing pushed, merged into the
 deploy branches, exported or deployed. Wire `PD_W0035` as built (`PD_W0036` since the merge of
