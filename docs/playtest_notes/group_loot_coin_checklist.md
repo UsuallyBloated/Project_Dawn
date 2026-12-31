@@ -166,7 +166,7 @@ server.log anchors: `"DropItem spawned loot bag"`, `"DropItem rejected"`, `"auto
 - [-] **A tries to drop a bag that still has items inside** → rejected (must empty the bag first); the bag stays in the slot. notes: triage 2026-10-12: SUPERSEDED, the inventory Drop cell no longer exists; cursor_slice15_checklist.md passed 14 of 14.
 
 ### 2. Defender sees incoming misses (Task 2 — playtest 8.3)
-- [ ] **B attacks A (both `/pvp` on) and the swing misses (e.g. B steps out of range)** → A's combat log shows "B misses you." notes:
+- [ ] **B attacks A (both `/pvp` on), in reach, until a swing misses** → A's combat log shows "B misses you." notes:
 - [-] **An enemy mob misses A** → A's log shows "<Mob> misses you." (incoming PvE miss reads the same). notes: triage 2026-12-12: RETIRED by the 2026-11-01 triage: mobs never miss on the server (entity.rs fans a Hit or an Evade).
 - [-] **A attacks a target and misses** → A's own outgoing miss feedback is unchanged (no regression). notes: triage 2026-12-12: COVERED, client_authority_fixes_checklist.md row 41 (the 2026-11-01 triage).
 

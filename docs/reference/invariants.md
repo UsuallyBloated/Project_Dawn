@@ -207,17 +207,19 @@ A body lies for a week. The characters of one account leave ten of them besides 
 which is what its owner is raised from. One more and one goes: a deleted character's first, which
 nobody can loot, and then the one worth the least, by the price of the things on it and its coin,
 then the experience it would still give back, then how many things there are, and of equals the
-oldest. So gear is not what is lost while an empty body lies there; its owner is told. And what lies
-about, bodies and bags alike, fills at most half of the channel a player is sent things on (one's
-own bodies three quarters): one's own bodies first, then other people's, then the bags, the nearest
-first, at a login and at a cell crossing alike, and the rest is not shown. Why: a death can cost
-nothing, a character costs nothing, neither bodies nor bags had a limit, and whoever came in sight
-of a heap was sent all of it at once, which past 64 KB ends the connection. Some fourteen hundred
-bodies in the square, an evening's work for one client, and nobody arrived there any more (found
-2026-12-30, by the review of the free deeds).
+oldest. A character's dearest body goes only when nothing else is left. So gear is not what is lost
+while an old body lies there empty, and the owner is told whose body went and what was on it. And
+what lies about, bodies and bags alike, fills at most half of the channel a player is sent things
+on (one's own bodies three quarters): one's own bodies first, then other people's, then the bags,
+the nearest first, at a login and at a cell crossing alike, and the rest is not shown. Why: a death
+can cost nothing, a character costs nothing, neither bodies nor bags had a limit, and whoever came in
+sight of a heap was sent all of it at once, which past 64 KB ends the connection. Some fourteen
+hundred bodies in the square, an evening's work for one client, and nobody arrived there any more
+(found 2026-12-30, by the review of the free deeds).
 Held by: `the_body_that_goes_is_the_one_with_the_least_on_it`,
 `a_body_is_worth_what_the_things_on_it_are`,
 `a_new_character_leaves_no_new_ten_and_a_deleted_ones_go_first`,
+`a_characters_only_gear_outlasts_anothers_forgotten_bodies`,
 `a_body_is_its_accounts_and_a_deleted_character_is_known_for_one`,
 `an_account_leaves_ten_bodies_and_never_loses_the_one_with_the_gear`,
 `a_heap_of_bodies_and_bags_cuts_nobody_off`,
@@ -260,7 +262,8 @@ for far, offline and never-existed targets read the same. A pet is sent, and a c
 creature answers, only at what the asker can see (the town's people, who never move, answer from
 anywhere). A swing asks reach before it says anything of what is there: a player, a pet or a mob
 out of reach and an id that is nothing are all a swing at nothing, and the swinger alone hears of
-it. Asked by id from anywhere, these named players and their pets, said who was online and which
+it. (One that falls less than two metres short of a creature, or of somebody both flags let them
+fight, everybody sees, as they see any miss.) Asked by id from anywhere, these named players and their pets, said who was online and which
 creatures were alive; and a miss told to everybody wrote "misses you." on the screen of whoever a
 client cared to name (found 2026-12-24 and 2026-12-30). Why: naming an id from across the world, or
 a datagram with fifty casts in it.
@@ -268,7 +271,7 @@ Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `i
 `one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`,
 `a_pet_and_a_consider_reach_no_further_than_their_owner_sees`,
-`a_swing_at_an_id_says_nothing_of_who_it_is`
+`a_swing_at_an_id_says_nothing_of_who_it_is`, `a_swing_that_falls_short_is_seen_by_everybody`
 
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a
