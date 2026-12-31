@@ -18,21 +18,20 @@ shader_type sky;
 // ambient light is not re-made every frame. Directions are world unit
 // vectors pointing FROM the viewer TOWARD the body (north is -Z, east +X).
 
-// Sky colours, chosen by the sun's height (data/sky_palette.gd), as painted.
-uniform vec3 zenith_color = vec3(0.06, 0.27, 0.48);
-uniform vec3 mid_color = vec3(0.19, 0.42, 0.65);
-uniform vec3 horizon_color = vec3(0.73, 0.85, 0.97);
-uniform vec3 horizon_sunward_color = vec3(0.88, 0.93, 1.0);
-uniform vec3 fog_color = vec3(0.71, 0.82, 0.91);
-uniform vec3 glow_color = vec3(1.0, 0.92, 0.82);  // the light round the sun
-uniform float glow_strength = 0.4;
+// Sky colours, chosen by the sun's height, and the gradient they make.
+#include "res://assets/materials/sky_gradient.gdshaderinc"
 // What the picture's brightness is multiplied by after the tonemap (a race's
 // night vision, autoloads/vision_system.gd): the sky is painted that much
 // darker, so everyone sees the same stars.
 uniform float view_gain = 1.0;
 
-// The sun.
-uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+// The painter's shade colour as light of the sky's own (time_of_day.gd's
+// light_bounces): what a zone drawn with bounced light asks for, since there a
+// wall or a tree stops the sky's light and the scene's own reaches everywhere.
+// Added to the light the ground takes, never to the sky seen.
+uniform vec3 shade_light = vec3(0.0);
+
+// The sun (its direction is the gradient's).
 uniform vec3 sun_color = vec3(1.0, 1.0, 1.0);  // its disc
 uniform float sun_height_deg = 45.0;
 uniform float sun_size_deg = 1.6;     // angular radius of the disc
@@ -506,40 +505,16 @@ void sky() {
 	float alt = degrees(asin(clamp(up, -1.0, 1.0)));
 	float above_alt = max(alt, 0.0);
 	vec3 sd = normalize(sun_dir);
-	float sun_up = sd.y;
 	float to_sun = length(d - sd);
 	float facing = exp(-2.0 * to_sun * to_sun);
 
-	// The gradient, warmer toward the sun, and the light round it.
-	vec3 col = mix(horizon_color, horizon_sunward_color, facing);
-	col = mix(col, mid_color, pow(clamp(above_alt / 30.0, 0.0, 1.0), 0.72));
-	col = mix(col, zenith_color, clamp((above_alt - 30.0) / 28.0, 0.0, 1.0));
-	col += glow_color * glow_strength * (0.32 * exp(-6.0 * to_sun * to_sun) + 0.85 * exp(-12.0 * to_sun));
-
-	// Twilight opposite the sun: the world's own shadow rising from the
-	// horizon as a blue-grey band, and above it a band of pink (on Earth,
-	// the Belt of Venus), there from just before sunset until the sky is
-	// dark, and the same at dawn.
-	float twilight = smoothstep(0.07, 0.0, sun_up) * smoothstep(-0.22, -0.07, sun_up);
-	if (twilight > 0.001 && up > -0.02 && up < 0.5) {
-		vec2 flat_d = normalize(d.xz + vec2(0.0001));
-		vec2 flat_s = normalize(sd.xz + vec2(0.0001));
-		float away = pow(max(-dot(flat_d, flat_s), 0.0), 1.2);
-		float shadow_top = 0.025 + clamp(-sun_up, 0.0, 0.2) * 1.0;
-		float in_shadow = smoothstep(shadow_top + 0.02, shadow_top - 0.01, up);
-		float belt = exp(-pow((up - shadow_top - 0.06) / 0.06, 2.0));
-		float k = twilight * away;
-		col = mix(col, col * 0.62 + vec3(0.10, 0.12, 0.20), in_shadow * k * 0.7);
-		col += vec3(0.30, 0.10, 0.16) * belt * k * 0.6 * (1.0 - in_shadow);
-	}
-
-	float haze = 0.43 * exp(-above_alt * 0.29);
 	if (AT_CUBEMAP_PASS) {
 		// The ambient light the ground takes from the sky: the gradient alone.
 		// Everything below is drawn only where it is seen.
-		col = mix(col, fog_color, max(haze, smoothstep(0.0, -0.05, up)));
-		COLOR = pow(clamp(col, 0.0, 1.0), vec3(2.2));
+		COLOR = sky_light(d) + shade_light;
 	} else {
+		vec3 col = sky_gradient(d, above_alt);
+		float haze = sky_haze(above_alt);
 		float above = smoothstep(-0.02, 0.06, up);
 		float px = max(length(fwidth(d)), 0.0002);
 		vec3 sd_local = star_basis * d;

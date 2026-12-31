@@ -29,8 +29,21 @@
 // swimmer looking up sees a bright window of sky overhead, about fifty degrees
 // wide, and round it the surface mirroring the dark water under it, as still
 // water does. The ripples shake the window's rim.
+//
+// The light the water takes from the sky, and the sky it mirrors, are worked out
+// here from the sky's own gradient and not by the engine (ambient_light_disabled).
+// Where walls and ground throw light back (the High graphics quality,
+// scripts/zone/zone_light.gd) the engine would blur the mirror to one colour, or
+// light the water by what lies under it.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx, ambient_light_disabled;
+
+#include "res://assets/materials/sky_gradient.gdshaderinc"
+
+// The painter's shade colour as light, which with the sky's own fills what the
+// sun does not reach (scripts/zone/zone_water.gd copies it from the scene, where
+// each has half).
+uniform vec3 shade_light = vec3(0.10, 0.13, 0.18);
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 shallow_color : source_color = vec3(0.24, 0.42, 0.40);
@@ -93,10 +106,28 @@ uniform float foam_streak = 2.6;
 
 varying vec3 world_pos;
 varying vec2 flow;
+// The light that falls on the water from all round.
+varying flat vec3 from_all_round;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flow = UV2;
+	const float S = 0.7071068;
+	vec3 sky_over = 0.4 * sky_light(vec3(0.0, 1.0, 0.0)) + 0.15 * (sky_light(vec3(S, S, 0.0))
+		+ sky_light(vec3(-S, S, 0.0)) + sky_light(vec3(0.0, S, S)) + sky_light(vec3(0.0, S, -S)));
+	from_all_round = 0.5 * (sky_over + shade_light);
+}
+
+// What of the sky a glossy surface throws back to the eye: the engine's own sums
+// for light from all round (its fit of the surface's part in it is Lazarov's).
+vec3 mirrored_sky(vec3 n, vec3 to_eye, float roughness, float specular) {
+	vec3 back = mix(reflect(-to_eye, n), n, roughness * roughness);
+	float horizon = min(1.0 + dot(back, n), 1.0);
+	vec4 r = roughness * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+	float a004 = min(r.x * r.x, exp2(-9.28 * clamp(dot(n, to_eye), 0.0, 1.0))) * r.x + r.y;
+	vec2 part = vec2(-1.04, 1.04) * a004 + r.zw;
+	float head_on = 0.16 * specular * specular;
+	return sky_light(normalize(back)) * horizon * horizon * (part.x * head_on + part.y * clamp(50.0 * head_on, 0.0, 1.0));
 }
 
 // Value noise: a hash on a grid, blended smoothly between its points. 0 to 1.
@@ -318,5 +349,7 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS, 0.75, foam);
 			SPECULAR = mix(SPECULAR, 0.2, foam);
 		}
+		EMISSION = ALBEDO * from_all_round
+			+ mirrored_sky(n_world, normalize(CAMERA_POSITION_WORLD - world_pos), ROUGHNESS, SPECULAR);
 	}
 }

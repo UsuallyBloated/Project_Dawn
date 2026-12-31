@@ -19,8 +19,9 @@ extends Node3D
 # Drawn only, and never a physics body (invariant L2). What the water does to
 # a body is the server's (world/water.rs) and the player's own prediction of
 # it (scripts/player.gd); this node also washes the screen when the camera is
-# under a surface, and tells the shader how bright the sky is, for the
-# surface seen from below (its underside is lit by nothing in the scene).
+# under a surface, hands the shader the sky it mirrors, and tells it how bright
+# that is, for the surface seen from below (its underside is lit by nothing in
+# the scene).
 
 const SHADER := preload("res://assets/materials/water.gdshader")
 # The game's clock (autoloads/time_of_day.gd), found by path so a tool that
@@ -28,6 +29,13 @@ const SHADER := preload("res://assets/materials/water.gdshader")
 const CLOCK_PATH := ^"/root/TimeOfDay"
 
 @export var terrain_path := NodePath("../TerrainMesh")
+@export var environment_path := NodePath("../WorldEnvironment")
+
+# What the water mirrors of the sky, by the sky shader's names for it
+# (assets/materials/sky_gradient.gdshaderinc), and how often it is looked at again.
+const SKY_PARTS: Array[StringName] = [&"zenith_color", &"mid_color", &"horizon_color", &"horizon_sunward_color",
+	&"fog_color", &"glow_color", &"glow_strength", &"sun_dir"]
+const SKY_SECS := 0.1
 
 # What the screen is washed with when the camera is under a surface, and how
 # much: a little just under, more with depth.
@@ -39,6 +47,8 @@ const UNDER_NIGHT_LIGHT := 0.12
 # How far from the plate's middle a sea's horizon runs, metres: past the
 # camera's far plane (7000 m, scenes/player.tscn) from anywhere on the plate.
 const HORIZON_REACH := 10000.0
+# What a sea's horizon adds to its name among the surfaces.
+const HORIZON := " horizon"
 
 # Foam where a river's water is broken: at the foot of a steep reach (a chute
 # into a pool) and at the mouth where it runs into still water. Derived from
@@ -68,6 +78,9 @@ const FOAM_SPOTS := 16
 var surfaces: Dictionary = {}
 var _terrain: TerrainMesh
 var _wash: ColorRect
+# What every surface is drawn in.
+var _material: ShaderMaterial
+var _sky_wait := 0.0
 
 
 func _ready() -> void:
@@ -96,7 +109,11 @@ func camera_depth(at: Vector3) -> float:
 	return maxf(level - at.y, 0.0) if level > -INF else 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_sky_wait -= delta
+	if _sky_wait <= 0.0:
+		_sky_wait = SKY_SECS
+		mirror_sky()
 	var camera := get_viewport().get_camera_3d()
 	var depth := camera_depth(camera.global_position) if camera != null else 0.0
 	_wash.visible = depth > 0.0
@@ -105,9 +122,21 @@ func _process(_delta: float) -> void:
 		_wash.color = Color(UNDER_COLOR, lerpf(UNDER_ALPHA.x, UNDER_ALPHA.y, t))
 		# Only a camera under a surface sees its underside, so the sky's
 		# brightness is read only then.
-		var light := under_light_now()
-		for surface: MeshInstance3D in surfaces.values():
-			(surface.material_override as ShaderMaterial).set_shader_parameter(&"under_light", light)
+		_material.set_shader_parameter(&"under_light", under_light_now())
+
+
+# Hands the water the sky as it is painted now, and the light in the shade.
+func mirror_sky() -> void:
+	var holder := get_node_or_null(environment_path) as WorldEnvironment
+	if holder == null or holder.environment.sky == null:
+		return
+	var painted := holder.environment.sky.sky_material as ShaderMaterial
+	for part in SKY_PARTS:
+		var now: Variant = painted.get_shader_parameter(part)
+		if now != null:
+			_material.set_shader_parameter(part, now)
+	var shade := holder.environment.ambient_light_color.srgb_to_linear() * holder.environment.ambient_light_energy
+	_material.set_shader_parameter(&"shade_light", Vector3(shade.r, shade.g, shade.b))
 
 
 # How bright the sky over the water is for the surface seen from below: 1 by
@@ -125,6 +154,10 @@ func build() -> void:
 		remove_child(child)
 		child.free()
 	surfaces.clear()
+	_material = ShaderMaterial.new()
+	_material.shader = SHADER
+	_set_foam(_material)
+	mirror_sky()
 	var terrain := get_node_or_null(terrain_path) as TerrainMesh
 	_terrain = terrain
 	if terrain == null:
@@ -136,7 +169,19 @@ func build() -> void:
 		_add_surface(river["name"], _river_surface(terrain, river))
 	for sea in ZoneLayout.SEAS:
 		_add_surface(sea["name"], _sea_surface(terrain, sea))
-		_add_surface(sea["name"] + " horizon", _horizon_surface(terrain, sea))
+		_add_surface(sea["name"] + HORIZON, _horizon_surface(terrain, sea))
+
+
+# Every corner of every water's surface on the plate, in world metres: where the
+# water is and how high it stands, for the mist that lies on it (zone_mist.gd).
+func corners() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for water_name: String in surfaces:
+		if water_name.ends_with(HORIZON):
+			continue
+		var mesh := (surfaces[water_name] as MeshInstance3D).mesh
+		out.append_array(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	return out
 
 
 func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
@@ -147,10 +192,10 @@ func _add_surface(water_name: String, mesh: ArrayMesh) -> void:
 	instance.name = water_name.replace(" ", "")
 	instance.mesh = mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material := ShaderMaterial.new()
-	material.shader = SHADER
-	_set_foam(material)
-	instance.material_override = material
+	# No light is thrown back by it, at the graphics quality where any is
+	# (zone_light.gd): it does its own mirroring.
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.material_override = _material
 	add_child(instance)
 	surfaces[water_name] = instance
 
