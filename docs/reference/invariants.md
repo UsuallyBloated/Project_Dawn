@@ -61,9 +61,12 @@ Held by: `trade_edits_clear_accepts_and_locks_hold`, `trade_locks_the_bag_holdin
 
 ### I4. Prices, stock and rewards come from the server's own tables
 What a vendor sells, at what price, and what a quest pays are read from the server's data,
-never from the message. Why: a modified client can name any item and any number.
+never from the message. Why: a modified client can name any item and any number. A vehicle's
+deed costs nothing until the game has prices (2026-12-30), one to a character while it holds
+one; nothing else without a price is for sale.
 Held by: `a_priced_item_no_merchant_stocks_cannot_be_bought`, `buy_item_rejected_when_no_vendor_in_range`,
-`buy_item_rejects_insufficient_coins`, `a_quest_turn_in_saves_its_reward_xp_with_the_completion`
+`buy_item_rejects_insufficient_coins`, `a_quest_turn_in_saves_its_reward_xp_with_the_completion`,
+`every_vendor_stocks_only_real_priced_items`, `a_deed_costs_nothing_and_a_character_holds_one`
 
 ### I5. A NO DROP item never leaves the character holding it
 It cannot be dropped on the ground, offered in a trade or put in the account-shared vault
@@ -71,12 +74,17 @@ It cannot be dropped on the ground, offered in a trade or put in the account-sha
 starting kit that carries the tag is worth nothing to a merchant; it can be destroyed,
 banked in the character's own vault and looted back off its own corpse. Why: without it, a
 new character's free kit is a coin farm (make a character, sell or hand on its kit, delete
-it, make another).
+it, make another). A vehicle's deed is NO DROP for exactly as long as it is free: free and
+droppable, it could be had and dropped every tick, with only the cap on drops and the two
+minutes a bag lies there to bound the heap. The day a deed gets its price back the flag comes off
+in the same edit, and a migration takes back the ones handed out for nothing, or each of them
+sells for half of it.
 Held by: `a_new_character_is_born_dressed_and_the_kit_cannot_leave`, `every_class_can_wear_its_kit`,
 `the_starting_kit_comes_back_off_its_owners_corpse`, `no_one_is_born_encumbered`,
 `a_fresh_character_holds_only_its_starting_kit`, `probe_no_drop.gd`,
 `the_shared_vault_refuses_a_bag_carrying_no_drop`,
-`the_shared_vault_takes_no_no_drop_item_loose_or_inside_a_bag`
+`the_shared_vault_takes_no_no_drop_item_loose_or_inside_a_bag`,
+`a_deed_is_no_drop_exactly_while_it_is_free`
 
 ### I6. A shot costs an arrow, and the server takes it
 Ammunition goes in the ammo slot and nowhere else, nothing else goes there, and every bow
@@ -159,10 +167,22 @@ again, by way of the lobby or not. It runs on while its owner is away and is ove
 have been. Kept in the server's memory, as the air is (A8): a restart forgets it, with everyone
 out of the world. Why: cooldowns lived on the connection and went with it, so a quit and a
 login were a fresh Gate, a fresh Evade or any other long cooldown, and a clean quit is instant
-(found 2026-12-23; as old as cooldowns).
+(found 2026-12-23; as old as cooldowns). The same goes for a fight and for a warder (found
+2026-12-24): the ten seconds after a blow in which nobody may take a seat, and the six in which
+sitting rests no faster, end when they would have for one who stayed; and a Beast Master's
+warder comes back as hurt as it was left (whole after five minutes away, and measured without the
+buffs that end with the login), a dead one when it would have come, and none beside a body whose
+link has dropped. Nothing but a spell heals a pet, and every login used to bring a whole warder.
+The wait between two swings of one hand is kept the same way: a login, a swing and a quit in one
+message, over and over, struck as fast as the logins went. And the six seconds to a meditation roll
+begin anew with every login, which used to be a roll of its own (both found 2026-12-30).
 Held by: `a_relog_keeps_what_was_on_cooldown`, `leaving_is_no_way_to_a_fresh_cooldown`,
 `a_cooldown_runs_on_while_its_owner_is_away`, `a_ledger_entry_is_one_characters`,
-`a_return_never_shortens_a_cooldown`
+`a_return_never_shortens_a_cooldown`, `leaving_is_no_way_out_of_a_fight`,
+`a_relog_is_no_way_out_of_a_fight_and_into_a_seat`, `a_relog_heals_no_warder`,
+`a_relog_brings_no_whole_warder_back`, `a_warder_is_measured_without_its_buffs`,
+`a_dropped_link_notes_how_hurt_the_warder_was`, `a_dead_warder_comes_back_to_an_owner_who_is_there`,
+`a_relog_is_no_fresh_swing`, `a_login_is_no_meditation`
 
 
 ## Death
@@ -181,6 +201,30 @@ their own corpse before respawning voided the corpse run.
 Held by: `dead_players_cannot_loot_or_touch_inventory`, `a_dead_caster_casts_nothing`,
 `respawn_requires_being_dead`, `dead_group_member_gets_no_xp_share`,
 `a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
+
+### X3. An account leaves ten bodies besides the newest, and no heap of anything cuts anybody off
+A body lies for a week, begun again at every start of the server. The characters of one account
+leave ten of them besides the one just left, which is what its owner is raised from. One more and
+one goes: a deleted character's first, which nobody can loot, and then the one worth the least, by
+the price of the things on it and its coin, then the experience it would still give back, then how
+many things there are, and of equals the oldest. A character's dearest body, if anything on it is
+worth something, goes only when nothing else is left. So gear is not what is lost while an old body
+lies there empty, and the owner is told whose body went and what was on it. And what lies about,
+bodies and bags alike, fills at most half of the channel a player is sent things on (one's own
+bodies three quarters): one's own bodies first, then other people's, then the bags, the nearest
+first, at a login and at a cell crossing alike, and the rest is not shown. Why: a death can cost
+nothing, a character costs nothing, neither bodies nor bags had a limit, and whoever came in sight
+of a heap was sent all of it at once, which past 64 KB ends the connection. Some fourteen hundred
+bodies in the square, an evening's work for one client, and nobody arrived there any more (found
+2026-12-30, by the review of the free deeds).
+Held by: `the_body_that_goes_is_the_one_with_the_least_on_it`,
+`a_body_is_worth_what_the_things_on_it_are`,
+`a_new_character_leaves_no_new_ten_and_a_deleted_ones_go_first`,
+`a_characters_only_gear_outlasts_anothers_forgotten_bodies`,
+`a_body_is_its_accounts_and_a_deleted_character_is_known_for_one`,
+`an_account_leaves_ten_bodies_and_never_loses_the_one_with_the_gear`,
+`a_heap_of_bodies_and_bags_cuts_nobody_off`,
+`a_heap_of_bodies_shuts_nobody_out_and_hides_nobodys_own`
 
 ## What the client may and may not decide
 
@@ -215,11 +259,20 @@ Held by: `nan_move_direction_is_dropped`, `a_players_facing_reaches_the_watcher`
 ### A4. Reach and rate are the server's
 Everything aimed at something (a spell, an inspect, a vendor, a loot) checks the distance on
 the server, and things a client could repeat are limited per tick or per swing. Refusals
-for far, offline and never-existed targets read the same. Why: naming an id from across the
-world, or a datagram with fifty casts in it.
+for far, offline and never-existed targets read the same. A pet is sent, and a consider of a
+creature answers, only at what the asker can see (the town's people, who never move, answer from
+anywhere). A swing asks reach before it says anything of what is there: a player, a pet or a mob
+out of reach and an id that is nothing are all a swing at nothing, and the swinger alone hears of
+it. (One that falls less than two metres short of a creature, or of somebody both flags let them
+fight, everybody sees, as they see any miss.) Asked by id from anywhere, these named players and their pets, said who was online and which
+creatures were alive; and a miss told to everybody wrote "misses you." on the screen of whoever a
+client cared to name (found 2026-12-24 and 2026-12-30). Why: naming an id from across the world, or
+a datagram with fifty casts in it.
 Held by: `heals_reach_30_m_and_not_past_it`, `pvp_nuke_refuses_out_of_range`, `inspect_player_refuses_beyond_range`,
 `one_cast_per_caster_per_tick`, `a_burst_of_drops_in_one_tick_is_capped`,
-`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`
+`a_vault_click_needs_a_banker_in_reach_and_a_living_hand`,
+`a_pet_and_a_consider_reach_no_further_than_their_owner_sees`,
+`a_swing_at_an_id_says_nothing_of_who_it_is`, `a_swing_that_falls_short_is_seen_by_everybody`
 
 ### A5. The ground and the sight are the server's
 Where everything stands is the server's own ground (the client's terrain, compiled in), a

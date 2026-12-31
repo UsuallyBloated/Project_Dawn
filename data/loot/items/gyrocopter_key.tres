@@ -12,5 +12,6 @@ stack_size = 1
 is_mount = true
 mount_name = "Gnomish Gyrocopter"
 vehicle_kind = "gyrocopter"
-vendor_price = 2500
+vendor_price = 0
 weight = 0.3
+no_drop = true

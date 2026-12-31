@@ -1320,6 +1320,36 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   what its owner can see, and everything else gets one line. (c) a consider answers only for a creature
   in view, or one's own pet. (e) the clocks of a fight are kept by the cooldown ledger. Rules A4 and S6;
   a test each with real clients, ten planted faults each caught. (f) is not built.
+  **MERGED AND PUSHED 2026-12-31 (user: "yes to all four, go ahead and merge and push")** with the free
+  deeds, server `fba7d9e`; pending the January 5 redeploy. The review before the push widened (e): a relog
+  was a fresh swing timer too, and is not now.
+- [ ] **Older holes the review of the free deeds found** *(2026-12-30; each read in the source, none tried in
+  play, **nothing built**; all older than the deeds and live on the R720; none makes or loses an item)*.
+  (a) **One modified client can end everybody's connection.** What a client says to the world is passed on
+  to every player without a limit, and a player who is sent more than 64 KB in one go is disconnected: some
+  five thousand cast-cancel messages, or about 65 long `/ooc` lines, in one tick (`tick/fanout.rs`,
+  `tick/intake.rs`). The bodies stay behind, linkdead. The hosting branch's budgets count messages and not
+  bytes, so there it takes two clients. (b) **A refused login keeps its place.** The server says why and
+  waits for the client to leave; a modified client that stays and answers keep-alives holds one of the 64
+  places until a restart, and a ban does not reach it (`tick/session.rs`: four refusals end without
+  `server.disconnect`). One account with enough characters can fill the server; on the hosting branch an
+  account has eight characters, so eight places. (c) **Bank coin exchanges and vault clicks have no limit in
+  a tick** (`tick/intake.rs`): each is a ledger row, and the checkpoint writes them one by one while the
+  world waits. The hosting branch's budget (16 a second) bounds it. (d) **A refused relogin that ignores its
+  kick still drives its own linkdead body**, all but the walking, so somebody banned in those thirty seconds
+  can hand things on. (e) **A pet goes on attacking a player after either side turns `/pvp` off**, until they
+  die, and finds them again if they relog within thirty seconds of the command; they cannot strike back.
+  (f) **Aria of Dismay pulses on whatever the bard has targeted**, somebody else's pet with nobody flagged
+  included, and its going on or stopping tells whether any id is alive. (g) **Every creature's target, every
+  hit, cast and death, and everybody's health, mana and stamina go to everyone in the world**, so a client
+  that only listens knows which ids are online and who is fighting what; the group panel needs some of it
+  out of view. (h) The resurrection cast and the ground pickup answer differently for a corpse or bag that
+  exists and one that does not. (i) No exploit, a plain fault: **a swing at a creature from between 2.7 and
+  3 m always misses**, since the client lets one start at 3 m (`autoloads/combat.gd`, `MELEE_RANGE`) and the
+  server reaches a creature at 2.7 (its 1.8 m and the tolerance; a player at 4.5). **Proposed:** (a) and (b)
+  on the hosting branch before the January 5 cutover, since both can shut everybody out once strangers can
+  reach the server; (d), (e), (f), (h) and (i) with them as one small server build with a test each; (c) is
+  bounded there; (g) after the door, as a build of its own.
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
@@ -3227,6 +3257,10 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   built, flagged:** arrows add no damage (EQ's did); no arrow is dropped on a miss to be picked
   up; the Fletcher's recipes still make the bundle as before; a crossbow or a thrown weapon has
   no ammo of its own.
+  **Found 2026-12-30: the Hunter's Shortbow, the only bow in the game, could not be bought from Hadrik**,
+  who has stocked it since 2026-11-13. The client's list looks an item up by its name and kept the
+  apostrophe, so it found nothing and drew no row for it. Fixed (client `6279731`), and `probe_no_drop.gd`
+  now asks that every row of every merchant is a real item. Rides the January 5 zip.
 - [ ] **A weapon swap with no target keeps the old swing interval for one swing** *(found
   2026-11-09 in the journal: one `Attack rejected — swing-rate limit (too fast)` for a Druid at
   15:30:08 UTC, `weapon_delay=3.0 min_interval=2.65`, nineteen seconds after swapping the
@@ -6084,8 +6118,9 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   top (`cc127bf`); the client's records are merged to `3d0dc4a`. Shipping the vehicles:
   "understood", still the user's word to give. **The airship will be expensive, in money, in
   materials or in both (user: "i think it will be expensive in either money, materiels or
-  both")**: she costs 1 gold 20 silver now, a testing price; the number and the materials are the
-  user's, and materials wait on server-side tradeskills. **Her model waits for Saturday 12-26**
+  both")**: she cost 1 gold 20 silver then, a testing price (free since 2026-12-30, until the game has
+  prices); the number and the materials are the user's, and materials wait on server-side tradeskills.
+  **Her model waits for Saturday 12-26**
   (user: "waiting for saturday"; the art agent's week resets then, the brief is written, and no
   run is made without the user's word). The interiors branch took the same wire id and client
   version (PD_W0035, 0.11.0): whichever of the two ships second moves up.
@@ -6206,7 +6241,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   the deploy branch in, places `UseDoor`, `Board` and `Disembark` in `intent_class` and goes
   above 0.12.0; `feat/portal-pit` and `feat/gnome-animation` take it in (the riding pose is
   wired to `RaceAnimator.set_riding` then). **Still open, the user's calls:** who may board (an
-  owner's filter: all, group, friends), the airship's price (1 g 20 s is a testing price; she
+  owner's filter: all, group, friends), the airship's price (free for now, 2026-12-30; she
   is to be expensive), her model (the brief waits for the user's word to send it to Astra), and
   the six things the readers found and left.
   **DEPLOYED 2026-12-28 19:55 UTC** (R720 boot line `build="d6296e2" min_client=0.12.0
@@ -6215,7 +6250,7 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   seven corpses loaded, nobody online at the stop, `saved=0 unsaved=0`, `ledger check
   mismatches=0`). One redeploy for the live holes, the login on a deck, the open doors and the
   vehicles. The zip to send is `4aa36ce`; 0.11.0 and older are refused at login from now on.
-  **The next slices PLANNED 2026-12-30, nothing of them built:
+  **The next slices PLANNED 2026-12-30, nothing of them built but the free deeds:
   `docs/design/vehicles_damage_horses_ships_crafting.md`** (the user's answers to the status report,
   each quoted in its section 1, then "Go ahead and begin planning the way you want to."; session note
   `session_2026_12_30_vehicles_next_plan_and_free_deeds.md`). One rule for who can strike whom in place
@@ -6226,17 +6261,30 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   as the first big ship, and the sea cave; vehicles crafted from a frame and parts ("similar to
   speeders in SWG"), so block building is set aside; an owner who can put people ashore
   ("Eventually"). The airship's model keeps its place in the art order; merchants, quests and the bank
-  go on serving somebody in a seat ("a midevil drive through"). **Nine calls (user), its section 16;
-  four change the most if answered late:** crafted, not built block by block; the first blow that hurts
-  throws a rider (the rule of 2026-05-24) or a chance of it; a stable in place of the deed in the bag;
-  something that hunts the sky. Slices after the door, each on its own yes.
+  go on serving somebody in a seat ("a midevil drive through"). **The four calls that change the most
+  ANSWERED the same day, each as recommended (user: "yes to all four"):** vehicles are crafted from a
+  frame and parts, and block building is dropped; the first blow that hurts throws a rider (the rule of
+  2026-05-24 kept, no chance of it); a vehicle lives in its owner's stable and not in the bag (its
+  migration still waits for its own yes); something hunts the sky at night and over the mountains. The
+  five smaller calls stand as recommended unless the user says otherwise (the plan's section 16).
+  Slices after the door, each on its own yes.
   **FREE DEEDS BUILT 2026-12-30** (user: "We havent figured out the cost of anything yet. right now it
-  should be free so people can test it."), **local on `fix/free-deeds-and-four-gaps` in both repos
-  (server `f8a6b8b`, client `f660862`), pending the user's word to merge, then the January 5 zip and redeploy
+  should be free so people can test it."), **MERGED AND PUSHED 2026-12-31 (user: "yes to all four,
+  go ahead and merge and push"; server `fba7d9e`, client `ef12eec`), pending the January 5 zip and redeploy
   together.** All five cost nothing until the game has prices, one of each to a character, and NO DROP
   while they are free (my call: coin is the only thing that bounds how much a modified client can throw
   on the ground; a test holds the pair, so whoever sets a price takes the flag off); the merchant's
   list says Free. Rules I4 and I5. No wire change, no migration; none of the 62 must-play rows changes.
+  **The review before the push** (read-only readers, four rounds; session note section 5) closed more of
+  the same kind, each with a test that fails without the fix, and all live on the R720 until the January 5
+  redeploy: a heap of bodies or bags in the square could keep everybody from arriving there, since whoever
+  came in sight of it was sent all of it at once and past 64 KB the connection ends (an account's characters
+  leave **ten bodies besides the newest** now, my number; one more and the one worth the least goes, a
+  character's dearest only when nothing else is left; and bodies and bags fill at most half of a player's
+  channel, rule X3); a relog was a fresh swing and a meditation roll (S6); and a swing at an id told from
+  anywhere whose pet it was and who was online (A4).
+  What it found that is older has an entry of its own under Security, "Older holes the review of the free
+  deeds found".
 - [ ] **Faction system** — race/class affects NPC standing; guards attack on sight. Also the
   user's 2026-05-05 framing, recovered by the 2026-09-29 audit: players should be able to
   attack NPCs and suffer the consequences (evil races farming reputation by killing good

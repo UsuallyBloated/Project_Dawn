@@ -11,9 +11,10 @@ rough edges are real and the point of this build is to find them.
 > **The flying build (end of December 2026).** New this time: **things to ride.** A griffon
 > and a clockwork ornithopter (one rider each), a gnomish gyrocopter (two), a rowboat (six),
 > and an airship whose deck twelve people can walk about on while she flies. Each comes out of
-> an item you buy, its deed: Elara sells the **Griffon Feather** (12 silver) and the **Rowboat
-> Oar** (6 silver); Hadrik sells the **Clockwork Ornithopter Key** (15 silver), the **Gyrocopter
-> Key** (25 silver) and the **Airship Bell** (1 gold 20 silver). Stand somewhere with room
+> an item, its deed, and **every deed is free until the game has prices**: ask Elara for the
+> **Griffon Feather** and the **Rowboat Oar**, and Hadrik for the **Clockwork Ornithopter Key**,
+> the **Gyrocopter Key** and the **Airship Bell**. You may hold one of each, and a deed cannot be
+> dropped, sold or traded while it is free. Stand somewhere with room
 > (outside the walls; a boat wants water beside you), **right-click the deed in your bags**,
 > and you are at the helm. **W A S D fly where you face, Space climbs, Shift descends.**
 > Right-click someone else's vehicle to ride with them. Come down low and press **Z** to get
@@ -167,7 +168,9 @@ This is the single biggest thing to know before you play.
 - **You have to go and get it.** Walk back to your corpse and loot it. Only you can loot
   your own corpse. **Take all puts your gear back on** where it was worn; anything whose
   slot is already taken goes to your bags.
-- **Corpses last 7 days**, so you can log off and do the corpse run tomorrow.
+- **Corpses last 7 days**, so you can log off and do the corpse run tomorrow. Only ten old ones,
+  though, for all your characters together: past that, the one with the least on it goes, and the
+  chat says so. The newest always stays.
 - **You lose XP**, and enough deaths can drop you a level. There is a floor and a grace
   period at low level.
 - **Clerics and Paladins can resurrect you** and refund part of the lost XP. **A

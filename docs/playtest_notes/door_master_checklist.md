@@ -1229,7 +1229,7 @@ source sheet's table; the journal anchor is `drowning`.
 
 ### F3. PvP and binding others (both `/pvp on`)
 
-- [ ] **B swings at A and misses (step out of range)** → A's log shows "B misses you." GO.169
+- [ ] **B swings at A, in reach, until one misses** → A's log shows "B misses you." GO.169
   notes:
 - [ ] **B (Druid or Ranger) snares A, A runs** → slow on A's screen without snapping back (note a
   snap). CA.31 notes:

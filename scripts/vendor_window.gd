@@ -21,6 +21,9 @@ const HINT_BUY := "Choose something to buy."
 const HINT_SELL := "Choose something of yours to sell."
 const NOTHING_TO_SELL := "You carry nothing this merchant would buy."
 const IN_HAND := "In hand: "
+# What a thing with no price is marked: a vehicle's deed, until the game's
+# prices are set.
+const FREE := "Free"
 
 var _mode: Mode = Mode.BUY
 var _vendor_name: String = ""
@@ -94,7 +97,7 @@ func _populate_list() -> void:
 			entries.append({
 				"text": item.item_name,
 				"picture": _picture(item),
-				"right": _price_text(item.vendor_price),
+				"right": _asking_text(item.vendor_price),
 				# Too dear for even one: still listed, drawn faint.
 				"dimmed": item.vendor_price > purse,
 			})
@@ -142,13 +145,17 @@ func _sell_index_of(stack: Dictionary) -> int:
 			return i
 	return -1
 
+# Whether a merchant gives anything for this: it pays half the price, rounded
+# down, and turns away what that leaves nothing for.
+func _fetches(item: ItemData) -> bool:
+	return item.vendor_price > 1
+
 # What can be sold, each with where it lies, so the server is told the very
 # slot: the item in hand first (it sells from the cursor), then the base slots
-# and the bags in order. An item the merchant would not take (no vendor
-# value) is left off.
+# and the bags in order. An item the merchant would not take is left off.
 func _collect_sell_items() -> void:
 	_sell_items.clear()
-	if Inventory.cursor_slot != null and Inventory.cursor_slot["item"].vendor_price > 0:
+	if Inventory.cursor_slot != null and _fetches(Inventory.cursor_slot["item"]):
 		_sell_items.append({
 			"item": Inventory.cursor_slot["item"],
 			"count": Inventory.cursor_slot["count"],
@@ -157,7 +164,7 @@ func _collect_sell_items() -> void:
 		})
 	for i in Inventory.BASE_SLOT_COUNT:
 		var base_slot = Inventory.base_slots[i]
-		if base_slot != null and base_slot["item"].vendor_price > 0:
+		if base_slot != null and _fetches(base_slot["item"]):
 			_sell_items.append({
 				"item": base_slot["item"],
 				"count": base_slot["count"],
@@ -168,7 +175,7 @@ func _collect_sell_items() -> void:
 			continue
 		for j in Inventory.bag_contents[i].size():
 			var bag_slot = Inventory.bag_contents[i][j]
-			if bag_slot != null and bag_slot["item"].vendor_price > 0:
+			if bag_slot != null and _fetches(bag_slot["item"]):
 				_sell_items.append({
 					"item": bag_slot["item"],
 					"count": bag_slot["count"],
@@ -260,7 +267,7 @@ func _refresh_total() -> void:
 	if chosen.is_empty():
 		return
 	var total: int = int(chosen["price"]) * _qty
-	_total.text = _price_text(total)
+	_total.text = _asking_text(total) if _mode == Mode.BUY else _price_text(total)
 	# The server refuses a purchase the purse cannot cover; so does the button.
 	_action_btn.disabled = _mode == Mode.BUY and PlayerStats.total_copper() < total
 
@@ -327,12 +334,19 @@ func _set_result(msg: String, ok: bool) -> void:
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+# An item's file is its name in small letters, with underscores for the spaces
+# and no apostrophe: hunters_shortbow.tres.
 func _load_item(item_name: String) -> ItemData:
-	var path := "res://data/loot/items/%s.tres" % item_name.to_lower().replace(" ", "_")
+	var file := item_name.to_lower().replace("'", "").replace(" ", "_")
+	var path := "res://data/loot/items/%s.tres" % file
 	return load(path) as ItemData if ResourceLoader.exists(path) else null
 
 func _picture(item: ItemData) -> Texture2D:
 	return item.icon if item.icon != null else Icons.item(item.item_name)
+
+# What the merchant asks for something: its price, or that it is free.
+func _asking_text(amount_copper: int) -> String:
+	return FREE if amount_copper == 0 else _price_text(amount_copper)
 
 # Price tags: vendor_price is a copper amount; show it reduced ("2s 50c").
 func _price_text(amount_copper: int) -> String:

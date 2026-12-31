@@ -52,7 +52,8 @@ its right), B spell book, J quest journal, Esc menu. The hotbar is 1 to 0; the s
 - [ ] **17. Right-click Thalia Mourne (the banker, inside the stone counting house on the quay: down the stairs south of the market, through its arcade and doors). With the bank open, right-click an item in your bags** → it moves to the vault; right-click it in the vault → it comes back. notes:
 - [ ] **17b. Left-click an item in the vault, then left-click a different vault slot. Then pick up a pouch with something in it and left-click a vault slot; right-click the banked pouch** → the item rides your cursor and lands in the slot you clicked; the pouch goes in with what it holds, and the right-click opens it. notes:
 - [ ] **18. Leave something in the vault, Quit Game (Esc), log back in** → it is still in the vault, and you are standing where you quit. notes:
-- [ ] **19. Sell a drop to Elara (her stall, under the red awning on the west side of the market; Sell tab)** → the coin you get is the number the window showed. Try to sell the ragged shirt → refused: it is NO DROP. notes:
+- [ ] **19. Sell a drop to Elara (her stall, under the red awning on the west side of the market; Sell tab)** → the coin you get is the number the window showed. Look for the ragged shirt in that list → it is not there: no merchant takes it. notes:
+- [ ] **19b. Ask Hadrik (the smithy on the quay) for the Hunter's Shortbow in his Buy tab** → it has a picture and a price (80 copper) and Buy works; until this build nobody could buy it. Elara sells the arrows. notes:
 
 ## 5. Die on purpose (once you have a few things in your bags)
 
@@ -130,17 +131,17 @@ column at its right).
 
 ## 6c. Things to ride (this build)
 
-The deeds cost real coin (6 silver to 1 gold 20 silver). If you are short, ask the GM for a
-deed or the coin: the point tonight is to fly, not to save up.
+The deeds are free until the game has prices: just ask the merchant. You may hold one of each,
+and a deed cannot be dropped, sold or traded while it is free.
 
-- [ ] **29l. Buy a Griffon Feather from Elara (12 silver) or a Clockwork Ornithopter Key from Hadrik (15 silver), walk out of a gate, and right-click it in your bags** → "You take the helm of your Griffon." and you are sitting on it; the screen reads "At the helm of the Griffon"; the feather is still in your bags. Inside a building or a narrow lane it says there is no room. notes:
+- [ ] **29l. Take a Griffon Feather from Elara or a Clockwork Ornithopter Key from Hadrik (the list says Free), walk out of a gate, and right-click it in your bags** → asked for a second one, the merchant says "You already have one of those."; "You take the helm of your Griffon." and you are sitting on it; the screen reads "At the helm of the Griffon"; the feather is still in your bags. Inside a building or a narrow lane it says there is no room. notes:
 - [ ] **29m. Fly: W A S D go where you face (hold right-click and drag to turn), Space climbs, Shift descends. Go over the town, a wood, a tall rock and the river** → you never pass through a wall, a roof, a rock or a tree; you cannot cross the mountains, and you stop climbing about 120 m over the ground. notes:
 - [ ] **29n. High up, press Z; then come down low and press Z again; then right-click the feather once more** → high up: "You are too high to get off. Fly lower first."; low: you are standing on the ground, unhurt, and the griffon is gone (a one-seater waits for nobody); the feather calls it again. notes:
 - [ ] **29o. Let something hit you, then right-click the feather at once** → "You cannot board in the middle of a fight." until about ten seconds after the last blow. notes:
 - [ ] **29p. While riding: try to attack, cast a spell, loot a bag and right-click a door; fly low past a camp** → "You cannot do that while aboard." each time; the creatures ignore you until you get off. notes:
-- [ ] **29q. With a friend, a Gyrocopter Key (Hadrik, 25 silver): you take the helm, they right-click the gyrocopter** → they sit behind you and ride where you fly; both of you see the same flight; they can press Z to get off when you are low. notes:
-- [ ] **29r. A Rowboat Oar (Elara, 6 silver): stand at the edge of the quay in Coldrun's harbour and right-click it; row out of the harbour and back; press Z** → a boat on the water with you at the stern, up to six aboard; it goes only where the water floats it; Z puts you in the water beside it. notes:
-- [ ] **29s. An Airship Bell (Hadrik, 1 gold 20 silver) on open ground outside the Water Gate; friends right-click the ship to come aboard, then walk, run and jump about her deck while you fly and turn** → nobody slides, sinks or falls off; right-click a bench to sit, the sit key or a walking key to get up; when she is low, right-click a gangway to step ashore. notes:
+- [ ] **29q. With a friend, a Gyrocopter Key (Hadrik): you take the helm, they right-click the gyrocopter** → they sit behind you and ride where you fly; both of you see the same flight; they can press Z to get off when you are low. notes:
+- [ ] **29r. A Rowboat Oar (Elara): stand at the edge of the quay in Coldrun's harbour and right-click it; row out of the harbour and back; press Z** → a boat on the water with you at the stern, up to six aboard; it goes only where the water floats it; Z puts you in the water beside it. notes:
+- [ ] **29s. An Airship Bell (Hadrik) on open ground outside the Water Gate; friends right-click the ship to come aboard, then walk, run and jump about her deck while you fly and turn** → nobody slides, sinks or falls off; right-click a bench to sit, the sit key or a walking key to get up; when she is low, right-click a gangway to step ashore. notes:
 - [ ] **29t. Fly low over the roofs of Coldrun and press Z over a house, over the gap between two houses, and over a street** → over a street you are set down in it; over a roof you are refused ("You cannot get off here.") or set down in the street beside the house, never inside a building. notes:
 - [ ] **29u. As a passenger high in the air, sit tight and type `/camp`; log back in** → you are standing on the ground, unhurt, never in the air and never on a mountain. notes:
 

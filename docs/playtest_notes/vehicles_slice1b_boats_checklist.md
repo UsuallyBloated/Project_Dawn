@@ -10,7 +10,7 @@ meres and bridges this sheet first named went with the old map.)*
 
 | Vehicle | Deed | Sold by | Speed | Seats | Waits empty |
 |---|---|---|---|---|---|
-| Rowboat | Rowboat Oar (600 c) | Elara | 6 m/s, turns 2 rad/s | 6 (the stern one is the helm) | 5 minutes |
+| Rowboat | Rowboat Oar (free for now) | Elara | 6 m/s, turns 2 rad/s | 6 (the stern one is the helm) | 5 minutes |
 
 Keys at the helm: W A S D row where your character faces (hold right-click and drag to turn);
 Space and Shift do nothing (a boat has no up). The sit key and `/disembark` climb out, into the
@@ -36,7 +36,7 @@ hold them; set down` should never appear. Lines the player is told come on the S
 ## Setup
 - [ ] The R720 redeployed at server `d6296e2`; the boot line shows `build="d6296e2" min_client=0.12.0 dev_cmds=false` and `vehicle table kinds=5` → expected: no error. notes:
 - [ ] Two clients from the `4aa36ce` zip, both in the world near the town → expected: each sees the other. notes:
-- [ ] A has a Rowboat Oar (buy it from Elara for 6 silver, or GM `/give`); B has a Griffon Feather → expected: in the bags. notes:
+- [ ] A has a Rowboat Oar (free from Elara, or GM `/give`); B has a Griffon Feather → expected: in the bags. notes:
 
 > **Known gotcha:** a boat is launched only from the water's edge or from in the water. A
 > few metres back from the bank the oar says there is no water, which is the rule, not a bug.

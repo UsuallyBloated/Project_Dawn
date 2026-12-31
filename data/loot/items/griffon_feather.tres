@@ -12,5 +12,6 @@ stack_size = 1
 is_mount = true
 mount_name = "Griffon"
 vehicle_kind = "griffon"
-vendor_price = 1200
+vendor_price = 0
 weight = 0.1
+no_drop = true

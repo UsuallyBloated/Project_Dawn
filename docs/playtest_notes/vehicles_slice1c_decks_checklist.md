@@ -9,7 +9,7 @@ work.
 
 | Vehicle | Deed | Sold by | Speed | Aboard | Waits empty |
 |---|---|---|---|---|---|
-| Airship | Airship Bell (12,000 c, 1 g 20 s) | Hadrik | 12 m/s, turns 0.6 rad/s | 12, nine of them seated | 5 minutes |
+| Airship | Airship Bell (free for now) | Hadrik | 12 m/s, turns 0.6 rad/s | 12, nine of them seated | 5 minutes |
 
 **The ship:** the wheel is on the raised deck at the stern, a bench behind it at the stern rail; the
 cabin is amidships with its door facing the stern, a chart table and a bench inside; a bench at each
