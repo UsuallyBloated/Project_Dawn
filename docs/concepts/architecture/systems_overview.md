@@ -370,9 +370,10 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   owner (must be online; held as `pending_res_offer`); on `ResurrectAccept` the owner is
   `Teleport`ed to the corpse and refunded that percentage of **that death's actual lost xp**
   (captured on `Corpse.lost_xp` — the ACTUAL amount removed, not nominal, which closes a
-  level-5-floor over-refund exploit). One res per corpse (persisted `resurrected` flag). In the ten
-  seconds after a blow of theirs at another player the owner's accept is refused and the offer made
-  again (2026-12-31, rule A21).
+  level-5-floor over-refund exploit). One res per corpse (persisted `resurrected` flag). An accept
+  from somebody who still lies dead, or in the ten seconds after a blow of theirs at another player
+  (by hand, pet or DoT), is refused and the offer made again (`offer_again`, 2026-12-31, rules A2 and
+  A21). Whoever is moved to their body has their pet called off.
 - **Corpse auto-re-equip** (playtested 2026-10-26, `corpse_reequip_checklist.md`; server
   `d598ad6` + `5986f26`, migration `0014`). A corpse row remembers the equip slot each worn item
   died in. Looting your own corpse (Loot All or one item) puts a worn item back on that slot when
@@ -670,11 +671,13 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
 - **Charm (server):** a charm converts the enemy into a pet entity (new id in the pet
   partition, same template, current HP) for the spell's duration. **When it ends, the mob
   comes back** (2026-10-06, EQ's rule): the pet is despawned and the same creature is
-  rebuilt as an enemy where the pet stood, with the HP it had, back in the camp slot it came
-  from, and it goes straight for its former charmer (threat + Chase) if they are in the world
+  rebuilt as an enemy where the pet stood, back in the camp slot it came from, with the pet's HP
+  (what players took off the pet it has back, `charm_wounds`, and a buff's hit points go with the
+  buff) and with the damage ledger and the hate it had before the charm (`charm_ledger`,
+  `charm_hate`). It goes straight for its former charmer (threat + Chase) if they are in the world
   and alive; if the charmer logged out or ported away it is a mob that has lost its target: it goes
-  on with whoever had hurt it before the charm (`lost_its_charmer`, 2026-12-31) and walks home
-  (Leash) when none of them is there
+  on with whoever of those it hated is there (`lost_its_charmer`, 2026-12-31) and walks home (Leash)
+  when none of them is, or when it stands in a safe area
   (2026-10-07; it used to stand where the pet was). The camp slot stays
   occupied for the charm's life, so a charm never makes the camp respawn a replacement early
   (the earlier v1 freed the slot on charm and deleted the pet at expiry as "mob runs away";

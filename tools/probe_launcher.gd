@@ -464,6 +464,17 @@ func _run() -> void:
 		await process_frame
 	out = await _heard(other_end)
 	_check(out.size() == 1 and out[0]["username"] == "elsewhere", "and what was typed for no server is sent to none: %s" % [_types(out)])
+
+	# Whoever was logged in is greeted and remembered, with the server they are
+	# on, whatever the fields read by the time the answer comes.
+	var there := "127.0.0.1:%d" % other_door.get_local_port()
+	login._on_message({"type": "LoginOk", "session_token": "probe", "account_id": 7, "is_gm": false,
+		"world_endpoint": "127.0.0.1:1", "characters": []})
+	var kept := ConfigFile.new()
+	kept.load(ToolRun.path(PLAYER_CONFIG))
+	var remembered := [kept.get_value("login", "last_username", ""), kept.get_value("server", "host", "")]
+	_check(login._welcome_label.text == "Welcome, elsewhere" and remembered == ["elsewhere", there],
+		"the one who logged in is greeted (\"%s\") and remembered %s" % [login._welcome_label.text, remembered])
 	auth.disconnect_now()
 	_check(_file_bytes(PLAYER_CONFIG) == config_before, "the player's remembered login is as it was")
 	login.queue_free()

@@ -77,6 +77,9 @@ var _pending_msg: Dictionary = {}
 # The login that follows a Register once it is answered, with the name and the
 # password that were typed for it, whatever the fields read by then.
 var _login_to_follow: Dictionary = {}
+# The name in the request that is out: whose login it is when it is answered,
+# and so the name that is greeted and remembered.
+var _asked_as := ""
 var _play_pending := false   # Play clicked, awaiting WorldConnectToken
 # The character the world token was asked for: the hand-over names this one,
 # whatever row is chosen by the time the token arrives.
@@ -168,10 +171,13 @@ func _load_config() -> void:
 
 # A tool run (a probe that plays a login through, a screenshot) reads the
 # player's file as the game does and never writes it.
+#
+# What is remembered is the login that went through. The fields can be edited
+# while it is out, and a name mistyped there met its player the next time.
 func _save_config() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("server", "host", _server_input.text.strip_edges())
-	cfg.set_value("login", "last_username", _username_input.text.strip_edges())
+	cfg.set_value("server", "host", _connected_host)
+	cfg.set_value("login", "last_username", _username)
 	cfg.save(ToolRun.path(CONFIG_PATH))
 
 # ─── The views ──────────────────────────────────────────────────────
@@ -406,6 +412,7 @@ func _send_or_queue(msg: Dictionary, login_to_follow: Dictionary = {}) -> void:
 		_set_status("Server host required", true)
 		return
 	_login_to_follow = login_to_follow
+	_asked_as = str(msg["username"])
 	if AuthClient.is_open() and host == _connected_host:
 		_await_reply()
 		# The answer may take a few seconds (the server looks at so many
@@ -491,7 +498,7 @@ func _on_message(msg: Dictionary) -> void:
 			# reached the world another way saw no Test Panel.
 			Net.set_is_gm(_is_gm)
 			_world_endpoint = str(msg.get("world_endpoint", ""))
-			_username = _username_input.text.strip_edges()
+			_username = _asked_as
 			_characters = msg.get("characters", []) as Array
 			_login_to_follow = {}
 			_save_config()

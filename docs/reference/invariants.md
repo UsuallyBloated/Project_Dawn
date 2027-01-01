@@ -437,10 +437,14 @@ Held by: `the_server_rolls_the_melee_miss`, `a_heal_is_its_listed_number`, `the_
 
 ### A2. A refusal costs nothing and tells the truth
 Every gate runs before anything is spent (mana, stamina, a cooldown, a skill roll), and the
-refusal sends the client the server's true state so its view is corrected. Why: a refusal
+refusal sends the client the server's true state so its view is corrected. What is refused can be
+had later: an accept of a resurrection that does not go through (whoever pressed it still lies dead,
+or is in a fight with another player) leaves the offer standing and makes it again. Why: a refusal
 that costs something is a grief or a free skill-up; one that says nothing leaves the
-client's view wrong until a relog.
+client's view wrong until a relog; and a resurrection accepted from the death view was spent, with its
+player waking at the bind point all the same (until 2026-12-31).
 Held by: `enemy_spell_without_a_target_refunds_and_reports`, `ally_heal_refuses_out_of_range_and_costs_nothing`,
+`an_accepted_resurrection_leaves_its_sickness`,
 `binding_a_stranger_is_refused_and_costs_nothing`, `a_refusal_reaches_only_the_caster_with_the_true_mana`,
 `move_item_empty_source_corrects_client`
 
@@ -1177,9 +1181,9 @@ is given in the ten seconds after such a blow, nothing being able to touch whoev
 (A12). Nor is a port (Gate, Succor, Evacuate) in the tick of a blow: it takes nobody, its caster or
 one of their group, who has struck a player since it began to be cast, or whose pet has, so there is
 the whole of its bar to answer them in. A DoT that was ticking already holds nobody up. Nor is a
-resurrection, which has no bar: accepted in the ten seconds it is refused, and offered again. Why: it
-went off at
-once, and somebody who turned it on for the tick their blow landed in and off in the next was struck
+resurrection, which has no bar: accepted in the ten seconds it is refused, and offered again. And
+whoever is moved away, by a port or to their body, has nobody fight on for them where they were:
+their pet is called off. Why: it went off at once, and somebody who turned it on for the tick their blow landed in and off in the next was struck
 back by nobody. A chat macro was enough; and a login, `/pvp on`, a blow and a quit in one message did
 the same as often as a weapon swings, and a spell cast beforehand did for the quit (found 2026-12-31).
 Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_its_own_time`,
@@ -1187,7 +1191,9 @@ Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_it
 `who_strikes_and_quits_stays_out_for_a_while`, `who_quits_out_of_a_fight_stays_out_for_a_while`,
 `a_pet_goes_on_only_at_what_is_there_and_may_be_struck`, `probe_pvp_flag.gd`,
 `a_port_takes_nobody_who_strikes_a_player_while_it_is_cast`, `no_port_is_instant`,
-`a_tick_keeps_a_fight_going_and_holds_up_no_port`, `an_accepted_resurrection_leaves_its_sickness`
+`a_tick_keeps_a_fight_going_and_holds_up_no_port`, `an_accepted_resurrection_leaves_its_sickness`,
+`whoever_is_raised_has_their_pet_called_off`, `a_pet_called_off_is_after_nothing`,
+`a_pet_stays_with_its_owner_after_gate`
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
@@ -1229,16 +1235,20 @@ Held by: `a_roam_step_onto_a_face_is_refused_going_down_as_well_as_up`,
 
 ### C3. One pet at a time, and a charm takes nothing from anyone
 A new pet replaces the old one: a summoned pet is dismissed, a charmed one is handed back as
-the mob it was, hostile to its charmer, with its HP and with the record of who had hurt it. With
-its charmer gone (out of the world, or ported away) it goes on with whoever had hurt it, and walks
-home only when none of them is there. A
+the mob it was, hostile to its charmer, with the record of who had hurt it, the hate it had and the
+HP of the pet, but for what players did to that, which it has back, and what a buff had added, which
+it loses. With its charmer gone (out of the world, or ported away) it goes on with whoever of those it
+hated is there, and walks home when none of them is, or when it is let go in a safe area. A
 charmed pet that has died stays a body. A charmed mob holds its place in its camp or its pack
-for the charm's life. Why: each is a way a charm paid for nothing. A dead pet handed back
-dropped its loot with no fight; a charm that wiped the damage record took the kill from
+for the charm's life. Why: each is a way a charm paid for nothing, or did somebody harm. A dead pet
+handed back dropped its loot with no fight; a charm that wiped the damage record took the kill from
 whoever did the work, and one whose caster quit sent it home, where nobody can strike it on the way
-and it is whole when it gets there (2026-12-31); a slot that refilled during a charm held one mob
-more after it, every
-cast. And a pet strikes only whom its owner may: in every tick, not once when it is sent, so it
+and it is whole when it gets there; a slot that refilled during a charm held one mob more after it,
+every cast; two friends with /pvp on could bring the pet of one of them down to its last hit point
+while it sat and struck nobody, and have the whole kill for one blow after the charm; a buff cast on
+it stayed on the creature, fifty hit points more with every charm; and one led into town and left
+there would have gone for whoever had struck it once and walked home (the last five found
+2026-12-31). And a pet strikes only whom its owner may: in every tick, not once when it is sent, so it
 leaves a player (and a player's pet) alone when either side turns /pvp off, and is after nothing that
 has gone. It went on until they were dead, who could not strike back (found 2026-12-30).
 Held by: `a_pet_leaves_a_player_alone_when_either_side_turns_pvp_off`,
@@ -1248,7 +1258,9 @@ Held by: `a_pet_leaves_a_player_alone_when_either_side_turns_pvp_off`,
 `a_charmed_member_holds_its_head_so_a_charm_never_overfills_a_slot`,
 `a_charmed_pet_that_dies_as_its_charm_runs_out_is_not_handed_back`,
 `a_creature_out_of_a_charm_goes_on_with_whoever_had_hurt_it`,
-`a_charmer_who_quits_undoes_nothing_of_what_others_did`
+`a_charmer_who_quits_undoes_nothing_of_what_others_did`,
+`a_creature_out_of_a_charm_has_nothing_of_what_players_did_to_the_pet`,
+`a_creature_let_go_in_town_is_set_on_nobody`, `whoever_is_gone_is_on_no_list`
 
 ### C4. A respawn is never handed to whoever waits for it
 A wanderer comes back at a fresh spot in its region, at least 60 m from every player's body,
