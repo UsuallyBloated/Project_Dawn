@@ -161,6 +161,9 @@ func _on_slot_hover(mine: bool, window_slot: int) -> void:
 # The first change goes at once, and those that follow it closely as one, when
 # the wait is up: the last amount typed or dragged to is always sent.
 func _coins_changed() -> void:
+	# A field takes what was typed in it when the window goes, and the trade with it.
+	if _partner_id < 0:
+		return
 	_coins_waiting = true
 	if _coins_wait.is_stopped():
 		_push_coins()
@@ -209,6 +212,9 @@ func _reset_view() -> void:
 	_answer_wait.stop()
 	_said_coins = [0, 0, 0, 0]
 	_take_what_was_said()
+	# (A number typed and never entered stands in its field yet.)
+	for tier: String in TIERS:
+		_coin_fields[tier].get_line_edit().text = "0"
 	_their_coins.show_coins(0, 0, 0, 0)
 	_set_accepts(false, false)
 

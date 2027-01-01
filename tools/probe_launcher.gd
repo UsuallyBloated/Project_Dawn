@@ -423,15 +423,23 @@ func _run() -> void:
 		pressed.call()
 	var out := await _heard(server_end)
 	_check(out.size() == 1 and out[0]["type"] == "Register", "three presses before the answer are one request: %s" % [_types(out)])
+	var here: String = login._server_input.text
+	login._server_input.text = ""
+	login._username_input.text = "mistyped"
+	login._on_login_pressed()
+	login._server_input.text = here
 	login._on_message({"type": "RegisterOk", "account_id": 5})
 	login._on_login_pressed()
 	out = await _heard(server_end)
-	_check(out.size() == 1 and out[0]["type"] == "Login" and out[0]["password"] == "probe-password",
-		"the new account is logged in to with its password, once: %s" % [_types(out)])
+	_check(out.size() == 1 and out[0]["type"] == "Login" and out[0]["username"] == "probe" and out[0]["password"] == "probe-password",
+		"the new account is logged in to with what was typed for it, once, whatever the fields read since: %s" % [_types(out)])
 	login._asked_at_msec -= login.GIVES_WAY_MSEC
 	login._on_login_pressed()
 	out = await _heard(server_end)
 	_check(out.size() == 1, "one that is never answered does not hold the next for good: %s" % [_types(out)])
+	login._on_message({"type": "RegisterOk", "account_id": 5})
+	out = await _heard(server_end)
+	_check(out.is_empty(), "nor does a late answer log in beside it: %s" % [_types(out)])
 
 	# The field names another server: the press goes there and does not wait for
 	# the first one's answer. With the field empty it goes nowhere, not even to the

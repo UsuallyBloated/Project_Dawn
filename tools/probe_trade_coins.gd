@@ -134,6 +134,21 @@ func _run() -> void:
 	await _wait(1.2)
 	_check(_shown() == [0, 0, 0, 0] and _sent.is_empty(), "and the next trade begins with no coins: %s" % [_shown()])
 
+	# A number typed and never entered is taken by its field when the window goes:
+	# after the trade, so it is nobody's offer, and it does not stand there in the next.
+	copper.get_line_edit().text = "500"
+	_window._on_trade_closed(false, "")
+	copper.apply()
+	await _wait(0.3)
+	_check(_sent.is_empty(), "what was only typed is not offered after the trade: %s" % [_sent])
+	_window._on_trade_opened(9, "Dip")
+	copper.get_line_edit().text = "700"
+	_window._on_trade_closed(false, "")
+	_window._on_trade_opened(9, "Dip")
+	copper.apply()
+	_check(copper.get_line_edit().text == "0" and _sent.is_empty(),
+		"nor in the one opened in its place: \"%s\", %s" % [copper.get_line_edit().text, _sent])
+
 	print("")
 	print("%d failed" % _fails if _fails > 0 else "all passed")
 	quit(1 if _fails > 0 else 0)

@@ -102,6 +102,20 @@ PROJECTDAWN_REQUIRE_INVITE=1
 # delete the PD_NO_RATE_LIMIT line entirely
 ```
 
+Two settings of the host's own, once (since the build of December 31): room for what arrives
+between two of the world's ticks, or a few megabits of anybody's rubbish push honest players'
+packets out; and the unit file with `LimitNOFILE=65536`, or a thousand idle connections to the
+login port use up the files the database needs for every save. The `diff` should show that line
+and comments, nothing else.
+
+```
+echo 'net.core.rmem_max=8388608' | sudo tee /etc/sysctl.d/60-projectdawn.conf
+sudo sysctl --system
+sudo diff /etc/systemd/system/projectdawn.service /opt/projectdawn/src/scripts/projectdawn.service
+sudo cp /opt/projectdawn/src/scripts/projectdawn.service /etc/systemd/system/projectdawn.service
+sudo systemctl daemon-reload
+```
+
 Then the usual stop, copy, start:
 
 ```
@@ -112,7 +126,8 @@ journalctl -u projectdawn -n 30 --no-pager
 ```
 
 The boot line must read `rate_limit=true require_invite=true dev_cmds=false`, followed by
-`world address resolved` naming `NAME.duckdns.org:7777` and the public IPv4. If it instead
+`world address resolved` naming `NAME.duckdns.org:7777` and the public IPv4, and the
+`world UDP listening` line `receive_buffer_kib=16384` (416 means the first setting is missing). If it instead
 says the name did not resolve, DNS has not caught up; `dig +short NAME.duckdns.org` and start
 again when it answers.
 

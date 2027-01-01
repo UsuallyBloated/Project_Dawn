@@ -151,6 +151,10 @@ The rules each of these must keep are in `docs/reference/invariants.md`.
   killed in the same tick as the mob is already a corpse; a dead member gets no share and does
   not dilute the pool, which divides among the eligible members only; playtested 2026-10-07).
   The creditor is exempt from the range half only, so a pet owner may direct a kill from afar.
+  **Whose kill it is** (2026-12-31, EverQuest's rule, `tick/kills.rs::credited`): the group's or the
+  lone player's that did the most, a group for all its members did between them as it stands when
+  the creature dies, paid through whoever of them did the most; and a blow counts for what it took
+  off (`Entity::hurt_by`), not for what it rolled. Rule I8.
   A group-mate in town shares from the camps
   within 200 m of it, which the user accepted as the trade-off. Every new character is bound
   at the starter spawn from creation.
@@ -366,7 +370,9 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   owner (must be online; held as `pending_res_offer`); on `ResurrectAccept` the owner is
   `Teleport`ed to the corpse and refunded that percentage of **that death's actual lost xp**
   (captured on `Corpse.lost_xp` — the ACTUAL amount removed, not nominal, which closes a
-  level-5-floor over-refund exploit). One res per corpse (persisted `resurrected` flag).
+  level-5-floor over-refund exploit). One res per corpse (persisted `resurrected` flag). In the ten
+  seconds after a blow of theirs at another player the owner's accept is refused and the offer made
+  again (2026-12-31, rule A21).
 - **Corpse auto-re-equip** (playtested 2026-10-26, `corpse_reequip_checklist.md`; server
   `d598ad6` + `5986f26`, migration `0014`). A corpse row remembers the equip slot each worn item
   died in. Looting your own corpse (Loot All or one item) puts a worn item back on that slot when
@@ -483,9 +489,11 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
     by mob level per `currency.md`: wildlife 0, low humanoid 5–50c, mid 50–300c, named
     1–20s, boss 1–10g/rare plat; beasts identified by a name list). The coin rides on the
     `LootBag` (`coins: Coins`) and shows as a gold "Coins:" row in the loot window.
-  - **Ownership** — a corpse belongs to the kill-creditor (top damager) and, resolved
-    live at loot time, their group (`LootBag.owner_killer` + `can_loot`). Strangers are
-    refused (`LootRejected` → "That isn't your loot."). Player-dropped bags stay public.
+  - **Ownership** — a corpse belongs to the kill-creditor and the group they were
+    in when it died (`LootBag.rights` and `LootBag.group`, written at the kill since 2026-12-31;
+    it was looked up at loot time, so whoever left the group first had the body). Strangers are
+    refused (`LootRejected` → "That isn't your loot."). Player-dropped bags stay public. Whoever
+    leaves the world has no claim to a creature that is still alive (`reap_connection`). Rule I8.
   - **Drop to ground (client UI, 2026-06-16)** — `inventory_window.gd` invokes the
     long-existing `Net.broadcast_drop_item` two ways: a ⬇ **Drop cell** beside the Trash
     cell, and **releasing a drag out onto the 3D world** (detected via
@@ -541,13 +549,14 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
     server-authoritative tradeskills are an open item under Tradeskill depth.
   - **Loot mode** (per `Group`, leader-set, default Round Robin; `groups::LootMode`)
     governs **item turns only**: **Round Robin** rotates per corpse (lazy first-loot claim
-    via `next_loot_turn`, "Not your turn to loot." otherwise); **FFA** lets any member loot
-    anything, any time.
+    via `next_loot_turn`, "Not your turn to loot." otherwise; a turn passes on from somebody who
+    has left the world, and the bodies nobody has reached into are given out when a member leaves);
+    **FFA** lets any member loot anything, any time.
   - **Coin distribution follows the looter's `/autosplit`, independent of mode**
     (`PerConnection.autosplit`, default on; revised in the 2026-06-15 playtest): **on** →
-    split evenly among group members within `GROUP_COIN_SHARE_RANGE` (30 m) of the corpse
-    (remainder→looter); **off** → looter keeps it (master-looter = FFA + autosplit off).
-    Solo/ungrouped never splits. Credit reuses the vendor-payout path (`Coins::add_payout`
+    split evenly among those whose kill it was and who are within `GROUP_SHARE_RANGE` (200 m) of
+    the corpse (remainder→looter); **off** → looter keeps it (master-looter = FFA + autosplit off).
+    A solo kill never splits. Credit reuses the vendor-payout path (`Coins::add_payout`
     + `CoinsUpdate`). Toggling `/autosplit` to a new value fans a `GroupNotice` ("X set
     auto-split on/off.") to the player's **other** online group-mates (2026-06-16) so the
     group sees who's splitting; the toggler gets only their local `hud.gd` echo (no
@@ -663,7 +672,9 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   comes back** (2026-10-06, EQ's rule): the pet is despawned and the same creature is
   rebuilt as an enemy where the pet stood, with the HP it had, back in the camp slot it came
   from, and it goes straight for its former charmer (threat + Chase) if they are in the world
-  and alive; if the charmer logged out it walks home (Leash) like a mob that lost its target
+  and alive; if the charmer logged out or ported away it is a mob that has lost its target: it goes
+  on with whoever had hurt it before the charm (`lost_its_charmer`, 2026-12-31) and walks home
+  (Leash) when none of them is there
   (2026-10-07; it used to stand where the pet was). The camp slot stays
   occupied for the charm's life, so a charm never makes the camp respawn a replacement early
   (the earlier v1 freed the slot on charm and deleted the pet at expiry as "mob runs away";
@@ -1005,7 +1016,9 @@ you, unretrieved gear is lost for good, and a Cleric/Paladin res refunds part of
   `close_requested` signal, not `_notification`.)
 - **Disconnect lifecycle (clean vs linkdead):** how you leave the world decides whether the body
   reaps now or lingers. **Quit Game** (Options menu) sends an app-layer `Disconnect`, so the
-  server reaps immediately and frees the account. The **window X button** is wired as a hard
+  server reaps immediately and frees the account (but for whoever struck another player in the ten
+  seconds before it: their account is let in again half a minute later, `tick/account_ledger.rs`,
+  rule A21). The **window X button** is wired as a hard
   self-kill (`Net._on_close_requested`, which calls `OS.kill(OS.get_process_id())`, killing only
   that instance's PID) — it sends nothing, so the server treats it as an unclean drop and the
   character goes **linkdead**: the body lingers in-world ~30 s (`LINKDEAD_SECS`), still
@@ -1131,8 +1144,10 @@ Where you wake up after dying is server-authoritative (2026-08-12, playtested 08
   nothing); the mover's summoned pets come along (D4), set to follow, with their AOI cell
   updated so nobody keeps a ghost, and the mover's `last_attacked_enemy` is cleared so the pet
   pre-pass cannot hand the pet its old target back and send it walking out of town (the review
-  of the first cut found exactly that). A CHARMED mob is not carried: it is released where it
-  stands and walks home, as when its charmer logs out, since carrying it would park a camp mob
+  of the first cut found exactly that). Nobody is moved who has struck another player since the port
+  began to be cast, or whose pet has (`pvp::attacked_since`, 2026-12-31, rule A21). A CHARMED mob is
+  not carried: it is released where it
+  stands, as when its charmer logs out, since carrying it would park a camp mob
   (a named one, even) inside the one safe area to turn hostile when the charm ends. Binding a
   group member reaches 30 m like any friendly cast. Gate: 50 mana, 5 s, 300 s cooldown, level 8, the ten Bind Affinity
   classes (D6); Succor: Druid/Wizard 12, 80 mana, 3 s, 60 s cooldown; Evacuate: Druid 16, 120
@@ -1168,10 +1183,11 @@ enumeration defenses, both playtested 2026-07-31:
 
 - **What the port gives a stranger** (`auth/limits.rs`, built 2026-12-31, rule N6 in
   `docs/reference/invariants.md`): so many connections at once (at most half the files the process
-  may open), twenty messages at once and then two a second on each, ten journal lines a minute of
-  each kind. Passwords are hashed two at a time on threads of their own (`db/passwords.rs`), over a
-  few database connections of the port's own, and an account is given twenty world tokens a minute
-  (`auth/world_tokens.rs`).
+  may open), twenty messages at once and then two a second on each, none over 64 KiB, ten journal
+  lines a minute of each kind. Passwords are hashed two at a time on threads of their own
+  (`db/passwords.rs`), over a few database connections of the port's own. An account has ten logins
+  and twenty world tokens a minute, and thirty characters made or deleted in ten
+  (`auth/account_budget.rs`).
 
 Known residuals, deliberate for the friends build (revisit for a public host): NAT/CGNAT co-tenants
 share one IP budget; the fixed window allows a ~2x burst across its boundary; an attacker rotating
@@ -1195,7 +1211,11 @@ of it. The rules are N1 to N6 in `docs/reference/invariants.md`, each with its t
   (`show_again`) tells a player what was left out once they have caught up.
 - **`tick/session.rs`** puts a refused login out a second after it is told why, and asks the database
   about an account every quarter of a second at the soonest.
-- **`src/journal.rs`** writes one line for one event, whatever a client's text holds.
+- **`tick/account_ledger.rs`** keeps by account, in memory, what is left of a player's budgets when
+  they leave and whether they quit out of a fight with a player, so a relog is neither a fresh
+  budget nor a way out.
+- **`src/journal.rs`** writes one line for one event, whatever a client's text holds, and so many a
+  minute about one account.
 
 ## GM access + dev tooling
 

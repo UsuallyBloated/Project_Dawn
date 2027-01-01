@@ -57,13 +57,19 @@ Nothing in a trade leaves its owner until the one commit, every edit clears both
 and what was offered (and the bag holding it) cannot be moved or swapped meanwhile. An accept
 counts only when what the other side offers has stood as it is for a second (`STANDS_STILL`)
 and for as long as a word takes to its sender and back; sooner than that it is refused and its
-sender told why. Why: bait-and-switch. An accept says
+sender told why. For as long it counts in no trade that has just been opened, nor after an amount
+of its sender's own that they did not have: what they offered before still stands, and their window
+shows the other. Why: bait-and-switch. An accept says
 nothing of what its sender was looking at, so one pressed on goods that lay there a moment ago
 closed the trade on nothing, and a modified client could try for that moment as often as it
-liked (found 2026-12-31).
+liked; one trade closed and another opened in its place had the accept of the first (found
+2026-12-31).
 Held by: `trade_edits_clear_accepts_and_locks_hold`, `trade_locks_the_bag_holding_an_offered_item`,
 `trade_refuses_self_and_coin_overdraft`, `an_accept_counts_only_for_what_has_stood_still`,
-`an_accept_does_not_land_on_what_the_offer_has_become`, `probe_trade_coins.gd`
+`an_accept_does_not_land_on_what_the_offer_has_become`,
+`an_accept_does_not_count_in_a_trade_just_opened`,
+`nobody_accepts_by_an_amount_they_do_not_have`,
+`an_accept_is_of_what_its_sender_can_have_seen`, `probe_trade_coins.gd`
 
 ### I4. Prices, stock and rewards come from the server's own tables
 What a vendor sells, at what price, and what a quest pays are read from the server's data,
@@ -119,24 +125,36 @@ Held by: `moves_never_create_or_destroy_items`, `death_strips_a_held_bag_and_its
 `splitting_a_bag_never_loses_what_it_holds`
 
 ### I8. A kill is the group's that made it, and a turn belongs to somebody who can take it
-Who may take from a body, and who its coin is split between, is settled at the kill: the killer, and
-whoever was in their group then (the coin is split between those of them who are there). Leaving the
+A kill goes to the group, or the lone player, that did the most to the creature: a group for all its
+members did between them, as it stands when the creature dies (EverQuest's rule), and every blow for
+what it took off, however much more it would have done (`tick/kills.rs::credited`,
+`Entity::hurt_by`). Who may take from the body, and who its coin is split between, is settled then:
+whoever was in that
+group (the coin is split between those of them who are there). Leaving the
 group gives up nothing and gains nothing, and who joins it later has no part in it. A Round Robin
 turn is given to one of them who is there, alive and near enough, by that group's turns wherever the
 killer has gone since, and stays theirs while they are in the world, whoever leaves the group. When
 somebody leaves it, is put out or quits the game, the turns at the group's bodies that nobody has
-reached into yet are given out first, and whoever was next in turn still is. A leader who sets the
+reached into yet, or whose holder has gone, are given out first, and whoever was next in turn still
+is. Their invitations to it go with them. A leader who sets the
 group to Free-for-all sets free what lies there too, but for the turn of somebody who has left it.
 And whoever leaves the world leaves their claim to what is still alive: what they did to a creature
 ends with them, as it does at a death or a port. Why: a turn left with somebody whose link had
 dropped was nobody's until the loot was gone; a killer who left the group had the body to themself,
 or left it to nobody; whoever left it first had all the coin; a leader could put out whoever was
-next, or somebody listed before them, to pass them over; and where whoever had done most had quit,
-those who finished it had no experience and a body that was not theirs (found 2026-12-31).
+next, or somebody listed before them, to pass them over; where whoever had done most had quit,
+those who finished it had no experience and a body that was not theirs; one big spell at a creature
+with a few hit points left, counted for all it rolled, took the kill from whoever had brought it to
+that; and whoever had done more than any one other of their group had all of it by leaving just
+before the last blow (found 2026-12-31). What is left is EverQuest's own: of two, the one who did
+more can still leave with the kill, and a leader can put somebody out of it.
 Held by: `a_turn_is_somebodys_who_can_take_it_whoever_leaves_the_group`,
 `leaving_the_group_takes_nobodys_share`, `who_leaves_a_group_takes_nobodys_share_of_its_kills`,
 `nobody_is_passed_over_when_another_leaves`, `a_group_that_is_no_more_has_no_turn`,
-`a_kill_is_theirs_who_are_there`
+`a_kill_is_theirs_who_are_there`, `a_kill_is_theirs_who_did_the_most_between_them`,
+`a_kill_is_theirs_who_did_the_most_to_it`, `a_blow_counts_for_what_it_takes_off`,
+`a_big_spell_at_a_dying_creature_is_a_small_part_of_the_kill`,
+`a_turn_whose_holder_has_gone_is_settled_as_well`, `an_invitation_goes_with_whoever_sent_it`
 
 ## Saving and leaving
 
@@ -388,8 +406,8 @@ As many connections at once as leave the process half of the files it may open; 
 messages at once and then two a second, the rest waiting in the socket, none longer than 64 KiB;
 passwords hashed two at a time on threads kept for it; a few database connections of its own (they keep strangers out of the
 line the world's saves stand in; the database still has one writer, so what is written is bounded by
-itself); for one account ten logins a minute and thirty characters made or deleted in ten minutes,
-and a session's last use written once a minute, by one of however many ask at once; and at Register and at a reset, an e-mail address
+itself, and the use of a session writes nothing); for one account ten logins a minute and thirty
+characters made or deleted in ten minutes; and at Register and at a reset, an e-mail address
 and a password no longer than one can be (`auth/limits.rs`, `auth/account_budget.rs`,
 `db/passwords.rs`). A right password gives back the attempt it took and no other, so it is no way to
 go on guessing at somebody else's; it gives back none once its account has had its ten, or its owner
@@ -404,7 +422,7 @@ Held by: `a_connection_is_answered_so_many_times_a_second`,
 `a_right_password_buys_no_more_wrong_ones`, `a_login_clears_away_what_has_run_out`,
 `the_handles_a_process_may_have_are_read_off_linuxs_own_table`, `hashing_holds_nobody_up`,
 `no_more_than_two_are_at_work_at_a_time`, `a_message_has_an_end`,
-`a_session_in_use_is_written_once_a_minute`, `a_hundred_uses_at_once_are_one_write`, `an_address_or_a_password_without_end_is_refused`,
+`using_a_session_writes_nothing`, `an_address_or_a_password_without_end_is_refused`,
 `a_password_is_neither_too_short_nor_without_end`
 
 ## What the client may and may not decide
@@ -1156,14 +1174,20 @@ And whoever quits in those ten seconds is gone at once, as anybody is, but comes
 than after a dropped link: half a minute (`tick/account_ledger.rs`, by account; one who quits in
 mid-air has stood there that long already, and does not wait twice). Nor is a seat a way out: none
 is given in the ten seconds after such a blow, nothing being able to touch whoever sits in one
-(A12). Why: it went off at
+(A12). Nor is a port (Gate, Succor, Evacuate) in the tick of a blow: it takes nobody, its caster or
+one of their group, who has struck a player since it began to be cast, or whose pet has, so there is
+the whole of its bar to answer them in. A DoT that was ticking already holds nobody up. Nor is a
+resurrection, which has no bar: accepted in the ten seconds it is refused, and offered again. Why: it
+went off at
 once, and somebody who turned it on for the tick their blow landed in and off in the next was struck
 back by nobody. A chat macro was enough; and a login, `/pvp on`, a blow and a quit in one message did
-the same as often as a weapon swings (found 2026-12-31).
+the same as often as a weapon swings, and a spell cast beforehand did for the quit (found 2026-12-31).
 Held by: `who_strikes_and_turns_pvp_off_can_be_struck_back`, `pvp_goes_off_in_its_own_time`,
 `every_blow_at_a_player_or_their_pet_starts_the_ten_seconds_anew`,
 `who_strikes_and_quits_stays_out_for_a_while`, `who_quits_out_of_a_fight_stays_out_for_a_while`,
-`a_pet_goes_on_only_at_what_is_there_and_may_be_struck`, `probe_pvp_flag.gd`
+`a_pet_goes_on_only_at_what_is_there_and_may_be_struck`, `probe_pvp_flag.gd`,
+`a_port_takes_nobody_who_strikes_a_player_while_it_is_cast`, `no_port_is_instant`,
+`a_tick_keeps_a_fight_going_and_holds_up_no_port`, `an_accepted_resurrection_leaves_its_sickness`
 
 ### D1. Dev tools are gated and audited, or refused
 A dev command runs only for a GM account or a dev-mode server, and only if its audit row
@@ -1205,11 +1229,15 @@ Held by: `a_roam_step_onto_a_face_is_refused_going_down_as_well_as_up`,
 
 ### C3. One pet at a time, and a charm takes nothing from anyone
 A new pet replaces the old one: a summoned pet is dismissed, a charmed one is handed back as
-the mob it was, hostile to its charmer, with its HP and with the record of who had hurt it. A
+the mob it was, hostile to its charmer, with its HP and with the record of who had hurt it. With
+its charmer gone (out of the world, or ported away) it goes on with whoever had hurt it, and walks
+home only when none of them is there. A
 charmed pet that has died stays a body. A charmed mob holds its place in its camp or its pack
 for the charm's life. Why: each is a way a charm paid for nothing. A dead pet handed back
 dropped its loot with no fight; a charm that wiped the damage record took the kill from
-whoever did the work; a slot that refilled during a charm held one mob more after it, every
+whoever did the work, and one whose caster quit sent it home, where nobody can strike it on the way
+and it is whole when it gets there (2026-12-31); a slot that refilled during a charm held one mob
+more after it, every
 cast. And a pet strikes only whom its owner may: in every tick, not once when it is sent, so it
 leaves a player (and a player's pet) alone when either side turns /pvp off, and is after nothing that
 has gone. It went on until they were dead, who could not strike back (found 2026-12-30).
@@ -1218,7 +1246,9 @@ Held by: `a_pet_leaves_a_player_alone_when_either_side_turns_pvp_off`,
 `a_second_charm_drops_the_first_which_turns_on_the_caster`,
 `a_new_pet_replaces_the_old_and_a_charmed_one_comes_back_angry`,
 `a_charmed_member_holds_its_head_so_a_charm_never_overfills_a_slot`,
-`a_charmed_pet_that_dies_as_its_charm_runs_out_is_not_handed_back`
+`a_charmed_pet_that_dies_as_its_charm_runs_out_is_not_handed_back`,
+`a_creature_out_of_a_charm_goes_on_with_whoever_had_hurt_it`,
+`a_charmer_who_quits_undoes_nothing_of_what_others_did`
 
 ### C4. A respawn is never handed to whoever waits for it
 A wanderer comes back at a fresh spot in its region, at least 60 m from every player's body,

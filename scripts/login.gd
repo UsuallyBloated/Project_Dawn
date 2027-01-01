@@ -74,7 +74,9 @@ var _selected_char_id := -1
 
 # Connection helpers
 var _pending_msg: Dictionary = {}
-var _password_pending := ""  # held during Register -> auto-Login
+# The login that follows a Register once it is answered, with the name and the
+# password that were typed for it, whatever the fields read by then.
+var _login_to_follow: Dictionary = {}
 var _play_pending := false   # Play clicked, awaiting WorldConnectToken
 # The character the world token was asked for: the hand-over names this one,
 # whatever row is chosen by the time the token arrives.
@@ -398,8 +400,12 @@ func _set_status(text: String, warning: bool = false) -> void:
 
 # ─── Connection orchestration ────────────────────────────────────────
 
-func _send_or_queue(msg: Dictionary) -> void:
+func _send_or_queue(msg: Dictionary, login_to_follow: Dictionary = {}) -> void:
 	var host := _server_input.text.strip_edges()
+	if host == "":
+		_set_status("Server host required", true)
+		return
+	_login_to_follow = login_to_follow
 	if AuthClient.is_open() and host == _connected_host:
 		_await_reply()
 		# The answer may take a few seconds (the server looks at so many
@@ -408,9 +414,6 @@ func _send_or_queue(msg: Dictionary) -> void:
 		var logs_in: bool = msg["type"] == NetProtocol.AUTH_LOGIN
 		_set_status("Logging in..." if logs_in else "Creating the account...")
 		AuthClient.send_msg(msg)
-		return
-	if host == "":
-		_set_status("Server host required", true)
 		return
 	_pending_msg = msg
 	_set_status("Connecting to %s..." % host)
@@ -426,8 +429,7 @@ func _await_reply() -> void:
 	_asked_at_msec = Time.get_ticks_msec()
 
 # The server the field names still owes an answer. Another press now would only
-# use up another try at the password, and a Log In pressed after a Register would
-# lose the password the new account is logged in to with.
+# use up another try at the password.
 func _still_waiting() -> bool:
 	return _awaiting_reply and AuthClient.is_open() \
 		and _server_input.text.strip_edges() == _connected_host \
@@ -446,6 +448,7 @@ func _on_ws_connected() -> void:
 func _on_ws_disconnected(_was_open: bool) -> void:
 	var unanswered := _awaiting_reply
 	_pending_msg = {}
+	_login_to_follow = {}
 	_awaiting_reply = false
 	_connected_host = ""
 	_play_pending = false
@@ -461,6 +464,7 @@ func _on_ws_disconnected(_was_open: bool) -> void:
 
 func _on_ws_failed(reason: String) -> void:
 	_pending_msg = {}
+	_login_to_follow = {}
 	_awaiting_reply = false
 	_connected_host = ""
 	_set_status("Connection failed: %s" % reason, true)
@@ -473,8 +477,9 @@ func _on_message(msg: Dictionary) -> void:
 			_account_id = int(msg.get("account_id", -1))
 			_set_status("Account created. Logging in...")
 			_await_reply()
-			AuthClient.send_msg(NetProtocol.make_login(
-				_username_input.text.strip_edges(), _password_pending))
+			# (None to send where a Log In was pressed since, which is out.)
+			if not _login_to_follow.is_empty():
+				AuthClient.send_msg(_login_to_follow)
 		NetProtocol.AUTH_LOGIN_OK:
 			_session_token = str(msg.get("session_token", ""))
 			_account_id = int(msg.get("account_id", -1))
@@ -488,7 +493,7 @@ func _on_message(msg: Dictionary) -> void:
 			_world_endpoint = str(msg.get("world_endpoint", ""))
 			_username = _username_input.text.strip_edges()
 			_characters = msg.get("characters", []) as Array
-			_password_pending = ""
+			_login_to_follow = {}
 			_save_config()
 			_set_status("")
 			_show_char_select()
@@ -541,7 +546,6 @@ func _on_login_pressed() -> void:
 	if u == "" or p == "":
 		_set_status("Username and password required", true)
 		return
-	_password_pending = ""
 	_send_or_queue(NetProtocol.make_login(u, p))
 
 func _on_register_pressed() -> void:
@@ -552,8 +556,7 @@ func _on_register_pressed() -> void:
 	if u == "" or p == "":
 		_set_status("Username and password required", true)
 		return
-	_password_pending = p  # held for auto-Login on RegisterOk
-	_send_or_queue(NetProtocol.make_register(u, p))
+	_send_or_queue(NetProtocol.make_register(u, p), NetProtocol.make_login(u, p))
 
 func _on_password_submitted(_text: String) -> void:
 	_on_login_pressed()

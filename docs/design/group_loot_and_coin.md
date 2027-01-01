@@ -52,7 +52,9 @@ without "this corpse belongs to the killer's group."
 
 ### Ownership
 - A corpse's loot belongs to the **kill-creditor's group** (if grouped) or the
-  **solo killer**. The kill-creditor is the existing top-damager. Since 2026-12-31 it is the group
+  **solo killer**. Since 2026-12-31 the kill goes to the group or the lone player that did the most
+  to the creature, a group for all its members did between them (EverQuest's rule; before that it
+  was the one top damager's), each blow for what it took off. It is the group
   **as it stood at the kill**, written on the corpse: whoever leaves the group keeps their part in
   it, and whoever joins later has none.
 - **Strangers get nothing** — a looter not in the owning group is rejected with a
