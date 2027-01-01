@@ -434,9 +434,24 @@ func _run() -> void:
 	_check(out.size() == 1 and out[0]["type"] == "Login" and out[0]["username"] == "probe" and out[0]["password"] == "probe-password",
 		"the new account is logged in to with what was typed for it, once, whatever the fields read since: %s" % [_types(out)])
 	login._asked_at_msec -= login.GIVES_WAY_MSEC
+	login._username_input.text = "second"
 	login._on_login_pressed()
+	var first_end := server_end
+	server_end = WebSocketPeer.new()
+	for i in 300:
+		if door.is_connection_available():
+			server_end.accept_stream(door.take_connection())
+		server_end.poll()
+		if auth.is_open():
+			break
+		await process_frame
 	out = await _heard(server_end)
-	_check(out.size() == 1, "one that is never answered does not hold the next for good: %s" % [_types(out)])
+	_check(out.size() == 1 and out[0]["username"] == "second", "one that is never answered does not hold the next for good: %s" % [_types(out)])
+	first_end.poll()
+	if first_end.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		first_end.send_text(NetProtocol.encode_auth({"type": "LoginOk", "session_token": "late", "account_id": 5, "characters": []}))
+	await _heard(first_end)
+	_check(login._session_token == "", "and what comes for it late is not taken for the next one's answer")
 	login._on_message({"type": "RegisterOk", "account_id": 5})
 	out = await _heard(server_end)
 	_check(out.is_empty(), "nor does a late answer log in beside it: %s" % [_types(out)])

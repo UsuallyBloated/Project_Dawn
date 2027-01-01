@@ -439,12 +439,14 @@ Held by: `the_server_rolls_the_melee_miss`, `a_heal_is_its_listed_number`, `the_
 Every gate runs before anything is spent (mana, stamina, a cooldown, a skill roll), and the
 refusal sends the client the server's true state so its view is corrected. What is refused can be
 had later: an accept of a resurrection that does not go through (whoever pressed it still lies dead,
-or is in a fight with another player) leaves the offer standing and makes it again. Why: a refusal
+or is in a fight with another player) leaves the offer standing and makes it again, and it is on
+their screen until they answer it. Why: a refusal
 that costs something is a grief or a free skill-up; one that says nothing leaves the
 client's view wrong until a relog; and a resurrection accepted from the death view was spent, with its
-player waking at the bind point all the same (until 2026-12-31).
+player waking at the bind point all the same, or went from the screen as they woke there, the body
+being out of sight (until 2026-12-31).
 Held by: `enemy_spell_without_a_target_refunds_and_reports`, `ally_heal_refuses_out_of_range_and_costs_nothing`,
-`an_accepted_resurrection_leaves_its_sickness`,
+`an_accepted_resurrection_leaves_its_sickness`, `probe_overlays.gd`,
 `binding_a_stranger_is_refused_and_costs_nothing`, `a_refusal_reaches_only_the_caster_with_the_true_mana`,
 `move_item_empty_source_corrects_client`
 
@@ -1238,7 +1240,8 @@ A new pet replaces the old one: a summoned pet is dismissed, a charmed one is ha
 the mob it was, hostile to its charmer, with the record of who had hurt it, the hate it had and the
 HP of the pet, but for what players did to that, which it has back, and what a buff had added, which
 it loses. With its charmer gone (out of the world, or ported away) it goes on with whoever of those it
-hated is there, and walks home when none of them is, or when it is let go in a safe area. A
+hated is there, and walks home when none of them is. Brought into a safe area and let go there, it
+hates nobody but its charmer; one that was charmed there has the fight it was in. A
 charmed pet that has died stays a body. A charmed mob holds its place in its camp or its pack
 for the charm's life. Why: each is a way a charm paid for nothing, or did somebody harm. A dead pet
 handed back dropped its loot with no fight; a charm that wiped the damage record took the kill from
@@ -1246,9 +1249,9 @@ whoever did the work, and one whose caster quit sent it home, where nobody can s
 and it is whole when it gets there; a slot that refilled during a charm held one mob more after it,
 every cast; two friends with /pvp on could bring the pet of one of them down to its last hit point
 while it sat and struck nobody, and have the whole kill for one blow after the charm; a buff cast on
-it stayed on the creature, fifty hit points more with every charm; and one led into town and left
-there would have gone for whoever had struck it once and walked home (the last five found
-2026-12-31). And a pet strikes only whom its owner may: in every tick, not once when it is sent, so it
+it stayed on the creature, fifty hit points more with every charm; and one led into town and let go
+there would have gone for whoever had struck it once and walked home, its charmer out of its reach
+(the last five found 2026-12-31). And a pet strikes only whom its owner may: in every tick, not once when it is sent, so it
 leaves a player (and a player's pet) alone when either side turns /pvp off, and is after nothing that
 has gone. It went on until they were dead, who could not strike back (found 2026-12-30).
 Held by: `a_pet_leaves_a_player_alone_when_either_side_turns_pvp_off`,
@@ -1260,7 +1263,7 @@ Held by: `a_pet_leaves_a_player_alone_when_either_side_turns_pvp_off`,
 `a_creature_out_of_a_charm_goes_on_with_whoever_had_hurt_it`,
 `a_charmer_who_quits_undoes_nothing_of_what_others_did`,
 `a_creature_out_of_a_charm_has_nothing_of_what_players_did_to_the_pet`,
-`a_creature_let_go_in_town_is_set_on_nobody`, `whoever_is_gone_is_on_no_list`
+`a_creature_brought_into_town_is_set_on_nobody_there`, `whoever_is_gone_is_on_no_list`
 
 ### C4. A respawn is never handed to whoever waits for it
 A wanderer comes back at a fresh spot in its region, at least 60 m from every player's body,

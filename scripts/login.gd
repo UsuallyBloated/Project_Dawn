@@ -54,7 +54,8 @@ const DOUBLE_CLICK_MS := 400
 # The side of one cell of the class grid (nine across fit the panel).
 const CLASS_CELL := 44.0
 # How long a press of Log In or Register gives way to one that has no answer yet.
-# An answer takes seconds at the worst; a press after this is sent all the same.
+# An answer takes seconds at the worst; a press after this is sent all the same,
+# by a socket of its own.
 const GIVES_WAY_MSEC := 20000
 # The question asked before a character is deleted.
 const DELETE_TITLE := "Delete Character"
@@ -412,8 +413,10 @@ func _send_or_queue(msg: Dictionary, login_to_follow: Dictionary = {}) -> void:
 		_set_status("Server host required", true)
 		return
 	_login_to_follow = login_to_follow
-	_asked_as = str(msg["username"])
-	if AuthClient.is_open() and host == _connected_host:
+	_asked_as = str(msg.get("username", _asked_as))
+	# (One that has no answer yet is given up, and its socket with it: the
+	# answer, come late, was taken for this one's, under this one's name.)
+	if AuthClient.is_open() and host == _connected_host and not _awaiting_reply:
 		_await_reply()
 		# The answer may take a few seconds (the server looks at so many
 		# passwords at a time), and until it comes the last one's error would

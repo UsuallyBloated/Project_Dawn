@@ -247,11 +247,10 @@ func _run() -> void:
 	var options: Control = _piece(hud, "options_screen.gd")
 	if options != null:
 		options.visible = false
-	net.world_entity_despawn.emit(999)
-	_check(offer.visible, "another body going leaves the offer up")
 	net.world_entity_despawn.emit(555)
-	_check(not offer.visible and hud.get("_res_corpse_id") == -1, "the offer goes when its corpse does")
+	_check(offer.visible and hud.get("_res_corpse_id") == 555, "the offer stands when its corpse goes out of sight")
 	hud.call("_on_world_resurrect_offer", 556, "Orm", 50)
+	_check(offer.visible and hud.get("_res_corpse_id") == 556 and "50%" in String(offer.call("shown_note")), "a later offer takes its place")
 	offer.call("answer", false)
 	_check(not offer.visible and hud.get("_res_corpse_id") == -1, "an answer closes the offer and forgets the corpse")
 

@@ -525,18 +525,15 @@ func _show_camp_notice() -> void:
 # summoned to it with a share of the experience that death cost. An ordinary
 # window, not a modal one: the offer waits while the player reads the chat or
 # finishes what they were doing, and Escape does not answer it.
+#
+# Nor does it go when the corpse does. What the server says then is that the
+# corpse is out of sight, as it is for whoever stands up at a bind point far
+# from it, and the offer stands. (It went, with nothing left to accept, until
+# 2026-12-31.) An Accept for one that is really gone is answered in the chat.
 func _build_res_prompt() -> void:
 	_res_prompt = _QuestionWindowScene.instantiate()
 	add_child(_res_prompt)
 	Net.world_resurrect_offer.connect(_on_world_resurrect_offer)
-	# The offer goes if its corpse does (looted clean or decayed) before it
-	# is answered, so a stale Accept can't click into a server-side no-op.
-	Net.world_entity_despawn.connect(_on_res_corpse_despawn)
-
-func _on_res_corpse_despawn(id: int) -> void:
-	if id == _res_corpse_id:
-		_res_corpse_id = -1
-		_res_prompt.withdraw()
 
 func _on_world_resurrect_offer(corpse_id: int, caster_name: String, xp_percent: int) -> void:
 	_res_corpse_id = corpse_id
