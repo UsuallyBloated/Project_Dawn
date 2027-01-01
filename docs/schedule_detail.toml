@@ -404,7 +404,7 @@ id = "b20"
 week = "w4"
 lane = "build"
 day = "Mon Jan 4"
-what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls, the graphics quality setting and the mist (client), the free vehicle deeds and the holes closed with them (both), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 29: both merge with no conflict."
+what = "Public hosting takes in what landed after it was brought up to date on December 28: creatures making room, finding their way and helping their own kind (server), lamplight behind walls, the graphics quality setting and the mist (client), the free vehicle deeds and the holes closed with them (both), the older holes closed on December 31 (both), and every fix the one-seat parts found. The suite, the client checks and the database rehearsal run again on the merged pair. Tried on December 31: seven server files and three client files conflict since the older holes were closed; which side stands where is written down (section 6 of session_2026_12_31_older_holes.md)."
 who = "Claude"
 model = "Claude Opus 5.6"
 days = 1
@@ -578,6 +578,18 @@ who = "Claude"
 model = "Claude Opus 5.6"
 days = 1
 todo = "Six gaps the vehicles merge readers found"
+done_when = "Both deploy branches carry it, pushed."
+
+[[row]]
+id = "b23"
+week = "w3"
+lane = "build"
+day = "Thu Dec 31"
+what = "What one modified client could do to everybody else, closed before the server is opened to strangers: cut everybody off or end the world with one message, hold every place, close a trade on something just taken back, strike and not be struck back, take a group's loot by leaving it. And faults that hurt honest players: swings from just under 3 m always missed, and loot that was nobody's when a friend's link dropped. The user: \"merge and push once the checks pass\". The January 5 zip and redeploy carry it, by way of Monday's b20."
+who = "Claude"
+model = "Claude Opus 5.6"
+days = 1
+todo = "Older holes the review of the free deeds found"
 done_when = "Both deploy branches carry it, pushed."
 
 [[row]]

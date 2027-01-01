@@ -42,6 +42,14 @@ again.
   night; street lamps and night vision that come on as it gets dark, by the season, and no longer at 19:00;
   hills and houses that shade the ground. If the game runs slowly on it, try Options, Graphics, Quality at
   Low and write down which level you kept.
+- **What one modified client could do to everybody else, closed** (server `0feb839`, client `6b55be3`,
+  on the deploy branches 2026-12-31; they come with the January 5 zip and redeploy). It changes one row, in
+  part 6, which is played on that zip: in the trade, an Accept pressed in the second after the other side
+  changed something is refused, and says so; look again and press again. What else you may notice: `/pvp
+  off` takes ten seconds; whoever quits within ten seconds of striking the other player is out for half a
+  minute; Gate does not take you away if you, or your pet, strike the other player while you cast it; a
+  kill is the group's for all its members did between them, and its coin, like its items, is theirs whoever
+  has left since; a swing lands from a full 3 m. The boot lines gain `receive_buffer_kib=`.
 
 **How to fill it:** `[x]` pass, `[-]` blocked or skipped, and what happened after `notes:`. A row
 with several checks passes only if all of them do; say which one failed. The capital letters at
@@ -138,7 +146,7 @@ Airship Bell.
 - [ ] **`/loot ffa` and `/loot rr` by the leader; B turns `/autosplit` off and on** → each says what changed, once; the loot and the coin follow it. DM.1176 DM.1179 notes:
 - [ ] **B leaves; regroup; A kicks B** → both panels are right each time. DM.1186 DM.1183 notes:
 - [ ] **`/say`, `/ooc` and `/tell` both ways, then `/r`** → each arrives once, and `/r` answers the last tell. DM.1208 notes:
-- [ ] **Trade an item one way and coin the other** → both sides see the offers and who has accepted; both have what they were given, counted before and after. UI.114 notes:
+- [ ] **Trade an item one way and coin the other** → both sides see the offers and who has accepted (an Accept in the second after the other side changed something is refused, and says so); both have what they were given, counted before and after. UI.114 notes:
 - [ ] **B dies; A, a Cleric 20, casts Resurrection (Minor); B accepts** → B is at the corpse with a quarter of its health, no mana, and part of the lost experience back. DM.1269 UI.115 notes:
 - [ ] **B watches A walk, jump, crouch, sit, swim and turn on the spot** → what A does is what B sees. DM.1286 DM.1291 DM.1306 notes:
 - [ ] **A opens a door and goes upstairs; B watches from the street, then follows** → B sees the door swing and A on the right floor. ID.99 ID.102 notes:

@@ -1323,33 +1323,58 @@ Per-autoload responsibilities and the combat/spell deep dive live in
   **MERGED AND PUSHED 2026-12-31 (user: "yes to all four, go ahead and merge and push")** with the free
   deeds, server `fba7d9e`; pending the January 5 redeploy. The review before the push widened (e): a relog
   was a fresh swing timer too, and is not now.
-- [ ] **Older holes the review of the free deeds found** *(2026-12-30; each read in the source, none tried in
-  play, **nothing built**; all older than the deeds and live on the R720; none makes or loses an item)*.
-  (a) **One modified client can end everybody's connection.** What a client says to the world is passed on
-  to every player without a limit, and a player who is sent more than 64 KB in one go is disconnected: some
-  five thousand cast-cancel messages, or about 65 long `/ooc` lines, in one tick (`tick/fanout.rs`,
-  `tick/intake.rs`). The bodies stay behind, linkdead. The hosting branch's budgets count messages and not
-  bytes, so there it takes two clients. (b) **A refused login keeps its place.** The server says why and
-  waits for the client to leave; a modified client that stays and answers keep-alives holds one of the 64
-  places until a restart, and a ban does not reach it (`tick/session.rs`: four refusals end without
-  `server.disconnect`). One account with enough characters can fill the server; on the hosting branch an
-  account has eight characters, so eight places. (c) **Bank coin exchanges and vault clicks have no limit in
-  a tick** (`tick/intake.rs`): each is a ledger row, and the checkpoint writes them one by one while the
-  world waits. The hosting branch's budget (16 a second) bounds it. (d) **A refused relogin that ignores its
-  kick still drives its own linkdead body**, all but the walking, so somebody banned in those thirty seconds
-  can hand things on. (e) **A pet goes on attacking a player after either side turns `/pvp` off**, until they
-  die, and finds them again if they relog within thirty seconds of the command; they cannot strike back.
-  (f) **Aria of Dismay pulses on whatever the bard has targeted**, somebody else's pet with nobody flagged
-  included, and its going on or stopping tells whether any id is alive. (g) **Every creature's target, every
-  hit, cast and death, and everybody's health, mana and stamina go to everyone in the world**, so a client
-  that only listens knows which ids are online and who is fighting what; the group panel needs some of it
-  out of view. (h) The resurrection cast and the ground pickup answer differently for a corpse or bag that
-  exists and one that does not. (i) No exploit, a plain fault: **a swing at a creature from between 2.7 and
-  3 m always misses**, since the client lets one start at 3 m (`autoloads/combat.gd`, `MELEE_RANGE`) and the
-  server reaches a creature at 2.7 (its 1.8 m and the tolerance; a player at 4.5). **Proposed:** (a) and (b)
-  on the hosting branch before the January 5 cutover, since both can shut everybody out once strangers can
-  reach the server; (d), (e), (f), (h) and (i) with them as one small server build with a test each; (c) is
-  bounded there; (g) after the door, as a build of its own.
+- [ ] **Older holes the review of the free deeds found** *(2026-12-30; all but (g) closed 2026-12-31, **live on
+  the R720 until the January 5 redeploy**, which has to come before strangers can reach the server)*. What it
+  found: (a) a flood from one modified client ended everybody's connection; (b) a refused login kept its place,
+  one of 64, until a restart; (c) bank coin and vault clicks without a limit; (d) a refused relogin drove its
+  own linkdead body; (e) a pet went on at a player after `/pvp` off; (f) Aria of Dismay pulsed on anything; (h)
+  a refused resurrection or pickup told what lies where; (i) a swing at a creature from 2.7 to 3 m always
+  missed. **(g) is open, a build of its own after the door:** every creature's target, every hit, cast and
+  death, and everybody's health, mana and stamina go to everyone in the world, so a client that only listens
+  knows who is online and who is fighting what; the group panel needs some of it out of view.
+  **BUILT, MERGED AND PUSHED 2026-12-31 (user, asked whether to fix them on a side branch before the cutover:
+  "merge and push once the checks pass"), pending the January 5 zip and redeploy** (server `0feb839`, client
+  `6b55be3`; no wire change, no migration, the minimum client as it was; session note
+  `session_2026_12_31_older_holes.md`; rules N1 to N6, I8 and A21 new, I3, S2, S3, A4, A12, C3 and D1 amended).
+  Building it found worse of the same kind, each shown with real clients on the code as it was pushed
+  (`fba7d9e`): **one datagram could end the world for everybody** (three ways, in the network libraries
+  themselves, renetcode and renet 2.0.0; two of them need no account), **one character could hold all 64
+  places**, an accept landed on a trade the other side had just changed, and a blow with `/pvp` on for one tick
+  could not be answered. What stands now: the server reads its own socket and looks at every datagram first
+  (`world/transport.rs`); what one client sends is carried out at so many messages a tick and a budget for each
+  kind (`world/budgets.rs`), and what others do never takes more than half of a player's channel; a character
+  has one place, an account three; an accept counts once the other side's offer has stood for a second; `/pvp
+  off` takes ten seconds from the last blow, whoever quits inside them is out for half a minute, no seat is
+  given in them and no resurrection goes through, and a port takes nobody who has struck a player since it began
+  to be cast; a kill goes to the group or the lone player that did the most, a group for all its members did
+  between them (EverQuest's rule), each blow for what it took off, and its items, turns and coin are the group's
+  as it stood then; a charm that ends gives the creature back the fight it was in, what players took off it
+  while it was somebody's pet, and none of the hit points a buff had added (two friends could have any creature
+  killed at no risk that way); a resurrection accepted while still lying dead is offered again, where it was
+  used up; the login port has an end to what it gives a stranger, and the journal to what it writes of one
+  account. The numbers are mine and the user's to change, each with its reason beside it in the code.
+  Read-only agents read it six times over, each time what had changed since the last (seven, four, five, three,
+  two and two of them; 46, 48, 17, 11, 10 and 7 findings); every finding was read in the source before anything
+  was changed.
+  On the final code: format and lints clean, 1,074 unit tests and 29 soaks, 308 tests with real clients, the
+  login port's 11 and the rest, none failed; what reads the network on Linux as well, and 25 minutes of fuzzing
+  there (22 million inputs, no crash); 224 rules of the server and 32 of the client broken one at a time, each
+  noticed by a test; all 36 client checks and all 70 probes; the boot rehearsed on a copy of the dev database.
+  **On the host, with the redeploy** (`docs/deployment/public_hosting_sitting.md`, step 3): the kernel's receive
+  buffer raised and the new unit file with `LimitNOFILE=65536`; the boot then says `receive_buffer_kib=16384`.
+  **For the hosting merge (Monday, b20):** seven server files and three client files conflict now; the session
+  note's section 6 says which side stands where.
+  **Left, noted, not built:** somebody invited by two groups has only the newest invitation, and the plate does
+  not say whose it is; of two who fight together the one who did more can still leave with the kill, and a
+  leader can put somebody out just before the last blow (EverQuest's rule is the same); a thing moved and
+  offered in a trade in one tick can offer what took its place; 64 accounts between them can hold every place,
+  and the login port's limits by address, a ban told only to whoever has the password and the cap of eight
+  characters come with the hosting branch; a GM whose right is taken away keeps it until they leave; the session
+  note's section 8 has the rest.
+  **The user's:** whether the libraries' authors are told of the three faults (their current source still has
+  them); how large a group may be (there is no limit today; EverQuest's was six); and whether anybody may charm
+  a creature that others are fighting (today they may, and EQEmu's code asks nothing about it either: led 35 m
+  away from them and let go, it walks home and is whole).
 - [ ] **Splitting a bag destroyed what it held** *(found 2026-12-18 by a review run with Codex /
   Astra on an old copy of `inventory.rs`, then confirmed in the live code)*. `split_base` took a
   bag as a stack of one and moved it without its contents. No client code sends `SplitStack`, so
